@@ -1,16 +1,20 @@
-# Agents tray CI/CD. Two independent chains on every push to master and every pull request, so neither
-# platform waits for or blocks the other:
-# - Linux: the Linux head build (container job on the self-hosted Linux runner, label ubuntu-guest).
-#   Core tests do not run on Linux yet: 29 of them assume Windows paths.
-# - Windows (GitHub-hosted windows-2025): Core tests, then the Chocolatey package as the run artifact
-#   "package". The repository keeps only the newest such artifact (prune-artifacts.ps1): artifacts share
-#   the account's storage with the Chocolatey feed. On a tag vX.Y.Z (must equal <Version> in
-#   Directory.Build.props) publish pushes the package to the owner's NuGet registry on GitHub Packages
-#   (the feed) and makes a release.
-# Windows caches (GitHub's dependency cache: 10 GB per repository, entries unused for 7 days go):
-# the .NET SDK with the maui-windows workload, installed into the runner's temp folder and keyed by
-# their versions, and the NuGet packages, keyed by the project files. Branch runs other than pull
-# requests (pushes to master, manual runs) save them; pull requests and tags only read them.
+# Agents tray CI/CD on GitHub-hosted runners. One job per platform, none waits for or blocks another;
+# each builds the platform's release archive (app + install script), installs it into a scratch home as
+# a smoke test and keeps it as the run artifact release-<platform>. The repository keeps only the newest
+# artifact of each name (prune-artifacts.ps1).
+# - windows (windows-2025): Core tests, then agents-tray-<version>-win-x64.zip (package-windows.ps1).
+# - linux (ubuntu-24.04): agents-tray-<version>-linux-x64.tar.gz (package-linux.sh). Core tests do not
+#   run on Linux yet: 29 of them assume Windows paths.
+# - macos (xcode-27, a preview image: the maui-maccatalyst workload of SDK 10.0.404 needs Xcode 27.2,
+#   which no GA image carries yet): agents-tray-<version>-macos-arm64.tar.gz (package-macos.sh). Only on
+#   tags and manual runs while the repository is private: macOS minutes cost ten times Linux ones.
+# On a tag vX.Y.Z (must equal <Version> in Directory.Build.props) publish attaches every archive that was
+# built, each with a .sha256, to the release of the tag (publish-release.ps1); after a failed platform
+# job, "Re-run failed jobs" builds it and attaches the missing archive.
+# Cache (GitHub's dependency cache, 10 GB per repository, entries unused for 7 days go): the .NET SDK
+# with the platform's MAUI workload, installed into the runner's temp folder and keyed by their
+# versions; branch runs other than pull requests save it. NuGet packages are not cached: restoring the
+# Windows set (1.2 GB) from the cache took as long as downloading it.
 name: ci
 
 on:
@@ -30,31 +34,18 @@ concurrency:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_NOLOGO: '1'
-  # The SDK and the maui-windows workload set; change them together.
+  # The SDK and the MAUI workload set; change them together.
   DOTNET_SDK_VERSION: 10.0.404
   DOTNET_WORKLOAD_VERSION: 10.0.404
   SAVE_CACHES: ${{ github.event_name != 'pull_request' && github.ref_type == 'branch' }}
 
 jobs:
-  build-linux:
-    runs-on: [self-hosted, ubuntu-guest]
-    timeout-minutes: 30
-    container:
-      image: mcr.microsoft.com/dotnet/sdk:10.0.404
-      volumes:
-        - /opt/ci-cache/nuget:/nuget   # NuGet cache kept in the runner VM
-    env:
-      NUGET_PACKAGES: /nuget
-    steps:
-      - uses: actions/checkout@v7
-      - run: dotnet build src/AgentsTray.App.Linux -c Release
-
   windows:
     runs-on: windows-2025
     timeout-minutes: 30
     permissions:
       contents: read
-      actions: write   # prune-artifacts.ps1 deletes the package artifacts of earlier runs
+      actions: write   # prune-artifacts.ps1 deletes the artifacts of earlier runs
     defaults:
       run:
         shell: powershell
@@ -62,7 +53,7 @@ jobs:
       - uses: actions/checkout@v7
 
       # The SDK lives in its own folder, so the cache holds exactly it and its workloads, and the
-      # images' preinstalled SDKs stay out of the way (dotnet resolves SDKs next to itself).
+      # image's preinstalled SDKs stay out of the way (dotnet resolves SDKs next to itself).
       - name: Restore the .NET SDK and the MAUI workload
         id: dotnet-cache
         uses: actions/cache/restore@v6
@@ -85,58 +76,143 @@ jobs:
           path: ${{ runner.temp }}\dotnet
           key: ${{ steps.dotnet-cache.outputs.cache-primary-key }}
 
-      - name: Restore NuGet packages
-        id: nuget-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Build.props', '**/*.csproj') }}
-          restore-keys: nuget-${{ runner.os }}-
-
       - name: Core tests
         run: dotnet test tests\AgentsTray.Core.Tests -c Release
-      - name: Chocolatey package
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package.ps1 -OutDir out
-
-      - name: Save NuGet packages
-        if: steps.nuget-cache.outputs.cache-hit != 'true' && env.SAVE_CACHES == 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ~/.nuget/packages
-          key: ${{ steps.nuget-cache.outputs.cache-primary-key }}
+      - name: Release archive
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -OutDir out
+      - name: Smoke install
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $x = Join-Path $env:RUNNER_TEMP 'archive'; $target = Join-Path $env:RUNNER_TEMP 'installed'
+          Expand-Archive (Get-ChildItem out\*.zip).FullName $x
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$x\install.ps1" -Target $target -NoStart
+          if ($LASTEXITCODE) { throw "install.ps1 failed ($LASTEXITCODE)" }
+          if (-not (Test-Path "$target\agents-tray.exe")) { throw 'agents-tray.exe was not installed' }
+          if (-not (Select-String -Quiet 'agents-tray-cli' "$env:USERPROFILE\.claude\settings.json")) { throw 'the status line was not registered' }
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$x\install.ps1" -Uninstall -Target $target
+          if (Test-Path $target) { throw 'install.ps1 -Uninstall left the folder behind' }
 
       - id: upload
         uses: actions/upload-artifact@v7
         with:
-          name: package
-          path: out/*.nupkg
+          name: release-windows
+          path: out/*.zip
           if-no-files-found: error
           retention-days: 90   # one copy is kept (next step), so it may stay until the next build replaces it
-      - run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prune-artifacts.ps1 -KeepId ${{ steps.upload.outputs.artifact-id }}
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prune-artifacts.ps1 -Name release-windows -KeepId ${{ steps.upload.outputs.artifact-id }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6   # no workload: the Linux head is plain net10.0
+        with:
+          dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
+      - name: Release archive
+        run: bash scripts/package-linux.sh out x64
+      - name: Smoke install   # into a scratch home; no GTK on the runner, so the app is not started
+        run: |
+          home="$(mktemp -d)"; mkdir "$home/x"
+          tar -xzf out/*.tar.gz -C "$home/x"
+          HOME="$home" bash "$home"/x/*/install.sh --no-start
+          test -x "$home/.local/lib/agents-tray/current/agents-tray"
+          test -f "$home/.local/share/applications/agents-tray.desktop"
+          grep -q agents-tray-cli "$home/.claude/settings.json"
+
+      - id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-linux
+          path: out/*.tar.gz
+          if-no-files-found: error
+          retention-days: 90
+      - shell: pwsh
+        run: ./scripts/prune-artifacts.ps1 -Name release-linux -KeepId ${{ steps.upload.outputs.artifact-id }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  macos:
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: write
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Restore the .NET SDK and the MAUI workload
+        id: dotnet-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/dotnet
+          key: dotnet-${{ runner.os }}-${{ runner.arch }}-sdk${{ env.DOTNET_SDK_VERSION }}-maui-maccatalyst${{ env.DOTNET_WORKLOAD_VERSION }}
+      - name: Set up the .NET SDK
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
+      - name: Install the MAUI workload
+        if: steps.dotnet-cache.outputs.cache-hit != 'true'
+        run: dotnet workload install maui-maccatalyst --version "$DOTNET_WORKLOAD_VERSION"
+      - name: Save the .NET SDK and the MAUI workload
+        if: steps.dotnet-cache.outputs.cache-hit != 'true' && env.SAVE_CACHES == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/dotnet
+          key: ${{ steps.dotnet-cache.outputs.cache-primary-key }}
+
+      - name: Release archive
+        run: bash scripts/package-macos.sh out arm64
+      - name: Smoke install   # into a scratch home, without starting the app
+        run: |
+          home="$(mktemp -d)"; mkdir "$home/x"
+          tar -xzf out/*.tar.gz -C "$home/x"
+          HOME="$home" bash "$home"/x/*/install.sh --no-start
+          test -x "$home/Applications/Agents Tray.app/Contents/MacOS/agents-tray"
+          test -x "$home/Library/Application Support/AgentsTray/bin/agents-tray-cli"
+          grep -q agents-tray-cli "$home/.claude/settings.json"
+          codesign --verify --deep "$home/Applications/Agents Tray.app"
+
+      - id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-macos
+          path: out/*.tar.gz
+          if-no-files-found: error
+          retention-days: 90
+      - shell: pwsh
+        run: ./scripts/prune-artifacts.ps1 -Name release-macos -KeepId ${{ steps.upload.outputs.artifact-id }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
   publish:
-    if: github.ref_type == 'tag'
-    needs: [windows]
-    runs-on: windows-2025
-    # Two 59 MB uploads, each with up to four time-limited tries if the network is slow (publish-package.ps1).
-    timeout-minutes: 25
+    if: ${{ !cancelled() && github.ref_type == 'tag' }}
+    needs: [windows, linux, macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     concurrency:
       group: publish-${{ github.repository }}
       cancel-in-progress: false
     permissions:
       contents: write
-      packages: write
-    defaults:
-      run:
-        shell: powershell
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: package
+          pattern: release-*
+          merge-multiple: true
           path: out
-      - run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-package.ps1 -Directory out
+      - shell: pwsh
+        run: ./scripts/publish-release.ps1 -Directory out
         env:
           GITHUB_TOKEN: ${{ github.token }}

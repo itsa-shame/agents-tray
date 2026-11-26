@@ -3,10 +3,11 @@
   Installs an already published Agents tray (see publish-windows.ps1) into
   %LOCALAPPDATA%\Programs\AgentsTray, registers its status-line helper in Claude Code's settings.json
   (and in the Antigravity CLI's, when that is installed) and starts it; or uninstalls it.
-  Used by install.ps1 and by the Chocolatey package. See README.md.
+  Used by install.ps1; in the release archive this script is install.ps1 itself. See README.md.
 
 .PARAMETER Source
-  Folder with the published app and agents-tray-cli.exe.
+  Folder with the published app and agents-tray-cli.exe (default: app\ beside this script, as in the
+  release archive).
 
 .PARAMETER Autostart
   Also put a shortcut into the user's Startup folder.
@@ -25,7 +26,7 @@
 #>
 [CmdletBinding(DefaultParameterSetName = 'Install')]
 param(
-    [Parameter(Mandatory, ParameterSetName = 'Install')][string]$Source,
+    [Parameter(ParameterSetName = 'Install')][string]$Source = '',
     [Parameter(ParameterSetName = 'Install')][switch]$Autostart,
     [Parameter(ParameterSetName = 'Install')][switch]$NoStatusLine,
     [Parameter(ParameterSetName = 'Install')][switch]$NoStart,
@@ -34,6 +35,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell leaves $PSScriptRoot empty in parameter defaults, so the default is set here.
+if (-not $Source) { $Source = Join-Path $PSScriptRoot 'app' }
 $appExe = Join-Path $Target 'agents-tray.exe'
 $cliExe = Join-Path $Target 'agents-tray-cli.exe'
 $parking = Join-Path $Target '.replaced'
@@ -92,6 +95,15 @@ function Remove-OwnShortcut {
     }
 }
 
+# The app and the CLI are framework-dependent: they need the .NET 10 Windows Desktop runtime (the
+# .NET 10 SDK carries it too).
+function Assert-DesktopRuntime {
+    $help = 'Agents tray needs the .NET 10 Desktop Runtime: winget install Microsoft.DotNet.DesktopRuntime.10 (or https://dotnet.microsoft.com/download/dotnet/10.0).'
+    if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw $help }
+    $runtimes = & dotnet --list-runtimes 2>$null
+    if (-not ($runtimes -match '^Microsoft\.WindowsDesktop\.App 10\.')) { throw $help }
+}
+
 function Invoke-Cli([string[]]$Arguments, [string]$What) {
     & $cliExe @Arguments
     if ($LASTEXITCODE -ne 0) { Write-Warning "$What (exit code $LASTEXITCODE)." }
@@ -117,10 +129,14 @@ if ($Uninstall) {
 }
 
 if (-not (Test-Path (Join-Path $Source 'agents-tray.exe'))) { throw "No agents-tray.exe in $Source" }
+Assert-DesktopRuntime
 Stop-App
 Clear-Target
 New-Item -ItemType Directory -Force $Target | Out-Null
 Get-ChildItem $Source | Copy-Item -Destination $Target -Recurse -Force
+# Files from a downloaded archive carry the "from the internet" mark, and SmartScreen would stop the
+# unsigned app at its first start.
+Get-ChildItem $Target -Recurse -File | Unblock-File
 Write-Host "Installed into $Target"
 
 if (-not $NoStatusLine) {

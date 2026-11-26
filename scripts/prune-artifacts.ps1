@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-  CI only (GitHub Actions): keeps the newest Chocolatey package artifact of the repository and deletes
-  the older ones. Artifacts count against the account's storage, which the Chocolatey feed on GitHub
-  Packages shares, and every build makes a ~60 MB package.
+  CI only (GitHub Actions, Windows PowerShell 5.1 or PowerShell 7): keeps the newest artifact of one
+  name (a platform's release archive) and deletes the older ones. Artifacts count against the
+  account's storage in a private repository, and every build makes a 60-100 MB archive.
 
   Kept besides -KeepId (the artifact this job has just uploaded):
   - artifacts of runs still in progress: a tag run's publish job downloads its artifact, and the

@@ -4,6 +4,12 @@ A tray icon for coding agents — Claude Code, OpenAI Codex CLI and Google Antig
 Windows, macOS and Linux: start agents, watch subscription limits and every active session.
 Built with .NET MAUI.
 
+> [!WARNING]
+> **A fully vibe-coded product.** Every line of code, every script and this README were written by
+> AI coding agents under a human's direction; no person has reviewed the code line by line. It is
+> used daily on Windows; the macOS and Linux versions build and install in CI but have not been run
+> on a desktop yet. Use it at your own risk: it comes without any warranty (see [License](#license)).
+
 <p>
   <img src="docs/screenshots/card-dark.png" alt="The card in dark mode" width="380">
   <img src="docs/screenshots/card-light.png" alt="The card in light mode" width="380">
@@ -68,17 +74,24 @@ them wait (on macOS, where menu-bar icons are monochrome: a filled disc or a rin
 | Terminal | Windows Terminal | Terminal.app | `xdg-terminal-exec`, `$TERMINAL` or a known terminal |
 | Go to a session's window | Windows Terminal tab (UI Automation) | Terminal.app or iTerm2 tab (AppleScript) | Hyprland (`hyprctl`) |
 | Subscription tokens | DPAPI | AES-GCM, key in the Keychain | AES-GCM, key in the Secret Service |
-| Status | tested | compiles; not yet run on a Mac | compiles; not yet run on a Linux desktop |
+| Status | tested | builds and installs in CI; not yet run on a Mac | builds and installs in CI; not yet run on a Linux desktop |
 
 ## Install
 
-Every installer builds from source, so you need the [.NET 10 SDK](https://dotnet.microsoft.com/download)
-and a clone of this repository. Each one installs the app and its helper `agents-tray-cli`, points
-Claude Code's status line at the helper — and the Antigravity CLI's, when that is installed —
-(backing up each `settings.json` as `settings.json.bak-agents-tray-*`) and starts the app. Running
-an installer again updates the installed copy, also while agents started from the tray are running.
+Download the archive for your system from this repository's **Releases** page, check it against its
+`.sha256` file, unpack it and run the install script inside. The script installs the app and its
+helper `agents-tray-cli` for the current user (no administrator rights), points Claude Code's status
+line at the helper — and the Antigravity CLI's, when that is installed — (backing up each
+`settings.json` as `settings.json.bak-agents-tray-*`) and starts the app. Running the script of a newer
+archive updates the installed copy, also while agents started from the tray are running.
 
-| Option | Windows | macOS / Linux |
+| Archive | System | Needs |
+|---|---|---|
+| `agents-tray-<version>-win-x64.zip` | Windows 10/11, x64 | the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (`winget install Microsoft.DotNet.DesktopRuntime.10`) |
+| `agents-tray-<version>-macos-arm64.tar.gz` | macOS 14+, Apple silicon | nothing else |
+| `agents-tray-<version>-linux-x64.tar.gz` | Linux, x64 | GTK 4 and a tray (see [Linux](#linux)); no .NET |
+
+| Option | Windows (`install.ps1`) | macOS / Linux (`install.sh`) |
 |---|---|---|
 | Start with the session (login) | `-Autostart` | `--autostart` |
 | Leave Claude Code's and Antigravity's `settings.json` alone | `-NoStatusLine` | `--no-statusline` |
@@ -87,52 +100,43 @@ an installer again updates the installed copy, also while agents started from th
 ### Windows
 
 ```powershell
-dotnet workload install maui     # once, from an administrator terminal
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
+# in the folder with the downloaded archive
+Get-FileHash .\agents-tray-<version>-win-x64.zip -Algorithm SHA256   # compare with the .sha256 file
+Expand-Archive .\agents-tray-<version>-win-x64.zip .\agents-tray
+powershell -NoProfile -ExecutionPolicy Bypass -File .\agents-tray\install.ps1
 ```
 
 Installs into `%LOCALAPPDATA%\Programs\AgentsTray` (about 170 MB: the app carries the Windows App
-SDK, so nothing else has to be installed). New agents open in Windows Terminal.
+SDK). New agents open in Windows Terminal. `install.ps1 -Uninstall` removes it again (see
+[Uninstall](#uninstall)).
 
 Windows 11 hides new tray icons under `^` at first. To keep the icon next to the others:
 Settings → Personalization → Taskbar → Other system tray icons → agents-tray → On.
 
-#### Windows, from a Chocolatey feed
-
-Releases are also built as the Chocolatey package `agents-tray` (see [Releases](#releases)). With the
-feed added as a Chocolatey source, install and update from an elevated terminal of your own account
-(the app is installed for that user, into the same folder as above):
-
-```powershell
-choco install agents-tray                          # first time; it takes over a copy installed from source
-choco upgrade agents-tray                          # later versions
-choco install agents-tray --params "/Autostart"    # also /NoStatusLine, /NoStart
-```
-
-The package needs the .NET 10 Desktop Runtime (or the SDK). `choco uninstall agents-tray` removes the
-status lines, the Startup shortcut and the app; the data folder stays.
-
 ### macOS
 
-Needs Xcode (for the Mac Catalyst build) besides the .NET SDK.
-
 ```bash
-sudo dotnet workload install maui     # once
-bash scripts/install-macos.sh
+shasum -a 256 -c agents-tray-<version>-macos-arm64.tar.gz.sha256
+tar -xzf agents-tray-<version>-macos-arm64.tar.gz
+bash agents-tray-<version>-macos-arm64/install.sh
 ```
 
-Installs `~/Applications/Agents Tray.app` (ad-hoc signed) and the helper into
-`~/Library/Application Support/AgentsTray/bin`. The app lives in the menu bar only (no Dock icon).
-macOS asks once whether Agents Tray may control Terminal (or iTerm2): that is "Go to window".
+Installs `~/Applications/Agents Tray.app` and the helper into
+`~/Library/Application Support/AgentsTray/bin`. The app has no Developer ID: it is signed ad hoc and
+the script takes the download's quarantine mark off, so Gatekeeper lets it start. It lives in the
+menu bar only (no Dock icon). macOS asks once whether Agents Tray may control Terminal (or iTerm2):
+that is "Go to window".
 
 ### Linux
 
 Needs GTK 4 (Debian/Ubuntu: `sudo apt install libgtk-4-1`, Fedora: `sudo dnf install gtk4`,
 Arch: `sudo pacman -S gtk4`) and, for subscriptions, `secret-tool` with a Secret Service such as
-GNOME Keyring or KWallet (`libsecret-tools` / `libsecret`). No MAUI workload is needed.
+GNOME Keyring or KWallet (`libsecret-tools` / `libsecret`). The archive carries its own .NET runtime.
 
 ```bash
-bash scripts/install-linux.sh
+sha256sum -c agents-tray-<version>-linux-x64.tar.gz.sha256
+tar -xzf agents-tray-<version>-linux-x64.tar.gz
+bash agents-tray-<version>-linux-x64/install.sh
 ```
 
 Installs into `~/.local/lib/agents-tray/current` and adds a desktop entry. The tray icon needs a
@@ -152,6 +156,26 @@ exec-once = ~/.local/lib/agents-tray/current/agents-tray
 New agents start in the terminal from `xdg-terminal-exec` (the freedesktop default-terminal
 launcher), else `$TERMINAL`, else the first known terminal found; `terminalApp` in `config.json`
 overrides that. "Go to window" works under Hyprland.
+
+### From source
+
+The source installers build the app and install it the same way (same options). They need the
+[.NET 10 SDK](https://dotnet.microsoft.com/download) and a clone of this repository.
+
+```powershell
+# Windows
+dotnet workload install maui     # once, from an administrator terminal
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
+```
+
+```bash
+# macOS: also the maui-maccatalyst workload and the Xcode it asks for (Xcode 27.2 for SDK 10.0.404)
+sudo dotnet workload install maui-maccatalyst     # once
+bash scripts/install-macos.sh
+
+# Linux: no workload
+bash scripts/install-linux.sh
+```
 
 ## Subscriptions
 
@@ -257,6 +281,13 @@ The card's language follows the menu (English / Русский):
 ## Uninstall
 
 Remove the status lines first, then the app. The data folder (above) is kept unless you delete it.
+On Windows, the archive's installer does all of it:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\agents-tray\install.ps1 -Uninstall
+```
+
+By hand:
 
 ```powershell
 # Windows
@@ -289,26 +320,29 @@ dotnet build src\AgentsTray.App -f net10.0-maccatalyst                     # mac
 dotnet build src\AgentsTray.App.Linux                                      # Linux head (no workload)
 agents-tray --screenshots docs\screenshots                                 # the README images, made-up data
 agents-tray --render-icons <folder>                                        # every tray icon state
-scripts\package.ps1 -OutDir <folder>                                       # the Chocolatey package (needs choco)
+scripts\package-windows.ps1 -OutDir <folder>                               # the Windows release archive
+```
+
+```bash
+bash scripts/package-linux.sh <folder> x64       # the Linux release archive (builds on any OS)
+bash scripts/package-macos.sh <folder> arm64     # the macOS release archive (on a Mac)
 ```
 
 Architecture, decisions and the traps found so far are in `AGENTS.md`.
 
 ## Releases
 
-GitHub Actions (`.github/workflows/ci.yml`) checks every push to the default branch and every pull
-request in two independent chains: the Linux head build (a self-hosted runner labelled `ubuntu-guest`),
-and Core tests followed by the Chocolatey package on a GitHub-hosted `windows-2025` runner, with the
-.NET SDK, the MAUI workload and the NuGet packages cached between runs. The package is a run
-artifact; the repository keeps only the newest one. A tag `vX.Y.Z` equal to `<Version>` in `Directory.Build.props`
-publishes that package to the Chocolatey feed — the NuGet registry of the repository owner on GitHub
-Packages, `https://nuget.pkg.github.com/<owner>/index.json` — and creates a release with the package
-attached. The feed keeps only the newest version; older ones stay in their releases:
+GitHub Actions (`.github/workflows/ci.yml`, GitHub-hosted runners) builds a release archive per
+platform, each in its own job, and installs it into a scratch home as a smoke test: Windows (with the
+Core tests) and Linux on every push to the default branch and every pull request, macOS on tags and
+manual runs. The .NET SDK with the MAUI workload is cached between runs. Each archive is a run
+artifact; the repository keeps only the newest one per platform. A tag `vX.Y.Z` equal to `<Version>`
+in `Directory.Build.props` attaches the archives, each with a `.sha256`, to the release of that tag:
 
 ```powershell
-# after setting <Version>0.2.0</Version> and committing
-git tag v0.2.0
-git push origin v0.2.0
+# after setting <Version>0.4.0</Version> and committing
+git tag v0.4.0
+git push origin v0.4.0
 ```
 
 ## License

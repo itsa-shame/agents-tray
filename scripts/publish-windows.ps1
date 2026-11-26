@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Publishes Agents tray for Windows into one folder: the MAUI app (agents-tray.exe) and its helper
-  agents-tray-cli.exe. Used by install.ps1 and package.ps1.
+  agents-tray-cli.exe. Used by install.ps1 and package-windows.ps1.
 
 .PARAMETER Output
   Folder to publish into (created if missing).

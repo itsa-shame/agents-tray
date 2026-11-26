@@ -45,15 +45,15 @@ src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) sh
 src\AgentsTray.App        MAUI head: net10.0-windows10.0.19041.0 (Platforms\Windows) + net10.0-maccatalyst (Platforms\MacCatalyst)
 src\AgentsTray.App.Linux  MAUI head on the GTK4 backend (net10.0): GTK shell, StatusNotifierItem + DBusMenu over D-Bus
 tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return early elsewhere)
-scripts\install.ps1 | install-macos.sh | install-linux.sh
-scripts\publish-windows.ps1  dotnet publish of the Windows app + CLI into one folder (install.ps1, package.ps1)
-scripts\deploy.ps1        installs/uninstalls a published folder; shared by install.ps1 and the Chocolatey package
-scripts\package.ps1       Chocolatey package (packaging\choco: nuspec, chocolateyInstall/Uninstall.ps1)
-scripts\publish-package.ps1  CI only: package -> Chocolatey feed (GitHub Packages NuGet), release, prune old versions
-scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest package artifact
-.github\workflows\ci.yml  two independent chains: Linux head build (container job, self-hosted ubuntu-guest); one
-                          GitHub-hosted windows-2025 job (Core tests, package; cached SDK + workload + NuGet) -> on a
-                          tag vX.Y.Z publish
+scripts\install.ps1 | install-macos.sh | install-linux.sh   build from this clone, then deploy
+scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI into one folder (Linux publishes inline)
+scripts\deploy.ps1 | deploy-macos.sh | deploy-linux.sh   install a published folder (default: app\ beside the script);
+                          the release archives carry them as install.ps1 / install.sh; deploy.ps1 also uninstalls
+scripts\package-windows.ps1 | package-macos.sh | package-linux.sh   release archives: app + install script
+scripts\publish-release.ps1  CI only (PowerShell 7): archives + .sha256 -> the GitHub release of the tag
+scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest artifact of each platform
+.github\workflows\ci.yml  GitHub-hosted jobs per platform (windows: tests + archive; linux: archive; macos: archive, tags
+                          and manual runs only), each with a smoke install; tag vX.Y.Z -> publish
 docs\screenshots\         README images, made with --screenshots (made-up data)
 ```
 
@@ -232,11 +232,14 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | `--screenshots` renders DemoData off-screen | README images without personal data and without driving the desktop. |
 | Right click = menu; session actions: go to window, open folder, stop, resume | Platform conventions; the management a running session needs without switching to it. |
 | Stop = Kill(entireProcessTree) after a confirm and an alive check | No PID reuse accidents; MCP servers and shells go with the session. |
-| Windows releases as a Chocolatey package with the published app inside; one `deploy.ps1` for it and for `install.ps1` | Updates with `choco upgrade` instead of a clone and an SDK; one install path (parking, status line, Explorer start) to maintain. Per-user install from an elevated choco: same account, so `%LOCALAPPDATA%` and `~/.claude` are the user's. |
-| Packages only from tags `vX.Y.Z` equal to `<Version>`; the feed project comes from a CI/CD variable | A pushed commit never becomes an update by itself; the repository names no server or project. |
+| Releases are archives attached to GitHub releases, one per platform, each with the published app and the platform's deploy script as `install.ps1` / `install.sh`; no package feed | Installing needs no SDK, clone, package manager or administrator rights, and a release costs no package storage. One deploy script per platform serves both the archive and the source installer, so there is one install path (parking or versioned folders, status line, start) to maintain. Updating = running a newer archive's script. |
+| Windows archive framework-dependent (needs the .NET 10 Desktop Runtime, checked by `deploy.ps1`); Linux and macOS archives self-contained | The Windows Desktop runtime is a common, one-command install (winget); Linux distributions and macOS have no such standard runtime package, so those archives carry their own. |
+| Releases only from tags `vX.Y.Z` equal to `<Version>` | A pushed commit never becomes a release by itself. |
 | CI: the Linux build and the Windows chain (tests, package, publish) do not depend on each other | A Windows release does not wait for the Linux runner, and a broken Linux head does not hold it back. |
-| Windows CI on GitHub-hosted runners; tests and package in one job; the SDK + workload folder and the NuGet packages cached | No own machine has to be up for a Windows build or release. A hosted runner starts empty, so the SDK goes into its own folder that is restored whole (keyed by the SDK and workload set versions) instead of installing the workload every run, and one job sets it up once. Only branch runs that are not pull requests save caches, so pull requests never evict the default branch's. |
-| CI keeps one package artifact and one feed version, the newest; older ones are deleted after each upload | Artifacts share the account's storage with the Chocolatey feed and each package is ~60 MB; every version stays in its release. Artifacts of runs still in progress and of failed tag runs stay, so a publish job can still download (or re-run with) its own. |
+| CI on GitHub-hosted runners, one job per platform; Windows tests and archive in one job; the SDK + workload folder cached, NuGet packages not | No own machine has to be up for a build or release. A hosted runner starts empty, so the SDK goes into its own folder that is restored whole (keyed by the SDK and workload set versions): measured on Windows, 12 s instead of 65 s. Restoring the 1.2 GB NuGet set from the cache took as long as downloading it, so it is not cached. Only branch runs that are not pull requests save caches, so pull requests never evict the default branch's. |
+| macOS builds only on tags and manual runs; the `xcode-27` preview image with Xcode 27.2 | macOS minutes cost ten times Linux ones in a private repository. The maui-maccatalyst workload of SDK 10.0.404 (Mac Catalyst SDK 27.2) needs Xcode 27.2, which no GA image carries yet; move to a GA image once one does. |
+| Every platform job installs its archive into a scratch home (`HOME` / `-Target`) as a smoke test | Catches a broken archive or install script before a release; the GUI is not started (no display, no GTK on the runner). |
+| CI keeps one artifact per platform, the newest; older ones are deleted after each upload | Artifacts count against the account's storage in a private repository; every release keeps its files. Artifacts of runs still in progress and of failed tag runs stay, so a publish job can still download (or re-run with) its own. |
 | Uninstall removes the Startup shortcut only when it points at that install's exe | A test install into another `-Target` once took the real autostart shortcut with it. |
 
 ## Traps found
@@ -313,14 +316,10 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   app project never built: a copy left there from an older build answered "Unexpected argument:
   --agent". A Debug build of the Windows head now builds the CLI and copies it beside the app
   (`CopyCliNextToApp` in AgentsTray.App.csproj); releases get both from `publish-windows.ps1`.
-- **Slow uploads from the win11 runner (Large Send Offload).** With LSO v2 on the guest's Hyper-V
-  adapter ~30% of outbound TCP segments were retransmitted: ~130 KB/s per connection, so pushing the
-  59 MB package ran into the publish job's time limit twice (0.2.0 was never published) and artifacts
-  took 6 minutes. Downloads, the ubuntu VM behind the same NAT and the host were fine, and MTU 1400
-  changed nothing; with LSO off: ~6.6 MB/s, no retransmits. The CI repository's runner setup turns LSO
-  off. `publish-package.ps1` keeps time limits, aborts a transfer below 20 KB/s for 30 s and retries
-  on a fresh connection (409 / 422 mean it got there), so a sick network fails with a curl error
-  instead of waiting out the job; the publish job has 25 minutes.
+- **`$PSScriptRoot` is empty in parameter defaults** under Windows PowerShell 5.1 (`deploy.ps1`
+  `-Source` defaulted to a broken path); set such defaults in the script body.
+- **GNU tar in Git Bash** reads `C:/…` as `host:path`; give it `/c/…` paths when running the package
+  scripts on Windows.
 - **Reinstall while agents run.** Each agent keeps `agents-tray-cli` (and its DLLs) loaded. Windows
   parks files in use in `.replaced\`; Linux installs into a new folder and moves the `current`
   symlink; macOS replaces the single-file CLI by rename.
@@ -345,7 +344,8 @@ dotnet build src\AgentsTray.App -f net10.0-maccatalyst      # type-checks the ma
 dotnet build src\AgentsTray.App.Linux
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1 -Target <scratch> -NoStatusLine -NoStart
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Uninstall -Target <scratch>
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package.ps1 -OutDir <scratch>   # .nupkg, needs choco
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -OutDir <scratch>   # Windows archive
+bash scripts/package-linux.sh /c/<scratch> x64                                              # Linux archive (any OS)
 agents-tray --show                                           # open the card of the running app
 agents-tray --screenshots docs\screenshots                   # regenerate the README images
 ```
