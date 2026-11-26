@@ -17,9 +17,12 @@ trap 'rm -rf "$work"' EXIT
 dotnet publish "$repo/src/AgentsTray.App/AgentsTray.App.csproj" -f net10.0-maccatalyst -c Release \
   -p:AgentsTrayTargets=net10.0-maccatalyst -p:RuntimeIdentifier="maccatalyst-$arch" \
   -p:CreatePackage=false -o "$work/app" --nologo -v quiet
-built="$(find "$work/app" -maxdepth 1 -name '*.app' -print -quit)"
+# With CreatePackage=false, publish leaves the bundle in the build output instead of the publish folder.
+bin="$repo/src/AgentsTray.App/bin/Release/net10.0-maccatalyst/maccatalyst-$arch"
+built="$(find "$work/app" "$bin" -maxdepth 1 -name '*.app' -print -quit 2>/dev/null || true)"
 if [[ -z "$built" ]]; then
-  echo "dotnet publish produced no .app bundle in $work/app" >&2
+  echo "dotnet publish produced no .app bundle in $work/app or $bin; what is there:" >&2
+  ls -la "$work/app" "$bin" >&2 || true
   exit 1
 fi
 dotnet publish "$repo/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "osx-$arch" --self-contained true \
