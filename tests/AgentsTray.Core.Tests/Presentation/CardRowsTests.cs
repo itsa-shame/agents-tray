@@ -1,0 +1,149 @@
+using AgentsTray.Core.Accounts;
+using AgentsTray.Core.Agents;
+using AgentsTray.Core.Launch;
+using AgentsTray.Core.Presentation;
+using AgentsTray.Core.Sessions;
+using AgentsTray.Core.Text;
+using AgentsTray.Core.Usage;
+
+namespace AgentsTray.Core.Tests.Presentation;
+
+public class CardRowsTests
+{
+    private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_794_917_000);
+    private static readonly Texts En = Texts.For(Language.En);
+    private static readonly Texts Ru = Texts.For(Language.Ru);
+
+    private static ActiveSession Session(int? percent = 41, long? used = 412_000, SessionStatus status = SessionStatus.Busy, string account = "main") =>
+        new(4242, "abc", "Fixing tests", status, @"D:\Projects\site", account, percent, used, used is null ? null : 1_000_000, "claude-opus-5-5", Now, 777);
+
+    private static AccountsState TwoAccounts() => new(
+        [Account.Main(Now), new Account("work", "Work", false, "cipher", Now)], "work");
+
+    [Fact]
+    public void Session_rows_describe_context_state_and_folder()
+    {
+        var row = CardRows.Session(Session(), En, AccountsState.Initial(Now));
+
+        Assert.Equal("Fixing tests", row.Title);
+        Assert.Equal("412k of 1M · working · site", row.Details);
+        Assert.Equal("41%", row.PercentText);
+        Assert.Equal(41, row.Percent);
+        Assert.True(row.HasPercent);
+        Assert.False(row.Warn);
+        Assert.True(row.Working);
+        Assert.Equal(777, row.ProcStart);
+        Assert.Equal(Now, row.StartedAt);
+    }
+
+    [Fact]
+    public void Session_rows_name_the_subscription_when_there_are_several_and_warn_when_full()
+    {
+        var row = CardRows.Session(Session(percent: 85, account: "work", status: SessionStatus.Idle), Ru, TwoAccounts());
+
+        Assert.Equal("412k из 1M · ждёт · site · Work", row.Details);
+        Assert.True(row.Warn);
+    }
+
+    [Fact]
+    public void Session_rows_without_context_data_say_so()
+    {
+        var row = CardRows.Session(Session(percent: null, used: null), En, AccountsState.Initial(Now));
+
+        Assert.Equal("no context data yet · working · site", row.Details);
+        Assert.Equal("—", row.PercentText);
+        Assert.False(row.HasPercent);
+    }
+
+    [Fact]
+    public void Account_rows_show_the_plan_limits_and_reset_countdowns()
+    {
+        var usage = new AccountUsage("main",
+            new WindowState(23.4, Now.AddHours(2).AddMinutes(14), false),
+            new WindowState(96, Now.AddDays(3).AddHours(4), false),
+            Now.AddMinutes(-3));
+
+        var row = CardRows.Account(Account.Main(Now), "Max 5x", usage, isDefault: true, En, Now);
+
+        Assert.Equal("Main", row.Name);
+        Assert.Equal("Max 5x", row.Plan);
+        Assert.Equal("Max 5x", row.PlanName);
+        Assert.Equal("Claude · Max 5x", CardRows.Account(Account.Main(Now), "Max 5x", usage, true, En, Now, showAgent: true).Plan);
+        Assert.Equal("Max 5x", CardRows.Account(Account.Main(Now), "Max 5x", usage, true, En, Now, showAgent: true).PlanName);
+        Assert.True(row.IsDefault);
+        Assert.False(row.CanRemove);
+        Assert.Equal("5-hour", row.FiveHour!.Label);
+        Assert.Equal("23%", row.FiveHour.PercentText);
+        Assert.Equal("resets in 2h 14m", row.FiveHour.ResetText);
+        Assert.Equal(LimitLevel.Normal, row.FiveHour.Level);
+        Assert.Equal(LimitLevel.Critical, row.Weekly!.Level);
+        Assert.Equal("updated 3m ago", row.UpdatedText);
+        Assert.Null(row.NoDataText);
+    }
+
+    [Fact]
+    public void A_subscription_names_its_agent_and_its_tooltip_reads_both_rings()
+    {
+        var usage = new AccountUsage("main",
+            new WindowState(23.4, Now.AddHours(2), false),
+            new WindowState(61, Now.AddDays(3), false),
+            Now);
+
+        var row = CardRows.Account(Account.Main(Now), "Max 5x", usage, isDefault: true, En, Now);
+        var empty = CardRows.Account(new Account("work", "Work", false, "c", Now), null, null, isDefault: false, En, Now);
+
+        Assert.Equal(AgentKind.Claude, row.Agent);
+        Assert.Equal(23.4, row.FiveHourRing!.Percent, precision: 6);
+        Assert.Equal(61, row.LongRing!.Percent, precision: 6);
+        Assert.Equal("Main · Max 5x\n5-hour 23% · Weekly 61%", row.Tooltip);
+        Assert.Null(empty.FiveHourRing);
+        Assert.Null(empty.LongRing);
+        Assert.Equal("Work · token", empty.Tooltip);
+    }
+
+    [Fact]
+    public void New_agent_starts_the_selected_tiles_agent_on_its_subscription()
+    {
+        var work = CardRows.Account(new Account("work", "Work", false, "c", Now), null, null, isDefault: false, En, Now);
+        var codex = CardRows.AgentLogin(AgentKind.Codex, null, isDefault: false, En, Now);
+
+        Assert.Equal(new LaunchRequest(@"D:\Projects", "work", null, AgentKind.Claude), work.NewAgentRequest(@"D:\Projects", "main"));
+        Assert.Equal(new LaunchRequest(@"D:\Projects", "main", null, AgentKind.Codex), codex.NewAgentRequest(@"D:\Projects", "main"));
+        Assert.Equal("Claude · Work", work.LaunchName);
+        Assert.Equal("Codex", codex.LaunchName);
+    }
+
+    [Fact]
+    public void Token_accounts_without_data_explain_where_limits_come_from()
+    {
+        var row = CardRows.Account(new Account("work", "Work", false, "c", Now), null, null, isDefault: false, Ru, Now);
+
+        Assert.Equal("токен", row.Plan);
+        Assert.True(row.CanRemove);
+        Assert.Null(row.FiveHour);
+        Assert.Equal(Ru.NoUsageYet, row.NoDataText);
+        Assert.Equal("", row.UpdatedText);
+    }
+
+    [Fact]
+    public void A_reset_window_reads_as_reset_and_levels_follow_thresholds()
+    {
+        var usage = new AccountUsage("main", new WindowState(0, null, true), new WindowState(80, Now.AddDays(1), false), Now);
+
+        var row = CardRows.Account(Account.Main(Now), null, usage, true, En, Now);
+
+        Assert.Equal("reset", row.FiveHour!.ResetText);
+        Assert.Equal(LimitLevel.Caution, row.Weekly!.Level);
+        Assert.Equal("", row.Plan);
+    }
+
+    [Fact]
+    public void Recent_rows_show_folder_and_age()
+    {
+        var row = CardRows.Recent(new RecentSession("abc", "Release notes", @"D:\Projects\site", Now.AddHours(-2)), En, Now);
+
+        Assert.Equal("Release notes", row.Title);
+        Assert.Equal("site · 2h ago", row.Details);
+        Assert.Equal(@"D:\Projects\site", row.Cwd);
+    }
+}

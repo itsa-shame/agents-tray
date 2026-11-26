@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Linux head: .NET MAUI on the experimental GTK4 backend (dotnet/maui-labs, not officially
+    supported by Microsoft). Plain net10.0, no MAUI workload. The tray icon is a StatusNotifierItem
+    over D-Bus (Waybar, KDE Plasma, GNOME with the AppIndicator extension).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>AgentsTray.App.Linux</RootNamespace>
+    <AssemblyName>agents-tray</AssemblyName>
+    <ApplicationId>app.agentstray.tray</ApplicationId>
+    <ApplicationTitle>Agents Tray</ApplicationTitle>
+    <MauiXamlInflator>SourceGen</MauiXamlInflator>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Platforms.Linux.Gtk4" Version="0.1.0-preview.14.26555.2" />
+    <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiControlsVersion)" />
+    <!-- D-Bus for the StatusNotifierItem tray icon and its DBusMenu. -->
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AgentsTray.UI\AgentsTray.UI.csproj" />
+    <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj" />
+  </ItemGroup>
+
+</Project>

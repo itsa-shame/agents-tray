@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Subscriptions as tiles: a tile per Claude subscription and per Codex / Antigravity login, the agent's
+  mark inside two limit rings (outer 5-hour, inner weekly or monthly), its name under it with a dot on the one
+  "New agent" starts; Codex and Antigravity once their CLI is signed in. "+" asks which agent to add. A click shows the tile's details below: plan,
+  "Default" (chosen in the settings), remove, every limit window with its reset time.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:card="clr-namespace:AgentsTray.UI.Card"
+             xmlns:controls="clr-namespace:AgentsTray.UI.Controls"
+             xmlns:design="clr-namespace:AgentsTray.UI.Design"
+             xmlns:p="clr-namespace:AgentsTray.Core.Presentation;assembly=AgentsTray.Core"
+             x:Class="AgentsTray.UI.Card.SubscriptionsView"
+             x:DataType="card:CardViewModel">
+    <VerticalStackLayout Margin="0,8,0,0">
+        <Grid ColumnDefinitions="*,Auto">
+            <ScrollView Orientation="Horizontal">
+                <HorizontalStackLayout Spacing="{StaticResource TileSpacing}" BindableLayout.ItemsSource="{Binding Accounts}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="card:AccountItem">
+                            <Border Style="{StaticResource Tile}" ToolTipProperties.Text="{Binding Row.Tooltip}">
+                                <Border.Behaviors>
+                                    <controls:HoverBehavior />
+                                </Border.Behaviors>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Commands.SelectAccount}" CommandParameter="{Binding Row.Id}" />
+                                </Border.GestureRecognizers>
+                                <VerticalStackLayout Spacing="4">
+                                    <controls:LimitRings Agent="{Binding Row.Agent}" Outer="{Binding Row.FiveHourRing}" Inner="{Binding Row.LongRing}"
+                                                         HorizontalOptions="Center" />
+                                    <HorizontalStackLayout Spacing="4" HorizontalOptions="Center">
+                                        <Ellipse WidthRequest="6" HeightRequest="6" Fill="{DynamicResource AccentFillBrush}"
+                                                 IsVisible="{Binding Row.IsDefault}" VerticalOptions="Center" />
+                                        <Label Text="{Binding Row.Name}" Style="{StaticResource TypeCaption}" TextColor="{DynamicResource TextPrimaryColor}">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
+                                                    <Setter Property="FontFamily" Value="{DynamicResource FontTextStrong}" />
+                                                    <Setter Property="FontAttributes" Value="{DynamicResource StrongAttributes}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                    </HorizontalStackLayout>
+                                    <BoxView Style="{StaticResource SelectionBar}">
+                                        <BoxView.Triggers>
+                                            <DataTrigger TargetType="BoxView" Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="Opacity" Value="1" />
+                                            </DataTrigger>
+                                        </BoxView.Triggers>
+                                    </BoxView>
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </HorizontalStackLayout>
+            </ScrollView>
+            <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Static design:Icons.Plus}" VerticalOptions="Start" Margin="4,0,0,0"
+                                 Command="{Binding AddMenuCommand}" ToolTipProperties.Text="{Binding T.AddSubscription}" />
+        </Grid>
+
+        <!-- Every tile's details in one cell, only the selected one visible and taking input: the cell is
+             as tall as the longest details, so switching tiles keeps the card's height. -->
+        <Grid BindableLayout.ItemsSource="{Binding Accounts}" Margin="8,8,8,0">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="card:AccountItem">
+                    <VerticalStackLayout Opacity="0" InputTransparent="True">
+                        <VerticalStackLayout.Triggers>
+                            <DataTrigger TargetType="VerticalStackLayout" Binding="{Binding IsSelected}" Value="True">
+                                <Setter Property="Opacity" Value="1" />
+                                <Setter Property="InputTransparent" Value="False" />
+                            </DataTrigger>
+                        </VerticalStackLayout.Triggers>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
+                                <Label Text="{Binding Row.Name}" Style="{StaticResource TypeBodyStrong}" />
+                                <Label Text="{Binding Row.Plan}" IsVisible="{Binding Row.HasPlan}" Style="{StaticResource TypeCaptionTertiary}" />
+                            </HorizontalStackLayout>
+                            <HorizontalStackLayout Grid.Column="1" Spacing="4" MinimumHeightRequest="32">
+                                <Label Text="{Binding T.DefaultBadge}" IsVisible="{Binding Row.IsDefault}" Style="{StaticResource TypeCaption}"
+                                       TextColor="{DynamicResource AccentTextColor}" VerticalOptions="Center" Margin="0,0,8,0" />
+                                <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Delete}" IsVisible="{Binding Row.CanRemove}"
+                                                     Command="{Binding Commands.RemoveAccount}" CommandParameter="{Binding Row}"
+                                                     ToolTipProperties.Text="{Binding T.RemoveAccount}" />
+                            </HorizontalStackLayout>
+                        </Grid>
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Row.Limits}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="p:LimitRow">
+                                    <card:LimitView />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                        <Label Text="{Binding Row.NoDataText}" IsVisible="{Binding Row.HasNoData}" Style="{StaticResource TypeCaptionTertiary}"
+                               LineBreakMode="WordWrap" MaxLines="-1" Margin="0,4,0,0" />
+                        <Label Text="{Binding Row.UpdatedText}" IsVisible="{Binding Row.HasUpdated}" Style="{StaticResource TypeCaptionTertiary}" Margin="0,4,0,0" />
+                    </VerticalStackLayout>
+                </DataTemplate>
+            </BindableLayout.ItemTemplate>
+        </Grid>
+    </VerticalStackLayout>
+</ContentView>

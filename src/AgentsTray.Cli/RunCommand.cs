@@ -1,0 +1,170 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using AgentsTray.Core;
+using AgentsTray.Core.Accounts;
+using AgentsTray.Core.Agents;
+using AgentsTray.Core.IO;
+using AgentsTray.Core.Launch;
+using AgentsTray.Core.Logging;
+using AgentsTray.Core.Paths;
+using AgentsTray.Core.Platform;
+using AgentsTray.Core.Sessions;
+
+namespace AgentsTray.Cli;
+
+/// <summary>
+/// Runs inside the new terminal tab: starts the agent in the folder and waits for it. For Claude it
+/// also puts the subscription's token into claude's environment (never on a command line) and
+/// writes a launch marker; Codex and Antigravity run on their own login.
+/// </summary>
+internal static class RunCommand
+{
+    public static int Run(string[] args, AppPaths paths, FileLog log)
+    {
+        if (!TryParse(args, out var options, out var parseError))
+        {
+            return Fail(parseError, log);
+        }
+
+        var executable = AgentLocator.FindDefault(options.Agent);
+        if (executable is null)
+        {
+            return Fail($"{AgentKinds.DisplayName(options.Agent)} ({AgentLocator.CommandName(options.Agent)}) was not found in its install folder or on PATH.", log);
+        }
+
+        string? token;
+        try
+        {
+            token = options.Agent == AgentKind.Claude ? TokenFor(options.AccountId, paths) : null;
+        }
+        catch (Exception error) when (error is InvalidOperationException or TokenProtectionException or IOException)
+        {
+            return Fail(error.Message, log);
+        }
+
+        var spec = AgentCommand.For(options.Agent, executable, options.Folder ?? Environment.CurrentDirectory, options.AccountId, token, options.ResumeId,
+            options.SignIn);
+        var markers = options.Agent == AgentKind.Claude ? new LaunchMarkerStore(paths.LaunchDir) : null;
+        return StartAndWait(spec, options.AccountId, markers, log);
+    }
+
+    private static string? TokenFor(string accountId, AppPaths paths)
+    {
+        if (accountId == AccountsState.MainId)
+        {
+            return null;
+        }
+
+        var account = new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Find(accountId)
+            ?? throw new InvalidOperationException($"The subscription '{accountId}' is not set up in the tray app.");
+        return TokenProtectors.ForCurrentHost().Unprotect(account.ProtectedToken!);
+    }
+
+    /// <param name="markers">Where to note the claude process's subscription; null for other agents.</param>
+    private static int StartAndWait(ProcessStartSpec spec, string accountId, LaunchMarkerStore? markers, FileLog log)
+    {
+        var info = new ProcessStartInfo(spec.FileName) { UseShellExecute = false, WorkingDirectory = spec.WorkingDirectory };
+        foreach (var argument in spec.Arguments)
+        {
+            info.ArgumentList.Add(argument);
+        }
+
+        ProcessEnvironment.Remove(info, ClaudeCommand.VariablesToDrop(Host.Current, info.Environment.Keys.ToList()));
+        ProcessEnvironment.Apply(info, spec.Environment);
+
+        // Ctrl+C belongs to the agent; this launcher just waits.
+        Console.CancelKeyPress += (_, e) => e.Cancel = true;
+        Process? process;
+        try
+        {
+            process = Process.Start(info);
+        }
+        catch (Win32Exception error)
+        {
+            return Fail($"Could not start {Path.GetFileName(spec.FileName)}: {error.Message}", log);
+        }
+
+        if (process is null)
+        {
+            return Fail($"Could not start {Path.GetFileName(spec.FileName)}.", log);
+        }
+
+        using (process)
+        {
+            if (markers is not null)
+            {
+                TryWriteMarker(markers, new LaunchMarker(process.Id, accountId, DateTimeOffset.UtcNow), log);
+            }
+
+            try
+            {
+                process.WaitForExit();
+                return process.ExitCode;
+            }
+            finally
+            {
+                markers?.Delete(process.Id);
+            }
+        }
+    }
+
+    private static void TryWriteMarker(LaunchMarkerStore markers, LaunchMarker marker, FileLog log)
+    {
+        try
+        {
+            markers.Write(marker);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            log.Error($"run: could not write the launch marker for pid {marker.Pid}", error);
+        }
+    }
+
+    private sealed record RunOptions(string AccountId, string? ResumeId, string? Folder, AgentKind Agent = AgentKind.Claude, bool SignIn = false);
+
+    private static bool TryParse(string[] args, out RunOptions options, out string error)
+    {
+        options = new RunOptions(AccountsState.MainId, null, null);
+        error = "";
+        for (var i = 0; i < args.Length; i++)
+        {
+            var value = i + 1 < args.Length ? args[i + 1] : null;
+            switch (args[i])
+            {
+                case "--account" when value is not null && Ids.IsAccountId(value):
+                    options = options with { AccountId = value };
+                    i++;
+                    break;
+                case "--resume" when value is not null && Ids.IsSessionId(value):
+                    options = options with { ResumeId = value };
+                    i++;
+                    break;
+                case "--agent" when AgentKinds.Parse(value) is { } agent:
+                    options = options with { Agent = agent };
+                    i++;
+                    break;
+                case "--sign-in":
+                    options = options with { SignIn = true };
+                    break;
+                case "--cwd" when value is not null && Path.IsPathFullyQualified(value) && Directory.Exists(value):
+                    options = options with { Folder = value };
+                    i++;
+                    break;
+                default:
+                    error = $"Unexpected argument: {args[i]}";
+                    return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static int Fail(string message, FileLog log)
+    {
+        log.Error("run: " + message);
+        Console.Error.WriteLine("agents-tray: " + message);
+        Console.Error.WriteLine("Press Enter to close this window.");
+        Console.ReadLine();
+        return 1;
+    }
+}

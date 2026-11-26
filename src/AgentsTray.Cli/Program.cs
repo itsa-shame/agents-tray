@@ -1,0 +1,36 @@
+using AgentsTray.Cli;
+using AgentsTray.Core.Logging;
+using AgentsTray.Core.Paths;
+
+var paths = AppPaths.Default();
+var log = new FileLog(Path.Combine(paths.LogDir, "cli.log"));
+
+return args switch
+{
+    ["statusline"] or ["statusline", "--agent", "claude"] => StatusLineCommand.Run(Console.OpenStandardInput(), paths, log),
+    ["statusline", "--agent", "antigravity"] => StatusLineCommand.RunAntigravity(Console.OpenStandardInput(), paths, log),
+    ["run", .. var rest] => RunCommand.Run(rest, paths, log),
+    ["install-statusline", .. var rest] => SettingsCommands.Install(rest, log),
+    ["uninstall-statusline", .. var rest] => SettingsCommands.Uninstall(rest, log),
+    _ => Usage(),
+};
+
+static int Usage()
+{
+    Console.Error.WriteLine("""
+        agents-tray-cli: helper of the Agents tray app.
+
+          statusline [--agent antigravity]   status-line command of Claude Code (default) or the Antigravity
+                                             CLI: saves context, state and rate limits
+          run [--cwd <folder>] [--agent claude|codex|antigravity] [--account <id>] [--resume <id>]
+                                             start the agent in the folder (default: current); --account
+                                             picks the Claude subscription
+          install-statusline [--agent antigravity] [--command-path <path>]
+                                             add the status-line command to Claude Code's settings.json
+                                             (or the Antigravity CLI's; path: how to reach this CLI,
+                                             default: where it runs from)
+          uninstall-statusline [--agent antigravity] [--command-path <path>]
+                                             remove it again
+        """);
+    return 2;
+}

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The UI every platform head shares: the card (XAML), its view model, the tray controller and the
+    actions. Plain net10.0 with the Controls package (no UseMaui), so the Linux GTK4 head can use it
+    and it builds without the MAUI workload; the Windows and macOS heads reference the same assembly.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>AgentsTray.UI</RootNamespace>
+    <MauiXamlInflator>SourceGen</MauiXamlInflator>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiControlsVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj" />
+  </ItemGroup>
+
+</Project>

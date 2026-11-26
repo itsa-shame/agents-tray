@@ -1,0 +1,64 @@
+using AgentsTray.Core.Config;
+using AgentsTray.Core.Text;
+
+namespace AgentsTray.Core.Tests.Text;
+
+public class TextsTests
+{
+    [Fact]
+    public void Session_counts_follow_each_language()
+    {
+        Assert.Equal("1 session", Texts.For(Language.En).SessionCount(1));
+        Assert.Equal("3 sessions", Texts.For(Language.En).SessionCount(3));
+        Assert.Equal("1 сессия", Texts.For(Language.Ru).SessionCount(1));
+        Assert.Equal("3 сессии", Texts.For(Language.Ru).SessionCount(3));
+        Assert.Equal("5 сессий", Texts.For(Language.Ru).SessionCount(5));
+    }
+
+    [Fact]
+    public void Tooltip_mentions_working_sessions_only_when_there_are_any()
+    {
+        var en = Texts.For(Language.En);
+        Assert.Equal("Agents · 2 sessions · 1 working", en.Tooltip(2, 1));
+        Assert.Equal("Agents · 2 sessions", en.Tooltip(2, 0));
+        Assert.Equal("Agents · no active sessions", en.Tooltip(0, 0));
+    }
+
+    [Fact]
+    public void Session_summary_names_working_and_idle_sessions_that_exist()
+    {
+        var en = Texts.For(Language.En);
+        Assert.Equal("2 working · 1 idle", en.SessionSummary(2, 1));
+        Assert.Equal("3 idle", en.SessionSummary(0, 3));
+        Assert.Equal("2 working", en.SessionSummary(2, 0));
+        Assert.Equal("", en.SessionSummary(0, 0));
+
+        var ru = Texts.For(Language.Ru);
+        Assert.Equal("1 работает · 3 ждут", ru.SessionSummary(1, 3));
+        Assert.Equal("5 работают", ru.SessionSummary(5, 0));
+        Assert.Equal("21 ждёт", ru.SessionSummary(0, 21));
+    }
+
+    [Fact]
+    public void Hotkey_actions_have_names()
+    {
+        var en = Texts.For(Language.En);
+        Assert.Equal("Open or close the card", en.HotkeyActionName(HotkeyAction.ToggleCard));
+        Assert.Equal("New agent", en.HotkeyActionName(HotkeyAction.NewAgent));
+        Assert.Equal("История сессий", Texts.For(Language.Ru).HotkeyActionName(HotkeyAction.History));
+    }
+
+    [Fact]
+    public void Every_text_is_filled_in_both_languages()
+    {
+        foreach (var language in new[] { Language.En, Language.Ru })
+        {
+            var texts = Texts.For(language);
+            foreach (var property in typeof(Texts).GetProperties().Where(p => p.PropertyType == typeof(string)))
+            {
+                var value = (string?)property.GetValue(texts);
+                Assert.False(string.IsNullOrWhiteSpace(value), $"{language}: {property.Name}");
+            }
+        }
+    }
+}

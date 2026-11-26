@@ -1,0 +1,367 @@
+# AGENTS.md — Agents tray
+
+Guide for agents (and people) changing this repository. User-facing documentation, including
+installation, is `README.md`; both files and the code comments are English (the app's texts are
+English and Russian).
+
+## What this is
+
+A tray app for coding agents — Claude Code, OpenAI Codex CLI and Google Antigravity CLI — on
+Windows, macOS and Linux: an agents panel (launch agents, subscriptions with 5-hour/weekly limits)
+and a list of every active session of every agent (title, working/idle, context fill).
+
+```
+src\AgentsTray.Core       net10.0, pure logic + file access, fully unit-tested
+  Platform\               HostOs, home folder, full-path rules per OS
+  Agents\                 AgentKind (claude | codex | antigravity): codes, names, login ids; AgentLogins (signed in?)
+  Sessions\               Claude: session files, transcripts, context math, scanner, process probes (Windows / portable)
+    Codex\                rollout reader (meta, first prompt, tail facts, rate limits), rollout files, thread names, scanner
+    Antigravity\          status-line parser, record store, scanner (records + agy processes + last_conversations.json)
+    Processes\            working folder / arguments / parent of another process (PEB | /proc | libproc+sysctl),
+                          process lister, TUI-vs-background filter, ancestry (the agent behind a helper)
+  Usage\                  status-line input parser, per-session status store, per-account aggregation
+  Accounts\               subscriptions, token protection: DPAPI | AES-GCM + Keychain / Secret Service key
+  Launch\                 claude / codex / agy locators, agent commands (resume flags), terminal commands per OS
+                          (wt / osascript+Terminal / Linux terminals),
+                          session focus helpers (macOS tty + AppleScript, Hyprland), shell quoting
+  Presentation\           CardRows (texts/values the card shows), CardDataLoader (+ History for the search),
+                          SessionSearch (query terms, folder tabs, results), SettingsSearch (settings pages, index,
+                          matches), DemoData (screenshots)
+  Design\                 Palette (theme + accent -> tokens), RobotMark, AgentMarks + SvgPathData/SvgPathSimplifier, RingArc (tiles),
+                          TrayIconRaster, PngEncoder, IconPreview
+  Instance\               single instance: lock file + Unix domain socket (show / exit)
+  Config\                 AppConfig (config.json), AppState (settings + subscriptions, save-then-publish),
+                          FolderChoices (folder menu lists), Hotkey (shortcuts: parse/format, Windows key codes, checks)
+  Text\                   en/ru texts, plurals, durations, token counts
+src\AgentsTray.Cli        agents-tray-cli: statusline [--agent antigravity] | run [--agent …] [--sign-in] | install-statusline |
+                          uninstall-statusline (both with [--agent antigravity])
+src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) shared by all heads:
+                          card XAML (CardPage; SubscriptionsView, SearchView, SettingsView, RecentRowView, LimitView),
+                          HistoryPage + SettingsPage (panel windows) + view models (CardViewModel, SessionSearchViewModel,
+                          SettingsViewModel + .Search, .Hotkeys), controls (LimitRings, AgentMarkView, RadioMark, RadioRow,
+                          MatchLabel…), theme resources,
+                          TrayController (+ .History, .Settings, .Sizing, .Screenshots), AgentActions,
+                          IPlatformShell (what each head implements), Startup (switches, single instance)
+src\AgentsTray.App        MAUI head: net10.0-windows10.0.19041.0 (Platforms\Windows) + net10.0-maccatalyst (Platforms\MacCatalyst)
+src\AgentsTray.App.Linux  MAUI head on the GTK4 backend (net10.0): GTK shell, StatusNotifierItem + DBusMenu over D-Bus
+tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return early elsewhere)
+scripts\install.ps1 | install-macos.sh | install-linux.sh
+scripts\publish-windows.ps1  dotnet publish of the Windows app + CLI into one folder (install.ps1, package.ps1)
+scripts\deploy.ps1        installs/uninstalls a published folder; shared by install.ps1 and the Chocolatey package
+scripts\package.ps1       Chocolatey package (packaging\choco: nuspec, chocolateyInstall/Uninstall.ps1)
+scripts\publish-package.ps1  CI only: package -> Chocolatey feed (GitHub Packages NuGet), release, prune old versions
+scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest package artifact
+.github\workflows\ci.yml  two independent chains: Linux head build (container job, ubuntu-guest); Core tests -> package
+                          (win11-guest) -> on a tag vX.Y.Z publish
+docs\screenshots\         README images, made with --screenshots (made-up data)
+```
+
+## Data flow
+
+```
+claude (any terminal) --writes--> ~/.claude/sessions/<pid>.json   (pid, sessionId, cwd, status busy|idle, name, procStart)
+                      --writes--> ~/.claude/projects/<cwd-as-dashes>/<sessionId>.jsonl   (ai-title, usage, cwd)
+                      --runs----> agents-tray-cli statusline  (stdin JSON: rate_limits, context_window, session_id)
+                                     --> <data>/status/<sessionId>.json
+
+codex (TUI process) --writes--> ~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<threadId>.jsonl
+                      (session_meta: id, cwd; turn_context: model; event_msg: task_started/task_complete,
+                       token_count with last_token_usage, model_context_window and rate_limits; item_completed
+                       UserMessage = prompts) and session_index.jsonl (/rename names)
+agy (TUI process)     --runs----> cmd /c | sh -c  agents-tray-cli statusline --agent antigravity  (stdin JSON:
+                      conversation_id/title, cwd, agent_state, tool_confirmation_pending, context_window, quota)
+                                     --> <data>/antigravity/<conversationId>.json  (+ pid of the agy ancestor)
+
+tray "New agent" -> terminal running: agents-tray-cli run [--cwd <folder>] (--account <id> | --agent codex|antigravity) [--resume <sid>]
+   Windows: wt.exe -w new new-tab -d <folder> <cli> run …
+   macOS:   osascript (Terminal.app "do script" with argv) "cd '<folder>' && exec '<cli>' 'run' …"
+   Linux:   <terminal> [-e|--|…] <cli> run --cwd <folder> …   (no shell in between)
+   run: drops inherited agent-session variables (Windows), finds the agent (AgentLocator); Claude: sets
+        CLAUDE_CODE_OAUTH_TOKEN (non-main) and AGENTS_TRAY_ACCOUNT, writes launches/<claudePid>.json;
+        Codex: `codex [resume <id>]`; Antigravity: `agy [--conversation <id>]`; waits
+
+TrayController every 10 s (2 s while the card is open), loading on a background thread:
+   CardDataLoader -> SessionScanner (live session files + process probe + transcript facts + status record
+                     + launch marker), CodexSessionScanner (codex processes ↔ rollouts), AgySessionScanner
+                     (live status records + other agy processes) -> UsageAggregator (Claude records, Codex
+                     rate_limits, Antigravity quota); card open: recent sessions of all three + RecentFolders
+   -> CardViewModel (rows) and the tray icon (TrayIconRaster -> IPlatformShell.UpdateTray)
+
+"…" under Recent (session history) -> its own window (Windows; in the card elsewhere) + CardDataLoader.History once, on a background thread (up to 500 finished sessions per
+   agent, without the active ones; Claude title + first/last prompt, Codex name or first prompt, Antigravity
+   title) -> SessionSearchViewModel; typing and tabs filter in memory (SessionSearch), at most 30 rows listed
+```
+
+Account of a session: launch marker > status record (AGENTS_TRAY_ACCOUNT) > main (Claude); Codex and
+Antigravity sessions belong to their single login row (`codex`, `antigravity`).
+Codex process ↔ thread: `codex resume <id>` on the command line > the newest process of the thread's
+folder that started before the thread > for a process left without one, the newest thread of its folder
+written since it started (resumed from the picker). No thread yet (no prompt): a `codex-<pid>` row.
+Title: user-set session name > ai-title > first line of last prompt > derived name > folder.
+Resume folder: the first `cwd` of the transcript (read from its first 2 MB), else the newest one.
+Context: status line (exact) > transcript estimate (last main-thread usage / model window).
+Alive: Windows compares procStart (a FILETIME) with the process start; macOS/Linux, where procStart's
+format is unknown, require the process to have started before the session (`startedAt`).
+
+State outside the repository (never commit, never reset without asking). `<data>` is
+`%LOCALAPPDATA%\AgentsTray`, `~/Library/Application Support/AgentsTray` or `~/.local/share/AgentsTray`:
+
+| Path | Holds |
+|---|---|
+| `<data>/config.json` | language, defaultFolder (pinned; absent = last), lastFolder, newWindow/newTab, terminalApp (Linux), defaultAgent, hotkeys (Windows) |
+| `<data>/accounts.json` | subscriptions; tokens DPAPI-encrypted (Windows) or `v1:` AES-GCM (macOS/Linux) |
+| Keychain / Secret Service item `AgentsTray` / `token-key` | the AES key (macOS/Linux) |
+| `<data>/status/`, `launches/` | status-line records (pruned after 14 days), launch markers |
+| `<data>/instance/` | single-instance lock and socket |
+| `<data>/logs/app.log`, `cli.log` | logs (1 MB, one rotation); never tokens |
+| `<data>/bin/agents-tray-cli` | the CLI on macOS (the .app bundle stays sealed) |
+| `<data>/antigravity/` | Antigravity status-line records, one per conversation (pruned after 14 days) |
+| `~/.claude/settings.json` | `statusLine` = this CLI (installer; backup `settings.json.bak-agents-tray-*`) |
+| `~/.gemini/antigravity-cli/settings.json` | `statusLine` = this CLI `statusline --agent antigravity`, `stack_with_default` (installer, when agy is installed; backup as above) |
+
+## Platform shells
+
+`IPlatformShell` (AgentsTray.UI/Platform) is everything that differs per desktop. TrayController and
+AgentActions only talk to it.
+
+| | Windows (`WindowsShell`) | macOS (`MacShell`) | Linux (`LinuxShell`) |
+|---|---|---|---|
+| Tray | `Shell_NotifyIcon` v4 on a hidden top-level Win32 window (also gets theme broadcasts) | NSStatusItem via objc_msgSend, template image | StatusNotifierItem + DBusMenu (Tmds.DBus.Protocol), re-registers when the watcher appears |
+| Menu | Win32 `TrackPopupMenuEx`, uxtheme #135/#136 for dark mode | NSMenu attached for one `performClick:` | DBusMenu; the panel draws it, AboutToShow asks the controller for a fresh one |
+| Card | AppWindow: no title bar, not in switchers, always on top, DWM round corners, DesktopAcrylicBackdrop | scene without title, NSWindow floating level, buttons hidden, NSApp hide/unhide | undecorated, non-resizable GTK window; the compositor places it |
+| History, settings | panel windows: second MAUI windows, centred in the work area of the tray's monitor, dark caption per theme, Esc closes | inside the card (a second Catalyst scene is untested) | inside the card (a second GTK window is untested) |
+| Shortcuts | RegisterHotKey on the tray's hidden window (WM_HOTKEY, `GlobalHotkeys`); recorded with a low-level keyboard hook (`HotkeyRecorder`) | none (Carbon hot keys untested) | none (Wayland): bind `agents-tray --show` in the compositor |
+| Card menus ("+", the arrow's folders) | Win32 popup menu at the pointer, owned by the card | MAUI action sheet of the choosable entries | MAUI action sheet of the choosable entries |
+| No maximize | card and panel windows subclassed (`NoMaximize`): non-client double clicks and SC_MAXIMIZE swallowed | — | — |
+| Place | work-area corner next to the tray (`Shell_NotifyIconGetRect`) | under the status item (`UIWindowSceneGeometryPreferencesMac`) | none (Wayland) |
+| Theme | registry: AppsUseLightTheme, EnableTransparency, DWM AccentColor, SystemUsesLightTheme | RequestedTheme + NSColor.controlAccentColor | RequestedTheme |
+| Focus | AttachConsole → host window, UIA selects the WT tab | `ps -o tty=` → AppleScript over Terminal/iTerm2 tabs | ancestors of the pid ∩ `hyprctl clients` → `focuswindow pid:` |
+
+## Design code
+
+Windows 11 look on WinUI tokens: Segoe UI Variable Text (caption 12, body 14, subtitle 20; strong
+text in Segoe UI Semibold), 4 px grid, radius 4 for controls and 2 for bars, 4 px meters, 28 px icon
+buttons, WinUI text/control/stroke colours for light and dark. The accent comes from the desktop,
+shaded like the Windows 11 palette and softened toward the surface by `AccentSoftness` 0.25.
+Colours come from `Core/Design/Palette.cs` and are published by `UI/Design/ThemeResources.cs` as
+`<Token>Color` / `<Token>Brush` resources; XAML uses `DynamicResource` only. Sizes and text styles:
+`UI/Design/Styles.xaml`. Never hard-code colours or sizes in views; add a token.
+
+Controls are drawn by the app (CardButton, Meter, Glyph): native buttons and progress bars look too
+different on WinUI, Catalyst and GTK. Icons are 12×12 stroke paths (`UI/Design/Icons.cs`).
+
+Subscriptions are 76 px tiles (`SubscriptionsView`): the agent's 26 px mark (`AgentMarkView`) inside
+two 3 px rings in a 56 px square (`LimitRings`; outer 5-hour, inner weekly or else monthly; track in TrackFill, fill
+in accent / caution / critical, round caps, clockwise from the top). Claude's mark keeps its own
+colour (`AgentMarks`, published as a resource like the palette), Codex and Antigravity use the text
+colour, so they turn white on dark and black on light. A 6 px accent dot marks the default tile;
+the selected tile (the one "New agent" starts) and the selected history tab get a 16×3 accent bar, which stays in the
+layout transparent so nothing shifts. The selected tile's details list each window as label,
+percentage and reset time (`LimitView`, no bar: the rings are the bars). Every tile's details sit in
+one grid cell, only the selected one opaque and taking input, so the area is as tall as the longest
+and switching tiles never resizes the card.
+
+The settings window follows an IDE's (JetBrains): on the left a search box and the pages (12 px icon,
+title, a 3×16 accent bar and strong text on the selected one, hover fill), a divider, on the right the
+page under its title (subtitle size). Choices are `RadioRow`s (hover row, a radio mark drawn like
+WinUI's — `RadioMark`: accent ring and dot when checked — text and an optional middle-truncated
+detail); a search marks hits with the accent area behind the words (`MatchLabel`, start-aligned so the
+mark hugs the text). A shortcut is a standard button showing its keys (accent while recording) with ×
+beside it, kept in the layout when hidden so the boxes line up. In the card (narrow) the pages become
+tabs above the page (`SettingsView.InWindow`).
+
+The agents page is a tree like WinUI's TreeView: a group row per agent (chevron turned -90° when
+collapsed, the agent's 16 px mark, name in strong text, a count, "+" or "Sign in" beside the row),
+children indented 24 px past a 1 px guide line, each a `RadioRow` (name, plan) with ✎ and 🗑 that
+keep their place when hidden. A rename turns the row into a text box with Save and Cancel (the caret
+goes in, `FocusOnShowBehavior`); the new subscription's form is a control-filled box with a hairline
+(`TreeForm`) inside the Claude group.
+
+CardButton takes every colour from resources, "no fill" included: `HitFillBrush` (black at 1/255)
+is invisible yet makes the whole box take the pointer, and a resource never outranks the hover fill
+the way a value set from code does (that kept icon and text buttons from showing any hover).
+
+The card is 380 wide, sized to its content up to the screen height. Its top is a 32 px title strip
+drawn like a Windows 11 title bar (16 px mark, title in caption size, the session summary right;
+nothing clickable: the window caption on Windows, see Traps); every panel starts below it. Under it
+the launch line: what "New agent" starts and the default folder (a pin when pinned), then the buttons.
+The mark is a robot head with big
+antennas: `Core/Design/RobotMark` holds its geometry, both as XAML path data (header) and as the
+inside test the tray icon rasterizer uses. In the tray icon the session-count badge takes the place
+of the right antenna's ball (a badge in the bottom-right corner hid an eye at 16 px), separated by a
+transparent ring; digits are drawn as rounded strokes (no font). Preview every state with
+`agents-tray --render-icons <folder>`.
+
+## Decisions
+
+| Decision | Why |
+|---|---|
+| .NET MAUI, three heads over one UI library | One XAML card for every OS. MAUI targets Windows and Mac Catalyst; Linux runs on the GTK4 backend from dotnet/maui-labs (experimental, own head on plain net10.0). |
+| UI library without UseMaui (Controls package only) | The Linux head consumes it and it builds without the MAUI workload. |
+| Platform code behind `IPlatformShell`; pure parts in Core | MAUI has no tray API and no window placement on Linux; the command builders and parsers stay unit-testable on any OS. |
+| Tray icon rasterized in Core (4×4 supersampling, stroke digits) | Same pixels everywhere: HICON on Windows, PNG template on macOS, ARGB32 IconPixmap for StatusNotifierItem. No graphics stack per platform. |
+| Single instance via lock file + Unix domain socket | One mechanism on all three OSes (named events do not exist on Unix); `--show` and `--exit` travel over it. |
+| Subscriptions as `claude setup-token` tokens via `CLAUDE_CODE_OAUTH_TOKEN` | One shared `~/.claude`; official env var; no swapping of credential files. |
+| macOS/Linux tokens: AES-GCM, key in Keychain (`security`) / Secret Service (`secret-tool`) | The key reaches the store over stdin (`security -i`, `secret-tool store`), never a command line; the security tool creates the item, so app and CLI read it without a prompt. |
+| Limits from the status line, not `/api/oauth/usage` | Documented input, no token handling, no extra requests. Cost: data only while a session runs on that account. |
+| Codex: processes + rollouts, no hooks | Nothing to configure and no hook trust to approve (Codex silently skips untrusted user hooks until `/hooks` approves them). Cost: no "needs approval" state (Codex does not persist approval requests), status lags a rollout write. |
+| Codex limits from rollouts, not `codex app-server` / `wham/usage` | The same documented-input rule as Claude: nothing runs in the background, no tokens read. |
+| Antigravity: its status-line command | The only official feed of state, title, context and quota; its session files are internal SQLite/protobuf. Its FAQ forbids wrapping `agy` in third-party apps, so the app never runs `agy` in the background (no `agy -p /usage`). |
+| One login each for Codex and Antigravity | Antigravity keeps one keyring entry per OS user and its terms forbid account rotation on consumer plans; Codex would need a `CODEX_HOME` per account. Claude keeps its subscriptions. |
+| No Gemini CLI | Enterprise-only since 2026-06-18; personal accounts moved to the Antigravity CLI. |
+| An agent counts as installed when its executable or data folder exists | Agents not installed stay out of the card, the menu and the agent switch. |
+| Linux terminals run the CLI directly (`run --cwd`) | No shell quoting at all; each terminal only differs in how it takes a command (`-e`, `--`, `start --`). |
+| macOS/Linux do not drop CLAUDE_CODE_* variables | Agents start in a new terminal with a fresh login shell; settings from the shell profile look the same as inherited ones. |
+| Card dialogs are alerts and an in-card panel, not extra windows | One window per platform (Catalyst scenes, GTK windows); the card stays open while a dialog or picker is up. |
+| Subscriptions as tiles with limit rings around the agent's mark | Limits at a glance for every login in one row; the mark tells the agent apart. The separate agent page this replaced was dropped. |
+| The arrow next to "New agent" opens a menu, not an in-card panel | Picking a folder must not resize the card; the same native menu as the tray's (`TrayMenus.Folders`). |
+| Default folder = pinned (`defaultFolder`), else the last new agent's folder (`lastFolder`), else home | Starting where one last worked needs no setting; a pin keeps one project fixed. The pin keeps the documented `defaultFolder` key, so a hand-set value stays pinned. Resumes and sign-ins do not move the last folder (their folder was not chosen); a last folder that is gone is forgotten on load, a pinned one is kept (starting there says it is gone). The lists come from `FolderChoices` (Core, tested); where the card has no menu the action sheet flattens the "Default folder" submenu. |
+| "New agent" starts the selected tile; the settings set the default | Picking what to start is one click on its tile; the default (config `defaultAgent` + default subscription) still drives the tray menu, "Resume" of Claude sessions and the tile selected at start, and is chosen rarely, so it moved from a "Use" button on the tiles to the settings. The request comes from `AccountRow.NewAgentRequest`. |
+| Settings in a panel window (Windows), in the card elsewhere; opened from the tray menu and a gear in the card's footer | The same pattern as the history (`IPlatformShell.PanelsInWindows`); the gear sits outside the card's scrolling, beside "…", since the title strip cannot take clicks. |
+| Settings laid out like an IDE's: pages on the left, a search that keeps pages with a hit and marks it | Room for more settings than one scrolling page holds; the search finds a setting without knowing its page. Every term must appear in one entry (label, help, options and keywords in both languages, so either language finds it), case and ё/е aside; the index and the matching are in Core (`SettingsSearch`), tested. The page with a hit is selected only when the current one has none, and the page is shown whole, with the hits marked, as IDEs do. |
+| Subscriptions are managed on the settings' agents page, a tree by agent: rename, remove, add, sign in | One place for the default and the names; the tree shows which agent a subscription belongs to and where adding is possible ("+" only on Claude: Codex and Antigravity have one login each). Rows bind to shared editor objects (`RenameEditor`, `AddSubscriptionEditor`) held by their items, so the rename happens in the row and the form sits in the Claude group without cross-scope bindings, and typing never rebuilds the tree; only Claude subscriptions have names of their own; Esc stops an edit before it closes the window; confirmations and errors go to the settings window while it is the active one (`ICardHost.DialogPage`), not to the card. The card keeps "+" and remove for quick use. |
+| The settings also show the language, the data folder and the Windows Terminal target | They existed only in the tray menu or in config.json; the pages give them a place. Linux's `terminalApp` stays in config.json (no Linux page tested). |
+| Global shortcuts with RegisterHotKey; recording through a low-level keyboard hook | RegisterHotKey is the documented API and reports a shortcut another app holds. Recording must see Win+… combinations and keep them from the shell (Start menu, Win+E) and from other apps, wherever the focus is, which the window's key events cannot; the hook swallows every key while recording, ends on the first non-modifier key (Esc alone cancels), stops after 15 s or when the settings window loses focus, and after the chord waits at most 2 s for the modifiers' key-ups. Shortcuts need Ctrl, Alt or Win; the action ↔ id mapping and the key names are in Core (`Hotkey`, `HotkeyKeys`), tested. |
+| Agent marks: Claude's from Simple Icons (CC0, taken from claude.ai), Codex's and Antigravity's drawn for this project; all simplified to absolute `M L C Z` in Core | Nothing in the repository carries a third-party licence or notice duty: Simple Icons is CC0, and OpenAI and Google publish their logos under brand rules, not a licence. The drawn marks are plain shapes (a rounded square with a `>_` prompt, a rising arch) that only name the agent. One path each in a 24×24 box, no image files per theme. Exported SVG uses the compact grammar (`4.7174-2.6471.079`, arc flags written together as in `013.046`) that XAML path parsers do not all read alike, and MAUI draws some arcs wrong (see Traps); `SvgPathData` parses it and `SvgPathSimplifier` resolves relative and shorthand commands and turns arcs into cubic curves, all unit-tested. |
+| PolyForm Noncommercial 1.0.0 licence | Anyone may use, change and share the code for noncommercial purposes; commercial use needs the licensor's permission; the software comes as is and the licensor is not liable for its use. The text is the official one (SPDX `PolyForm-Noncommercial-1.0.0`); the licensor is the person named in its `Required Notice` line. |
+| A Codex / Antigravity tile only once its CLI is signed in; "+" signs in until then | Signed in = `auth.json` in CODEX_HOME; for Antigravity its history, conversations, summaries or token file exist (its keyring entry is not read); either way limit data seen counts too. "+" opens `codex login` / `agy` in a terminal and greys the agent out once signed in: one login each. |
+| The card corrects its height from the laid-out page | AppWindow's client-size readback right after a resize is off by the caption height in some states, and MAUI's title bar can take 32 px; comparing the page's real height with the wanted one and resizing once by the difference works whatever ate the pixels (`TrayController.Sizing`, also used for screenshots). |
+| Session history in its own centred window on Windows, in the card elsewhere | Room for the folder tabs and long titles, and it stays open while terminals come and go. macOS and Linux keep the in-card panel (fixed height 560, or the screen's) until a second window is tested there. |
+| The search reads every session once per opening and filters in memory | Typing stays instant; the reading reuses the transcript and rollout caches. Prompts beyond the first and last (Claude) or the first (Codex) would mean reading whole transcripts; Antigravity keeps its prompts in internal SQLite, so only its title is searched. |
+| `--screenshots` renders DemoData off-screen | README images without personal data and without driving the desktop. |
+| Right click = menu; session actions: go to window, open folder, stop, resume | Platform conventions; the management a running session needs without switching to it. |
+| Stop = Kill(entireProcessTree) after a confirm and an alive check | No PID reuse accidents; MCP servers and shells go with the session. |
+| Windows releases as a Chocolatey package with the published app inside; one `deploy.ps1` for it and for `install.ps1` | Updates with `choco upgrade` instead of a clone and an SDK; one install path (parking, status line, Explorer start) to maintain. Per-user install from an elevated choco: same account, so `%LOCALAPPDATA%` and `~/.claude` are the user's. |
+| Packages only from tags `vX.Y.Z` equal to `<Version>`; the feed project comes from a CI/CD variable | A pushed commit never becomes an update by itself; the repository names no server or project. |
+| CI: the Linux build and the Windows chain (tests, package, publish) do not depend on each other | A Windows release does not wait for the Linux runner, and a broken Linux head does not hold it back. |
+| CI keeps one package artifact and one feed version, the newest; older ones are deleted after each upload | Artifacts share the account's storage with the Chocolatey feed and each package is ~60 MB; every version stays in its release. Artifacts of runs still in progress and of failed tag runs stay, so a publish job can still download (or re-run with) its own. |
+| Uninstall removes the Startup shortcut only when it points at that install's exe | A test install into another `-Target` once took the real autostart shortcut with it. |
+
+## Traps found
+
+- **Inherited session environment (Windows).** A process started from inside a Claude Code session
+  carries `CLAUDECODE`, `CLAUDE_PID`, `CLAUDE_CODE_SESSION_ID`, `CLAUDE_CODE_CHILD_SESSION`… A claude
+  started with them believes it is a child session ("Transcript saving is off", no session file).
+  Codex sets `CODEX_THREAD_ID`, `CODEX_SANDBOX`… for its tools, Antigravity `ANTIGRAVITY_*` and
+  `PLUGIN_ROOT`/`PLUGIN_DATA`. Windows Terminal passes the caller's environment to the new tab.
+  `ClaudeCommand.VariablesToDrop` removes them all (unless set persistently) in the CLI and the app;
+  the installer starts the app through `explorer.exe`.
+- **Codex rollouts are paginated since 0.169:** no `user_message`/`agent_message` events; prompts are
+  `event_msg` `item_completed` with a `UserMessage` item (whose text may carry a "## My request:"
+  preamble). `token_count.rate_limits` holds the last limit family Codex heard of — keep only
+  `limit_id` `codex`; tell windows apart by `window_minutes` (under a day 5-hour, under 20 days weekly,
+  longer monthly: the free plan has only a 43200-minute window); `used_percent` can pass 100. A rollout is
+  created lazily (first prompt); old ones may become `.jsonl.zst` (skipped). Day folders use local time.
+- **npm's codex on Windows** is `codex.cmd` → `node codex.js` → `codex.exe` (a child; node stays). The
+  scanner lists `codex.exe`; `run` starts the shim (ids are checked, so the .cmd re-parse is safe).
+- **A process's folder on Windows** is only in its PEB: `WindowsProcessInspector` reads
+  `RTL_USER_PROCESS_PARAMETERS` (CurrentDirectory 0x38, CommandLine 0x70) with query-limited + VM-read
+  rights. The folder ends with `\` (trimmed). 32-bit targets are skipped.
+- **Antigravity runs the status-line command through `cmd /c` (Windows) / `sh -c`**, at most every
+  300 ms, killed after 5 s, disabled after 30 failures; the helper finds `agy` as the first ancestor
+  of that name. `agy` also runs as `--bg-updater`, `--hub` (IDE), `acp`, `remote-control` and in print
+  mode — `AgentProcessFilter` drops those. Homebrew's cask runs it as `antigravity`.
+- **MAUI's title bar on Windows.** MAUI draws its own title bar (`AppTitleBarContainer`, 32 px) and
+  keeps the page's NavigationView `ContentGrid` 32 px below it, even with the presenter's title bar
+  off. `WindowRoot.HideMauiTitleBar` collapses the one and zeroes the other's margin, and watches
+  both properties: MAUI sets them again later (activation, resizing), which left an empty strip
+  above the card and its bottom scrolled out of view.
+- **AppWindow.ResizeClient without a title bar** makes the client 31 px taller than asked (it still
+  counts a caption); `WindowsShell.Place` measures and takes the difference back off.
+- **MAUI activates its first window on Windows.** The card is moved off-screen when it is styled,
+  then hidden on the first activation, so nothing flashes at startup.
+- **Acrylic needs transparent WinUI backgrounds** down to the page; stop at MAUI's `ContentPanel`, or
+  the card's own veil disappears.
+- **Semibold:** WinUI does not resolve "Segoe UI Variable Text Semibold" and MAUI has no 600 weight;
+  strong text uses the Segoe UI Semibold family.
+- **Name clashes in WinUI code:** MAUI's global usings bring `Border`, `Brush`, `Visibility`,
+  `PropertyCondition`…; use aliases. A namespace `…Platforms.Windows` would hide WinRT's `Windows.*`,
+  hence `AgentsTray.App.WinUI` / `.Mac`.
+- **Shapes.Path is sealed**; Glyph, MarkView and AgentMarkView wrap one in a ContentView.
+- **Arcs on Windows:** MAUI flattens an SVG arc whose radius is a hair too small for its end point
+  (the spec says to scale it up) into NaN; Direct2D then fails with `D2DERR_BAD_NUMBER` (0x88990011)
+  and the app dies with 0xC000027B in Microsoft.UI.Xaml.dll. An earlier Codex mark had such an arc,
+  hence `SvgPathData.Simplify` (arcs become cubic curves before MAUI sees them); keep it for any mark.
+- **A value set from code outranks a DynamicResource** (MAUI's setter specificity): after
+  `Fill = brush`, a later `SetDynamicResource(Fill…)` changes nothing. AgentMarkView fills from
+  resources only (`ThemeResources.MarkFillKey`).
+- **Multi-targeted publish with a RID** restores every target (Mac Catalyst wants a win-x64 Mono
+  runtime); installers pass `-p:AgentsTrayTargets=<one TFM>`, which only the app project reads
+  (a global `TargetFrameworks` would leak into Core and UI).
+- **GTK backend:** no `Window.X/Y` (Wayland), no `CaptureAsync`, no Essentials unless its package is
+  added — use the window's dispatcher, not `MainThread`.
+- **Linux CLI path:** `Environment.ProcessPath` resolves the `current` symlink; the installer passes
+  `--command-path` so the status line survives later installs.
+- **Maximize on Windows.** A double click on the card's top edge maximized it although the presenter
+  says IsMaximizable = false (MAUI's caption region or the top border take it as a title-bar double
+  click). `NoMaximize` subclasses the card and the panel windows and swallows WM_NCLBUTTONDBLCLK and
+  SC_MAXIMIZE.
+- **Caption strip over the card's top (Windows).** MAUI extends AppWindow's title bar, and Windows
+  App SDK keeps a child window (class `InputNonClientPointerSource`, "Non Client Input Sink Window")
+  over the top 32 px of the client, with or without a title bar; it answers HTCAPTION, so the upper
+  half of "New agent" and its arrow (then at y 16–48) ignored clicks — on the 36 px arrow that was
+  half the button. Tried without effect on real clicks: `TitleBarHeightOption.Collapsed` (hides only
+  the caption buttons), an empty Caption region, a Passthrough region over the whole client (the sink
+  keeps its 364×32 window region; MAUI also clears Passthrough while its title bar is hidden), and
+  subclassing the sink to answer HTTRANSPARENT (WM_NCHITTEST probes then say -1, clicks still drag).
+  Turning `AppWindow.TitleBar.ExtendsContentIntoTitleBar` off brings back a 31 px system caption with
+  a close button. So the card's top is a 32 px title strip (`CaptionHeight`: mark and title, nothing
+  clickable) that also drags the card; everything that takes clicks starts below it.
+- **Running from bin\Debug.** The app starts agents through `agents-tray-cli` next to it, which the
+  app project never built: a copy left there from an older build answered "Unexpected argument:
+  --agent". A Debug build of the Windows head now builds the CLI and copies it beside the app
+  (`CopyCliNextToApp` in AgentsTray.App.csproj); releases get both from `publish-windows.ps1`.
+- **Slow uploads from the win11 runner (Large Send Offload).** With LSO v2 on the guest's Hyper-V
+  adapter ~30% of outbound TCP segments were retransmitted: ~130 KB/s per connection, so pushing the
+  59 MB package ran into the publish job's time limit twice (0.2.0 was never published) and artifacts
+  took 6 minutes. Downloads, the ubuntu VM behind the same NAT and the host were fine, and MTU 1400
+  changed nothing; with LSO off: ~6.6 MB/s, no retransmits. The CI repository's runner setup turns LSO
+  off. `publish-package.ps1` keeps time limits, aborts a transfer below 20 KB/s for 30 s and retries
+  on a fresh connection (409 / 422 mean it got there), so a sick network fails with a curl error
+  instead of waiting out the job; the publish job has 25 minutes.
+- **Reinstall while agents run.** Each agent keeps `agents-tray-cli` (and its DLLs) loaded. Windows
+  parks files in use in `.replaced\`; Linux installs into a new folder and moves the `current`
+  symlink; macOS replaces the single-file CLI by rename.
+- **Foreground lock (Windows).** Only the foreground process may activate windows. A tray click grants
+  it; a second start calls `AllowSetForegroundWindow(ASFW_ANY)` before it signals; focusing a session
+  retries `SetForegroundWindow` after an empty `SendInput`. A `--show` started from a background
+  process cannot bring the card to the front.
+- **New tray icons start in the overflow** (`^`) on Windows; the app does not promote its own icon.
+- PowerShell 5.1 `Start-Process -Wait` can hang on a GUI app; use `-PassThru` and `WaitForExit(timeout)`.
+- C# raw interpolated strings: n `$` allow at most n-1 consecutive literal braces.
+- `TreatWarningsAsErrors` is on for every project; MAUI XAML uses the SourceGen inflator.
+- **Core tests on Linux:** tests whose data uses Windows paths such as `C:\Users\user` fail there
+  (session files, transcripts, recent sessions, session search; 29 of 334 when last run on Linux),
+  so CI runs the tests on Windows only and only builds the Linux head.
+
+## Testing and verification
+
+```powershell
+dotnet test tests\AgentsTray.Core.Tests --collect:"XPlat Code Coverage"
+dotnet build src\AgentsTray.App -f net10.0-windows10.0.19041.0
+dotnet build src\AgentsTray.App -f net10.0-maccatalyst      # type-checks the macOS shell on Windows
+dotnet build src\AgentsTray.App.Linux
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1 -Target <scratch> -NoStatusLine -NoStart
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Uninstall -Target <scratch>
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package.ps1 -OutDir <scratch>   # .nupkg, needs choco
+agents-tray --show                                           # open the card of the running app
+agents-tray --screenshots docs\screenshots                   # regenerate the README images
+```
+
+- The macOS head compiles on Windows against the real Mac Catalyst bindings, but only a Mac can
+  bundle, sign and run it; the Linux head needs GTK 4 and a StatusNotifierItem host to run.
+- Status line by hand: pipe a JSON with `session_id` into `agents-tray-cli statusline`; the record
+  appears in `status/`. For Antigravity pipe the documented example payload (with `conversation_id`
+  and `cwd`) into `agents-tray-cli statusline --agent antigravity`; it lands in `antigravity/`. Both
+  print nothing and always exit 0.
+- Tests that drive the desktop (mouse, focus, full-screen screenshots) interfere with whoever is
+  using the machine; ask first and capture only the card's region. `--screenshots` keeps the window
+  off-screen but takes the focus for a few seconds.
+- Test data uses neutral names and paths (`C:\Users\user`, `/home/user`, `D:\Projects\site`, made-up
+  session ids); keep personal names, machine names and real ids out of the repository.
+
+## Conventions
+
+- Commit only when asked; no AI attribution lines.
+- Ask before changing system or Claude Code settings beyond the status line (autostart, tray promotion).
+- Keep `README.md` and this file in step with the code.

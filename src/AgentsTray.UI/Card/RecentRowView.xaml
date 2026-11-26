@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- A finished session that can be resumed: history glyph, title, details, "Resume". The card's
+     Recent list and the session search both show it. -->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:card="clr-namespace:AgentsTray.UI.Card"
+             xmlns:controls="clr-namespace:AgentsTray.UI.Controls"
+             xmlns:design="clr-namespace:AgentsTray.UI.Design"
+             x:Class="AgentsTray.UI.Card.RecentRowView"
+             x:DataType="card:RecentItem">
+    <Border Style="{StaticResource HoverRow}" ToolTipProperties.Text="{Binding Row.Cwd}">
+        <Border.Behaviors>
+            <controls:HoverBehavior />
+        </Border.Behaviors>
+        <Grid ColumnDefinitions="16,*,Auto">
+            <controls:Glyph Icon="{x:Static design:Icons.History}" HorizontalOptions="Start" VerticalOptions="Start" Margin="0,3,0,0" />
+            <VerticalStackLayout Grid.Column="1" Margin="0,0,8,0">
+                <Label Text="{Binding Row.Title}" Style="{StaticResource TypeBody}" />
+                <Label Text="{Binding Row.Details}" Style="{StaticResource TypeCaption}" Margin="0,2,0,0" />
+            </VerticalStackLayout>
+            <controls:CardButton Grid.Column="2" Kind="Text" Text="{Binding T.Resume}" VerticalOptions="Center"
+                                 Command="{Binding Commands.Resume}" CommandParameter="{Binding Row}" />
+        </Grid>
+    </Border>
+</ContentView>

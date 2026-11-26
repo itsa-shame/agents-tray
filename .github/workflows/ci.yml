@@ -1,0 +1,102 @@
+# Agents tray CI/CD on self-hosted runners. Two independent chains on every push to master and every
+# pull request, so neither platform waits for or blocks the other:
+# - Linux: the Linux head build (container job on the Linux runner). Core tests do not run on Linux
+#   yet: 29 of them assume Windows paths.
+# - Windows: Core tests, then the Chocolatey package as the run artifact "package". The repository
+#   keeps only the newest such artifact (prune-artifacts.ps1): artifacts share the account's storage
+#   with the Chocolatey feed. On a tag vX.Y.Z (must equal <Version> in Directory.Build.props) publish
+#   pushes the package to the owner's NuGet registry on GitHub Packages (the feed) and makes a release.
+# Runner labels: ubuntu-guest (Docker) and win11-guest (Windows PowerShell 5.1, .NET 10 SDK, the
+# maui-windows workload, Chocolatey CLI).
+name: ci
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  build-linux:
+    runs-on: [self-hosted, ubuntu-guest]
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/dotnet/sdk:10.0.404
+      volumes:
+        - /opt/ci-cache/nuget:/nuget   # NuGet cache kept in the runner VM
+    env:
+      NUGET_PACKAGES: /nuget
+    steps:
+      - uses: actions/checkout@v7
+      - run: dotnet build src/AgentsTray.App.Linux -c Release
+
+  test-windows:
+    runs-on: [self-hosted, win11-guest]
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+      - run: dotnet test tests\AgentsTray.Core.Tests -c Release
+
+  package:
+    needs: [test-windows]
+    runs-on: [self-hosted, win11-guest]
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: write   # prune-artifacts.ps1 deletes the package artifacts of earlier runs
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package.ps1 -OutDir out
+      - id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: out/*.nupkg
+          if-no-files-found: error
+          retention-days: 90   # one copy is kept (next step), so it may stay until the next build replaces it
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prune-artifacts.ps1 -KeepId ${{ steps.upload.outputs.artifact-id }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [package]
+    runs-on: [self-hosted, win11-guest]
+    # Two 59 MB uploads, each with up to four time-limited tries if the runner's network is slow (publish-package.ps1).
+    timeout-minutes: 25
+    concurrency:
+      group: publish-${{ github.repository }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      packages: write
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: out
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\publish-package.ps1 -Directory out
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

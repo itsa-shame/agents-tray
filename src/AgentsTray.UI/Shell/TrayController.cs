@@ -1,0 +1,427 @@
+using AgentsTray.Core.Accounts;
+using AgentsTray.Core.Agents;
+using AgentsTray.Core.Config;
+using AgentsTray.Core.Design;
+using AgentsTray.Core.Instance;
+using AgentsTray.Core.Logging;
+using AgentsTray.Core.Paths;
+using AgentsTray.Core.Platform;
+using AgentsTray.Core.Presentation;
+using AgentsTray.Core.Sessions;
+using AgentsTray.Core.Text;
+using AgentsTray.UI.Card;
+using AgentsTray.UI.Design;
+using AgentsTray.UI.Hosting;
+using AgentsTray.UI.Platform;
+
+namespace AgentsTray.UI.Shell;
+
+/// <summary>
+/// Runs the tray app: one card window (hidden until the tray icon is clicked), a refresh every 10 s
+/// (2 s while the card is open) on a background thread, the tray icon and its menu, theme changes.
+/// </summary>
+public sealed partial class TrayController : ICardHost
+{
+    private static readonly TimeSpan OpenRefresh = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan ClosedRefresh = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan ReopenGuard = TimeSpan.FromMilliseconds(400);
+
+    private readonly IPlatformShell _shell;
+    private readonly FileLog _log;
+    private readonly StartupOptions _options;
+    private readonly AppState _state;
+    private readonly ICardDataSource _data;
+    private readonly AgentActions _actions;
+    private readonly CardViewModel _viewModel;
+    private CardPage? _page;
+    private Window? _window;
+    private IDispatcherTimer? _timer;
+    private CardSnapshot? _last;
+    private TrayIconState? _iconState;
+    private ThemeInfo _theme;
+    private ThemeColors _colors;
+    private bool _refreshing;
+    private bool _cardVisible;
+    private bool _exiting;
+    private int _holds;
+    private DateTime _hiddenAtUtc = DateTime.MinValue;
+
+    public TrayController(IPlatformShell shell, FileLog log)
+    {
+        _shell = shell;
+        _log = log;
+        _options = Startup.Options;
+        (_state, _data) = _options.IsScreenshotRun ? Demo(shell.Os) : Live(shell.Os, log);
+        _actions = new AgentActions(_state, shell, this, log);
+        _viewModel = new CardViewModel(_actions, _state.Texts, panelsInCard: !shell.PanelsInWindows,
+            windowsTerminal: shell.Os == HostOs.Windows, showHotkeys: shell.SupportsHotkeys);
+        _theme = shell.ReadTheme();
+        _colors = Palette.For(_theme.LightApps, _theme.Transparency, _theme.Accent);
+    }
+
+    public HostOs Os => _shell.Os;
+
+    public ThemeColors Colors => _colors;
+
+    public Window? CardWindow => _window;
+
+    public Window? PickerOwner => _settingsWindow ?? _window;
+
+    public Window CreateWindow()
+    {
+        _page = new CardPage(_viewModel);
+        _page.Surface.SizeChanged += (_, _) => CheckHeightLater();
+        _window = new Window(_page) { Title = _state.Texts.AppTitle, Width = CardPage.CardWidth, Height = 480 };
+        _window.Created += (_, _) => OnCreated();
+        _window.Activated += (_, _) => OnActivated();
+        _window.Deactivated += (_, _) => OnDeactivated();
+        _viewModel.AddingChanged += (_, _) => ResizeLater();
+        _viewModel.SearchingChanged += (_, _) => OnSearchingChanged();
+        _viewModel.SettingsOpenChanged += (_, _) => OnSettingsOpenChanged();
+        _viewModel.SettingsRequested += (_, _) => ShowSettings();
+        _viewModel.AddMenuRequested += async (_, _) => await ShowAddMenuAsync();
+        _viewModel.FoldersMenuRequested += async (_, _) => await ShowFoldersMenuAsync();
+        return _window;
+    }
+
+    public void ShowCard()
+    {
+        if (_window is null || _page is null)
+        {
+            return;
+        }
+
+        _cardVisible = true;
+        _shell.ShowCard(_window, CardSize());
+        if (_timer is not null)
+        {
+            _timer.Interval = OpenRefresh;
+        }
+
+        _ = RefreshAsync();
+    }
+
+    public void HideCard()
+    {
+        if (!_cardVisible || _window is null)
+        {
+            return;
+        }
+
+        _cardVisible = false;
+        _hiddenAtUtc = DateTime.UtcNow;
+        if (_viewModel.SearchInCard)
+        {
+            _viewModel.CloseSearch();
+        }
+
+        _shell.HideCard(_window);
+        if (_timer is not null)
+        {
+            _timer.Interval = ClosedRefresh;
+        }
+    }
+
+    public Page DialogPage() => _settingsActive && _settingsPage is { } settings ? settings : ShowCardForDialog();
+
+    public Page ShowCardForDialog()
+    {
+        if (!_cardVisible)
+        {
+            ShowCard();
+        }
+
+        return _page!;
+    }
+
+    public IDisposable HoldOpen()
+    {
+        _holds++;
+        return new Hold(() => _holds--);
+    }
+
+    public void Exit()
+    {
+        if (_exiting)
+        {
+            return;
+        }
+
+        _exiting = true;
+        _log.Info("exit");
+        _timer?.Stop();
+        _shell.Dispose();
+        Startup.Release();
+        Application.Current?.Quit();
+    }
+
+    private static (AppState, ICardDataSource) Demo(HostOs os)
+    {
+        var demo = new DemoData(os, DateTimeOffset.UtcNow);
+        return (demo.State(Language.En), demo);
+    }
+
+    private static (AppState, ICardDataSource) Live(HostOs os, FileLog log)
+    {
+        var paths = AppPaths.Default();
+        var config = new AppConfigStore(paths.ConfigFile).Load(AppConfig.Defaults(Host.HomeDirectory()));
+        AppState state;
+        try
+        {
+            state = new AppState(paths, config, new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // Answering "no subscriptions" and saving later would wipe them: keep this run read-only.
+            log.Error("accounts: could not read, changes will not be saved", error);
+            state = new AppState(paths, config, AccountsState.Initial(DateTimeOffset.UtcNow), persist: false);
+        }
+
+        return (state, new CardDataLoader(ClaudePaths.Default(), paths, ProcessProbes.For(os), log, others: OtherAgentSources.Default(os)));
+    }
+
+    private void OnCreated()
+    {
+        ApplyTheme();
+        if (_options.IsScreenshotRun)
+        {
+            _ = RunScreenshotsAsync();
+            return;
+        }
+
+        _shell.TrayActivated += (_, _) => ToggleCard();
+        _shell.PanelWindowDismissed += (_, window) => OnPanelWindowDismissed(window);
+        _shell.HotkeyPressed += (_, action) => OnHotkey(action);
+        _shell.TrayMenuRequested += (_, _) => ShowTrayMenu();
+        _shell.ThemeChanged += (_, _) =>
+        {
+            ApplyTheme();
+            UpdateTrayIcon(force: true);
+        };
+        _shell.CardDismissed += (_, _) =>
+        {
+            if (_viewModel.Adding)
+            {
+                _viewModel.CloseAdd();
+            }
+            else if (_viewModel.ShowSearchPanel)
+            {
+                _viewModel.CloseSearch();
+            }
+            else if (_viewModel.ShowSettingsPanel)
+            {
+                if (!_viewModel.Settings.CancelEditing())
+                {
+                    _viewModel.CloseSettings();
+                }
+            }
+            else
+            {
+                HideCard();
+            }
+        };
+        _state.Changed += async (_, _) =>
+        {
+            if (_last is not null)
+            {
+                _viewModel.Apply(_last, _state);
+            }
+
+            UpdateTrayIcon(force: true);
+            ApplyHotkeys();
+            await RefreshAsync();
+        };
+        var dispatcher = _window!.Dispatcher;
+        Startup.OnMessage(message => dispatcher.Dispatch(() =>
+        {
+            if (message == InstanceMessage.Exit)
+            {
+                Exit();
+            }
+            else
+            {
+                ShowCard();
+            }
+        }));
+
+        _shell.StartTray();
+        ApplyHotkeys();
+        UpdateTrayIcon(force: true);
+        _timer = dispatcher.CreateTimer();
+        _timer.Interval = ClosedRefresh;
+        _timer.Tick += async (_, _) => await RefreshAsync();
+        _timer.Start();
+        _ = RefreshAsync();
+        _ = Task.Run(_data.Housekeeping);
+        _log.Info($"started on {_shell.Os}");
+        if (_options.ShowCard)
+        {
+            ShowCard();
+        }
+    }
+
+    /// <summary>The platform shows a new window when the app starts; the tray app keeps it hidden until asked.</summary>
+    private void OnActivated()
+    {
+        if (!_cardVisible && !_options.IsScreenshotRun && _window is not null)
+        {
+            _shell.HideCard(_window);
+        }
+    }
+
+    private void OnDeactivated()
+    {
+        if (_cardVisible && _holds == 0 && !_viewModel.Adding && !_options.IsScreenshotRun)
+        {
+            HideCard();
+        }
+    }
+
+    private void ToggleCard()
+    {
+        if (_cardVisible)
+        {
+            HideCard();
+        }
+        else if (DateTime.UtcNow - _hiddenAtUtc > ReopenGuard)
+        {
+            // A click on the icon first takes the focus from the card, which hides it; that click must not reopen it.
+            ShowCard();
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (_refreshing || _exiting)
+        {
+            return;
+        }
+
+        _refreshing = true;
+        try
+        {
+            var detailed = _cardVisible;
+            var data = _data;
+            var snapshot = await Task.Run(() => data.Load(detailed));
+            _last = snapshot;
+            _viewModel.Apply(snapshot, _state);
+            UpdateTrayIcon(force: false);
+            ResizeLater();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            _log.Error("refresh failed", error);
+        }
+        finally
+        {
+            _refreshing = false;
+        }
+    }
+
+    private void UpdateTrayIcon(bool force)
+    {
+        var format = _shell.TrayIconFormat;
+        var sessions = _last?.Scan.Sessions ?? [];
+        var accent = Palette.Shade(_colors.AccentBase, _theme.LightPanel ? -0.10 : 0.40);
+        var state = new TrayIconState(format.Size, sessions.Count, sessions.Count(s => s.Working), _theme.LightPanel, accent, format.Template);
+        if (!force && state == _iconState)
+        {
+            return;
+        }
+
+        _shell.UpdateTray(TrayIconRaster.Render(state), _state.Texts.Tooltip(state.Sessions, state.Working));
+        _iconState = state;
+    }
+
+    private void ShowTrayMenu()
+    {
+        var folders = RecentFolders.Read(ClaudePaths.Default().HistoryFile, CardDataLoader.RecentFolderCount, Directory.Exists);
+        _shell.ShowTrayMenu(TrayMenus.Build(_state, folders, _last?.Agents ?? [AgentKind.Claude], _actions, ShowAddAccount, ShowSettings, Exit));
+    }
+
+    /// <summary>The agents to add a subscription for.</summary>
+    private Task ShowAddMenuAsync() => ShowCardMenuAsync(
+        TrayMenus.AddSubscription(_last?.SignedIn ?? [AgentKind.Claude], () => _viewModel.StartAddCommand.Execute(null), _actions.SignIn),
+        _state.Texts.AddSubscription);
+
+    /// <summary>The arrow next to "New agent": the folders to start the selected tile's agent in.</summary>
+    private Task ShowFoldersMenuAsync()
+    {
+        if (_viewModel.SelectedTile is not { } tile)
+        {
+            return Task.CompletedTask;
+        }
+
+        var menu = TrayMenus.Folders(_state.Config, _viewModel.RecentFolders, _state.Texts,
+            new FolderMenuActions(folder => _actions.NewAgent(tile, folder), () => _ = _actions.ChooseFolderAsync(tile), _actions.PinFolder,
+                () => _ = _actions.ChoosePinnedFolderAsync()));
+        return ShowCardMenuAsync(menu, _state.Texts.NewAgentIn);
+    }
+
+    /// <summary>
+    /// A menu at the pointer over the card; where the card has no menu, an action sheet of the entries
+    /// that can be chosen, submenus' included (straight to the only one when that is all). The card
+    /// stays open meanwhile.
+    /// </summary>
+    private async Task ShowCardMenuAsync(IReadOnlyList<MenuEntry> menu, string title)
+    {
+        using (HoldOpen())
+        {
+            if (_window is not null && _shell.ShowCardMenu(_window, menu))
+            {
+                return;
+            }
+
+            var choices = TrayMenus.Flatten(menu).Where(command => command.IsEnabled).ToList();
+            var picked = choices.Count == 1
+                ? choices[0].Text
+                : await _page!.DisplayActionSheetAsync(title, _state.Texts.Cancel, null, [.. choices.Select(c => c.Text)]);
+            choices.FirstOrDefault(command => command.Text == picked)?.Run();
+        }
+    }
+
+    private void ShowAddAccount()
+    {
+        ShowCard();
+        _viewModel.StartAddCommand.Execute(null);
+    }
+
+    private void ApplyTheme() => ApplyColors(_shell.ReadTheme());
+
+    private void ApplyColors(ThemeInfo theme)
+    {
+        _theme = theme;
+        _colors = Palette.For(theme.LightApps, theme.Transparency, theme.Accent);
+        if (Application.Current is { } app)
+        {
+            ThemeResources.Apply(app.Resources, _colors);
+            app.UserAppTheme = theme.LightApps ? AppTheme.Light : AppTheme.Dark;
+        }
+
+        if (_window is not null)
+        {
+            _shell.StyleCard(_window, _colors);
+        }
+
+        if (_historyWindow is not null)
+        {
+            _shell.StylePanelWindow(_historyWindow, _colors);
+        }
+
+        if (_settingsWindow is not null)
+        {
+            _shell.StylePanelWindow(_settingsWindow, _colors);
+        }
+    }
+
+    private sealed class Hold(Action release) : IDisposable
+    {
+        private Action? _release = release;
+
+        public void Dispose()
+        {
+            _release?.Invoke();
+            _release = null;
+        }
+    }
+}

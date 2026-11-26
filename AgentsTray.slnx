@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AgentsTray.App/AgentsTray.App.csproj" />
+    <Project Path="src/AgentsTray.App.Linux/AgentsTray.App.Linux.csproj" />
+    <Project Path="src/AgentsTray.Cli/AgentsTray.Cli.csproj" />
+    <Project Path="src/AgentsTray.Core/AgentsTray.Core.csproj" />
+    <Project Path="src/AgentsTray.UI/AgentsTray.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AgentsTray.Core.Tests/AgentsTray.Core.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,64 @@
+using AgentsTray.UI.Design;
+using Microsoft.Maui.Controls.Shapes;
+using ShapePath = Microsoft.Maui.Controls.Shapes.Path;
+
+namespace AgentsTray.UI.Controls;
+
+/// <summary>A 12 px stroke icon: set <see cref="Icon"/> to one of <see cref="Icons"/>; each glyph gets its own geometry.</summary>
+public sealed class Glyph : ContentView
+{
+    public static readonly BindableProperty IconProperty = BindableProperty.Create(
+        nameof(Icon), typeof(string), typeof(Glyph), "", propertyChanged: (b, _, value) =>
+            ((Glyph)b)._path.Data = string.IsNullOrEmpty(value as string) ? null : Icons.Parse((string)value));
+
+    public static readonly BindableProperty StrokeProperty = BindableProperty.Create(
+        nameof(Stroke), typeof(Brush), typeof(Glyph), Brush.Transparent, propertyChanged: (b, _, value) => ((Glyph)b)._path.Stroke = (Brush)value);
+
+    private readonly ShapePath _path = new()
+    {
+        WidthRequest = 12,
+        HeightRequest = 12,
+        Aspect = Stretch.None,
+        StrokeThickness = 1.2,
+        StrokeLineCap = PenLineCap.Round,
+        StrokeLineJoin = PenLineJoin.Round,
+        Fill = Brush.Transparent,
+    };
+
+    public Glyph()
+    {
+        WidthRequest = 12;
+        HeightRequest = 12;
+        VerticalOptions = LayoutOptions.Center;
+        HorizontalOptions = LayoutOptions.Center;
+        InputTransparent = true;
+        Content = _path;
+        SetDynamicResource(StrokeProperty, "TextSecondaryBrush");
+    }
+
+    public string Icon
+    {
+        get => (string)GetValue(IconProperty);
+        set => SetValue(IconProperty, value);
+    }
+
+    public Brush Stroke
+    {
+        get => (Brush)GetValue(StrokeProperty);
+        set => SetValue(StrokeProperty, value);
+    }
+}
+
+/// <summary>The robot mark in the card header.</summary>
+public sealed class MarkView : ContentView
+{
+    public MarkView()
+    {
+        var mark = new ShapePath { Data = Icons.Mark(), Aspect = Stretch.Uniform, WidthRequest = 16, HeightRequest = 16 };
+        mark.SetDynamicResource(Shape.FillProperty, "AccentTextBrush");
+        WidthRequest = 16;
+        HeightRequest = 16;
+        InputTransparent = true;
+        Content = mark;
+    }
+}
