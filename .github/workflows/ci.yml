@@ -178,10 +178,13 @@ jobs:
           home="$(mktemp -d)"; mkdir "$home/x"
           tar -xzf out/*.tar.gz -C "$home/x"
           HOME="$home" bash "$home"/x/*/install.sh --no-start
-          test -x "$home/Applications/Agents Tray.app/Contents/MacOS/agents-tray"
-          test -x "$home/Library/Application Support/AgentsTray/bin/agents-tray-cli"
-          grep -q agents-tray-cli "$home/.claude/settings.json"
-          codesign --verify --deep "$home/Applications/Agents Tray.app"
+          app="$home/Applications/Agents Tray.app"
+          exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+          echo "CFBundleExecutable: $exe"; ls -la "$app/Contents/MacOS"
+          test -x "$app/Contents/MacOS/$exe" || { echo "::error::the bundle has no executable $exe"; exit 1; }
+          test -x "$home/Library/Application Support/AgentsTray/bin/agents-tray-cli" || { echo "::error::agents-tray-cli was not installed"; exit 1; }
+          grep -q agents-tray-cli "$home/.claude/settings.json" || { echo "::error::the status line was not registered"; exit 1; }
+          codesign --verify --deep --verbose=2 "$app" || { echo "::error::the bundle's signature does not verify"; exit 1; }
 
       - id: upload
         uses: actions/upload-artifact@v7

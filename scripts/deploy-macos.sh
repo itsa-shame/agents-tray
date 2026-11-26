@@ -33,9 +33,12 @@ apps="$HOME/Applications"
 app="$apps/Agents Tray.app"
 cli="$data/bin/agents-tray-cli"
 
+# The bundle's executable, as its Info.plist names it.
+executable() { echo "$1/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$1/Contents/Info.plist" 2>/dev/null)"; }
+
 # Ask a running copy to quit (it removes its menu-bar icon).
-if [[ -x "$app/Contents/MacOS/agents-tray" ]]; then
-  "$app/Contents/MacOS/agents-tray" --exit || true
+if [[ -d "$app" && -x "$(executable "$app")" ]]; then
+  "$(executable "$app")" --exit || true
   sleep 1
 fi
 
