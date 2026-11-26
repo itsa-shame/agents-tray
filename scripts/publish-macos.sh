@@ -17,14 +17,24 @@ trap 'rm -rf "$work"' EXIT
 dotnet publish "$repo/src/AgentsTray.App/AgentsTray.App.csproj" -f net10.0-maccatalyst -c Release \
   -p:AgentsTrayTargets=net10.0-maccatalyst -p:RuntimeIdentifier="maccatalyst-$arch" \
   -p:CreatePackage=false -o "$work/app" --nologo -v quiet
-# With CreatePackage=false, publish leaves the bundle in the build output instead of the publish folder.
-bin="$repo/src/AgentsTray.App/bin/Release/net10.0-maccatalyst/maccatalyst-$arch"
-built="$(find "$work/app" "$bin" -maxdepth 1 -name '*.app' -print -quit 2>/dev/null || true)"
+# With CreatePackage=false, publish leaves the bundle in the build output instead of the publish
+# folder. Only a complete bundle counts: one whose Info.plist names an executable that is there.
+bin="$repo/src/AgentsTray.App/bin/Release/net10.0-maccatalyst"
+complete() {
+  local exe
+  exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$1/Contents/Info.plist" 2>/dev/null || true)"
+  [[ -n "$exe" && -x "$1/Contents/MacOS/$exe" ]]
+}
+built=''
+while IFS= read -r candidate; do
+  if complete "$candidate"; then built="$candidate"; break; fi
+done < <(find "$work/app" "$bin" -name '*.app' -type d -prune 2>/dev/null || true)
 if [[ -z "$built" ]]; then
-  echo "dotnet publish produced no .app bundle in $work/app or $bin; what is there:" >&2
-  ls -la "$work/app" "$bin" >&2 || true
+  echo "dotnet publish produced no complete .app bundle in $work/app or $bin; bundles found:" >&2
+  find "$work/app" "$bin" -name '*.app' -type d -prune 2>/dev/null | while IFS= read -r b; do echo "== $b" >&2; find "$b" -maxdepth 3 >&2; done
   exit 1
 fi
+echo "Bundle: $built"
 dotnet publish "$repo/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "osx-$arch" --self-contained true \
   -p:PublishSingleFile=true -o "$work/cli" --nologo -v quiet
 
