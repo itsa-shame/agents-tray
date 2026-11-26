@@ -1,6 +1,8 @@
-# Agents tray CI/CD on GitHub-hosted runners: only for tags vX.Y.Z (and manual runs). Each OS runs its
-# own chain build -> tests -> package, the chains do not wait for each other; publish then attaches
-# what was packaged to the release of the tag.
+# Agents tray CI/CD on GitHub-hosted runners: only for tags (and manual runs), one OS per tag:
+#   win/X.Y.Z  Windows    linux/X.Y.Z  Linux    mac/X.Y.Z  macOS
+# (a manual run picks the OS from a list). select checks the tag (its version must equal <Version> in
+# Directory.Build.props) and turns that OS's chain on: build -> tests -> package; publish then
+# attaches the archive to the release of that tag ("Agents tray X.Y.Z (Windows)" and so on).
 # - build: compiles the platform's app head and the CLI in Release.
 # - tests: the Core unit tests on that OS.
 # - package: the release archive (app + install script; package-<os> script), a smoke install into a
@@ -18,14 +20,20 @@ name: ci
 
 on:
   push:
-    tags: ['v*']
+    tags: ['win/*', 'linux/*', 'mac/*']
   workflow_dispatch:
+    inputs:
+      os:
+        description: Which OS to build
+        type: choice
+        options: [win, linux, mac]
+        default: win
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.os }}   # a tag is one OS; manual runs differ by their pick
   cancel-in-progress: false
 
 env:
@@ -36,8 +44,44 @@ env:
   DOTNET_WORKLOAD_VERSION: 10.0.404
 
 jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      win: ${{ steps.pick.outputs.win }}
+      linux: ${{ steps.pick.outputs.linux }}
+      mac: ${{ steps.pick.outputs.mac }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: pick
+        env:
+          REQUESTED: ${{ inputs.os }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            target="${REQUESTED:-win}"
+          else
+            case "$GITHUB_REF_NAME" in
+              win/*)   target=win;   version="${GITHUB_REF_NAME#win/}" ;;
+              linux/*) target=linux; version="${GITHUB_REF_NAME#linux/}" ;;
+              mac/*)   target=mac;   version="${GITHUB_REF_NAME#mac/}" ;;
+              *) echo "::error::Tag $GITHUB_REF_NAME is not win/X.Y.Z, linux/X.Y.Z or mac/X.Y.Z"; exit 1 ;;
+            esac
+            props="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -n 1)"
+            if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$version" != "$props" ]]; then
+              echo "::error::Tag $GITHUB_REF_NAME: the version must be X.Y.Z and equal <Version>$props</Version> in Directory.Build.props"
+              exit 1
+            fi
+          fi
+          for os in win linux mac; do
+            if [[ "$target" == "$os" ]]; then pick=true; else pick=false; fi
+            echo "$os=$pick" >> "$GITHUB_OUTPUT"
+          done
+          echo "Building: $target"
+
   # ---------------------------------------------------------------- Windows
   windows-build:
+    needs: [select]
+    if: needs.select.outputs.win == 'true'
     runs-on: windows-2025
     timeout-minutes: 30
     env: { MAUI_WORKLOAD: maui-windows }
@@ -130,6 +174,8 @@ jobs:
 
   # ---------------------------------------------------------------- Linux
   linux-build:
+    needs: [select]
+    if: needs.select.outputs.linux == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env: { MAUI_WORKLOAD: '' }   # the Linux head is plain net10.0
@@ -153,7 +199,7 @@ jobs:
       - *restore-sdk
       - *setup-sdk
       - name: Core tests
-        run: dotnet test tests/AgentsTray.Core.Tests -c Release
+        run: dotnet test tests/AgentsTray.Core.Tests -c Release --filter "Paths!=Windows"   # Windows paths in their data: those run on Windows only
 
   linux-package:
     needs: [linux-tests]
@@ -191,6 +237,8 @@ jobs:
 
   # ---------------------------------------------------------------- macOS
   macos-build:
+    needs: [select]
+    if: needs.select.outputs.mac == 'true'
     runs-on: xcode-27
     timeout-minutes: 45
     env:
@@ -219,7 +267,7 @@ jobs:
       - *restore-sdk
       - *setup-sdk
       - name: Core tests
-        run: dotnet test tests/AgentsTray.Core.Tests -c Release
+        run: dotnet test tests/AgentsTray.Core.Tests -c Release --filter "Paths!=Windows"   # Windows paths in their data: those run on Windows only
 
   macos-package:
     needs: [macos-tests]

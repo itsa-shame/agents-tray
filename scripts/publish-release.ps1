@@ -1,8 +1,9 @@
 #requires -Version 7
 <#
 .SYNOPSIS
-  CI only (GitHub Actions tag runs, PowerShell 7 on any OS): attaches the release archives to the GitHub
-  release of the tag, creating the release when it does not exist yet. Each archive gets a <name>.sha256
+  CI only (GitHub Actions tag runs, PowerShell 7 on any OS): attaches the release archive to the GitHub
+  release of the tag (win/X.Y.Z, linux/X.Y.Z or mac/X.Y.Z), creating the release when it does not exist
+  yet. Each archive gets a <name>.sha256
   beside it (sha256sum format). A re-run attaches only what is missing; an upload that broke off earlier
   is deleted and sent again. Authenticates with GITHUB_TOKEN (job permission contents: write).
 
@@ -33,11 +34,14 @@ function Get-Release {
 function Get-OrCreateRelease {
     $release = Get-Release
     if ($release) { return $release }
-    $version = $tag.TrimStart('v')
+    # Tags are win/X.Y.Z, linux/X.Y.Z or mac/X.Y.Z: one OS per release.
+    $os, $version = $tag -split '/', 2
+    $osName = @{ win = 'Windows'; linux = 'Linux'; mac = 'macOS' }[$os]
+    if (-not $osName -or $version -notmatch '^\d+\.\d+\.\d+$') { throw "Tag $tag is not win/X.Y.Z, linux/X.Y.Z or mac/X.Y.Z" }
     $body = @{
         tag_name = $tag
-        name     = "Agents tray $version"
-        body     = "Archives for Windows, Linux and macOS with an install script inside; see Install in README.md. Each archive has its SHA-256 in <archive>.sha256."
+        name     = "Agents tray $version ($osName)"
+        body     = "The $osName archive with an install script inside; see Install in README.md. Its SHA-256 is in <archive>.sha256."
     } | ConvertTo-Json
     try {
         $release = Invoke-RestMethod -Method Post -Uri "$api/releases" -Headers $headers -Body $body -ContentType 'application/json'

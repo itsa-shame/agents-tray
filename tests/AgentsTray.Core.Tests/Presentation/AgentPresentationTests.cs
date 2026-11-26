@@ -116,6 +116,7 @@ public class AgentPresentationTests
         Assert.Equal("Max 5x", CardRows.Account(Account.Main(Now), "Max 5x", null, true, En, Now).Plan);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Session_rows_name_the_agent_and_a_pending_approval()
     {
@@ -133,6 +134,7 @@ public class AgentPresentationTests
         Assert.Equal("Antigravity · данных о контексте пока нет · запущена · mobile", unknown.Details);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Recent_rows_carry_the_agent_for_resume()
     {

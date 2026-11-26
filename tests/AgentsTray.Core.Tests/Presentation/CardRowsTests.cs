@@ -20,6 +20,7 @@ public class CardRowsTests
     private static AccountsState TwoAccounts() => new(
         [Account.Main(Now), new Account("work", "Work", false, "cipher", Now)], "work");
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Session_rows_describe_context_state_and_folder()
     {
@@ -36,6 +37,7 @@ public class CardRowsTests
         Assert.Equal(Now, row.StartedAt);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Session_rows_name_the_subscription_when_there_are_several_and_warn_when_full()
     {
@@ -45,6 +47,7 @@ public class CardRowsTests
         Assert.True(row.Warn);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Session_rows_without_context_data_say_so()
     {
@@ -137,6 +140,7 @@ public class CardRowsTests
         Assert.Equal("", row.Plan);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Recent_rows_show_folder_and_age()
     {

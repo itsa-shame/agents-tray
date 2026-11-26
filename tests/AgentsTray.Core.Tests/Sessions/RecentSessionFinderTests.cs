@@ -8,6 +8,7 @@ public class RecentSessionFinderTests
         $$"""{"type":"user","cwd":"{{cwd.Replace("\\", "\\\\")}}","timestamp":"2026-11-17T10:00:00Z"}""" + "\n" +
         $$"""{"type":"ai-title","aiTitle":"{{title}}"}""" + "\n";
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Lists_finished_sessions_newest_first_without_the_active_ones()
     {
@@ -27,6 +28,7 @@ public class RecentSessionFinderTests
         Assert.Equal("ccc", recent[0].SessionId);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Skips_transcripts_without_a_folder_and_respects_the_limit()
     {
@@ -43,6 +45,7 @@ public class RecentSessionFinderTests
         Assert.DoesNotContain(recent, r => r.Title == "No folder");
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Carries_the_first_and_the_last_prompt_for_search()
     {
@@ -61,6 +64,7 @@ public class RecentSessionFinderTests
         Assert.Equal("Same prompt", recent.Single(r => r.SessionId == "q").PromptText);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Resumes_in_the_folder_the_session_started_in()
     {

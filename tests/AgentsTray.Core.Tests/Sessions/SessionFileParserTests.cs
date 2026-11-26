@@ -10,6 +10,7 @@ public class SessionFileParserTests
          "entrypoint":"cli","name":"user-e6","nameSource":"derived","status":"busy","updatedAt":1794916871412}
         """;
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Reads_the_fields_claude_code_writes()
     {

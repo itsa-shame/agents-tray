@@ -28,6 +28,7 @@ public class SessionScannerTests
         return (scanner, claude, app);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Lists_live_sessions_newest_first_with_transcript_facts()
     {
@@ -50,6 +51,7 @@ public class SessionScannerTests
         }
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Finds_transcripts_outside_the_expected_project_folder()
     {
@@ -64,6 +66,7 @@ public class SessionScannerTests
         }
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Joins_status_records_and_launch_markers()
     {

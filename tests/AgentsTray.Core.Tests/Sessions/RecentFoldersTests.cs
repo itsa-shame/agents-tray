@@ -7,6 +7,7 @@ public class RecentFoldersTests
     private static string Line(string project) =>
         $$"""{"display":"hi","pastedContents":{},"timestamp":1,"project":"{{project.Replace("\\", "\\\\")}}","sessionId":"x"}""";
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Newest_distinct_existing_folders_first()
     {
@@ -26,6 +27,7 @@ public class RecentFoldersTests
         Assert.Equal([@"D:\Projects\site", @"d:\projects\OLD", @"C:\Users\user"], folders);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Respects_the_limit()
     {
@@ -33,6 +35,7 @@ public class RecentFoldersTests
         Assert.Equal(3, RecentFolders.FromHistory(lines, 3, _ => true).Count);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Reads_the_tail_of_a_history_file()
     {

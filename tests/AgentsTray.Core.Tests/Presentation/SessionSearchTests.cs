@@ -28,6 +28,7 @@ public class SessionSearchTests
     private static SearchView View(string? query, string? folder = null, int max = 50) =>
         SessionSearch.View(Sessions, query, folder, max, All);
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void An_empty_query_lists_every_session_newest_first_with_a_tab_per_folder()
     {
@@ -61,6 +62,7 @@ public class SessionSearchTests
         Assert.Equal([All], view.Tabs.Select(t => t.Label));
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Tabs_count_matches_and_hide_folders_without_any_but_keep_the_selected_one()
     {

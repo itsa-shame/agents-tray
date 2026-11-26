@@ -7,6 +7,7 @@ public class TranscriptReaderTests
     private static string Assistant(int input, int cacheRead, string model = "claude-opus-5-5", bool sidechain = false) =>
         $$$"""{"type":"assistant","isSidechain":{{{(sidechain ? "true" : "false")}}},"cwd":"D:\\Projects\\site","timestamp":"2026-11-17T12:00:00.000Z","message":{"model":"{{{model}}}","usage":{"input_tokens":{{{input}}},"cache_read_input_tokens":{{{cacheRead}}},"output_tokens":5}}""" + "}";
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Takes_the_latest_main_thread_usage_and_title()
     {
@@ -68,6 +69,7 @@ public class TranscriptReaderTests
         Assert.Equal(3, facts.UsedTokens);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Read_also_finds_the_folder_the_session_started_in()
     {
@@ -83,6 +85,7 @@ public class TranscriptReaderTests
         Assert.Equal(@"D:\Projects\other", facts.Cwd);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void The_start_folder_is_looked_for_only_near_the_top()
     {

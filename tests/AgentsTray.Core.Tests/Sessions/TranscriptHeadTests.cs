@@ -9,6 +9,7 @@ public class TranscriptHeadTests
     private static string User(string content, string extra = "") =>
         $$$"""{"type":"user"{{{extra}}},"cwd":"{{{Site}}}","message":{"role":"user","content":{{{content}}}}}""";
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Reads_the_first_typed_prompt_and_the_starting_folder()
     {
@@ -39,6 +40,7 @@ public class TranscriptHeadTests
         Assert.Equal(1000, head.FirstPrompt!.Length);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Facts_carry_the_first_prompt_next_to_the_last_one()
     {

@@ -2,7 +2,7 @@
 # Builds the Linux release archive of Agents tray: agents-tray-<version>-linux-<arch>.tar.gz with the
 # app and agents-tray-cli in app/ (self-contained: the target needs no .NET) and the installer
 # install.sh (deploy-linux.sh). The version is <Version> from Directory.Build.props; in a GitHub
-# Actions tag run the tag must be v<Version>.
+# Actions tag run the tag must be linux/<Version>.
 #
 #   scripts/package-linux.sh [out dir] [x64|arm64]
 set -euo pipefail
@@ -14,7 +14,7 @@ case "$arch" in x64 | arm64) ;; *) echo "Unsupported architecture: $arch" >&2; e
 
 version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$repo/Directory.Build.props" | head -n 1)"
 [[ -n "$version" ]] || { echo "No <Version> in Directory.Build.props" >&2; exit 1; }
-if [[ "${GITHUB_REF_TYPE:-}" == tag && "${GITHUB_REF_NAME:-}" != "v$version" ]]; then
+if [[ "${GITHUB_REF_TYPE:-}" == tag && "${GITHUB_REF_NAME:-}" != "linux/$version" ]]; then
   echo "Tag ${GITHUB_REF_NAME:-} does not match <Version>$version</Version> in Directory.Build.props" >&2
   exit 1
 fi

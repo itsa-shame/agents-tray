@@ -9,7 +9,7 @@
 
 .PARAMETER Tag
   The git tag being released (default: GITHUB_REF_NAME in GitHub Actions tag runs, else empty); it must be
-  v<Version>. (CI does not pass it: Windows PowerShell drops an empty "" argument to a native program.)
+  win/<Version>. (CI does not pass it: Windows PowerShell drops an empty "" argument to a native program.)
 #>
 param(
     [string]$OutDir = (Join-Path (Split-Path -Parent $PSScriptRoot) 'out'),
@@ -23,7 +23,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 $version = @($props.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ })[0]
 if (-not $version) { throw 'No <Version> in Directory.Build.props' }
 if ($Tag) {
-    if ($Tag -notmatch '^v(\d+\.\d+\.\d+)$') { throw "Tag '$Tag' is not vX.Y.Z" }
+    if ($Tag -notmatch '^win/(\d+\.\d+\.\d+)$') { throw "Tag '$Tag' is not win/X.Y.Z" }
     if ($Matches[1] -ne $version) { throw "Tag $Tag does not match <Version>$version</Version> in Directory.Build.props" }
 }
 

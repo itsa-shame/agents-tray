@@ -135,6 +135,7 @@ public class CardDataTests
         Assert.Contains("removed 1 status records and 1 launch markers", File.ReadAllText(log.Path));
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Demo_data_is_neutral_and_never_saved()
     {

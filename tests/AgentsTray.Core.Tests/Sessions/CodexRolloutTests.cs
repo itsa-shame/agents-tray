@@ -21,6 +21,7 @@ public class CodexRolloutTests
     internal static string TokenCount(string limitId = "codex", double primary = 12, double secondary = 3) =>
         $$$$"""{"timestamp":"2026-11-17T09:13:10.004Z","ordinal":41,"type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":48213,"total_tokens":49745},"last_token_usage":{"input_tokens":20110,"cached_input_tokens":19840,"output_tokens":410,"total_tokens":20520},"model_context_window":258400},"rate_limits":{"limit_id":"{{{{limitId}}}}","primary":{"used_percent":{{{{primary}}}},"window_minutes":300,"resets_at":1763380000},"secondary":{"used_percent":{{{{secondary}}}},"window_minutes":10080,"resets_at":1763900000},"plan_type":"plus"}}}""";
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Session_meta_gives_the_thread_folder_and_start()
     {
@@ -32,6 +33,7 @@ public class CodexRolloutTests
         Assert.True(meta.IsUserThread);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Sub_agent_threads_and_broken_lines_are_not_user_sessions()
     {
@@ -92,6 +94,7 @@ public class CodexRolloutTests
         Assert.Null(facts.UsedTokens);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void The_first_prompt_comes_from_paginated_or_legacy_events_without_the_files_preamble()
     {

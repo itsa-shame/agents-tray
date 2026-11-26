@@ -13,6 +13,7 @@ public class SessionAssemblerTests
     private static TranscriptFacts Facts(string aiTitle = "", string? lastPrompt = null, long? used = 100_000) =>
         new(used, "claude-opus-5-5", aiTitle, @"D:\Projects\site", null, lastPrompt);
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Prefers_the_ai_title_and_computes_context_from_the_transcript()
     {
@@ -34,6 +35,7 @@ public class SessionAssemblerTests
         Assert.Equal("release prep", session.Title);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Falls_back_to_the_last_prompt_then_the_derived_name()
     {

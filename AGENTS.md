@@ -52,8 +52,9 @@ scripts\deploy.ps1 | deploy-macos.sh | deploy-linux.sh   install a published fol
 scripts\package-windows.ps1 | package-macos.sh | package-linux.sh   release archives: app + install script
 scripts\publish-release.ps1  CI only (PowerShell 7): archives + .sha256 -> the GitHub release of the tag
 scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest artifact of each platform
-.github\workflows\ci.yml  tags vX.Y.Z (and manual runs) only: per OS, independent chains build -> tests -> package
-                          (archive + smoke install) on GitHub-hosted runners; then publish to the tag's release
+.github\workflows\ci.yml  tags win/X.Y.Z | linux/X.Y.Z | mac/X.Y.Z (and manual runs) only: select picks the OS, then its
+                          chain build -> tests -> package (archive + smoke install) on GitHub-hosted runners; publish
+                          attaches the archive to the tag's release
 docs\screenshots\         README images, made with --screenshots (made-up data)
 ```
 
@@ -234,7 +235,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Stop = Kill(entireProcessTree) after a confirm and an alive check | No PID reuse accidents; MCP servers and shells go with the session. |
 | Releases are archives attached to GitHub releases, one per platform, each with the published app and the platform's deploy script as `install.ps1` / `install.sh`; no package feed | Installing needs no SDK, clone, package manager or administrator rights, and a release costs no package storage. One deploy script per platform serves both the archive and the source installer, so there is one install path (parking or versioned folders, status line, start) to maintain. Updating = running a newer archive's script. |
 | Windows archive framework-dependent (needs the .NET 10 Desktop Runtime, checked by `deploy.ps1`); Linux and macOS archives self-contained | The Windows Desktop runtime is a common, one-command install (winget); Linux distributions and macOS have no such standard runtime package, so those archives carry their own. |
-| Releases only from tags `vX.Y.Z` equal to `<Version>` | A pushed commit never becomes a release by itself. |
+| Releases only from tags, one OS per tag: `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`, the version equal to `<Version>`; each tag gets its own release | A pushed commit never becomes a release by itself, and a fix for one OS ships without building (and paying for) the others. A release per tag always matches its tag's commit. The `select` job checks the tag before any build starts. |
 | CI: the Linux build and the Windows chain (tests, package, publish) do not depend on each other | A Windows release does not wait for the Linux runner, and a broken Linux head does not hold it back. |
 | CI on GitHub-hosted runners, only for tags (and manual runs); per OS a chain of jobs build -> tests -> package, the OSes independent | No own machine has to be up for a release, and pushes cost no runner minutes. Separate jobs show which stage of which OS broke and can be re-run alone; one OS never waits for another. |
 | The SDK + workload folder cached; a chain's build job saves it, its tests and package jobs restore it; NuGet packages not cached | A hosted runner starts empty, so the SDK goes into its own folder that is restored whole (keyed by the SDK and workload set versions): measured on Windows, 12 s instead of 65 s. A tag run reads only its own and the default branch's caches, so the build job fills it for the rest of the chain. Restoring the 1.2 GB NuGet set from the cache took as long as downloading it. |
@@ -336,9 +337,13 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - PowerShell 5.1 `Start-Process -Wait` can hang on a GUI app; use `-PassThru` and `WaitForExit(timeout)`.
 - C# raw interpolated strings: n `$` allow at most n-1 consecutive literal braces.
 - `TreatWarningsAsErrors` is on for every project; MAUI XAML uses the SourceGen inflator.
-- **Core tests on Linux:** tests whose data uses Windows paths such as `C:\Users\user` fail there
-  (session files, transcripts, recent sessions, session search; 29 of 334 when last run on Linux),
-  so CI runs the tests on Windows only and only builds the Linux head.
+- **Core tests on Linux and macOS:** tests whose data uses Windows paths such as `D:\Projects\site`
+  fail there (session files, transcripts, recent sessions, session search: 36 of 461). They carry
+  `[Trait("Paths", "Windows")]`; CI runs everything on Windows and `--filter "Paths!=Windows"` on Linux
+  and macOS. Making their data OS-neutral would let them run everywhere. A new test with Windows paths
+  in its data needs the trait too.
+- **Unix domain socket paths** may have 104 characters at most on macOS, and its temp folder is long;
+  `TempDir` keeps its folder name short (`att-` + 12 hex digits).
 
 ## Testing and verification
 

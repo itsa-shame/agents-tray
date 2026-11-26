@@ -5,7 +5,8 @@ public sealed class TempDir : IDisposable
 {
     public TempDir()
     {
-        Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "agents-tray-tests", Guid.NewGuid().ToString("N"));
+        // Short: on macOS the temp folder is long and a Unix domain socket path may have 104 characters at most.
+        Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "att-" + Guid.NewGuid().ToString("N")[..12]);
         Directory.CreateDirectory(Path);
     }
 

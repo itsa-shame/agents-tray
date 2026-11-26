@@ -16,6 +16,7 @@ public class StatusLineParserTests
                         "seven_day":{"used_percentage":61,"resets_at":1795400000}}}
         """;
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Reads_context_and_rate_limits()
     {

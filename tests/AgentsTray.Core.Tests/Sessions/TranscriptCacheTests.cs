@@ -20,6 +20,7 @@ public class TranscriptCacheTests
         Assert.Equal("Second title", cache.Get(path).AiTitle);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void A_missing_transcript_is_empty_and_locations_are_remembered()
     {

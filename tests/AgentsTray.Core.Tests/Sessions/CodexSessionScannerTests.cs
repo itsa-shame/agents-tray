@@ -95,6 +95,7 @@ public class CodexSessionScannerTests
         Assert.Equal(12, scan.RateLimits!.FiveHour!.UsedPercent);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Recent_lists_finished_user_threads_with_a_title_and_skips_live_and_empty_ones()
     {
@@ -118,6 +119,7 @@ public class CodexSessionScannerTests
         Assert.Equal(DateTimeOffset.Parse("2026-11-17T09:13:20.000Z"), only.LastActivity);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void History_reaches_past_the_recent_day_folders_and_carries_the_first_prompt()
     {

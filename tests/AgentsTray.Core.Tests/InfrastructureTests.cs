@@ -9,6 +9,7 @@ namespace AgentsTray.Core.Tests;
 
 public class InfrastructureTests
 {
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Claude_paths_follow_claude_config_dir_when_it_is_absolute()
     {
@@ -91,6 +92,7 @@ public class InfrastructureTests
         Assert.Null(PlanLabel.FromCredentialsFile(dir.Combine("missing.json")));
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Recent_sessions_name_their_folder()
     {
