@@ -51,8 +51,9 @@ scripts\deploy.ps1        installs/uninstalls a published folder; shared by inst
 scripts\package.ps1       Chocolatey package (packaging\choco: nuspec, chocolateyInstall/Uninstall.ps1)
 scripts\publish-package.ps1  CI only: package -> Chocolatey feed (GitHub Packages NuGet), release, prune old versions
 scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest package artifact
-.github\workflows\ci.yml  two independent chains: Linux head build (container job, ubuntu-guest); Core tests -> package
-                          (win11-guest) -> on a tag vX.Y.Z publish
+.github\workflows\ci.yml  two independent chains: Linux head build (container job, self-hosted ubuntu-guest); one
+                          GitHub-hosted windows-2025 job (Core tests, package; cached SDK + workload + NuGet) -> on a
+                          tag vX.Y.Z publish
 docs\screenshots\         README images, made with --screenshots (made-up data)
 ```
 
@@ -234,6 +235,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Windows releases as a Chocolatey package with the published app inside; one `deploy.ps1` for it and for `install.ps1` | Updates with `choco upgrade` instead of a clone and an SDK; one install path (parking, status line, Explorer start) to maintain. Per-user install from an elevated choco: same account, so `%LOCALAPPDATA%` and `~/.claude` are the user's. |
 | Packages only from tags `vX.Y.Z` equal to `<Version>`; the feed project comes from a CI/CD variable | A pushed commit never becomes an update by itself; the repository names no server or project. |
 | CI: the Linux build and the Windows chain (tests, package, publish) do not depend on each other | A Windows release does not wait for the Linux runner, and a broken Linux head does not hold it back. |
+| Windows CI on GitHub-hosted runners; tests and package in one job; the SDK + workload folder and the NuGet packages cached | No own machine has to be up for a Windows build or release. A hosted runner starts empty, so the SDK goes into its own folder that is restored whole (keyed by the SDK and workload set versions) instead of installing the workload every run, and one job sets it up once. Only branch runs that are not pull requests save caches, so pull requests never evict the default branch's. |
 | CI keeps one package artifact and one feed version, the newest; older ones are deleted after each upload | Artifacts share the account's storage with the Chocolatey feed and each package is ~60 MB; every version stays in its release. Artifacts of runs still in progress and of failed tag runs stay, so a publish job can still download (or re-run with) its own. |
 | Uninstall removes the Startup shortcut only when it points at that install's exe | A test install into another `-Target` once took the real autostart shortcut with it. |
 

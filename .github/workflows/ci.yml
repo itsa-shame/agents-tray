@@ -1,13 +1,16 @@
-# Agents tray CI/CD on self-hosted runners. Two independent chains on every push to master and every
-# pull request, so neither platform waits for or blocks the other:
-# - Linux: the Linux head build (container job on the Linux runner). Core tests do not run on Linux
-#   yet: 29 of them assume Windows paths.
-# - Windows: Core tests, then the Chocolatey package as the run artifact "package". The repository
-#   keeps only the newest such artifact (prune-artifacts.ps1): artifacts share the account's storage
-#   with the Chocolatey feed. On a tag vX.Y.Z (must equal <Version> in Directory.Build.props) publish
-#   pushes the package to the owner's NuGet registry on GitHub Packages (the feed) and makes a release.
-# Runner labels: ubuntu-guest (Docker) and win11-guest (Windows PowerShell 5.1, .NET 10 SDK, the
-# maui-windows workload, Chocolatey CLI).
+# Agents tray CI/CD. Two independent chains on every push to master and every pull request, so neither
+# platform waits for or blocks the other:
+# - Linux: the Linux head build (container job on the self-hosted Linux runner, label ubuntu-guest).
+#   Core tests do not run on Linux yet: 29 of them assume Windows paths.
+# - Windows (GitHub-hosted windows-2025): Core tests, then the Chocolatey package as the run artifact
+#   "package". The repository keeps only the newest such artifact (prune-artifacts.ps1): artifacts share
+#   the account's storage with the Chocolatey feed. On a tag vX.Y.Z (must equal <Version> in
+#   Directory.Build.props) publish pushes the package to the owner's NuGet registry on GitHub Packages
+#   (the feed) and makes a release.
+# Windows caches (GitHub's dependency cache: 10 GB per repository, entries unused for 7 days go):
+# the .NET SDK with the maui-windows workload, installed into the runner's temp folder and keyed by
+# their versions, and the NuGet packages, keyed by the project files. Branch runs other than pull
+# requests (pushes to master, manual runs) save them; pull requests and tags only read them.
 name: ci
 
 on:
@@ -27,6 +30,10 @@ concurrency:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_NOLOGO: '1'
+  # The SDK and the maui-windows workload set; change them together.
+  DOTNET_SDK_VERSION: 10.0.404
+  DOTNET_WORKLOAD_VERSION: 10.0.404
+  SAVE_CACHES: ${{ github.event_name != 'pull_request' && github.ref_type == 'branch' }}
 
 jobs:
   build-linux:
@@ -42,20 +49,9 @@ jobs:
       - uses: actions/checkout@v7
       - run: dotnet build src/AgentsTray.App.Linux -c Release
 
-  test-windows:
-    runs-on: [self-hosted, win11-guest]
+  windows:
+    runs-on: windows-2025
     timeout-minutes: 30
-    defaults:
-      run:
-        shell: powershell
-    steps:
-      - uses: actions/checkout@v7
-      - run: dotnet test tests\AgentsTray.Core.Tests -c Release
-
-  package:
-    needs: [test-windows]
-    runs-on: [self-hosted, win11-guest]
-    timeout-minutes: 60
     permissions:
       contents: read
       actions: write   # prune-artifacts.ps1 deletes the package artifacts of earlier runs
@@ -64,7 +60,51 @@ jobs:
         shell: powershell
     steps:
       - uses: actions/checkout@v7
-      - run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package.ps1 -OutDir out
+
+      # The SDK lives in its own folder, so the cache holds exactly it and its workloads, and the
+      # images' preinstalled SDKs stay out of the way (dotnet resolves SDKs next to itself).
+      - name: Restore the .NET SDK and the MAUI workload
+        id: dotnet-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}\dotnet
+          key: dotnet-${{ runner.os }}-${{ runner.arch }}-sdk${{ env.DOTNET_SDK_VERSION }}-maui-windows${{ env.DOTNET_WORKLOAD_VERSION }}
+      - name: Set up the .NET SDK   # finds a restored SDK in place and only puts it on PATH
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}\dotnet
+        with:
+          dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
+      - name: Install the MAUI workload
+        if: steps.dotnet-cache.outputs.cache-hit != 'true'
+        run: dotnet workload install maui-windows --version $env:DOTNET_WORKLOAD_VERSION
+      - name: Save the .NET SDK and the MAUI workload
+        if: steps.dotnet-cache.outputs.cache-hit != 'true' && env.SAVE_CACHES == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}\dotnet
+          key: ${{ steps.dotnet-cache.outputs.cache-primary-key }}
+
+      - name: Restore NuGet packages
+        id: nuget-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Build.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Core tests
+        run: dotnet test tests\AgentsTray.Core.Tests -c Release
+      - name: Chocolatey package
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package.ps1 -OutDir out
+
+      - name: Save NuGet packages
+        if: steps.nuget-cache.outputs.cache-hit != 'true' && env.SAVE_CACHES == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ steps.nuget-cache.outputs.cache-primary-key }}
+
       - id: upload
         uses: actions/upload-artifact@v7
         with:
@@ -78,9 +118,9 @@ jobs:
 
   publish:
     if: github.ref_type == 'tag'
-    needs: [package]
-    runs-on: [self-hosted, win11-guest]
-    # Two 59 MB uploads, each with up to four time-limited tries if the runner's network is slow (publish-package.ps1).
+    needs: [windows]
+    runs-on: windows-2025
+    # Two 59 MB uploads, each with up to four time-limited tries if the network is slow (publish-package.ps1).
     timeout-minutes: 25
     concurrency:
       group: publish-${{ github.repository }}

@@ -296,9 +296,10 @@ Architecture, decisions and the traps found so far are in `AGENTS.md`.
 
 ## Releases
 
-GitHub Actions (`.github/workflows/ci.yml`, self-hosted runners labelled `ubuntu-guest` and `win11-guest`)
-checks every push to the default branch and every pull request in two independent chains: the Linux
-head build, and Core tests on Windows followed by the Chocolatey package. The package is a run
+GitHub Actions (`.github/workflows/ci.yml`) checks every push to the default branch and every pull
+request in two independent chains: the Linux head build (a self-hosted runner labelled `ubuntu-guest`),
+and Core tests followed by the Chocolatey package on a GitHub-hosted `windows-2025` runner, with the
+.NET SDK, the MAUI workload and the NuGet packages cached between runs. The package is a run
 artifact; the repository keeps only the newest one. A tag `vX.Y.Z` equal to `<Version>` in `Directory.Build.props`
 publishes that package to the Chocolatey feed — the NuGet registry of the repository owner on GitHub
 Packages, `https://nuget.pkg.github.com/<owner>/index.json` — and creates a release with the package
