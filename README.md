@@ -332,12 +332,11 @@ Architecture, decisions and the traps found so far are in `AGENTS.md`.
 
 ## Releases
 
-GitHub Actions (`.github/workflows/ci.yml`, GitHub-hosted runners) builds a release archive per
-platform, each in its own job, and installs it into a scratch home as a smoke test: Windows (with the
-Core tests) and Linux on every push to the default branch and every pull request, macOS on tags and
-manual runs. The .NET SDK with the MAUI workload is cached between runs. Each archive is a run
-artifact; the repository keeps only the newest one per platform. A tag `vX.Y.Z` equal to `<Version>`
-in `Directory.Build.props` attaches the archives, each with a `.sha256`, to the release of that tag:
+GitHub Actions (`.github/workflows/ci.yml`, GitHub-hosted runners) runs for tags `vX.Y.Z` (and on
+demand): for each of Windows, Linux and macOS, independently of the others, build → Core tests →
+package (the release archive, installed into a scratch home as a smoke test). The archives, each with
+a `.sha256`, then go to the release of the tag. The tag must equal `<Version>` in
+`Directory.Build.props`:
 
 ```powershell
 # after setting <Version>0.4.0</Version> and committing

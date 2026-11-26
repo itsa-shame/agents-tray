@@ -52,8 +52,8 @@ scripts\deploy.ps1 | deploy-macos.sh | deploy-linux.sh   install a published fol
 scripts\package-windows.ps1 | package-macos.sh | package-linux.sh   release archives: app + install script
 scripts\publish-release.ps1  CI only (PowerShell 7): archives + .sha256 -> the GitHub release of the tag
 scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest artifact of each platform
-.github\workflows\ci.yml  GitHub-hosted jobs per platform (windows: tests + archive; linux: archive; macos: archive, tags
-                          and manual runs only), each with a smoke install; tag vX.Y.Z -> publish
+.github\workflows\ci.yml  tags vX.Y.Z (and manual runs) only: per OS, independent chains build -> tests -> package
+                          (archive + smoke install) on GitHub-hosted runners; then publish to the tag's release
 docs\screenshots\         README images, made with --screenshots (made-up data)
 ```
 
@@ -236,8 +236,9 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Windows archive framework-dependent (needs the .NET 10 Desktop Runtime, checked by `deploy.ps1`); Linux and macOS archives self-contained | The Windows Desktop runtime is a common, one-command install (winget); Linux distributions and macOS have no such standard runtime package, so those archives carry their own. |
 | Releases only from tags `vX.Y.Z` equal to `<Version>` | A pushed commit never becomes a release by itself. |
 | CI: the Linux build and the Windows chain (tests, package, publish) do not depend on each other | A Windows release does not wait for the Linux runner, and a broken Linux head does not hold it back. |
-| CI on GitHub-hosted runners, one job per platform; Windows tests and archive in one job; the SDK + workload folder cached, NuGet packages not | No own machine has to be up for a build or release. A hosted runner starts empty, so the SDK goes into its own folder that is restored whole (keyed by the SDK and workload set versions): measured on Windows, 12 s instead of 65 s. Restoring the 1.2 GB NuGet set from the cache took as long as downloading it, so it is not cached. Only branch runs that are not pull requests save caches, so pull requests never evict the default branch's. |
-| macOS builds only on tags and manual runs; the `xcode-27` preview image with Xcode 27.2 | macOS minutes cost ten times Linux ones in a private repository. The maui-maccatalyst workload of SDK 10.0.404 (Mac Catalyst SDK 27.2) needs Xcode 27.2, which no GA image carries yet; move to a GA image once one does. |
+| CI on GitHub-hosted runners, only for tags (and manual runs); per OS a chain of jobs build -> tests -> package, the OSes independent | No own machine has to be up for a release, and pushes cost no runner minutes. Separate jobs show which stage of which OS broke and can be re-run alone; one OS never waits for another. |
+| The SDK + workload folder cached; a chain's build job saves it, its tests and package jobs restore it; NuGet packages not cached | A hosted runner starts empty, so the SDK goes into its own folder that is restored whole (keyed by the SDK and workload set versions): measured on Windows, 12 s instead of 65 s. A tag run reads only its own and the default branch's caches, so the build job fills it for the rest of the chain. Restoring the 1.2 GB NuGet set from the cache took as long as downloading it. |
+| macOS on the `xcode-27` preview image with Xcode 27.2 | The maui-maccatalyst workload of SDK 10.0.404 (Mac Catalyst SDK 27.2) needs Xcode 27.2, which no GA image carries yet; move to a GA image once one does. macOS minutes cost ten times Linux ones in a private repository, another reason to run CI only for tags. |
 | Every platform job installs its archive into a scratch home (`HOME` / `-Target`) as a smoke test | Catches a broken archive or install script before a release; the GUI is not started (no display, no GTK on the runner). |
 | CI keeps one artifact per platform, the newest; older ones are deleted after each upload | Artifacts count against the account's storage in a private repository; every release keeps its files. Artifacts of runs still in progress and of failed tag runs stay, so a publish job can still download (or re-run with) its own. |
 | Uninstall removes the Startup shortcut only when it points at that install's exe | A test install into another `-Target` once took the real autostart shortcut with it. |

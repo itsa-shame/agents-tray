@@ -1,27 +1,24 @@
-# Agents tray CI/CD on GitHub-hosted runners. One job per platform, none waits for or blocks another;
-# each builds the platform's release archive (app + install script), installs it into a scratch home as
-# a smoke test and keeps it as the run artifact release-<platform>. The repository keeps only the newest
-# artifact of each name (prune-artifacts.ps1).
-# - windows (windows-2025): Core tests, then agents-tray-<version>-win-x64.zip (package-windows.ps1).
-# - linux (ubuntu-24.04): agents-tray-<version>-linux-x64.tar.gz (package-linux.sh). Core tests do not
-#   run on Linux yet: 29 of them assume Windows paths.
-# - macos (xcode-27, a preview image: the maui-maccatalyst workload of SDK 10.0.404 needs Xcode 27.2,
-#   which no GA image carries yet): agents-tray-<version>-macos-arm64.tar.gz (package-macos.sh). Only on
-#   tags and manual runs while the repository is private: macOS minutes cost ten times Linux ones.
-# On a tag vX.Y.Z (must equal <Version> in Directory.Build.props) publish attaches every archive that was
-# built, each with a .sha256, to the release of the tag (publish-release.ps1); after a failed platform
-# job, "Re-run failed jobs" builds it and attaches the missing archive.
-# Cache (GitHub's dependency cache, 10 GB per repository, entries unused for 7 days go): the .NET SDK
-# with the platform's MAUI workload, installed into the runner's temp folder and keyed by their
-# versions; branch runs other than pull requests save it. NuGet packages are not cached: restoring the
-# Windows set (1.2 GB) from the cache took as long as downloading it.
+# Agents tray CI/CD on GitHub-hosted runners: only for tags vX.Y.Z (and manual runs). Each OS runs its
+# own chain build -> tests -> package, the chains do not wait for each other; publish then attaches
+# what was packaged to the release of the tag.
+# - build: compiles the platform's app head and the CLI in Release.
+# - tests: the Core unit tests on that OS.
+# - package: the release archive (app + install script; package-<os> script), a smoke install into a
+#   scratch home, and the archive as the run artifact release-<os>. The repository keeps only the
+#   newest artifact of each name (prune-artifacts.ps1).
+# - publish (tags): every archive with a .sha256 goes to the release of the tag (publish-release.ps1);
+#   after a failed job, "Re-run failed jobs" finishes that chain and attaches the missing archive.
+# The tag must equal <Version> in Directory.Build.props (the package scripts check it).
+# macOS uses the xcode-27 preview image: the maui-maccatalyst workload of SDK 10.0.404 needs Xcode
+# 27.2, which no GA image carries yet.
+# Cache (GitHub's dependency cache): the .NET SDK with the OS's MAUI workload, installed into the
+# runner's temp folder. A chain's build job installs and saves it; its tests and package jobs restore
+# it (a run can read the caches of its own ref and of the default branch).
 name: ci
 
 on:
   push:
-    branches: [master]
     tags: ['v*']
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -29,7 +26,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+  cancel-in-progress: false
 
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
@@ -37,47 +34,76 @@ env:
   # The SDK and the MAUI workload set; change them together.
   DOTNET_SDK_VERSION: 10.0.404
   DOTNET_WORKLOAD_VERSION: 10.0.404
-  SAVE_CACHES: ${{ github.event_name != 'pull_request' && github.ref_type == 'branch' }}
 
 jobs:
-  windows:
+  # ---------------------------------------------------------------- Windows
+  windows-build:
     runs-on: windows-2025
     timeout-minutes: 30
-    permissions:
-      contents: read
-      actions: write   # prune-artifacts.ps1 deletes the artifacts of earlier runs
-    defaults:
-      run:
-        shell: powershell
+    env: { MAUI_WORKLOAD: maui-windows }
+    defaults: { run: { shell: powershell } }
     steps:
       - uses: actions/checkout@v7
-
-      # The SDK lives in its own folder, so the cache holds exactly it and its workloads, and the
+      # The SDK lives in its own folder, so the cache holds exactly it and its workload, and the
       # image's preinstalled SDKs stay out of the way (dotnet resolves SDKs next to itself).
-      - name: Restore the .NET SDK and the MAUI workload
+      - &restore-sdk
+        name: Restore the .NET SDK and the MAUI workload
         id: dotnet-cache
         uses: actions/cache/restore@v6
         with:
-          path: ${{ runner.temp }}\dotnet
-          key: dotnet-${{ runner.os }}-${{ runner.arch }}-sdk${{ env.DOTNET_SDK_VERSION }}-maui-windows${{ env.DOTNET_WORKLOAD_VERSION }}
-      - name: Set up the .NET SDK   # finds a restored SDK in place and only puts it on PATH
+          path: ${{ runner.temp }}/dotnet
+          key: dotnet-${{ runner.os }}-${{ runner.arch }}-sdk${{ env.DOTNET_SDK_VERSION }}-${{ env.MAUI_WORKLOAD || 'none' }}${{ env.DOTNET_WORKLOAD_VERSION }}
+      - &setup-sdk
+        name: Set up the .NET SDK   # finds a restored SDK in place and only puts it on PATH
         uses: actions/setup-dotnet@v6
         env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}\dotnet
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
-      - name: Install the MAUI workload
+      - &install-workload
+        name: Install the MAUI workload
+        if: steps.dotnet-cache.outputs.cache-hit != 'true' && env.MAUI_WORKLOAD != ''
+        run: dotnet workload install ${{ env.MAUI_WORKLOAD }} --version ${{ env.DOTNET_WORKLOAD_VERSION }}
+      - &save-sdk
+        name: Save the .NET SDK and the MAUI workload
         if: steps.dotnet-cache.outputs.cache-hit != 'true'
-        run: dotnet workload install maui-windows --version $env:DOTNET_WORKLOAD_VERSION
-      - name: Save the .NET SDK and the MAUI workload
-        if: steps.dotnet-cache.outputs.cache-hit != 'true' && env.SAVE_CACHES == 'true'
         uses: actions/cache/save@v6
         with:
-          path: ${{ runner.temp }}\dotnet
+          path: ${{ runner.temp }}/dotnet
           key: ${{ steps.dotnet-cache.outputs.cache-primary-key }}
+      - name: Build
+        run: |
+          dotnet build src\AgentsTray.App -c Release -f net10.0-windows10.0.19041.0 -p:AgentsTrayTargets=net10.0-windows10.0.19041.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet build src\AgentsTray.Cli -c Release
 
+  windows-tests:
+    needs: [windows-build]
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env: { MAUI_WORKLOAD: maui-windows }
+    defaults: { run: { shell: powershell } }
+    steps:
+      - uses: actions/checkout@v7
+      - *restore-sdk
+      - *setup-sdk
       - name: Core tests
         run: dotnet test tests\AgentsTray.Core.Tests -c Release
+
+  windows-package:
+    needs: [windows-tests]
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env: { MAUI_WORKLOAD: maui-windows }
+    permissions:
+      contents: read
+      actions: write   # prune-artifacts.ps1 deletes the artifacts of earlier runs
+    defaults: { run: { shell: powershell } }
+    steps:
+      - uses: actions/checkout@v7
+      - *restore-sdk
+      - *setup-sdk
+      - *install-workload
       - name: Release archive
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -OutDir out
       - name: Smoke install
@@ -91,29 +117,56 @@ jobs:
           if (-not (Select-String -Quiet 'agents-tray-cli' "$env:USERPROFILE\.claude\settings.json")) { throw 'the status line was not registered' }
           powershell -NoProfile -ExecutionPolicy Bypass -File "$x\install.ps1" -Uninstall -Target $target
           if (Test-Path $target) { throw 'install.ps1 -Uninstall left the folder behind' }
-
       - id: upload
         uses: actions/upload-artifact@v7
         with:
           name: release-windows
           path: out/*.zip
           if-no-files-found: error
-          retention-days: 90   # one copy is kept (next step), so it may stay until the next build replaces it
+          retention-days: 90   # one copy is kept (next step)
       - run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prune-artifacts.ps1 -Name release-windows -KeepId ${{ steps.upload.outputs.artifact-id }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-  linux:
+  # ---------------------------------------------------------------- Linux
+  linux-build:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env: { MAUI_WORKLOAD: '' }   # the Linux head is plain net10.0
+    steps:
+      - uses: actions/checkout@v7
+      - *restore-sdk
+      - *setup-sdk
+      - *save-sdk
+      - name: Build
+        run: |
+          dotnet build src/AgentsTray.App.Linux -c Release
+          dotnet build src/AgentsTray.Cli -c Release
+
+  linux-tests:
+    needs: [linux-build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env: { MAUI_WORKLOAD: '' }
+    steps:
+      - uses: actions/checkout@v7
+      - *restore-sdk
+      - *setup-sdk
+      - name: Core tests
+        run: dotnet test tests/AgentsTray.Core.Tests -c Release
+
+  linux-package:
+    needs: [linux-tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env: { MAUI_WORKLOAD: '' }
     permissions:
       contents: read
       actions: write
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6   # no workload: the Linux head is plain net10.0
-        with:
-          dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
+      - *restore-sdk
+      - *setup-sdk
       - name: Release archive
         run: bash scripts/package-linux.sh out x64
       - name: Smoke install   # into a scratch home; no GTK on the runner, so the app is not started
@@ -121,10 +174,9 @@ jobs:
           home="$(mktemp -d)"; mkdir "$home/x"
           tar -xzf out/*.tar.gz -C "$home/x"
           HOME="$home" bash "$home"/x/*/install.sh --no-start
-          test -x "$home/.local/lib/agents-tray/current/agents-tray"
-          test -f "$home/.local/share/applications/agents-tray.desktop"
-          grep -q agents-tray-cli "$home/.claude/settings.json"
-
+          test -x "$home/.local/lib/agents-tray/current/agents-tray" || { echo "::error::agents-tray was not installed"; exit 1; }
+          test -f "$home/.local/share/applications/agents-tray.desktop" || { echo "::error::no desktop entry"; exit 1; }
+          grep -q agents-tray-cli "$home/.claude/settings.json" || { echo "::error::the status line was not registered"; exit 1; }
       - id: upload
         uses: actions/upload-artifact@v7
         with:
@@ -137,40 +189,53 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-  macos:
-    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+  # ---------------------------------------------------------------- macOS
+  macos-build:
     runs-on: xcode-27
     timeout-minutes: 45
-    permissions:
-      contents: read
-      actions: write
     env:
+      MAUI_WORKLOAD: maui-maccatalyst
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
+      - *restore-sdk
+      - *setup-sdk
+      - *install-workload
+      - *save-sdk
+      - name: Build
+        run: |
+          dotnet build src/AgentsTray.App -c Release -f net10.0-maccatalyst -p:AgentsTrayTargets=net10.0-maccatalyst -p:RuntimeIdentifier=maccatalyst-arm64
+          dotnet build src/AgentsTray.Cli -c Release
 
-      - name: Restore the .NET SDK and the MAUI workload
-        id: dotnet-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ${{ runner.temp }}/dotnet
-          key: dotnet-${{ runner.os }}-${{ runner.arch }}-sdk${{ env.DOTNET_SDK_VERSION }}-maui-maccatalyst${{ env.DOTNET_WORKLOAD_VERSION }}
-      - name: Set up the .NET SDK
-        uses: actions/setup-dotnet@v6
-        env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
-        with:
-          dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
-      - name: Install the MAUI workload
-        if: steps.dotnet-cache.outputs.cache-hit != 'true'
-        run: dotnet workload install maui-maccatalyst --version "$DOTNET_WORKLOAD_VERSION"
-      - name: Save the .NET SDK and the MAUI workload
-        if: steps.dotnet-cache.outputs.cache-hit != 'true' && env.SAVE_CACHES == 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ${{ runner.temp }}/dotnet
-          key: ${{ steps.dotnet-cache.outputs.cache-primary-key }}
+  macos-tests:
+    needs: [macos-build]
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      MAUI_WORKLOAD: maui-maccatalyst
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - *restore-sdk
+      - *setup-sdk
+      - name: Core tests
+        run: dotnet test tests/AgentsTray.Core.Tests -c Release
 
+  macos-package:
+    needs: [macos-tests]
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      MAUI_WORKLOAD: maui-maccatalyst
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+      - *restore-sdk
+      - *setup-sdk
+      - *install-workload
       - name: Release archive
         run: bash scripts/package-macos.sh out arm64
       - name: Smoke install   # into a scratch home, without starting the app
@@ -180,12 +245,10 @@ jobs:
           HOME="$home" bash "$home"/x/*/install.sh --no-start
           app="$home/Applications/Agents Tray.app"
           exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
-          echo "CFBundleExecutable: $exe"; ls -la "$app/Contents/MacOS"
           test -x "$app/Contents/MacOS/$exe" || { echo "::error::the bundle has no executable $exe"; exit 1; }
           test -x "$home/Library/Application Support/AgentsTray/bin/agents-tray-cli" || { echo "::error::agents-tray-cli was not installed"; exit 1; }
           grep -q agents-tray-cli "$home/.claude/settings.json" || { echo "::error::the status line was not registered"; exit 1; }
           codesign --verify --deep --verbose=2 "$app" || { echo "::error::the bundle's signature does not verify"; exit 1; }
-
       - id: upload
         uses: actions/upload-artifact@v7
         with:
@@ -198,14 +261,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
+  # ---------------------------------------------------------------- release
   publish:
     if: ${{ !cancelled() && github.ref_type == 'tag' }}
-    needs: [windows, linux, macos]
+    needs: [windows-package, linux-package, macos-package]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    concurrency:
-      group: publish-${{ github.repository }}
-      cancel-in-progress: false
     permissions:
       contents: write
     steps:
