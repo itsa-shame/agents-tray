@@ -13,13 +13,14 @@ case "$arch" in arm64 | x64) ;; *) echo "Unsupported architecture: $arch" >&2; e
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-# Only the Mac Catalyst target is built, so restore does not look at the Windows one.
-dotnet publish "$repo/src/AgentsTray.App/AgentsTray.App.csproj" -f net10.0-maccatalyst -c Release \
-  -p:AgentsTrayTargets=net10.0-maccatalyst -p:RuntimeIdentifier="maccatalyst-$arch" \
-  -p:CreatePackage=false -o "$work/app" --nologo -v quiet
-# With CreatePackage=false, publish leaves the bundle in the build output instead of the publish
-# folder. Only a complete bundle counts: one whose Info.plist names an executable that is there.
-bin="$repo/src/AgentsTray.App/bin/Release/net10.0-maccatalyst"
+# The app bundle comes from a Release build in place: `dotnet publish -o` for Mac Catalyst splits the
+# bundle between the publish folder and bin/ and leaves neither complete. Only the Mac Catalyst
+# target is built, so restore does not look at the Windows one.
+bin="$repo/src/AgentsTray.App/bin/Release/net10.0-maccatalyst/maccatalyst-$arch"
+rm -rf "$bin"
+dotnet build "$repo/src/AgentsTray.App/AgentsTray.App.csproj" -f net10.0-maccatalyst -c Release \
+  -p:AgentsTrayTargets=net10.0-maccatalyst -p:RuntimeIdentifier="maccatalyst-$arch" --nologo -v quiet
+# A complete bundle: its Info.plist names an executable that is there.
 complete() {
   local exe
   exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$1/Contents/Info.plist" 2>/dev/null || true)"
@@ -28,10 +29,10 @@ complete() {
 built=''
 while IFS= read -r candidate; do
   if complete "$candidate"; then built="$candidate"; break; fi
-done < <(find "$work/app" "$bin" -name '*.app' -type d -prune 2>/dev/null || true)
+done < <(find "$bin" -maxdepth 1 -name '*.app' -type d 2>/dev/null || true)
 if [[ -z "$built" ]]; then
-  echo "dotnet publish produced no complete .app bundle in $work/app or $bin; bundles found:" >&2
-  find "$work/app" "$bin" -name '*.app' -type d -prune 2>/dev/null | while IFS= read -r b; do echo "== $b" >&2; find "$b" -maxdepth 3 >&2; done
+  echo "The build produced no complete .app bundle in $bin; what is there:" >&2
+  find "$bin" -maxdepth 3 -not -path '*/MonoBundle/*' >&2 || true
   exit 1
 fi
 echo "Bundle: $built"

@@ -318,6 +318,10 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   (`CopyCliNextToApp` in AgentsTray.App.csproj); releases get both from `publish-windows.ps1`.
 - **`$PSScriptRoot` is empty in parameter defaults** under Windows PowerShell 5.1 (`deploy.ps1`
   `-Source` defaulted to a broken path); set such defaults in the script body.
+- **`dotnet publish -o` for Mac Catalyst** (with `CreatePackage=false`) splits the bundle: the publish
+  folder gets `Users/…/Agents Tray.app/Contents/MonoBundle` under the full source path, bin/ keeps an
+  `.app` without `MacOS` and `MonoBundle`. `publish-macos.sh` takes the bundle from a Release
+  `dotnet build` in bin/ and checks that its Info.plist executable exists.
 - **GNU tar in Git Bash** reads `C:/…` as `host:path`; give it `/c/…` paths when running the package
   scripts on Windows.
 - **Reinstall while agents run.** Each agent keeps `agents-tray-cli` (and its DLLs) loaded. Windows
