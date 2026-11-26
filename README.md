@@ -6,9 +6,8 @@ Built with .NET MAUI.
 
 > [!WARNING]
 > **A fully vibe-coded product.** Every line of code, every script and this README were written by
-> AI coding agents under a human's direction; no person has reviewed the code line by line. It is
-> used daily on Windows; the macOS and Linux versions build and install in CI but have not been run
-> on a desktop yet. Use it at your own risk: it comes without any warranty (see [License](#license)).
+> AI coding agents under a human's direction; no person has reviewed the code line by line. Use it at
+> your own risk: it comes without any warranty (see [License](#license)).
 
 <p>
   <img src="docs/screenshots/card-dark.png" alt="The card in dark mode" width="380">
