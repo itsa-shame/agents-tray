@@ -1,0 +1,452 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The app's texts in Russian.
+  Every key is a property of Texts (Text/Texts.cs) with the same name; both files hold the same keys
+  (TextsTests checks it). Both are embedded in AgentsTray.Core.dll itself, not in satellite assemblies.
+-->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppTitle" xml:space="preserve">
+    <value>Агенты</value>
+  </data>
+  <data name="NewAgent" xml:space="preserve">
+    <value>Новый агент</value>
+  </data>
+  <data name="NewAgentIn" xml:space="preserve">
+    <value>Новый агент в</value>
+  </data>
+  <data name="ChooseFolder" xml:space="preserve">
+    <value>Выбрать папку…</value>
+  </data>
+  <data name="DefaultFolderMenu" xml:space="preserve">
+    <value>Папка по умолчанию</value>
+  </data>
+  <data name="LastUsedFolder" xml:space="preserve">
+    <value>Последняя использованная</value>
+  </data>
+  <data name="AlwaysFolder" xml:space="preserve">
+    <value>Всегда эта папка</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="SettingsMenu" xml:space="preserve">
+    <value>Настройки…</value>
+  </data>
+  <data name="SettingsSearch" xml:space="preserve">
+    <value>Поиск настроек</value>
+  </data>
+  <data name="SettingsNothingFound" xml:space="preserve">
+    <value>Ничего не найдено</value>
+  </data>
+  <data name="SettingsAppearance" xml:space="preserve">
+    <value>Внешний вид и поведение</value>
+  </data>
+  <data name="SettingsSystem" xml:space="preserve">
+    <value>Системные настройки</value>
+  </data>
+  <data name="SettingsLaunch" xml:space="preserve">
+    <value>Запуск</value>
+  </data>
+  <data name="LanguageField" xml:space="preserve">
+    <value>Язык:</value>
+  </data>
+  <data name="OkButton" xml:space="preserve">
+    <value>ОК</value>
+  </data>
+  <data name="ApplyButton" xml:space="preserve">
+    <value>Применить</value>
+  </data>
+  <data name="Forward" xml:space="preserve">
+    <value>Вперёд</value>
+  </data>
+  <data name="AgentField" xml:space="preserve">
+    <value>Агент:</value>
+  </data>
+  <data name="SubscriptionsField" xml:space="preserve">
+    <value>Подписки:</value>
+  </data>
+  <data name="ColumnDefault" xml:space="preserve">
+    <value>По умолчанию</value>
+  </data>
+  <data name="ColumnName" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="ColumnPlan" xml:space="preserve">
+    <value>Тариф</value>
+  </data>
+  <data name="NothingToShow" xml:space="preserve">
+    <value>Нет элементов</value>
+  </data>
+  <data name="ShortcutGroupCard" xml:space="preserve">
+    <value>Карточка</value>
+  </data>
+  <data name="ShortcutGroupAgents" xml:space="preserve">
+    <value>Агенты</value>
+  </data>
+  <data name="ExpandAll" xml:space="preserve">
+    <value>Развернуть все</value>
+  </data>
+  <data name="CollapseAll" xml:space="preserve">
+    <value>Свернуть все</value>
+  </data>
+  <data name="EditShortcut" xml:space="preserve">
+    <value>Записать сочетание</value>
+  </data>
+  <data name="RemoveShortcut" xml:space="preserve">
+    <value>Удалить сочетание</value>
+  </data>
+  <data name="FindByShortcut" xml:space="preserve">
+    <value>Найти по сочетанию</value>
+  </data>
+  <data name="ShortcutFilter" xml:space="preserve">
+    <value>Фильтр действий</value>
+  </data>
+  <data name="SettingsAgents" xml:space="preserve">
+    <value>Агенты</value>
+  </data>
+  <data name="SettingsFolders" xml:space="preserve">
+    <value>Папки</value>
+  </data>
+  <data name="SettingsTerminal" xml:space="preserve">
+    <value>Терминал</value>
+  </data>
+  <data name="DataFolder" xml:space="preserve">
+    <value>Папка данных</value>
+  </data>
+  <data name="DataFolderHelp" xml:space="preserve">
+    <value>Настройки, подписки, записи строки состояния и логи.</value>
+  </data>
+  <data name="OpenButton" xml:space="preserve">
+    <value>Открыть</value>
+  </data>
+  <data name="WindowsTerminal" xml:space="preserve">
+    <value>Windows Terminal</value>
+  </data>
+  <data name="TerminalHelp" xml:space="preserve">
+    <value>Где открываются новые агенты и продолженные сессии.</value>
+  </data>
+  <data name="TerminalNewWindow" xml:space="preserve">
+    <value>Новое окно</value>
+  </data>
+  <data name="TerminalNewTab" xml:space="preserve">
+    <value>Новая вкладка в последнем окне</value>
+  </data>
+  <data name="SubscriptionsHelp" xml:space="preserve">
+    <value>Отмеченная — по умолчанию: её используют меню трея, «Продолжить» и плитка, выбранная при открытии карточки.</value>
+  </data>
+  <data name="AddClaudeSubscription" xml:space="preserve">
+    <value>Добавить подписку Claude</value>
+  </data>
+  <data name="RenameAccount" xml:space="preserve">
+    <value>Переименовать</value>
+  </data>
+  <data name="SaveButton" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>Войти</value>
+  </data>
+  <data name="SignedIn" xml:space="preserve">
+    <value>Вход выполнен</value>
+  </data>
+  <data name="NotSignedIn" xml:space="preserve">
+    <value>Не выполнен вход</value>
+  </data>
+  <data name="HotkeysTitle" xml:space="preserve">
+    <value>Горячие клавиши</value>
+  </data>
+  <data name="HotkeysHelp" xml:space="preserve">
+    <value>Дважды щёлкните действие или выберите его и нажмите ✎, затем нажмите клавиши. Esc отменяет.</value>
+  </data>
+  <data name="HotkeyToggleCard" xml:space="preserve">
+    <value>Открыть или закрыть карточку</value>
+  </data>
+  <data name="HotkeyHistory" xml:space="preserve">
+    <value>История сессий</value>
+  </data>
+  <data name="HotkeyNotSet" xml:space="preserve">
+    <value>Не задано</value>
+  </data>
+  <data name="HotkeyRecording" xml:space="preserve">
+    <value>Нажмите клавиши…</value>
+  </data>
+  <data name="HotkeyClear" xml:space="preserve">
+    <value>Очистить</value>
+  </data>
+  <data name="HotkeyTaken" xml:space="preserve">
+    <value>Сочетание занято другим приложением</value>
+  </data>
+  <data name="HotkeyNeedsModifier" xml:space="preserve">
+    <value>Нужен Ctrl, Alt или Win вместе с буквой, цифрой, F-клавишей или стрелкой</value>
+  </data>
+  <data name="HotkeyUsedFor" xml:space="preserve">
+    <value>Уже используется: «{0}»</value>
+  </data>
+  <data name="Subscriptions" xml:space="preserve">
+    <value>Подписки</value>
+  </data>
+  <data name="AddSubscription" xml:space="preserve">
+    <value>Добавить подписку</value>
+  </data>
+  <data name="MainAccountName" xml:space="preserve">
+    <value>Основная</value>
+  </data>
+  <data name="TokenBadge" xml:space="preserve">
+    <value>токен</value>
+  </data>
+  <data name="DefaultBadge" xml:space="preserve">
+    <value>По умолчанию</value>
+  </data>
+  <data name="RemoveAccount" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="FiveHourLimit" xml:space="preserve">
+    <value>5 часов</value>
+  </data>
+  <data name="WeeklyLimit" xml:space="preserve">
+    <value>Неделя</value>
+  </data>
+  <data name="MonthlyLimit" xml:space="preserve">
+    <value>Месяц</value>
+  </data>
+  <data name="ResetsIn" xml:space="preserve">
+    <value>сброс через {0}</value>
+  </data>
+  <data name="WindowReset" xml:space="preserve">
+    <value>сброшен</value>
+  </data>
+  <data name="NoUsageYet" xml:space="preserve">
+    <value>Данных о лимитах пока нет. Они придут с первым ответом в сессии.</value>
+  </data>
+  <data name="NoAgyDataYet" xml:space="preserve">
+    <value>Данных о лимитах пока нет. Они придут, когда agy поработает со строкой состояния Agents tray (её ставит установщик).</value>
+  </data>
+  <data name="UpdatedAgo" xml:space="preserve">
+    <value>обновлено {0} назад</value>
+  </data>
+  <data name="ActiveSessions" xml:space="preserve">
+    <value>Активные сессии</value>
+  </data>
+  <data name="NoSessions" xml:space="preserve">
+    <value>Нет активных сессий</value>
+  </data>
+  <data name="NoSessionsShort" xml:space="preserve">
+    <value>нет активных сессий</value>
+  </data>
+  <data name="Working" xml:space="preserve">
+    <value>работает</value>
+  </data>
+  <data name="Idle" xml:space="preserve">
+    <value>ждёт</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>ждёт подтверждения</value>
+  </data>
+  <data name="Running" xml:space="preserve">
+    <value>запущена</value>
+  </data>
+  <data name="TokensOf" xml:space="preserve">
+    <value>{0} из {1}</value>
+  </data>
+  <data name="NoContext" xml:space="preserve">
+    <value>данных о контексте пока нет</value>
+  </data>
+  <data name="RecentSessions" xml:space="preserve">
+    <value>Недавние</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Продолжить</value>
+  </data>
+  <data name="Ago" xml:space="preserve">
+    <value>{0} назад</value>
+  </data>
+  <data name="GoToWindow" xml:space="preserve">
+    <value>Перейти к окну</value>
+  </data>
+  <data name="OpenFolder" xml:space="preserve">
+    <value>Открыть папку</value>
+  </data>
+  <data name="StopSession" xml:space="preserve">
+    <value>Остановить</value>
+  </data>
+  <data name="StopTitle" xml:space="preserve">
+    <value>Остановить сессию?</value>
+  </data>
+  <data name="StopText" xml:space="preserve">
+    <value>Сессия «{0}» будет завершена вместе с её инструментами. Несохранённая работа пропадёт.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="ReadError" xml:space="preserve">
+    <value>Не удалось прочитать сессии</value>
+  </data>
+  <data name="LaunchError" xml:space="preserve">
+    <value>Не удалось запустить агента</value>
+  </data>
+  <data name="ActionError" xml:space="preserve">
+    <value>Не получилось</value>
+  </data>
+  <data name="WindowNotFound" xml:space="preserve">
+    <value>Не удалось найти окно этой сессии</value>
+  </data>
+  <data name="ClaudeNotFound" xml:space="preserve">
+    <value>Claude Code не найден</value>
+  </data>
+  <data name="AgentNotFound" xml:space="preserve">
+    <value>{0} не найден</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="SearchSessions" xml:space="preserve">
+    <value>Поиск сессий</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Название, папка или промпт</value>
+  </data>
+  <data name="SearchAll" xml:space="preserve">
+    <value>Все</value>
+  </data>
+  <data name="SearchLoading" xml:space="preserve">
+    <value>Читаю сессии…</value>
+  </data>
+  <data name="SearchNoMatches" xml:space="preserve">
+    <value>Ничего не найдено</value>
+  </data>
+  <data name="SearchMore" xml:space="preserve">
+    <value>Ещё {0} — уточните запрос</value>
+  </data>
+  <data name="LanguageMenu" xml:space="preserve">
+    <value>Язык</value>
+  </data>
+  <data name="OpenDataFolder" xml:space="preserve">
+    <value>Открыть папку данных</value>
+  </data>
+  <data name="Exit" xml:space="preserve">
+    <value>Выход</value>
+  </data>
+  <data name="AddTitle" xml:space="preserve">
+    <value>Добавить подписку Claude</value>
+  </data>
+  <data name="AddName" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="AddToken" xml:space="preserve">
+    <value>Токен</value>
+  </data>
+  <data name="AddGetToken" xml:space="preserve">
+    <value>Получить токен…</value>
+  </data>
+  <data name="AddHelp" xml:space="preserve">
+    <value>«Получить токен» запускает claude setup-token в терминале. Войдите в браузере под другим аккаунтом (приватное окно сохранит основной вход), скопируйте токен из терминала и вставьте сюда. Он хранится зашифрованным и доступен только вашей учётной записи.</value>
+  </data>
+  <data name="AddButton" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="RemoveTitle" xml:space="preserve">
+    <value>Удалить подписку?</value>
+  </data>
+  <data name="RemoveText" xml:space="preserve">
+    <value>Подписка «{0}» и её сохранённый токен будут удалены.</value>
+  </data>
+  <data name="ErrNameRequired" xml:space="preserve">
+    <value>Введите название</value>
+  </data>
+  <data name="ErrNameTooLong" xml:space="preserve">
+    <value>Слишком длинное название</value>
+  </data>
+  <data name="ErrNameTaken" xml:space="preserve">
+    <value>Такое название уже есть</value>
+  </data>
+  <data name="ErrTokenInvalid" xml:space="preserve">
+    <value>Это не похоже на токен Claude (sk-ant-…)</value>
+  </data>
+  <data name="ErrNotFound" xml:space="preserve">
+    <value>Подписка не найдена</value>
+  </data>
+  <data name="ErrMainImmutable" xml:space="preserve">
+    <value>Основную подписку удалить нельзя</value>
+  </data>
+  <data name="LanguageName" xml:space="preserve">
+    <value>Русский</value>
+  </data>
+  <data name="SessionsOne" xml:space="preserve">
+    <value>сессия</value>
+  </data>
+  <data name="SessionsFew" xml:space="preserve">
+    <value>сессии</value>
+  </data>
+  <data name="SessionsMany" xml:space="preserve">
+    <value>сессий</value>
+  </data>
+  <data name="WorkingOne" xml:space="preserve">
+    <value>работает</value>
+  </data>
+  <data name="WorkingFew" xml:space="preserve">
+    <value>работают</value>
+  </data>
+  <data name="WorkingMany" xml:space="preserve">
+    <value>работают</value>
+  </data>
+  <data name="IdleOne" xml:space="preserve">
+    <value>ждёт</value>
+  </data>
+  <data name="IdleFew" xml:space="preserve">
+    <value>ждут</value>
+  </data>
+  <data name="IdleMany" xml:space="preserve">
+    <value>ждут</value>
+  </data>
+  <data name="DurationDays" xml:space="preserve">
+    <value>{0} д</value>
+  </data>
+  <data name="DurationHours" xml:space="preserve">
+    <value>{0} ч</value>
+  </data>
+  <data name="DurationMinutes" xml:space="preserve">
+    <value>{0} мин</value>
+  </data>
+  <data name="DurationUnderMinute" xml:space="preserve">
+    <value>&lt;1 мин</value>
+  </data>
+  <data name="SearchWordsAppearance" xml:space="preserve">
+    <value>внешний вид поведение</value>
+  </data>
+  <data name="SearchWordsSystem" xml:space="preserve">
+    <value>системные общие основные</value>
+  </data>
+  <data name="SearchWordsLanguage" xml:space="preserve">
+    <value>язык интерфейс</value>
+  </data>
+  <data name="SearchWordsDataFolder" xml:space="preserve">
+    <value>папка данных логи конфиг настройки файлы</value>
+  </data>
+  <data name="SearchWordsAgents" xml:space="preserve">
+    <value>агент подписки аккаунт токен название имя переименовать добавить удалить войти по умолчанию</value>
+  </data>
+  <data name="SearchWordsLaunch" xml:space="preserve">
+    <value>запуск старт</value>
+  </data>
+  <data name="SearchWordsFolders" xml:space="preserve">
+    <value>папка каталог последняя недавняя закрепить всегда</value>
+  </data>
+  <data name="SearchWordsTerminal" xml:space="preserve">
+    <value>терминал окно вкладка консоль</value>
+  </data>
+  <data name="SearchWordsShortcuts" xml:space="preserve">
+    <value>горячие клавиши сочетания клавиатура</value>
+  </data>
+</root>

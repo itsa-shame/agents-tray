@@ -24,10 +24,10 @@ public static class Formatting
     public static string Duration(TimeSpan span, Language language)
     {
         var totalMinutes = Math.Max(0L, (long)Math.Floor(span.TotalMinutes));
-        var (day, hour, minute) = language == Language.Ru ? (" д", " ч", " мин") : ("d", "h", "m");
+        var t = Texts.For(language);
         if (totalMinutes < 1)
         {
-            return "<1" + minute;
+            return t.DurationUnderMinute;
         }
 
         var days = totalMinutes / MinutesPerDay;
@@ -35,14 +35,18 @@ public static class Formatting
         var minutes = totalMinutes % 60;
         if (days > 0)
         {
-            return Join(days + day, hours > 0 ? hours + hour : null);
+            return Join(Unit(t.DurationDays, days), hours > 0 ? Unit(t.DurationHours, hours) : null);
         }
 
-        return hours > 0 ? Join(hours + hour, minutes > 0 ? minutes + minute : null) : minutes + minute;
+        return hours > 0
+            ? Join(Unit(t.DurationHours, hours), minutes > 0 ? Unit(t.DurationMinutes, minutes) : null)
+            : Unit(t.DurationMinutes, minutes);
     }
 
     public static string Percent(double value) =>
         Math.Round(Math.Clamp(value, 0, 100), MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture) + "%";
 
     private static string Join(string first, string? second) => second is null ? first : first + " " + second;
+
+    private static string Unit(string format, long value) => string.Format(CultureInfo.InvariantCulture, format, value);
 }

@@ -109,7 +109,7 @@ internal sealed class TrayIcon : IDisposable
     }
 
     /// <summary>An HICON with per-pixel alpha from straight BGRA pixels; the caller destroys it.</summary>
-    private static IntPtr CreateIcon(IconBitmap bitmap)
+    internal static IntPtr CreateIcon(IconBitmap bitmap)
     {
         var pixels = bitmap.ToBgra();
         // A 1-bpp mask with word-aligned rows, all zero: the alpha channel decides transparency.

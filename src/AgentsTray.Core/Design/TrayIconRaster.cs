@@ -6,7 +6,8 @@ namespace AgentsTray.Core.Design;
 /// <param name="Size">Pixels per side.</param>
 /// <param name="LightPanel">The taskbar or panel is light, so the mark is dark.</param>
 /// <param name="Template">macOS menu-bar template: only alpha counts (the system colours it).</param>
-public sealed record TrayIconState(int Size, int Sessions, int Working, bool LightPanel, Rgba Accent, bool Template = false);
+/// <param name="Mark">The mark's own colour (a window's title-bar icon, like the card's accent mark); null = panel contrast.</param>
+public sealed record TrayIconState(int Size, int Sessions, int Working, bool LightPanel, Rgba Accent, bool Template = false, Rgba? Mark = null);
 
 /// <summary>Straight (not premultiplied) RGBA pixels, rows top to bottom.</summary>
 public sealed record IconBitmap(int Width, int Height, byte[] Rgba)
@@ -127,7 +128,9 @@ public static class TrayIconRaster
         {
             _state = state;
             _scale = RobotMark.DesignSize / state.Size;
-            _mark = state.Template ? new Rgba(0, 0, 0) : state.LightPanel ? DarkMark : LightMark;
+            _mark = state.Template ? new Rgba(0, 0, 0)
+                : state.Mark is { } own ? own.WithAlpha(255)
+                : state.LightPanel ? DarkMark : LightMark;
             _hasBadge = state.Sessions > 0;
             var diameter = Math.Round(state.Size * BadgeScale);
             _radius = diameter / 2;

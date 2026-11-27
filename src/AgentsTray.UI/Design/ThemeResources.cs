@@ -33,6 +33,7 @@ public static class ThemeResources
         ("AccentFillHover", c => c.AccentFillHover),
         ("AccentText", c => c.AccentText),
         ("AccentArea", c => c.AccentArea),
+        ("SelectionFill", c => c.SelectionFill),
     ];
 
     public static Color ToColor(Rgba c) => Color.FromRgba(c.R, c.G, c.B, c.A);
@@ -62,6 +63,9 @@ public static class ThemeResources
         // Invisible but not empty: an element filled with it still takes the pointer everywhere (a fully
         // transparent fill may not), so "no fill" buttons can be hit on their whole box.
         resources["HitFillBrush"] = new SolidColorBrush(Color.FromRgba(0, 0, 0, 1));
+
+        // No colour at all, for strokes that show only in some states (set as a resource, see CardButton).
+        resources["ClearBrush"] = new SolidColorBrush(Colors.Transparent);
 
         // Without acrylic (or where the platform has none) the card is opaque in the theme's colour.
         var solid = ToColor(colors.SurfaceFill.WithAlpha(255));

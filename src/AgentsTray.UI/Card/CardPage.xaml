@@ -161,7 +161,7 @@
                     <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="4">
                         <controls:CardButton Kind="Text" Text="…" HorizontalOptions="Fill" IsVisible="{Binding HasRecent}"
                                              Command="{Binding OpenSearchCommand}" ToolTipProperties.Text="{Binding T.SearchSessions}" />
-                        <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Static design:Icons.Settings}"
+                        <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Static design:Icons.Settings}" IconSize="{StaticResource FooterIconSize}"
                                              Command="{Binding OpenSettingsCommand}" ToolTipProperties.Text="{Binding T.Settings}" />
                     </Grid>
                 </Grid>

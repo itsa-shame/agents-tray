@@ -31,8 +31,8 @@ public static class TrayMenus
             new MenuCommand(texts.SettingsMenu, showSettings),
             new SubMenu(texts.LanguageMenu,
             [
-                new MenuCommand("English", () => actions.SetLanguage(Language.En), IsChecked: texts.Language == Language.En),
-                new MenuCommand("Русский", () => actions.SetLanguage(Language.Ru), IsChecked: texts.Language == Language.Ru),
+                .. LanguageCodes.All.Select(language => new MenuCommand(
+                    LanguageCodes.NativeName(language), () => actions.SetLanguage(language), IsChecked: texts.Language == language)),
             ]),
             new MenuCommand(texts.OpenDataFolder, actions.OpenDataFolder),
             new MenuSeparator(),

@@ -9,17 +9,10 @@ public class SettingsSearchTests
     private static readonly Texts En = Texts.For(Language.En);
     private static readonly IReadOnlyList<(string Id, string Name)> Agents = [("main", "Claude · Main"), ("codex", "Codex")];
     private static readonly Hotkeys Keys = Hotkeys.None.With(HotkeyAction.ToggleCard, Hotkey.Parse("Win+Alt+A"));
-    private static readonly IReadOnlyList<SettingsPageId> AllPages = SettingsSearch.PagesFor(windowsTerminal: true, shortcuts: true);
+    private static readonly IReadOnlyList<SettingsNode> Tree = SettingsTree.For(windowsTerminal: true, shortcuts: true);
+    private static readonly IReadOnlyList<SettingsPageId> AllPages = Tree.Select(node => node.Page).ToList();
 
-    private static SettingsMatch Find(string query, Texts? texts = null) =>
-        SettingsSearch.Match(AllPages, SettingsSearch.Index(texts ?? En, AllPages, Agents, Keys), query);
-
-    [Fact]
-    public void Pages_follow_what_the_platform_has()
-    {
-        Assert.Equal([SettingsPageId.General, SettingsPageId.Agents, SettingsPageId.Folders, SettingsPageId.Terminal, SettingsPageId.Shortcuts], AllPages);
-        Assert.Equal([SettingsPageId.General, SettingsPageId.Agents, SettingsPageId.Folders], SettingsSearch.PagesFor(false, false));
-    }
+    private static SettingsMatch Find(string query) => SettingsSearch.Match(Tree, SettingsSearch.Index(Tree, Agents, Keys), query);
 
     [Fact]
     public void An_empty_query_shows_every_page_and_marks_nothing()
@@ -27,15 +20,36 @@ public class SettingsSearchTests
         var match = Find("  ");
 
         Assert.Equal(AllPages, match.Pages);
+        Assert.Equal(AllPages, match.Hits);
         Assert.Empty(match.Keys);
+    }
+
+    [Fact]
+    public void A_hit_keeps_its_sections_above_it_in_the_tree()
+    {
+        var match = Find("english");
+
+        Assert.Equal([SettingsPageId.Appearance, SettingsPageId.Language], match.Pages);
+        Assert.Equal([SettingsPageId.Language], match.Hits);
+        Assert.Contains(SettingsKeys.Language, match.Keys);
+    }
+
+    [Fact]
+    public void A_section_title_finds_the_whole_section()
+    {
+        var match = Find("launch");
+
+        Assert.Equal([SettingsPageId.Launch, SettingsPageId.Folders, SettingsPageId.Terminal], match.Pages);
+        Assert.Equal(match.Pages, match.Hits);
     }
 
     [Fact]
     public void A_setting_is_found_by_its_label_options_and_keywords()
     {
-        Assert.Equal([SettingsPageId.Terminal], Find("new tab").Pages);
+        Assert.Equal([SettingsPageId.Launch, SettingsPageId.Terminal], Find("new tab").Pages);
+        Assert.Equal([SettingsPageId.Terminal], Find("new tab").Hits);
         Assert.Contains(SettingsKeys.Terminal, Find("new tab").Keys);
-        Assert.Equal([SettingsPageId.General], Find("logs").Pages);
+        Assert.Equal([SettingsPageId.System], Find("logs").Hits);
         Assert.Contains(SettingsKeys.DataFolder, Find("logs").Keys);
         Assert.Contains(SettingsKeys.DefaultFolder, Find("PIN").Keys);
     }
@@ -61,11 +75,14 @@ public class SettingsSearchTests
     }
 
     [Fact]
-    public void Both_languages_find_a_setting_whatever_the_interface_language()
+    public void Every_language_finds_a_setting_by_its_labels_and_words()
     {
         Assert.Contains(SettingsKeys.Shortcuts, Find("горячие").Keys);
-        Assert.Contains(SettingsKeys.Shortcuts, Find("hotkeys", Texts.For(Language.Ru)).Keys);
+        Assert.Contains(SettingsKeys.Shortcuts, Find("hotkeys").Keys);
+        Assert.Contains(SettingsKeys.DataFolder, Find("папка данных").Keys);
+        Assert.Contains(SettingsKeys.Shortcut(HotkeyAction.History), Find("история").Keys);
         Assert.Contains(SettingsKeys.Terminal, Find("вкладка").Keys);
+        Assert.Contains(SettingsKeys.Language, Find("русский").Keys);
     }
 
     [Fact]
@@ -73,7 +90,7 @@ public class SettingsSearchTests
     {
         Assert.Empty(Find("terminal logs").Pages);
         Assert.Contains(SettingsKeys.DefaultFolder, Find("ПОСЛЕДНЯЯ папка").Keys);
-        Assert.Contains(SettingsKeys.Language, Find("язык", Texts.For(Language.Ru)).Keys);
+        Assert.Contains(SettingsKeys.Language, Find("язык").Keys);
         Assert.Contains(SettingsKeys.Shortcuts, Find("сочетания клавиш").Keys);
     }
 
@@ -88,19 +105,26 @@ public class SettingsSearchTests
     {
         var match = Find("folders");
 
-        Assert.Equal([SettingsPageId.Folders], match.Pages);
+        Assert.Equal([SettingsPageId.Launch, SettingsPageId.Folders], match.Pages);
+        Assert.Equal([SettingsPageId.Folders], match.Hits);
     }
 
     [Fact]
     public void Nothing_found_gives_no_pages()
     {
-        Assert.Empty(Find("xyzzy").Pages);
+        var match = Find("xyzzy");
+
+        Assert.Empty(match.Pages);
+        Assert.Empty(match.Hits);
     }
 
     [Fact]
     public void Each_page_has_a_title()
     {
         Assert.Equal("Keyboard shortcuts", SettingsSearch.Title(En, SettingsPageId.Shortcuts));
-        Assert.Equal("Общие", SettingsSearch.Title(Texts.For(Language.Ru), SettingsPageId.General));
+        Assert.Equal("Appearance & Behavior", SettingsSearch.Title(En, SettingsPageId.Appearance));
+        Assert.Equal("Внешний вид и поведение", SettingsSearch.Title(Texts.For(Language.Ru), SettingsPageId.Appearance));
+        Assert.Equal("Язык", SettingsSearch.Title(Texts.For(Language.Ru), SettingsPageId.Language));
+        Assert.All(AllPages, page => Assert.NotEmpty(SettingsSearch.Title(En, page)));
     }
 }

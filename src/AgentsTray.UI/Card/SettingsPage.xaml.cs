@@ -2,8 +2,8 @@ namespace AgentsTray.UI.Card;
 
 public partial class SettingsPage : ContentPage
 {
-    /// <summary>The window's size in device-independent units: the navigation beside a page that fits without scrolling.</summary>
-    public static readonly Size WindowSize = new(760, 540);
+    /// <summary>The window's size in device-independent units: the tree beside a page that fits without scrolling.</summary>
+    public static readonly Size WindowSize = new(800, 560);
 
     public SettingsPage(SettingsViewModel viewModel)
     {
@@ -16,4 +16,7 @@ public partial class SettingsPage : ContentPage
     public VisualElement Surface => SurfaceBorder;
 
     public void FocusQuery() => SettingsPanel.FocusQuery();
+
+    /// <summary>Esc: closes a select's list first; true when one was open.</summary>
+    public bool DismissPopup() => SettingsPanel.DismissPopup();
 }

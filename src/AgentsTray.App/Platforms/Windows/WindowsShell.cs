@@ -21,7 +21,15 @@ public sealed class WindowsShell(FileLog log) : IPlatformShell
     private const int MarginDip = 12;
     private const int OffScreen = -20000;
 
+    /// <summary>A panel window's title-bar icon in device-independent pixels.</summary>
+    private const int PanelIconSize = 16;
+    private const double DefaultDpi = 96;
+
     private readonly HashSet<NativeWindow> _panelsHooked = [];
+
+    // Window icons (taskbar, Alt+Tab) by colour and pixel size: a window keeps using its HICON, so they live
+    // until Dispose. The title bar's mark is MAUI's TitleBar (PanelTitleBars).
+    private readonly Dictionary<(Rgba Mark, int Size), IntPtr> _panelIcons = [];
     private readonly HotkeyRecorder _recorder = new(log);
     private TrayIcon? _tray;
     private GlobalHotkeys? _hotkeys;
@@ -212,7 +220,33 @@ public sealed class WindowsShell(FileLog log) : IPlatformShell
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(native);
         NoMaximize.Apply(hwnd);
         SetDwm(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, colors.IsLight ? 0 : 1);
+        SetPanelIcon(native, hwnd, colors);
         HookPanelEscape(native, window);
+    }
+
+    /// <summary>The window's icon (taskbar, Alt+Tab): the robot mark in the accent text colour, as in the card's title strip.</summary>
+    private void SetPanelIcon(NativeWindow native, IntPtr hwnd, ThemeColors colors)
+    {
+        var dpi = GetDpiForWindow(hwnd);
+        var size = (int)Math.Round(PanelIconSize * (dpi > 0 ? dpi : DefaultDpi) / DefaultDpi);
+        var key = (colors.AccentText, size);
+        if (!_panelIcons.TryGetValue(key, out var icon))
+        {
+            var bitmap = TrayIconRaster.Render(new TrayIconState(size, 0, 0, colors.IsLight, colors.AccentBase, Mark: colors.AccentText));
+            try
+            {
+                icon = TrayIcon.CreateIcon(bitmap);
+            }
+            catch (InvalidOperationException error)
+            {
+                log.Error("panel window: could not create the title-bar icon", error);
+                return;
+            }
+
+            _panelIcons[key] = icon;
+        }
+
+        native.AppWindow.SetIcon(Microsoft.UI.Win32Interop.GetIconIdFromIcon(icon));
     }
 
     /// <summary>Sizes the window (DIPs × monitor scale) and centres it in the work area of the tray's monitor.</summary>
@@ -253,6 +287,12 @@ public sealed class WindowsShell(FileLog log) : IPlatformShell
         _hotkeys = null;
         _tray?.Dispose();
         _tray = null;
+        foreach (var icon in _panelIcons.Values)
+        {
+            DestroyIcon(icon);
+        }
+
+        _panelIcons.Clear();
     }
 
     private static NativeWindow? Native(Window window) => window.Handler?.PlatformView as NativeWindow;

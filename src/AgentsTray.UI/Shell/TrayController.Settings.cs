@@ -57,7 +57,7 @@ public sealed partial class TrayController
         }
 
         var page = new SettingsPage(_viewModel.Settings);
-        var window = new Window(page) { Title = _state.Texts.Settings };
+        var window = new Window(page) { Title = _state.Texts.Settings, TitleBar = PanelTitleBars.Create(_state.Texts.Settings, _colors) };
         window.Created += (_, _) =>
         {
             _shell.StylePanelWindow(window, _colors);
@@ -110,12 +110,12 @@ public sealed partial class TrayController
         Application.Current?.CloseWindow(window);
     }
 
-    /// <summary>Esc in a panel window closes it; in the settings it first stops a rename or an add in progress.</summary>
+    /// <summary>Esc in a panel window closes it; in the settings it first closes a select's list, then stops a rename or an add.</summary>
     private void OnPanelWindowDismissed(Window window)
     {
         if (ReferenceEquals(window, _settingsWindow))
         {
-            if (!_viewModel.Settings.CancelEditing())
+            if (_settingsPage?.DismissPopup() != true && !_viewModel.Settings.CancelEditing())
             {
                 _viewModel.CloseSettings();
             }

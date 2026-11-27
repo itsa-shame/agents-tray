@@ -4,9 +4,18 @@ using ShapePath = Microsoft.Maui.Controls.Shapes.Path;
 
 namespace AgentsTray.UI.Controls;
 
-/// <summary>A 12 px stroke icon: set <see cref="Icon"/> to one of <see cref="Icons"/>; each glyph gets its own geometry.</summary>
+/// <summary>
+/// A stroke icon drawn on the 12 px grid of <see cref="Icons"/>: set <see cref="Icon"/>; each glyph gets its own
+/// geometry. <see cref="Size"/> other than 12 stretches the drawing to fill that box (the stroke keeps its width).
+/// </summary>
 public sealed class Glyph : ContentView
 {
+    /// <summary>The grid the icons are drawn on.</summary>
+    public const double DesignSize = 12;
+
+    public static readonly BindableProperty SizeProperty = BindableProperty.Create(
+        nameof(Size), typeof(double), typeof(Glyph), DesignSize, propertyChanged: (b, _, value) => ((Glyph)b).Resize((double)value));
+
     public static readonly BindableProperty IconProperty = BindableProperty.Create(
         nameof(Icon), typeof(string), typeof(Glyph), "", propertyChanged: (b, _, value) =>
             ((Glyph)b)._path.Data = string.IsNullOrEmpty(value as string) ? null : Icons.Parse((string)value));
@@ -46,6 +55,21 @@ public sealed class Glyph : ContentView
     {
         get => (Brush)GetValue(StrokeProperty);
         set => SetValue(StrokeProperty, value);
+    }
+
+    public double Size
+    {
+        get => (double)GetValue(SizeProperty);
+        set => SetValue(SizeProperty, value);
+    }
+
+    private void Resize(double size)
+    {
+        WidthRequest = size;
+        HeightRequest = size;
+        _path.WidthRequest = size;
+        _path.HeightRequest = size;
+        _path.Aspect = size == DesignSize ? Stretch.None : Stretch.Uniform;
     }
 }
 

@@ -1,60 +1,98 @@
 using System.Windows.Input;
 using AgentsTray.Core.Agents;
+using AgentsTray.Core.Config;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Text;
+using AgentsTray.UI.Controls;
 
 namespace AgentsTray.UI.Card;
 
 /// <summary>
-/// A subscription or login under its agent in the settings' tree: its name and plan, the radio for the
-/// default, rename (Claude) and remove (Claude but the main one), or the inline editor while renamed.
+/// A row of the agents table: a subscription or login of the selected agent type with its name and plan, the
+/// radio for the default, the selection the toolbar acts on, or the inline editor while it is renamed.
 /// No live limits, so refreshes do not rebuild it.
 /// </summary>
-public sealed record SubscriptionItem(
-    string Id, string Name, string Detail, bool IsDefault, bool IsMatch, bool CanRename, bool CanRemove, bool IsEditing,
-    RenameEditor Editor, Texts T, ICommand Choose, ICommand Rename, ICommand Remove)
+public sealed record SubscriptionRow(
+    string Id, string Name, string Plan, bool IsDefault, bool IsSelected, bool IsMatch, bool IsEditing,
+    RenameEditor Editor, Texts T, ICommand Choose, ICommand Select, ICommand Rename)
 {
     public bool IsShown => !IsEditing;
 }
 
 /// <summary>
-/// An agent in the settings' tree: its mark, name and count, its subscriptions (expanded or not), "+" for
-/// Claude (the new subscription's form opens inside the group), "Sign in" while Codex or Antigravity is
-/// installed but not signed in.
-/// </summary>
-public sealed record AgentGroupItem(
-    AgentKind Agent, string Name, string CountText, string StatusText, bool IsExpanded, bool HasChildren,
-    ValueList<SubscriptionItem> Items, bool CanAdd, bool ShowAddForm, AddSubscriptionEditor? Add, bool ShowSignIn,
-    Texts T, ICommand Toggle, ICommand StartAdd, ICommand SignIn)
-{
-    public bool HasStatus => StatusText.Length > 0;
-}
-
-/// <summary>
-/// The agents page as a tree: Claude with its subscriptions, Codex and Antigravity with their single
-/// login, each installed agent once. The radio marks the default; renaming happens in the row, adding in
-/// the Claude group; a search hit opens a collapsed group.
+/// The agents page, like an IDE's table settings: a select picks the agent type (the installed ones), the
+/// table lists its subscriptions (Claude) or its single login (Codex, Antigravity). The toolbar adds ("+":
+/// a Claude subscription in the form under the table, or signs Codex / Antigravity in), removes and renames
+/// the selected row; a double click renames too. The radio drafts the default; adding, renaming and removing
+/// happen at once (they have their own confirmations). A search hit on another type's row switches the select.
 /// </summary>
 public sealed partial class SettingsViewModel
 {
-    private static readonly AgentKind[] GroupOrder = [AgentKind.Claude, AgentKind.Codex, AgentKind.Antigravity];
+    private static readonly AgentKind[] AgentOrder = [AgentKind.Claude, AgentKind.Codex, AgentKind.Antigravity];
 
     private readonly ICommand _rename;
-    private readonly ICommand _remove;
-    private readonly ICommand _toggle;
-    private readonly ICommand _startAdd;
-    private readonly ICommand _signIn;
+    private readonly ICommand _selectRow;
     private readonly RenameEditor _renameEditor;
     private readonly AddSubscriptionEditor _addEditor;
     private IReadOnlyList<AccountRow> _tiles = [];
     private IReadOnlyList<AgentKind> _installed = [];
     private IReadOnlyList<AgentKind> _signedIn = [];
-    private IReadOnlySet<AgentKind> _collapsed = new HashSet<AgentKind>();
-    private IReadOnlyList<AgentGroupItem> _groups = [];
+    private IReadOnlyList<SelectOption> _agentTypes = [];
+    private IReadOnlyList<SubscriptionRow> _rows = [];
+    private AgentKind? _agentType;
+    private string? _selectedRowId;
     private string? _renamingId;
     private bool _adding;
 
-    public IReadOnlyList<AgentGroupItem> Groups { get => _groups; private set => SetList(ref _groups, value); }
+    /// <summary>The agent types the select offers: installed, or with a subscription saved.</summary>
+    public IReadOnlyList<SelectOption> AgentTypeOptions { get => _agentTypes; private set => SetList(ref _agentTypes, value); }
+
+    public object SelectedAgentType => ShownAgentType;
+
+    public IReadOnlyList<SubscriptionRow> Rows { get => _rows; private set => SetList(ref _rows, value); }
+
+    public bool HasRows => Rows.Count > 0;
+
+    public bool HasNoRows => !HasRows;
+
+    /// <summary>The empty table's text: nothing saved, or the agent is not signed in yet.</summary>
+    public string EmptyText => IsSignedIn(ShownAgentType) ? T.NothingToShow : T.NotSignedIn;
+
+    /// <summary>"+": another Claude subscription, or the sign-in of an agent that has none yet.</summary>
+    public bool CanAddRow => ShownAgentType == AgentKind.Claude ? !_adding : !IsSignedIn(ShownAgentType);
+
+    public string AddTip => ShownAgentType == AgentKind.Claude ? T.AddClaudeSubscription : T.SignIn;
+
+    public bool CanRemoveRow => SelectedTile is { CanRemove: true };
+
+    public bool CanRenameRow => SelectedTile is { Agent: AgentKind.Claude };
+
+    public bool ShowAddForm => _adding && ShownAgentType == AgentKind.Claude;
+
+    /// <summary>The new Claude subscription's form under the table.</summary>
+    public AddSubscriptionEditor Add => _addEditor;
+
+    public ICommand ChooseAgentTypeCommand { get; }
+    public ICommand AddRowCommand { get; }
+    public ICommand RemoveRowCommand { get; }
+    public ICommand RenameRowCommand { get; }
+
+    /// <summary>The type the table shows: the chosen one, else the saved default's, else the first.</summary>
+    private AgentKind ShownAgentType
+    {
+        get
+        {
+            var types = AgentTypes();
+            if (_agentType is { } chosen && types.Contains(chosen))
+            {
+                return chosen;
+            }
+
+            return Tile(SavedDefaultId ?? "")?.Agent is { } saved && types.Contains(saved) ? saved : types.FirstOrDefault(AgentKind.Claude);
+        }
+    }
+
+    private AccountRow? SelectedTile => _selectedRowId is { } id && Tile(id) is { } tile && tile.Agent == ShownAgentType ? tile : null;
 
     /// <summary>Esc in the settings: stops a rename or an add in progress first. True when there was one.</summary>
     public bool CancelEditing()
@@ -65,20 +103,64 @@ public sealed partial class SettingsViewModel
         return editing;
     }
 
+    private IReadOnlyList<AgentKind> AgentTypes() =>
+        AgentOrder.Where(agent => _installed.Contains(agent) || _tiles.Any(tile => tile.Agent == agent)).ToList();
+
+    private bool IsSignedIn(AgentKind agent) =>
+        agent == AgentKind.Claude || _tiles.Any(tile => tile.Agent == agent) || _signedIn.Contains(agent);
+
+    private void ChooseAgentType(AgentKind agent)
+    {
+        _agentType = agent;
+        _selectedRowId = null;
+        CancelRename();
+        CancelAdd();
+        UpdateSubscriptions();
+    }
+
+    private void SelectRow(string id)
+    {
+        _selectedRowId = id;
+        UpdateSubscriptions();
+    }
+
+    /// <summary>The radio: the row is selected and its subscription or login becomes the drafted default.</summary>
     private void Choose(string id)
     {
-        if (Tile(id) is { IsDefault: false } tile)
+        if (Tile(id) is { } tile)
         {
-            _actions.UseAccount(tile);
+            _selectedRowId = id;
+            Change(draft => draft with { Default = new DefaultChoice(tile.Id, tile.Agent) });
         }
     }
 
-    private void Toggle(AgentKind agent)
+    private void AddRow()
     {
-        _collapsed = _collapsed.Contains(agent)
-            ? _collapsed.Where(a => a != agent).ToHashSet()
-            : new HashSet<AgentKind>(_collapsed) { agent };
-        UpdateSubscriptions();
+        var agent = ShownAgentType;
+        if (agent == AgentKind.Claude)
+        {
+            StartAdd();
+        }
+        else if (!IsSignedIn(agent))
+        {
+            _actions.SignIn(agent);
+        }
+    }
+
+    private void RemoveRow()
+    {
+        if (SelectedTile is { CanRemove: true } tile)
+        {
+            _ = _actions.RemoveAccountAsync(tile);
+        }
+    }
+
+    private void RenameRow()
+    {
+        if (SelectedTile is { } tile)
+        {
+            StartRename(tile.Id);
+        }
     }
 
     private void StartRename(string id)
@@ -89,6 +171,7 @@ public sealed partial class SettingsViewModel
         }
 
         CancelAdd();
+        _selectedRowId = id;
         _renamingId = id;
         _renameEditor.Name = tile.Name;
         _renameEditor.Error = null;
@@ -121,20 +204,11 @@ public sealed partial class SettingsViewModel
         UpdateSubscriptions();
     }
 
-    private async Task RemoveAsync(string id)
-    {
-        if (Tile(id) is { CanRemove: true } tile)
-        {
-            await _actions.RemoveAccountAsync(tile);
-        }
-    }
-
     private void StartAdd()
     {
         CancelRename();
         _addEditor.Reset();
         _adding = true;
-        _collapsed = _collapsed.Where(a => a != AgentKind.Claude).ToHashSet();
         UpdateSubscriptions();
     }
 
@@ -177,55 +251,48 @@ public sealed partial class SettingsViewModel
             _renamingId = null;
         }
 
-        Groups = GroupOrder
-            .Where(agent => _installed.Contains(agent) || _tiles.Any(tile => tile.Agent == agent))
-            .Select(Group)
-            .ToList();
+        AgentTypeOptions = AgentTypes().Select(agent => new SelectOption(agent, AgentKinds.DisplayName(agent))).ToList();
+        FollowSearch();
+        var agent = ShownAgentType;
+        if (_selectedRowId is { } selected && Tile(selected)?.Agent != agent)
+        {
+            _selectedRowId = null;
+        }
+
+        Rows = _tiles.Where(tile => tile.Agent == agent).Select(Row).ToList();
+        Raise(nameof(SelectedAgentType));
+        Raise(nameof(HasRows));
+        Raise(nameof(HasNoRows));
+        Raise(nameof(EmptyText));
+        Raise(nameof(CanAddRow));
+        Raise(nameof(AddTip));
+        Raise(nameof(CanRemoveRow));
+        Raise(nameof(CanRenameRow));
+        Raise(nameof(ShowAddForm));
     }
 
-    private AgentGroupItem Group(AgentKind agent)
+    /// <summary>A search that finds rows only under another agent type shows that type.</summary>
+    private void FollowSearch()
     {
-        var items = _tiles.Where(tile => tile.Agent == agent).Select(Item).ToList();
-        var isClaude = agent == AgentKind.Claude;
-        var signedIn = isClaude || items.Count > 0 || _signedIn.Contains(agent);
-        var showAdd = isClaude && _adding;
-        var expanded = !_collapsed.Contains(agent) || items.Any(item => item.IsMatch || item.IsEditing) || showAdd;
-        return new AgentGroupItem(
-            agent,
-            AgentKinds.DisplayName(agent),
-            isClaude && items.Count > 0 ? items.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) : "",
-            signedIn ? "" : T.NotSignedIn,
-            expanded,
-            HasChildren: items.Count > 0 || showAdd,
-            new ValueList<SubscriptionItem>(items),
-            CanAdd: isClaude,
-            showAdd,
-            isClaude ? _addEditor : null,
-            ShowSignIn: !signedIn,
-            T,
-            _toggle,
-            _startAdd,
-            _signIn);
+        var found = _tiles.Where(tile => _match.Keys.Contains(SettingsKeys.Agent(tile.Id))).Select(tile => tile.Agent).Distinct().ToList();
+        if (found.Count > 0 && !found.Contains(ShownAgentType))
+        {
+            _agentType = found[0];
+        }
     }
 
-    /// <summary>A Claude subscription shows its own name and plan; a Codex or Antigravity login its plan (the group names the agent).</summary>
-    private SubscriptionItem Item(AccountRow tile)
-    {
-        var isClaude = tile.Agent == AgentKind.Claude;
-        var name = isClaude ? tile.Name : tile.PlanName.Length > 0 ? tile.PlanName : T.SignedIn;
-        return new SubscriptionItem(
-            tile.Id,
-            name,
-            isClaude ? tile.PlanName : "",
-            tile.IsDefault,
-            _match.Keys.Contains(SettingsKeys.Agent(tile.Id)),
-            CanRename: isClaude,
-            tile.CanRemove,
-            IsEditing: tile.Id == _renamingId,
-            _renameEditor,
-            T,
-            _choose,
-            _rename,
-            _remove);
-    }
+    /// <summary>A Claude subscription shows its own name; a Codex or Antigravity login its account name. The plan, or "signed in".</summary>
+    private SubscriptionRow Row(AccountRow tile) => new(
+        tile.Id,
+        tile.Name,
+        tile.PlanName.Length > 0 ? tile.PlanName : T.SignedIn,
+        tile.Id == ShownDefaultId,
+        tile.Id == _selectedRowId,
+        _match.Keys.Contains(SettingsKeys.Agent(tile.Id)),
+        IsEditing: tile.Id == _renamingId,
+        _renameEditor,
+        T,
+        _choose,
+        _selectRow,
+        _rename);
 }

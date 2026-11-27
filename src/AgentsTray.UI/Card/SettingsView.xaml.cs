@@ -1,6 +1,8 @@
+using AgentsTray.UI.Controls;
+
 namespace AgentsTray.UI.Card;
 
-public partial class SettingsView : ContentView
+public partial class SettingsView : ContentView, ISelectHost
 {
     private bool _inWindow;
 
@@ -11,8 +13,8 @@ public partial class SettingsView : ContentView
     }
 
     /// <summary>
-    /// In a window of its own: navigation and page side by side, no header (the title bar names and closes
-    /// it). In the card (the default): a header row, the pages as tabs above the page.
+    /// In a window of its own: the tree and the page side by side, edge to edge, no header (the title bar
+    /// names and closes it). In the card (the default): a header row, the pages as tabs above the page.
     /// </summary>
     public bool InWindow
     {
@@ -27,23 +29,34 @@ public partial class SettingsView : ContentView
     /// <summary>Puts the caret in the search box, so typing searches right away.</summary>
     public void FocusQuery() => QueryBox.Focus();
 
+    /// <summary>A select's list is drawn on the layer over the whole view, under or above the box.</summary>
+    public void ShowOptions(SelectBox box) => Popups.Show(box, Root);
+
+    /// <summary>Closes a select's list; true when one was open.</summary>
+    public bool DismissPopup() => Popups.Dismiss();
+
     private void Arrange()
     {
         Header.IsVisible = !_inWindow;
-        NavList.IsVisible = _inWindow;
+        NavTree.IsVisible = _inWindow;
         NavTabs.IsVisible = !_inWindow;
         NavDivider.IsVisible = _inWindow;
         Body.ColumnDefinitions.Clear();
         Body.RowDefinitions.Clear();
         if (_inWindow)
         {
-            Body.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(Resource("SettingsNavWidth", 200.0))));
+            Body.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(Resource("SettingsNavWidth", 220.0))));
             Body.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
             Body.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             Place(NavPane, row: 0, column: 0);
             Place(NavDivider, row: 0, column: 1);
             Place(ContentPane, row: 0, column: 2);
-            ContentPane.Margin = Resource("SettingsContentMargin", default(Thickness));
+            NavPane.Padding = Resource("SettingsNavPadding", default(Thickness));
+            QueryBox.Margin = Resource("SettingsQueryMargin", default(Thickness));
+            NothingFound.Margin = QueryBox.Margin;
+            ContentPane.Padding = Resource("SettingsContentPadding", default(Thickness));
+            ContentPane.MinimumHeightRequest = -1;
+            FooterButtons.Margin = Resource("SettingsFooterPadding", default(Thickness));
         }
         else
         {
@@ -51,7 +64,12 @@ public partial class SettingsView : ContentView
             Body.RowDefinitions.Add(new RowDefinition(GridLength.Star));
             Place(NavPane, row: 0, column: 0);
             Place(ContentPane, row: 1, column: 0);
-            ContentPane.Margin = Resource("SettingsCompactContentMargin", default(Thickness));
+            NavPane.Padding = default;
+            QueryBox.Margin = default;
+            NothingFound.Margin = Resource("SettingsHelpMargin", default(Thickness));
+            ContentPane.Padding = Resource("SettingsCompactContentPadding", default(Thickness));
+            ContentPane.MinimumHeightRequest = Resource("SettingsCompactMinHeight", -1.0);
+            FooterButtons.Margin = Resource("SettingsCompactFooterPadding", default(Thickness));
         }
     }
 

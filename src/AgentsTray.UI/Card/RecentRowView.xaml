@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- A finished session that can be resumed: history glyph, title, details, "Resume". The card's
-     Recent list and the session search both show it. -->
+<!-- A finished session that can be resumed: history glyph, title, details, a play button ("Resume" in its
+     tooltip). The card's Recent list and the session search both show it. -->
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:card="clr-namespace:AgentsTray.UI.Card"
@@ -18,8 +18,8 @@
                 <Label Text="{Binding Row.Title}" Style="{StaticResource TypeBody}" />
                 <Label Text="{Binding Row.Details}" Style="{StaticResource TypeCaption}" Margin="0,2,0,0" />
             </VerticalStackLayout>
-            <controls:CardButton Grid.Column="2" Kind="Text" Text="{Binding T.Resume}" VerticalOptions="Center"
-                                 Command="{Binding Commands.Resume}" CommandParameter="{Binding Row}" />
+            <controls:CardButton Grid.Column="2" Kind="Icon" Icon="{x:Static design:Icons.Resume}" VerticalOptions="Center"
+                                 Command="{Binding Commands.Resume}" CommandParameter="{Binding Row}" ToolTipProperties.Text="{Binding T.Resume}" />
         </Grid>
     </Border>
 </ContentView>

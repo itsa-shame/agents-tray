@@ -13,6 +13,9 @@ public enum ButtonKind
     /// <summary>A 28 px icon button, subtle fill on hover.</summary>
     Icon,
 
+    /// <summary>A 28 px icon button in accent fill: one that is on ("find by shortcut" waiting for keys).</summary>
+    IconAccent,
+
     /// <summary>Accent text, subtle fill on hover.</summary>
     Text,
 
@@ -34,6 +37,10 @@ public sealed class CardButton : ContentView
 
     public static readonly BindableProperty IconProperty = BindableProperty.Create(
         nameof(Icon), typeof(string), typeof(CardButton), "", propertyChanged: (b, _, _) => ((CardButton)b).Refresh());
+
+    /// <summary>The icon's box; 12 (the icons' grid) unless a button needs a bigger one, such as the card's gear.</summary>
+    public static readonly BindableProperty IconSizeProperty = BindableProperty.Create(
+        nameof(IconSize), typeof(double), typeof(CardButton), Glyph.DesignSize, propertyChanged: (b, _, value) => ((CardButton)b)._glyph.Size = (double)value);
 
     public static readonly BindableProperty KindProperty = BindableProperty.Create(
         nameof(Kind), typeof(ButtonKind), typeof(CardButton), ButtonKind.Standard, propertyChanged: (b, _, _) => ((CardButton)b).Restyle());
@@ -81,6 +88,12 @@ public sealed class CardButton : ContentView
     {
         get => (string)GetValue(IconProperty);
         set => SetValue(IconProperty, value);
+    }
+
+    public double IconSize
+    {
+        get => (double)GetValue(IconSizeProperty);
+        set => SetValue(IconSizeProperty, value);
     }
 
     public ButtonKind Kind
@@ -132,6 +145,7 @@ public sealed class CardButton : ContentView
             ButtonKind.Danger => ("CriticalBrush", "CriticalBrush", "TextOnAccentColor", "TextOnAccentColor", null),
             ButtonKind.Standard => ("ControlFillBrush", "ControlFillHoverBrush", "TextPrimaryColor", "TextPrimaryColor", "ControlStrokeBrush"),
             ButtonKind.Icon => ((string?)null, "SubtleFillHoverBrush", "TextSecondaryColor", "TextPrimaryColor", null),
+            ButtonKind.IconAccent => ("AccentFillBrush", "AccentFillHoverBrush", "TextOnAccentColor", "TextOnAccentColor", null),
             _ => (null, "SubtleFillHoverBrush", "AccentTextColor", "AccentTextColor", (string?)null),
         };
 
@@ -153,7 +167,7 @@ public sealed class CardButton : ContentView
         _label.SetDynamicResource(Label.TextColorProperty, text);
         _glyph.SetDynamicResource(Glyph.StrokeProperty, text.Replace("Color", "Brush", StringComparison.Ordinal));
 
-        var isIcon = Kind == ButtonKind.Icon;
+        var isIcon = Kind is ButtonKind.Icon or ButtonKind.IconAccent;
         var isText = Kind == ButtonKind.Text;
         _label.FontSize = isText ? 12 : 14;
         _chrome.HeightRequest = isIcon || isText ? 28 : 32;

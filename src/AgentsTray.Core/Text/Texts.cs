@@ -1,128 +1,206 @@
+using System.Collections;
+using System.Globalization;
+using System.Resources;
+using System.Runtime.CompilerServices;
 using AgentsTray.Core.Accounts;
 
 namespace AgentsTray.Core.Text;
 
-/// <summary>Every text the app shows. English is the default; Russian is the alternative.</summary>
-public sealed partial class Texts
+/// <summary>
+/// Every text the app shows. English is the default; Russian is the alternative. The texts live in the
+/// resources Strings.resx (English) and Strings.ru.resx (Russian), each under its property's name; both are
+/// embedded in this assembly (no satellite assemblies and no cultures: the CLI runs with invariant globalization).
+/// </summary>
+public sealed class Texts
 {
+    private const string ResourcesName = "AgentsTray.Core.Text.Strings";
+
+    private static readonly Texts English = new(Language.En, ResourcesName);
+    private static readonly Texts Russian = new(Language.Ru, ResourcesName + ".ru");
+
+    private readonly ResourceManager _resources;
+
+    private Texts(Language language, string resourcesName)
+    {
+        Language = language;
+        _resources = new ResourceManager(resourcesName, typeof(Texts).Assembly);
+    }
+
     public static Texts For(Language language) => language == Language.Ru ? Russian : English;
 
-    public required Language Language { get; init; }
+    public Language Language { get; }
+
+    /// <summary>The language's name in itself ("English", "Русский"), as language menus show it.</summary>
+    public string LanguageName => Get();
 
     // Card and tray.
-    public required string AppTitle { get; init; }
-    public required string NewAgent { get; init; }
-    public required string NewAgentIn { get; init; }
-    public required string ChooseFolder { get; init; }
-    public required string DefaultFolderMenu { get; init; }
-    public required string LastUsedFolder { get; init; }
-    public required string AlwaysFolder { get; init; }
+    public string AppTitle => Get();
+    public string NewAgent => Get();
+    public string NewAgentIn => Get();
+    public string ChooseFolder => Get();
+    public string DefaultFolderMenu => Get();
+    public string LastUsedFolder => Get();
+    public string AlwaysFolder => Get();
 
     // Settings.
-    public required string Settings { get; init; }
-    public required string SettingsMenu { get; init; }
-    public required string SettingsSearch { get; init; }
-    public required string SettingsNothingFound { get; init; }
-    public required string SettingsGeneral { get; init; }
-    public required string SettingsAgents { get; init; }
-    public required string SettingsFolders { get; init; }
-    public required string SettingsTerminal { get; init; }
-    public required string DataFolder { get; init; }
-    public required string DataFolderHelp { get; init; }
-    public required string OpenButton { get; init; }
-    public required string WindowsTerminal { get; init; }
-    public required string TerminalHelp { get; init; }
-    public required string TerminalNewWindow { get; init; }
-    public required string TerminalNewTab { get; init; }
-    public required string SubscriptionsHelp { get; init; }
-    public required string AddClaudeSubscription { get; init; }
-    public required string RenameAccount { get; init; }
-    public required string SaveButton { get; init; }
-    public required string SignIn { get; init; }
-    public required string SignedIn { get; init; }
-    public required string NotSignedIn { get; init; }
-    public required string HotkeysTitle { get; init; }
-    public required string HotkeysHelp { get; init; }
-    public required string HotkeyToggleCard { get; init; }
-    public required string HotkeyHistory { get; init; }
-    public required string HotkeyNotSet { get; init; }
-    public required string HotkeyRecording { get; init; }
-    public required string HotkeyClear { get; init; }
-    public required string HotkeyTaken { get; init; }
-    public required string HotkeyNeedsModifier { get; init; }
+    public string Settings => Get();
+    public string SettingsMenu => Get();
+    public string SettingsSearch => Get();
+    public string SettingsNothingFound => Get();
+    public string SettingsAppearance => Get();
+    public string SettingsSystem => Get();
+    public string SettingsLaunch => Get();
+
+    /// <summary>The language select's label (with the colon an IDE's form puts after it).</summary>
+    public string LanguageField => Get();
+
+    // The settings window's footer (OK / Cancel / Apply) and its back / forward buttons (Back is shared).
+    public string OkButton => Get();
+    public string ApplyButton => Get();
+    public string Forward => Get();
+
+    // The agents page: the agent type select and the subscriptions table.
+    public string AgentField => Get();
+    public string SubscriptionsField => Get();
+    public string ColumnDefault => Get();
+    public string ColumnName => Get();
+    public string ColumnPlan => Get();
+    public string NothingToShow => Get();
+
+    // The keymap page: its folders, the toolbar's tips and the filter.
+    public string ShortcutGroupCard => Get();
+    public string ShortcutGroupAgents => Get();
+    public string ExpandAll => Get();
+    public string CollapseAll => Get();
+    public string EditShortcut => Get();
+    public string RemoveShortcut => Get();
+    public string FindByShortcut => Get();
+    public string ShortcutFilter => Get();
+    public string SettingsAgents => Get();
+    public string SettingsFolders => Get();
+    public string SettingsTerminal => Get();
+    public string DataFolder => Get();
+    public string DataFolderHelp => Get();
+    public string OpenButton => Get();
+    public string WindowsTerminal => Get();
+    public string TerminalHelp => Get();
+    public string TerminalNewWindow => Get();
+    public string TerminalNewTab => Get();
+    public string SubscriptionsHelp => Get();
+    public string AddClaudeSubscription => Get();
+    public string RenameAccount => Get();
+    public string SaveButton => Get();
+    public string SignIn => Get();
+    public string SignedIn => Get();
+    public string NotSignedIn => Get();
+    public string HotkeysTitle => Get();
+    public string HotkeysHelp => Get();
+    public string HotkeyToggleCard => Get();
+    public string HotkeyHistory => Get();
+    public string HotkeyNotSet => Get();
+    public string HotkeyRecording => Get();
+    public string HotkeyClear => Get();
+    public string HotkeyTaken => Get();
+    public string HotkeyNeedsModifier => Get();
 
     /// <summary>"Already used for “{0}”": {0} is the other action.</summary>
-    public required string HotkeyUsedFor { get; init; }
-    public required string Subscriptions { get; init; }
-    public required string AddSubscription { get; init; }
-    public required string MainAccountName { get; init; }
-    public required string TokenBadge { get; init; }
-    public required string DefaultBadge { get; init; }
-    public required string RemoveAccount { get; init; }
-    public required string FiveHourLimit { get; init; }
-    public required string WeeklyLimit { get; init; }
-    public required string MonthlyLimit { get; init; }
-    public required string ResetsIn { get; init; }
-    public required string WindowReset { get; init; }
-    public required string NoUsageYet { get; init; }
-    public required string NoAgyDataYet { get; init; }
-    public required string UpdatedAgo { get; init; }
-    public required string ActiveSessions { get; init; }
-    public required string NoSessions { get; init; }
-    public required string NoSessionsShort { get; init; }
-    public required string Working { get; init; }
-    public required string Idle { get; init; }
-    public required string Waiting { get; init; }
-    public required string Running { get; init; }
-    public required string TokensOf { get; init; }
-    public required string NoContext { get; init; }
-    public required string RecentSessions { get; init; }
-    public required string Resume { get; init; }
-    public required string Ago { get; init; }
-    public required string GoToWindow { get; init; }
-    public required string OpenFolder { get; init; }
-    public required string StopSession { get; init; }
-    public required string StopTitle { get; init; }
-    public required string StopText { get; init; }
-    public required string Cancel { get; init; }
-    public required string ReadError { get; init; }
-    public required string LaunchError { get; init; }
-    public required string ActionError { get; init; }
-    public required string WindowNotFound { get; init; }
-    public required string ClaudeNotFound { get; init; }
-    public required string AgentNotFound { get; init; }
-    public required string Back { get; init; }
-    public required string SearchSessions { get; init; }
-    public required string SearchPlaceholder { get; init; }
-    public required string SearchAll { get; init; }
-    public required string SearchLoading { get; init; }
-    public required string SearchNoMatches { get; init; }
-    public required string SearchMore { get; init; }
-    public required string LanguageMenu { get; init; }
-    public required string OpenDataFolder { get; init; }
-    public required string Exit { get; init; }
+    public string HotkeyUsedFor => Get();
+    public string Subscriptions => Get();
+    public string AddSubscription => Get();
+    public string MainAccountName => Get();
+    public string TokenBadge => Get();
+    public string DefaultBadge => Get();
+    public string RemoveAccount => Get();
+    public string FiveHourLimit => Get();
+    public string WeeklyLimit => Get();
+    public string MonthlyLimit => Get();
+    public string ResetsIn => Get();
+    public string WindowReset => Get();
+    public string NoUsageYet => Get();
+    public string NoAgyDataYet => Get();
+    public string UpdatedAgo => Get();
+    public string ActiveSessions => Get();
+    public string NoSessions => Get();
+    public string NoSessionsShort => Get();
+    public string Working => Get();
+    public string Idle => Get();
+    public string Waiting => Get();
+    public string Running => Get();
+    public string TokensOf => Get();
+    public string NoContext => Get();
+    public string RecentSessions => Get();
+    public string Resume => Get();
+    public string Ago => Get();
+    public string GoToWindow => Get();
+    public string OpenFolder => Get();
+    public string StopSession => Get();
+    public string StopTitle => Get();
+    public string StopText => Get();
+    public string Cancel => Get();
+    public string ReadError => Get();
+    public string LaunchError => Get();
+    public string ActionError => Get();
+    public string WindowNotFound => Get();
+    public string ClaudeNotFound => Get();
+    public string AgentNotFound => Get();
+    public string Back => Get();
+    public string SearchSessions => Get();
+    public string SearchPlaceholder => Get();
+    public string SearchAll => Get();
+    public string SearchLoading => Get();
+    public string SearchNoMatches => Get();
+    public string SearchMore => Get();
+    public string LanguageMenu => Get();
+    public string OpenDataFolder => Get();
+    public string Exit => Get();
 
     // Add-subscription dialog.
-    public required string AddTitle { get; init; }
-    public required string AddName { get; init; }
-    public required string AddToken { get; init; }
-    public required string AddGetToken { get; init; }
-    public required string AddHelp { get; init; }
-    public required string AddButton { get; init; }
-    public required string RemoveTitle { get; init; }
-    public required string RemoveText { get; init; }
+    public string AddTitle => Get();
+    public string AddName => Get();
+    public string AddToken => Get();
+    public string AddGetToken => Get();
+    public string AddHelp => Get();
+    public string AddButton => Get();
+    public string RemoveTitle => Get();
+    public string RemoveText => Get();
 
     // Validation.
-    public required string ErrNameRequired { get; init; }
-    public required string ErrNameTooLong { get; init; }
-    public required string ErrNameTaken { get; init; }
-    public required string ErrTokenInvalid { get; init; }
-    public required string ErrNotFound { get; init; }
-    public required string ErrMainImmutable { get; init; }
+    public string ErrNameRequired => Get();
+    public string ErrNameTooLong => Get();
+    public string ErrNameTaken => Get();
+    public string ErrTokenInvalid => Get();
+    public string ErrNotFound => Get();
+    public string ErrMainImmutable => Get();
 
-    public string SessionCount(long n) => Language == Language.Ru
-        ? $"{n} {Plural.Ru(n, "сессия", "сессии", "сессий")}"
-        : $"{n} {(n == 1 ? "session" : "sessions")}";
+    // Plural forms: one / few / many (Russian; English uses one and many).
+    public string SessionsOne => Get();
+    public string SessionsFew => Get();
+    public string SessionsMany => Get();
+    public string WorkingOne => Get();
+    public string WorkingFew => Get();
+    public string WorkingMany => Get();
+    public string IdleOne => Get();
+    public string IdleFew => Get();
+    public string IdleMany => Get();
+
+    // Durations: {0} is the number.
+    public string DurationDays => Get();
+    public string DurationHours => Get();
+    public string DurationMinutes => Get();
+    public string DurationUnderMinute => Get();
+
+    // Words that find a settings page in the search besides its labels (SettingsSearch).
+    public string SearchWordsAppearance => Get();
+    public string SearchWordsSystem => Get();
+    public string SearchWordsLanguage => Get();
+    public string SearchWordsDataFolder => Get();
+    public string SearchWordsAgents => Get();
+    public string SearchWordsLaunch => Get();
+    public string SearchWordsFolders => Get();
+    public string SearchWordsTerminal => Get();
+    public string SearchWordsShortcuts => Get();
+
+    public string SessionCount(long n) => $"{n} {Plural.Pick(Language, n, SessionsOne, SessionsFew, SessionsMany)}";
 
     public string Tooltip(int sessions, int working)
     {
@@ -141,12 +219,12 @@ public sealed partial class Texts
         var parts = new List<string>(2);
         if (working > 0)
         {
-            parts.Add($"{working} {(Language == Language.Ru ? Plural.Ru(working, "работает", "работают", "работают") : Working)}");
+            parts.Add($"{working} {Plural.Pick(Language, working, WorkingOne, WorkingFew, WorkingMany)}");
         }
 
         if (idle > 0)
         {
-            parts.Add($"{idle} {(Language == Language.Ru ? Plural.Ru(idle, "ждёт", "ждут", "ждут") : Idle)}");
+            parts.Add($"{idle} {Plural.Pick(Language, idle, IdleOne, IdleFew, IdleMany)}");
         }
 
         return string.Join(" · ", parts);
@@ -172,4 +250,16 @@ public sealed partial class Texts
 
     public string AccountName(Account account) =>
         account.IsMain && account.Name == Account.DefaultMainName ? MainAccountName : account.Name;
+
+    /// <summary>Every key in a language's resources (the tests compare them with the properties).</summary>
+    internal static IReadOnlyList<string> ResourceKeys(Language language) =>
+        For(language)._resources.GetResourceSet(CultureInfo.InvariantCulture, createIfNotExists: true, tryParents: false)?
+            .Cast<DictionaryEntry>()
+            .Select(entry => (string)entry.Key)
+            .ToList() ?? [];
+
+    /// <summary>The text named like the calling property. A missing one is a mistake in the resources, not data, so it throws.</summary>
+    private string Get([CallerMemberName] string name = "") =>
+        _resources.GetString(name, CultureInfo.InvariantCulture)
+        ?? throw new MissingManifestResourceException($"The text '{name}' is missing from the {LanguageCodes.Code(Language)} resources.");
 }

@@ -49,6 +49,25 @@ public class TextsTests
     }
 
     [Fact]
+    public void Each_language_is_named_in_itself_and_listed_once()
+    {
+        Assert.Equal([Language.En, Language.Ru], LanguageCodes.All);
+        Assert.Equal("English", LanguageCodes.NativeName(Language.En));
+        Assert.Equal("Русский", LanguageCodes.NativeName(Language.Ru));
+    }
+
+    [Fact]
+    public void Both_resource_files_hold_exactly_the_texts_the_app_has()
+    {
+        var properties = typeof(Texts).GetProperties().Where(p => p.PropertyType == typeof(string)).Select(p => p.Name).Order().ToList();
+
+        foreach (var language in LanguageCodes.All)
+        {
+            Assert.Equal(properties, Texts.ResourceKeys(language).Order().ToList());
+        }
+    }
+
+    [Fact]
     public void Every_text_is_filled_in_both_languages()
     {
         foreach (var language in new[] { Language.En, Language.Ru })

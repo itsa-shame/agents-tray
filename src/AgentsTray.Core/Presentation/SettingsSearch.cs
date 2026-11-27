@@ -3,16 +3,6 @@ using AgentsTray.Core.Text;
 
 namespace AgentsTray.Core.Presentation;
 
-/// <summary>A page of the settings window, in the order of its navigation.</summary>
-public enum SettingsPageId
-{
-    General,
-    Agents,
-    Folders,
-    Terminal,
-    Shortcuts,
-}
-
 /// <summary>The keys of what a search can mark: a section, or one agent or shortcut row.</summary>
 public static class SettingsKeys
 {
@@ -31,80 +21,79 @@ public static class SettingsKeys
 /// <summary>Something a search finds: a page's title (<see cref="Key"/> null) or a marked section or row.</summary>
 public sealed record SettingsEntry(SettingsPageId Page, string? Key, string Text);
 
-/// <summary>The pages with a hit (in navigation order) and the keys to mark; an empty query marks nothing.</summary>
-public sealed record SettingsMatch(IReadOnlyList<SettingsPageId> Pages, IReadOnlySet<string> Keys);
+/// <summary>
+/// What a search leaves, in navigation order: <see cref="Pages"/> stay in the tree (the hits and the sections
+/// above them), <see cref="Hits"/> found something themselves (a section whose title matched brings all its
+/// pages), <see cref="Keys"/> are marked. An empty query keeps every page and marks nothing.
+/// </summary>
+public sealed record SettingsMatch(IReadOnlyList<SettingsPageId> Pages, IReadOnlyList<SettingsPageId> Hits, IReadOnlySet<string> Keys)
+{
+    public static readonly SettingsMatch None = new([], [], new HashSet<string>());
+}
 
 /// <summary>
 /// The settings search, like an IDE's: every term of the query must appear in one entry's text (its
-/// label, help, options and keywords in both languages, so either language finds it whatever the
-/// interface shows), case and ё/е aside. A page with a hit stays in the navigation; its hits are marked.
+/// label, help, options and search words, in every language the app speaks, so either language finds it
+/// whatever the interface shows), case and ё/е aside. A page with a hit stays in the tree with its sections;
+/// its hits are marked.
 /// </summary>
 public static class SettingsSearch
 {
-    // Keywords in both languages: a setting is found by the words people use for it, in either language.
-    private const string GeneralWords = "general common общие основные";
-    private const string LanguageWords = "English Русский language interface язык интерфейс";
-    private const string DataFolderWords = "data folder logs config settings files папка данных логи конфиг настройки файлы";
-    private const string AgentWords =
-        "default agent subscriptions account token name rename add remove sign in claude codex antigravity " +
-        "агент подписки аккаунт токен название имя переименовать добавить удалить войти по умолчанию";
-    private const string FolderWords = "default folder directory last used recent pin pinned always папка каталог последняя недавняя закрепить всегда";
-    private const string TerminalWords = "terminal wt window tab console терминал окно вкладка консоль";
-    private const string ShortcutWords = "keyboard shortcuts hotkeys keys keybindings keymap горячие клавиши сочетания клавиатура";
-
-    public static IReadOnlyList<SettingsPageId> PagesFor(bool windowsTerminal, bool shortcuts) =>
-    [
-        SettingsPageId.General,
-        SettingsPageId.Agents,
-        SettingsPageId.Folders,
-        .. windowsTerminal ? [SettingsPageId.Terminal] : Array.Empty<SettingsPageId>(),
-        .. shortcuts ? [SettingsPageId.Shortcuts] : Array.Empty<SettingsPageId>(),
-    ];
-
     public static string Title(Texts t, SettingsPageId page) => page switch
     {
-        SettingsPageId.General => t.SettingsGeneral,
+        SettingsPageId.Appearance => t.SettingsAppearance,
+        SettingsPageId.Language => t.LanguageMenu,
+        SettingsPageId.System => t.SettingsSystem,
         SettingsPageId.Agents => t.SettingsAgents,
+        SettingsPageId.Launch => t.SettingsLaunch,
         SettingsPageId.Folders => t.SettingsFolders,
         SettingsPageId.Terminal => t.SettingsTerminal,
         _ => t.HotkeysTitle,
     };
 
-    /// <summary>Everything the pages show, with the agents (id, name) and shortcuts of the moment.</summary>
-    public static IReadOnlyList<SettingsEntry> Index(Texts t, IReadOnlyList<SettingsPageId> pages,
-        IReadOnlyList<(string Id, string Name)> agents, Hotkeys hotkeys) =>
-        pages.SelectMany(page => Entries(t, page, agents, hotkeys)).ToList();
+    /// <summary>Everything the tree shows, with the agents (id, name) and shortcuts of the moment.</summary>
+    public static IReadOnlyList<SettingsEntry> Index(IReadOnlyList<SettingsNode> nodes, IReadOnlyList<(string Id, string Name)> agents, Hotkeys hotkeys) =>
+        nodes.SelectMany(node => Entries(node.Page, agents, hotkeys)).ToList();
 
-    public static SettingsMatch Match(IReadOnlyList<SettingsPageId> pages, IReadOnlyList<SettingsEntry> index, string query)
+    public static SettingsMatch Match(IReadOnlyList<SettingsNode> nodes, IReadOnlyList<SettingsEntry> index, string query)
     {
+        var all = nodes.Select(node => node.Page).ToList();
         var terms = Fold(query).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         if (terms.Length == 0)
         {
-            return new SettingsMatch(pages, new HashSet<string>());
+            return new SettingsMatch(all, all, new HashSet<string>());
         }
 
         var hits = index.Where(entry => terms.All(Fold(entry.Text).Contains)).ToList();
         var hitPages = hits.Select(entry => entry.Page).ToHashSet();
+        // A section that matched brings its pages; every hit brings the sections above it.
+        var found = all.Where(page => hitPages.Contains(page) || SettingsTree.Ancestors(nodes, page).Any(hitPages.Contains)).ToHashSet();
+        var kept = found.Concat(found.SelectMany(page => SettingsTree.Ancestors(nodes, page))).ToHashSet();
         return new SettingsMatch(
-            pages.Where(hitPages.Contains).ToList(),
+            all.Where(kept.Contains).ToList(),
+            all.Where(found.Contains).ToList(),
             hits.Select(entry => entry.Key).OfType<string>().ToHashSet());
     }
 
     /// <summary>Lower case, ё as е: how both sides of a search compare.</summary>
     public static string Fold(string text) => text.ToLowerInvariant().Replace('ё', 'е');
 
-    private static IEnumerable<SettingsEntry> Entries(Texts t, SettingsPageId page, IReadOnlyList<(string Id, string Name)> agents, Hotkeys hotkeys)
+    private static IEnumerable<SettingsEntry> Entries(SettingsPageId page, IReadOnlyList<(string Id, string Name)> agents, Hotkeys hotkeys)
     {
-        yield return new SettingsEntry(page, null, Title(t, page) + (page == SettingsPageId.General ? " " + GeneralWords : ""));
+        yield return new SettingsEntry(page, null, InEveryLanguage(t => $"{Title(t, page)} {TitleWords(t, page)}"));
         switch (page)
         {
-            case SettingsPageId.General:
-                yield return new SettingsEntry(page, SettingsKeys.Language, $"{t.LanguageMenu} {LanguageWords}");
-                yield return new SettingsEntry(page, SettingsKeys.DataFolder, $"{t.DataFolder} {t.DataFolderHelp} {t.OpenButton} {DataFolderWords}");
+            case SettingsPageId.Language:
+                yield return new SettingsEntry(page, SettingsKeys.Language,
+                    InEveryLanguage(t => $"{t.LanguageMenu} {t.LanguageName} {t.SearchWordsLanguage}"));
+                break;
+            case SettingsPageId.System:
+                yield return new SettingsEntry(page, SettingsKeys.DataFolder,
+                    InEveryLanguage(t => $"{t.DataFolder} {t.DataFolderHelp} {t.OpenButton} {t.SearchWordsDataFolder}"));
                 break;
             case SettingsPageId.Agents:
-                yield return new SettingsEntry(page, SettingsKeys.Subscriptions,
-                    $"{t.Subscriptions} {t.SubscriptionsHelp} {t.AddClaudeSubscription} {t.RenameAccount} {t.RemoveAccount} {AgentWords}");
+                yield return new SettingsEntry(page, SettingsKeys.Subscriptions, InEveryLanguage(t =>
+                    $"{t.Subscriptions} {t.SubscriptionsHelp} {t.AddClaudeSubscription} {t.RenameAccount} {t.RemoveAccount} {t.SearchWordsAgents}"));
                 foreach (var (id, name) in agents)
                 {
                     yield return new SettingsEntry(page, SettingsKeys.Agent(id), name);
@@ -112,21 +101,35 @@ public static class SettingsSearch
 
                 break;
             case SettingsPageId.Folders:
-                yield return new SettingsEntry(page, SettingsKeys.DefaultFolder,
-                    $"{t.DefaultFolderMenu} {t.LastUsedFolder} {t.AlwaysFolder} {t.ChooseFolder} {FolderWords}");
+                yield return new SettingsEntry(page, SettingsKeys.DefaultFolder, InEveryLanguage(t =>
+                    $"{t.DefaultFolderMenu} {t.LastUsedFolder} {t.AlwaysFolder} {t.ChooseFolder} {t.SearchWordsFolders}"));
                 break;
             case SettingsPageId.Terminal:
-                yield return new SettingsEntry(page, SettingsKeys.Terminal,
-                    $"{t.WindowsTerminal} {t.TerminalHelp} {t.TerminalNewWindow} {t.TerminalNewTab} {TerminalWords}");
+                yield return new SettingsEntry(page, SettingsKeys.Terminal, InEveryLanguage(t =>
+                    $"{t.WindowsTerminal} {t.TerminalHelp} {t.TerminalNewWindow} {t.TerminalNewTab} {t.SearchWordsTerminal}"));
                 break;
             case SettingsPageId.Shortcuts:
-                yield return new SettingsEntry(page, SettingsKeys.Shortcuts, $"{t.HotkeysTitle} {t.HotkeysHelp} {ShortcutWords}");
+                yield return new SettingsEntry(page, SettingsKeys.Shortcuts,
+                    InEveryLanguage(t => $"{t.HotkeysTitle} {t.HotkeysHelp} {t.SearchWordsShortcuts}"));
                 foreach (var action in Hotkeys.Actions)
                 {
-                    yield return new SettingsEntry(page, SettingsKeys.Shortcut(action), $"{t.HotkeyActionName(action)} {hotkeys.For(action)?.Text}");
+                    yield return new SettingsEntry(page, SettingsKeys.Shortcut(action),
+                        $"{InEveryLanguage(t => t.HotkeyActionName(action))} {hotkeys.For(action)?.Text}");
                 }
 
                 break;
         }
     }
+
+    /// <summary>Words that find a whole section or page by its title.</summary>
+    private static string TitleWords(Texts t, SettingsPageId page) => page switch
+    {
+        SettingsPageId.Appearance => t.SearchWordsAppearance,
+        SettingsPageId.System => t.SearchWordsSystem,
+        SettingsPageId.Launch => t.SearchWordsLaunch,
+        _ => "",
+    };
+
+    private static string InEveryLanguage(Func<Texts, string> text) =>
+        string.Join(' ', LanguageCodes.All.Select(language => text(Texts.For(language))));
 }

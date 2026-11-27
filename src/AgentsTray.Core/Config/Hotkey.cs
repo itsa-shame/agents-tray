@@ -42,6 +42,10 @@ public sealed record Hotkey(HotkeyModifiers Modifiers, string Key)
     public static bool IsAllowed(HotkeyModifiers modifiers, string key) =>
         (modifiers & (HotkeyModifiers.Ctrl | HotkeyModifiers.Alt | HotkeyModifiers.Win)) != 0 && HotkeyKeys.Normalize(key) is not null;
 
+    /// <summary>A recorded key combination as a shortcut; null without Ctrl, Alt or Win, or without a known key.</summary>
+    public static Hotkey? FromChord(KeyChord chord) =>
+        chord.Key is { } key && IsAllowed(chord.Modifiers, key) ? new Hotkey(chord.Modifiers, HotkeyKeys.Normalize(key)!) : null;
+
     /// <summary>"Ctrl+Alt+A" in any order and case; null when it is not an allowed shortcut.</summary>
     public static Hotkey? Parse(string? text)
     {
@@ -166,12 +170,11 @@ public sealed record Hotkeys(Hotkey? ToggleCard = null, Hotkey? NewAgent = null,
     /// <summary>The shortcut a recorded chord gives <paramref name="action"/>, or why it cannot have it.</summary>
     public HotkeyCheck Check(HotkeyAction action, KeyChord chord)
     {
-        if (chord.Key is null || !Hotkey.IsAllowed(chord.Modifiers, chord.Key))
+        if (Hotkey.FromChord(chord) is not { } hotkey)
         {
             return new HotkeyCheck(null, HotkeyProblem.NeedsModifier);
         }
 
-        var hotkey = new Hotkey(chord.Modifiers, HotkeyKeys.Normalize(chord.Key)!);
         return UsedBy(hotkey, action) is { } other
             ? new HotkeyCheck(hotkey, HotkeyProblem.UsedElsewhere, other)
             : new HotkeyCheck(hotkey, HotkeyProblem.None);

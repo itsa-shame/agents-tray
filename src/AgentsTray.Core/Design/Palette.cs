@@ -29,7 +29,8 @@ public sealed record ThemeColors(
     Rgba AccentFill,
     Rgba AccentFillHover,
     Rgba AccentText,
-    Rgba AccentArea);
+    Rgba AccentArea,
+    Rgba SelectionFill);
 
 /// <summary>A port of the Rainmeter skins' Design.lua: Windows theme + accent → colour tokens.</summary>
 public static class Palette
@@ -55,6 +56,7 @@ public static class Palette
             AccentFillHover = fill.WithAlpha(230),
             AccentText = text,
             AccentArea = fill.WithAlpha(64),
+            SelectionFill = fill.WithAlpha(96),
         };
     }
 
@@ -97,7 +99,7 @@ public static class Palette
         Critical: new Rgba(196, 43, 28),
         Caution: new Rgba(157, 93, 0),
         Success: new Rgba(15, 123, 15),
-        default, default, default, default, default);
+        default, default, default, default, default, default);
 
     private static ThemeColors DarkTokens(bool acrylic) => new(
         IsLight: false,
@@ -118,7 +120,7 @@ public static class Palette
         Critical: new Rgba(255, 153, 164),
         Caution: new Rgba(252, 225, 0),
         Success: new Rgba(108, 203, 95),
-        default, default, default, default, default);
+        default, default, default, default, default, default);
 
     private static (double H, double S, double L) ToHsl(Rgba c)
     {

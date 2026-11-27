@@ -94,6 +94,34 @@ public sealed class AgentActions(AppState state, IPlatformShell shell, ICardHost
         }
     }
 
+    /// <summary>
+    /// OK / Apply in the settings: saves every drafted change to config.json at once (the controller then
+    /// registers changed shortcuts), then makes a drafted Claude subscription the default one.
+    /// </summary>
+    public void ApplySettings(SettingsDraft draft)
+    {
+        var updated = draft.ApplyTo(state.Config);
+        if (updated != state.Config)
+        {
+            try
+            {
+                state.UpdateConfig(updated);
+                log.Info("config: settings applied");
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                log.Error("config: could not save the settings", error);
+                _ = InfoAsync(T.ActionError, error.Message);
+                return;
+            }
+        }
+
+        if (draft.Default is { Agent: AgentKind.Claude } choice && state.Accounts.Default.Id != choice.Id)
+        {
+            _ = ApplyAsync(AccountOps.SetDefault(state.Accounts, choice.Id));
+        }
+    }
+
     /// <summary>Saves a global shortcut (null clears it); the controller registers the new set.</summary>
     public void SetHotkey(HotkeyAction action, Hotkey? hotkey)
     {
@@ -327,7 +355,7 @@ public sealed class AgentActions(AppState state, IPlatformShell shell, ICardHost
         }
     }
 
-    private async Task<string?> PickFolderAsync()
+    public async Task<string?> PickFolderAsync()
     {
         using (host.HoldOpen())
         {

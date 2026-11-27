@@ -1,0 +1,452 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The app's texts in English, the default language.
+  Every key is a property of Texts (Text/Texts.cs) with the same name; both files hold the same keys
+  (TextsTests checks it). Both are embedded in AgentsTray.Core.dll itself, not in satellite assemblies.
+-->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppTitle" xml:space="preserve">
+    <value>Agents</value>
+  </data>
+  <data name="NewAgent" xml:space="preserve">
+    <value>New agent</value>
+  </data>
+  <data name="NewAgentIn" xml:space="preserve">
+    <value>New agent in</value>
+  </data>
+  <data name="ChooseFolder" xml:space="preserve">
+    <value>Choose folder…</value>
+  </data>
+  <data name="DefaultFolderMenu" xml:space="preserve">
+    <value>Default folder</value>
+  </data>
+  <data name="LastUsedFolder" xml:space="preserve">
+    <value>Last used</value>
+  </data>
+  <data name="AlwaysFolder" xml:space="preserve">
+    <value>Always this folder</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="SettingsMenu" xml:space="preserve">
+    <value>Settings…</value>
+  </data>
+  <data name="SettingsSearch" xml:space="preserve">
+    <value>Search settings</value>
+  </data>
+  <data name="SettingsNothingFound" xml:space="preserve">
+    <value>Nothing found</value>
+  </data>
+  <data name="SettingsAppearance" xml:space="preserve">
+    <value>Appearance &amp; Behavior</value>
+  </data>
+  <data name="SettingsSystem" xml:space="preserve">
+    <value>System Settings</value>
+  </data>
+  <data name="SettingsLaunch" xml:space="preserve">
+    <value>Launch</value>
+  </data>
+  <data name="LanguageField" xml:space="preserve">
+    <value>Language:</value>
+  </data>
+  <data name="OkButton" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="ApplyButton" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Forward" xml:space="preserve">
+    <value>Forward</value>
+  </data>
+  <data name="AgentField" xml:space="preserve">
+    <value>Agent:</value>
+  </data>
+  <data name="SubscriptionsField" xml:space="preserve">
+    <value>Subscriptions:</value>
+  </data>
+  <data name="ColumnDefault" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="ColumnName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ColumnPlan" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="NothingToShow" xml:space="preserve">
+    <value>Nothing to show</value>
+  </data>
+  <data name="ShortcutGroupCard" xml:space="preserve">
+    <value>Card</value>
+  </data>
+  <data name="ShortcutGroupAgents" xml:space="preserve">
+    <value>Agents</value>
+  </data>
+  <data name="ExpandAll" xml:space="preserve">
+    <value>Expand all</value>
+  </data>
+  <data name="CollapseAll" xml:space="preserve">
+    <value>Collapse all</value>
+  </data>
+  <data name="EditShortcut" xml:space="preserve">
+    <value>Record a shortcut</value>
+  </data>
+  <data name="RemoveShortcut" xml:space="preserve">
+    <value>Remove the shortcut</value>
+  </data>
+  <data name="FindByShortcut" xml:space="preserve">
+    <value>Find by shortcut</value>
+  </data>
+  <data name="ShortcutFilter" xml:space="preserve">
+    <value>Filter actions</value>
+  </data>
+  <data name="SettingsAgents" xml:space="preserve">
+    <value>Agents</value>
+  </data>
+  <data name="SettingsFolders" xml:space="preserve">
+    <value>Folders</value>
+  </data>
+  <data name="SettingsTerminal" xml:space="preserve">
+    <value>Terminal</value>
+  </data>
+  <data name="DataFolder" xml:space="preserve">
+    <value>Data folder</value>
+  </data>
+  <data name="DataFolderHelp" xml:space="preserve">
+    <value>Settings, subscriptions, status-line records and logs.</value>
+  </data>
+  <data name="OpenButton" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="WindowsTerminal" xml:space="preserve">
+    <value>Windows Terminal</value>
+  </data>
+  <data name="TerminalHelp" xml:space="preserve">
+    <value>Where new agents and resumed sessions open.</value>
+  </data>
+  <data name="TerminalNewWindow" xml:space="preserve">
+    <value>New window</value>
+  </data>
+  <data name="TerminalNewTab" xml:space="preserve">
+    <value>New tab in the last window</value>
+  </data>
+  <data name="SubscriptionsHelp" xml:space="preserve">
+    <value>The marked one is the default: the tray menu, Resume and the tile selected when the card opens use it.</value>
+  </data>
+  <data name="AddClaudeSubscription" xml:space="preserve">
+    <value>Add Claude subscription</value>
+  </data>
+  <data name="RenameAccount" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="SaveButton" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="SignedIn" xml:space="preserve">
+    <value>Signed in</value>
+  </data>
+  <data name="NotSignedIn" xml:space="preserve">
+    <value>Not signed in</value>
+  </data>
+  <data name="HotkeysTitle" xml:space="preserve">
+    <value>Keyboard shortcuts</value>
+  </data>
+  <data name="HotkeysHelp" xml:space="preserve">
+    <value>Double-click an action, or select it and press ✎, then press the keys. Esc cancels.</value>
+  </data>
+  <data name="HotkeyToggleCard" xml:space="preserve">
+    <value>Open or close the card</value>
+  </data>
+  <data name="HotkeyHistory" xml:space="preserve">
+    <value>Session history</value>
+  </data>
+  <data name="HotkeyNotSet" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="HotkeyRecording" xml:space="preserve">
+    <value>Press keys…</value>
+  </data>
+  <data name="HotkeyClear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="HotkeyTaken" xml:space="preserve">
+    <value>Another app uses this shortcut</value>
+  </data>
+  <data name="HotkeyNeedsModifier" xml:space="preserve">
+    <value>Use Ctrl, Alt or Win with a letter, digit, F-key or arrow</value>
+  </data>
+  <data name="HotkeyUsedFor" xml:space="preserve">
+    <value>Already used for “{0}”</value>
+  </data>
+  <data name="Subscriptions" xml:space="preserve">
+    <value>Subscriptions</value>
+  </data>
+  <data name="AddSubscription" xml:space="preserve">
+    <value>Add subscription</value>
+  </data>
+  <data name="MainAccountName" xml:space="preserve">
+    <value>Main</value>
+  </data>
+  <data name="TokenBadge" xml:space="preserve">
+    <value>token</value>
+  </data>
+  <data name="DefaultBadge" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="RemoveAccount" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="FiveHourLimit" xml:space="preserve">
+    <value>5-hour</value>
+  </data>
+  <data name="WeeklyLimit" xml:space="preserve">
+    <value>Weekly</value>
+  </data>
+  <data name="MonthlyLimit" xml:space="preserve">
+    <value>Monthly</value>
+  </data>
+  <data name="ResetsIn" xml:space="preserve">
+    <value>resets in {0}</value>
+  </data>
+  <data name="WindowReset" xml:space="preserve">
+    <value>reset</value>
+  </data>
+  <data name="NoUsageYet" xml:space="preserve">
+    <value>No limit data yet. It arrives with the first reply in a session.</value>
+  </data>
+  <data name="NoAgyDataYet" xml:space="preserve">
+    <value>No limit data yet. It arrives once agy runs with the Agents tray status line (the installer sets it up).</value>
+  </data>
+  <data name="UpdatedAgo" xml:space="preserve">
+    <value>updated {0} ago</value>
+  </data>
+  <data name="ActiveSessions" xml:space="preserve">
+    <value>Active sessions</value>
+  </data>
+  <data name="NoSessions" xml:space="preserve">
+    <value>No active sessions</value>
+  </data>
+  <data name="NoSessionsShort" xml:space="preserve">
+    <value>no active sessions</value>
+  </data>
+  <data name="Working" xml:space="preserve">
+    <value>working</value>
+  </data>
+  <data name="Idle" xml:space="preserve">
+    <value>idle</value>
+  </data>
+  <data name="Waiting" xml:space="preserve">
+    <value>needs approval</value>
+  </data>
+  <data name="Running" xml:space="preserve">
+    <value>running</value>
+  </data>
+  <data name="TokensOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="NoContext" xml:space="preserve">
+    <value>no context data yet</value>
+  </data>
+  <data name="RecentSessions" xml:space="preserve">
+    <value>Recent</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="Ago" xml:space="preserve">
+    <value>{0} ago</value>
+  </data>
+  <data name="GoToWindow" xml:space="preserve">
+    <value>Go to window</value>
+  </data>
+  <data name="OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="StopSession" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="StopTitle" xml:space="preserve">
+    <value>Stop session?</value>
+  </data>
+  <data name="StopText" xml:space="preserve">
+    <value>“{0}” will be terminated together with its tools. Unsaved work in it is lost.</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ReadError" xml:space="preserve">
+    <value>Couldn't read the sessions</value>
+  </data>
+  <data name="LaunchError" xml:space="preserve">
+    <value>Couldn't start the agent</value>
+  </data>
+  <data name="ActionError" xml:space="preserve">
+    <value>That didn't work</value>
+  </data>
+  <data name="WindowNotFound" xml:space="preserve">
+    <value>Couldn't find the window of this session</value>
+  </data>
+  <data name="ClaudeNotFound" xml:space="preserve">
+    <value>Claude Code was not found</value>
+  </data>
+  <data name="AgentNotFound" xml:space="preserve">
+    <value>{0} was not found</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="SearchSessions" xml:space="preserve">
+    <value>Search sessions</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Title, folder or prompt</value>
+  </data>
+  <data name="SearchAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="SearchLoading" xml:space="preserve">
+    <value>Reading sessions…</value>
+  </data>
+  <data name="SearchNoMatches" xml:space="preserve">
+    <value>No sessions match</value>
+  </data>
+  <data name="SearchMore" xml:space="preserve">
+    <value>{0} more — narrow the search</value>
+  </data>
+  <data name="LanguageMenu" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="OpenDataFolder" xml:space="preserve">
+    <value>Open data folder</value>
+  </data>
+  <data name="Exit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="AddTitle" xml:space="preserve">
+    <value>Add a Claude subscription</value>
+  </data>
+  <data name="AddName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="AddToken" xml:space="preserve">
+    <value>Token</value>
+  </data>
+  <data name="AddGetToken" xml:space="preserve">
+    <value>Get a token…</value>
+  </data>
+  <data name="AddHelp" xml:space="preserve">
+    <value>“Get a token” runs claude setup-token in a terminal. Sign in with the other account in the browser (a private window keeps your main login), then copy the token from the terminal and paste it here. It is stored encrypted, readable only by your user account.</value>
+  </data>
+  <data name="AddButton" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="RemoveTitle" xml:space="preserve">
+    <value>Remove subscription?</value>
+  </data>
+  <data name="RemoveText" xml:space="preserve">
+    <value>“{0}” and its stored token will be removed.</value>
+  </data>
+  <data name="ErrNameRequired" xml:space="preserve">
+    <value>Enter a name</value>
+  </data>
+  <data name="ErrNameTooLong" xml:space="preserve">
+    <value>The name is too long</value>
+  </data>
+  <data name="ErrNameTaken" xml:space="preserve">
+    <value>This name is already used</value>
+  </data>
+  <data name="ErrTokenInvalid" xml:space="preserve">
+    <value>This doesn't look like a Claude token (sk-ant-…)</value>
+  </data>
+  <data name="ErrNotFound" xml:space="preserve">
+    <value>This subscription is gone</value>
+  </data>
+  <data name="ErrMainImmutable" xml:space="preserve">
+    <value>The main subscription can't be removed</value>
+  </data>
+  <data name="LanguageName" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="SessionsOne" xml:space="preserve">
+    <value>session</value>
+  </data>
+  <data name="SessionsFew" xml:space="preserve">
+    <value>sessions</value>
+  </data>
+  <data name="SessionsMany" xml:space="preserve">
+    <value>sessions</value>
+  </data>
+  <data name="WorkingOne" xml:space="preserve">
+    <value>working</value>
+  </data>
+  <data name="WorkingFew" xml:space="preserve">
+    <value>working</value>
+  </data>
+  <data name="WorkingMany" xml:space="preserve">
+    <value>working</value>
+  </data>
+  <data name="IdleOne" xml:space="preserve">
+    <value>idle</value>
+  </data>
+  <data name="IdleFew" xml:space="preserve">
+    <value>idle</value>
+  </data>
+  <data name="IdleMany" xml:space="preserve">
+    <value>idle</value>
+  </data>
+  <data name="DurationDays" xml:space="preserve">
+    <value>{0}d</value>
+  </data>
+  <data name="DurationHours" xml:space="preserve">
+    <value>{0}h</value>
+  </data>
+  <data name="DurationMinutes" xml:space="preserve">
+    <value>{0}m</value>
+  </data>
+  <data name="DurationUnderMinute" xml:space="preserve">
+    <value>&lt;1m</value>
+  </data>
+  <data name="SearchWordsAppearance" xml:space="preserve">
+    <value>appearance behavior behaviour look</value>
+  </data>
+  <data name="SearchWordsSystem" xml:space="preserve">
+    <value>system general common</value>
+  </data>
+  <data name="SearchWordsLanguage" xml:space="preserve">
+    <value>language interface</value>
+  </data>
+  <data name="SearchWordsDataFolder" xml:space="preserve">
+    <value>data folder logs config settings files</value>
+  </data>
+  <data name="SearchWordsAgents" xml:space="preserve">
+    <value>default agent subscriptions account token name rename add remove sign in claude codex antigravity</value>
+  </data>
+  <data name="SearchWordsLaunch" xml:space="preserve">
+    <value>launch start run</value>
+  </data>
+  <data name="SearchWordsFolders" xml:space="preserve">
+    <value>default folder directory last used recent pin pinned always</value>
+  </data>
+  <data name="SearchWordsTerminal" xml:space="preserve">
+    <value>terminal wt window tab console</value>
+  </data>
+  <data name="SearchWordsShortcuts" xml:space="preserve">
+    <value>keyboard shortcuts hotkeys keys keybindings keymap</value>
+  </data>
+</root>

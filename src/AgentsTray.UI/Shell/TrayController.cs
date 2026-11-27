@@ -229,6 +229,7 @@ public sealed partial class TrayController : ICardHost
 
             UpdateTrayIcon(force: true);
             ApplyHotkeys();
+            ApplyWindowTitles();
             await RefreshAsync();
         };
         var dispatcher = _window!.Dispatcher;
@@ -388,6 +389,15 @@ public sealed partial class TrayController : ICardHost
 
     private void ApplyTheme() => ApplyColors(_shell.ReadTheme());
 
+    /// <summary>A language change renames the open windows (their titles are set when they open).</summary>
+    private void ApplyWindowTitles()
+    {
+        var texts = _state.Texts;
+        _window?.Title = texts.AppTitle;
+        PanelTitleBars.Rename(_settingsWindow, texts.Settings);
+        PanelTitleBars.Rename(_historyWindow, texts.SearchSessions);
+    }
+
     private void ApplyColors(ThemeInfo theme)
     {
         _theme = theme;
@@ -412,6 +422,9 @@ public sealed partial class TrayController : ICardHost
         {
             _shell.StylePanelWindow(_settingsWindow, _colors);
         }
+
+        PanelTitleBars.Recolor(_historyWindow, _colors);
+        PanelTitleBars.Recolor(_settingsWindow, _colors);
     }
 
     private sealed class Hold(Action release) : IDisposable

@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
-  The settings, laid out like an IDE's: a search box and the pages (icon, title, accent bar on the selected
-  one) on the left, the selected page on the right. The search keeps the pages with a hit and marks the hits.
-  In a window of its own (SettingsPage) side by side; in place of the card (narrow) the pages become tabs
-  above the page and a header row closes it (SettingsView.InWindow).
+  The settings, laid out like an IDE's: on the left a search box and the tree of sections and pages (a
+  section's chevron opens or closes it; the selected row is filled across), on the right the breadcrumbs of
+  the selected page and back / forward buttons over the page, OK / Cancel / Apply at the bottom (choices
+  wait in a draft until OK or Apply). A section's page lists links to the pages under it. The search keeps the
+  pages with a hit (and the sections above them) and marks the hits. In a window of its own (SettingsPage)
+  side by side; in place of the card (narrow) the pages become tabs above the page and a header row closes
+  it (SettingsView.InWindow). A select's list is drawn on the layer over everything (ISelectHost).
 -->
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
@@ -12,315 +15,467 @@
              xmlns:design="clr-namespace:AgentsTray.UI.Design"
              x:Class="AgentsTray.UI.Card.SettingsView"
              x:DataType="card:SettingsViewModel">
-    <Grid RowDefinitions="Auto,*">
-        <Grid x:Name="Header" ColumnDefinitions="*,Auto" Margin="{StaticResource SettingsHeaderMargin}">
-            <Label Text="{Binding T.Settings}" Style="{StaticResource TypeBodyStrong}" />
-            <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Static design:Icons.Close}"
-                                 Command="{Binding CloseCommand}" ToolTipProperties.Text="{Binding T.Back}" />
-        </Grid>
+    <Grid x:Name="Root">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <Grid x:Name="Header" ColumnDefinitions="*,Auto" Margin="{StaticResource SettingsHeaderMargin}">
+                <Label Text="{Binding T.Settings}" Style="{StaticResource TypeBodyStrong}" />
+                <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Static design:Icons.Close}"
+                                     Command="{Binding CloseCommand}" ToolTipProperties.Text="{Binding T.Back}" />
+            </Grid>
 
-        <!-- Columns (window) or rows (card): SettingsView.InWindow. -->
-        <Grid x:Name="Body" Grid.Row="1">
-            <VerticalStackLayout x:Name="NavPane" Spacing="8">
-                <Entry x:Name="QueryBox" Text="{Binding Query}" Placeholder="{Binding T.SettingsSearch}"
-                       PlaceholderColor="{DynamicResource TextTertiaryColor}" ClearButtonVisibility="WhileEditing"
-                       Style="{StaticResource Field}" />
+            <!-- Columns (window) or rows (card): SettingsView.InWindow. -->
+            <Grid x:Name="Body" Grid.Row="1">
+                <Grid x:Name="NavPane" RowDefinitions="Auto,*">
+                    <Entry x:Name="QueryBox" Text="{Binding Query}" Placeholder="{Binding T.SettingsSearch}"
+                           PlaceholderColor="{DynamicResource TextTertiaryColor}" ClearButtonVisibility="WhileEditing"
+                           Style="{StaticResource Field}" />
 
-                <!-- The pages as a list (window). -->
-                <VerticalStackLayout x:Name="NavList" BindableLayout.ItemsSource="{Binding Nav}" Spacing="2">
-                    <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="card:SettingsNavItem">
-                            <Border Style="{StaticResource HoverRow}" Padding="{StaticResource SettingsNavItemPadding}">
-                                <Border.Behaviors>
-                                    <controls:HoverBehavior />
-                                </Border.Behaviors>
-                                <Border.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Page}" />
-                                </Border.GestureRecognizers>
-                                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
-                                    <BoxView WidthRequest="{StaticResource NavBarWidth}" HeightRequest="{StaticResource NavBarHeight}" CornerRadius="1.5"
-                                             Color="{DynamicResource AccentFillColor}" VerticalOptions="Center" Opacity="0">
-                                        <BoxView.Triggers>
-                                            <DataTrigger TargetType="BoxView" Binding="{Binding IsSelected}" Value="True">
-                                                <Setter Property="Opacity" Value="1" />
-                                            </DataTrigger>
-                                        </BoxView.Triggers>
-                                    </BoxView>
-                                    <controls:Glyph Grid.Column="1" Icon="{Binding Icon}" />
-                                    <Label Grid.Column="2" Text="{Binding Title}" Style="{StaticResource TypeBody}">
-                                        <Label.Triggers>
-                                            <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
-                                                <Setter Property="FontFamily" Value="{DynamicResource FontTextStrong}" />
-                                                <Setter Property="FontAttributes" Value="{DynamicResource StrongAttributes}" />
-                                            </DataTrigger>
-                                        </Label.Triggers>
-                                    </Label>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </BindableLayout.ItemTemplate>
-                </VerticalStackLayout>
-
-                <!-- The pages as tabs (card). -->
-                <ScrollView x:Name="NavTabs" Orientation="Horizontal" IsVisible="False">
-                    <HorizontalStackLayout Spacing="2" BindableLayout.ItemsSource="{Binding Nav}">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="card:SettingsNavItem">
-                                <Border Style="{StaticResource Tab}">
-                                    <Border.Behaviors>
-                                        <controls:HoverBehavior />
-                                    </Border.Behaviors>
-                                    <Border.GestureRecognizers>
-                                        <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Page}" />
-                                    </Border.GestureRecognizers>
-                                    <VerticalStackLayout Spacing="4">
-                                        <Label Text="{Binding Title}" Style="{StaticResource TypeBody}" />
-                                        <BoxView Style="{StaticResource SelectionBar}">
-                                            <BoxView.Triggers>
-                                                <DataTrigger TargetType="BoxView" Binding="{Binding IsSelected}" Value="True">
-                                                    <Setter Property="Opacity" Value="1" />
-                                                </DataTrigger>
-                                            </BoxView.Triggers>
-                                        </BoxView>
-                                    </VerticalStackLayout>
-                                </Border>
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
-                    </HorizontalStackLayout>
-                </ScrollView>
-
-                <Label Text="{Binding T.SettingsNothingFound}" IsVisible="{Binding HasNoResults}" Style="{StaticResource TypeCaptionTertiary}"
-                       Margin="{StaticResource SettingsHelpMargin}" />
-            </VerticalStackLayout>
-
-            <BoxView x:Name="NavDivider" WidthRequest="1" Color="{DynamicResource DividerColor}" />
-
-            <ScrollView x:Name="ContentPane" Orientation="Vertical">
-                <VerticalStackLayout Padding="{StaticResource SettingsPagePadding}">
-                    <Label Text="{Binding PageTitle}" IsVisible="{Binding HasResults}" Style="{StaticResource TypeSubtitle}"
-                           Margin="{StaticResource SettingsPageTitleMargin}" />
-
-                    <!-- General: language, data folder. -->
-                    <VerticalStackLayout IsVisible="{Binding IsGeneralPage}">
-                        <controls:MatchLabel Text="{Binding T.LanguageMenu}" IsMatch="{Binding Highlight.Language}"
-                                             Style="{StaticResource SectionTitle}" Margin="{StaticResource SettingsSectionMargin}" />
-                        <controls:RadioRow Text="English" IsChecked="{Binding IsEnglish}" Command="{Binding EnglishCommand}" />
-                        <controls:RadioRow Text="Русский" IsChecked="{Binding IsRussian}" Command="{Binding RussianCommand}" />
-
-                        <BoxView Style="{StaticResource Divider}" Margin="{StaticResource SettingsDividerMargin}" />
-                        <controls:MatchLabel Text="{Binding T.DataFolder}" IsMatch="{Binding Highlight.DataFolder}"
-                                             Style="{StaticResource SectionTitle}" Margin="{StaticResource SettingsSectionMargin}" />
-                        <Label Text="{Binding T.DataFolderHelp}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1"
-                               Margin="{StaticResource SettingsHelpMargin}" />
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <Label Text="{Binding DataFolder}" Style="{StaticResource TypeBody}" LineBreakMode="MiddleTruncation" VerticalOptions="Center" />
-                            <controls:CardButton Grid.Column="1" Kind="Standard" Text="{Binding T.OpenButton}" Command="{Binding OpenDataFolderCommand}" />
-                        </Grid>
-                    </VerticalStackLayout>
-
-                    <!--
-                      Agents: a tree of the installed agents, each with its subscriptions or login; the radio marks the
-                      default. "+" only on Claude (the form opens inside its group); "Sign in" while Codex or
-                      Antigravity is not signed in; rename in the row (Enter saves, Esc cancels).
-                    -->
-                    <VerticalStackLayout IsVisible="{Binding IsAgentsPage}">
-                        <controls:MatchLabel Text="{Binding T.Subscriptions}" IsMatch="{Binding Highlight.Subscriptions}"
-                                             Style="{StaticResource SectionTitle}" Margin="{StaticResource SettingsSectionMargin}" />
-                        <Label Text="{Binding T.SubscriptionsHelp}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1"
-                               Margin="{StaticResource SettingsHelpMargin}" />
-                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Groups}" Spacing="2">
+                    <!-- The tree (window): sections and pages, indented by depth, top-level titles strong. -->
+                    <ScrollView x:Name="NavTree" Grid.Row="1" Orientation="Vertical">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Nav}">
                             <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="card:AgentGroupItem">
-                                    <VerticalStackLayout>
-                                        <!-- The group row: chevron, mark, name, count or status; "+" / "Sign in" beside it. -->
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-                                            <Border Style="{StaticResource HoverRow}" Padding="{StaticResource TreeHeaderPadding}">
-                                                <Border.Behaviors>
-                                                    <controls:HoverBehavior />
-                                                </Border.Behaviors>
-                                                <Border.GestureRecognizers>
-                                                    <TapGestureRecognizer Command="{Binding Toggle}" CommandParameter="{Binding Agent}" />
-                                                </Border.GestureRecognizers>
-                                                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*" ColumnSpacing="8">
+                                <DataTemplate x:DataType="card:SettingsNavItem">
+                                    <!-- The selection fill under the row's hover fill. -->
+                                    <Grid>
+                                        <Grid.Triggers>
+                                            <DataTrigger TargetType="Grid" Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource SelectionFillBrush}" />
+                                            </DataTrigger>
+                                        </Grid.Triggers>
+                                        <Border Style="{StaticResource TreeRow}">
+                                            <Border.Behaviors>
+                                                <controls:HoverBehavior />
+                                            </Border.Behaviors>
+                                            <Grid ColumnDefinitions="Auto,*">
+                                                <!-- Chevron cell: opens or closes a section, selects a page; the indent is in it. -->
+                                                <ContentView Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TreeChevronPadding}">
+                                                    <ContentView.GestureRecognizers>
+                                                        <TapGestureRecognizer Command="{Binding ChevronTap}" CommandParameter="{Binding Page}" />
+                                                    </ContentView.GestureRecognizers>
                                                     <controls:Glyph Icon="{x:Static design:Icons.ChevronDown}">
                                                         <controls:Glyph.Triggers>
                                                             <DataTrigger TargetType="controls:Glyph" Binding="{Binding IsExpanded}" Value="False">
                                                                 <Setter Property="Rotation" Value="-90" />
                                                             </DataTrigger>
-                                                            <DataTrigger TargetType="controls:Glyph" Binding="{Binding HasChildren}" Value="False">
+                                                            <DataTrigger TargetType="controls:Glyph" Binding="{Binding IsGroup}" Value="False">
                                                                 <Setter Property="Opacity" Value="0" />
+                                                            </DataTrigger>
+                                                            <DataTrigger TargetType="controls:Glyph" Binding="{Binding Depth}" Value="1">
+                                                                <Setter Property="Margin" Value="{StaticResource TreeIndent1}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger TargetType="controls:Glyph" Binding="{Binding Depth}" Value="2">
+                                                                <Setter Property="Margin" Value="{StaticResource TreeIndent2}" />
                                                             </DataTrigger>
                                                         </controls:Glyph.Triggers>
                                                     </controls:Glyph>
-                                                    <controls:AgentMarkView Grid.Column="1" Agent="{Binding Agent}" Size="{StaticResource TreeMarkSize}" VerticalOptions="Center" />
-                                                    <Label Grid.Column="2" Text="{Binding Name}" Style="{StaticResource TypeBodyStrong}" />
-                                                    <Label Grid.Column="3" Text="{Binding CountText}" Style="{StaticResource TypeCaptionTertiary}" />
-                                                    <Label Grid.Column="4" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" Style="{StaticResource TypeCaption}"
-                                                           HorizontalOptions="End" />
-                                                </Grid>
-                                            </Border>
-                                            <HorizontalStackLayout Grid.Column="1" VerticalOptions="Center">
-                                                <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Plus}" IsVisible="{Binding CanAdd}"
-                                                                     Command="{Binding StartAdd}" ToolTipProperties.Text="{Binding T.AddClaudeSubscription}" />
-                                                <controls:CardButton Kind="Standard" Text="{Binding T.SignIn}" IsVisible="{Binding ShowSignIn}"
-                                                                     Command="{Binding SignIn}" CommandParameter="{Binding Agent}" />
-                                            </HorizontalStackLayout>
-                                        </Grid>
-
-                                        <!-- The children: indented past the chevron, a guide line on their left. -->
-                                        <Grid IsVisible="{Binding IsExpanded}">
-                                            <BoxView WidthRequest="1" HorizontalOptions="Start" Margin="{StaticResource TreeGuideMargin}"
-                                                     Color="{DynamicResource DividerColor}" />
-                                            <VerticalStackLayout Margin="{StaticResource TreeChildrenMargin}">
-                                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Items}">
-                                                    <BindableLayout.ItemTemplate>
-                                                        <DataTemplate x:DataType="card:SubscriptionItem">
-                                                            <Grid>
-                                                                <!-- Shown: radio, name, plan; rename and remove (hidden ones keep their place). -->
-                                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4" IsVisible="{Binding IsShown}">
-                                                                    <controls:RadioRow Text="{Binding Name}" Detail="{Binding Detail}" IsChecked="{Binding IsDefault}"
-                                                                                       IsMatch="{Binding IsMatch}" Command="{Binding Choose}" CommandParameter="{Binding Id}" />
-                                                                    <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Static design:Icons.Rename}" VerticalOptions="Center"
-                                                                                         Command="{Binding Rename}" CommandParameter="{Binding Id}" ToolTipProperties.Text="{Binding T.RenameAccount}">
-                                                                        <controls:CardButton.Triggers>
-                                                                            <DataTrigger TargetType="controls:CardButton" Binding="{Binding CanRename}" Value="False">
-                                                                                <Setter Property="Opacity" Value="0" />
-                                                                                <Setter Property="InputTransparent" Value="True" />
-                                                                            </DataTrigger>
-                                                                        </controls:CardButton.Triggers>
-                                                                    </controls:CardButton>
-                                                                    <controls:CardButton Grid.Column="2" Kind="Icon" Icon="{x:Static design:Icons.Delete}" VerticalOptions="Center"
-                                                                                         Command="{Binding Remove}" CommandParameter="{Binding Id}" ToolTipProperties.Text="{Binding T.RemoveAccount}">
-                                                                        <controls:CardButton.Triggers>
-                                                                            <DataTrigger TargetType="controls:CardButton" Binding="{Binding CanRemove}" Value="False">
-                                                                                <Setter Property="Opacity" Value="0" />
-                                                                                <Setter Property="InputTransparent" Value="True" />
-                                                                            </DataTrigger>
-                                                                        </controls:CardButton.Triggers>
-                                                                    </controls:CardButton>
-                                                                </Grid>
-
-                                                                <!-- Renamed: the name becomes a text box with Save and Cancel. -->
-                                                                <VerticalStackLayout IsVisible="{Binding IsEditing}" Padding="{StaticResource RowPadding}">
-                                                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-                                                                        <controls:RadioMark IsChecked="{Binding IsDefault}" Margin="{StaticResource RadioEditMargin}" />
-                                                                        <Entry Grid.Column="1" Text="{Binding Editor.Name}" MaxLength="32" Style="{StaticResource Field}"
-                                                                               ReturnCommand="{Binding Editor.SaveCommand}">
-                                                                            <Entry.Behaviors>
-                                                                                <controls:FocusOnShowBehavior />
-                                                                            </Entry.Behaviors>
-                                                                        </Entry>
-                                                                        <controls:CardButton Grid.Column="2" Kind="Accent" Text="{Binding T.SaveButton}" Command="{Binding Editor.SaveCommand}"
-                                                                                             MinimumWidthRequest="{StaticResource FormButtonWidth}" />
-                                                                        <controls:CardButton Grid.Column="3" Kind="Standard" Text="{Binding T.Cancel}" Command="{Binding Editor.CancelCommand}"
-                                                                                             MinimumWidthRequest="{StaticResource FormButtonWidth}" />
-                                                                    </Grid>
-                                                                    <Label Text="{Binding Editor.Error}" IsVisible="{Binding Editor.HasError}" Style="{StaticResource TypeCaption}"
-                                                                           TextColor="{DynamicResource CriticalColor}" LineBreakMode="WordWrap" MaxLines="-1"
-                                                                           Margin="{StaticResource SettingsEditorMargin}" />
-                                                                </VerticalStackLayout>
-                                                            </Grid>
-                                                        </DataTemplate>
-                                                    </BindableLayout.ItemTemplate>
-                                                </VerticalStackLayout>
-
-                                                <!-- A new Claude subscription: name and setup token. -->
-                                                <Border IsVisible="{Binding ShowAddForm}" Style="{StaticResource TreeForm}">
-                                                    <VerticalStackLayout>
-                                                        <Label Text="{Binding T.AddTitle}" Style="{StaticResource TypeBodyStrong}" />
-                                                        <Label Text="{Binding T.AddHelp}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1"
-                                                               Margin="{StaticResource SettingsEditorMargin}" />
-                                                        <Label Text="{Binding T.AddName}" Style="{StaticResource TypeBody}" Margin="{StaticResource SettingsFieldLabelMargin}" />
-                                                        <Entry Text="{Binding Add.Name}" MaxLength="32" Style="{StaticResource Field}">
-                                                            <Entry.Behaviors>
-                                                                <controls:FocusOnShowBehavior />
-                                                            </Entry.Behaviors>
-                                                        </Entry>
-                                                        <Grid Margin="{StaticResource SettingsFieldLabelMargin}">
-                                                            <Label Text="{Binding T.AddToken}" Style="{StaticResource TypeBody}" />
-                                                            <controls:CardButton Kind="Text" Text="{Binding T.AddGetToken}" HorizontalOptions="End" Command="{Binding Add.GetTokenCommand}" />
-                                                        </Grid>
-                                                        <Entry Text="{Binding Add.Token}" IsPassword="True" Style="{StaticResource Field}" ReturnCommand="{Binding Add.ConfirmCommand}" />
-                                                        <Label Text="{Binding Add.Error}" IsVisible="{Binding Add.HasError}" Style="{StaticResource TypeCaption}"
-                                                               TextColor="{DynamicResource CriticalColor}" LineBreakMode="WordWrap" MaxLines="-1"
-                                                               Margin="{StaticResource SettingsEditorMargin}" />
-                                                        <HorizontalStackLayout HorizontalOptions="End" Spacing="8" Margin="{StaticResource SettingsFormButtonsMargin}">
-                                                            <controls:CardButton Kind="Accent" Text="{Binding T.AddButton}" Command="{Binding Add.ConfirmCommand}"
-                                                                                 MinimumWidthRequest="{StaticResource FormButtonWidth}" />
-                                                            <controls:CardButton Kind="Standard" Text="{Binding T.Cancel}" Command="{Binding Add.CancelCommand}"
-                                                                                 MinimumWidthRequest="{StaticResource FormButtonWidth}" />
-                                                        </HorizontalStackLayout>
-                                                    </VerticalStackLayout>
-                                                </Border>
-                                            </VerticalStackLayout>
-                                        </Grid>
-                                    </VerticalStackLayout>
-                                </DataTemplate>
-                            </BindableLayout.ItemTemplate>
-                        </VerticalStackLayout>
-                    </VerticalStackLayout>
-
-                    <!-- Folders: the default one. -->
-                    <VerticalStackLayout IsVisible="{Binding IsFoldersPage}">
-                        <controls:MatchLabel Text="{Binding T.DefaultFolderMenu}" IsMatch="{Binding Highlight.DefaultFolder}"
-                                             Style="{StaticResource SectionTitle}" Margin="{StaticResource SettingsSectionMargin}" />
-                        <controls:RadioRow Text="{Binding T.LastUsedFolder}" Detail="{Binding LastFolderText}" IsChecked="{Binding FolderLastUsed}"
-                                           Command="{Binding UseLastFolderCommand}" />
-                        <!-- The button sits beside the row, not in it: a tap on it must not also pin the current folder. -->
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <controls:RadioRow Text="{Binding T.AlwaysFolder}" Detail="{Binding PinnedFolderText}" IsChecked="{Binding FolderPinned}"
-                                               Command="{Binding PinFolderCommand}" />
-                            <controls:CardButton Grid.Column="1" Kind="Standard" Text="{Binding T.ChooseFolder}" Command="{Binding ChooseFolderCommand}"
-                                                 VerticalOptions="Center" />
-                        </Grid>
-                    </VerticalStackLayout>
-
-                    <!-- Terminal (Windows): a new window or a tab of the last one. -->
-                    <VerticalStackLayout IsVisible="{Binding IsTerminalPage}">
-                        <controls:MatchLabel Text="{Binding T.WindowsTerminal}" IsMatch="{Binding Highlight.Terminal}"
-                                             Style="{StaticResource SectionTitle}" Margin="{StaticResource SettingsSectionMargin}" />
-                        <Label Text="{Binding T.TerminalHelp}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1"
-                               Margin="{StaticResource SettingsHelpMargin}" />
-                        <controls:RadioRow Text="{Binding T.TerminalNewWindow}" IsChecked="{Binding TerminalNewWindow}" Command="{Binding NewWindowCommand}" />
-                        <controls:RadioRow Text="{Binding T.TerminalNewTab}" IsChecked="{Binding TerminalNewTab}" Command="{Binding NewTabCommand}" />
-                    </VerticalStackLayout>
-
-                    <!-- Keyboard shortcuts (Windows). -->
-                    <VerticalStackLayout IsVisible="{Binding IsShortcutsPage}">
-                        <controls:MatchLabel Text="{Binding T.HotkeysHelp}" IsMatch="{Binding Highlight.Shortcuts}" Style="{StaticResource TypeCaption}"
-                                             LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource SettingsSectionMargin}" />
-                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Hotkeys}">
-                            <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="card:HotkeyItem">
-                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4" Padding="{StaticResource RowPadding}" RowDefinitions="Auto,Auto">
-                                        <controls:MatchLabel Text="{Binding Name}" IsMatch="{Binding IsMatch}" Style="{StaticResource TypeBody}" VerticalOptions="Center" />
-                                        <controls:CardButton Grid.Column="1" Kind="Standard" Text="{Binding Text}" MinimumWidthRequest="{StaticResource HotkeyBoxWidth}"
-                                                             Command="{Binding Record}" CommandParameter="{Binding Action}">
-                                            <controls:CardButton.Triggers>
-                                                <DataTrigger TargetType="controls:CardButton" Binding="{Binding IsRecording}" Value="True">
-                                                    <Setter Property="Kind" Value="Accent" />
-                                                </DataTrigger>
-                                            </controls:CardButton.Triggers>
-                                        </controls:CardButton>
-                                        <!-- Hidden but kept in the layout without a shortcut, so every box lines up. -->
-                                        <controls:CardButton Grid.Column="2" Kind="Icon" Icon="{x:Static design:Icons.Close}"
-                                                             Command="{Binding Clear}" CommandParameter="{Binding Action}" ToolTipProperties.Text="{Binding ClearTip}">
-                                            <controls:CardButton.Triggers>
-                                                <DataTrigger TargetType="controls:CardButton" Binding="{Binding IsSet}" Value="False">
-                                                    <Setter Property="Opacity" Value="0" />
-                                                    <Setter Property="InputTransparent" Value="True" />
-                                                </DataTrigger>
-                                            </controls:CardButton.Triggers>
-                                        </controls:CardButton>
-                                        <Label Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding Problem}" IsVisible="{Binding HasProblem}"
-                                               Style="{StaticResource TypeCaption}" TextColor="{DynamicResource CriticalColor}" LineBreakMode="WordWrap" MaxLines="-1" />
+                                                </ContentView>
+                                                <ContentView Grid.Column="1" Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TreeTitlePadding}">
+                                                    <ContentView.GestureRecognizers>
+                                                        <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Page}" />
+                                                    </ContentView.GestureRecognizers>
+                                                    <Label Text="{Binding Title}" Style="{StaticResource TypeBody}">
+                                                        <Label.Triggers>
+                                                            <DataTrigger TargetType="Label" Binding="{Binding IsTopLevel}" Value="True">
+                                                                <Setter Property="FontFamily" Value="{DynamicResource FontTextStrong}" />
+                                                                <Setter Property="FontAttributes" Value="{DynamicResource StrongAttributes}" />
+                                                            </DataTrigger>
+                                                        </Label.Triggers>
+                                                    </Label>
+                                                </ContentView>
+                                            </Grid>
+                                        </Border>
                                     </Grid>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
-                    </VerticalStackLayout>
-                </VerticalStackLayout>
-            </ScrollView>
+                    </ScrollView>
+
+                    <!-- The pages as tabs (card). -->
+                    <ScrollView x:Name="NavTabs" Grid.Row="1" Orientation="Horizontal" IsVisible="False">
+                        <HorizontalStackLayout Spacing="2" BindableLayout.ItemsSource="{Binding Tabs}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="card:SettingsNavItem">
+                                    <Border Style="{StaticResource Tab}">
+                                        <Border.Behaviors>
+                                            <controls:HoverBehavior />
+                                        </Border.Behaviors>
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Page}" />
+                                        </Border.GestureRecognizers>
+                                        <VerticalStackLayout Spacing="4">
+                                            <Label Text="{Binding Title}" Style="{StaticResource TypeBody}" />
+                                            <BoxView Style="{StaticResource SelectionBar}">
+                                                <BoxView.Triggers>
+                                                    <DataTrigger TargetType="BoxView" Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="Opacity" Value="1" />
+                                                    </DataTrigger>
+                                                </BoxView.Triggers>
+                                            </BoxView>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </HorizontalStackLayout>
+                    </ScrollView>
+
+                    <Label x:Name="NothingFound" Grid.Row="1" Text="{Binding T.SettingsNothingFound}" IsVisible="{Binding HasNoResults}"
+                           Style="{StaticResource TypeCaptionTertiary}" VerticalOptions="Start" />
+                </Grid>
+
+                <BoxView x:Name="NavDivider" WidthRequest="1" Color="{DynamicResource DividerColor}" />
+
+                <!-- The page under its breadcrumbs and back / forward; only the page scrolls. -->
+                <Grid x:Name="ContentPane" RowDefinitions="Auto,*">
+                    <Grid ColumnDefinitions="*,Auto,Auto" Padding="{StaticResource SettingsPagePadding}" Margin="{StaticResource SettingsCrumbsMargin}"
+                          MinimumHeightRequest="{StaticResource ControlHeight}">
+                        <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Crumbs}" IsVisible="{Binding HasResults}"
+                                               Spacing="{StaticResource CrumbSpacing}" VerticalOptions="Center">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="card:SettingsCrumb">
+                                    <HorizontalStackLayout Spacing="{StaticResource CrumbSpacing}">
+                                        <controls:Glyph Icon="{x:Static design:Icons.ChevronRight}" IsVisible="{Binding HasSeparator}" />
+                                        <!-- The sections above the page in the secondary colour, the page itself in the primary one. -->
+                                        <Label Text="{Binding Title}" Style="{StaticResource TypeBodyStrong}">
+                                            <Label.GestureRecognizers>
+                                                <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Page}" />
+                                            </Label.GestureRecognizers>
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsLast}" Value="False">
+                                                    <Setter Property="TextColor" Value="{DynamicResource TextSecondaryColor}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
+                                    </HorizontalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </HorizontalStackLayout>
+                        <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Static design:Icons.ArrowLeft}" Command="{Binding GoBackCommand}"
+                                             IsEnabled="{Binding CanGoBack}" ToolTipProperties.Text="{Binding T.Back}" VerticalOptions="Center" />
+                        <controls:CardButton Grid.Column="2" Kind="Icon" Icon="{x:Static design:Icons.ArrowRight}" Command="{Binding GoForwardCommand}"
+                                             IsEnabled="{Binding CanGoForward}" ToolTipProperties.Text="{Binding T.Forward}" VerticalOptions="Center" />
+                    </Grid>
+
+                    <ScrollView Grid.Row="1" Orientation="Vertical">
+                        <VerticalStackLayout Padding="{StaticResource SettingsPagePadding}">
+                            <!-- A section: links to the pages under it. -->
+                            <VerticalStackLayout IsVisible="{Binding IsGroupPage}" BindableLayout.ItemsSource="{Binding Links}" Spacing="2">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="card:SettingsNavItem">
+                                        <controls:CardButton Kind="Text" Text="{Binding Title}" HorizontalOptions="Start" Margin="{StaticResource LinkMargin}"
+                                                             Command="{Binding Select}" CommandParameter="{Binding Page}" />
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+
+                            <!-- Language: a select, the languages named in themselves. -->
+                            <Grid IsVisible="{Binding IsLanguagePage}" ColumnDefinitions="Auto,Auto" ColumnSpacing="{StaticResource FormLabelSpacing}"
+                                  Margin="{StaticResource SettingsFormMargin}">
+                                <Label Text="{Binding T.LanguageField}" Style="{StaticResource TypeBody}" />
+                                <controls:SelectBox Grid.Column="1" WidthRequest="{StaticResource SelectWidth}" Options="{Binding LanguageOptions}"
+                                                    SelectedValue="{Binding SelectedLanguage}" Command="{Binding ChooseLanguageCommand}"
+                                                    IsMatch="{Binding Highlight.Language}" />
+                            </Grid>
+
+                            <!-- System settings: the data folder. -->
+                            <VerticalStackLayout IsVisible="{Binding IsSystemPage}">
+                                <controls:MatchLabel Text="{Binding T.DataFolder}" IsMatch="{Binding Highlight.DataFolder}"
+                                                     Style="{StaticResource SectionTitle}" Margin="{StaticResource SettingsSectionMargin}" />
+                                <Label Text="{Binding T.DataFolderHelp}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1"
+                                       Margin="{StaticResource SettingsHelpMargin}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Label Text="{Binding DataFolder}" Style="{StaticResource TypeBody}" LineBreakMode="MiddleTruncation" VerticalOptions="Center" />
+                                    <controls:CardButton Grid.Column="1" Kind="Standard" Text="{Binding T.OpenButton}" Command="{Binding OpenDataFolderCommand}" />
+                                </Grid>
+                            </VerticalStackLayout>
+
+                            <!--
+                              Agents, like an IDE's table settings: the agent type select, then the table of its
+                              subscriptions or login (toolbar "+ − ✎", column headers, rows with the default's radio;
+                              a click selects a row, a double click renames it, Enter saves, Esc cancels), the help,
+                              and the new Claude subscription's form under the table.
+                            -->
+                            <VerticalStackLayout IsVisible="{Binding IsAgentsPage}">
+                                <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFormMargin}">
+                                    <Label Text="{Binding T.AgentField}" Style="{StaticResource TypeBody}" />
+                                    <controls:SelectBox Grid.Column="1" WidthRequest="{StaticResource SelectWidth}" Options="{Binding AgentTypeOptions}"
+                                                        SelectedValue="{Binding SelectedAgentType}" Command="{Binding ChooseAgentTypeCommand}" />
+                                </Grid>
+
+                                <controls:MatchLabel Text="{Binding T.SubscriptionsField}" IsMatch="{Binding Highlight.Subscriptions}" Style="{StaticResource TypeBody}"
+                                                     Margin="{StaticResource TableLabelMargin}" />
+                                <Border Style="{StaticResource Table}">
+                                    <VerticalStackLayout>
+                                        <HorizontalStackLayout Padding="{StaticResource TableToolbarPadding}" Spacing="{StaticResource TableToolbarSpacing}">
+                                            <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Plus}" Command="{Binding AddRowCommand}"
+                                                                 IsEnabled="{Binding CanAddRow}" ToolTipProperties.Text="{Binding AddTip}" />
+                                            <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Minus}" Command="{Binding RemoveRowCommand}"
+                                                                 IsEnabled="{Binding CanRemoveRow}" ToolTipProperties.Text="{Binding T.RemoveAccount}" />
+                                            <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Rename}" Command="{Binding RenameRowCommand}"
+                                                                 IsEnabled="{Binding CanRenameRow}" ToolTipProperties.Text="{Binding T.RenameAccount}" />
+                                        </HorizontalStackLayout>
+                                        <BoxView Style="{StaticResource TableLine}" />
+
+                                        <!-- The column headers: the same columns as the rows. -->
+                                        <!-- Each header pads itself like a row's cell, so the columns line up. -->
+                                        <Grid IsVisible="{Binding HasRows}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="{StaticResource TableDefaultColumn}" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="{StaticResource TablePlanColumn}" />
+                                            </Grid.ColumnDefinitions>
+                                            <Label Text="{Binding T.ColumnDefault}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                            <Label Grid.Column="1" Text="{Binding T.ColumnName}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                            <Label Grid.Column="2" Text="{Binding T.ColumnPlan}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        </Grid>
+                                        <BoxView Style="{StaticResource TableLine}" IsVisible="{Binding HasRows}" />
+
+                                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Rows}">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate x:DataType="card:SubscriptionRow">
+                                                    <!-- The selection fill under the row's hover fill. -->
+                                                    <Grid>
+                                                        <Grid.Triggers>
+                                                            <DataTrigger TargetType="Grid" Binding="{Binding IsSelected}" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource SelectionFillBrush}" />
+                                                            </DataTrigger>
+                                                        </Grid.Triggers>
+                                                        <Border Style="{StaticResource TreeRow}" IsVisible="{Binding IsShown}">
+                                                            <Border.Behaviors>
+                                                                <controls:HoverBehavior />
+                                                            </Border.Behaviors>
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="{StaticResource TableDefaultColumn}" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="{StaticResource TablePlanColumn}" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <!-- Cells side by side, not nested, so a tap reaches only one of them. -->
+                                                                <ContentView Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                    <ContentView.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding Choose}" CommandParameter="{Binding Id}" />
+                                                                    </ContentView.GestureRecognizers>
+                                                                    <controls:RadioMark IsChecked="{Binding IsDefault}" HorizontalOptions="Start" />
+                                                                </ContentView>
+                                                                <ContentView Grid.Column="1" Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                    <ContentView.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Id}" />
+                                                                        <TapGestureRecognizer NumberOfTapsRequired="2" Command="{Binding Rename}" CommandParameter="{Binding Id}" />
+                                                                    </ContentView.GestureRecognizers>
+                                                                    <controls:MatchLabel Text="{Binding Name}" IsMatch="{Binding IsMatch}" Style="{StaticResource TypeBody}" />
+                                                                </ContentView>
+                                                                <ContentView Grid.Column="2" Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                    <ContentView.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Id}" />
+                                                                    </ContentView.GestureRecognizers>
+                                                                    <Label Text="{Binding Plan}" Style="{StaticResource TypeBody}" TextColor="{DynamicResource TextSecondaryColor}" />
+                                                                </ContentView>
+                                                            </Grid>
+                                                        </Border>
+
+                                                        <!-- Renamed: the name becomes a text box with Save and Cancel. -->
+                                                        <VerticalStackLayout IsVisible="{Binding IsEditing}" Padding="{StaticResource TableCellPadding}">
+                                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                                                <Entry Text="{Binding Editor.Name}" MaxLength="32" Style="{StaticResource Field}" ReturnCommand="{Binding Editor.SaveCommand}">
+                                                                    <Entry.Behaviors>
+                                                                        <controls:FocusOnShowBehavior />
+                                                                    </Entry.Behaviors>
+                                                                </Entry>
+                                                                <controls:CardButton Grid.Column="1" Kind="Accent" Text="{Binding T.SaveButton}" Command="{Binding Editor.SaveCommand}"
+                                                                                     MinimumWidthRequest="{StaticResource FormButtonWidth}" />
+                                                                <controls:CardButton Grid.Column="2" Kind="Standard" Text="{Binding T.Cancel}" Command="{Binding Editor.CancelCommand}"
+                                                                                     MinimumWidthRequest="{StaticResource FormButtonWidth}" />
+                                                            </Grid>
+                                                            <Label Text="{Binding Editor.Error}" IsVisible="{Binding Editor.HasError}" Style="{StaticResource TypeCaption}"
+                                                                   TextColor="{DynamicResource CriticalColor}" LineBreakMode="WordWrap" MaxLines="-1"
+                                                                   Margin="{StaticResource SettingsEditorMargin}" />
+                                                        </VerticalStackLayout>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </VerticalStackLayout>
+
+                                        <!-- Nothing listed: an IDE's "Nothing to show", or the agent is not signed in. -->
+                                        <Label Text="{Binding EmptyText}" IsVisible="{Binding HasNoRows}" Style="{StaticResource TypeBody}"
+                                               TextColor="{DynamicResource TextTertiaryColor}" HorizontalOptions="Center" Margin="{StaticResource TableEmptyMargin}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                                <Label Text="{Binding T.SubscriptionsHelp}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1"
+                                       Margin="{StaticResource TableHelpMargin}" />
+
+                                <!-- A new Claude subscription: name and setup token. -->
+                                <Border IsVisible="{Binding ShowAddForm}" Style="{StaticResource TreeForm}">
+                                    <VerticalStackLayout>
+                                        <Label Text="{Binding T.AddTitle}" Style="{StaticResource TypeBodyStrong}" />
+                                        <Label Text="{Binding T.AddHelp}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1"
+                                               Margin="{StaticResource SettingsEditorMargin}" />
+                                        <Label Text="{Binding T.AddName}" Style="{StaticResource TypeBody}" Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                        <Entry Text="{Binding Add.Name}" MaxLength="32" Style="{StaticResource Field}">
+                                            <Entry.Behaviors>
+                                                <controls:FocusOnShowBehavior />
+                                            </Entry.Behaviors>
+                                        </Entry>
+                                        <Grid Margin="{StaticResource SettingsFieldLabelMargin}">
+                                            <Label Text="{Binding T.AddToken}" Style="{StaticResource TypeBody}" />
+                                            <controls:CardButton Kind="Text" Text="{Binding T.AddGetToken}" HorizontalOptions="End" Command="{Binding Add.GetTokenCommand}" />
+                                        </Grid>
+                                        <Entry Text="{Binding Add.Token}" IsPassword="True" Style="{StaticResource Field}" ReturnCommand="{Binding Add.ConfirmCommand}" />
+                                        <Label Text="{Binding Add.Error}" IsVisible="{Binding Add.HasError}" Style="{StaticResource TypeCaption}"
+                                               TextColor="{DynamicResource CriticalColor}" LineBreakMode="WordWrap" MaxLines="-1"
+                                               Margin="{StaticResource SettingsEditorMargin}" />
+                                        <HorizontalStackLayout HorizontalOptions="End" Spacing="8" Margin="{StaticResource SettingsFormButtonsMargin}">
+                                            <controls:CardButton Kind="Accent" Text="{Binding T.AddButton}" Command="{Binding Add.ConfirmCommand}"
+                                                                 MinimumWidthRequest="{StaticResource FormButtonWidth}" />
+                                            <controls:CardButton Kind="Standard" Text="{Binding T.Cancel}" Command="{Binding Add.CancelCommand}"
+                                                                 MinimumWidthRequest="{StaticResource FormButtonWidth}" />
+                                        </HorizontalStackLayout>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </VerticalStackLayout>
+
+                            <!-- Folders: the default one. -->
+                            <VerticalStackLayout IsVisible="{Binding IsFoldersPage}">
+                                <controls:MatchLabel Text="{Binding T.DefaultFolderMenu}" IsMatch="{Binding Highlight.DefaultFolder}"
+                                                     Style="{StaticResource SectionTitle}" Margin="{StaticResource SettingsSectionMargin}" />
+                                <controls:RadioRow Text="{Binding T.LastUsedFolder}" Detail="{Binding LastFolderText}" IsChecked="{Binding FolderLastUsed}"
+                                                   Command="{Binding UseLastFolderCommand}" />
+                                <!-- The button sits beside the row, not in it: a tap on it must not also pin the current folder. -->
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <controls:RadioRow Text="{Binding T.AlwaysFolder}" Detail="{Binding PinnedFolderText}" IsChecked="{Binding FolderPinned}"
+                                                       Command="{Binding PinFolderCommand}" />
+                                    <controls:CardButton Grid.Column="1" Kind="Standard" Text="{Binding T.ChooseFolder}" Command="{Binding ChooseFolderCommand}"
+                                                         VerticalOptions="Center" />
+                                </Grid>
+                            </VerticalStackLayout>
+
+                            <!-- Terminal (Windows): a new window or a tab of the last one. -->
+                            <VerticalStackLayout IsVisible="{Binding IsTerminalPage}">
+                                <controls:MatchLabel Text="{Binding T.WindowsTerminal}" IsMatch="{Binding Highlight.Terminal}"
+                                                     Style="{StaticResource SectionTitle}" Margin="{StaticResource SettingsSectionMargin}" />
+                                <Label Text="{Binding T.TerminalHelp}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1"
+                                       Margin="{StaticResource SettingsHelpMargin}" />
+                                <controls:RadioRow Text="{Binding T.TerminalNewWindow}" IsChecked="{Binding TerminalNewWindow}" Command="{Binding NewWindowCommand}" />
+                                <controls:RadioRow Text="{Binding T.TerminalNewTab}" IsChecked="{Binding TerminalNewTab}" Command="{Binding NewTabCommand}" />
+                            </VerticalStackLayout>
+
+                            <!--
+                              Keyboard shortcuts (Windows), like an IDE's keymap: a toolbar (expand all, collapse all,
+                              record the selected action's shortcut, remove it; the filter and "find by shortcut" on
+                              the right), then the actions in folders, each with its keys as a key cap.
+                            -->
+                            <VerticalStackLayout IsVisible="{Binding IsShortcutsPage}">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{StaticResource TableToolbarSpacing}" Margin="{StaticResource KeymapToolbarMargin}">
+                                    <HorizontalStackLayout Spacing="{StaticResource TableToolbarSpacing}" VerticalOptions="Center">
+                                        <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.ExpandAll}" Command="{Binding ExpandAllShortcutsCommand}"
+                                                             ToolTipProperties.Text="{Binding T.ExpandAll}" />
+                                        <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.CollapseAll}" Command="{Binding CollapseAllShortcutsCommand}"
+                                                             ToolTipProperties.Text="{Binding T.CollapseAll}" />
+                                        <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Rename}" Command="{Binding EditShortcutCommand}"
+                                                             IsEnabled="{Binding CanEditShortcut}" ToolTipProperties.Text="{Binding T.EditShortcut}" />
+                                        <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Minus}" Command="{Binding RemoveShortcutCommand}"
+                                                             IsEnabled="{Binding CanRemoveShortcut}" ToolTipProperties.Text="{Binding T.RemoveShortcut}" />
+                                    </HorizontalStackLayout>
+                                    <Entry Grid.Column="2" Text="{Binding ShortcutFilter}" Placeholder="{Binding T.ShortcutFilter}" WidthRequest="{StaticResource KeymapFilterWidth}"
+                                           PlaceholderColor="{DynamicResource TextTertiaryColor}" ClearButtonVisibility="WhileEditing" Style="{StaticResource Field}" />
+                                    <controls:CardButton Grid.Column="3" Kind="Icon" Icon="{x:Static design:Icons.Keyboard}" Command="{Binding FindShortcutCommand}"
+                                                         ToolTipProperties.Text="{Binding T.FindByShortcut}" VerticalOptions="Center">
+                                        <controls:CardButton.Triggers>
+                                            <DataTrigger TargetType="controls:CardButton" Binding="{Binding IsFindingShortcut}" Value="True">
+                                                <Setter Property="Kind" Value="IconAccent" />
+                                            </DataTrigger>
+                                        </controls:CardButton.Triggers>
+                                    </controls:CardButton>
+                                </Grid>
+
+                                <Border Style="{StaticResource Table}">
+                                    <VerticalStackLayout Padding="{StaticResource KeymapTreePadding}">
+                                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding ShortcutRows}">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate x:DataType="card:ShortcutRow">
+                                                    <!-- The selection fill under the row's hover fill. -->
+                                                    <Grid>
+                                                        <Grid.Triggers>
+                                                            <DataTrigger TargetType="Grid" Binding="{Binding IsSelected}" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource SelectionFillBrush}" />
+                                                            </DataTrigger>
+                                                        </Grid.Triggers>
+
+                                                        <!-- A folder: chevron, folder icon, name; a tap opens or closes it. -->
+                                                        <Border Style="{StaticResource TreeRow}" IsVisible="{Binding IsGroup}" Padding="{StaticResource KeymapGroupPadding}">
+                                                            <Border.Behaviors>
+                                                                <controls:HoverBehavior />
+                                                            </Border.Behaviors>
+                                                            <Border.GestureRecognizers>
+                                                                <TapGestureRecognizer Command="{Binding Toggle}" CommandParameter="{Binding Group}" />
+                                                            </Border.GestureRecognizers>
+                                                            <HorizontalStackLayout Spacing="{StaticResource KeymapIconSpacing}">
+                                                                <controls:Glyph Icon="{x:Static design:Icons.ChevronDown}">
+                                                                    <controls:Glyph.Triggers>
+                                                                        <DataTrigger TargetType="controls:Glyph" Binding="{Binding IsExpanded}" Value="False">
+                                                                            <Setter Property="Rotation" Value="-90" />
+                                                                        </DataTrigger>
+                                                                    </controls:Glyph.Triggers>
+                                                                </controls:Glyph>
+                                                                <controls:Glyph Icon="{x:Static design:Icons.Folder}" />
+                                                                <Label Text="{Binding Title}" Style="{StaticResource TypeBody}" />
+                                                            </HorizontalStackLayout>
+                                                        </Border>
+
+                                                        <!-- An action: name and keys; a click selects it, a double click records its shortcut. -->
+                                                        <Border Style="{StaticResource TreeRow}" IsVisible="{Binding IsAction}" Padding="{StaticResource KeymapActionPadding}">
+                                                            <Border.Behaviors>
+                                                                <controls:HoverBehavior />
+                                                            </Border.Behaviors>
+                                                            <Border.GestureRecognizers>
+                                                                <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Action}" />
+                                                                <TapGestureRecognizer NumberOfTapsRequired="2" Command="{Binding Record}" CommandParameter="{Binding Action}" />
+                                                            </Border.GestureRecognizers>
+                                                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{StaticResource FormLabelSpacing}">
+                                                                <controls:MatchLabel Text="{Binding Title}" IsMatch="{Binding IsMatch}" Style="{StaticResource TypeBody}" VerticalOptions="Center" />
+                                                                <Border Grid.Column="1" Style="{StaticResource KeyCap}" IsVisible="{Binding ShowKeys}">
+                                                                    <Border.Triggers>
+                                                                        <DataTrigger TargetType="Border" Binding="{Binding IsRecording}" Value="True">
+                                                                            <Setter Property="Stroke" Value="{DynamicResource AccentFillBrush}" />
+                                                                        </DataTrigger>
+                                                                    </Border.Triggers>
+                                                                    <Label Text="{Binding Keys}" Style="{StaticResource TitleBarText}" />
+                                                                </Border>
+                                                                <Label Grid.Column="1" Text="{Binding Keys}" IsVisible="{Binding ShowNotSet}" Style="{StaticResource TypeCaptionTertiary}" />
+                                                                <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" Style="{StaticResource TypeCaption}"
+                                                                       TextColor="{DynamicResource CriticalColor}" LineBreakMode="WordWrap" MaxLines="-1" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </VerticalStackLayout>
+
+                                        <Label Text="{Binding T.NothingToShow}" IsVisible="{Binding HasNoShortcutRows}" Style="{StaticResource TypeBody}"
+                                               TextColor="{DynamicResource TextTertiaryColor}" HorizontalOptions="Center" Margin="{StaticResource TableEmptyMargin}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                                <controls:MatchLabel Text="{Binding T.HotkeysHelp}" IsMatch="{Binding Highlight.Shortcuts}" Style="{StaticResource TypeCaption}"
+                                                     LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource TableHelpMargin}" />
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </ScrollView>
+                </Grid>
+            </Grid>
+
+            <!-- OK / Cancel / Apply, like an IDE's: choices wait in the draft until OK or Apply; Cancel drops them. -->
+            <Grid Grid.Row="2" RowDefinitions="Auto,Auto">
+                <BoxView Style="{StaticResource Divider}" Margin="0" />
+                <HorizontalStackLayout x:Name="FooterButtons" Grid.Row="1" HorizontalOptions="End" Spacing="{StaticResource FooterButtonSpacing}">
+                    <controls:CardButton Kind="Accent" Text="{Binding T.OkButton}" Command="{Binding OkCommand}"
+                                         MinimumWidthRequest="{StaticResource FooterButtonWidth}" />
+                    <controls:CardButton Kind="Standard" Text="{Binding T.Cancel}" Command="{Binding CloseCommand}"
+                                         MinimumWidthRequest="{StaticResource FooterButtonWidth}" />
+                    <controls:CardButton Kind="Standard" Text="{Binding T.ApplyButton}" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}"
+                                         MinimumWidthRequest="{StaticResource FooterButtonWidth}" />
+                </HorizontalStackLayout>
+            </Grid>
         </Grid>
+
+        <!-- Over everything: a select's list. -->
+        <controls:SelectPopupLayer x:Name="Popups" />
     </Grid>
 </ContentView>

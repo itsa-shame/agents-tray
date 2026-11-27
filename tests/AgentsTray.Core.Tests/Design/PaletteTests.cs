@@ -48,6 +48,17 @@ public class PaletteTests
     }
 
     [Fact]
+    public void The_selection_is_the_accent_fill_let_through_the_surface()
+    {
+        var blue = new Rgba(0, 120, 212);
+        foreach (var light in new[] { true, false })
+        {
+            var colors = Palette.For(light, transparency: false, accent: blue);
+            Assert.Equal(colors.AccentFill.WithAlpha(96), colors.SelectionFill);
+        }
+    }
+
+    [Fact]
     public void Shade_and_mix_stay_in_range()
     {
         var c = new Rgba(10, 200, 30);

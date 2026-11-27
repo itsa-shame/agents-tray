@@ -48,7 +48,7 @@ public sealed partial class TrayController
         }
 
         var page = new HistoryPage(_viewModel.Search);
-        var window = new Window(page) { Title = _state.Texts.SearchSessions };
+        var window = new Window(page) { Title = _state.Texts.SearchSessions, TitleBar = PanelTitleBars.Create(_state.Texts.SearchSessions, _colors) };
         window.Created += (_, _) =>
         {
             _shell.StylePanelWindow(window, _colors);

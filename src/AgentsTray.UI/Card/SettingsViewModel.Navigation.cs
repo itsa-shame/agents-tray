@@ -1,0 +1,192 @@
+using System.Windows.Input;
+using AgentsTray.Core.Presentation;
+
+namespace AgentsTray.UI.Card;
+
+/// <summary>
+/// A node of the settings' tree, a tab (card) or a link on a section's page: its title and place in the tree.
+/// A tap on the title selects it; a tap on the chevron cell opens or closes a section (selects a page).
+/// </summary>
+public sealed record SettingsNavItem(
+    SettingsPageId Page, string Title, int Depth, bool IsGroup, bool IsExpanded, bool IsSelected, ICommand Select, ICommand ChevronTap)
+{
+    public bool IsTopLevel => Depth == 0;
+}
+
+/// <summary>A breadcrumb over the page: a section above it (tap opens it) or the page itself (the last one).</summary>
+public sealed record SettingsCrumb(SettingsPageId Page, string Title, bool IsFirst, bool IsLast, ICommand Select)
+{
+    public bool HasSeparator => !IsFirst;
+}
+
+/// <summary>
+/// The settings' navigation, like an IDE's: the tree (sections open or closed; a search opens them all),
+/// the tabs of the card (its pages without the sections), the breadcrumbs of the selected page, the links a
+/// section's page lists, and back / forward through the pages shown since the settings opened.
+/// </summary>
+public sealed partial class SettingsViewModel
+{
+    private readonly IReadOnlyList<SettingsNode> _nodes;
+    private readonly ICommand _select;
+    private readonly ICommand _toggleSection;
+    private SettingsPageId _selectedPage;
+    private IReadOnlySet<SettingsPageId> _closedSections = new HashSet<SettingsPageId>();
+    private IReadOnlyList<SettingsNavItem> _nav = [];
+    private IReadOnlyList<SettingsNavItem> _tabs = [];
+    private IReadOnlyList<SettingsNavItem> _links = [];
+    private IReadOnlyList<SettingsCrumb> _crumbs = [];
+    private IReadOnlyList<SettingsPageId> _back = [];
+    private IReadOnlyList<SettingsPageId> _forward = [];
+
+    /// <summary>The tree's rows (window): the pages the search left, under open sections.</summary>
+    public IReadOnlyList<SettingsNavItem> Nav { get => _nav; private set => SetList(ref _nav, value); }
+
+    /// <summary>The pages as tabs (card): the ones the search left, sections aside.</summary>
+    public IReadOnlyList<SettingsNavItem> Tabs { get => _tabs; private set => SetList(ref _tabs, value); }
+
+    /// <summary>A section's page: links to the pages under it that the search left.</summary>
+    public IReadOnlyList<SettingsNavItem> Links { get => _links; private set => SetList(ref _links, value); }
+
+    public IReadOnlyList<SettingsCrumb> Crumbs { get => _crumbs; private set => SetList(ref _crumbs, value); }
+
+    public bool CanGoBack => _back.Count > 0;
+
+    public bool CanGoForward => _forward.Count > 0;
+
+    public ICommand GoBackCommand { get; }
+
+    public ICommand GoForwardCommand { get; }
+
+    public SettingsPageId SelectedPage
+    {
+        get => _selectedPage;
+        private set
+        {
+            if (Set(ref _selectedPage, value))
+            {
+                RaisePages();
+                UpdateNav();
+            }
+        }
+    }
+
+    public bool IsGroupPage => IsShown(SettingsTree.Find(_nodes, SelectedPage)?.IsGroup == true);
+    public bool IsLanguagePage => IsShown(SelectedPage == SettingsPageId.Language);
+    public bool IsSystemPage => IsShown(SelectedPage == SettingsPageId.System);
+    public bool IsAgentsPage => IsShown(SelectedPage == SettingsPageId.Agents);
+    public bool IsFoldersPage => IsShown(SelectedPage == SettingsPageId.Folders);
+    public bool IsTerminalPage => IsShown(SelectedPage == SettingsPageId.Terminal);
+    public bool IsShortcutsPage => IsShown(SelectedPage == SettingsPageId.Shortcuts);
+
+    private bool IsShown(bool isPage) => HasResults && isPage;
+
+    /// <summary>A tap on a row, a tab, a link or a breadcrumb: the page shows, and its sections open.</summary>
+    private void SelectPage(SettingsPageId page)
+    {
+        var ancestors = SettingsTree.Ancestors(_nodes, page);
+        if (ancestors.Any(_closedSections.Contains))
+        {
+            _closedSections = _closedSections.Except(ancestors).ToHashSet();
+        }
+
+        Navigate(page);
+        UpdateNav();
+    }
+
+    /// <summary>Shows another page and remembers the one left for "back"; "forward" starts over.</summary>
+    private void Navigate(SettingsPageId page)
+    {
+        if (page == SelectedPage)
+        {
+            return;
+        }
+
+        _back = [.. _back, SelectedPage];
+        _forward = [];
+        SelectedPage = page;
+        RaiseHistory();
+    }
+
+    private void GoBack()
+    {
+        if (_back.Count == 0)
+        {
+            return;
+        }
+
+        var page = _back[^1];
+        _back = _back.Take(_back.Count - 1).ToList();
+        _forward = [SelectedPage, .. _forward];
+        SelectedPage = page;
+        RaiseHistory();
+    }
+
+    private void GoForward()
+    {
+        if (_forward.Count == 0)
+        {
+            return;
+        }
+
+        var page = _forward[0];
+        _forward = _forward.Skip(1).ToList();
+        _back = [.. _back, SelectedPage];
+        SelectedPage = page;
+        RaiseHistory();
+    }
+
+    private void ForgetHistory()
+    {
+        _back = [];
+        _forward = [];
+        RaiseHistory();
+    }
+
+    private void RaiseHistory()
+    {
+        Raise(nameof(CanGoBack));
+        Raise(nameof(CanGoForward));
+    }
+
+    private void ToggleSection(SettingsPageId section)
+    {
+        _closedSections = _closedSections.Contains(section)
+            ? _closedSections.Where(page => page != section).ToHashSet()
+            : new HashSet<SettingsPageId>(_closedSections) { section };
+        UpdateNav();
+    }
+
+    private void RaisePages()
+    {
+        Raise(nameof(IsGroupPage));
+        Raise(nameof(IsLanguagePage));
+        Raise(nameof(IsSystemPage));
+        Raise(nameof(IsAgentsPage));
+        Raise(nameof(IsFoldersPage));
+        Raise(nameof(IsTerminalPage));
+        Raise(nameof(IsShortcutsPage));
+    }
+
+    /// <summary>Rebuilds the tree, the tabs, the links and the breadcrumbs from the search and the selection.</summary>
+    private void UpdateNav()
+    {
+        var kept = _match.Pages.ToHashSet();
+        var searching = Query.Trim().Length > 0;
+        var nodes = _nodes.Where(node => kept.Contains(node.Page)).ToList();
+        Nav = nodes
+            .Where(node => searching || !SettingsTree.Ancestors(_nodes, node.Page).Any(_closedSections.Contains))
+            .Select(node => Item(node, isExpanded: searching || !_closedSections.Contains(node.Page)))
+            .ToList();
+        Tabs = nodes.Where(node => !node.IsGroup).Select(node => Item(node, isExpanded: true)).ToList();
+        Links = nodes.Where(node => node.Parent == SelectedPage).Select(node => Item(node, isExpanded: true)).ToList();
+
+        var path = SettingsTree.Path(_nodes, SelectedPage);
+        Crumbs = path
+            .Select((page, i) => new SettingsCrumb(page, SettingsSearch.Title(T, page), i == 0, i == path.Count - 1, _select))
+            .ToList();
+    }
+
+    private SettingsNavItem Item(SettingsNode node, bool isExpanded) => new(
+        node.Page, SettingsSearch.Title(T, node.Page), node.Depth, node.IsGroup, isExpanded, node.Page == SelectedPage,
+        _select, node.IsGroup ? _toggleSection : _select);
+}

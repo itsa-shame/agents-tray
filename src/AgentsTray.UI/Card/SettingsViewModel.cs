@@ -3,14 +3,18 @@ using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Text;
+using AgentsTray.UI.Controls;
 
 namespace AgentsTray.UI.Card;
 
 /// <summary>What the settings change; implemented by the shell's AgentActions.</summary>
 public interface ISettingsActions
 {
-    /// <summary>Makes the subscription or login the default (its agent, and for Claude the subscription).</summary>
-    void UseAccount(AccountRow row);
+    /// <summary>OK / Apply: saves the drafted changes (language, default subscription, folder, terminal, shortcuts) at once.</summary>
+    void ApplySettings(SettingsDraft draft);
+
+    /// <summary>Lets the user pick a folder; null when cancelled. Nothing is saved.</summary>
+    Task<string?> PickFolderAsync();
 
     /// <summary>Renames a Claude subscription; returns the error text, or null when it was renamed.</summary>
     string? RenameAccount(string id, string name);
@@ -27,21 +31,7 @@ public interface ISettingsActions
     /// <summary>Signs Codex or Antigravity in, in a terminal.</summary>
     void SignIn(AgentKind agent);
 
-    /// <summary>New agents always start in <paramref name="folder"/>; null = in the last folder.</summary>
-    void PinFolder(string? folder);
-
-    /// <summary>Picks a folder and pins it.</summary>
-    Task ChoosePinnedFolderAsync();
-
-    void SetLanguage(Language language);
-
     void OpenDataFolder();
-
-    /// <summary>Windows Terminal: new agents in a new window or a tab of the last one.</summary>
-    void SetTerminal(TerminalTarget terminal);
-
-    /// <summary>Saves an action's shortcut (null clears it).</summary>
-    void SetHotkey(HotkeyAction action, Hotkey? hotkey);
 
     /// <summary>The next key combination, or null when cancelled.</summary>
     Task<KeyChord?> RecordHotkeyAsync();
@@ -49,19 +39,13 @@ public interface ISettingsActions
     void CancelHotkeyRecording();
 }
 
-/// <summary>An action's shortcut as the settings show it: its keys, "Not set" or "Press keys…", and a problem when there is one.</summary>
-public sealed record HotkeyItem(
-    HotkeyAction Action, string Name, string Text, bool IsSet, bool IsRecording, string? Problem, bool IsMatch, string ClearTip,
-    ICommand Record, ICommand Clear)
-{
-    public bool HasProblem => Problem is not null;
-}
-
 /// <summary>
-/// The settings window, laid out like an IDE's: a search and the pages on the left (general: language and
-/// data folder; agents: the default one; folders: the default one; terminal (Windows); keyboard shortcuts
-/// (where the platform has them)), the selected page on the right. Shown in a window of its own
-/// (SettingsPage) or, narrower, in place of the card's content.
+/// The settings window, laid out like an IDE's: a search and the tree of sections and pages on the left
+/// (SettingsTree: appearance and behavior with the language and the system settings, agents, launch with
+/// the folder and the terminal (Windows), keyboard shortcuts (where the platform has them)), the selected
+/// page on the right under its breadcrumbs and back / forward buttons, OK / Cancel / Apply at the bottom:
+/// choices are drafted until OK or Apply (SettingsDraft). Shown in a window of its own (SettingsPage) or,
+/// narrower, in place of the card's content.
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
@@ -78,30 +62,53 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <param name="windowsTerminal">The terminal page (Windows Terminal: new window or tab).</param>
     /// <param name="showHotkeys">The keyboard shortcuts page (where the platform has global shortcuts).</param>
+    /// <param name="close">Closes the settings (in the card or their window); <see cref="Closed"/> follows.</param>
     public SettingsViewModel(ISettingsActions actions, Texts texts, bool windowsTerminal, bool showHotkeys, Action close)
     {
         _actions = actions;
         _texts = texts;
-        _pages = SettingsSearch.PagesFor(windowsTerminal, showHotkeys);
+        _nodes = SettingsTree.For(windowsTerminal, showHotkeys);
+        _selectedPage = SettingsTree.FirstPage(_nodes);
         _choose = new Command<string>(Choose);
         _rename = new Command<string>(StartRename);
-        _remove = new Command<string>(id => _ = RemoveAsync(id));
-        _toggle = new Command<AgentKind>(Toggle);
-        _startAdd = new Command(StartAdd);
-        _signIn = new Command<AgentKind>(_actions.SignIn);
+        _selectRow = new Command<string>(SelectRow);
+        ChooseAgentTypeCommand = new Command<AgentKind>(ChooseAgentType);
+        AddRowCommand = new Command(AddRow);
+        RemoveRowCommand = new Command(RemoveRow);
+        RenameRowCommand = new Command(RenameRow);
         _renameEditor = new RenameEditor(SaveRename, CancelRename);
         _addEditor = new AddSubscriptionEditor(ConfirmAddAsync, CancelAdd, _actions.OpenSetupToken);
         _record = new Command<HotkeyAction>(action => _ = RecordAsync(action));
-        _clear = new Command<HotkeyAction>(Clear);
-        _select = new Command<SettingsPageId>(page => SelectedPage = page);
-        UseLastFolderCommand = new Command(() => _actions.PinFolder(null));
-        PinFolderCommand = new Command(() => _actions.PinFolder(_config?.PinnedFolder ?? _config?.DefaultFolder));
-        ChooseFolderCommand = new Command(() => _ = _actions.ChoosePinnedFolderAsync());
-        EnglishCommand = new Command(() => _actions.SetLanguage(Language.En));
-        RussianCommand = new Command(() => _actions.SetLanguage(Language.Ru));
+        _toggleShortcutGroup = new Command<ShortcutGroup>(ToggleShortcutGroup);
+        _selectShortcut = new Command<HotkeyAction>(SelectShortcut);
+        ExpandAllShortcutsCommand = new Command(() => SetAllShortcutGroups(open: true));
+        CollapseAllShortcutsCommand = new Command(() => SetAllShortcutGroups(open: false));
+        EditShortcutCommand = new Command(() =>
+        {
+            if (_selectedShortcut is { } action)
+            {
+                _ = RecordAsync(action);
+            }
+        });
+        RemoveShortcutCommand = new Command(RemoveShortcut);
+        FindShortcutCommand = new Command(() => _ = FindShortcutAsync());
+        _select = new Command<SettingsPageId>(SelectPage);
+        _toggleSection = new Command<SettingsPageId>(ToggleSection);
+        GoBackCommand = new Command(GoBack);
+        GoForwardCommand = new Command(GoForward);
+        UseLastFolderCommand = new Command(() => Change(draft => draft with { Folder = new FolderPin(null) }));
+        PinFolderCommand = new Command(() => Change(draft => draft with { Folder = new FolderPin(PinnedFolderText) }));
+        ChooseFolderCommand = new Command(() => _ = ChooseFolderAsync());
+        ChooseLanguageCommand = new Command<Language>(language => Change(draft => draft with { Language = language }));
         OpenDataFolderCommand = new Command(_actions.OpenDataFolder);
-        NewWindowCommand = new Command(() => _actions.SetTerminal(TerminalTarget.NewWindow));
-        NewTabCommand = new Command(() => _actions.SetTerminal(TerminalTarget.NewTab));
+        NewWindowCommand = new Command(() => Change(draft => draft with { Terminal = TerminalTarget.NewWindow }));
+        NewTabCommand = new Command(() => Change(draft => draft with { Terminal = TerminalTarget.NewTab }));
+        OkCommand = new Command(() =>
+        {
+            ApplyDraft();
+            close();
+        });
+        ApplyCommand = new Command(ApplyDraft);
         CloseCommand = new Command(close);
         UpdateSearch();
     }
@@ -131,9 +138,11 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public string DataFolder { get => _dataFolder; private set => Set(ref _dataFolder, value); }
 
-    public bool IsEnglish => _language == Language.En;
+    /// <summary>The languages, each named in itself.</summary>
+    public IReadOnlyList<SelectOption> LanguageOptions { get; } =
+        LanguageCodes.All.Select(language => new SelectOption(language, LanguageCodes.NativeName(language))).ToList();
 
-    public bool IsRussian => _language == Language.Ru;
+    public object SelectedLanguage => _language;
 
     public bool TerminalNewWindow => _terminal == TerminalTarget.NewWindow;
 
@@ -142,11 +151,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     public ICommand UseLastFolderCommand { get; }
     public ICommand PinFolderCommand { get; }
     public ICommand ChooseFolderCommand { get; }
-    public ICommand EnglishCommand { get; }
-    public ICommand RussianCommand { get; }
+    public ICommand ChooseLanguageCommand { get; }
     public ICommand OpenDataFolderCommand { get; }
     public ICommand NewWindowCommand { get; }
     public ICommand NewTabCommand { get; }
+
+    /// <summary>Closes without saving the draft: Cancel, the card's ×, Esc, the window's close button.</summary>
     public ICommand CloseCommand { get; }
 
     /// <summary>Shows the current settings: called on every refresh and every settings change.</summary>
@@ -154,36 +164,60 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <param name="installed">The agents found on this machine; <paramref name="signedIn"/> the ones signed in.</param>
     public void Apply(AppState state, IReadOnlyList<AccountRow> tiles, IReadOnlyList<AgentKind> installed, IReadOnlyList<AgentKind> signedIn)
     {
-        var config = state.Config;
-        _config = config;
+        _config = state.Config;
         _tiles = tiles;
         _installed = installed;
         _signedIn = signedIn;
         T = state.Texts;
-        FolderPinned = config.PinnedFolder is not null;
-        LastFolderText = config.LastFolder ?? config.Home;
-        PinnedFolderText = config.PinnedFolder ?? config.DefaultFolder;
         DataFolder = state.Paths.DataDir;
-        SetChoice(ref _language, config.Language, nameof(IsEnglish), nameof(IsRussian));
-        SetChoice(ref _terminal, config.Terminal, nameof(TerminalNewWindow), nameof(TerminalNewTab));
+        _draft = _draft.Against(state.Config, SavedDefaultId);
+        ShowSettings();
+    }
+
+    /// <summary>
+    /// The settings closed: a recording in progress stops; the draft, edits, problems, the history and the
+    /// search are forgotten (the selected page stays for the next opening).
+    /// </summary>
+    public void Closed()
+    {
+        StopRecording();
+        _problems = new Dictionary<HotkeyAction, string>();
+        _draft = SettingsDraft.None;
+        _selectedRowId = null;
+        _selectedShortcut = null;
+        _foundShortcut = null;
+        _shortcutFilter = "";
+        Raise(nameof(ShortcutFilter));
+        CancelEditing();
+        ForgetHistory();
+        Query = "";
+        ShowSettings();
+    }
+
+    /// <summary>What the pages show: the saved settings with the draft over them.</summary>
+    private void ShowSettings()
+    {
+        if (_config is { } config)
+        {
+            var pinned = _draft.Folder is { } pin ? pin.Folder : config.PinnedFolder;
+            FolderPinned = pinned is not null;
+            LastFolderText = config.LastFolder ?? config.Home;
+            PinnedFolderText = pinned ?? config.DefaultFolder;
+            var language = _draft.Language ?? config.Language;
+            if (_language != language)
+            {
+                _language = language;
+                Raise(nameof(SelectedLanguage));
+            }
+
+            SetChoice(ref _terminal, _draft.Terminal ?? config.Terminal, nameof(TerminalNewWindow), nameof(TerminalNewTab));
+        }
+
+        Raise(nameof(CanApply));
         UpdateSearch();
     }
 
-    /// <summary>The settings closed: a recording in progress stops; edits, problems and the search are forgotten.</summary>
-    public void Closed()
-    {
-        if (_recording is not null)
-        {
-            _actions.CancelHotkeyRecording();
-        }
-
-        _problems = new Dictionary<HotkeyAction, string>();
-        CancelEditing();
-        Query = "";
-        UpdateHotkeys();
-    }
-
-    /// <summary>A two-way choice (language, terminal): both of its "checked" properties change together.</summary>
+    /// <summary>A two-way choice (the terminal): both of its "checked" properties change together.</summary>
     private void SetChoice<TValue>(ref TValue field, TValue value, string first, string second)
     {
         if (EqualityComparer<TValue>.Default.Equals(field, value))

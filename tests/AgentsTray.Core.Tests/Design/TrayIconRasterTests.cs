@@ -39,6 +39,17 @@ public class TrayIconRasterTests
     }
 
     [Fact]
+    public void A_window_icon_draws_the_mark_in_its_own_colour()
+    {
+        var mark = new Rgba(0x4C, 0xC2, 0xFF);
+
+        var icon = TrayIconRaster.Render(new TrayIconState(32, 0, 0, LightPanel: true, Accent, Mark: mark));
+
+        Assert.Equal(mark, icon.Pixel(16, 26));
+        Assert.Equal(0, icon.Pixel(11, 21).A);
+    }
+
+    [Fact]
     public void A_working_session_gives_an_accent_badge_with_a_transparent_ring_around_it()
     {
         var icon = TrayIconRaster.Render(new TrayIconState(32, 3, 1, LightPanel: false, Accent));
