@@ -22,9 +22,10 @@ static int Usage()
 
           statusline [--agent antigravity]   status-line command of Claude Code (default) or the Antigravity
                                              CLI: saves context, state and rate limits
-          run [--cwd <folder>] [--agent claude|codex|antigravity] [--account <id>] [--resume <id>]
+          run [--cwd <folder>] [--agent claude|codex|antigravity] [--account <id>] [--resume <id>] [--sign-in]
                                              start the agent in the folder (default: current); --account
-                                             picks the Claude subscription
+                                             picks the subscription (default: the main one); --sign-in
+                                             runs codex login instead (Codex only)
           install-statusline [--agent antigravity] [--command-path <path>]
                                              add the status-line command to Claude Code's settings.json
                                              (or the Antigravity CLI's; path: how to reach this CLI,
