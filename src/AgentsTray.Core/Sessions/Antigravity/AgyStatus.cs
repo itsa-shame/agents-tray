@@ -8,7 +8,9 @@ public sealed record AgyQuotaBucket(string Id, double RemainingFraction, DateTim
 
 /// <summary>
 /// What the status-line helper saves each time the Antigravity CLI runs it: one record per
-/// conversation (or per process before its first conversation), with the agent process that ran it.
+/// conversation (or per process before its first conversation), with the agent process that ran it and
+/// the folder it runs on (<paramref name="GeminiDir"/>: its --gemini_dir, null for ~/.gemini), which tells
+/// the subscription.
 /// </summary>
 public sealed record AgyStatusRecord(
     string Key,
@@ -25,7 +27,8 @@ public sealed record AgyStatusRecord(
     int? Pid,
     long? ProcStart,
     DateTimeOffset? StartedAt,
-    DateTimeOffset ObservedAt);
+    DateTimeOffset ObservedAt,
+    string? GeminiDir = null);
 
 /// <summary>
 /// Reads the JSON the Antigravity CLI pipes to a <c>statusLine</c> command (documented at
@@ -38,7 +41,8 @@ public static class AgyStatusParser
     private const int MaxTextLength = 200;
     private const int MaxBuckets = 32;
 
-    public static AgyStatusRecord? Parse(string json, DateTimeOffset now, int? pid, long? procStart, DateTimeOffset? startedAt)
+    /// <param name="geminiDir">The agent process's --gemini_dir (a subscription's folder); null for its own folder.</param>
+    public static AgyStatusRecord? Parse(string json, DateTimeOffset now, int? pid, long? procStart, DateTimeOffset? startedAt, string? geminiDir = null)
     {
         using var document = JsonRead.TryParse(json);
         if (document is null || !document.RootElement.IsObject())
@@ -75,7 +79,8 @@ public static class AgyStatusParser
             pid,
             procStart,
             startedAt,
-            now);
+            now,
+            geminiDir is not null && Path.IsPathFullyQualified(geminiDir) ? Processes.SystemProcessLister.Normalize(geminiDir) : null);
     }
 
     public static string KeyForProcess(int pid) => "pid-" + pid.ToString(System.Globalization.CultureInfo.InvariantCulture);

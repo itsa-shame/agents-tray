@@ -1,14 +1,20 @@
+using System.ComponentModel;
 using AgentsTray.UI.Controls;
 
 namespace AgentsTray.UI.Card;
 
 public partial class SettingsView : ContentView, ISelectHost
 {
+    private readonly ScrollReveal _reveal;
+    private SettingsViewModel? _viewModel;
     private bool _inWindow;
+    private bool _claudeFormShown;
+    private bool _folderFormShown;
 
     public SettingsView()
     {
         InitializeComponent();
+        _reveal = new ScrollReveal(PageScroll);
         Arrange();
     }
 
@@ -34,6 +40,52 @@ public partial class SettingsView : ContentView, ISelectHost
 
     /// <summary>Closes a select's list; true when one was open.</summary>
     public bool DismissPopup() => Popups.Dismiss();
+
+    protected override void OnBindingContextChanged()
+    {
+        base.OnBindingContextChanged();
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged -= OnViewModelChanged;
+        }
+
+        _viewModel = BindingContext as SettingsViewModel;
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged += OnViewModelChanged;
+        }
+    }
+
+    /// <summary>
+    /// A subscription form that opens ("+") is scrolled into sight. Only when it opens: the flags are raised on
+    /// every refresh, and scrolling back each time would fight the user's own scrolling.
+    /// </summary>
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_viewModel is not { } viewModel)
+        {
+            return;
+        }
+
+        if (e.PropertyName == nameof(SettingsViewModel.ShowAddForm))
+        {
+            _claudeFormShown = RevealWhenOpened(ClaudeForm, viewModel.ShowAddForm, _claudeFormShown);
+        }
+        else if (e.PropertyName == nameof(SettingsViewModel.ShowFolderAddForm))
+        {
+            _folderFormShown = RevealWhenOpened(FolderForm, viewModel.ShowFolderAddForm, _folderFormShown);
+        }
+    }
+
+    private bool RevealWhenOpened(View form, bool shown, bool wasShown)
+    {
+        if (shown && !wasShown)
+        {
+            _reveal.Reveal(form);
+        }
+
+        return shown;
+    }
 
     private void Arrange()
     {

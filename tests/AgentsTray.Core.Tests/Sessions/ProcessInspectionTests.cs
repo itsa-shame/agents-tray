@@ -133,4 +133,87 @@ public class ProcessInspectionTests
         Assert.True(inspector.ParentId(pid) > 0);
         Assert.Null(inspector.WorkingDirectory(int.MaxValue - 1));
     }
+
+    [Fact]
+    public void An_environment_block_gives_only_the_asked_variables()
+    {
+        const string block = "=C:=C:\\Users\0Path=C:\\bin\0codex_home=D:\\data\\codex\\work\0CODEX_HOME=second\0OTHER=1\0\0after=end";
+
+        var windows = EnvironmentBlock.Parse(block, ["CODEX_HOME", "MISSING"], ignoreCase: true);
+        var unix = EnvironmentBlock.Parse(block, ["CODEX_HOME"], ignoreCase: false);
+
+        Assert.Equal(new Dictionary<string, string> { ["CODEX_HOME"] = @"D:\data\codex\work" }, windows);
+        Assert.Equal(new Dictionary<string, string> { ["CODEX_HOME"] = "second" }, unix);
+        Assert.Empty(EnvironmentBlock.Parse("", ["CODEX_HOME"], ignoreCase: false));
+    }
+
+    [Fact]
+    public void Linux_reads_the_environment_from_a_proc_tree()
+    {
+        using var proc = new TempDir();
+        proc.Write(Path.Combine("42", "environ"), "PATH=/usr/bin\0CODEX_HOME=/home/user/.local/share/AgentsTray/codex/work\0");
+        var inspector = new LinuxProcessInspector(proc.Path);
+
+        Assert.Equal("/home/user/.local/share/AgentsTray/codex/work", inspector.Variables(42, ["CODEX_HOME"])!["CODEX_HOME"]);
+        Assert.Empty(inspector.Variables(42, ["HOME"])!);
+        Assert.Null(inspector.Variables(43, ["CODEX_HOME"]));
+    }
+
+    [Fact]
+    public void Mac_procargs_carry_the_environment_after_the_arguments()
+    {
+        var data = new List<byte>(BitConverter.GetBytes(2));
+        data.AddRange(Encoding.UTF8.GetBytes("/opt/homebrew/bin/codex\0\0\0codex\0resume\0CODEX_HOME=/Users/user/data/codex/work\0PATH=/usr/bin\0\0executable_path=/x\0"));
+
+        var environment = MacProcessInspector.ParseProcArgsEnvironment(data.ToArray(), ["CODEX_HOME", "executable_path"]);
+
+        Assert.Equal(new Dictionary<string, string> { ["CODEX_HOME"] = "/Users/user/data/codex/work" }, environment);
+        Assert.Null(MacProcessInspector.ParseProcArgsEnvironment([1, 2], ["CODEX_HOME"]));
+    }
+
+    [Fact]
+    public void Windows_reads_the_environment_of_a_live_process()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var info = new System.Diagnostics.ProcessStartInfo("ping.exe", ["-n", "30", "127.0.0.1"])
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            CreateNoWindow = true,
+        };
+        info.Environment["AGENTS_TRAY_PROBE"] = @"D:\Projects\codex-home";
+        using var child = System.Diagnostics.Process.Start(info)!;
+        try
+        {
+            var variables = new WindowsProcessInspector().Variables(child.Id, ["agents_tray_probe", "NOT_THERE"]);
+
+            Assert.Equal(new Dictionary<string, string> { ["agents_tray_probe"] = @"D:\Projects\codex-home" }, variables);
+        }
+        finally
+        {
+            child.Kill();
+        }
+    }
+
+    [Theory]
+    [InlineData(new[] { @"--gemini_dir=D:\agy\second" }, @"D:\agy\second")]
+    [InlineData(new[] { "--conversation", ThreadId, "--gemini_dir", "/data/agy/second" }, "/data/agy/second")]
+    [InlineData(new[] { "-gemini_dir=/data/agy/second" }, "/data/agy/second")]
+    [InlineData(new[] { "--gemini_dir" }, null)]
+    [InlineData(new string[0], null)]
+    public void Antigravity_takes_its_folder_from_the_command_line(string[] arguments, string? expected) =>
+        Assert.Equal(expected, AgentProcessFilter.AgyGeminiDir(arguments));
+
+    [Fact]
+    public void An_antigravity_folder_does_not_make_a_session_a_background_process()
+    {
+        Assert.True(AgentProcessFilter.IsInteractive(AgentKind.Antigravity, ["--gemini_dir=/data/agy/second"]));
+        Assert.True(AgentProcessFilter.IsInteractive(AgentKind.Antigravity, ["--gemini_dir", "/data/agy/second", "--conversation", ThreadId]));
+        Assert.False(AgentProcessFilter.IsInteractive(AgentKind.Antigravity, ["--gemini_dir=/data/agy/second", "--bg-updater"]));
+        Assert.Equal(ThreadId, AgentProcessFilter.ResumedSessionId(AgentKind.Antigravity, ["--gemini_dir=/data/agy/second", "--conversation", ThreadId]));
+    }
 }

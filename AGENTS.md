@@ -17,10 +17,13 @@ src\AgentsTray.Core       net10.0, pure logic + file access, fully unit-tested
   Sessions\               Claude: session files, transcripts, context math, scanner, process probes (Windows / portable)
     Codex\                rollout reader (meta, first prompt, tail facts, rate limits), rollout files, thread names, scanner
     Antigravity\          status-line parser, record store, scanner (records + agy processes + last_conversations.json)
-    Processes\            working folder / arguments / parent of another process (PEB | /proc | libproc+sysctl),
-                          process lister, TUI-vs-background filter, ancestry (the agent behind a helper)
+    Processes\            working folder / arguments / parent / environment variables of another process
+                          (PEB | /proc | libproc+sysctl), process lister, TUI-vs-background filter, ancestry
+                          (the agent behind a helper)
   Usage\                  status-line input parser, per-session status store, per-account aggregation
-  Accounts\               subscriptions, token protection: DPAPI | AES-GCM + Keychain / Secret Service key
+  Accounts\               subscriptions (Claude, Codex, Antigravity; a default per agent), token protection: DPAPI |
+                          AES-GCM + Keychain / Secret Service key, subscription folders (CodexHomes, AntigravityHomes;
+                          FolderSeed with CodexHomeSeed / AgyHomeSeed: create with copies from the main folder, delete)
   Launch\                 claude / codex / agy locators, agent commands (resume flags), terminal commands per OS
                           (wt / osascript+Terminal / Linux terminals),
                           session focus helpers (macOS tty + AppleScript, Hyprland), shell quoting
@@ -66,27 +69,33 @@ claude (any terminal) --writes--> ~/.claude/sessions/<pid>.json   (pid, sessionI
                       --runs----> agents-tray-cli statusline  (stdin JSON: rate_limits, context_window, session_id)
                                      --> <data>/status/<sessionId>.json
 
-codex (TUI process) --writes--> ~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<threadId>.jsonl
+codex (TUI process) --writes--> <CODEX_HOME>/sessions/YYYY/MM/DD/rollout-<time>-<threadId>.jsonl
                       (session_meta: id, cwd; turn_context: model; event_msg: task_started/task_complete,
                        token_count with last_token_usage, model_context_window and rate_limits; item_completed
-                       UserMessage = prompts) and session_index.jsonl (/rename names)
+                       UserMessage = prompts) and session_index.jsonl (/rename names); CODEX_HOME is ~/.codex
+                       (or the user's CODEX_HOME) for the main Codex subscription, <data>/codex/<id> for the others
 agy (TUI process)     --runs----> cmd /c | sh -c  agents-tray-cli statusline --agent antigravity  (stdin JSON:
                       conversation_id/title, cwd, agent_state, tool_confirmation_pending, context_window, quota)
-                                     --> <data>/antigravity/<conversationId>.json  (+ pid of the agy ancestor)
+                                     --> <data>/antigravity/<conversationId>.json  (+ pid of the agy ancestor and its
+                                         --gemini_dir: <data>/agy/<id> for a subscription besides the main one)
 
-tray "New agent" -> terminal running: agents-tray-cli run [--cwd <folder>] (--account <id> | --agent codex|antigravity) [--resume <sid>]
+tray "New agent" -> terminal running: agents-tray-cli run [--cwd <folder>] (--account <id> | --agent codex [--account <id>] |
+                    --agent antigravity) [--resume <sid>]
    Windows: wt.exe -w new new-tab -d <folder> <cli> run …
    macOS:   osascript (Terminal.app "do script" with argv) "cd '<folder>' && exec '<cli>' 'run' …"
    Linux:   <terminal> [-e|--|…] <cli> run --cwd <folder> …   (no shell in between)
    run: drops inherited agent-session variables (Windows), finds the agent (AgentLocator); Claude: sets
         CLAUDE_CODE_OAUTH_TOKEN (non-main) and AGENTS_TRAY_ACCOUNT, writes launches/<claudePid>.json;
-        Codex: `codex [resume <id>]`; Antigravity: `agy [--conversation <id>]`; waits
+        Codex: `codex [resume <id>]`, with CODEX_HOME=<data>/codex/<id> for a subscription besides the main
+        one (`codex login` with --sign-in); Antigravity: `agy [--conversation <id>]`, with --gemini_dir=<data>/agy/<id>
+        and SSH_CONNECTION (login kept in a file there) for a subscription besides the main one; waits
 
 TrayController every 10 s (2 s while the card is open), loading on a background thread:
    CardDataLoader -> SessionScanner (live session files + process probe + transcript facts + status record
-                     + launch marker), CodexSessionScanner (codex processes ↔ rollouts), AgySessionScanner
-                     (live status records + other agy processes) -> UsageAggregator (Claude records, Codex
-                     rate_limits, Antigravity quota); card open: recent sessions of all three + RecentFolders
+                     + launch marker), CodexSessionScanner (codex processes ↔ rollouts, per Codex folder:
+                     CodexHomes from the subscriptions), AgySessionScanner (per folder: live status records + other agy
+                     processes) -> UsageAggregator (Claude records, Codex rate_limits per subscription,
+                     Antigravity quota per subscription); card open: recent sessions of all three + RecentFolders
    -> CardViewModel (rows) and the tray icon (TrayIconRaster -> IPlatformShell.UpdateTray)
 
 "…" under Recent (session history) -> its own window (Windows; in the card elsewhere) + CardDataLoader.History once, on a background thread (up to 500 finished sessions per
@@ -94,11 +103,16 @@ TrayController every 10 s (2 s while the card is open), loading on a background 
    title) -> SessionSearchViewModel; typing and tabs filter in memory (SessionSearch), at most 30 rows listed
 ```
 
-Account of a session: launch marker > status record (AGENTS_TRAY_ACCOUNT) > main (Claude); Codex and
-Antigravity sessions belong to their single login row (`codex`, `antigravity`).
-Codex process ↔ thread: `codex resume <id>` on the command line > the newest process of the thread's
-folder that started before the thread > for a process left without one, the newest thread of its folder
-written since it started (resumed from the picker). No thread yet (no prompt): a `codex-<pid>` row.
+Account of a session: launch marker > status record (AGENTS_TRAY_ACCOUNT) > main (Claude); Codex: the
+subscription whose folder is the process's CODEX_HOME (read from its environment; without the variable
+~/.codex; an unreadable environment counts as the main subscription; a folder of no subscription: no
+account, no threads); Antigravity: the subscription whose folder is the agent's --gemini_dir (in its status record,
+else on its command line; none = the main subscription; a folder of no subscription = no account).
+Codex process ↔ thread, within the process's Codex folder: `codex resume <id>` on the command line > the
+newest process of the thread's folder that started before the thread > for a process left without one,
+the newest thread of its folder written since it started (resumed from the picker). No thread yet (no
+prompt): a `codex-<pid>` row. Recent and history merge every Codex folder; each row keeps its
+subscription, and Resume runs there.
 Title: user-set session name > ai-title > first line of last prompt > derived name > folder.
 Resume folder: the first `cwd` of the transcript (read from its first 2 MB), else the newest one.
 Context: status line (exact) > transcript estimate (last main-thread usage / model window).
@@ -110,14 +124,16 @@ State outside the repository (never commit, never reset without asking). `<data>
 
 | Path | Holds |
 |---|---|
-| `<data>/config.json` | language, defaultFolder (pinned; absent = last), lastFolder, newWindow/newTab, terminalApp (Linux), defaultAgent, hotkeys (Windows) |
-| `<data>/accounts.json` | subscriptions; tokens DPAPI-encrypted (Windows) or `v1:` AES-GCM (macOS/Linux) |
+| `<data>/config.json` | language, defaultFolder (pinned; absent = last), lastFolder, newWindow/newTab, terminalApp (Linux), defaultAgent, hotkeys (Windows), subscriptionView (tiles / icons / list; absent = by number) |
+| `<data>/accounts.json` | subscriptions (`agent` claude, the default when absent, or codex), `defaultAccountId` (Claude) and `defaultCodexAccountId`; Claude tokens DPAPI-encrypted (Windows) or `v1:` AES-GCM (macOS/Linux) |
+| `<data>/codex/<id>/` | the Codex folder (CODEX_HOME) of a Codex subscription besides the main one: its sign-in, sessions, history, copied config; deleted only when the subscription is removed with "delete folder" |
 | Keychain / Secret Service item `AgentsTray` / `token-key` | the AES key (macOS/Linux) |
 | `<data>/status/`, `launches/` | status-line records (pruned after 14 days), launch markers |
 | `<data>/instance/` | single-instance lock and socket |
 | `<data>/logs/app.log`, `cli.log` | logs (1 MB, one rotation); never tokens |
 | `<data>/bin/agents-tray-cli` | the CLI on macOS (the .app bundle stays sealed) |
 | `<data>/antigravity/` | Antigravity status-line records, one per conversation (pruned after 14 days) |
+| `<data>/agy/<id>/` | the folder (--gemini_dir) of an Antigravity subscription besides the main one: its login (`antigravity-cli/antigravity-oauth-token`), conversations, settings with the status line; deleted only when the subscription is removed with "delete folder" |
 | `~/.claude/settings.json` | `statusLine` = this CLI (installer; backup `settings.json.bak-agents-tray-*`) |
 | `~/.gemini/antigravity-cli/settings.json` | `statusLine` = this CLI `statusline --agent antigravity`, `stack_with_default` (installer, when agy is installed; backup as above) |
 
@@ -152,9 +168,22 @@ Colours come from `Core/Design/Palette.cs` and are published by `UI/Design/Theme
 Controls are drawn by the app (CardButton, Meter, Glyph): native buttons and progress bars look too
 different on WinUI, Catalyst and GTK. Icons are 12×12 stroke paths (`UI/Design/Icons.cs`).
 
-Subscriptions are 76 px tiles (`SubscriptionsView`): the agent's 26 px mark (`AgentMarkView`) inside
-two 3 px rings in a 56 px square (`LimitRings`; outer 5-hour, inner weekly or else monthly; track in TrackFill, fill
-in accent / caution / critical, round caps, clockwise from the top). Claude's mark keeps its own
+Subscriptions are 76 px square tiles (`SubscriptionsView`): the agent's 22 px mark (`AgentMarkView`) inside
+two 3 px rings in a 48 px square (`LimitRings`; outer 5-hour, inner weekly or else monthly; track in TrackFill, fill
+in accent / caution / critical, round caps, clockwise from the top; under a 40 px box the rings get 2 px and the gap
+1 px, so the mark keeps room). The view is chosen with the button under "+" (a menu: tiles, icons, list; config
+`subscriptionView`); until one is chosen `TileLayout` (Core, tested) picks it by the number: up to 4 tiles in a row,
+5 to 16 square 37 px icons in two rows (8 fit a row), the longer first (30 px rings, no name, the default's dot in the
+corner), more a search box over a list. When the number grows past a limit of the current view (tiles past 4, tiles or
+icons past 16) the card switches to the next view once and saves it; a view chosen afterwards stays until a limit is
+crossed again. Tiles past 4 and icons past 16 scroll sideways under `ScrollStrip`, the app's own 8 px scroll bar
+(WinUI hides its own until the pointer comes near): always shown while they scroll, its 14 px row kept otherwise. The
+whole row takes the pointer: a drag anywhere on it moves the thumb, a click on the track beside the thumb scrolls a
+page, and the thumb darkens under the pointer. The block keeps its size in every view: the tile area is 76 + 14 high
+(with 2 px under it), and the
+list takes the height of the tiles and the details together, the details staying in the layout unseen (mark, name,
+plan, both rings' percentages; the search wants every word in the name, agent or plan). Names that do not fit end in
+"…". Claude's mark keeps its own
 colour (`AgentMarks`, published as a resource like the palette), Codex and Antigravity use the text
 colour, so they turn white on dark and black on light. A 6 px accent dot marks the default tile;
 the selected tile (the one "New agent" starts) and the selected history tab get a 16×3 accent bar, which stays in the
@@ -172,12 +201,14 @@ mark hugs the text). A shortcut is a standard button showing its keys (accent wh
 beside it, kept in the layout when hidden so the boxes line up. In the card (narrow) the pages become
 tabs above the page (`SettingsView.InWindow`).
 
-The agents page is a tree like WinUI's TreeView: a group row per agent (chevron turned -90° when
-collapsed, the agent's 16 px mark, name in strong text, a count, "+" or "Sign in" beside the row),
-children indented 24 px past a 1 px guide line, each a `RadioRow` (name, plan) with ✎ and 🗑 that
-keep their place when hidden. A rename turns the row into a text box with Save and Cancel (the caret
-goes in, `FocusOnShowBehavior`); the new subscription's form is a control-filled box with a hairline
-(`TreeForm`) inside the Claude group.
+The agents page is an IDE's table setting: a select picks the agent type, then a bordered table with a
+toolbar ("+ − ✎"), column headers (default, name, plan) and rows (the default's `RadioMark`, a selection
+fill under the hover fill; a double click renames). A rename turns the row into a text box with Save and
+Cancel (the caret goes in, `FocusOnShowBehavior`); a new subscription's form is a control-filled box with a
+hairline (`TreeForm`) under the table — Claude's (name, token) or Codex's (name, then a check box per item
+to copy from the main Codex folder: `RadioRow` with `IsCheckBox`, drawn by `CheckMark` like WinUI's). A form
+that opens is scrolled into sight as a whole once laid out (`ScrollReveal`), only when it opens: the
+view models raise their flags on every refresh.
 
 CardButton takes every colour from resources, "no fill" included: `HitFillBrush` (black at 1/255)
 is invisible yet makes the whole box take the pointer, and a resource never outranks the hover fill
@@ -209,24 +240,29 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Codex: processes + rollouts, no hooks | Nothing to configure and no hook trust to approve (Codex silently skips untrusted user hooks until `/hooks` approves them). Cost: no "needs approval" state (Codex does not persist approval requests), status lags a rollout write. |
 | Codex limits from rollouts, not `codex app-server` / `wham/usage` | The same documented-input rule as Claude: nothing runs in the background, no tokens read. |
 | Antigravity: its status-line command | The only official feed of state, title, context and quota; its session files are internal SQLite/protobuf. Its FAQ forbids wrapping `agy` in third-party apps, so the app never runs `agy` in the background (no `agy -p /usage`). |
-| One login each for Codex and Antigravity | Antigravity keeps one keyring entry per OS user and its terms forbid account rotation on consumer plans; Codex would need a `CODEX_HOME` per account. Claude keeps its subscriptions. |
+| Codex subscriptions as a Codex folder (`CODEX_HOME`) each: the main one is Codex's own, the others `<data>/codex/<id>` | Codex has no per-process token like `CLAUDE_CODE_OAUTH_TOKEN`: its login lives in its folder's `auth.json` (or a keyring entry keyed by that folder), and `codex login --with-access-token` writes that file, so a folder per subscription is the only way to run several at once. Cost: sessions, history and config are per subscription — the card merges sessions and history, and the config is copied once when the subscription is added. |
+| A new subscription folder starts with plain copies the user ticks (Codex: config.toml, AGENTS.md, skills without `.system`, prompts, rules; Antigravity: settings.json, mcp_config.json, plus the status line always) | Codex rewrites config.toml by replacing the file (a project's trust, `/model`), which turns a link into a copy without a word; Windows symlinks need Developer Mode; Codex's SQLite state cannot be shared at all. A folder kept from a removed subscription keeps its own items. |
+| A Codex session's subscription comes from CODEX_HOME in the process's environment | Folder and start time alone give a thread to the wrong process when two subscriptions work in one folder, and sessions started by hand count too. The environment is read like the folder and command line (PEB, /proc, KERN_PROCARGS2); only the asked variable is kept, and its value is never logged. |
+| Removing a Codex or Antigravity subscription asks: keep its folder or delete it | The folder holds the subscription's sign-in and session history; keeping it lets the same name pick them up again. Deleting touches only `<data>/codex/<id>` or `<data>/agy/<id>` (a link loses the link only). |
+| Antigravity subscriptions as a folder each (`--gemini_dir`, `<data>/agy/<id>`) with `SSH_CONNECTION` set | agy keeps its login in one credential-store entry per OS user (`gemini:antigravity`, not tied to its folder) and has no setting for another; it keeps the login in a file in its folder when it detects an SSH session (`SSH_CONNECTION`/`SSH_CLIENT`/`SSH_TTY`), and `--gemini_dir` (parsed, not in its help) moves that folder. Tested on Windows: the second login landed in the file, the main entry was not written. Cost: undocumented (an update may break it); agy and the commands it runs see an SSH session; a folder opened by hand without the variable may migrate its login into the shared entry. Patching agy or hooking its credential calls was weighed and left out (an unsigned binary that its updater replaces; DLL injection that antivirus software flags). The add form states the risk to the Google account. |
 | No Gemini CLI | Enterprise-only since 2026-06-18; personal accounts moved to the Antigravity CLI. |
 | An agent counts as installed when its executable or data folder exists | Agents not installed stay out of the card, the menu and the agent switch. |
 | Linux terminals run the CLI directly (`run --cwd`) | No shell quoting at all; each terminal only differs in how it takes a command (`-e`, `--`, `start --`). |
 | macOS/Linux do not drop CLAUDE_CODE_* variables | Agents start in a new terminal with a fresh login shell; settings from the shell profile look the same as inherited ones. |
 | Card dialogs are alerts and an in-card panel, not extra windows | One window per platform (Catalyst scenes, GTK windows); the card stays open while a dialog or picker is up. |
-| Subscriptions as tiles with limit rings around the agent's mark | Limits at a glance for every login in one row; the mark tells the agent apart. The separate agent page this replaced was dropped. |
+| Subscriptions as tiles with limit rings around the agent's mark | Limits at a glance for every login; the mark tells the agent apart. The separate agent page this replaced was dropped. |
+| Subscription views: square tiles in a row, square icons in two rows, a searchable list; any view for any number (the menu under "+"), switched once when a limit is reached; the block keeps its size | With several subscriptions per agent the row outgrew the card. Tiles while four fit, icons for up to sixteen, then a list with a search, where finding one beats scrolling; some prefer a view whatever the number, so it is a choice, and reaching a limit changes it once instead of on every refresh. Rows that do not fit scroll under a bar drawn by the app, always visible, since WinUI's own appears only near the pointer. |
 | The arrow next to "New agent" opens a menu, not an in-card panel | Picking a folder must not resize the card; the same native menu as the tray's (`TrayMenus.Folders`). |
 | Default folder = pinned (`defaultFolder`), else the last new agent's folder (`lastFolder`), else home | Starting where one last worked needs no setting; a pin keeps one project fixed. The pin keeps the documented `defaultFolder` key, so a hand-set value stays pinned. Resumes and sign-ins do not move the last folder (their folder was not chosen); a last folder that is gone is forgotten on load, a pinned one is kept (starting there says it is gone). The lists come from `FolderChoices` (Core, tested); where the card has no menu the action sheet flattens the "Default folder" submenu. |
 | "New agent" starts the selected tile; the settings set the default | Picking what to start is one click on its tile; the default (config `defaultAgent` + default subscription) still drives the tray menu, "Resume" of Claude sessions and the tile selected at start, and is chosen rarely, so it moved from a "Use" button on the tiles to the settings. The request comes from `AccountRow.NewAgentRequest`. |
 | Settings in a panel window (Windows), in the card elsewhere; opened from the tray menu and a gear in the card's footer | The same pattern as the history (`IPlatformShell.PanelsInWindows`); the gear sits outside the card's scrolling, beside "…", since the title strip cannot take clicks. |
 | Settings laid out like an IDE's: pages on the left, a search that keeps pages with a hit and marks it | Room for more settings than one scrolling page holds; the search finds a setting without knowing its page. Every term must appear in one entry (label, help, options and keywords in both languages, so either language finds it), case and ё/е aside; the index and the matching are in Core (`SettingsSearch`), tested. The page with a hit is selected only when the current one has none, and the page is shown whole, with the hits marked, as IDEs do. |
-| Subscriptions are managed on the settings' agents page, a tree by agent: rename, remove, add, sign in | One place for the default and the names; the tree shows which agent a subscription belongs to and where adding is possible ("+" only on Claude: Codex and Antigravity have one login each). Rows bind to shared editor objects (`RenameEditor`, `AddSubscriptionEditor`) held by their items, so the rename happens in the row and the form sits in the Claude group without cross-scope bindings, and typing never rebuilds the tree; only Claude subscriptions have names of their own; Esc stops an edit before it closes the window; confirmations and errors go to the settings window while it is the active one (`ICardHost.DialogPage`), not to the card. The card keeps "+" and remove for quick use. |
+| Subscriptions are managed on the settings' agents page, a table per agent type: rename, remove, add, sign in | One place for the default and the names; the select shows which agent a subscription belongs to and "+" what adding means there (Claude: a token; Codex and Antigravity: the main sign-in, then another folder). Rows bind to shared editor objects (`RenameEditor`, `AddSubscriptionEditor`, `AddFolderEditor`) held by their items, so the rename happens in the row and the forms sit under the table without cross-scope bindings, and typing never rebuilds the table; every subscription has a name of its own; Esc stops an edit before it closes the window; confirmations and errors go to the settings window while it is the active one (`ICardHost.DialogPage`), not to the card. The card keeps "+" and remove for quick use. |
 | The settings also show the language, the data folder and the Windows Terminal target | They existed only in the tray menu or in config.json; the pages give them a place. Linux's `terminalApp` stays in config.json (no Linux page tested). |
 | Global shortcuts with RegisterHotKey; recording through a low-level keyboard hook | RegisterHotKey is the documented API and reports a shortcut another app holds. Recording must see Win+… combinations and keep them from the shell (Start menu, Win+E) and from other apps, wherever the focus is, which the window's key events cannot; the hook swallows every key while recording, ends on the first non-modifier key (Esc alone cancels), stops after 15 s or when the settings window loses focus, and after the chord waits at most 2 s for the modifiers' key-ups. Shortcuts need Ctrl, Alt or Win; the action ↔ id mapping and the key names are in Core (`Hotkey`, `HotkeyKeys`), tested. |
 | Agent marks: Claude's from Simple Icons (CC0, taken from claude.ai), Codex's and Antigravity's drawn for this project; all simplified to absolute `M L C Z` in Core | Nothing in the repository carries a third-party licence or notice duty: Simple Icons is CC0, and OpenAI and Google publish their logos under brand rules, not a licence. The drawn marks are plain shapes (a rounded square with a `>_` prompt, a rising arch) that only name the agent. One path each in a 24×24 box, no image files per theme. Exported SVG uses the compact grammar (`4.7174-2.6471.079`, arc flags written together as in `013.046`) that XAML path parsers do not all read alike, and MAUI draws some arcs wrong (see Traps); `SvgPathData` parses it and `SvgPathSimplifier` resolves relative and shorthand commands and turns arcs into cubic curves, all unit-tested. |
 | PolyForm Noncommercial 1.0.0 licence | Anyone may use, change and share the code for noncommercial purposes; commercial use needs the licensor's permission; the software comes as is and the licensor is not liable for its use. The text is the official one (SPDX `PolyForm-Noncommercial-1.0.0`); the licensor is the person named in its `Required Notice` line. |
-| A Codex / Antigravity tile only once its CLI is signed in; "+" signs in until then | Signed in = `auth.json` in CODEX_HOME; for Antigravity its history, conversations, summaries or token file exist (its keyring entry is not read); either way limit data seen counts too. "+" opens `codex login` / `agy` in a terminal and greys the agent out once signed in: one login each. |
+| The main Codex and Antigravity tiles only once signed in; "+" signs in until then; their other subscriptions always show | Signed in = `auth.json` in Codex's own folder; for Antigravity its history, conversations, summaries or token file exist (its keyring entry is not read); either way limit data seen counts too. "+" opens `codex login` / `agy` in a terminal, then adds subscriptions (the settings' form). A subscription besides the main one was added on purpose, so its tile shows before its first limits arrive. |
 | The card corrects its height from the laid-out page | AppWindow's client-size readback right after a resize is off by the caption height in some states, and MAUI's title bar can take 32 px; comparing the page's real height with the wanted one and resizing once by the difference works whatever ate the pixels (`TrayController.Sizing`, also used for screenshots). |
 | Session history in its own centred window on Windows, in the card elsewhere | Room for the folder tabs and long titles, and it stays open while terminals come and go. macOS and Linux keep the in-card panel (fixed height 560, or the screen's) until a second window is tested there. |
 | The search reads every session once per opening and filters in memory | Typing stays instant; the reading reuses the transcript and rollout caches. Prompts beyond the first and last (Claude) or the first (Codex) would mean reading whole transcripts; Antigravity keeps its prompts in internal SQLite, so only its title is searched. |
@@ -262,12 +298,24 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **npm's codex on Windows** is `codex.cmd` → `node codex.js` → `codex.exe` (a child; node stays). The
   scanner lists `codex.exe`; `run` starts the shim (ids are checked, so the .cmd re-parse is safe).
 - **A process's folder on Windows** is only in its PEB: `WindowsProcessInspector` reads
-  `RTL_USER_PROCESS_PARAMETERS` (CurrentDirectory 0x38, CommandLine 0x70) with query-limited + VM-read
-  rights. The folder ends with `\` (trimmed). 32-bit targets are skipped.
+  `RTL_USER_PROCESS_PARAMETERS` (CurrentDirectory 0x38, CommandLine 0x70, Environment 0x80 with
+  EnvironmentSize 0x3F0) with query-limited + VM-read rights. The folder ends with `\` (trimmed). The
+  environment is the one the process started with (UTF-16 `NAME=value` entries; `=C:=C:\…` entries have no
+  name). 32-bit targets are skipped.
+- **macOS KERN_PROCARGS2** carries the environment after the arguments, up to an empty string (Apple's
+  own `executable_path=…` strings follow it); untested on a Mac — an unreadable environment counts as the
+  main Codex subscription.
 - **Antigravity runs the status-line command through `cmd /c` (Windows) / `sh -c`**, at most every
   300 ms, killed after 5 s, disabled after 30 failures; the helper finds `agy` as the first ancestor
   of that name. `agy` also runs as `--bg-updater`, `--hub` (IDE), `acp`, `remote-control` and in print
   mode — `AgentProcessFilter` drops those. Homebrew's cask runs it as `antigravity`.
+- **agy's login store** is one credential entry per OS user: Windows Credential Manager
+  `gemini:antigravity` (user `antigravity`), the macOS Keychain and the Secret Service the same pair. A file
+  (`<gemini dir>/antigravity-cli/antigravity-oauth-token`) is used when agy detects SSH, WSL, a container,
+  Termux or no D-Bus session — the log says "Using file-based token storage because SSH session detected".
+  `agy --version` returns before flags are parsed (an unknown flag passes); check a flag with `agy <flag> help`.
+  agys, a third-party profile switcher for macOS/Linux, strips the SSH variables because in SSH mode agy probes
+  the terminal and escape sequences can leak into the output.
 - **MAUI's title bar on Windows.** MAUI draws its own title bar (`AppTitleBarContainer`, 32 px) and
   keeps the page's NavigationView `ContentGrid` 32 px below it, even with the presenter's title bar
   off. `WindowRoot.HideMauiTitleBar` collapses the one and zeroes the other's margin, and watches

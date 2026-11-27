@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.Presentation;
@@ -16,14 +17,20 @@ public interface ISettingsActions
     /// <summary>Lets the user pick a folder; null when cancelled. Nothing is saved.</summary>
     Task<string?> PickFolderAsync();
 
-    /// <summary>Renames a Claude subscription; returns the error text, or null when it was renamed.</summary>
+    /// <summary>Renames a subscription; returns the error text, or null when it was renamed.</summary>
     string? RenameAccount(string id, string name);
 
-    /// <summary>Removes a Claude subscription after asking.</summary>
+    /// <summary>Removes a subscription after asking (Codex, Antigravity: keep or delete its folder).</summary>
     Task RemoveAccountAsync(AccountRow row);
 
     /// <summary>Adds a Claude subscription; returns the error text, or null when it was added.</summary>
     Task<string?> AddAccountAsync(string name, string token);
+
+    /// <summary>What the agent's main folder has to copy into a new subscription's folder (Codex, Antigravity).</summary>
+    IReadOnlyList<SeedItem> SeedChoices(AgentKind agent);
+
+    /// <summary>Adds a Codex or Antigravity subscription with the chosen items copied, then opens its sign-in; returns the error text, or null when it was added.</summary>
+    Task<string?> AddFolderAccountAsync(AgentKind agent, string name, IReadOnlyCollection<SeedItem> items);
 
     /// <summary>Opens a terminal running <c>claude setup-token</c>.</summary>
     void OpenSetupToken();
@@ -78,6 +85,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         RenameRowCommand = new Command(RenameRow);
         _renameEditor = new RenameEditor(SaveRename, CancelRename);
         _addEditor = new AddSubscriptionEditor(ConfirmAddAsync, CancelAdd, _actions.OpenSetupToken);
+        _addFolderEditor = new AddFolderEditor(ConfirmAddFolderAsync, CancelAddFolder);
         _record = new Command<HotkeyAction>(action => _ = RecordAsync(action));
         _toggleShortcutGroup = new Command<ShortcutGroup>(ToggleShortcutGroup);
         _selectShortcut = new Command<HotkeyAction>(SelectShortcut);

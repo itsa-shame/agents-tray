@@ -1,3 +1,4 @@
+using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
@@ -92,7 +93,7 @@ public class CodexSessionScannerTests
         Assert.Equal("codex-4444", fresh.SessionId);
         Assert.Equal("docs", fresh.Title);
         Assert.Equal(SessionStatus.Idle, fresh.Status);
-        Assert.Equal(12, scan.RateLimits!.FiveHour!.UsedPercent);
+        Assert.Equal(12, scan.RateLimits["codex"].FiveHour!.UsedPercent);
     }
 
     [Trait("Paths", "Windows")]
@@ -156,5 +157,73 @@ public class CodexSessionScannerTests
         Assert.Equal(Path.Combine(home, ".codex", "session_index.jsonl"), CodexPaths.Resolve(null, home).SessionIndexFile);
         Assert.Equal(Path.Combine(home, ".gemini", "antigravity-cli", "settings.json"), AntigravityPaths.For(home).SettingsFile);
         Assert.Equal(Path.Combine(home, ".gemini", "antigravity-cli", "cache", "last_conversations.json"), AntigravityPaths.For(home).LastConversationsFile);
+    }
+
+    [Fact]
+    public void Scan_pairs_processes_and_threads_within_the_codex_folder_of_each_account()
+    {
+        using var dir = new TempDir();
+        var main = new CodexPaths(dir.Combine("main"));
+        var work = new CodexPaths(dir.Combine("data", "codex", "work"));
+        var cwd = dir.Combine("site");
+        var now = DateTime.UtcNow;
+        var day = Path.Combine("sessions", DateTime.Now.ToString("yyyy"), DateTime.Now.ToString("MM"), DateTime.Now.ToString("dd"));
+        // The main account's thread starts after the work account's process: by folder and time alone it would be the work one's.
+        dir.Write(Path.Combine("main", day, $"rollout-2026-11-17T09-12-03-{ThreadId}.jsonl"),
+            string.Join("\n", Meta(cwd, time: now.AddMinutes(-4).ToString("O")), UserMessage("Main task"), TokenCount(primary: 12)) + "\n");
+        dir.Write(Path.Combine("data", "codex", "work", day, $"rollout-2026-11-17T09-13-03-{Second}.jsonl"),
+            string.Join("\n", Meta(cwd, id: Second, time: now.AddMinutes(-3).ToString("O")), UserMessage("Work task"), TokenCount(primary: 77)) + "\n");
+        var processes = new FakeLister("codex",
+            new AgentProcess(1, now.AddMinutes(-10).ToLocalTime(), cwd, []) { Variables = new Dictionary<string, string>() },
+            new AgentProcess(2, now.AddMinutes(-5).ToLocalTime(), cwd, []) { Variables = new Dictionary<string, string> { ["CODEX_HOME"] = work.Home + Path.DirectorySeparatorChar } },
+            new AgentProcess(3, now.AddMinutes(-1).ToLocalTime(), cwd, []) { Variables = new Dictionary<string, string> { ["CODEX_HOME"] = dir.Combine("elsewhere") } });
+        var homes = new[] { new CodexHome(AccountsState.CodexMainId, main), new CodexHome("work", work) };
+        var scanner = new CodexSessionScanner(() => homes, processes, HostOs.Linux, defaultHome: main.Home);
+
+        var scan = scanner.Scan(DateTimeOffset.UtcNow);
+
+        var first = scan.Sessions.Single(s => s.Pid == 1);
+        Assert.Equal((ThreadId, "codex"), (first.SessionId, first.AccountId));
+        var second = scan.Sessions.Single(s => s.Pid == 2);
+        Assert.Equal((Second, "work"), (second.SessionId, second.AccountId));
+        var stranger = scan.Sessions.Single(s => s.Pid == 3);
+        Assert.Equal(("codex-3", ""), (stranger.SessionId, stranger.AccountId));
+        Assert.Equal(12, scan.RateLimits["codex"].FiveHour!.UsedPercent);
+        Assert.Equal(77, scan.RateLimits["work"].FiveHour!.UsedPercent);
+    }
+
+    [Fact]
+    public void A_process_without_codex_home_runs_in_the_users_codex_folder_and_one_with_an_unreadable_environment_in_the_main_one()
+    {
+        using var dir = new TempDir();
+        var main = new CodexPaths(dir.Combine("main"));
+        var userCodex = new CodexPaths(dir.Combine("user", ".codex"));
+        var homes = new[] { new CodexHome(AccountsState.CodexMainId, main), new CodexHome("work", userCodex) };
+
+        Assert.Equal("work", CodexSessionScanner.HomeOf(new AgentProcess(1, null, null, []) { Variables = new Dictionary<string, string>() }, homes, userCodex.Home)?.AccountId);
+        Assert.Equal("codex", CodexSessionScanner.HomeOf(new AgentProcess(2, null, null, []), homes, userCodex.Home)?.AccountId);
+        Assert.Null(CodexSessionScanner.HomeOf(new AgentProcess(3, null, null, []) { Variables = new Dictionary<string, string> { ["CODEX_HOME"] = "relative" } }, homes, userCodex.Home));
+    }
+
+    [Fact]
+    public void Recent_and_history_cover_every_account_and_carry_the_account_of_each_thread()
+    {
+        using var dir = new TempDir();
+        var main = new CodexPaths(dir.Combine("main"));
+        var work = new CodexPaths(dir.Combine("work"));
+        var cwd = dir.Combine("site");
+        dir.Write(Path.Combine("main", "sessions", "2026", "11", "17", $"rollout-2026-11-17T09-12-03-{ThreadId}.jsonl"),
+            string.Join("\n", Meta(cwd), UserMessage("Main task"), TaskComplete) + "\n");
+        dir.Write(Path.Combine("work", "sessions", "2026", "11", "18", $"rollout-2026-11-18T09-12-03-{Second}.jsonl"),
+            string.Join("\n", Meta(cwd, id: Second), UserMessage("Work task"), TaskComplete) + "\n");
+        dir.Write(Path.Combine("work", "session_index.jsonl"), $$"""{"id":"{{Second}}","thread_name":"Renamed at work"}""" + "\n");
+        var homes = new[] { new CodexHome(AccountsState.CodexMainId, main), new CodexHome("work", work) };
+        var scanner = new CodexSessionScanner(() => homes, new FakeLister("codex"), HostOs.Linux);
+
+        var recent = scanner.Recent(new HashSet<string>(), max: 5);
+        var history = scanner.History(new HashSet<string> { ThreadId }, max: 5);
+
+        Assert.Equal([("Main task", "codex"), ("Renamed at work", "work")], recent.Select(r => (r.Title, r.AccountId!)).OrderBy(r => r.Item2));
+        Assert.Equal(["work"], history.Select(h => h.AccountId!));
     }
 }

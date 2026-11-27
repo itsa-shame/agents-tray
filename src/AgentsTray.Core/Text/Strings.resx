@@ -449,4 +449,88 @@
   <data name="SearchWordsShortcuts" xml:space="preserve">
     <value>keyboard shortcuts hotkeys keys keybindings keymap</value>
   </data>
+  <data name="AddCodexSubscription" xml:space="preserve">
+    <value>Add Codex subscription</value>
+  </data>
+  <data name="CodexAddTitle" xml:space="preserve">
+    <value>Add a Codex subscription</value>
+  </data>
+  <data name="CodexAddHelp" xml:space="preserve">
+    <value>It gets a Codex folder of its own (CODEX_HOME) in the app's data folder, with its own sign-in, sessions and history. After adding, a terminal runs codex login: sign in with the other ChatGPT account in the browser (a private window keeps your main login; the terminal shows the link).</value>
+  </data>
+  <data name="CodexCopyField" xml:space="preserve">
+    <value>Copy from the main Codex folder:</value>
+  </data>
+  <data name="CodexSeedConfig" xml:space="preserve">
+    <value>Settings (config.toml): model, MCP servers, trusted projects</value>
+  </data>
+  <data name="CodexSeedInstructions" xml:space="preserve">
+    <value>Instructions (AGENTS.md)</value>
+  </data>
+  <data name="CodexSeedSkills" xml:space="preserve">
+    <value>Skills (skills)</value>
+  </data>
+  <data name="CodexSeedPrompts" xml:space="preserve">
+    <value>Prompts (prompts)</value>
+  </data>
+  <data name="CodexSeedRules" xml:space="preserve">
+    <value>Command rules (rules)</value>
+  </data>
+  <data name="CodexSeedNothing" xml:space="preserve">
+    <value>The main Codex folder has nothing to copy: Codex starts with its defaults.</value>
+  </data>
+  <data name="CodexAddButton" xml:space="preserve">
+    <value>Add and sign in</value>
+  </data>
+  <data name="FolderRemoveTitle" xml:space="preserve">
+    <value>Remove “{0}”?</value>
+  </data>
+  <data name="FolderKeep" xml:space="preserve">
+    <value>Remove, keep its {0} folder</value>
+  </data>
+  <data name="FolderDelete" xml:space="preserve">
+    <value>Remove and delete its folder (sign-in, history)</value>
+  </data>
+  <data name="FolderNotDeleted" xml:space="preserve">
+    <value>The subscription was removed, but its folder could not be deleted: {0}</value>
+  </data>
+  <data name="AddAntigravitySubscription" xml:space="preserve">
+    <value>Add Antigravity subscription</value>
+  </data>
+  <data name="AgyAddTitle" xml:space="preserve">
+    <value>Add an Antigravity subscription</value>
+  </data>
+  <data name="AgyAddHelp" xml:space="preserve">
+    <value>It gets a folder of its own in the app's data folder, with its own sign-in, conversations and settings. Antigravity keeps this login in a file in that folder, which it does when it runs over SSH: SSH_CONNECTION is set for it and for the commands it runs. After adding, a terminal runs agy: sign in with the other Google account in the browser (a private window keeps your main login).</value>
+  </data>
+  <data name="AgyAddWarning" xml:space="preserve">
+    <value>Risk to your Google account: Antigravity's terms call access through third-party tools a breach, and using several accounts to get around quotas or pool them a violation; Google has suspended accounts for both. Forum answers, not official policy, allow switching by hand between separately paid accounts. This app starts the official agy on a login of its own in a way Google does not document. You decide whether to add it.</value>
+  </data>
+  <data name="AgyCopyField" xml:space="preserve">
+    <value>Copy from the main Antigravity folder:</value>
+  </data>
+  <data name="AgySeedSettings" xml:space="preserve">
+    <value>Settings (settings.json): trusted folders, model; the status line is set either way</value>
+  </data>
+  <data name="AgySeedMcp" xml:space="preserve">
+    <value>MCP servers (mcp_config.json)</value>
+  </data>
+  <data name="AgySeedNothing" xml:space="preserve">
+    <value>The main Antigravity folder has nothing to copy: Antigravity starts with its defaults.</value>
+  </data>
+  <data name="SearchSubscriptions" xml:space="preserve">
+    <value>Search subscriptions</value>
+  </data>
+  <data name="SubscriptionViewMenu" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="ViewTiles" xml:space="preserve">
+    <value>Tiles</value>
+  </data>
+  <data name="ViewIcons" xml:space="preserve">
+    <value>Icons</value>
+  </data>
+  <data name="ViewList" xml:space="preserve">
+    <value>List</value>
+  </data>
 </root>

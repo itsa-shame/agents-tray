@@ -47,17 +47,19 @@ internal static class StatusLineCommand
     /// <summary>
     /// Antigravity: the record also carries the agent process (the first agy ancestor of this
     /// helper, which the CLI starts through cmd /c or sh -c), so the tray can tell when the session
-    /// ends and bring its window forward.
+    /// ends and bring its window forward, and the folder it runs on (its --gemini_dir), which tells the
+    /// subscription.
     /// </summary>
     public static int RunAntigravity(Stream input, AppPaths paths, FileLog log)
     {
         try
         {
             var json = ReadLimited(input);
-            var pid = ProcessAncestry.FindAgentOfCurrentProcess(
-                ProcessInspectors.For(Host.Current), AgentProcessFilter.ProcessNames(AgentKind.Antigravity));
+            var inspector = ProcessInspectors.For(Host.Current);
+            var pid = ProcessAncestry.FindAgentOfCurrentProcess(inspector, AgentProcessFilter.ProcessNames(AgentKind.Antigravity));
             var (procStart, startedAt) = pid is { } agent ? StartOf(agent) : (null, null);
-            var record = AgyStatusParser.Parse(json, DateTimeOffset.UtcNow, pid, procStart, startedAt);
+            var geminiDir = pid is { } owner ? AgentProcessFilter.AgyGeminiDir(inspector.Arguments(owner)) : null;
+            var record = AgyStatusParser.Parse(json, DateTimeOffset.UtcNow, pid, procStart, startedAt, geminiDir);
             if (record is null)
             {
                 log.Error($"statusline antigravity: the input ({json.Length} chars) is not JSON or has no conversation, process or folder");

@@ -4,6 +4,7 @@ using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Text;
+using AgentsTray.UI.Design;
 
 namespace AgentsTray.UI.Card;
 
@@ -17,6 +18,9 @@ public interface ICardActions : ISettingsActions
     Task FocusAsync(SessionRow row);
     void OpenFolder(string? folder);
     Task StopAsync(SessionRow row);
+
+    /// <summary>The view menu under "+", or a limit reached: the subscriptions as tiles, icons or a list (saved in config.json).</summary>
+    void SetSubscriptionView(TileMode view);
 }
 
 /// <summary>
@@ -31,6 +35,13 @@ public sealed class CardViewModel : ObservableObject
     private readonly RowCommands _rows;
     private Texts _texts;
     private IReadOnlyList<AccountItem> _accounts = [];
+    private IReadOnlyList<TileRowItem> _tileRows = [];
+    private IReadOnlyList<AccountItem> _listTiles = [];
+    private TileMode _tileMode = TileMode.Row;
+    private string _tileQuery = "";
+    private TileMode? _view;
+    private int? _lastCount;
+    private ICardActions? _actions;
     private string? _selectedAccountId;
     private IReadOnlyList<SessionItem> _sessions = [];
     private IReadOnlyList<RecentItem> _recent = [];
@@ -82,6 +93,8 @@ public sealed class CardViewModel : ObservableObject
         OpenSettingsCommand = new Command(() => SettingsRequested?.Invoke(this, EventArgs.Empty));
         StartAddCommand = new Command(() => Adding = true);
         AddMenuCommand = new Command(() => AddMenuRequested?.Invoke(this, EventArgs.Empty));
+        ViewMenuCommand = new Command(() => ViewMenuRequested?.Invoke(this, EventArgs.Empty));
+        _actions = actions;
         CancelAddCommand = new Command(CloseAdd);
         GetTokenCommand = new Command(actions.OpenSetupToken);
         ConfirmAddCommand = new Command(async () => await ConfirmAddAsync(actions), () => !Busy);
@@ -89,8 +102,46 @@ public sealed class CardViewModel : ObservableObject
 
     public Texts T { get => _texts; private set => Set(ref _texts, value); }
 
-    /// <summary>The subscription tiles: Claude subscriptions, then the Codex and Antigravity logins.</summary>
+    /// <summary>The subscription tiles: Claude's, then Codex's and Antigravity's.</summary>
     public IReadOnlyList<AccountItem> Accounts { get => _accounts; private set => SetList(ref _accounts, value); }
+
+    /// <summary>The tiles or icons in the rows they are drawn in (<see cref="TileLayout"/>); empty in the list mode.</summary>
+    public IReadOnlyList<TileRowItem> TileRows { get => _tileRows; private set => SetList(ref _tileRows, value); }
+
+    /// <summary>The list mode's lines: the subscriptions the search keeps.</summary>
+    public IReadOnlyList<AccountItem> ListTiles { get => _listTiles; private set => SetList(ref _listTiles, value); }
+
+    /// <summary>One row of tiles, two rows of icons, or the list (more than sixteen subscriptions, or chosen).</summary>
+    public TileMode TileMode
+    {
+        get => _tileMode;
+        private set
+        {
+            if (Set(ref _tileMode, value))
+            {
+                Raise(nameof(ShowTileRows));
+                Raise(nameof(ShowTileList));
+                Raise(nameof(ViewIcon));
+            }
+        }
+    }
+
+    public bool ShowTileRows => TileMode != TileMode.List;
+
+    public bool ShowTileList => TileMode == TileMode.List;
+
+    /// <summary>The list's search box: the lines keep the subscriptions whose name, agent or plan hold every word.</summary>
+    public string TileQuery
+    {
+        get => _tileQuery;
+        set
+        {
+            if (Set(ref _tileQuery, value ?? ""))
+            {
+                ListTiles = FilterTiles(Accounts);
+            }
+        }
+    }
 
     public IReadOnlyList<SessionItem> Sessions
     {
@@ -273,12 +324,28 @@ public sealed class CardViewModel : ObservableObject
     /// <summary>The arrow next to "New agent": the shell shows the folders as a menu (the card keeps its size).</summary>
     public event EventHandler? FoldersMenuRequested;
 
+    /// <summary>The view button under "+": the menu of views (tiles, icons, list) with the current one checked.</summary>
+    public event EventHandler? ViewMenuRequested;
+
     public ICommand NewAgentCommand { get; }
     public ICommand FoldersMenuCommand { get; }
     public ICommand StartAddCommand { get; }
 
     /// <summary>"+" next to the tiles: a menu of agents first (<see cref="AddMenuRequested"/>).</summary>
     public ICommand AddMenuCommand { get; }
+
+    /// <summary>The view button under "+" (<see cref="ViewMenuRequested"/>), showing the current view's icon.</summary>
+    public ICommand ViewMenuCommand { get; }
+
+    public string ViewIcon => Icons.ForView(TileMode);
+
+    /// <summary>The view menu: shows the subscriptions as <paramref name="view"/> and saves the choice.</summary>
+    public void ChooseView(TileMode view)
+    {
+        _view = view;
+        ShowAccounts(Accounts.Select(item => item.Row).ToList());
+        _actions?.SetSubscriptionView(view);
+    }
     public ICommand CancelAddCommand { get; }
     public ICommand ConfirmAddCommand { get; }
     public ICommand GetTokenCommand { get; }
@@ -295,6 +362,7 @@ public sealed class CardViewModel : ObservableObject
         T = texts;
         DefaultFolder = state.Config.DefaultFolder;
         FolderPinned = state.Config.PinnedFolder is not null;
+        _view = state.Config.SubscriptionView;
         ShowAccounts(AccountRows(snapshot, state, showAgent));
         Sessions = snapshot.Scan.Sessions.Select(s => new SessionItem(CardRows.Session(s, texts, accounts, showAgent), _rows, texts)).ToList();
         SessionCount = Sessions.Count > 0 ? Sessions.Count.ToString(CultureInfo.InvariantCulture) : "";
@@ -333,21 +401,25 @@ public sealed class CardViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Claude subscriptions, then a tile per signed-in Codex / Antigravity login. A Claude subscription is
-    /// the default when Claude is the default agent and it is the default subscription.
+    /// Claude subscriptions, then Codex and Antigravity ones while the agent is installed: its main one once signed
+    /// in, the others always (they were added on purpose). A subscription is the default when its agent is the
+    /// default agent and it is that agent's default subscription.
     /// </summary>
     private static List<AccountRow> AccountRows(CardSnapshot snapshot, AppState state, bool showAgent)
     {
         var texts = state.Texts;
         var accounts = state.Accounts;
         var defaultAgent = state.Config.DefaultAgent;
-        return accounts.Accounts
-            .Select(a => CardRows.Account(a, a.IsMain ? snapshot.MainPlan : null, snapshot.Usage.GetValueOrDefault(a.Id),
-                defaultAgent == AgentKind.Claude && a.Id == accounts.Default.Id, texts, snapshot.Now, showAgent))
-            .Concat(snapshot.SignedIn
-                .Where(agent => agent != AgentKind.Claude)
-                .Select(agent => CardRows.AgentLogin(agent, snapshot.Usage.GetValueOrDefault(AgentKinds.LoginId(agent)), agent == defaultAgent,
-                    texts, snapshot.Now)))
+        return AgentKinds.All
+            .Where(agent => agent == AgentKind.Claude || snapshot.Agents.Contains(agent))
+            .SelectMany(agent => accounts.Of(agent).Where(account => agent == AgentKind.Claude || !account.IsMain || snapshot.SignedIn.Contains(agent)))
+            .Select(account =>
+            {
+                var usage = snapshot.Usage.GetValueOrDefault(account.Id);
+                var plan = account.Agent == AgentKind.Claude ? account.IsMain ? snapshot.MainPlan : null : usage?.Plan;
+                var isDefault = defaultAgent == account.Agent && account.Id == accounts.DefaultFor(account.Agent).Id;
+                return CardRows.Account(account, plan, usage, isDefault, texts, snapshot.Now, showAgent);
+            })
             .ToList();
     }
 
@@ -356,10 +428,37 @@ public sealed class CardViewModel : ObservableObject
     {
         var selected = rows.FirstOrDefault(row => row.Id == _selectedAccountId) ?? rows.FirstOrDefault(row => row.IsDefault) ?? rows.FirstOrDefault();
         _selectedAccountId = selected?.Id;
-        Accounts = rows.Select(row => new AccountItem(row, row.Id == _selectedAccountId, _rows, T)).ToList();
+
+        var layout = TileLayout.For(rows.Count, ViewFor(rows.Count));
+        var icons = layout.Mode == TileMode.TwoRows;
+        Accounts = rows.Select(row => new AccountItem(row, row.Id == _selectedAccountId, _rows, T) { Icon = icons }).ToList();
+        TileRows = layout.Split(Accounts).Select(tiles => new TileRowItem(new ValueList<AccountItem>(tiles))).ToList();
+        ListTiles = layout.Mode == TileMode.List ? FilterTiles(Accounts) : [];
+        TileMode = layout.Mode;
         NewAgentTip = selected is null ? DefaultFolder : $"{selected.LaunchName} · {DefaultFolder}";
         LaunchName = selected?.LaunchName ?? "";
     }
+
+    /// <summary>
+    /// The chosen view, else the one the number fits; when the number has just grown past a limit of that view, the next
+    /// view once, saved as the choice (<see cref="TileLayout.AutoSwitch"/>).
+    /// </summary>
+    private TileMode ViewFor(int count)
+    {
+        var view = _view ?? TileLayout.DefaultView(count);
+        if (_lastCount is { } previous && TileLayout.AutoSwitch(previous, count, view) is { } next)
+        {
+            view = next;
+            _view = next;
+            _actions?.SetSubscriptionView(next);
+        }
+
+        _lastCount = count;
+        return view;
+    }
+
+    private IReadOnlyList<AccountItem> FilterTiles(IReadOnlyList<AccountItem> tiles) =>
+        tiles.Where(tile => TileLayout.Matches(tile.Row, TileQuery)).ToList();
 
     private void SelectAccount(string id)
     {

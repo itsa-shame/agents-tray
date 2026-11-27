@@ -5,10 +5,11 @@ using Microsoft.Win32.SafeHandles;
 namespace AgentsTray.Core.Sessions.Processes;
 
 /// <summary>
-/// Reads another process's current directory and command line from its PEB (the documented layout
-/// of a 64-bit process: PEB.ProcessParameters at 0x20, CurrentDirectory.DosPath at 0x38 and
-/// CommandLine at 0x70 of RTL_USER_PROCESS_PARAMETERS). Needs only the query-limited and VM-read
-/// rights, which a user has on their own processes. 32-bit (WOW64) targets are skipped.
+/// Reads another process's current directory, command line and environment from its PEB (the layout
+/// of a 64-bit process: PEB.ProcessParameters at 0x20; CurrentDirectory.DosPath at 0x38, CommandLine
+/// at 0x70, Environment at 0x80 and EnvironmentSize at 0x3F0 of RTL_USER_PROCESS_PARAMETERS). Needs
+/// only the query-limited and VM-read rights, which a user has on their own processes. 32-bit (WOW64)
+/// targets are skipped.
 /// </summary>
 public sealed class WindowsProcessInspector : IProcessInspector
 {
@@ -18,6 +19,9 @@ public sealed class WindowsProcessInspector : IProcessInspector
     private const int ProcessParametersOffset = 0x20;
     private const int CurrentDirectoryOffset = 0x38;
     private const int CommandLineOffset = 0x70;
+    private const int EnvironmentOffset = 0x80;
+    private const int EnvironmentSizeOffset = 0x3F0;
+    private const long MaxEnvironmentBytes = 1024 * 1024;
 
     public string? WorkingDirectory(int pid) => ReadParameterString(pid, CurrentDirectoryOffset);
 
@@ -44,21 +48,30 @@ public sealed class WindowsProcessInspector : IProcessInspector
         return parent is > 0 and <= int.MaxValue ? (int)parent : null;
     }
 
+    public IReadOnlyDictionary<string, string>? Variables(int pid, IReadOnlyCollection<string> names)
+    {
+        using var handle = OpenForReading(pid);
+        if (handle is null || ParametersOf(handle) is not { } parameters)
+        {
+            return null;
+        }
+
+        var environment = ReadPointer(handle, parameters + EnvironmentOffset);
+        var sizeBytes = Read(handle, parameters + EnvironmentSizeOffset, sizeof(long));
+        var size = sizeBytes is null ? 0 : BitConverter.ToInt64(sizeBytes, 0);
+        if (environment == IntPtr.Zero || size is <= 0 or > MaxEnvironmentBytes)
+        {
+            return null;
+        }
+
+        var block = Read(handle, environment, (int)(size & ~1L));
+        return block is null ? null : EnvironmentBlock.Parse(Encoding.Unicode.GetString(block), names, ignoreCase: true);
+    }
+
     private static string? ReadParameterString(int pid, int offset)
     {
-        if (!OperatingSystem.IsWindows() || !Environment.Is64BitProcess)
-        {
-            return null;
-        }
-
-        using var handle = Open(pid, ProcessQueryLimitedInformation | ProcessVmRead);
-        if (handle is null || IsWow64(handle) || !TryBasicInformation(handle, out var info) || info.PebBaseAddress == IntPtr.Zero)
-        {
-            return null;
-        }
-
-        var parameters = ReadPointer(handle, info.PebBaseAddress + ProcessParametersOffset);
-        if (parameters == IntPtr.Zero)
+        using var handle = OpenForReading(pid);
+        if (handle is null || ParametersOf(handle) is not { } parameters)
         {
             return null;
         }
@@ -79,6 +92,36 @@ public sealed class WindowsProcessInspector : IProcessInspector
 
         var text = Read(handle, buffer, length);
         return text is null ? null : Encoding.Unicode.GetString(text);
+    }
+
+    /// <summary>A handle that can read a 64-bit process's memory; null on WOW64 targets, a 32-bit host and other OSes.</summary>
+    private static SafeProcessHandle? OpenForReading(int pid)
+    {
+        if (!OperatingSystem.IsWindows() || !Environment.Is64BitProcess)
+        {
+            return null;
+        }
+
+        var handle = Open(pid, ProcessQueryLimitedInformation | ProcessVmRead);
+        if (handle is not null && IsWow64(handle))
+        {
+            handle.Dispose();
+            return null;
+        }
+
+        return handle;
+    }
+
+    /// <summary>PEB.ProcessParameters (RTL_USER_PROCESS_PARAMETERS), or null.</summary>
+    private static IntPtr? ParametersOf(SafeProcessHandle handle)
+    {
+        if (!TryBasicInformation(handle, out var info) || info.PebBaseAddress == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        var parameters = ReadPointer(handle, info.PebBaseAddress + ProcessParametersOffset);
+        return parameters == IntPtr.Zero ? null : parameters;
     }
 
     private static SafeProcessHandle? Open(int pid, uint access)

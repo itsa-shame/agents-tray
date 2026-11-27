@@ -26,6 +26,32 @@ public sealed record AppPaths(string DataDir)
     /// <summary>Where the macOS installer puts the CLI (the app itself is a separate .app bundle).</summary>
     public string BinDir => Path.Combine(DataDir, "bin");
 
+    /// <summary>The Codex folders (CODEX_HOME) of the Codex subscriptions besides the main one.</summary>
+    public string CodexHomesDir => Path.Combine(DataDir, "codex");
+
+    /// <summary>The folders (--gemini_dir) of the Antigravity subscriptions besides the main one; not <see cref="AntigravityDir"/>, which holds status records.</summary>
+    public string AntigravityHomesDir => Path.Combine(DataDir, "agy");
+
+    /// <summary>The Codex folder of a Codex subscription; the main one has none here (it is Codex's own folder).</summary>
+    public string CodexHomeFor(string accountId) => FolderFor(Agents.AgentKind.Codex, accountId);
+
+    /// <summary>The folder of a subscription besides the main one, for an agent whose subscriptions are folders (<see cref="Agents.AgentKinds.HasFolders"/>).</summary>
+    public string FolderFor(Agents.AgentKind agent, string accountId)
+    {
+        var parent = HomesDirOf(agent);
+        return Ids.IsAccountId(accountId) && !Accounts.AccountOps.ReservedIds.Contains(accountId)
+            ? Path.Combine(parent, accountId)
+            : throw new ArgumentException($"Not the id of a subscription with a folder of its own: {accountId}", nameof(accountId));
+    }
+
+    /// <summary>Where an agent's subscription folders live.</summary>
+    public string HomesDirOf(Agents.AgentKind agent) => agent switch
+    {
+        Agents.AgentKind.Codex => CodexHomesDir,
+        Agents.AgentKind.Antigravity => AntigravityHomesDir,
+        _ => throw new ArgumentException($"{Agents.AgentKinds.DisplayName(agent)} subscriptions are not folders.", nameof(agent)),
+    };
+
     /// <summary>
     /// Windows: %LOCALAPPDATA%\AgentsTray. macOS: ~/Library/Application Support/AgentsTray (spelled out,
     /// because a Catalyst app and a plain macOS CLI disagree on special folders). Linux:

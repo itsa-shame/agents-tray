@@ -5,9 +5,11 @@ using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Logging;
+using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Sessions;
+using AgentsTray.Core.Settings;
 using AgentsTray.Core.Text;
 using AgentsTray.UI.Card;
 using AgentsTray.UI.Platform;
@@ -41,12 +43,13 @@ public sealed class AgentActions(AppState state, IPlatformShell shell, ICardHost
 
     public void NewAgent(string? folder) => NewAgent(folder, state.Config.DefaultAgent);
 
+    /// <summary>The agent on its default subscription.</summary>
     public void NewAgent(string? folder, AgentKind agent) =>
-        Launch(new LaunchRequest(folder ?? state.Config.DefaultFolder, state.Accounts.Default.Id, null, agent));
+        Launch(new LaunchRequest(folder ?? state.Config.DefaultFolder, DefaultAccountId(agent), null, agent));
 
     /// <summary>"New agent" with a tile selected: its agent, on that subscription for Claude.</summary>
     public void NewAgent(AccountRow tile, string? folder) =>
-        Launch(tile.NewAgentRequest(folder ?? state.Config.DefaultFolder, state.Accounts.Default.Id));
+        Launch(tile.NewAgentRequest(folder ?? state.Config.DefaultFolder));
 
     /// <summary>The tray menu's "Choose folder…": the default agent there.</summary>
     public async Task ChooseFolderAsync()
@@ -116,7 +119,7 @@ public sealed class AgentActions(AppState state, IPlatformShell shell, ICardHost
             }
         }
 
-        if (draft.Default is { Agent: AgentKind.Claude } choice && state.Accounts.Default.Id != choice.Id)
+        if (draft.Default is { } choice && AgentKinds.HasSubscriptions(choice.Agent) && state.Accounts.DefaultFor(choice.Agent).Id != choice.Id)
         {
             _ = ApplyAsync(AccountOps.SetDefault(state.Accounts, choice.Id));
         }
@@ -147,13 +150,16 @@ public sealed class AgentActions(AppState state, IPlatformShell shell, ICardHost
     public void CancelHotkeyRecording() => shell.CancelHotkeyRecording();
 
     /// <summary>
-    /// Signs Codex or Antigravity in, in a terminal in the default folder: <c>codex login</c>, or <c>agy</c>,
-    /// which asks to sign in on start. The tile appears once the card sees the login.
+    /// Signs the main Codex or Antigravity subscription in, in a terminal in the default folder: <c>codex login</c>, or
+    /// <c>agy</c>, which asks to sign in on start. The tile appears once the card sees the login.
     /// </summary>
     public void SignIn(AgentKind agent) =>
-        Launch(new LaunchRequest(state.Config.DefaultFolder, state.Accounts.Default.Id, null, agent, SignIn: true));
+        Launch(new LaunchRequest(state.Config.DefaultFolder, AccountsState.MainIdOf(agent), null, agent, SignIn: true));
 
-    public void Resume(RecentRow row) => Launch(new LaunchRequest(row.Cwd, state.Accounts.Default.Id, row.SessionId, row.Agent));
+    /// <summary>A Claude session resumes on the default subscription; a Codex or Antigravity one in the folder of the subscription that holds it.</summary>
+    public void Resume(RecentRow row) =>
+        Launch(new LaunchRequest(row.Cwd, AgentKinds.HasFolders(row.Agent) ? row.AccountId ?? AccountsState.MainIdOf(row.Agent) : state.Accounts.Default.Id,
+            row.SessionId, row.Agent));
 
     public async Task FocusAsync(SessionRow row)
     {
@@ -236,17 +242,17 @@ public sealed class AgentActions(AppState state, IPlatformShell shell, ICardHost
         }
     }
 
-    /// <summary>"Default agent" in the settings: its agent becomes the default agent; a Claude subscription also the default subscription.</summary>
+    /// <summary>"Default agent" in the settings: its agent becomes the default agent, and a subscription that agent's default one.</summary>
     public void UseAccount(AccountRow row)
     {
         SelectAgent(row.Agent);
-        if (row.Agent == AgentKind.Claude && state.Accounts.Default.Id != row.Id)
+        if (AgentKinds.HasSubscriptions(row.Agent) && state.Accounts.DefaultFor(row.Agent).Id != row.Id)
         {
             _ = ApplyAsync(AccountOps.SetDefault(state.Accounts, row.Id));
         }
     }
 
-    /// <summary>Renames a Claude subscription (the settings); the error text, or null when it was renamed and saved.</summary>
+    /// <summary>Renames a subscription (the settings); the error text, or null when it was renamed and saved.</summary>
     public string? RenameAccount(string id, string name)
     {
         var result = AccountOps.Rename(state.Accounts, id, name);
@@ -268,12 +274,58 @@ public sealed class AgentActions(AppState state, IPlatformShell shell, ICardHost
         }
     }
 
+    /// <summary>Removes a subscription after asking; for a Codex or Antigravity one the answer also says whether its folder goes too.</summary>
     public async Task RemoveAccountAsync(AccountRow row)
     {
+        if (AgentKinds.HasFolders(row.Agent))
+        {
+            await RemoveFolderAccountAsync(row);
+            return;
+        }
+
         if (await ConfirmAsync(T.RemoveTitle, string.Format(T.RemoveText, row.Name), T.RemoveAccount))
         {
             await ApplyAsync(AccountOps.Remove(state.Accounts, row.Id));
         }
+    }
+
+    /// <summary>What the agent's main folder has to copy into a new subscription's folder (Codex, Antigravity).</summary>
+    public IReadOnlyList<SeedItem> SeedChoices(AgentKind agent) => agent switch
+    {
+        AgentKind.Codex => CodexHomeSeed.Available(CodexPaths.Default()),
+        AgentKind.Antigravity => AgyHomeSeed.Available(AntigravityPaths.Default()),
+        _ => [],
+    };
+
+    /// <summary>
+    /// Adds a Codex or Antigravity subscription: creates its folder with the chosen items copied from the main one (for
+    /// Antigravity also the status line), saves it, then opens its sign-in there (<c>codex login</c>; <c>agy</c>, which
+    /// asks on start). Returns the error text, or null when it was added.
+    /// </summary>
+    public async Task<string?> AddFolderAccountAsync(AgentKind agent, string name, IReadOnlyCollection<SeedItem> items)
+    {
+        var result = AccountOps.AddWithFolder(state.Accounts, agent, name, DateTimeOffset.UtcNow);
+        if (!result.IsOk)
+        {
+            return T.ErrorText(result.Error!.Value);
+        }
+
+        var account = result.Value!.Accounts[^1];
+        var home = state.Paths.FolderFor(agent, account.Id);
+        try
+        {
+            await Task.Run(() => SeedFolder(agent, home, items));
+            state.UpdateAccounts(result.Value);
+            log.Info($"accounts: added a subscription ({AgentKinds.Code(agent)}, {items.Count} items to copy)");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            log.Error($"accounts: could not set up the {AgentKinds.Code(agent)} folder", error);
+            return $"{T.ActionError}: {error.Message}";
+        }
+
+        Launch(new LaunchRequest(state.Config.DefaultFolder, account.Id, null, agent, SignIn: true));
+        return null;
     }
 
     public async Task<string?> AddAccountAsync(string name, string token)
@@ -322,6 +374,26 @@ public sealed class AgentActions(AppState state, IPlatformShell shell, ICardHost
         }
     }
 
+    /// <summary>The subscriptions as tiles, icons or a list (config.json <c>subscriptionView</c>).</summary>
+    public void SetSubscriptionView(TileMode view)
+    {
+        if (state.Config.SubscriptionView == view)
+        {
+            return;
+        }
+
+        try
+        {
+            state.UpdateConfig(state.Config with { SubscriptionView = view });
+            log.Info($"config: subscription view = {AppConfigStore.ViewCode(view)}");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            log.Error("config: could not save the subscription view", error);
+            _ = InfoAsync(T.ActionError, error.Message);
+        }
+    }
+
     /// <summary>Windows Terminal: new agents and resumed sessions in a new window or a tab of the last one.</summary>
     public void SetTerminal(TerminalTarget terminal)
     {
@@ -360,6 +432,74 @@ public sealed class AgentActions(AppState state, IPlatformShell shell, ICardHost
         using (host.HoldOpen())
         {
             return host.PickerOwner is { } window ? await shell.PickFolderAsync(window, state.Config.DefaultFolder) : null;
+        }
+    }
+
+    /// <summary>The subscription a request for the agent carries: its default one.</summary>
+    private string DefaultAccountId(AgentKind agent) =>
+        AgentKinds.HasSubscriptions(agent) ? state.Accounts.DefaultFor(agent).Id : state.Accounts.Default.Id;
+
+    /// <summary>A folder left from a removed subscription keeps its own items; a new one that fails to fill is removed again.</summary>
+    private void SeedFolder(AgentKind agent, string home, IReadOnlyCollection<SeedItem> items)
+    {
+        var existed = Directory.Exists(home);
+        try
+        {
+            if (agent == AgentKind.Antigravity)
+            {
+                AgyHomeSeed.Create(AntigravityPaths.Default(), home, items, AgySettingsEditor.CommandFor(shell.Os, shell.CliPath));
+            }
+            else
+            {
+                CodexHomeSeed.Create(CodexPaths.Default(), home, items);
+            }
+        }
+        catch (Exception error) when (!existed && error is IOException or UnauthorizedAccessException)
+        {
+            try
+            {
+                Directory.Delete(home, recursive: true);
+            }
+            catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException)
+            {
+                // The half-filled folder stays; adding the same name again keeps what it has.
+            }
+
+            throw;
+        }
+    }
+
+    /// <summary>Remove and keep the folder, remove and delete it, or cancel; a folder that cannot go is reported, the subscription is gone either way.</summary>
+    private async Task RemoveFolderAccountAsync(AccountRow row)
+    {
+        string? choice;
+        var keep = string.Format(T.FolderKeep, AgentKinds.DisplayName(row.Agent));
+        using (host.HoldOpen())
+        {
+            choice = await host.DialogPage().DisplayActionSheetAsync(string.Format(T.FolderRemoveTitle, row.Name), T.Cancel, T.FolderDelete, keep);
+        }
+
+        var deleteFolder = choice == T.FolderDelete;
+        if (!deleteFolder && choice != keep)
+        {
+            return;
+        }
+
+        await ApplyAsync(AccountOps.Remove(state.Accounts, row.Id));
+        if (!deleteFolder || state.Accounts.Find(row.Id) is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            await Task.Run(() => FolderSeed.Delete(state.Paths.HomesDirOf(row.Agent), state.Paths.FolderFor(row.Agent, row.Id)));
+            log.Info($"accounts: deleted the {AgentKinds.Code(row.Agent)} folder of a removed subscription");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            log.Error("accounts: could not delete the subscription folder", error);
+            await InfoAsync(T.ActionError, string.Format(T.FolderNotDeleted, error.Message));
         }
     }
 

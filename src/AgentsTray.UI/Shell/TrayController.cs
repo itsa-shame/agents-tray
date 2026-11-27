@@ -80,6 +80,8 @@ public sealed partial class TrayController : ICardHost
         _viewModel.SettingsOpenChanged += (_, _) => OnSettingsOpenChanged();
         _viewModel.SettingsRequested += (_, _) => ShowSettings();
         _viewModel.AddMenuRequested += async (_, _) => await ShowAddMenuAsync();
+        _viewModel.ViewMenuRequested += async (_, _) => await ShowCardMenuAsync(
+            TrayMenus.SubscriptionViews(_state.Texts, _viewModel.TileMode, _viewModel.ChooseView), _state.Texts.SubscriptionViewMenu);
         _viewModel.FoldersMenuRequested += async (_, _) => await ShowFoldersMenuAsync();
         return _window;
     }
@@ -177,7 +179,15 @@ public sealed partial class TrayController : ICardHost
             state = new AppState(paths, config, AccountsState.Initial(DateTimeOffset.UtcNow), persist: false);
         }
 
-        return (state, new CardDataLoader(ClaudePaths.Default(), paths, ProcessProbes.For(os), log, others: OtherAgentSources.Default(os)));
+        // The subscription folders follow the subscriptions as they change (read on the loader's background thread; the state is immutable).
+        var codex = CodexPaths.Default();
+        var antigravity = AntigravityPaths.Default();
+        var others = OtherAgentSources.Default(os) with
+        {
+            CodexHomes = () => CodexHomes.For(state.Accounts, codex, paths),
+            AntigravityHomes = () => AntigravityHomes.For(state.Accounts, antigravity, paths),
+        };
+        return (state, new CardDataLoader(ClaudePaths.Default(), paths, ProcessProbes.For(os), log, others: others));
     }
 
     private void OnCreated()
@@ -342,8 +352,15 @@ public sealed partial class TrayController : ICardHost
 
     /// <summary>The agents to add a subscription for.</summary>
     private Task ShowAddMenuAsync() => ShowCardMenuAsync(
-        TrayMenus.AddSubscription(_last?.SignedIn ?? [AgentKind.Claude], () => _viewModel.StartAddCommand.Execute(null), _actions.SignIn),
+        TrayMenus.AddSubscription(_last?.SignedIn ?? [AgentKind.Claude], () => _viewModel.StartAddCommand.Execute(null), ShowAddFolder, _actions.SignIn),
         _state.Texts.AddSubscription);
+
+    /// <summary>A Codex or Antigravity subscription's form lives in the settings (agents page).</summary>
+    private void ShowAddFolder(AgentKind agent)
+    {
+        ShowSettings();
+        _viewModel.Settings.BeginAddFolder(agent);
+    }
 
     /// <summary>The arrow next to "New agent": the folders to start the selected tile's agent in.</summary>
     private Task ShowFoldersMenuAsync()

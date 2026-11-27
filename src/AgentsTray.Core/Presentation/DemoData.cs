@@ -36,7 +36,7 @@ public sealed class DemoData(HostOs os, DateTimeOffset now) : ICardDataSource
                 .With(HotkeyAction.ToggleCard, new Hotkey(HotkeyModifiers.Win | HotkeyModifiers.Alt, "A"))
                 .With(HotkeyAction.NewAgent, new Hotkey(HotkeyModifiers.Win | HotkeyModifiers.Alt, "N")),
         },
-        new AccountsState([Account.Main(now), new Account("work", "Work", false, "demo", now)], AccountsState.MainId),
+        new AccountsState([Account.Main(now), new Account("work", "Work", false, "demo", now), Account.CodexMain(now), Account.AntigravityMain(now)], AccountsState.MainId),
         persist: false);
 
     public CardSnapshot Load(bool detailed)

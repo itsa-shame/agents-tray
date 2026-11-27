@@ -449,4 +449,88 @@
   <data name="SearchWordsShortcuts" xml:space="preserve">
     <value>горячие клавиши сочетания клавиатура</value>
   </data>
+  <data name="AddCodexSubscription" xml:space="preserve">
+    <value>Добавить подписку Codex</value>
+  </data>
+  <data name="CodexAddTitle" xml:space="preserve">
+    <value>Добавить подписку Codex</value>
+  </data>
+  <data name="CodexAddHelp" xml:space="preserve">
+    <value>У неё будет своя папка Codex (CODEX_HOME) в папке данных приложения: свой вход, сессии и история. После добавления в терминале запустится codex login: войдите в браузере под другим аккаунтом ChatGPT (приватное окно сохранит основной вход; ссылка есть в терминале).</value>
+  </data>
+  <data name="CodexCopyField" xml:space="preserve">
+    <value>Скопировать из основной папки Codex:</value>
+  </data>
+  <data name="CodexSeedConfig" xml:space="preserve">
+    <value>Настройки (config.toml): модель, MCP-серверы, доверенные проекты</value>
+  </data>
+  <data name="CodexSeedInstructions" xml:space="preserve">
+    <value>Инструкции (AGENTS.md)</value>
+  </data>
+  <data name="CodexSeedSkills" xml:space="preserve">
+    <value>Навыки (skills)</value>
+  </data>
+  <data name="CodexSeedPrompts" xml:space="preserve">
+    <value>Промпты (prompts)</value>
+  </data>
+  <data name="CodexSeedRules" xml:space="preserve">
+    <value>Правила команд (rules)</value>
+  </data>
+  <data name="CodexSeedNothing" xml:space="preserve">
+    <value>В основной папке Codex нечего копировать: Codex начнёт с настроек по умолчанию.</value>
+  </data>
+  <data name="CodexAddButton" xml:space="preserve">
+    <value>Добавить и войти</value>
+  </data>
+  <data name="FolderRemoveTitle" xml:space="preserve">
+    <value>Удалить «{0}»?</value>
+  </data>
+  <data name="FolderKeep" xml:space="preserve">
+    <value>Удалить, папку {0} оставить</value>
+  </data>
+  <data name="FolderDelete" xml:space="preserve">
+    <value>Удалить вместе с папкой (вход, история)</value>
+  </data>
+  <data name="FolderNotDeleted" xml:space="preserve">
+    <value>Подписка удалена, но её папку удалить не удалось: {0}</value>
+  </data>
+  <data name="AddAntigravitySubscription" xml:space="preserve">
+    <value>Добавить подписку Antigravity</value>
+  </data>
+  <data name="AgyAddTitle" xml:space="preserve">
+    <value>Добавить подписку Antigravity</value>
+  </data>
+  <data name="AgyAddHelp" xml:space="preserve">
+    <value>У неё будет своя папка в папке данных приложения: свой вход, разговоры и настройки. Antigravity хранит этот вход в файле в этой папке, как делает при работе по SSH: для него и запускаемых им команд задаётся SSH_CONNECTION. После добавления в терминале запустится agy: войдите в браузере под другим аккаунтом Google (приватное окно сохранит основной вход).</value>
+  </data>
+  <data name="AgyAddWarning" xml:space="preserve">
+    <value>Риск для аккаунта Google: условия Antigravity называют нарушением доступ через сторонние инструменты и использование нескольких аккаунтов, чтобы обойти квоты или объединить их; Google блокировал аккаунты и за то, и за другое. Ответы на форуме, а не официальные правила, разрешают вручную переключаться между отдельно оплаченными аккаунтами. Приложение запускает официальный agy со своим входом способом, который Google не документирует. Решение о добавлении за вами.</value>
+  </data>
+  <data name="AgyCopyField" xml:space="preserve">
+    <value>Скопировать из основной папки Antigravity:</value>
+  </data>
+  <data name="AgySeedSettings" xml:space="preserve">
+    <value>Настройки (settings.json): доверенные папки, модель; status line прописывается в любом случае</value>
+  </data>
+  <data name="AgySeedMcp" xml:space="preserve">
+    <value>MCP-серверы (mcp_config.json)</value>
+  </data>
+  <data name="AgySeedNothing" xml:space="preserve">
+    <value>В основной папке Antigravity нечего копировать: Antigravity начнёт с настроек по умолчанию.</value>
+  </data>
+  <data name="SearchSubscriptions" xml:space="preserve">
+    <value>Поиск подписок</value>
+  </data>
+  <data name="SubscriptionViewMenu" xml:space="preserve">
+    <value>Вид</value>
+  </data>
+  <data name="ViewTiles" xml:space="preserve">
+    <value>Плитки</value>
+  </data>
+  <data name="ViewIcons" xml:space="preserve">
+    <value>Значки</value>
+  </data>
+  <data name="ViewList" xml:space="preserve">
+    <value>Список</value>
+  </data>
 </root>

@@ -25,29 +25,34 @@ comes from Simple Icons (CC0); the Codex and Antigravity marks are drawn for thi
 **Click** the icon to open a card next to it (click elsewhere to close it, or press Esc on Windows):
 
 - The title strip shows how many sessions are working and idle.
-- **New agent** opens a terminal with the selected tile's agent (`claude` on that subscription,
-  `codex` or `agy`) in the default folder; the line next to it names both (a pin marks a pinned
+- **New agent** opens a terminal with the selected tile's agent (`claude` or `codex` on that
+  subscription, or `agy`) in the default folder; the line next to it names both (a pin marks a pinned
   folder). The default folder is the pinned one, else the folder the last new agent started in,
   else your home folder. The arrow next to it
   opens a menu of the default (bold), last and recent folders and "Choose folder…" for the same agent;
   its "Default folder" submenu pins one of them or another chosen folder, or goes back to "Last used".
-- **Subscriptions** are tiles: one per Claude subscription and one for each signed-in Codex and
-  Antigravity CLI, the agent's mark inside two rings that fill with the limits — outer 5-hour,
+- **Subscriptions** are tiles, one per Claude, Codex and Antigravity subscription (square tiles, icons in two
+  rows, or a list with a search, chosen with the button under "+"; until you choose, up to four tiles, up to sixteen
+  icons, then the list, and reaching a limit switches once; rows that do not fit scroll under a scroll bar that stays
+  visible; the card keeps its size), the agent's mark
+  inside two rings that fill with the limits — outer 5-hour,
   inner weekly, or monthly where the plan has only that (Codex's free plan) (accent, yellow from
   80 %, red from 95 %; Antigravity's busier model pool). A click
   selects a tile — "New agent" starts its agent — and shows its details below (the card keeps its
   height while you switch): plan, every limit window with its percentage and time until it resets,
   and remove. A dot marks the default tile (chosen in the settings): the agent the tray menu's
-  "New agent" starts and the tile selected when the app starts; for Claude also the subscription
-  "Resume" of Claude sessions uses. "+" asks which agent the subscription is
-  for: Claude adds a `claude setup-token` subscription; Codex and Antigravity open a terminal to sign
-  in (`codex login`, or `agy`, which asks on start) and are greyed out in that menu once signed in,
-  since each has one login per machine.
+  "New agent" starts and the tile selected when the app starts; each agent keeps a default
+  subscription, and Claude's is the one "Resume" of Claude sessions uses. "+" asks which agent the
+  subscription is for: Claude adds a `claude setup-token` subscription; Codex and Antigravity sign
+  their main subscription in (`codex login`, or `agy`, which asks on start) and then add more (a form
+  in the settings, see [Codex subscriptions](#codex-subscriptions) and
+  [Antigravity subscriptions](#antigravity-subscriptions)).
 - **Active sessions** lists every running session of every agent, not only the ones started from
   the tray: description, agent, working / idle / needs approval, context fill, folder. A click
   brings its terminal forward; on hover there are "Go to window", "Open folder" and "Stop".
 - **Recent** lists the last finished sessions with a "Resume" button (`claude --resume`,
-  `codex resume`, `agy --conversation`, in the folder the session started in). "…" under them opens
+  `codex resume` on the Codex subscription the session ran on, `agy --conversation`, in the folder the
+  session started in). "…" under them opens
   the session history in a window centred on the screen (on macOS and Linux, for now, in place of
   the card): every finished session of every agent, filtered as you type by title, folder, prompts
   (Claude's first and last, Codex's first) and agent, with a tab per project folder (newest first,
@@ -178,7 +183,7 @@ bash scripts/install-linux.sh
 
 ## Subscriptions
 
-The main subscription is Claude Code's own login (`~/.claude`). Others are long-lived tokens:
+Claude's main subscription is Claude Code's own login (`~/.claude`). Others are long-lived tokens:
 
 1. "+" in the card → "Get a token…" opens a terminal running `claude setup-token`.
 2. Sign in with the other account in the browser (a private window keeps your main login).
@@ -191,13 +196,66 @@ limitation: such a token can only make model requests (no Remote Control, no cla
 
 <img src="docs/screenshots/add-subscription-dark.png" alt="Adding a subscription" width="380">
 
+### Codex subscriptions
+
+Codex has no per-session token like Claude Code's: its login lives in its folder (`CODEX_HOME`).
+So the main Codex subscription is the Codex CLI's own folder (`~/.codex`, or `CODEX_HOME` when you
+set it), and every other one gets a Codex folder of its own in the data folder,
+`<data>/codex/<id>`, with its own sign-in, sessions and history.
+
+1. Settings → Agents → Codex → "+" (or "+" in the card → Codex, once the main one is signed in).
+2. Name it and tick what its folder starts with, copied once from the main folder: `config.toml`
+   (model, MCP servers, trusted projects), `AGENTS.md`, `skills`, `prompts`, `rules` (only what the
+   main folder has is offered). These are plain copies: Codex rewrites `config.toml` by replacing the
+   file, which would quietly turn a link into a copy.
+3. "Add and sign in" opens a terminal with `codex login` for that folder: sign in with the other
+   ChatGPT account in the browser (a private window keeps your main login; the terminal shows the
+   link).
+
+New agents on it run `codex` with `CODEX_HOME` set to its folder; resuming a session runs it in the
+folder that holds the session. The card tells which subscription a running `codex` belongs to from
+the `CODEX_HOME` in that process's environment, so sessions started by hand count too. Codex's own
+`/resume` picker shows only the sessions of the subscription it runs on; the card's history shows all.
+Removing a Codex subscription asks whether to keep its folder (adding one with the same name later
+picks up its sign-in and history) or to delete it with its sign-in and history.
+
+### Antigravity subscriptions
+
+The Antigravity CLI keeps its Google login in one entry of the system's credential store
+(`gemini:antigravity`), shared by every `agy` of your user account, and has no setting for a second
+one. It does keep the login in a file in its folder when it runs over SSH, and it takes its folder
+from a flag it does not list in its help, `--gemini_dir`. So the main Antigravity subscription is the
+CLI's own login and folder (`~/.gemini`), and every other one gets a folder of its own in the data
+folder, `<data>/agy/<id>`: new agents on it run `agy --gemini_dir=<folder>` with
+`SSH_CONNECTION=127.0.0.1 0 127.0.0.1 22`, and its login, conversations and settings stay there.
+
+1. Settings → Agents → Antigravity → "+" (or "+" in the card → Antigravity, once the main one is
+   signed in). The form states the risk to your Google account; adding is your decision.
+2. Name it and tick what its folder starts with, copied from the main folder: `settings.json`
+   (trusted folders, model) and the MCP servers (`mcp_config.json`). Its `settings.json` gets the
+   status line either way, so the card shows its state and limits.
+3. "Add and sign in" opens a terminal with `agy` on that folder: sign in with the other Google account
+   in the browser (a private window keeps your main login).
+
+What follows from the way it works:
+
+- `agy` and the commands it runs see `SSH_CONNECTION`; some tools behave as over SSH (no browser
+  opened, prompts in the terminal), and `agy` may print terminal escape sequences it would not
+  otherwise.
+- Start such a subscription only from the tray: opened by hand without `SSH_CONNECTION`, `agy` may move
+  the login from the file into the shared entry and replace your main login there.
+- `--gemini_dir` and the SSH detection are not documented and may change with an Antigravity update.
+- The card tells which subscription a running `agy` belongs to from the `--gemini_dir` on its command
+  line, which the status line records too. Removing one asks whether to keep its folder or delete it
+  with its sign-in and conversations.
+
 ## Codex and Antigravity
 
-Both are picked up when their CLI is installed (its executable is found, or its data folder exists);
-each runs on its own login, so there is one row per agent under Subscriptions.
+Both are picked up when their CLI is installed (its executable is found, or its data folder exists),
+and both can run on several subscriptions (above).
 
 - **Codex CLI** needs nothing configured. Every interactive `codex` process is a session, matched to
-  the session file Codex writes (`~/.codex/sessions/…/rollout-*.jsonl`, or under `CODEX_HOME`) by
+  the session file Codex writes (`sessions/…/rollout-*.jsonl` in its subscription's folder) by
   folder and start time. Title (`/rename` name, else the first prompt), context fill, working / idle
   and the 5-hour and weekly limits come from those files. Codex writes no record of a pending
   approval, and its session file appears only after the first prompt — until then the row shows
@@ -206,7 +264,8 @@ each runs on its own login, so there is one row per agent under Subscriptions.
   the installer adds `agents-tray-cli statusline --agent antigravity` to
   `~/.gemini/antigravity-cli/settings.json` with `stack_with_default`, so the CLI's own status line
   stays. From it come title, working / idle / needs approval, context fill and the quota of both
-  pools. An `agy` started without it is listed with its folder only.
+  pools. An `agy` started without it is listed with its folder only. A subscription's own folder gets
+  the same status line when it is added.
 - **Gemini CLI** is not supported: since June 2026 it serves Gemini Code Assist Standard/Enterprise
   only, and personal Google accounts (free, AI Pro, AI Ultra) use the Antigravity CLI.
 
@@ -217,8 +276,10 @@ From what each agent itself reports — no requests of the app's own, no tokens 
 - **Claude Code:** its status line. The installer sets `statusLine` in `~/.claude/settings.json` to
   `agents-tray-cli statusline`. After every reply Claude Code passes it the `rate_limits` and the
   context fill; the helper saves them and prints nothing, so the status line stays empty.
-- **Codex:** the `rate_limits` Codex writes into its session files after each model response.
-- **Antigravity:** the `quota` the CLI passes to its status-line command on every change of state.
+- **Codex:** the `rate_limits` Codex writes into its session files after each model response, read
+  per subscription from its own folder.
+- **Antigravity:** the `quota` the CLI passes to its status-line command on every change of state,
+  kept per subscription by the folder `agy` runs on.
 
 The numbers therefore update while a session runs on that login; between sessions the card shows
 the last values and the reset time.
@@ -231,12 +292,12 @@ listed on the left under a search box: typing keeps the pages that have a match 
 options and keywords, in English and Russian whatever the interface language).
 
 - **General**: language; the data folder, with "Open".
-- **Agents**: a tree of the installed agents (collapsible), each with its subscriptions — Claude's
-  with name and plan, Codex's and Antigravity's single login with its plan; the marked one is the
-  default. "+" on Claude opens a new subscription's form inside the group (a name and a
-  `claude setup-token` token; "Get a token" opens a terminal for it). Claude subscriptions are renamed
-  in place (✎; Enter saves, Esc cancels) and removed (all but the main one). Codex and Antigravity
-  show "Sign in" while installed but not signed in.
+- **Agents**: pick an installed agent; the table lists its subscriptions with name and plan; the
+  marked one is the default. "+" on Claude opens a new subscription's form under the table (a name and
+  a `claude setup-token` token; "Get a token" opens a terminal for it); on Codex and Antigravity it signs
+  the main subscription in, then opens the form for another one (a name and what to copy from the main
+  folder; for Antigravity also the risk). Subscriptions are renamed in place (✎ or a double click;
+  Enter saves, Esc cancels) and removed (all but the main one).
 - **Folders**: the default folder, "Last used" (the folder the last new agent started in) or "Always
   this folder" (the current one, or another via "Choose folder…").
 - **Terminal** (Windows): new agents and resumed sessions in a new Windows Terminal window or in a
@@ -260,9 +321,12 @@ options and keywords, in English and Russian whatever the interface language).
   agent started in (resumed sessions and sign-ins do not count), else in the home folder.
 
 - `defaultAgent`: `claude`, `codex` or `antigravity` — the default agent; the settings set it
-  together with the default Claude subscription.
+  together with that agent's default subscription (Claude, Codex; kept in `accounts.json`).
 
 - `hotkeys` (Windows): `toggleCard`, `newAgent`, `history`, each like `Win+Ctrl+Alt+Shift+A`.
+
+- `subscriptionView`: `tiles`, `icons` or `list` — how the card shows the subscriptions (the button under "+" sets it,
+  and reaching four or sixteen switches it once); absent picks by their number.
 
 - `terminal` (Windows Terminal): `newWindow` opens each new agent in its own window, `newTab` in a tab.
 - `terminalApp` (Linux): the terminal emulator for new agents.

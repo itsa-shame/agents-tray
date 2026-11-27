@@ -155,7 +155,7 @@
                                              IsEnabled="{Binding CanGoForward}" ToolTipProperties.Text="{Binding T.Forward}" VerticalOptions="Center" />
                     </Grid>
 
-                    <ScrollView Grid.Row="1" Orientation="Vertical">
+                    <ScrollView x:Name="PageScroll" Grid.Row="1" Orientation="Vertical">
                         <VerticalStackLayout Padding="{StaticResource SettingsPagePadding}">
                             <!-- A section: links to the pages under it. -->
                             <VerticalStackLayout IsVisible="{Binding IsGroupPage}" BindableLayout.ItemsSource="{Binding Links}" Spacing="2">
@@ -303,7 +303,7 @@
                                        Margin="{StaticResource TableHelpMargin}" />
 
                                 <!-- A new Claude subscription: name and setup token. -->
-                                <Border IsVisible="{Binding ShowAddForm}" Style="{StaticResource TreeForm}">
+                                <Border x:Name="ClaudeForm" IsVisible="{Binding ShowAddForm}" Style="{StaticResource TreeForm}">
                                     <VerticalStackLayout>
                                         <Label Text="{Binding T.AddTitle}" Style="{StaticResource TypeBodyStrong}" />
                                         <Label Text="{Binding T.AddHelp}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1"
@@ -326,6 +326,47 @@
                                             <controls:CardButton Kind="Accent" Text="{Binding T.AddButton}" Command="{Binding Add.ConfirmCommand}"
                                                                  MinimumWidthRequest="{StaticResource FormButtonWidth}" />
                                             <controls:CardButton Kind="Standard" Text="{Binding T.Cancel}" Command="{Binding Add.CancelCommand}"
+                                                                 MinimumWidthRequest="{StaticResource FormButtonWidth}" />
+                                        </HorizontalStackLayout>
+                                    </VerticalStackLayout>
+                                </Border>
+
+                                <!--
+                                  A new Codex or Antigravity subscription: name, the risk (Antigravity), and what its folder starts
+                                  with, copied from the main one. The texts come from the form, which knows its agent.
+                                -->
+                                <Border x:Name="FolderForm" IsVisible="{Binding ShowFolderAddForm}" Style="{StaticResource TreeForm}">
+                                    <VerticalStackLayout>
+                                        <Label Text="{Binding AddFolder.Title}" Style="{StaticResource TypeBodyStrong}" />
+                                        <Label Text="{Binding AddFolder.Help}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1"
+                                               Margin="{StaticResource SettingsEditorMargin}" />
+                                        <Label Text="{Binding AddFolder.Warning}" IsVisible="{Binding AddFolder.HasWarning}" Style="{StaticResource TypeCaption}"
+                                               TextColor="{DynamicResource CautionColor}" LineBreakMode="WordWrap" MaxLines="-1"
+                                               Margin="{StaticResource SettingsEditorMargin}" />
+                                        <Label Text="{Binding T.AddName}" Style="{StaticResource TypeBody}" Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                        <Entry Text="{Binding AddFolder.Name}" MaxLength="32" Style="{StaticResource Field}" ReturnCommand="{Binding AddFolder.ConfirmCommand}">
+                                            <Entry.Behaviors>
+                                                <controls:FocusOnShowBehavior />
+                                            </Entry.Behaviors>
+                                        </Entry>
+                                        <Label Text="{Binding AddFolder.CopyField}" IsVisible="{Binding AddFolder.HasChoices}" Style="{StaticResource TypeBody}"
+                                               Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding AddFolder.Choices}">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate x:DataType="card:SeedChoice">
+                                                    <controls:RadioRow IsCheckBox="True" Text="{Binding Text}" IsChecked="{Binding IsChecked}" Command="{Binding ToggleCommand}" />
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </VerticalStackLayout>
+                                        <Label Text="{Binding AddFolder.NothingText}" IsVisible="{Binding AddFolder.HasNoChoices}" Style="{StaticResource TypeCaption}"
+                                               LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                        <Label Text="{Binding AddFolder.Error}" IsVisible="{Binding AddFolder.HasError}" Style="{StaticResource TypeCaption}"
+                                               TextColor="{DynamicResource CriticalColor}" LineBreakMode="WordWrap" MaxLines="-1"
+                                               Margin="{StaticResource SettingsEditorMargin}" />
+                                        <HorizontalStackLayout HorizontalOptions="End" Spacing="8" Margin="{StaticResource SettingsFormButtonsMargin}">
+                                            <controls:CardButton Kind="Accent" Text="{Binding T.CodexAddButton}" Command="{Binding AddFolder.ConfirmCommand}"
+                                                                 MinimumWidthRequest="{StaticResource FormButtonWidth}" />
+                                            <controls:CardButton Kind="Standard" Text="{Binding T.Cancel}" Command="{Binding AddFolder.CancelCommand}"
                                                                  MinimumWidthRequest="{StaticResource FormButtonWidth}" />
                                         </HorizontalStackLayout>
                                     </VerticalStackLayout>

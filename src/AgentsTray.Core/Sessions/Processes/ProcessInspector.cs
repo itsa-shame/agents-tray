@@ -5,7 +5,7 @@ namespace AgentsTray.Core.Sessions.Processes;
 
 /// <summary>
 /// What .NET does not tell about another process of the same user: its working folder, its
-/// arguments and its parent. Every answer is null when the process is gone or not readable.
+/// arguments, its parent and its environment. Every answer is null when the process is gone or not readable.
 /// </summary>
 public interface IProcessInspector
 {
@@ -15,6 +15,12 @@ public interface IProcessInspector
     IReadOnlyList<string>? Arguments(int pid);
 
     int? ParentId(int pid);
+
+    /// <summary>
+    /// The asked environment variables the process has (keyed by the asked spelling; values are never
+    /// logged), or null when its environment cannot be read. It is the environment the process started with.
+    /// </summary>
+    IReadOnlyDictionary<string, string>? Variables(int pid, IReadOnlyCollection<string> names);
 }
 
 public static class ProcessInspectors
@@ -28,17 +34,26 @@ public static class ProcessInspectors
 }
 
 /// <summary>A running process of an agent, as the scanners see it.</summary>
-public sealed record AgentProcess(int Pid, DateTime? StartTime, string? Cwd, IReadOnlyList<string>? Arguments);
+public sealed record AgentProcess(int Pid, DateTime? StartTime, string? Cwd, IReadOnlyList<string>? Arguments)
+{
+    /// <summary>The asked environment variables the process has; null when none were asked for or its environment is not readable.</summary>
+    public IReadOnlyDictionary<string, string>? Variables { get; init; }
+}
 
 /// <summary>Lists the running processes with one of the given names (without .exe).</summary>
 public interface IProcessLister
 {
     IReadOnlyList<AgentProcess> List(IReadOnlyList<string> names);
+
+    /// <summary>Also reads the asked environment variables of each process (<see cref="AgentProcess.Variables"/>).</summary>
+    IReadOnlyList<AgentProcess> List(IReadOnlyList<string> names, IReadOnlyCollection<string> variables) => List(names);
 }
 
 public sealed class SystemProcessLister(IProcessInspector inspector) : IProcessLister
 {
-    public IReadOnlyList<AgentProcess> List(IReadOnlyList<string> names)
+    public IReadOnlyList<AgentProcess> List(IReadOnlyList<string> names) => List(names, []);
+
+    public IReadOnlyList<AgentProcess> List(IReadOnlyList<string> names, IReadOnlyCollection<string> variables)
     {
         var result = new List<AgentProcess>();
         foreach (var name in names)
@@ -47,7 +62,10 @@ public sealed class SystemProcessLister(IProcessInspector inspector) : IProcessL
             {
                 using (process)
                 {
-                    result.Add(new AgentProcess(process.Id, StartOf(process), Normalize(inspector.WorkingDirectory(process.Id)), inspector.Arguments(process.Id)));
+                    result.Add(new AgentProcess(process.Id, StartOf(process), Normalize(inspector.WorkingDirectory(process.Id)), inspector.Arguments(process.Id))
+                    {
+                        Variables = variables.Count == 0 ? null : inspector.Variables(process.Id, variables),
+                    });
                 }
             }
         }
@@ -77,6 +95,43 @@ public sealed class SystemProcessLister(IProcessInspector inspector) : IProcessL
         {
             return null;
         }
+    }
+}
+
+/// <summary>
+/// A process's environment as NUL-separated <c>NAME=value</c> entries (a Windows environment block,
+/// /proc/&lt;pid&gt;/environ, the environment part of macOS's KERN_PROCARGS2), up to the first empty entry.
+/// </summary>
+public static class EnvironmentBlock
+{
+    /// <param name="ignoreCase">Windows names ignore case; Unix names do not.</param>
+    /// <returns>The asked variables found, keyed by the asked spelling; the first entry of a name wins.</returns>
+    public static IReadOnlyDictionary<string, string> Parse(string block, IReadOnlyCollection<string> names, bool ignoreCase)
+    {
+        var comparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var found = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var entry in block.Split('\0'))
+        {
+            if (entry.Length == 0)
+            {
+                break;
+            }
+
+            // Windows keeps per-drive folders as "=C:=C:\x": no name before the first '='.
+            var equals = entry.IndexOf('=', 1);
+            if (entry[0] == '=' || equals < 0)
+            {
+                continue;
+            }
+
+            var name = names.FirstOrDefault(asked => string.Equals(asked, entry[..equals], comparison));
+            if (name is not null && !found.ContainsKey(name))
+            {
+                found[name] = entry[(equals + 1)..];
+            }
+        }
+
+        return found;
     }
 }
 

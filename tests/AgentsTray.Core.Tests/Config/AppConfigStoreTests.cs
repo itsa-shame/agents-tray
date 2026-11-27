@@ -1,4 +1,5 @@
 using AgentsTray.Core.Config;
+using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Text;
 
 namespace AgentsTray.Core.Tests.Config;
@@ -25,6 +26,27 @@ public class AppConfigStoreTests
         store.Save(config);
 
         Assert.Equal(config, store.Load(Defaults));
+    }
+
+    [Fact]
+    public void The_subscription_view_is_saved_only_when_chosen_and_the_old_list_flag_reads_as_the_list()
+    {
+        using var dir = new TempDir();
+        var path = dir.Combine("config.json");
+        var store = new AppConfigStore(path);
+
+        store.Save(Defaults with { SubscriptionView = TileMode.TwoRows });
+        Assert.Equal(TileMode.TwoRows, store.Load(Defaults).SubscriptionView);
+        Assert.Contains("\"subscriptionView\": \"icons\"", File.ReadAllText(path));
+
+        store.Save(Defaults);
+        Assert.Null(store.Load(Defaults).SubscriptionView);
+        Assert.DoesNotContain("subscriptionView", File.ReadAllText(path));
+
+        File.WriteAllText(path, """{"subscriptionList": true}""");
+        Assert.Equal(TileMode.List, store.Load(Defaults).SubscriptionView);
+        File.WriteAllText(path, """{"subscriptionView": "tiles", "subscriptionList": true}""");
+        Assert.Equal(TileMode.Row, store.Load(Defaults).SubscriptionView);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
+using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Text;
 using AgentsTray.UI.Platform;
 
@@ -89,15 +90,22 @@ public static class TrayMenus
         }).ToList();
 
     /// <summary>
-    /// The card's "+": which agent to add a subscription for. Claude adds a setup-token subscription;
-    /// Codex and Antigravity sign their CLI in, and are greyed out once signed in (one login each).
+    /// The card's "+": which agent to add a subscription for. Claude adds a setup-token subscription; Codex and
+    /// Antigravity sign their main subscription in, then add more (their form in the settings).
     /// </summary>
-    public static IReadOnlyList<MenuEntry> AddSubscription(IReadOnlyList<AgentKind> signedIn, Action addClaude, Action<AgentKind> signIn) =>
+    public static IReadOnlyList<MenuEntry> AddSubscription(IReadOnlyList<AgentKind> signedIn, Action addClaude, Action<AgentKind> addFolder,
+        Action<AgentKind> signIn) =>
     [
         new MenuCommand(AgentKinds.DisplayName(AgentKind.Claude), addClaude),
-        .. new[] { AgentKind.Codex, AgentKind.Antigravity }.Select(agent =>
-            new MenuCommand(AgentKinds.DisplayName(agent), () => signIn(agent), IsEnabled: !signedIn.Contains(agent))),
+        .. new[] { AgentKind.Codex, AgentKind.Antigravity }.Select(agent => new MenuCommand(AgentKinds.DisplayName(agent),
+            signedIn.Contains(agent) ? () => addFolder(agent) : () => signIn(agent))),
     ];
+
+    /// <summary>The view button under "+": tiles, icons or a list, the current one checked.</summary>
+    public static IReadOnlyList<MenuEntry> SubscriptionViews(Texts texts, TileMode current, Action<TileMode> choose) =>
+        new[] { TileMode.Row, TileMode.TwoRows, TileMode.List }
+            .Select(view => (MenuEntry)new MenuCommand(texts.ViewName(view), () => choose(view), IsChecked: view == current))
+            .ToList();
 
     /// <summary>One agent: a plain command. Several: a submenu, the default agent in bold.</summary>
     private static MenuEntry NewAgent(AppState state, IReadOnlyList<AgentKind> agents, AgentActions actions)

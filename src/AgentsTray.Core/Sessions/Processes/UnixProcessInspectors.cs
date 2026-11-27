@@ -47,6 +47,19 @@ public sealed class LinuxProcessInspector(string procRoot = "/proc") : IProcessI
         }
     }
 
+    public IReadOnlyDictionary<string, string>? Variables(int pid, IReadOnlyCollection<string> names)
+    {
+        try
+        {
+            var bytes = File.ReadAllBytes(Path.Combine(procRoot, Pid(pid), "environ"));
+            return EnvironmentBlock.Parse(Encoding.UTF8.GetString(bytes), names, ignoreCase: false);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>"1234 (name with spaces) S 1200 …": the fourth field, counted after the last ')'.</summary>
     internal static int? ParseParent(string stat)
     {
@@ -96,7 +109,12 @@ public sealed class MacProcessInspector : IProcessInspector
         return text.Length > 0 ? text : null;
     }
 
-    public IReadOnlyList<string>? Arguments(int pid)
+    public IReadOnlyList<string>? Arguments(int pid) => ProcArgs(pid) is { } data ? ParseProcArgs(data) : null;
+
+    public IReadOnlyDictionary<string, string>? Variables(int pid, IReadOnlyCollection<string> names) =>
+        ProcArgs(pid) is { } data ? ParseProcArgsEnvironment(data, names) : null;
+
+    private static byte[]? ProcArgs(int pid)
     {
         try
         {
@@ -104,7 +122,7 @@ public sealed class MacProcessInspector : IProcessInspector
             var buffer = new byte[MaxArgumentBytes];
             int[] name = [CtlKern, KernProcArgs2, pid];
             return Sysctl(name, (uint)name.Length, buffer, ref size, IntPtr.Zero, 0) == 0
-                ? ParseProcArgs(buffer.AsSpan(0, (int)Math.Min(size, (nuint)MaxArgumentBytes)))
+                ? buffer[..(int)Math.Min(size, (nuint)MaxArgumentBytes)]
                 : null;
         }
         catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException)
@@ -126,7 +144,14 @@ public sealed class MacProcessInspector : IProcessInspector
     }
 
     /// <summary>KERN_PROCARGS2: int argc, the executable path, NUL padding, then argc NUL-terminated arguments.</summary>
-    internal static IReadOnlyList<string>? ParseProcArgs(ReadOnlySpan<byte> data)
+    internal static IReadOnlyList<string>? ParseProcArgs(ReadOnlySpan<byte> data) =>
+        SplitProcArgs(data) is { Arguments.Count: > 0 } parts ? parts.Arguments.Skip(1).ToList() : null;
+
+    /// <summary>The environment strings follow the arguments, up to an empty one (Apple's own strings come after it).</summary>
+    internal static IReadOnlyDictionary<string, string>? ParseProcArgsEnvironment(ReadOnlySpan<byte> data, IReadOnlyCollection<string> names) =>
+        SplitProcArgs(data) is { } parts ? EnvironmentBlock.Parse(parts.Environment, names, ignoreCase: false) : null;
+
+    private static (List<string> Arguments, string Environment)? SplitProcArgs(ReadOnlySpan<byte> data)
     {
         if (data.Length < sizeof(int))
         {
@@ -154,7 +179,8 @@ public sealed class MacProcessInspector : IProcessInspector
             position += length + 1;
         }
 
-        return arguments.Count == 0 ? null : arguments.Skip(1).ToList();
+        var environment = position < data.Length ? Encoding.UTF8.GetString(data[position..]) : "";
+        return (arguments, environment);
     }
 
     private static bool TryPidInfo(int pid, int flavor, byte[] buffer)

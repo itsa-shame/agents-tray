@@ -67,11 +67,11 @@ public class AgentPresentationTests
             new AgyQuotaBucket("gemini-weekly", 0.7, null, false),
             new AgyQuotaBucket("3p-5h", 0.04, Now.AddHours(2), false)), Now);
 
-        var row = CardRows.AgentLogin(AgentKind.Antigravity, usage, isDefault: false, En, Now);
+        var row = CardRows.Account(Account.AntigravityMain(Now), usage?.Plan, usage, isDefault: false, En, Now);
 
         Assert.Equal("antigravity", row.Id);
         Assert.Equal(AgentKind.Antigravity, row.Agent);
-        Assert.Equal("Antigravity", row.Name);
+        Assert.Equal("Main", row.Name);
         Assert.Equal("Pro", row.Plan);
         Assert.False(row.IsDefault);
         Assert.False(row.CanRemove);
@@ -80,8 +80,8 @@ public class AgentPresentationTests
         Assert.Equal("", row.Limits[1].ResetText);
         Assert.Equal(LimitLevel.Critical, row.Limits[2].Level);
         Assert.Equal("updated 2m ago", row.UpdatedText);
-        Assert.Equal(row, CardRows.AgentLogin(AgentKind.Antigravity, usage, isDefault: false, En, Now));
-        Assert.True(CardRows.AgentLogin(AgentKind.Codex, null, isDefault: true, En, Now).IsDefault);
+        Assert.Equal(row, CardRows.Account(Account.AntigravityMain(Now), usage?.Plan, usage, isDefault: false, En, Now));
+        Assert.True(CardRows.Account(Account.CodexMain(Now), null, null, isDefault: true, En, Now).IsDefault);
     }
 
     [Fact]
@@ -92,20 +92,20 @@ public class AgentPresentationTests
             new AgyQuotaBucket("gemini-weekly", 0.7, null, false),
             new AgyQuotaBucket("3p-5h", 0.04, Now.AddHours(2), false)), Now);
 
-        var row = CardRows.AgentLogin(AgentKind.Antigravity, usage, isDefault: false, En, Now);
+        var row = CardRows.Account(Account.AntigravityMain(Now), usage?.Plan, usage, isDefault: false, En, Now);
 
         Assert.Equal(96, row.FiveHourRing!.Percent, precision: 6);
         Assert.Equal("Claude & GPT", row.FiveHourRing.Group);
         Assert.Equal(30, row.LongRing!.Percent, precision: 6);
-        Assert.Equal("Antigravity · Pro\n5-hour 96% (Claude & GPT) · Weekly 30% (Gemini)", row.Tooltip);
+        Assert.Equal("Main · Pro\n5-hour 96% (Claude & GPT) · Weekly 30% (Gemini)", row.Tooltip);
     }
 
     [Fact]
     public void Agent_logins_without_data_say_where_it_comes_from()
     {
-        Assert.Equal(En.NoAgyDataYet, CardRows.AgentLogin(AgentKind.Antigravity, null, isDefault: false, En, Now).NoDataText);
-        Assert.Equal(Ru.NoUsageYet, CardRows.AgentLogin(AgentKind.Codex, null, isDefault: false, Ru, Now).NoDataText);
-        Assert.Equal("Codex", CardRows.AgentLogin(AgentKind.Codex, null, isDefault: false, Ru, Now).Name);
+        Assert.Equal(En.NoAgyDataYet, CardRows.Account(Account.AntigravityMain(Now), null, null, isDefault: false, En, Now).NoDataText);
+        Assert.Equal(Ru.NoUsageYet, CardRows.Account(Account.CodexMain(Now), null, null, isDefault: false, Ru, Now).NoDataText);
+        Assert.Equal("Основная", CardRows.Account(Account.CodexMain(Now), null, null, isDefault: false, Ru, Now).Name);
     }
 
     [Fact]

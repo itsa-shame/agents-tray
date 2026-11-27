@@ -21,10 +21,10 @@ public sealed record SubscriptionRow(
 
 /// <summary>
 /// The agents page, like an IDE's table settings: a select picks the agent type (the installed ones), the
-/// table lists its subscriptions (Claude) or its single login (Codex, Antigravity). The toolbar adds ("+":
-/// a Claude subscription in the form under the table, or signs Codex / Antigravity in), removes and renames
-/// the selected row; a double click renames too. The radio drafts the default; adding, renaming and removing
-/// happen at once (they have their own confirmations). A search hit on another type's row switches the select.
+/// table lists its subscriptions. The toolbar adds ("+": a subscription in the form under the table; for Codex
+/// and Antigravity the main one's sign-in first), removes and renames the selected row; a double click renames
+/// too. The radio drafts the default; adding, renaming and removing happen at once (they have their own
+/// confirmations). A search hit on another type's row switches the select.
 /// </summary>
 public sealed partial class SettingsViewModel
 {
@@ -34,6 +34,8 @@ public sealed partial class SettingsViewModel
     private readonly ICommand _selectRow;
     private readonly RenameEditor _renameEditor;
     private readonly AddSubscriptionEditor _addEditor;
+    private readonly AddFolderEditor _addFolderEditor;
+    private bool _addingFolder;
     private IReadOnlyList<AccountRow> _tiles = [];
     private IReadOnlyList<AgentKind> _installed = [];
     private IReadOnlyList<AgentKind> _signedIn = [];
@@ -58,19 +60,44 @@ public sealed partial class SettingsViewModel
     /// <summary>The empty table's text: nothing saved, or the agent is not signed in yet.</summary>
     public string EmptyText => IsSignedIn(ShownAgentType) ? T.NothingToShow : T.NotSignedIn;
 
-    /// <summary>"+": another Claude subscription, or the sign-in of an agent that has none yet.</summary>
-    public bool CanAddRow => ShownAgentType == AgentKind.Claude ? !_adding : !IsSignedIn(ShownAgentType);
+    /// <summary>"+": another Claude subscription; for Codex and Antigravity the main one's sign-in, then more subscriptions.</summary>
+    public bool CanAddRow => ShownAgentType switch
+    {
+        AgentKind.Claude => !_adding,
+        var agent => !IsSignedIn(agent) || !ShowFolderAddForm,
+    };
 
-    public string AddTip => ShownAgentType == AgentKind.Claude ? T.AddClaudeSubscription : T.SignIn;
+    public string AddTip => ShownAgentType switch
+    {
+        AgentKind.Claude => T.AddClaudeSubscription,
+        var agent when !IsSignedIn(agent) => T.SignIn,
+        AgentKind.Antigravity => T.AddAntigravitySubscription,
+        _ => T.AddCodexSubscription,
+    };
 
     public bool CanRemoveRow => SelectedTile is { CanRemove: true };
 
-    public bool CanRenameRow => SelectedTile is { Agent: AgentKind.Claude };
+    public bool CanRenameRow => SelectedTile is { } tile && AgentKinds.HasSubscriptions(tile.Agent);
 
     public bool ShowAddForm => _adding && ShownAgentType == AgentKind.Claude;
 
+    /// <summary>The form of a new Codex or Antigravity subscription, while the table shows that agent.</summary>
+    public bool ShowFolderAddForm => _addingFolder && ShownAgentType == _addFolderEditor.Agent;
+
     /// <summary>The new Claude subscription's form under the table.</summary>
     public AddSubscriptionEditor Add => _addEditor;
+
+    /// <summary>The new Codex or Antigravity subscription's form under the table.</summary>
+    public AddFolderEditor AddFolder => _addFolderEditor;
+
+    /// <summary>The card's "+" → Codex or Antigravity once its main subscription is signed in: the agents page with its form open.</summary>
+    public void BeginAddFolder(AgentKind agent)
+    {
+        SelectPage(SettingsPageId.Agents);
+        _agentType = agent;
+        _selectedRowId = null;
+        StartAddFolder(agent);
+    }
 
     public ICommand ChooseAgentTypeCommand { get; }
     public ICommand AddRowCommand { get; }
@@ -97,17 +124,19 @@ public sealed partial class SettingsViewModel
     /// <summary>Esc in the settings: stops a rename or an add in progress first. True when there was one.</summary>
     public bool CancelEditing()
     {
-        var editing = _renamingId is not null || _adding;
+        var editing = _renamingId is not null || _adding || _addingFolder;
         CancelRename();
         CancelAdd();
+        CancelAddFolder();
         return editing;
     }
 
     private IReadOnlyList<AgentKind> AgentTypes() =>
         AgentOrder.Where(agent => _installed.Contains(agent) || _tiles.Any(tile => tile.Agent == agent)).ToList();
 
+    /// <summary>The agent's own login: Claude always; the main Codex or Antigravity subscription (not the others, which have folders of their own).</summary>
     private bool IsSignedIn(AgentKind agent) =>
-        agent == AgentKind.Claude || _tiles.Any(tile => tile.Agent == agent) || _signedIn.Contains(agent);
+        agent == AgentKind.Claude || _signedIn.Contains(agent) || _tiles.Any(tile => tile.Agent == agent && tile.Id == AgentKinds.LoginId(agent));
 
     private void ChooseAgentType(AgentKind agent)
     {
@@ -115,6 +144,7 @@ public sealed partial class SettingsViewModel
         _selectedRowId = null;
         CancelRename();
         CancelAdd();
+        CancelAddFolder();
         UpdateSubscriptions();
     }
 
@@ -145,6 +175,10 @@ public sealed partial class SettingsViewModel
         {
             _actions.SignIn(agent);
         }
+        else if (AgentKinds.HasFolders(agent))
+        {
+            StartAddFolder(agent);
+        }
     }
 
     private void RemoveRow()
@@ -165,12 +199,13 @@ public sealed partial class SettingsViewModel
 
     private void StartRename(string id)
     {
-        if (Tile(id) is not { Agent: AgentKind.Claude } tile)
+        if (Tile(id) is not { } tile || !AgentKinds.HasSubscriptions(tile.Agent))
         {
             return;
         }
 
         CancelAdd();
+        CancelAddFolder();
         _selectedRowId = id;
         _renamingId = id;
         _renameEditor.Name = tile.Name;
@@ -207,6 +242,7 @@ public sealed partial class SettingsViewModel
     private void StartAdd()
     {
         CancelRename();
+        CancelAddFolder();
         _addEditor.Reset();
         _adding = true;
         UpdateSubscriptions();
@@ -241,6 +277,45 @@ public sealed partial class SettingsViewModel
         UpdateSubscriptions();
     }
 
+    /// <summary>Opens the agent's form, offering what its main folder has to copy.</summary>
+    private void StartAddFolder(AgentKind agent)
+    {
+        CancelRename();
+        CancelAdd();
+        _addFolderEditor.Reset(agent, T, _actions.SeedChoices(agent).Select(item => new SeedChoice(item, T.SeedName(item))).ToList());
+        _addingFolder = true;
+        UpdateSubscriptions();
+    }
+
+    private async Task ConfirmAddFolderAsync()
+    {
+        _addFolderEditor.Busy = true;
+        try
+        {
+            _addFolderEditor.Error = await _actions.AddFolderAccountAsync(_addFolderEditor.Agent, _addFolderEditor.Name, _addFolderEditor.Chosen);
+            if (_addFolderEditor.Error is null)
+            {
+                CancelAddFolder();
+            }
+        }
+        finally
+        {
+            _addFolderEditor.Busy = false;
+        }
+    }
+
+    private void CancelAddFolder()
+    {
+        if (!_addingFolder)
+        {
+            return;
+        }
+
+        _addingFolder = false;
+        _addFolderEditor.Reset(_addFolderEditor.Agent, T, []);
+        UpdateSubscriptions();
+    }
+
     private AccountRow? Tile(string id) => _tiles.FirstOrDefault(tile => tile.Id == id);
 
     private void UpdateSubscriptions()
@@ -269,6 +344,7 @@ public sealed partial class SettingsViewModel
         Raise(nameof(CanRemoveRow));
         Raise(nameof(CanRenameRow));
         Raise(nameof(ShowAddForm));
+        Raise(nameof(ShowFolderAddForm));
     }
 
     /// <summary>A search that finds rows only under another agent type shows that type.</summary>
@@ -281,7 +357,7 @@ public sealed partial class SettingsViewModel
         }
     }
 
-    /// <summary>A Claude subscription shows its own name; a Codex or Antigravity login its account name. The plan, or "signed in".</summary>
+    /// <summary>A subscription shows its own name and the plan, or "signed in".</summary>
     private SubscriptionRow Row(AccountRow tile) => new(
         tile.Id,
         tile.Name,

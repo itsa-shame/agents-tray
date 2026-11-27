@@ -44,8 +44,18 @@ public interface ICardDataSource
 }
 
 /// <summary>Where Codex and Antigravity keep their files and how their processes are found.</summary>
+/// <param name="Codex">Codex's own folder: the main Codex subscription's.</param>
 public sealed record OtherAgentSources(CodexPaths Codex, AntigravityPaths Antigravity, IProcessLister Processes, HostOs Os, Func<AgentKind, bool> IsInstalled)
 {
+    /// <summary>The Codex folders of every Codex subscription, the main one first; null = the main one only.</summary>
+    public Func<IReadOnlyList<CodexHome>>? CodexHomes { get; init; }
+
+    /// <summary>The folder a codex process without CODEX_HOME uses (~/.codex); null = <see cref="Codex"/>.</summary>
+    public string? DefaultCodexHome { get; init; }
+
+    /// <summary>The folders of every Antigravity subscription, the main one first; null = the main one only.</summary>
+    public Func<IReadOnlyList<AntigravityHome>>? AntigravityHomes { get; init; }
+
     /// <summary>An agent counts as installed when its executable is found or its data folder exists.</summary>
     public static OtherAgentSources Default(HostOs os)
     {
@@ -56,7 +66,10 @@ public sealed record OtherAgentSources(CodexPaths Codex, AntigravityPaths Antigr
             AgentKind.Codex => Directory.Exists(codex.Home) || AgentLocator.FindDefault(kind) is not null,
             AgentKind.Antigravity => Directory.Exists(antigravity.CliDir) || AgentLocator.FindDefault(kind) is not null,
             _ => true,
-        });
+        })
+        {
+            DefaultCodexHome = CodexPaths.Resolve(null, Host.HomeDirectory()).Home,
+        };
     }
 }
 
@@ -101,8 +114,17 @@ public sealed class CardDataLoader : ICardDataSource
         _others = others;
         if (others is not null)
         {
-            _codex = new CodexSessionScanner(others.Codex, others.Processes, others.Os);
-            _agy = new AgySessionScanner(others.Antigravity, _agyStore, others.Processes, probe, others.Os);
+            _codex = new CodexSessionScanner(
+                others.CodexHomes ?? (() => [new CodexHome(AccountsState.CodexMainId, others.Codex)]),
+                others.Processes,
+                others.Os,
+                others.DefaultCodexHome ?? others.Codex.Home);
+            _agy = new AgySessionScanner(
+                others.AntigravityHomes ?? (() => [new AntigravityHome(AccountsState.AntigravityMainId, others.Antigravity)]),
+                _agyStore,
+                others.Processes,
+                probe,
+                others.Os);
         }
     }
 
@@ -119,14 +141,20 @@ public sealed class CardDataLoader : ICardDataSource
         var usage = new Dictionary<string, AccountUsage>(UsageAggregator.Latest(scan.StatusRecords, now));
         var codex = agents.Contains(AgentKind.Codex) ? Guard("codex", () => _codex!.Scan(now)) : null;
         var agy = agents.Contains(AgentKind.Antigravity) ? Guard("antigravity", () => _agy!.Scan(now)) : null;
-        if (UsageAggregator.Codex(AgentKinds.LoginId(AgentKind.Codex), codex?.RateLimits, now) is { } codexUsage)
+        foreach (var (accountId, limits) in codex?.RateLimits ?? new Dictionary<string, CodexRateLimits>())
         {
-            usage[codexUsage.AccountId] = codexUsage;
+            if (UsageAggregator.Codex(accountId, limits, now) is { } codexUsage)
+            {
+                usage[accountId] = codexUsage;
+            }
         }
 
-        if (UsageAggregator.Antigravity(AgentKinds.LoginId(AgentKind.Antigravity), agy?.LatestQuota, now) is { } agyUsage)
+        foreach (var (accountId, record) in agy?.LatestQuota ?? new Dictionary<string, AgyStatusRecord>())
         {
-            usage[agyUsage.AccountId] = agyUsage;
+            if (UsageAggregator.Antigravity(accountId, record, now) is { } agyUsage)
+            {
+                usage[accountId] = agyUsage;
+            }
         }
 
         var sessions = scan.Sessions
@@ -146,7 +174,7 @@ public sealed class CardDataLoader : ICardDataSource
         var active = sessions.Select(s => s.SessionId).ToHashSet();
         var recent = RecentSessionFinder.Find(_claude.ProjectsDir, active, RecentSessionCount, _cache)
             .Concat(codex is null ? [] : Guard("codex recent", () => _codex!.Recent(active, RecentSessionCount)) ?? [])
-            .Concat(agy is null ? [] : AgySessionScanner.Recent(agy.Records, active, RecentSessionCount))
+            .Concat(agy is null ? [] : _agy!.Recent(agy.Records, active, RecentSessionCount))
             .OrderByDescending(session => session.LastActivity)
             .Take(RecentSessionCount)
             .ToList();
@@ -164,7 +192,7 @@ public sealed class CardDataLoader : ICardDataSource
         var claude = RecentSessionFinder.Find(_claude.ProjectsDir, excludeIds, HistoryCount, _cache);
         var codex = agents.Contains(AgentKind.Codex) ? Guard("codex history", () => _codex!.History(excludeIds, HistoryCount)) : null;
         var agy = agents.Contains(AgentKind.Antigravity)
-            ? Guard("antigravity history", () => AgySessionScanner.Recent(_agyStore.ReadAll(), excludeIds, HistoryCount))
+            ? Guard("antigravity history", () => _agy!.Recent(_agy.Records(), excludeIds, HistoryCount))
             : null;
         return claude
             .Concat(codex ?? [])

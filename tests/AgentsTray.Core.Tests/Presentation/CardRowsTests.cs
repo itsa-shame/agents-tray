@@ -108,12 +108,12 @@ public class CardRowsTests
     public void New_agent_starts_the_selected_tiles_agent_on_its_subscription()
     {
         var work = CardRows.Account(new Account("work", "Work", false, "c", Now), null, null, isDefault: false, En, Now);
-        var codex = CardRows.AgentLogin(AgentKind.Codex, null, isDefault: false, En, Now);
+        var agy = CardRows.Account(Account.AntigravityMain(Now), null, null, isDefault: false, En, Now);
 
-        Assert.Equal(new LaunchRequest(@"D:\Projects", "work", null, AgentKind.Claude), work.NewAgentRequest(@"D:\Projects", "main"));
-        Assert.Equal(new LaunchRequest(@"D:\Projects", "main", null, AgentKind.Codex), codex.NewAgentRequest(@"D:\Projects", "main"));
+        Assert.Equal(new LaunchRequest(@"D:\Projects", "work", null, AgentKind.Claude), work.NewAgentRequest(@"D:\Projects"));
+        Assert.Equal(new LaunchRequest(@"D:\Projects", "antigravity", null, AgentKind.Antigravity), agy.NewAgentRequest(@"D:\Projects"));
         Assert.Equal("Claude · Work", work.LaunchName);
-        Assert.Equal("Codex", codex.LaunchName);
+        Assert.Equal("Antigravity · Main", agy.LaunchName);
     }
 
     [Fact]
@@ -149,5 +149,47 @@ public class CardRowsTests
         Assert.Equal("Release notes", row.Title);
         Assert.Equal("site · 2h ago", row.Details);
         Assert.Equal(@"D:\Projects\site", row.Cwd);
+    }
+
+    [Fact]
+    public void Codex_subscriptions_are_tiles_named_like_claude_ones_that_start_codex_on_their_folder()
+    {
+        var state = AccountOps.AddCodex(AccountsState.Initial(Now), "Work", Now).Value!;
+        var limits = new AgentsTray.Core.Sessions.Codex.CodexRateLimits(new AgentsTray.Core.Sessions.Codex.CodexRateWindow(41, 300, Now.AddHours(3)), null, "pro", Now.AddMinutes(-1));
+        var usage = UsageAggregator.Codex("work", limits, Now);
+
+        var main = CardRows.Account(state.MainOf(AgentKind.Codex), null, null, isDefault: true, En, Now, showAgent: true);
+        var work = CardRows.Account(state.Find("work")!, usage?.Plan, usage, isDefault: false, En, Now, showAgent: true);
+
+        Assert.Equal((AgentKind.Codex, "Main", "Codex", ""), (main.Agent, main.Name, main.Plan, main.PlanName));
+        Assert.Equal(("Work", "Codex · Pro", "Pro"), (work.Name, work.Plan, work.PlanName));
+        Assert.False(main.CanRemove);
+        Assert.True(work.CanRemove);
+        Assert.True(main.IsDefault);
+        Assert.Equal("Codex · Work", work.LaunchName);
+        Assert.Equal(new LaunchRequest(@"D:\Projects", "work", null, AgentKind.Codex), work.NewAgentRequest(@"D:\Projects"));
+        Assert.Equal(41, work.FiveHour!.Percent);
+        Assert.Equal(En.NoUsageYet, main.NoDataText);
+    }
+
+    [Trait("Paths", "Windows")]
+    [Fact]
+    public void Codex_session_rows_name_the_subscription_only_when_codex_has_several()
+    {
+        var withWork = AccountOps.AddCodex(AccountsState.Initial(Now), "Work", Now).Value!;
+        var session = Session(account: "work") with { Agent = AgentKind.Codex };
+
+        Assert.Equal("412k of 1M · working · site · Work", CardRows.Session(session, En, withWork).Details);
+        Assert.Equal("412k of 1M · working · site", CardRows.Session(session with { AccountId = "codex" }, En, AccountsState.Initial(Now)).Details);
+        Assert.Equal("412k of 1M · working · site", CardRows.Session(Session(account: "main"), En, withWork).Details);
+        Assert.Equal("412k of 1M · working · site", CardRows.Session(session with { AccountId = "" }, En, withWork).Details);
+    }
+
+    [Fact]
+    public void Recent_codex_rows_keep_the_subscription_to_resume_on()
+    {
+        var recent = new RecentSession("t1", "Port importer", "/home/user/importer", Now.AddHours(-2)) { Agent = AgentKind.Codex, AccountId = "work" };
+
+        Assert.Equal("work", CardRows.Recent(recent, En, Now).AccountId);
     }
 }

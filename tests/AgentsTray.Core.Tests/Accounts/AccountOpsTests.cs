@@ -1,4 +1,5 @@
 using AgentsTray.Core.Accounts;
+using AgentsTray.Core.Agents;
 
 namespace AgentsTray.Core.Tests.Accounts;
 
@@ -20,7 +21,7 @@ public class AccountOpsTests
     {
         var state = AccountsState.Initial(Now);
 
-        var main = Assert.Single(state.Accounts);
+        var main = Assert.Single(state.Of(AgentKind.Claude));
         Assert.True(main.IsMain);
         Assert.Equal(AccountsState.MainId, main.Id);
         Assert.Equal(main, state.Default);
@@ -34,12 +35,12 @@ public class AccountOpsTests
         var result = AccountOps.Add(initial, "  Work  ", " " + Token + " ", Protector, Now);
 
         Assert.True(result.IsOk);
-        var added = result.Value!.Accounts[1];
+        var added = result.Value!.Accounts[^1];
         Assert.Equal("work", added.Id);
         Assert.Equal("Work", added.Name);
         Assert.False(added.IsMain);
         Assert.Equal(Token, Protector.Unprotect(added.ProtectedToken!));
-        Assert.Single(initial.Accounts);
+        Assert.Single(initial.Of(AgentKind.Claude));
     }
 
     [Fact]
@@ -49,7 +50,7 @@ public class AccountOpsTests
         state = AccountOps.Add(state, "work!", Token, Protector, Now).Value!;
         state = AccountOps.Add(state, "Личный", Token, Protector, Now).Value!;
 
-        Assert.Equal(["main", "work", "work-2", "account"], state.Accounts.Select(a => a.Id));
+        Assert.Equal(["main", "work", "work-2", "account"], state.Of(AgentKind.Claude).Select(a => a.Id));
     }
 
     [Theory]
@@ -79,7 +80,7 @@ public class AccountOpsTests
 
         var removed = AccountOps.Remove(withDefault, "work").Value!;
         Assert.Equal(AccountsState.MainId, removed.Default.Id);
-        Assert.Single(removed.Accounts);
+        Assert.Single(removed.Of(AgentKind.Claude));
     }
 
     [Fact]

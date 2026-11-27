@@ -24,7 +24,21 @@ public sealed class RowCommands(
 /// A subscription tile with the texts its buttons need (they follow the language). The selected tile's
 /// details show under the tiles; "New agent" starts the selected tile. The default is chosen in the settings.
 /// </summary>
-public sealed record AccountItem(AccountRow Row, bool IsSelected, RowCommands Commands, Texts T);
+public sealed record AccountItem(AccountRow Row, bool IsSelected, RowCommands Commands, Texts T)
+{
+    /// <summary>Drawn as an icon (<see cref="TileMode.TwoRows"/>): smaller rings, no name, the default's dot in the corner.</summary>
+    public bool Icon { get; init; }
+
+    public bool ShowName => !Icon;
+
+    public bool ShowCornerDot => Icon && Row.IsDefault;
+
+    /// <summary>The list's line: the outer and the inner ring's percentages ("41% · 22%"), a dash for a ring without data.</summary>
+    public string RingsText => $"{Row.FiveHourRing?.PercentText ?? "—"} · {Row.LongRing?.PercentText ?? "—"}";
+}
+
+/// <summary>A row of subscription tiles.</summary>
+public sealed record TileRowItem(ValueList<AccountItem> Tiles);
 
 public sealed record SessionItem(SessionRow Row, RowCommands Commands, Texts T);
 

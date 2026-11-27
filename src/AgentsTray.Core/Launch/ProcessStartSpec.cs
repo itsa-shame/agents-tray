@@ -19,7 +19,7 @@ public sealed record ProcessStartSpec(
 
 /// <summary>
 /// Start an agent in <paramref name="Folder"/>, optionally resuming a session. The subscription
-/// (<paramref name="AccountId"/>) only matters for Claude; Codex and Antigravity use their own login.
+/// (<paramref name="AccountId"/>) matters for Claude and Codex; Antigravity uses its own login.
 /// </summary>
 /// <param name="SignIn">Run the agent's sign-in instead (Codex: <c>codex login</c>; Antigravity: <c>agy</c>, which asks itself).</param>
 public sealed record LaunchRequest(string Folder, string AccountId, string? ResumeSessionId, AgentKind Agent = AgentKind.Claude, bool SignIn = false);

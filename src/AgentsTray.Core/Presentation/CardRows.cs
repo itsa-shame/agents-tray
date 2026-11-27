@@ -28,10 +28,10 @@ public sealed record LimitRow(string Label, double Percent, string PercentText, 
 }
 
 /// <summary>
-/// A Claude subscription or the single login of Codex or Antigravity: a tile of the card. "New agent"
+/// A subscription of Claude, Codex or Antigravity: a tile of the card. "New agent"
 /// starts the selected tile's agent (<see cref="NewAgentRequest"/>).
 /// </summary>
-/// <param name="IsDefault">The default: its agent is the default agent (the tray menu's "New agent") and, for Claude, its subscription the default one (also for "Resume").</param>
+/// <param name="IsDefault">The default: its agent is the default agent (the tray menu's "New agent") and its subscription that agent's default one (for Claude also "Resume").</param>
 public sealed record AccountRow(
     string Id,
     string Name,
@@ -49,13 +49,11 @@ public sealed record AccountRow(
     /// <summary>The plan alone ("Max 5x", "token", "Plus"), without the agent <see cref="Plan"/> may carry.</summary>
     public string PlanName { get; init; } = "";
 
-    /// <summary>What "New agent" starts with this tile selected, for its tooltip: "Claude · Work", "Codex".</summary>
-    public string LaunchName => Agent == AgentKind.Claude ? AgentKinds.DisplayName(Agent) + Separator + Name : Name;
+    /// <summary>What "New agent" starts with this tile selected, for its tooltip: "Claude · Work", "Codex · Main", "Antigravity · Main".</summary>
+    public string LaunchName => AgentKinds.DisplayName(Agent) + Separator + Name;
 
-    /// <summary>"New agent" with this tile selected: its agent, on this subscription for Claude.</summary>
-    /// <param name="defaultAccountId">The account the request carries for Codex and Antigravity (they run on their own login).</param>
-    public LaunchRequest NewAgentRequest(string folder, string defaultAccountId) =>
-        new(folder, Agent == AgentKind.Claude ? Id : defaultAccountId, null, Agent);
+    /// <summary>"New agent" with this tile selected: its agent, on this subscription.</summary>
+    public LaunchRequest NewAgentRequest(string folder) => new(folder, Id, null, Agent);
 
     public LimitRow? FiveHour => Limits.FirstOrDefault(limit => limit.Group is null && limit.Window == LimitWindow.FiveHour);
 
@@ -111,6 +109,9 @@ public sealed record SessionRow(
 public sealed record RecentRow(string SessionId, string Title, string Details, string Cwd)
 {
     public AgentKind Agent { get; init; } = AgentKind.Claude;
+
+    /// <summary>The Codex subscription whose folder holds the thread; resuming runs there.</summary>
+    public string? AccountId { get; init; }
 }
 
 /// <summary>Turns sessions, subscriptions and usage into the texts and values the card shows.</summary>
@@ -141,7 +142,8 @@ public static class CardRows
             _ => texts.Idle,
         });
         parts.Add(session.FolderName);
-        if (session.Agent == AgentKind.Claude && accounts.Accounts.Count > 1 && accounts.Find(session.AccountId) is { } account)
+        if (AgentKinds.HasSubscriptions(session.Agent) && accounts.Of(session.Agent).Count > 1
+            && accounts.Find(session.AccountId) is { } account && account.Agent == session.Agent)
         {
             parts.Add(texts.AccountName(account));
         }
@@ -166,44 +168,26 @@ public static class CardRows
         };
     }
 
-    /// <summary>A Claude subscription.</summary>
-    /// <param name="showAgent">Whether to put "Claude" before the plan (other agents are listed too).</param>
+    /// <summary>A subscription of any agent.</summary>
+    /// <param name="planLabel">The plan: Claude's main one from its credentials, a Codex or Antigravity one as the agent reports it.</param>
+    /// <param name="showAgent">Whether to put the agent before the plan (other agents are listed too).</param>
     public static AccountRow Account(Account account, string? planLabel, AccountUsage? usage, bool isDefault, Texts texts, DateTimeOffset now,
         bool showAgent = false)
     {
-        var plan = planLabel ?? (account.IsMain ? "" : texts.TokenBadge);
+        var plan = planLabel ?? (account.IsMain || account.Agent != AgentKind.Claude ? "" : texts.TokenBadge);
         var limits = Limits(usage, texts, now);
         return new AccountRow(
             account.Id,
             texts.AccountName(account),
-            showAgent ? string.Join(Separator, new[] { AgentKinds.DisplayName(AgentKind.Claude), plan }.Where(p => p.Length > 0)) : plan,
+            showAgent ? string.Join(Separator, new[] { AgentKinds.DisplayName(account.Agent), plan }.Where(p => p.Length > 0)) : plan,
             isDefault,
             !account.IsMain,
             limits,
-            limits.Count == 0 ? texts.NoUsageYet : null,
+            limits.Count > 0 ? null : account.Agent == AgentKind.Antigravity ? texts.NoAgyDataYet : texts.NoUsageYet,
             UpdatedText(usage, texts, now))
         {
+            Agent = account.Agent,
             PlanName = plan,
-        };
-    }
-
-    /// <summary>The single login of Codex or Antigravity, with the plan and limits its CLI reported.</summary>
-    /// <param name="isDefault">The agent is the default agent.</param>
-    public static AccountRow AgentLogin(AgentKind agent, AccountUsage? usage, bool isDefault, Texts texts, DateTimeOffset now)
-    {
-        var limits = Limits(usage, texts, now);
-        return new AccountRow(
-            AgentKinds.LoginId(agent),
-            AgentKinds.DisplayName(agent),
-            usage?.Plan ?? "",
-            isDefault,
-            CanRemove: false,
-            limits,
-            limits.Count > 0 ? null : agent == AgentKind.Antigravity ? texts.NoAgyDataYet : texts.NoUsageYet,
-            UpdatedText(usage, texts, now))
-        {
-            Agent = agent,
-            PlanName = usage?.Plan ?? "",
         };
     }
 
@@ -218,7 +202,7 @@ public static class CardRows
 
         parts.Add(recent.FolderName);
         parts.Add(string.Format(texts.Ago, Formatting.Duration(now - recent.LastActivity, texts.Language)));
-        return new RecentRow(recent.SessionId, recent.Title, string.Join(Separator, parts), recent.Cwd) { Agent = recent.Agent };
+        return new RecentRow(recent.SessionId, recent.Title, string.Join(Separator, parts), recent.Cwd) { Agent = recent.Agent, AccountId = recent.AccountId };
     }
 
     private static ValueList<LimitRow> Limits(AccountUsage? usage, Texts texts, DateTimeOffset now)

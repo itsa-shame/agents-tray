@@ -1,3 +1,4 @@
+using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Sessions;
@@ -35,8 +36,8 @@ public class MonthlyLimitTests
         var limits = CodexRolloutReader.FromLines([FreePlanLine]).RateLimits!;
         var usage = UsageAggregator.Codex("codex", limits, Now)!;
 
-        var row = CardRows.AgentLogin(AgentKind.Codex, usage, isDefault: false, En, Now);
-        var ru = CardRows.AgentLogin(AgentKind.Codex, usage, isDefault: false, Ru, Now);
+        var row = CardRows.Account(Account.CodexMain(Now), usage.Plan, usage, isDefault: false, En, Now);
+        var ru = CardRows.Account(Account.CodexMain(Now), usage.Plan, usage, isDefault: false, Ru, Now);
 
         Assert.Equal([LimitWindow.Monthly], usage.Windows.Select(w => w.Window));
         Assert.Equal("Free", usage.Plan);
@@ -44,7 +45,7 @@ public class MonthlyLimitTests
         Assert.Equal("Месяц", Assert.Single(ru.Limits).Label);
         Assert.Null(row.FiveHourRing);
         Assert.Equal(LimitWindow.Monthly, row.LongRing!.Window);
-        Assert.Equal("Codex · Free\nMonthly 7%", row.Tooltip);
+        Assert.Equal("Main · Free\nMonthly 7%", row.Tooltip);
     }
 
     [Fact]
@@ -56,7 +57,7 @@ public class MonthlyLimitTests
             new UsageWindow(LimitWindow.Monthly, null, new WindowState(90, Now.AddDays(20), false)),
         ], Now);
 
-        var row = CardRows.AgentLogin(AgentKind.Codex, usage, isDefault: false, En, Now);
+        var row = CardRows.Account(Account.CodexMain(Now), usage.Plan, usage, isDefault: false, En, Now);
 
         Assert.Equal(LimitWindow.Weekly, row.LongRing!.Window);
     }

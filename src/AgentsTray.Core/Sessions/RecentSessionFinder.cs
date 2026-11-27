@@ -7,6 +7,9 @@ public sealed record RecentSession(string SessionId, string Title, string Cwd, D
 {
     public AgentKind Agent { get; init; } = AgentKind.Claude;
 
+    /// <summary>The subscription whose Codex folder holds the thread (Codex: resuming needs that folder); null for other agents.</summary>
+    public string? AccountId { get; init; }
+
     /// <summary>The prompts known for the session (first and last, one per line), for search.</summary>
     public string PromptText { get; init; } = "";
 

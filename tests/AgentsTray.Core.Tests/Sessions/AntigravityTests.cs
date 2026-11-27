@@ -1,3 +1,4 @@
+using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
@@ -145,10 +146,46 @@ public class AntigravityTests
         Assert.Equal("cccccccc-abcd-ef01-2345-6789abcdef01", fallback.SessionId);
         Assert.Equal("other", fallback.Title);
         Assert.Equal(SessionStatus.Unknown, fallback.Status);
-        Assert.Equal(Conversation, scan.LatestQuota!.ConversationId);
+        Assert.Equal(Conversation, scan.LatestQuota["antigravity"].ConversationId);
 
-        var recent = AgySessionScanner.Recent(scan.Records, scan.Sessions.Select(s => s.SessionId).ToHashSet(), 5);
+        var recent = scanner.Recent(scan.Records, scan.Sessions.Select(s => s.SessionId).ToHashSet(), 5);
         Assert.Equal("bbbbbbbb-abcd-ef01-2345-6789abcdef01", Assert.Single(recent).SessionId);
         Assert.Equal(AgentKind.Antigravity, recent[0].Agent);
+        Assert.Equal("antigravity", recent[0].AccountId);
+    }
+
+    [Fact]
+    public void Records_processes_and_quota_belong_to_the_subscription_whose_folder_agy_runs_on()
+    {
+        using var dir = new TempDir();
+        var main = new AntigravityPaths(dir.Combine(".gemini"));
+        var second = new AntigravityPaths(dir.Combine("data", "agy", "second"));
+        var store = new AgyStatusStore(dir.Combine("data", "antigravity"));
+        var project = dir.Combine("p");
+        const string other = "dddddddd-abcd-ef01-2345-6789abcdef01";
+        const string cached = "eeeeeeee-abcd-ef01-2345-6789abcdef01";
+        store.Write(AgyStatusParser.Parse(Payload(project, "working"), Now, 4100, null, Now.AddMinutes(-3))!);
+        store.Write(AgyStatusParser.Parse(Payload(project, conversation: other), Now.AddMinutes(-1), 4200, null, Now.AddMinutes(-2),
+            second.GeminiDir + Path.DirectorySeparatorChar)!);
+        dir.Write(Path.Combine("data", "agy", "second", "antigravity-cli", "cache", "last_conversations.json"),
+            $$"""{"{{project.Replace("\\", "\\\\")}}":"{{cached}}"}""");
+        var processes = new FakeLister("agy",
+            new AgentProcess(4100, DateTime.Now, project, []),
+            new AgentProcess(4200, DateTime.Now, project, [$"--gemini_dir={second.GeminiDir}"]),
+            new AgentProcess(4300, DateTime.Now, project, ["--gemini_dir", second.GeminiDir]),
+            new AgentProcess(4400, DateTime.Now, project, [$"--gemini_dir={dir.Combine("elsewhere")}"]));
+        var homes = new[] { new AntigravityHome("antigravity", main), new AntigravityHome("second", second) };
+        var scanner = new AgySessionScanner(() => homes, store, processes, new FakeProbe(4100, 4200), HostOs.Linux);
+
+        var scan = scanner.Scan(Now);
+
+        Assert.Equal("antigravity", scan.Sessions.Single(s => s.Pid == 4100).AccountId);
+        Assert.Equal("second", scan.Sessions.Single(s => s.Pid == 4200).AccountId);
+        var fromArguments = scan.Sessions.Single(s => s.Pid == 4300);
+        Assert.Equal(("second", cached), (fromArguments.AccountId, fromArguments.SessionId));
+        Assert.Equal("", scan.Sessions.Single(s => s.Pid == 4400).AccountId);
+        Assert.Equal(Conversation, scan.LatestQuota["antigravity"].ConversationId);
+        Assert.Equal(other, scan.LatestQuota["second"].ConversationId);
+        Assert.Equal("second", scanner.Recent(scan.Records, new HashSet<string>(), 5).Single(r => r.SessionId == other).AccountId);
     }
 }

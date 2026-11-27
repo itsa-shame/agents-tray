@@ -36,6 +36,12 @@ public static class AgentKinds
         _ => "Claude",
     };
 
-    /// <summary>The id of the single login row of an agent without subscriptions of its own (Codex, Antigravity).</summary>
+    /// <summary>The id of an agent's own login: the main Codex and Antigravity accounts (<see cref="Accounts.AccountsState.MainIdOf"/>).</summary>
     public static string LoginId(AgentKind kind) => Code(kind);
+
+    /// <summary>Whether the agent can run on more than one subscription: every agent the tray knows.</summary>
+    public static bool HasSubscriptions(AgentKind kind) => kind is AgentKind.Claude or AgentKind.Codex or AgentKind.Antigravity;
+
+    /// <summary>Whether a subscription besides the main one lives in a folder of its own (Codex, Antigravity), not in a token (Claude).</summary>
+    public static bool HasFolders(AgentKind kind) => kind is AgentKind.Codex or AgentKind.Antigravity;
 }

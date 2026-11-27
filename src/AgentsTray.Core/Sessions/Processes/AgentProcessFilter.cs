@@ -97,6 +97,33 @@ public static class AgentProcessFilter
         return positionals is ["resume", var id, ..] && Ids.IsSessionId(id) && id.Length >= 32 ? id : null;
     }
 
+    /// <summary>
+    /// The folder an <c>agy</c> runs on (<c>--gemini_dir</c>, also <c>-gemini_dir</c> and the value as the next
+    /// argument, as Go's flag package takes it); null for its own folder (~/.gemini).
+    /// </summary>
+    public static string? AgyGeminiDir(IReadOnlyList<string>? arguments)
+    {
+        if (arguments is null)
+        {
+            return null;
+        }
+
+        for (var i = 0; i < arguments.Count; i++)
+        {
+            var argument = arguments[i];
+            var name = FlagName(argument).TrimStart('-');
+            if (!argument.StartsWith('-') || name != "gemini_dir")
+            {
+                continue;
+            }
+
+            var value = argument.Contains('=') ? argument[(argument.IndexOf('=') + 1)..] : i + 1 < arguments.Count ? arguments[i + 1] : null;
+            return string.IsNullOrWhiteSpace(value) ? null : value;
+        }
+
+        return null;
+    }
+
     private static bool IsVersionOrHelp(string argument) => argument is "--version" or "-V" or "--help" or "-h";
 
     private static string FlagName(string argument)

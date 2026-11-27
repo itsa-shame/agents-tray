@@ -7,6 +7,28 @@ namespace AgentsTray.UI.Design;
 public static class Icons
 {
     public const string Plus = "M6,1.5 L6,10.5 M1.5,6 L10.5,6";
+
+    /// <summary>A check mark (a ticked check box).</summary>
+    public const string Check = "M2.5,6.2 L5,8.7 L9.5,3.3";
+
+    /// <summary>Lines with a dot each: show the subscriptions as a list.</summary>
+    public const string List = "M1.5,3 L2,3 M4,3 L10.5,3 M1.5,6 L2,6 M4,6 L10.5,6 M1.5,9 L2,9 M4,9 L10.5,9";
+
+    /// <summary>Four squares: show the subscriptions as tiles.</summary>
+    public const string Tiles = "M1.5,1.5 L5,1.5 L5,5 L1.5,5 Z M7,1.5 L10.5,1.5 L10.5,5 L7,5 Z M1.5,7 L5,7 L5,10.5 L1.5,10.5 Z M7,7 L10.5,7 L10.5,10.5 L7,10.5 Z";
+
+    /// <summary>Two rows of small squares: show the subscriptions as icons.</summary>
+    public const string SmallIcons =
+        "M1.5,2.5 L3.5,2.5 L3.5,4.5 L1.5,4.5 Z M5,2.5 L7,2.5 L7,4.5 L5,4.5 Z M8.5,2.5 L10.5,2.5 L10.5,4.5 L8.5,4.5 Z " +
+        "M1.5,7.5 L3.5,7.5 L3.5,9.5 L1.5,9.5 Z M5,7.5 L7,7.5 L7,9.5 L5,9.5 Z M8.5,7.5 L10.5,7.5 L10.5,9.5 L8.5,9.5 Z";
+
+    /// <summary>The icon of a subscription view (the view button shows the current one).</summary>
+    public static string ForView(AgentsTray.Core.Presentation.TileMode view) => view switch
+    {
+        AgentsTray.Core.Presentation.TileMode.TwoRows => SmallIcons,
+        AgentsTray.Core.Presentation.TileMode.List => List,
+        _ => Tiles,
+    };
     public const string Minus = "M1.5,6 L10.5,6";
 
     /// <summary>Two chevrons apart (expand all) and toward each other (collapse all).</summary>

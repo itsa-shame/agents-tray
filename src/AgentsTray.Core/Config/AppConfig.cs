@@ -30,6 +30,12 @@ public sealed record AppConfig(
 
     /// <summary>config <c>hotkeys</c>: the global shortcuts (Windows).</summary>
     public Hotkeys Hotkeys { get; init; } = Hotkeys.None;
+
+    /// <summary>
+    /// config <c>subscriptionView</c>: <c>tiles</c>, <c>icons</c> or <c>list</c>, chosen with the button under "+" or switched
+    /// to once when a limit is reached (<see cref="Presentation.TileLayout.AutoSwitch"/>); null = by the number of subscriptions.
+    /// </summary>
+    public Presentation.TileMode? SubscriptionView { get; init; }
 }
 
 public sealed class AppConfigStore(string path)
@@ -77,6 +83,7 @@ public sealed class AppConfigStore(string path)
             last is not null && Directory.Exists(last) ? last : defaults.LastFolder)
         {
             Hotkeys = root.Obj("hotkeys") is { } hotkeys && hotkeys.IsObject() ? ReadHotkeys(hotkeys) : defaults.Hotkeys,
+            SubscriptionView = ParseView(root.Str("subscriptionView")) ?? (root.Bool("subscriptionList") == true ? Presentation.TileMode.List : defaults.SubscriptionView),
         };
     }
 
@@ -124,8 +131,29 @@ public sealed class AppConfigStore(string path)
             model["hotkeys"] = hotkeys.ToDictionary(h => Hotkeys.Code(h.Action), h => h.Hotkey.Text);
         }
 
+        if (config.SubscriptionView is { } view)
+        {
+            model["subscriptionView"] = ViewCode(view);
+        }
+
         SharedFile.WriteAllTextAtomic(path, JsonSerializer.Serialize(model, JsonOptions.Indented));
     }
+
+    /// <summary>The <c>subscriptionView</c> codes; <c>subscriptionList: true</c>, which came before it, reads as the list.</summary>
+    public static string ViewCode(Presentation.TileMode view) => view switch
+    {
+        Presentation.TileMode.TwoRows => "icons",
+        Presentation.TileMode.List => "list",
+        _ => "tiles",
+    };
+
+    private static Presentation.TileMode? ParseView(string? code) => code?.Trim().ToLowerInvariant() switch
+    {
+        "tiles" => Presentation.TileMode.Row,
+        "icons" => Presentation.TileMode.TwoRows,
+        "list" => Presentation.TileMode.List,
+        _ => null,
+    };
 
     private static string? FullPath(string? folder) => folder is not null && Path.IsPathFullyQualified(folder) ? folder : null;
 }

@@ -1,3 +1,4 @@
+using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.Platform;
@@ -24,13 +25,18 @@ public static class TerminalCommands
         _ => new LinuxTerminalCommands(linuxTerminal ?? LinuxTerminals.Fallback),
     };
 
-    /// <summary>The CLI arguments that start an agent, after the CLI path.</summary>
+    /// <summary>The CLI arguments that start an agent, after the CLI path: Claude's subscription, or the agent and a subscription besides its main one.</summary>
     internal static List<string> RunArguments(HostOs os, LaunchRequest request)
     {
         Validate(os, request);
         List<string> arguments = request.Agent == AgentKind.Claude
             ? ["run", "--account", request.AccountId]
             : ["run", "--agent", AgentKinds.Code(request.Agent)];
+        if (request.Agent != AgentKind.Claude && !IsMainAccount(request.Agent, request.AccountId))
+        {
+            arguments.AddRange(["--account", request.AccountId]);
+        }
+
         if (request.ResumeSessionId is not null)
         {
             arguments.AddRange(["--resume", request.ResumeSessionId]);
@@ -43,6 +49,10 @@ public static class TerminalCommands
 
         return arguments;
     }
+
+    /// <summary>The agent's own login and folder: its main subscription (Claude's main id counts too, as older callers passed it).</summary>
+    public static bool IsMainAccount(AgentKind agent, string accountId) =>
+        accountId == AccountsState.MainIdOf(agent) || accountId == AccountsState.MainId;
 
     internal static void Validate(HostOs os, LaunchRequest request)
     {

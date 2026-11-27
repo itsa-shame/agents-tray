@@ -92,6 +92,34 @@ public class CardDataTests
     }
 
     [Fact]
+    public void Antigravity_limits_are_kept_per_subscription_folder()
+    {
+        using var claude = new TempDir();
+        using var app = new TempDir();
+        using var gemini = new TempDir();
+        var now = DateTimeOffset.UtcNow;
+        var appPaths = new AppPaths(app.Path);
+        var main = new AntigravityPaths(gemini.Combine(".gemini"));
+        var second = new AntigravityPaths(appPaths.FolderFor(AgentKind.Antigravity, "second"));
+        var store = new AgyStatusStore(appPaths.AntigravityDir);
+        store.Write(AgyStatusParser.Parse(Sessions.AntigravityTests.Payload(gemini.Path), now.AddMinutes(-3), 300, null, null)!);
+        store.Write(AgyStatusParser.Parse(Sessions.AntigravityTests.Payload(gemini.Path, conversation: "dddddddd-abcd-ef01-2345-6789abcdef01")
+            .Replace("\"remaining_fraction\": 0.5", "\"remaining_fraction\": 0.1"), now.AddMinutes(-1), 400, null, null, second.GeminiDir)!);
+        var others = new OtherAgentSources(new CodexPaths(gemini.Combine(".codex")), main, new Sessions.CodexSessionScannerTests.FakeLister("agy"),
+            HostOs.Linux, _ => true)
+        {
+            AntigravityHomes = () => [new AntigravityHome("antigravity", main), new AntigravityHome("second", second)],
+        };
+        var loader = new CardDataLoader(new ClaudePaths(claude.Path), appPaths, new FakeProbe(), new FileLog(app.Combine("log.txt")), () => now, others);
+
+        var snapshot = loader.Load(detailed: true);
+
+        Assert.Equal(50, snapshot.Usage["antigravity"].Windows.Single(w => w.Window == LimitWindow.FiveHour).State.Percent, precision: 6);
+        Assert.Equal(90, snapshot.Usage["second"].Windows.Single(w => w.Window == LimitWindow.FiveHour).State.Percent, precision: 6);
+        Assert.Equal("second", snapshot.Recent.Single(r => r.SessionId == "dddddddd-abcd-ef01-2345-6789abcdef01").AccountId);
+    }
+
+    [Fact]
     public void An_installed_agent_counts_as_signed_in_only_with_a_login_on_disk_or_limit_data()
     {
         using var claude = new TempDir();

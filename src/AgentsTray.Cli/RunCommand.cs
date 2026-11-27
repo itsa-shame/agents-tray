@@ -15,7 +15,8 @@ namespace AgentsTray.Cli;
 /// <summary>
 /// Runs inside the new terminal tab: starts the agent in the folder and waits for it. For Claude it
 /// also puts the subscription's token into claude's environment (never on a command line) and
-/// writes a launch marker; Codex and Antigravity run on their own login.
+/// writes a launch marker; a Codex or Antigravity subscription besides the main one runs on its own
+/// folder (CODEX_HOME; --gemini_dir with the login in a file there).
 /// </summary>
 internal static class RunCommand
 {
@@ -33,17 +34,19 @@ internal static class RunCommand
         }
 
         string? token;
+        string? accountFolder;
         try
         {
             token = options.Agent == AgentKind.Claude ? TokenFor(options.AccountId, paths) : null;
+            accountFolder = AgentKinds.HasFolders(options.Agent) ? FolderFor(options.Agent, options.AccountId, paths) : null;
         }
-        catch (Exception error) when (error is InvalidOperationException or TokenProtectionException or IOException)
+        catch (Exception error) when (error is InvalidOperationException or TokenProtectionException or IOException or UnauthorizedAccessException)
         {
             return Fail(error.Message, log);
         }
 
         var spec = AgentCommand.For(options.Agent, executable, options.Folder ?? Environment.CurrentDirectory, options.AccountId, token, options.ResumeId,
-            options.SignIn);
+            options.SignIn, accountFolder);
         var markers = options.Agent == AgentKind.Claude ? new LaunchMarkerStore(paths.LaunchDir) : null;
         return StartAndWait(spec, options.AccountId, markers, log);
     }
@@ -55,9 +58,32 @@ internal static class RunCommand
             return null;
         }
 
-        var account = new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Find(accountId)
-            ?? throw new InvalidOperationException($"The subscription '{accountId}' is not set up in the tray app.");
-        return TokenProtectors.ForCurrentHost().Unprotect(account.ProtectedToken!);
+        var account = new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Find(accountId);
+        if (account is not { Agent: AgentKind.Claude, ProtectedToken: { } protectedToken })
+        {
+            throw new InvalidOperationException($"The Claude subscription '{accountId}' is not set up in the tray app.");
+        }
+
+        return TokenProtectors.ForCurrentHost().Unprotect(protectedToken);
+    }
+
+    /// <summary>The folder of a Codex or Antigravity subscription (created if missing); null for the main one, which is the agent's own.</summary>
+    private static string? FolderFor(AgentKind agent, string accountId, AppPaths paths)
+    {
+        if (TerminalCommands.IsMainAccount(agent, accountId))
+        {
+            return null;
+        }
+
+        var account = new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Find(accountId);
+        if (account is null || account.Agent != agent)
+        {
+            throw new InvalidOperationException($"The {AgentKinds.DisplayName(agent)} subscription '{accountId}' is not set up in the tray app.");
+        }
+
+        var folder = paths.FolderFor(agent, accountId);
+        Directory.CreateDirectory(folder);
+        return folder;
     }
 
     /// <param name="markers">Where to note the claude process's subscription; null for other agents.</param>

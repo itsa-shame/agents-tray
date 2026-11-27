@@ -31,7 +31,7 @@ public class AccountStoreTests
         store.Save(state);
         var loaded = store.Load(Now);
 
-        Assert.Equal(2, loaded.Accounts.Count);
+        Assert.Equal(["main", "work", "codex", "antigravity"], loaded.Accounts.Select(a => a.Id));
         Assert.Equal("cipher", loaded.Find("work")!.ProtectedToken);
         Assert.Equal("work", loaded.Default.Id);
     }
@@ -45,7 +45,7 @@ public class AccountStoreTests
 
         var state = store.Load(Now);
 
-        Assert.Single(state.Accounts);
+        Assert.Equal(AccountsState.Initial(Now).Accounts.Select(a => a.Id), state.Accounts.Select(a => a.Id));
         Assert.Single(Directory.GetFiles(dir.Path, "accounts.json.corrupt-*"));
     }
 
@@ -63,7 +63,7 @@ public class AccountStoreTests
 
         var state = new AccountStore(path).Load(Now);
 
-        Assert.Equal(["main", "work"], state.Accounts.Select(a => a.Id));
+        Assert.Equal(["main", "work", "codex", "antigravity"], state.Accounts.Select(a => a.Id));
         Assert.Equal("main", state.Default.Id);
     }
 }

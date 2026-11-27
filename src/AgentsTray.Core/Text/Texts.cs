@@ -88,6 +88,36 @@ public sealed class Texts
     public string TerminalNewTab => Get();
     public string SubscriptionsHelp => Get();
     public string AddClaudeSubscription => Get();
+
+    // A Codex subscription: its form (name, what to copy from the main Codex folder) and its removal.
+    public string AddCodexSubscription => Get();
+    public string CodexAddTitle => Get();
+    public string CodexAddHelp => Get();
+    public string CodexCopyField => Get();
+    public string CodexSeedConfig => Get();
+    public string CodexSeedInstructions => Get();
+    public string CodexSeedSkills => Get();
+    public string CodexSeedPrompts => Get();
+    public string CodexSeedRules => Get();
+    public string CodexSeedNothing => Get();
+    public string CodexAddButton => Get();
+
+    // An Antigravity subscription's form: name, the risk, what to copy from the main folder.
+    public string AddAntigravitySubscription => Get();
+    public string AgyAddTitle => Get();
+    public string AgyAddHelp => Get();
+    public string AgyAddWarning => Get();
+    public string AgyCopyField => Get();
+    public string AgySeedSettings => Get();
+    public string AgySeedMcp => Get();
+    public string AgySeedNothing => Get();
+
+    // Removing a subscription that has a folder (Codex, Antigravity): keep the folder or delete it.
+    public string FolderRemoveTitle => Get();
+    public string FolderKeep => Get();
+    public string FolderDelete => Get();
+    public string FolderNotDeleted => Get();
+
     public string RenameAccount => Get();
     public string SaveButton => Get();
     public string SignIn => Get();
@@ -145,6 +175,22 @@ public sealed class Texts
     public string AgentNotFound => Get();
     public string Back => Get();
     public string SearchSessions => Get();
+
+    /// <summary>The placeholder of the search over the subscription list (more than sixteen subscriptions, or chosen).</summary>
+    public string SearchSubscriptions => Get();
+
+    // The view menu under "+": the subscriptions as tiles, icons or a list.
+    public string SubscriptionViewMenu => Get();
+    public string ViewTiles => Get();
+    public string ViewIcons => Get();
+    public string ViewList => Get();
+
+    public string ViewName(Presentation.TileMode view) => view switch
+    {
+        Presentation.TileMode.TwoRows => ViewIcons,
+        Presentation.TileMode.List => ViewList,
+        _ => ViewTiles,
+    };
     public string SearchPlaceholder => Get();
     public string SearchAll => Get();
     public string SearchLoading => Get();
@@ -250,6 +296,26 @@ public sealed class Texts
 
     public string AccountName(Account account) =>
         account.IsMain && account.Name == Account.DefaultMainName ? MainAccountName : account.Name;
+
+    /// <summary>A check box of a new subscription's form: what is copied from the agent's main folder.</summary>
+    public string SeedName(SeedItem item) => item.Key switch
+    {
+        "codex-config" => CodexSeedConfig,
+        "codex-instructions" => CodexSeedInstructions,
+        "codex-skills" => CodexSeedSkills,
+        "codex-prompts" => CodexSeedPrompts,
+        "codex-rules" => CodexSeedRules,
+        "agy-settings" => AgySeedSettings,
+        "agy-mcp" => AgySeedMcp,
+        _ => item.RelativePath,
+    };
+
+    /// <summary>The texts of the form for a new subscription with a folder: title, help, the risk (empty for none), the copy label and "nothing to copy".</summary>
+    public (string Title, string Help, string Warning, string CopyField, string Nothing) FolderForm(Agents.AgentKind agent) => agent switch
+    {
+        Agents.AgentKind.Antigravity => (AgyAddTitle, AgyAddHelp, AgyAddWarning, AgyCopyField, AgySeedNothing),
+        _ => (CodexAddTitle, CodexAddHelp, "", CodexCopyField, CodexSeedNothing),
+    };
 
     /// <summary>Every key in a language's resources (the tests compare them with the properties).</summary>
     internal static IReadOnlyList<string> ResourceKeys(Language language) =>
