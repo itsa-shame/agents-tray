@@ -154,7 +154,7 @@ the person has open).
 marked so with the README's recipe; the app not installed.
 
 1. Unpack (`tar` passes the mark on to `install.sh`, the CLI and the bundle's files) and install as in INS-02.
-2. `xattr -lr "<bundle>" | grep quarantine`; `xattr -l "<cli>"`; `codesign -dv "<bundle>" 2>&1 | grep Signature`
+2. `xattr -lr "<bundle>" | grep quarantine`; `xattr -l "<cli>"`; `codesign -dvv "<bundle>" 2>&1 | grep -E 'Signature|Authority'`
 3. Quit the app; open `<bundle>` from Finder by double click (or `open "<bundle>"`, the same LaunchServices path).
 
 **Expect:**
@@ -276,7 +276,7 @@ Signing"); the person at the Mac for the keychain password and the trust dialog.
 
 **Needs:** INS-36 done.
 
-1. Run `install.sh --ad-hoc`; `codesign -dv "<bundle>" 2>&1 | grep -E 'Signature|Authority'`.
+1. Run `install.sh --ad-hoc`; `codesign -dvv "<bundle>" 2>&1 | grep -E 'Signature|Authority'`.
 2. Run `install.sh --uninstall --remove-signing-identity`; `security find-identity -v -p codesigning`.
 3. Run `install.sh --uninstall` on a fresh install (without the option).
 

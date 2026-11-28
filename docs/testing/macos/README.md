@@ -110,6 +110,12 @@ light).
 
 ## Notes for an agent on macOS
 
+- The card is a floating panel (window level above 0). Window-capture and accessibility tools that skip such windows
+  find it only by its window id: with Peekaboo, `peekaboo see --app "Agents Tray"` lists it among the candidates
+  (`id=<n> 'Agents'`), then `peekaboo see --window-id <n>` captures just the card and maps its elements, and
+  `peekaboo click --on <element> --snapshot <id>` clicks one by label instead of coordinates. On macOS 26 every
+  third-party menu-bar item is listed as "Control Center"; the tray icon is told apart by its position
+  (`peekaboo menubar list`, then `menubar click --index <n>`), and `app.log`'s `card: shown at …` confirms the click.
 - Send keys to the app with System Events (`osascript -e 'tell application "System Events" to key code 53'` for Esc,
   `… to keystroke "w" using command down` for Cmd+W), and only while Agents Tray is the front app (`lsappinfo info -only name "$(lsappinfo front)"`).
   cliclick's key presses (`kp:esc`, `kp:delete`) do not reach the Catalyst window; its typing (`t:`) does.
