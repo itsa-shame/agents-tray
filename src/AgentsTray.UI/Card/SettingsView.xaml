@@ -176,6 +176,136 @@
                                                     IsMatch="{Binding Highlight.Language}" />
                             </Grid>
 
+                            <!--
+                              Tiles: how the card shows the subscriptions (by number or one view), then a table of every
+                              subscription (shown, mark and name, agent, background); the selected row's colours under it.
+                            -->
+                            <VerticalStackLayout IsVisible="{Binding IsTilesPage}">
+                                <controls:MatchLabel Text="{Binding T.TileViewTitle}" IsMatch="{Binding Highlight.TileView}"
+                                                     Style="{StaticResource SectionTitle}" Margin="{StaticResource SettingsSectionMargin}" />
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding ViewOptions}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="card:ViewOption">
+                                            <controls:RadioRow Text="{Binding Text}" Detail="{Binding Detail}" IsChecked="{Binding IsChecked}"
+                                                               Command="{Binding Choose}" CommandParameter="{Binding Mode}" />
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+
+                                <controls:MatchLabel Text="{Binding T.TilesTitle}" IsMatch="{Binding Highlight.Tiles}" Style="{StaticResource SectionTitle}"
+                                                     Margin="{StaticResource SettingsSectionMargin}" />
+                                <Border Style="{StaticResource Table}">
+                                    <VerticalStackLayout>
+                                        <HorizontalStackLayout Padding="{StaticResource TableToolbarPadding}" Spacing="{StaticResource TableToolbarSpacing}">
+                                            <controls:CardButton Kind="Text" Text="{Binding T.ShowAllTiles}" Command="{Binding ShowAllTilesCommand}"
+                                                                 IsEnabled="{Binding CanShowAllTiles}" />
+                                        </HorizontalStackLayout>
+                                        <BoxView Style="{StaticResource TableLine}" />
+
+                                        <Grid IsVisible="{Binding HasTileRows}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="{StaticResource TableAgentColumn}" />
+                                                <ColumnDefinition Width="{StaticResource TableColorColumn}" />
+                                            </Grid.ColumnDefinitions>
+                                            <Label Text="{Binding T.ColumnShown}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                            <Label Grid.Column="1" Text="{Binding T.ColumnName}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                            <Label Grid.Column="2" Text="{Binding T.ColumnAgent}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                            <Label Grid.Column="3" Text="{Binding T.ColumnBackground}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        </Grid>
+                                        <BoxView Style="{StaticResource TableLine}" IsVisible="{Binding HasTileRows}" />
+
+                                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding TileRows}">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate x:DataType="card:TileSettingsRow">
+                                                    <!-- The selection fill under the row's hover fill. -->
+                                                    <Grid>
+                                                        <Grid.Triggers>
+                                                            <DataTrigger TargetType="Grid" Binding="{Binding IsSelected}" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource SelectionFillBrush}" />
+                                                            </DataTrigger>
+                                                        </Grid.Triggers>
+                                                        <Border Style="{StaticResource TreeRow}">
+                                                            <Border.Behaviors>
+                                                                <controls:HoverBehavior />
+                                                            </Border.Behaviors>
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="{StaticResource TableAgentColumn}" />
+                                                                    <ColumnDefinition Width="{StaticResource TableColorColumn}" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <!-- Cells side by side, not nested, so a tap reaches only one of them. -->
+                                                                <ContentView Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                    <ContentView.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding Toggle}" CommandParameter="{Binding Id}" />
+                                                                    </ContentView.GestureRecognizers>
+                                                                    <controls:CheckMark IsChecked="{Binding IsShown}" HorizontalOptions="Start" />
+                                                                </ContentView>
+                                                                <ContentView Grid.Column="1" Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                    <ContentView.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Id}" />
+                                                                    </ContentView.GestureRecognizers>
+                                                                    <HorizontalStackLayout Spacing="6">
+                                                                        <controls:AgentMarkView Agent="{Binding Agent}" Size="{StaticResource TileListMarkSize}" VerticalOptions="Center" />
+                                                                        <controls:MatchLabel Text="{Binding Name}" IsMatch="{Binding IsMatch}" Style="{StaticResource TypeBody}" />
+                                                                    </HorizontalStackLayout>
+                                                                </ContentView>
+                                                                <ContentView Grid.Column="2" Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                    <ContentView.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Id}" />
+                                                                    </ContentView.GestureRecognizers>
+                                                                    <Label Text="{Binding AgentName}" Style="{StaticResource TypeBody}" TextColor="{DynamicResource TextSecondaryColor}" />
+                                                                </ContentView>
+                                                                <ContentView Grid.Column="3" Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                    <ContentView.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Id}" />
+                                                                    </ContentView.GestureRecognizers>
+                                                                    <Border Style="{StaticResource SwatchSmall}" controls:TileTint.Color="{Binding Color}" HorizontalOptions="Start" />
+                                                                </ContentView>
+                                                            </Grid>
+                                                        </Border>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </VerticalStackLayout>
+
+                                        <Label Text="{Binding T.NothingToShow}" IsVisible="{Binding HasNoTileRows}" Style="{StaticResource TypeBody}"
+                                               TextColor="{DynamicResource TextTertiaryColor}" HorizontalOptions="Center" Margin="{StaticResource TableEmptyMargin}" />
+                                    </VerticalStackLayout>
+                                </Border>
+
+                                <!-- The selected row's background: the colours, its current one ringed. -->
+                                <VerticalStackLayout IsVisible="{Binding HasSelectedTileRow}" Margin="{StaticResource TableHelpMargin}">
+                                    <Label Text="{Binding TileBackgroundLabel}" Style="{StaticResource TypeBody}" />
+                                    <HorizontalStackLayout BindableLayout.ItemsSource="{Binding TileSwatches}" Spacing="{StaticResource SwatchSpacing}"
+                                                           Margin="{StaticResource SwatchesMargin}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="card:TileSwatch">
+                                                <Border Style="{StaticResource SwatchRing}" ToolTipProperties.Text="{Binding Name}">
+                                                    <Border.Triggers>
+                                                        <DataTrigger TargetType="Border" Binding="{Binding IsChecked}" Value="True">
+                                                            <Setter Property="Stroke" Value="{DynamicResource AccentFillBrush}" />
+                                                        </DataTrigger>
+                                                    </Border.Triggers>
+                                                    <Border.GestureRecognizers>
+                                                        <TapGestureRecognizer Command="{Binding Choose}" CommandParameter="{Binding Color}" />
+                                                    </Border.GestureRecognizers>
+                                                    <Border Style="{StaticResource Swatch}" controls:TileTint.Color="{Binding Color}">
+                                                        <controls:Glyph Icon="{x:Static design:Icons.Close}" IsVisible="{Binding IsNone}"
+                                                                        HorizontalOptions="Center" VerticalOptions="Center" />
+                                                    </Border>
+                                                </Border>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </HorizontalStackLayout>
+                                </VerticalStackLayout>
+                                <controls:MatchLabel Text="{Binding T.TilesHelp}" IsMatch="{Binding Highlight.Tiles}" Style="{StaticResource TypeCaption}"
+                                                     LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource TableHelpMargin}" />
+                            </VerticalStackLayout>
+
                             <!-- System settings: the data folder. -->
                             <VerticalStackLayout IsVisible="{Binding IsSystemPage}">
                                 <controls:MatchLabel Text="{Binding T.DataFolder}" IsMatch="{Binding Highlight.DataFolder}"
@@ -396,6 +526,79 @@
                                        Margin="{StaticResource SettingsHelpMargin}" />
                                 <controls:RadioRow Text="{Binding T.TerminalNewWindow}" IsChecked="{Binding TerminalNewWindow}" Command="{Binding NewWindowCommand}" />
                                 <controls:RadioRow Text="{Binding T.TerminalNewTab}" IsChecked="{Binding TerminalNewTab}" Command="{Binding NewTabCommand}" />
+                            </VerticalStackLayout>
+
+                            <!--
+                              Session history: the project folders, each with a check box to pin its tab (right after
+                              "All") and one to show it (unticked, it leaves the history with its sessions).
+                            -->
+                            <VerticalStackLayout IsVisible="{Binding IsHistoryPage}">
+                                <controls:MatchLabel Text="{Binding T.HistoryFoldersTitle}" IsMatch="{Binding Highlight.HistoryFolders}"
+                                                     Style="{StaticResource SectionTitle}" Margin="{StaticResource SettingsSectionMargin}" />
+                                <Border Style="{StaticResource Table}">
+                                    <VerticalStackLayout>
+                                        <HorizontalStackLayout Padding="{StaticResource TableToolbarPadding}" Spacing="{StaticResource TableToolbarSpacing}">
+                                            <controls:CardButton Kind="Text" Text="{Binding T.AddHistoryFolder}" Command="{Binding AddHistoryFolderCommand}" />
+                                        </HorizontalStackLayout>
+                                        <BoxView Style="{StaticResource TableLine}" />
+
+                                        <Grid IsVisible="{Binding HasHistoryRows}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Label Text="{Binding T.ColumnPinned}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                            <Label Grid.Column="1" Text="{Binding T.ColumnShown}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                            <Label Grid.Column="2" Text="{Binding T.ColumnFolder}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        </Grid>
+                                        <BoxView Style="{StaticResource TableLine}" IsVisible="{Binding HasHistoryRows}" />
+
+                                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding HistoryRows}">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate x:DataType="card:HistoryFolderRow">
+                                                    <Border Style="{StaticResource TreeRow}" ToolTipProperties.Text="{Binding Folder}">
+                                                        <Border.Behaviors>
+                                                            <controls:HoverBehavior />
+                                                        </Border.Behaviors>
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                                <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <ContentView Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                <ContentView.GestureRecognizers>
+                                                                    <TapGestureRecognizer Command="{Binding TogglePin}" CommandParameter="{Binding Folder}" />
+                                                                </ContentView.GestureRecognizers>
+                                                                <controls:CheckMark IsChecked="{Binding IsPinned}" HorizontalOptions="Start" />
+                                                            </ContentView>
+                                                            <ContentView Grid.Column="1" Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                <ContentView.GestureRecognizers>
+                                                                    <TapGestureRecognizer Command="{Binding ToggleShown}" CommandParameter="{Binding Folder}" />
+                                                                </ContentView.GestureRecognizers>
+                                                                <controls:CheckMark IsChecked="{Binding IsShown}" HorizontalOptions="Start" />
+                                                            </ContentView>
+                                                            <Label Grid.Column="2" Text="{Binding Folder}" Style="{StaticResource TypeBody}" LineBreakMode="MiddleTruncation"
+                                                                   VerticalOptions="Center" Margin="{StaticResource TableCellPadding}">
+                                                                <Label.Triggers>
+                                                                    <DataTrigger TargetType="Label" Binding="{Binding IsShown}" Value="False">
+                                                                        <Setter Property="TextColor" Value="{DynamicResource TextTertiaryColor}" />
+                                                                    </DataTrigger>
+                                                                </Label.Triggers>
+                                                            </Label>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </VerticalStackLayout>
+
+                                        <Label Text="{Binding T.NothingToShow}" IsVisible="{Binding HasNoHistoryRows}" Style="{StaticResource TypeBody}"
+                                               TextColor="{DynamicResource TextTertiaryColor}" HorizontalOptions="Center" Margin="{StaticResource TableEmptyMargin}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                                <controls:MatchLabel Text="{Binding T.HistoryFoldersHelp}" IsMatch="{Binding Highlight.HistoryFolders}" Style="{StaticResource TypeCaption}"
+                                                     LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource TableHelpMargin}" />
                             </VerticalStackLayout>
 
                             <!--

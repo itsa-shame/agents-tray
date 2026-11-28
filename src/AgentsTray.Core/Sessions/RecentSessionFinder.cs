@@ -13,6 +13,16 @@ public sealed record RecentSession(string SessionId, string Title, string Cwd, D
     /// <summary>The prompts known for the session (first and last, one per line), for search.</summary>
     public string PromptText { get; init; } = "";
 
+    /// <summary>How full the context was at the end (its tooltip shows it); null when the agent did not say.</summary>
+    public int? ContextPercent { get; init; }
+
+    public long? UsedTokens { get; init; }
+
+    public long? WindowTokens { get; init; }
+
+    /// <summary>The model the session ended on, when known.</summary>
+    public string? Model { get; init; }
+
     public string FolderName => ActiveSession.FolderNameOf(Cwd);
 
     /// <summary>The distinct non-empty prompts, one per line.</summary>
@@ -47,9 +57,14 @@ public static class RecentSessionFinder
             // Resume where the session started, not where its shell last wandered to.
             if ((facts.StartCwd ?? facts.Cwd) is { } cwd && title is not null)
             {
+                var window = ContextMath.WindowFor(facts.Model, facts.UsedTokens);
                 results.Add(new RecentSession(sessionId, title, cwd, facts.LastTimestamp ?? file.LastWriteTimeUtc)
                 {
                     PromptText = RecentSession.JoinPrompts(facts.FirstPrompt, facts.LastPrompt),
+                    ContextPercent = ContextMath.Percent(facts.UsedTokens, window),
+                    UsedTokens = window is null ? null : facts.UsedTokens,
+                    WindowTokens = window,
+                    Model = facts.Model,
                 });
             }
         }

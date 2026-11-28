@@ -9,18 +9,25 @@ public sealed record FolderPin(string? Folder);
 /// <summary>The default subscription or login: its tile's id and its agent.</summary>
 public sealed record DefaultChoice(string Id, AgentKind Agent);
 
+/// <summary>How the card shows the subscriptions: <see cref="Mode"/>, or by their number when it is null.</summary>
+public sealed record ViewChoice(Presentation.TileMode? Mode);
+
 /// <summary>
 /// Settings changed in the settings window and not saved yet, like an IDE's: Apply and OK save them all at
 /// once, Cancel and closing the window drop them. Null = unchanged; a value equal to the saved one counts as
 /// unchanged (<see cref="Against"/>). Subscriptions themselves (add, rename, remove, sign in) are not drafted:
-/// they have their own confirmations.
+/// they have their own confirmations. <see cref="Tiles"/> holds only the tiles whose look was changed, so a change
+/// made meanwhile from the card (hiding a tile) is not undone by saving the draft.
 /// </summary>
 public sealed record SettingsDraft(
     Language? Language = null,
     DefaultChoice? Default = null,
     FolderPin? Folder = null,
     TerminalTarget? Terminal = null,
-    Hotkeys? Hotkeys = null)
+    Hotkeys? Hotkeys = null,
+    ViewChoice? View = null,
+    TileLooks? Tiles = null,
+    HistoryFolders? History = null)
 {
     public static readonly SettingsDraft None = new();
 
@@ -32,7 +39,10 @@ public sealed record SettingsDraft(
         Default is { } choice && choice.Id == savedDefault ? null : Default,
         Folder is { } pin && pin.Folder == config.PinnedFolder ? null : Folder,
         Terminal == config.Terminal ? null : Terminal,
-        Hotkeys == config.Hotkeys ? null : Hotkeys);
+        Hotkeys == config.Hotkeys ? null : Hotkeys,
+        View is { } view && view.Mode == config.SubscriptionView ? null : View,
+        Tiles?.Where((id, look) => config.Tiles.For(id) != look) is { IsEmpty: false } tiles ? tiles : null,
+        History == config.History ? null : History);
 
     /// <summary>The config as saving the draft makes it (a Claude default subscription also changes accounts.json).</summary>
     public AppConfig ApplyTo(AppConfig config) => config with
@@ -42,5 +52,11 @@ public sealed record SettingsDraft(
         PinnedFolder = Folder is { } pin ? pin.Folder : config.PinnedFolder,
         Terminal = Terminal ?? config.Terminal,
         Hotkeys = Hotkeys ?? config.Hotkeys,
+        SubscriptionView = View is { } view ? view.Mode : config.SubscriptionView,
+        Tiles = Tiles is { } tiles ? config.Tiles.Merge(tiles) : config.Tiles,
+        History = History ?? config.History,
     };
+
+    /// <summary>A tile's look as the settings show it: the drafted one, else the saved one.</summary>
+    public TileLook LookOf(AppConfig config, string id) => Tiles?.Find(id) ?? config.Tiles.For(id);
 }

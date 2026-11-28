@@ -374,6 +374,71 @@ public sealed class AgentActions(AppState state, IPlatformShell shell, ICardHost
         }
     }
 
+    /// <summary>A tile's menu: hides the tile or sets its background (config.json <c>tiles</c>).</summary>
+    public void SetTileLook(string id, TileLook look)
+    {
+        if (state.Config.Tiles.For(id) == look)
+        {
+            return;
+        }
+
+        SaveTiles(state.Config.Tiles.With(id, look).Normalized(), look.Hidden ? "config: tile hidden" : "config: tile look changed");
+    }
+
+    /// <summary>A recent session's pin (config.json <c>pinnedSessions</c>): to the top of Recent, or off it.</summary>
+    public void TogglePinnedSession(RecentRow row)
+    {
+        var pins = state.Config.PinnedSessions;
+        var updated = pins.Contains(row.SessionId) ? pins.Unpin(row.SessionId) : pins.Pin(PinnedSession.From(row.ToSession()));
+        SaveConfig(state.Config with { PinnedSessions = updated }, updated.Contains(row.SessionId) ? "config: session pinned" : "config: session unpinned",
+            "config: could not save the pinned sessions");
+    }
+
+    /// <summary>A history tab's menu (config.json <c>history</c>): pins, unpins or hides a project folder.</summary>
+    public void SetHistoryFolders(HistoryFolders folders)
+    {
+        if (folders != state.Config.History)
+        {
+            SaveConfig(state.Config with { History = folders }, "config: history folders changed", "config: could not save the history folders");
+        }
+    }
+
+    private void SaveConfig(AppConfig config, string done, string failed)
+    {
+        try
+        {
+            state.UpdateConfig(config);
+            log.Info(done);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            log.Error(failed, error);
+            _ = InfoAsync(T.ActionError, error.Message);
+        }
+    }
+
+    /// <summary>The view menu's "Show hidden tiles": every hidden tile back, backgrounds kept.</summary>
+    public void ShowAllTiles() => SaveTiles(state.Config.Tiles.ShowingAll(), "config: hidden tiles shown");
+
+    private void SaveTiles(TileLooks tiles, string message)
+    {
+        if (tiles == state.Config.Tiles)
+        {
+            return;
+        }
+
+        try
+        {
+            state.UpdateConfig(state.Config with { Tiles = tiles });
+            log.Info(message);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            log.Error("config: could not save the tiles", error);
+            _ = InfoAsync(T.ActionError, error.Message);
+        }
+    }
+
     /// <summary>The subscriptions as tiles, icons or a list (config.json <c>subscriptionView</c>).</summary>
     public void SetSubscriptionView(TileMode view)
     {

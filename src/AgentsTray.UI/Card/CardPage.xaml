@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
-  The card: a title strip (nothing clickable: the window caption on Windows), "New agent" (its arrow opens the
-  "new agent in…" folder menu), a tile per subscription and
-  agent login with limit rings and the selected tile's details, active sessions, recent sessions, and a
-  footer with "…" for the session history and a gear for the settings. The add-subscription panel takes
-  the content's place, and so do the history and the settings where they do not open in windows of their own.
+  The card: a title strip (nothing clickable: the window caption on Windows), then sections cut by dividers across
+  the card: the launch line ("New agent", its arrow opens the "new agent in…" folder menu), subscriptions (tiles with
+  limit rings and the selected tile's details; the view menu and "+" in the header), active sessions (their number in
+  the header), recent sessions ("History" in the header opens the session history), and a footer with the gear for
+  the settings. Every text starts and every button ends on one line 16 from the card's edges (Styles: the card's
+  grid). The add-subscription panel takes the content's place, and so do the history and the settings where they do
+  not open in windows of their own.
 -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
@@ -37,8 +39,8 @@
                 <!-- The card. -->
                 <Grid RowDefinitions="Auto,Auto,*,Auto" IsVisible="{Binding ShowMain}">
                     <!-- Launch line: what "New agent" starts and where (a pin when the folder is pinned), then the buttons. -->
-                    <Grid ColumnDefinitions="*,Auto">
-                        <VerticalStackLayout VerticalOptions="Center" Margin="{StaticResource LaunchLineMargin}" ToolTipProperties.Text="{Binding DefaultFolder}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource LaunchLineSpacing}" Padding="{StaticResource SectionInset}">
+                        <VerticalStackLayout VerticalOptions="Center" ToolTipProperties.Text="{Binding DefaultFolder}">
                             <Label Text="{Binding LaunchName}" IsVisible="{Binding HasLaunchName}" Style="{StaticResource TypeBody}" />
                             <Grid ColumnDefinitions="Auto,*">
                                 <controls:Glyph Icon="{x:Static design:Icons.Pin}" IsVisible="{Binding FolderPinned}" Margin="{StaticResource PinMargin}" />
@@ -54,24 +56,26 @@
                     </Grid>
 
                     <Label Grid.Row="1" Text="{Binding Error}" IsVisible="{Binding HasError}" Style="{StaticResource TypeCaption}"
-                           TextColor="{DynamicResource CriticalColor}" Margin="0,8,0,0" />
+                           TextColor="{DynamicResource CriticalColor}" Margin="{StaticResource CardErrorMargin}" />
 
                     <ScrollView Grid.Row="2" Orientation="Vertical">
                         <VerticalStackLayout>
-                            <BoxView Style="{StaticResource Divider}" />
+                            <BoxView Style="{StaticResource SectionDivider}" />
                             <card:SubscriptionsView />
 
-                            <BoxView Style="{StaticResource Divider}" />
-                            <Grid Margin="{StaticResource SectionHeaderMargin}" MinimumHeightRequest="28">
-                                <Label Text="{Binding T.ActiveSessions}" Style="{StaticResource SectionTitle}" />
-                                <Label Text="{Binding SessionCount}" Style="{StaticResource TypeCaptionTertiary}" HorizontalOptions="End" Margin="0,0,8,0" />
+                            <!-- Active sessions: their number in the header. -->
+                            <BoxView Style="{StaticResource SectionDivider}" />
+                            <Grid Style="{StaticResource SectionHeader}" ColumnDefinitions="*,Auto">
+                                <Label Text="{Binding T.ActiveSessions}" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="{Binding SessionCount}" Style="{StaticResource TypeCaptionTertiary}" VerticalOptions="Center" />
                             </Grid>
-                            <Label Text="{Binding T.NoSessions}" IsVisible="{Binding HasNoSessions}" Style="{StaticResource TypeCaptionTertiary}" Margin="8,2,0,4" />
+                            <Label Text="{Binding T.NoSessions}" IsVisible="{Binding HasNoSessions}" Style="{StaticResource TypeCaptionTertiary}"
+                                   Margin="{StaticResource SectionNoteMargin}" />
                             <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sessions}">
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="card:SessionItem">
                                         <!-- A running session: status dot, title, details, context gauge; actions on hover. -->
-                                        <Border Style="{StaticResource Row}" ToolTipProperties.Text="{Binding Row.Cwd}">
+                                        <Border Style="{StaticResource Row}" card:HoverTip.Tip="{Binding Row.Tip}">
                                             <Border.Behaviors>
                                                 <controls:HoverBehavior />
                                             </Border.Behaviors>
@@ -89,7 +93,12 @@
                                                     </VisualStateGroup>
                                                 </VisualStateGroupList>
                                             </VisualStateManager.VisualStateGroups>
-                                            <Grid ColumnDefinitions="16,*,88">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="{StaticResource RowLeadColumn}" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="{StaticResource SessionAsideColumn}" />
+                                                </Grid.ColumnDefinitions>
                                                 <!-- A click on the text goes to the session's window; the buttons stay separate. -->
                                                 <Grid Grid.ColumnSpan="2" BackgroundColor="Transparent">
                                                     <Grid.GestureRecognizers>
@@ -111,7 +120,7 @@
                                                     <Label Text="{Binding Row.Title}" Style="{StaticResource TypeBody}" />
                                                     <Label Text="{Binding Row.Details}" Style="{StaticResource TypeCaption}" Margin="0,2,0,0" />
                                                 </VerticalStackLayout>
-                                                <VerticalStackLayout x:Name="Gauge" Grid.Column="2" WidthRequest="64" HorizontalOptions="End" VerticalOptions="Center">
+                                                <VerticalStackLayout x:Name="Gauge" Grid.Column="2" WidthRequest="{StaticResource SessionGaugeWidth}" HorizontalOptions="End" VerticalOptions="Center">
                                                     <Label Text="{Binding Row.PercentText}" Style="{StaticResource TypeBody}" HorizontalTextAlignment="End">
                                                         <Label.Triggers>
                                                             <DataTrigger TargetType="Label" Binding="{Binding Row.Warn}" Value="True">
@@ -141,10 +150,13 @@
                                 </BindableLayout.ItemTemplate>
                             </VerticalStackLayout>
 
+                            <!-- Recent sessions: "History" in the header opens every finished session. -->
                             <VerticalStackLayout IsVisible="{Binding HasRecent}">
-                                <BoxView Style="{StaticResource Divider}" />
-                                <Grid Margin="{StaticResource SectionHeaderMargin}" MinimumHeightRequest="28">
-                                    <Label Text="{Binding T.RecentSessions}" Style="{StaticResource SectionTitle}" />
+                                <BoxView Style="{StaticResource SectionDivider}" />
+                                <Grid Style="{StaticResource SectionHeader}" ColumnDefinitions="*,Auto">
+                                    <Label Text="{Binding T.RecentSessions}" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                                    <controls:CardButton Grid.Column="1" Kind="Text" Text="{Binding T.HistoryButton}" Icon="{x:Static design:Icons.History}"
+                                                         Command="{Binding OpenSearchCommand}" ToolTipProperties.Text="{Binding T.SearchSessions}" VerticalOptions="Center" />
                                 </Grid>
                                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding Recent}">
                                     <BindableLayout.ItemTemplate>
@@ -157,27 +169,28 @@
                         </VerticalStackLayout>
                     </ScrollView>
 
-                    <!-- Footer, outside the scrolling: "…" opens the session history, the gear the settings. -->
-                    <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="4">
-                        <controls:CardButton Kind="Text" Text="…" HorizontalOptions="Fill" IsVisible="{Binding HasRecent}"
-                                             Command="{Binding OpenSearchCommand}" ToolTipProperties.Text="{Binding T.SearchSessions}" />
-                        <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Static design:Icons.Settings}" IconSize="{StaticResource FooterIconSize}"
-                                             Command="{Binding OpenSettingsCommand}" ToolTipProperties.Text="{Binding T.Settings}" />
-                    </Grid>
+                    <!-- Footer, outside the scrolling, under its own divider: the gear opens the settings. -->
+                    <VerticalStackLayout Grid.Row="3">
+                        <BoxView Style="{StaticResource SectionDivider}" />
+                        <Grid ColumnDefinitions="*,Auto" Padding="{StaticResource SectionInset}">
+                            <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Static design:Icons.Settings}" IconSize="{StaticResource FooterIconSize}"
+                                                 Command="{Binding OpenSettingsCommand}" ToolTipProperties.Text="{Binding T.Settings}" />
+                        </Grid>
+                    </VerticalStackLayout>
                 </Grid>
 
                 <!-- The session history, where it does not open in a window of its own. -->
-                <ContentView IsVisible="{Binding ShowSearchPanel}">
+                <ContentView IsVisible="{Binding ShowSearchPanel}" Padding="{StaticResource SectionInset}">
                     <card:SearchView x:Name="SearchPanel" BindingContext="{Binding Search}" />
                 </ContentView>
 
                 <!-- The settings, where they do not open in a window of their own. -->
-                <ContentView IsVisible="{Binding ShowSettingsPanel}">
+                <ContentView IsVisible="{Binding ShowSettingsPanel}" Padding="{StaticResource SectionInset}">
                     <card:SettingsView BindingContext="{Binding Settings}" />
                 </ContentView>
 
                 <!-- Add a subscription from a claude setup-token token. -->
-                <VerticalStackLayout IsVisible="{Binding Adding}">
+                <VerticalStackLayout IsVisible="{Binding Adding}" Padding="{StaticResource SectionInset}">
                     <Label Text="{Binding T.AddTitle}" Style="{StaticResource TypeSubtitle}" />
                     <Label Text="{Binding T.AddHelp}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1" Margin="0,12,0,0" />
                     <Label Text="{Binding T.AddName}" Style="{StaticResource TypeBody}" Margin="0,16,0,4" />
@@ -195,6 +208,9 @@
                     </HorizontalStackLayout>
                 </VerticalStackLayout>
             </Grid>
+
+            <!-- Over everything: a session row's tip (it asks for no room, so the card keeps its height). -->
+            <card:TipLayer x:Name="TipOverlay" Grid.RowSpan="2" />
         </Grid>
     </Border>
 </ContentPage>

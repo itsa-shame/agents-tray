@@ -35,6 +35,10 @@ public sealed class DemoData(HostOs os, DateTimeOffset now) : ICardDataSource
             Hotkeys = Hotkeys.None
                 .With(HotkeyAction.ToggleCard, new Hotkey(HotkeyModifiers.Win | HotkeyModifiers.Alt, "A"))
                 .With(HotkeyAction.NewAgent, new Hotkey(HotkeyModifiers.Win | HotkeyModifiers.Alt, "N")),
+            Tiles = TileLooks.None.With("work", new TileLook(Color: Design.TileColor.Teal)),
+            History = HistoryFolders.None.Pin(Folder("site")),
+            PinnedSessions = PinnedSessions.None.Pin(new PinnedSession("11111111-2222-4333-8444-555555555568", AgentKind.Claude, null,
+                "Release notes for 2.3", Folder("docs"), now.AddHours(-260))),
         },
         new AccountsState([Account.Main(now), new Account("work", "Work", false, "demo", now), Account.CodexMain(now), Account.AntigravityMain(now)], AccountsState.MainId),
         persist: false);

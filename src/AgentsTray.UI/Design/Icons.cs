@@ -36,6 +36,7 @@ public static class Icons
     public const string CollapseAll = "M3,1.5 L6,4.5 L9,1.5 M3,10.5 L6,7.5 L9,10.5";
     public const string ChevronDown = "M2.5,4.5 L6,8 L9.5,4.5";
     public const string ChevronRight = "M4.5,2.5 L8,6 L4.5,9.5";
+    public const string ChevronLeft = "M7.5,2.5 L4,6 L7.5,9.5";
     public const string ArrowLeft = "M10.5,6 L1.5,6 M5,2.5 L1.5,6 L5,9.5";
     public const string ArrowRight = "M1.5,6 L10.5,6 M7,2.5 L10.5,6 L7,9.5";
     public const string Delete = "M1.5,3 L10.5,3 M4.5,3 L4.5,1.5 L7.5,1.5 L7.5,3 M2.5,3 L3,10.5 L9,10.5 L9.5,3 M5,5 L5,8.5 M7,5 L7,8.5";
@@ -45,6 +46,9 @@ public static class Icons
 
     /// <summary>A play triangle: resume a finished session.</summary>
     public const string Resume = "M3.5,2 L10,6 L3.5,10 Z";
+
+    /// <summary>A bar and a play triangle: carry on with a finished session (the card's Recent rows).</summary>
+    public const string ResumeBar = "M2.5,2.5 L2.5,9.5 M5,2 L10.5,6 L5,10 Z";
     public const string History = "M1.5,6 A4.5,4.5 0 1 1 10.5,6 A4.5,4.5 0 1 1 1.5,6 Z M6,3.5 L6,6.2 L7.8,7.4";
     public const string Search = "M1.5,5 A3.5,3.5 0 1 1 8.5,5 A3.5,3.5 0 1 1 1.5,5 Z M7.6,7.6 L10.5,10.5";
     public const string Close = "M2.5,2.5 L9.5,9.5 M9.5,2.5 L2.5,9.5";

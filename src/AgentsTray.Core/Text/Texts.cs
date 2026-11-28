@@ -176,6 +176,38 @@ public sealed class Texts
     public string Back => Get();
     public string SearchSessions => Get();
 
+    /// <summary>The Recent section's header button: the session history.</summary>
+    public string HistoryButton => Get();
+
+    // The history's pages, pinned and hidden project folders (its tab menu, the settings page), pinned sessions.
+    public string SettingsHistory => Get();
+    public string HistoryFoldersTitle => Get();
+    public string HistoryFoldersHelp => Get();
+    public string ColumnPinned => Get();
+    public string ColumnFolder => Get();
+    public string AddHistoryFolder => Get();
+    public string SearchWordsHistory => Get();
+    public string PinTab => Get();
+    public string UnpinTab => Get();
+    public string HideFolder => Get();
+    public string HistorySettingsMenu => Get();
+    public string PinSession => Get();
+    public string UnpinSession => Get();
+    public string SearchRange => Get();
+
+    // Session rows' tooltips.
+    public string TooltipContext => Get();
+    public string TooltipModel => Get();
+    public string TooltipStarted => Get();
+    public string TooltipLastActive => Get();
+    public string TooltipPrompts => Get();
+    public string PreviousPage => Get();
+    public string NextPage => Get();
+
+    /// <summary>"31–60 of 245": the results of the page shown, 1-based, and every match.</summary>
+    public string SearchRangeText(int first, int last, int total) =>
+        string.Format(CultureInfo.InvariantCulture, SearchRange, first, last, total);
+
     /// <summary>The placeholder of the search over the subscription list (more than sixteen subscriptions, or chosen).</summary>
     public string SearchSubscriptions => Get();
 
@@ -191,11 +223,60 @@ public sealed class Texts
         Presentation.TileMode.List => ViewList,
         _ => ViewTiles,
     };
+
+    // Tiles: hidden ones, backgrounds; the tile's menu, the view menu's extras and the settings' tiles page.
+    public string HideTile => Get();
+    public string TileBackgroundMenu => Get();
+    public string TileSettingsMenu => Get();
+    public string ShowHiddenTiles => Get();
+    public string AllTilesHidden => Get();
+    public string SettingsTiles => Get();
+    public string TileViewTitle => Get();
+    public string ViewAuto => Get();
+    public string ViewAutoDetail => Get();
+    public string TilesTitle => Get();
+    public string TilesHelp => Get();
+    public string ColumnShown => Get();
+    public string ColumnAgent => Get();
+    public string ColumnBackground => Get();
+    public string ShowAllTiles => Get();
+    public string TileBackgroundField => Get();
+    public string SearchWordsTileView => Get();
+    public string SearchWordsTiles => Get();
+    public string TileColorNone => Get();
+    public string TileColorRed => Get();
+    public string TileColorOrange => Get();
+    public string TileColorYellow => Get();
+    public string TileColorGreen => Get();
+    public string TileColorTeal => Get();
+    public string TileColorBlue => Get();
+    public string TileColorPurple => Get();
+    public string TileColorPink => Get();
+    public string TileColorGray => Get();
+
+    /// <summary>"Show hidden tiles (2)": the view menu under "+", while some are hidden.</summary>
+    public string ShowHiddenTilesCount(int count) => string.Format(CultureInfo.InvariantCulture, ShowHiddenTiles, count);
+
+    /// <summary>The label over the colours of the selected row on the tiles page: "Background of “Work”:".</summary>
+    public string TileBackgroundFor(string name) => string.Format(CultureInfo.InvariantCulture, TileBackgroundField, name);
+
+    public string TileColorName(Design.TileColor color) => color switch
+    {
+        Design.TileColor.Red => TileColorRed,
+        Design.TileColor.Orange => TileColorOrange,
+        Design.TileColor.Yellow => TileColorYellow,
+        Design.TileColor.Green => TileColorGreen,
+        Design.TileColor.Teal => TileColorTeal,
+        Design.TileColor.Blue => TileColorBlue,
+        Design.TileColor.Purple => TileColorPurple,
+        Design.TileColor.Pink => TileColorPink,
+        Design.TileColor.Gray => TileColorGray,
+        _ => TileColorNone,
+    };
     public string SearchPlaceholder => Get();
     public string SearchAll => Get();
     public string SearchLoading => Get();
     public string SearchNoMatches => Get();
-    public string SearchMore => Get();
     public string LanguageMenu => Get();
     public string OpenDataFolder => Get();
     public string Exit => Get();

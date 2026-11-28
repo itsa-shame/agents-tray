@@ -55,6 +55,31 @@ public class SettingsSearchTests
     }
 
     [Fact]
+    public void Tiles_are_found_by_hiding_colours_and_views_in_either_language()
+    {
+        foreach (var query in new[] { "hide", "background", "icons", "скрыть", "цвет" })
+        {
+            var match = Find(query);
+            Assert.Contains(SettingsPageId.Tiles, match.Hits);
+            Assert.True(match.Keys.Contains(SettingsKeys.Tiles) || match.Keys.Contains(SettingsKeys.TileView), query);
+        }
+
+        Assert.Contains(SettingsKeys.Tile("codex"), Find("codex").Keys);
+        Assert.Equal([SettingsPageId.Appearance, SettingsPageId.Tiles], Find("by number").Pages);
+    }
+
+    [Fact]
+    public void Project_folders_of_the_history_are_found_by_pinning_and_hiding_in_either_language()
+    {
+        foreach (var query in new[] { "project folders", "pinned tab", "папки проектов", "закрепить" })
+        {
+            var match = Find(query);
+            Assert.Contains(SettingsPageId.History, match.Hits);
+            Assert.Contains(SettingsKeys.HistoryFolders, match.Keys);
+        }
+    }
+
+    [Fact]
     public void Agents_and_shortcuts_are_found_by_name_and_keys()
     {
         var codex = Find("codex");
@@ -105,8 +130,9 @@ public class SettingsSearchTests
     {
         var match = Find("folders");
 
-        Assert.Equal([SettingsPageId.Launch, SettingsPageId.Folders], match.Pages);
-        Assert.Equal([SettingsPageId.Folders], match.Hits);
+        // The history's project folders say "folders" too.
+        Assert.Equal([SettingsPageId.Launch, SettingsPageId.Folders, SettingsPageId.History], match.Pages);
+        Assert.Equal([SettingsPageId.Folders, SettingsPageId.History], match.Hits);
     }
 
     [Fact]

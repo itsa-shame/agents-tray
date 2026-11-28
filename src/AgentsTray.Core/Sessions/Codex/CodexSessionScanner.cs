@@ -132,12 +132,17 @@ public sealed class CodexSessionScanner
                 continue;
             }
 
-            var last = TailOf(file).LastTimestamp ?? new DateTimeOffset(file.LastWriteUtc, TimeSpan.Zero);
+            var tail = TailOf(file);
+            var last = tail.LastTimestamp ?? new DateTimeOffset(file.LastWriteUtc, TimeSpan.Zero);
             results.Add(new RecentSession(file.ThreadId, title, meta.Cwd, last)
             {
                 Agent = AgentKind.Codex,
                 AccountId = accountId,
                 PromptText = RecentSession.JoinPrompts(head.Prompt),
+                ContextPercent = ContextMath.Percent(tail.UsedTokens, tail.WindowTokens),
+                UsedTokens = tail.WindowTokens is null ? null : tail.UsedTokens,
+                WindowTokens = tail.WindowTokens,
+                Model = tail.Model,
             });
         }
 

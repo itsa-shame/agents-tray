@@ -5,11 +5,13 @@ public enum SettingsPageId
 {
     Appearance,
     Language,
+    Tiles,
     System,
     Agents,
     Launch,
     Folders,
     Terminal,
+    History,
     Shortcuts,
 }
 
@@ -28,11 +30,13 @@ public static class SettingsTree
     [
         new(SettingsPageId.Appearance, null, IsGroup: true),
         new(SettingsPageId.Language, SettingsPageId.Appearance, IsGroup: false),
+        new(SettingsPageId.Tiles, SettingsPageId.Appearance, IsGroup: false),
         new(SettingsPageId.System, SettingsPageId.Appearance, IsGroup: false),
         new(SettingsPageId.Agents, null, IsGroup: false),
         new(SettingsPageId.Launch, null, IsGroup: true),
         new(SettingsPageId.Folders, SettingsPageId.Launch, IsGroup: false),
         new(SettingsPageId.Terminal, SettingsPageId.Launch, IsGroup: false),
+        new(SettingsPageId.History, null, IsGroup: false),
         new(SettingsPageId.Shortcuts, null, IsGroup: false),
     ];
 

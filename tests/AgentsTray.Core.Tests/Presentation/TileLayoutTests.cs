@@ -15,12 +15,34 @@ public class TileLayoutTests
         Assert.Equal(expected, TileLayout.DefaultView(count));
 
     [Fact]
-    public void Tiles_stay_one_row_that_scrolls_past_four()
+    public void Tiles_past_four_turn_pages_of_four_instead_of_scrolling()
     {
-        Assert.Equal(new TileLayout(TileMode.Row, [4]), TileLayout.For(4, TileMode.Row));
-        Assert.False(TileLayout.For(4, TileMode.Row).Scrolls);
-        Assert.Equal(new TileLayout(TileMode.Row, [6]), TileLayout.For(6, TileMode.Row));
-        Assert.True(TileLayout.For(6, TileMode.Row).Scrolls);
+        var items = Enumerable.Range(1, 9).ToList();
+        var layout = TileLayout.For(9, TileMode.Row);
+
+        Assert.Equal(1, TileLayout.For(4, TileMode.Row).PageCount);
+        Assert.Equal(3, layout.PageCount);
+        Assert.False(layout.Scrolls);
+        Assert.Equal([[1, 2, 3, 4]], layout.PageRows(items, 0));
+        Assert.Equal([[9]], layout.PageRows(items, 2));
+        Assert.Equal(1, layout.PageOf(4));
+        Assert.Equal(2, layout.PageOf(8));
+        Assert.Equal(2, layout.ClampPage(7));
+        Assert.Equal(0, layout.ClampPage(-1));
+        Assert.Equal(1, TileLayout.For(0, TileMode.Row).PageCount);
+    }
+
+    [Fact]
+    public void Icons_and_the_list_have_one_page()
+    {
+        var items = Enumerable.Range(1, 20).ToList();
+        var icons = TileLayout.For(20, TileMode.TwoRows);
+
+        Assert.Equal(1, icons.PageCount);
+        Assert.Equal(0, icons.PageOf(19));
+        Assert.Equal(icons.Split(items), icons.PageRows(items, 3));
+        Assert.Equal(1, TileLayout.For(20, TileMode.List).PageCount);
+        Assert.Empty(TileLayout.For(20, TileMode.List).PageRows(items, 0));
     }
 
     [Theory]

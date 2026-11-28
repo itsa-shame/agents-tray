@@ -1,4 +1,5 @@
 using AgentsTray.Core.Config;
+using AgentsTray.Core.Design;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Text;
 
@@ -47,6 +48,102 @@ public class AppConfigStoreTests
         Assert.Equal(TileMode.List, store.Load(Defaults).SubscriptionView);
         File.WriteAllText(path, """{"subscriptionView": "tiles", "subscriptionList": true}""");
         Assert.Equal(TileMode.Row, store.Load(Defaults).SubscriptionView);
+    }
+
+    [Fact]
+    public void Tile_looks_are_saved_by_subscription_and_left_out_when_every_tile_looks_as_by_default()
+    {
+        using var dir = new TempDir();
+        var path = dir.Combine("config.json");
+        var store = new AppConfigStore(path);
+        var tiles = TileLooks.None
+            .With("work-2", new TileLook(Hidden: true))
+            .With("main", new TileLook(Color: TileColor.Blue))
+            .With("codex", TileLook.Default);
+
+        store.Save(Defaults with { Tiles = tiles });
+
+        var text = File.ReadAllText(path);
+        Assert.Equal(tiles.Normalized(), store.Load(Defaults).Tiles);
+        Assert.Contains("\"tiles\"", text);
+        Assert.Contains("\"hidden\": true", text);
+        Assert.Contains("\"color\": \"blue\"", text);
+        Assert.DoesNotContain("codex", text);
+
+        store.Save(Defaults);
+        Assert.DoesNotContain("tiles", File.ReadAllText(path));
+        Assert.Equal(TileLooks.None, store.Load(Defaults).Tiles);
+    }
+
+    [Fact]
+    public void Bad_tile_entries_are_dropped_one_by_one()
+    {
+        using var dir = new TempDir();
+        var path = dir.Combine("config.json");
+        File.WriteAllText(path, """
+            {"tiles": {
+              "work": {"hidden": true, "color": "magenta"},
+              "../evil": {"hidden": true},
+              "main": {"color": "teal"},
+              "codex": "blue",
+              "antigravity": {"hidden": false, "color": "none"}
+            }}
+            """);
+
+        var tiles = new AppConfigStore(path).Load(Defaults).Tiles;
+
+        Assert.Equal(TileLooks.None.With("work", new TileLook(Hidden: true)).With("main", new TileLook(Color: TileColor.Teal)), tiles);
+    }
+
+    [Fact]
+    public void History_folders_and_pinned_sessions_are_saved_and_left_out_when_empty()
+    {
+        using var dir = new TempDir();
+        var path = dir.Combine("config.json");
+        var store = new AppConfigStore(path);
+        var folders = HistoryFolders.None.Pin(@"D:\Projects\site").Hide(@"D:\Temp");
+        var pins = PinnedSessions.None
+            .Pin(new PinnedSession("11111111-2222-4333-8444-555555555555", AgentsTray.Core.Agents.AgentKind.Claude, null, "Release notes", @"D:\Projects\site",
+                DateTimeOffset.FromUnixTimeSeconds(1_794_917_000)))
+            .Pin(new PinnedSession("thread-1", AgentsTray.Core.Agents.AgentKind.Codex, "work", "Fix tests", @"D:\Projects\api", DateTimeOffset.FromUnixTimeSeconds(1_794_910_000)));
+
+        store.Save(Defaults with { History = folders, PinnedSessions = pins });
+
+        var loaded = store.Load(Defaults);
+        Assert.Equal(folders, loaded.History);
+        Assert.Equal(pins, loaded.PinnedSessions);
+        Assert.Contains("\"history\"", File.ReadAllText(path));
+        Assert.Contains("\"pinnedSessions\"", File.ReadAllText(path));
+
+        store.Save(Defaults);
+        Assert.DoesNotContain("history", File.ReadAllText(path));
+        Assert.DoesNotContain("pinnedSessions", File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void Bad_history_folders_and_pins_are_dropped_one_by_one()
+    {
+        using var dir = new TempDir();
+        var path = dir.Combine("config.json");
+        File.WriteAllText(path, """
+            {
+              "history": {"pinned": ["D:\\Projects\\site", "relative\\path", 5], "hidden": ["D:\\Temp"]},
+              "pinnedSessions": [
+                {"id": "good-1", "agent": "codex", "account": "work", "title": "Fix", "folder": "D:\\Projects\\api", "lastActivity": "2026-11-20T10:00:00Z"},
+                {"id": "../evil", "agent": "claude", "title": "x", "folder": "D:\\x", "lastActivity": "2026-11-20T10:00:00Z"},
+                {"id": "no-folder", "agent": "claude", "title": "x", "folder": "rel", "lastActivity": "2026-11-20T10:00:00Z"},
+                {"id": "bad-account", "agent": "claude", "account": "Not An Id", "title": "y", "folder": "D:\\y", "lastActivity": "2026-11-20T10:00:00Z"}
+              ]
+            }
+            """);
+
+        var config = new AppConfigStore(path).Load(Defaults);
+
+        Assert.Equal([@"D:\Projects\site"], config.History.Pinned);
+        Assert.Equal([@"D:\Temp"], config.History.Hidden);
+        Assert.Equal(["good-1", "bad-account"], config.PinnedSessions.Items.Select(pin => pin.Id));
+        Assert.Null(config.PinnedSessions.Items[1].AccountId);
+        Assert.Equal("work", config.PinnedSessions.Items[0].AccountId);
     }
 
     [Fact]

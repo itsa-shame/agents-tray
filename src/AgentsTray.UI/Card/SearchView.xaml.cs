@@ -2,6 +2,8 @@ namespace AgentsTray.UI.Card;
 
 public partial class SearchView : ContentView
 {
+    private SessionSearchViewModel? _viewModel;
+
     public SearchView()
     {
         InitializeComponent();
@@ -16,4 +18,22 @@ public partial class SearchView : ContentView
 
     /// <summary>Puts the caret in the query field, so typing starts the search right away.</summary>
     public void FocusQuery() => QueryBox.Focus();
+
+    protected override void OnBindingContextChanged()
+    {
+        base.OnBindingContextChanged();
+        if (_viewModel is not null)
+        {
+            _viewModel.PageChanged -= OnPageChanged;
+        }
+
+        _viewModel = BindingContext as SessionSearchViewModel;
+        if (_viewModel is not null)
+        {
+            _viewModel.PageChanged += OnPageChanged;
+        }
+    }
+
+    /// <summary>Another page starts at its top, not where the last one was scrolled to.</summary>
+    private void OnPageChanged(object? sender, EventArgs e) => _ = ResultsScroll.ScrollToAsync(0, 0, animated: false);
 }

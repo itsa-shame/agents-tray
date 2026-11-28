@@ -72,10 +72,12 @@ public sealed partial class SettingsViewModel
 
     public bool IsGroupPage => IsShown(SettingsTree.Find(_nodes, SelectedPage)?.IsGroup == true);
     public bool IsLanguagePage => IsShown(SelectedPage == SettingsPageId.Language);
+    public bool IsTilesPage => IsShown(SelectedPage == SettingsPageId.Tiles);
     public bool IsSystemPage => IsShown(SelectedPage == SettingsPageId.System);
     public bool IsAgentsPage => IsShown(SelectedPage == SettingsPageId.Agents);
     public bool IsFoldersPage => IsShown(SelectedPage == SettingsPageId.Folders);
     public bool IsTerminalPage => IsShown(SelectedPage == SettingsPageId.Terminal);
+    public bool IsHistoryPage => IsShown(SelectedPage == SettingsPageId.History);
     public bool IsShortcutsPage => IsShown(SelectedPage == SettingsPageId.Shortcuts);
 
     private bool IsShown(bool isPage) => HasResults && isPage;
@@ -160,10 +162,12 @@ public sealed partial class SettingsViewModel
     {
         Raise(nameof(IsGroupPage));
         Raise(nameof(IsLanguagePage));
+        Raise(nameof(IsTilesPage));
         Raise(nameof(IsSystemPage));
         Raise(nameof(IsAgentsPage));
         Raise(nameof(IsFoldersPage));
         Raise(nameof(IsTerminalPage));
+        Raise(nameof(IsHistoryPage));
         Raise(nameof(IsShortcutsPage));
     }
 

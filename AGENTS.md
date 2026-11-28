@@ -98,9 +98,13 @@ TrayController every 10 s (2 s while the card is open), loading on a background 
                      Antigravity quota per subscription); card open: recent sessions of all three + RecentFolders
    -> CardViewModel (rows) and the tray icon (TrayIconRaster -> IPlatformShell.UpdateTray)
 
-"…" under Recent (session history) -> its own window (Windows; in the card elsewhere) + CardDataLoader.History once, on a background thread (up to 500 finished sessions per
+"History" in the Recent header -> its own window (Windows; in the card elsewhere) + CardDataLoader.History once, on a background thread (up to 500 finished sessions per
    agent, without the active ones; Claude title + first/last prompt, Codex name or first prompt, Antigravity
-   title) -> SessionSearchViewModel; typing and tabs filter in memory (SessionSearch), at most 30 rows listed
+   title) -> SessionSearchViewModel; typing, tabs and pages filter in memory (SessionSearch): hidden project folders
+   (config history) left out, pinned ones' tabs right after "All", pages of 30 (Pager: the ends, the current page and
+   its neighbours, gaps as "…")
+Recent = RecentList.Compose(the newest finished sessions, config pinnedSessions, the running ids): pins first, in
+   the places of the others; a pin not among the newest shows what it remembers (title, folder, agent, subscription)
 ```
 
 Account of a session: launch marker > status record (AGENTS_TRAY_ACCOUNT) > main (Claude); Codex: the
@@ -124,7 +128,7 @@ State outside the repository (never commit, never reset without asking). `<data>
 
 | Path | Holds |
 |---|---|
-| `<data>/config.json` | language, defaultFolder (pinned; absent = last), lastFolder, newWindow/newTab, terminalApp (Linux), defaultAgent, hotkeys (Windows), subscriptionView (tiles / icons / list; absent = by number) |
+| `<data>/config.json` | language, defaultFolder (pinned; absent = last), lastFolder, newWindow/newTab, terminalApp (Linux), defaultAgent, hotkeys (Windows), subscriptionView (tiles / icons / list; absent = by number), tiles (per subscription id: hidden, color), history (pinned / hidden project folders), pinnedSessions (id, agent, account, title, folder, lastActivity) |
 | `<data>/accounts.json` | subscriptions (`agent` claude, the default when absent, or codex), `defaultAccountId` (Claude) and `defaultCodexAccountId`; Claude tokens DPAPI-encrypted (Windows) or `v1:` AES-GCM (macOS/Linux) |
 | `<data>/codex/<id>/` | the Codex folder (CODEX_HOME) of a Codex subscription besides the main one: its sign-in, sessions, history, copied config; deleted only when the subscription is removed with "delete folder" |
 | Keychain / Secret Service item `AgentsTray` / `token-key` | the AES key (macOS/Linux) |
@@ -168,29 +172,49 @@ Colours come from `Core/Design/Palette.cs` and are published by `UI/Design/Theme
 Controls are drawn by the app (CardButton, Meter, Glyph): native buttons and progress bars look too
 different on WinUI, Catalyst and GTK. Icons are 12×12 stroke paths (`UI/Design/Icons.cs`).
 
+The card is cut into sections by dividers across its whole width: the launch line, subscriptions, active sessions,
+recent sessions and a footer with the gear. Each section header carries its section's actions on the right
+(subscriptions: the view menu and "+"; active sessions: their number; recent: "History"). Spacings follow a golden
+scale, 4 · 6 · 10 · 16 · 26 (twice the Fibonacci numbers, each about φ times the one before): rows sit 6 in from the
+card's edge with their content 10 further in, and headers, the launch line, the tiles and the details take the same
+10, so every text starts and every button ends on one line 16 from each edge (content width 348). Splits within it
+follow φ too: a limit's label and percentage take 133 (348 / φ²), 82 : 51 between them; model pools sit in two
+columns of 166, label and percentage taking 103 (166 / φ). The tokens are in `Styles.xaml` ("the card's grid").
+
 Subscriptions are 76 px square tiles (`SubscriptionsView`): the agent's 22 px mark (`AgentMarkView`) inside
 two 3 px rings in a 48 px square (`LimitRings`; outer 5-hour, inner weekly or else monthly; track in TrackFill, fill
 in accent / caution / critical, round caps, clockwise from the top; under a 40 px box the rings get 2 px and the gap
-1 px, so the mark keeps room). The view is chosen with the button under "+" (a menu: tiles, icons, list; config
-`subscriptionView`); until one is chosen `TileLayout` (Core, tested) picks it by the number: up to 4 tiles in a row,
-5 to 16 square 37 px icons in two rows (8 fit a row), the longer first (30 px rings, no name, the default's dot in the
-corner), more a search box over a list. When the number grows past a limit of the current view (tiles past 4, tiles or
-icons past 16) the card switches to the next view once and saves it; a view chosen afterwards stays until a limit is
-crossed again. Tiles past 4 and icons past 16 scroll sideways under `ScrollStrip`, the app's own 8 px scroll bar
-(WinUI hides its own until the pointer comes near): always shown while they scroll, its 14 px row kept otherwise. The
-whole row takes the pointer: a drag anywhere on it moves the thumb, a click on the track beside the thumb scrolls a
-page, and the thumb darkens under the pointer. The block keeps its size in every view: the tile area is 76 + 14 high
-(with 2 px under it), and the
-list takes the height of the tiles and the details together, the details staying in the layout unseen (mark, name,
-plan, both rings' percentages; the search wants every word in the name, agent or plan). Names that do not fit end in
-"…". Claude's mark keeps its own
-colour (`AgentMarks`, published as a resource like the palette), Codex and Antigravity use the text
-colour, so they turn white on dark and black on light. A 6 px accent dot marks the default tile;
-the selected tile (the one "New agent" starts) and the selected history tab get a 16×3 accent bar, which stays in the
-layout transparent so nothing shifts. The selected tile's details list each window as label,
-percentage and reset time (`LimitView`, no bar: the rings are the bars). Every tile's details sit in
-one grid cell, only the selected one opaque and taking input, so the area is as tall as the longest
-and switching tiles never resizes the card.
+1 px, so the mark keeps room). The view is chosen in the view menu of the section header or on the settings' tiles
+page (tiles, icons, list or by number; config `subscriptionView`); by number `TileLayout` (Core, tested) picks up to 4
+tiles, 5 to 16 square 37 px icons in two rows (8 fit a row, the longer first; 30 px rings, no name, the default's dot
+in the corner), more a search box over a list. When the number grows past a limit of the current view (tiles past 4,
+tiles or icons past 16) the card switches to the next view once and saves it; a view chosen afterwards stays until a
+limit is crossed again. Tiles and icons are spread across the 348 width (gaps 14 and 7). Tiles past 4 turn pages of
+4: dots (the current one in the accent) between two arrows under them; the page stays where it was turned and moves
+to the selected tile's page only when the selection or the view changes. Icons past 16 scroll sideways under
+`ScrollStrip`, the app's own 8 px scroll bar in a 14 px row that takes the pointer (a drag anywhere moves the thumb, a
+click beside it pages; WinUI hides its own bar until the pointer comes near). The pages and the scroll bar share that
+row, kept in every view, so the block keeps its size: the tile area is 76 + 14 high, and the list takes the height
+of the tiles and the details together, the details staying in the layout unseen (mark, name, plan, both rings'
+percentages; the search wants every word in the name, agent or plan). Names that do not fit end in "…".
+
+A tile can be hidden and given a background (config `tiles`, by subscription id: `TileLooks`, Core, tested): from its
+menu (right click: hide, background, tile settings) or the settings' tiles page (a table of every subscription with a
+check box and a background swatch; the selected row's colours under it). A hidden tile leaves the card only: the
+settings, the sessions and the tray menu keep its subscription; the view menu offers "Show hidden tiles (n)". The
+colour fills a disc up to the tile's (or icon's) outer ring, under the inner ring and the agent's mark
+(`LimitRings.Tint`); a list line puts the same disc behind its mark, and the settings' swatches are circles. The
+colours are Windows' accent hues at a partial alpha (`TileColors`: 72 on light, 96 on dark), published as
+`TileTint<Colour>Brush` and set from code as resources (`TileTint.Color` / `.Fill`), never on an element with hover or
+selection triggers (a value set from code would outrank them). Turning a page slides the new tiles in by 26 from the
+side it was turned to while they fade in (180 ms, `SubscriptionsView`). Claude's mark keeps its own colour (`AgentMarks`,
+published as a resource like the palette), Codex and Antigravity use the text colour, so they turn white on dark and
+black on light. A 6 px accent dot marks the default tile; the selected tile (the one "New agent" starts) and the
+selected history tab get a 16×3 accent bar, which stays in the layout transparent so nothing shifts. The selected
+tile's details list each window as label, percentage and reset time (`LimitView`, no bar: the rings are the bars);
+model pools (Antigravity) stand side by side, each with its name and the time to the reset alone, so its details are
+about as tall as one pool's. Every tile's details sit in one grid cell, only the selected one opaque and taking input,
+so the area is as tall as the longest and switching tiles never resizes the card.
 
 The settings window follows an IDE's (JetBrains): on the left a search box and the pages (12 px icon,
 title, a 3×16 accent bar and strong text on the selected one, hover fill), a divider, on the right the
@@ -251,7 +275,9 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | macOS/Linux do not drop CLAUDE_CODE_* variables | Agents start in a new terminal with a fresh login shell; settings from the shell profile look the same as inherited ones. |
 | Card dialogs are alerts and an in-card panel, not extra windows | One window per platform (Catalyst scenes, GTK windows); the card stays open while a dialog or picker is up. |
 | Subscriptions as tiles with limit rings around the agent's mark | Limits at a glance for every login; the mark tells the agent apart. The separate agent page this replaced was dropped. |
-| Subscription views: square tiles in a row, square icons in two rows, a searchable list; any view for any number (the menu under "+"), switched once when a limit is reached; the block keeps its size | With several subscriptions per agent the row outgrew the card. Tiles while four fit, icons for up to sixteen, then a list with a search, where finding one beats scrolling; some prefer a view whatever the number, so it is a choice, and reaching a limit changes it once instead of on every refresh. Rows that do not fit scroll under a bar drawn by the app, always visible, since WinUI's own appears only near the pointer. |
+| Subscription views: square tiles in a row, square icons in two rows, a searchable list; any view for any number (the view menu, the settings' tiles page), switched once when a limit is reached; tiles past four turn pages, icons past sixteen scroll; the block keeps its size | With several subscriptions per agent the row outgrew the card. Tiles while four fit, icons for up to sixteen, then a list with a search, where finding one beats scrolling; some prefer a view whatever the number, so it is a choice, and reaching a limit changes it once instead of on every refresh. Pages keep the big tiles whole and say how many there are; a thin scroll bar was hard to grab. |
+| Hidden tiles and tile backgrounds, per subscription (config `tiles`) | Not every subscription needs watching, and colours tell same-named ones apart ("Main" of three agents). Hiding is only the card's: the settings list every subscription, so a hidden one comes back there or from the view menu. The colour fills the disc inside the outer ring, not the whole tile: it marks the tile without competing with the rings, and the hue at a partial alpha sits on acrylic in either theme. |
+| The card in sections, actions in their headers, spacing on a golden scale | One right edge for every button and number, one left edge for every text, and dividers between sections replace the loose "+" column, the margin differences and the footer that ran into the list. |
 | The arrow next to "New agent" opens a menu, not an in-card panel | Picking a folder must not resize the card; the same native menu as the tray's (`TrayMenus.Folders`). |
 | Default folder = pinned (`defaultFolder`), else the last new agent's folder (`lastFolder`), else home | Starting where one last worked needs no setting; a pin keeps one project fixed. The pin keeps the documented `defaultFolder` key, so a hand-set value stays pinned. Resumes and sign-ins do not move the last folder (their folder was not chosen); a last folder that is gone is forgotten on load, a pinned one is kept (starting there says it is gone). The lists come from `FolderChoices` (Core, tested); where the card has no menu the action sheet flattens the "Default folder" submenu. |
 | "New agent" starts the selected tile; the settings set the default | Picking what to start is one click on its tile; the default (config `defaultAgent` + default subscription) still drives the tray menu, "Resume" of Claude sessions and the tile selected at start, and is chosen rarely, so it moved from a "Use" button on the tiles to the settings. The request comes from `AccountRow.NewAgentRequest`. |
@@ -265,6 +291,9 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | The main Codex and Antigravity tiles only once signed in; "+" signs in until then; their other subscriptions always show | Signed in = `auth.json` in Codex's own folder; for Antigravity its history, conversations, summaries or token file exist (its keyring entry is not read); either way limit data seen counts too. "+" opens `codex login` / `agy` in a terminal, then adds subscriptions (the settings' form). A subscription besides the main one was added on purpose, so its tile shows before its first limits arrive. |
 | The card corrects its height from the laid-out page | AppWindow's client-size readback right after a resize is off by the caption height in some states, and MAUI's title bar can take 32 px; comparing the page's real height with the wanted one and resizing once by the difference works whatever ate the pixels (`TrayController.Sizing`, also used for screenshots). |
 | Session history in its own centred window on Windows, in the card elsewhere | Room for the folder tabs and long titles, and it stays open while terminals come and go. macOS and Linux keep the in-card panel (fixed height 560, or the screen's) until a second window is tested there. |
+| History in pages of 30; project folders pinned (tab first) or hidden (out of the history) per folder (config `history`), from a tab's menu or the settings' history page | A long history scrolled too far and its counter said only "N more"; pages say where you are. Some folders deserve a fixed place, others (scratch folders, experiments) only clutter the tabs and the results; hiding is the history's alone, Recent keeps them. |
+| Session rows show a tip of their own on hover; the history resumes a session with a click on its row | A row has room for one line of details. MAUI's tooltip is plain text of any width, so the app draws its own (`SessionTipView` on a `TipLayer` over the page, shown by `HoverTip` after 0.5 s): a fixed 320 wide card in sections (the title in strong text, agent · subscription · state, the context with a real bar, the prompts, labelled facts, the folder), every field cut to its lines with "…". The layer asks for no room, so a tip never makes the card taller, and a tip is placed from its laid-out size (MAUI measures a view that has just been made visible again wrongly). The content comes from Core (`SessionTooltips`, tested); finished sessions carry their last context and model from the transcript, rollout or status record. In the history window resuming is what a row is for, so the whole row does it and the play button goes; the card keeps its button (bar and play triangle), since a click there is easy to make by accident. |
+| Sessions pinned to the top of Recent (config `pinnedSessions`, with title, folder, agent and subscription) | A session one returns to often should not sink under newer ones. The pin keeps what resuming needs, so an old session stays one click away without reading the whole history; pins take the places of other sessions, so the card keeps its height unless there are more pins than places. |
 | The search reads every session once per opening and filters in memory | Typing stays instant; the reading reuses the transcript and rollout caches. Prompts beyond the first and last (Claude) or the first (Codex) would mean reading whole transcripts; Antigravity keeps its prompts in internal SQLite, so only its title is searched. |
 | `--screenshots` renders DemoData off-screen | README images without personal data and without driving the desktop. |
 | Right click = menu; session actions: go to window, open folder, stop, resume | Platform conventions; the management a running session needs without switching to it. |

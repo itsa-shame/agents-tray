@@ -1,13 +1,14 @@
 using AgentsTray.Core.Design;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Text;
+using AgentsTray.UI.Card;
 using AgentsTray.UI.Platform;
 
 namespace AgentsTray.UI.Shell;
 
 /// <summary>
 /// <c>--screenshots &lt;folder&gt;</c>: renders the card with made-up data (DemoData) in dark and light
-/// (also with the Antigravity tile selected), the session history, the settings (a page, and a search),
+/// (also with the Antigravity tile selected), the session history, the settings (the agents, tiles and history pages, and a search),
 /// the add-subscription panel and the tray icons into PNGs for the README, then quits. Nothing is read
 /// from or written to the user's data.
 /// </summary>
@@ -31,6 +32,7 @@ public sealed partial class TrayController
                 ApplyColors(new ThemeInfo(light, Transparency: false, ScreenshotAccent, light));
                 _viewModel.CloseAdd();
                 await CaptureAsync(Path.Combine(folder, $"card-{name}.png"));
+                await CaptureTipAsync(Path.Combine(folder, $"card-tip-{name}.png"));
                 SelectTile("antigravity");
                 await CaptureAsync(Path.Combine(folder, $"card-antigravity-{name}.png"));
                 SelectTile("main");
@@ -40,6 +42,10 @@ public sealed partial class TrayController
                 _viewModel.OpenSettings();
                 SelectSettingsPage(SettingsPageId.Agents);
                 await CaptureSettingsAsync(Path.Combine(folder, $"settings-{name}.png"));
+                SelectSettingsPage(SettingsPageId.Tiles);
+                await CaptureSettingsAsync(Path.Combine(folder, $"settings-tiles-{name}.png"));
+                SelectSettingsPage(SettingsPageId.History);
+                await CaptureSettingsAsync(Path.Combine(folder, $"settings-history-{name}.png"));
                 _viewModel.Settings.Query = "folder";
                 await CaptureSettingsAsync(Path.Combine(folder, $"settings-search-{name}.png"));
                 _viewModel.CloseSettings();
@@ -62,6 +68,43 @@ public sealed partial class TrayController
         {
             Application.Current?.Quit();
         }
+    }
+
+    /// <summary>The card with the first session row's tip open, as resting the pointer on it shows it.</summary>
+    private async Task CaptureTipAsync(string path)
+    {
+        if (FirstWithTip(_page!) is not { } row || HoverTip.GetTip(row) is not { } tip)
+        {
+            return;
+        }
+
+        _page!.Tips.Show(tip, row, row.Width / 3);
+        await CaptureAsync(path);
+        _page.Tips.Hide(row);
+    }
+
+    private static View? FirstWithTip(IVisualTreeElement element)
+    {
+        foreach (var child in element.GetVisualChildren())
+        {
+            // A hidden panel (the in-card history, where the history has a window) keeps rows too: skip it whole.
+            if (child is VisualElement { IsVisible: false })
+            {
+                continue;
+            }
+
+            if (child is View view && HoverTip.GetTip(view) is not null)
+            {
+                return view;
+            }
+
+            if (FirstWithTip(child) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     private void SelectSettingsPage(SettingsPageId page) =>

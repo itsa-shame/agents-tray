@@ -86,6 +86,12 @@ public sealed class AgySessionScanner
             {
                 Agent = AgentKind.Antigravity,
                 AccountId = item.AccountId,
+                ContextPercent = item.Record.ContextPercent is { } percent
+                    ? (int)Math.Round(percent, MidpointRounding.AwayFromZero)
+                    : ContextMath.Percent(item.Record.UsedTokens, item.Record.WindowTokens),
+                UsedTokens = item.Record.WindowTokens is null ? null : item.Record.UsedTokens,
+                WindowTokens = item.Record.WindowTokens,
+                Model = item.Record.Model,
             })
             .ToList();
     }

@@ -12,8 +12,14 @@ public static class SettingsKeys
     public const string DefaultFolder = "defaultFolder";
     public const string Terminal = "terminal";
     public const string Shortcuts = "shortcuts";
+    public const string TileView = "tileView";
+    public const string Tiles = "tiles";
+    public const string HistoryFolders = "historyFolders";
 
     public static string Agent(string id) => "agent:" + id;
+
+    /// <summary>A subscription's row on the tiles page.</summary>
+    public static string Tile(string id) => "tile:" + id;
 
     public static string Shortcut(HotkeyAction action) => "shortcut:" + Hotkeys.Code(action);
 }
@@ -43,11 +49,13 @@ public static class SettingsSearch
     {
         SettingsPageId.Appearance => t.SettingsAppearance,
         SettingsPageId.Language => t.LanguageMenu,
+        SettingsPageId.Tiles => t.SettingsTiles,
         SettingsPageId.System => t.SettingsSystem,
         SettingsPageId.Agents => t.SettingsAgents,
         SettingsPageId.Launch => t.SettingsLaunch,
         SettingsPageId.Folders => t.SettingsFolders,
         SettingsPageId.Terminal => t.SettingsTerminal,
+        SettingsPageId.History => t.SettingsHistory,
         _ => t.HotkeysTitle,
     };
 
@@ -87,6 +95,17 @@ public static class SettingsSearch
                 yield return new SettingsEntry(page, SettingsKeys.Language,
                     InEveryLanguage(t => $"{t.LanguageMenu} {t.LanguageName} {t.SearchWordsLanguage}"));
                 break;
+            case SettingsPageId.Tiles:
+                yield return new SettingsEntry(page, SettingsKeys.TileView, InEveryLanguage(t =>
+                    $"{t.TileViewTitle} {t.ViewAuto} {t.ViewAutoDetail} {t.ViewTiles} {t.ViewIcons} {t.ViewList} {t.SearchWordsTileView}"));
+                yield return new SettingsEntry(page, SettingsKeys.Tiles, InEveryLanguage(t =>
+                    $"{t.TilesTitle} {t.TilesHelp} {t.ColumnShown} {t.ColumnBackground} {t.ShowAllTiles} {t.SearchWordsTiles}"));
+                foreach (var (id, name) in agents)
+                {
+                    yield return new SettingsEntry(page, SettingsKeys.Tile(id), name);
+                }
+
+                break;
             case SettingsPageId.System:
                 yield return new SettingsEntry(page, SettingsKeys.DataFolder,
                     InEveryLanguage(t => $"{t.DataFolder} {t.DataFolderHelp} {t.OpenButton} {t.SearchWordsDataFolder}"));
@@ -107,6 +126,10 @@ public static class SettingsSearch
             case SettingsPageId.Terminal:
                 yield return new SettingsEntry(page, SettingsKeys.Terminal, InEveryLanguage(t =>
                     $"{t.WindowsTerminal} {t.TerminalHelp} {t.TerminalNewWindow} {t.TerminalNewTab} {t.SearchWordsTerminal}"));
+                break;
+            case SettingsPageId.History:
+                yield return new SettingsEntry(page, SettingsKeys.HistoryFolders, InEveryLanguage(t =>
+                    $"{t.HistoryFoldersTitle} {t.HistoryFoldersHelp} {t.ColumnPinned} {t.ColumnShown} {t.AddHistoryFolder} {t.SearchWordsHistory}"));
                 break;
             case SettingsPageId.Shortcuts:
                 yield return new SettingsEntry(page, SettingsKeys.Shortcuts,

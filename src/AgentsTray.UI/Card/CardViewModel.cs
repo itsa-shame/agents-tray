@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Windows.Input;
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
+using AgentsTray.Core.Design;
 using AgentsTray.Core.Presentation;
+using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Text;
 using AgentsTray.UI.Design;
 
@@ -21,6 +23,18 @@ public interface ICardActions : ISettingsActions
 
     /// <summary>The view menu under "+", or a limit reached: the subscriptions as tiles, icons or a list (saved in config.json).</summary>
     void SetSubscriptionView(TileMode view);
+
+    /// <summary>A tile's menu: hides the tile or changes its background (saved in config.json at once).</summary>
+    void SetTileLook(string id, TileLook look);
+
+    /// <summary>"Show hidden tiles" in the view menu: every hidden tile back in the card.</summary>
+    void ShowAllTiles();
+
+    /// <summary>A recent session's pin: pins it to the top of Recent, or unpins it (saved in config.json at once).</summary>
+    void TogglePinnedSession(RecentRow row);
+
+    /// <summary>A history tab's menu: pins, unpins or hides a project folder (saved in config.json at once).</summary>
+    void SetHistoryFolders(HistoryFolders folders);
 }
 
 /// <summary>
@@ -41,10 +55,16 @@ public sealed class CardViewModel : ObservableObject
     private string _tileQuery = "";
     private TileMode? _view;
     private int? _lastCount;
+    private TileLooks _looks = TileLooks.None;
+    private int _hiddenTileCount;
+    private int _tilePage;
+    private IReadOnlyList<PageDot> _pageDots = [];
+    private readonly ICommand _goToPage;
     private ICardActions? _actions;
     private string? _selectedAccountId;
     private IReadOnlyList<SessionItem> _sessions = [];
     private IReadOnlyList<RecentItem> _recent = [];
+    private IReadOnlyList<RecentSession> _recentSessions = [];
     private string _newAgentTip = "";
     private IReadOnlyList<string> _recentFolders = [];
     private string _sessionCount = "";
@@ -78,9 +98,12 @@ public sealed class CardViewModel : ObservableObject
                 CloseSearch();
                 actions.Resume(row);
             }),
-            selectAccount: new Command<string>(SelectAccount));
+            selectAccount: new Command<string>(SelectAccount),
+            tileMenu: new Command<string>(id => TileMenuRequested?.Invoke(this, id)),
+            togglePin: new Command<RecentRow>(actions.TogglePinnedSession));
         Search = new SessionSearchViewModel(_rows, texts, CloseSearch);
         Settings = new SettingsViewModel(actions, texts, windowsTerminal, showHotkeys, CloseSettings);
+        Search.FoldersRead += (_, _) => Settings.SetKnownFolders(KnownFolders());
         NewAgentCommand = new Command(() =>
         {
             if (SelectedTile is { } tile)
@@ -94,6 +117,9 @@ public sealed class CardViewModel : ObservableObject
         StartAddCommand = new Command(() => Adding = true);
         AddMenuCommand = new Command(() => AddMenuRequested?.Invoke(this, EventArgs.Empty));
         ViewMenuCommand = new Command(() => ViewMenuRequested?.Invoke(this, EventArgs.Empty));
+        _goToPage = new Command<int>(GoToPage);
+        PreviousPageCommand = new Command(() => GoToPage(_tilePage - 1));
+        NextPageCommand = new Command(() => GoToPage(_tilePage + 1));
         _actions = actions;
         CancelAddCommand = new Command(CloseAdd);
         GetTokenCommand = new Command(actions.OpenSetupToken);
@@ -129,6 +155,51 @@ public sealed class CardViewModel : ObservableObject
     public bool ShowTileRows => TileMode != TileMode.List;
 
     public bool ShowTileList => TileMode == TileMode.List;
+
+    /// <summary>How many subscriptions' tiles are hidden (config <c>tiles</c>): the view menu offers to show them.</summary>
+    public int HiddenTileCount
+    {
+        get => _hiddenTileCount;
+        private set
+        {
+            if (Set(ref _hiddenTileCount, value))
+            {
+                Raise(nameof(AllTilesHidden));
+            }
+        }
+    }
+
+    /// <summary>The tiles' pages (more than four tiles): a dot each under them; empty with one page.</summary>
+    public IReadOnlyList<PageDot> PageDots
+    {
+        get => _pageDots;
+        private set
+        {
+            if (SetList(ref _pageDots, value))
+            {
+                Raise(nameof(ShowPager));
+                Raise(nameof(CanGoToPreviousPage));
+                Raise(nameof(CanGoToNextPage));
+            }
+        }
+    }
+
+    public bool ShowPager => PageDots.Count > 1;
+
+    public bool CanGoToPreviousPage => _tilePage > 0;
+
+    public bool CanGoToNextPage => _tilePage < PageDots.Count - 1;
+
+    /// <summary>The arrows beside the dots.</summary>
+    public ICommand PreviousPageCommand { get; }
+
+    public ICommand NextPageCommand { get; }
+
+    /// <summary>Every tile is hidden: the tile area says how to bring them back.</summary>
+    public bool AllTilesHidden => HiddenTileCount > 0 && Accounts.Count == 0;
+
+    /// <summary>A tile's look as saved, for its menu.</summary>
+    public TileLook LookOf(string id) => _looks.For(id);
 
     /// <summary>The list's search box: the lines keep the subscriptions whose name, agent or plan hold every word.</summary>
     public string TileQuery
@@ -327,6 +398,12 @@ public sealed class CardViewModel : ObservableObject
     /// <summary>The view button under "+": the menu of views (tiles, icons, list) with the current one checked.</summary>
     public event EventHandler? ViewMenuRequested;
 
+    /// <summary>A right click on a tile (its id): the tile's menu.</summary>
+    public event EventHandler<string>? TileMenuRequested;
+
+    /// <summary>The tiles turned to another page: +1 forward, -1 back (the view slides the new page in from that side).</summary>
+    public event EventHandler<int>? PageTurned;
+
     public ICommand NewAgentCommand { get; }
     public ICommand FoldersMenuCommand { get; }
     public ICommand StartAddCommand { get; }
@@ -363,25 +440,48 @@ public sealed class CardViewModel : ObservableObject
         DefaultFolder = state.Config.DefaultFolder;
         FolderPinned = state.Config.PinnedFolder is not null;
         _view = state.Config.SubscriptionView;
-        ShowAccounts(AccountRows(snapshot, state, showAgent));
-        Sessions = snapshot.Scan.Sessions.Select(s => new SessionItem(CardRows.Session(s, texts, accounts, showAgent), _rows, texts)).ToList();
+        _looks = state.Config.Tiles;
+        var rows = AccountRows(snapshot, state, showAgent);
+        var shown = rows.Where(row => !_looks.IsHidden(row.Id)).ToList();
+        ShowAccounts(shown);
+        HiddenTileCount = rows.Count - shown.Count;
+        Raise(nameof(AllTilesHidden));
+        Sessions = snapshot.Scan.Sessions.Select(s => new SessionItem(CardRows.Session(s, texts, accounts, showAgent, snapshot.Now), _rows, texts)).ToList();
         SessionCount = Sessions.Count > 0 ? Sessions.Count.ToString(CultureInfo.InvariantCulture) : "";
         var working = snapshot.Scan.Sessions.Count(s => s.Working);
         SessionSummary = texts.SessionSummary(working, snapshot.Scan.Sessions.Count - working);
         Error = snapshot.Scan.Error is null ? null : texts.ReadError;
         if (snapshot.Detailed)
         {
-            Recent = snapshot.Recent.Select(r => new RecentItem(CardRows.Recent(r, texts, snapshot.Now, showAgent), _rows, texts)).ToList();
+            _recentSessions = snapshot.Recent;
             _recentFolders = snapshot.RecentFolders;
         }
 
-        Settings.Apply(state, Accounts.Select(item => item.Row).ToList(), snapshot.Agents, snapshot.SignedIn);
+        // Pinned sessions first, in the places of the newest others (a running one shows under Active sessions instead).
+        var running = snapshot.Scan.Sessions.Select(session => session.SessionId).ToHashSet();
+        Recent = RecentList.Compose(_recentSessions, state.Config.PinnedSessions, running, CardDataLoader.RecentSessionCount)
+            .Select(entry => new RecentItem(CardRows.Recent(entry.Session, texts, snapshot.Now, showAgent, entry.IsPinned, accounts), _rows, texts))
+            .ToList();
+        Search.ApplyConfig(state.Config.History, state.Config.PinnedSessions, accounts);
+        Settings.SetKnownFolders(KnownFolders());
+
+        // The settings list every subscription, hidden tiles too (that is where they come back).
+        Settings.Apply(state, rows, snapshot.Agents, snapshot.SignedIn);
     }
 
     public void CloseSearch() => Searching = false;
 
     /// <summary>Opens the settings (the tray menu's "Settings…", the gear).</summary>
     public void OpenSettings() => SettingsOpen = true;
+
+    /// <summary>A tile's menu: hides the tile at once (the next refresh drops it from the card).</summary>
+    public void HideTile(string id) => _actions?.SetTileLook(id, LookOf(id) with { Hidden = true });
+
+    /// <summary>A tile's menu: its background.</summary>
+    public void SetTileColor(string id, TileColor color) => _actions?.SetTileLook(id, LookOf(id) with { Color = color });
+
+    /// <summary>The view menu: every hidden tile back.</summary>
+    public void ShowAllTiles() => _actions?.ShowAllTiles();
 
     public void CloseSettings()
     {
@@ -423,16 +523,28 @@ public sealed class CardViewModel : ObservableObject
             .ToList();
     }
 
-    /// <summary>Keeps the selected tile across refreshes; without one (or when it is gone) the default tile, else the first.</summary>
+    /// <summary>
+    /// Keeps the selected tile across refreshes; without one (or when it is gone) the default tile, else the first. The
+    /// tiles' page stays where it was turned to; it moves to the selected tile's page only when the selection or the
+    /// view changes (a refresh never turns it back).
+    /// </summary>
     private void ShowAccounts(IReadOnlyList<AccountRow> rows)
     {
         var selected = rows.FirstOrDefault(row => row.Id == _selectedAccountId) ?? rows.FirstOrDefault(row => row.IsDefault) ?? rows.FirstOrDefault();
+        var selectionMoved = selected?.Id != _selectedAccountId;
         _selectedAccountId = selected?.Id;
 
         var layout = TileLayout.For(rows.Count, ViewFor(rows.Count));
         var icons = layout.Mode == TileMode.TwoRows;
-        Accounts = rows.Select(row => new AccountItem(row, row.Id == _selectedAccountId, _rows, T) { Icon = icons }).ToList();
-        TileRows = layout.Split(Accounts).Select(tiles => new TileRowItem(new ValueList<AccountItem>(tiles))).ToList();
+        Accounts = rows.Select(row => new AccountItem(row, row.Id == _selectedAccountId, _rows, T) { Icon = icons, Tint = _looks.For(row.Id).Color }).ToList();
+        if (selectionMoved || layout.Mode != TileMode)
+        {
+            _tilePage = selected is null ? 0 : layout.PageOf(rows.ToList().IndexOf(selected));
+        }
+
+        _tilePage = layout.ClampPage(_tilePage);
+        TileRows = layout.PageRows(Accounts, _tilePage).Select(tiles => new TileRowItem(new ValueList<AccountItem>(tiles))).ToList();
+        PageDots = layout.PageCount > 1 ? Enumerable.Range(0, layout.PageCount).Select(page => new PageDot(page, page == _tilePage, _goToPage)).ToList() : [];
         ListTiles = layout.Mode == TileMode.List ? FilterTiles(Accounts) : [];
         TileMode = layout.Mode;
         NewAgentTip = selected is null ? DefaultFolder : $"{selected.LaunchName} · {DefaultFolder}";
@@ -460,10 +572,30 @@ public sealed class CardViewModel : ObservableObject
     private IReadOnlyList<AccountItem> FilterTiles(IReadOnlyList<AccountItem> tiles) =>
         tiles.Where(tile => TileLayout.Matches(tile.Row, TileQuery)).ToList();
 
+    /// <summary>The project folders the settings' history page offers: the recent ones and every folder the history read.</summary>
+    private IReadOnlyList<string> KnownFolders() =>
+        _recentFolders.Concat(Search.Folders).Select(HistoryFolders.Key).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
     private void SelectAccount(string id)
     {
         _selectedAccountId = id;
         ShowAccounts(Accounts.Select(item => item.Row).ToList());
+    }
+
+    /// <summary>A dot or an arrow under the tiles: that page (the selection stays).</summary>
+    private void GoToPage(int page)
+    {
+        if (page < 0 || page >= PageDots.Count || page == _tilePage)
+        {
+            return;
+        }
+
+        var direction = page > _tilePage ? 1 : -1;
+        _tilePage = page;
+        ShowAccounts(Accounts.Select(item => item.Row).ToList());
+        Raise(nameof(CanGoToPreviousPage));
+        Raise(nameof(CanGoToNextPage));
+        PageTurned?.Invoke(this, direction);
     }
 
     private void OpenSearch()

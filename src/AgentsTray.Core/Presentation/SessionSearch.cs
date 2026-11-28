@@ -1,22 +1,34 @@
 using System.Globalization;
 using AgentsTray.Core.Agents;
+using AgentsTray.Core.Config;
 using AgentsTray.Core.Sessions;
 
 namespace AgentsTray.Core.Presentation;
 
 /// <summary>A tab of the session search: every folder (<see cref="Folder"/> null) or one project folder.</summary>
 /// <param name="Count">Sessions in the tab that match the query.</param>
-public sealed record SearchTab(string? Folder, string Label, int Count, bool IsSelected);
+public sealed record SearchTab(string? Folder, string Label, int Count, bool IsSelected)
+{
+    /// <summary>The folder is pinned (config <c>history</c>): its tab comes right after "All" and stays without matches.</summary>
+    public bool IsPinned { get; init; }
+}
 
-/// <summary>What the session search shows for a query and a tab.</summary>
-/// <param name="Results">The newest matches of the selected tab, at most the requested number.</param>
+/// <summary>What the session search shows for a query, a tab and a page.</summary>
+/// <param name="Results">The selected tab's matches on the page, newest first.</param>
 /// <param name="Total">Every match of the selected tab.</param>
-public sealed record SearchView(IReadOnlyList<SearchTab> Tabs, IReadOnlyList<RecentSession> Results, int Total);
+public sealed record SearchView(IReadOnlyList<SearchTab> Tabs, IReadOnlyList<RecentSession> Results, int Total)
+{
+    /// <summary>The page shown (0-based; a page past the end shows the last).</summary>
+    public int Page { get; init; }
+
+    public int PageCount { get; init; } = 1;
+}
 
 /// <summary>
 /// Searches finished sessions: every term of the query must appear (case and accents ignored) in
-/// the title, the folder, the prompts or the agent's name. Tabs are the project folders, newest
-/// first; a tab without matches is hidden unless it is the selected one.
+/// the title, the folder, the prompts or the agent's name. Tabs are the project folders: the pinned ones right after
+/// "All" in pin order (shown even without matches), then the others by their newest session, hidden without matches
+/// unless selected. A hidden folder leaves the history with its sessions. The selected tab's matches come in pages.
 /// </summary>
 public static class SessionSearch
 {
@@ -32,33 +44,46 @@ public static class SessionSearch
             || Contains(AgentKinds.DisplayName(session.Agent), term));
 
     /// <param name="folder">The selected tab's folder; null selects every folder.</param>
+    /// <param name="pageSize">Results per page.</param>
     /// <param name="allLabel">The label of the tab with every folder.</param>
-    public static SearchView View(IReadOnlyList<RecentSession> sessions, string? query, string? folder, int maxResults, string allLabel)
+    /// <param name="page">The page to show (0-based).</param>
+    /// <param name="folders">The pinned and hidden project folders.</param>
+    public static SearchView View(IReadOnlyList<RecentSession> sessions, string? query, string? folder, int pageSize, string allLabel,
+        int page = 0, HistoryFolders? folders = null)
     {
-        var selected = folder is null ? null : Key(folder);
+        folders ??= HistoryFolders.None;
+        var visible = sessions.Where(session => !folders.IsHidden(session.Cwd)).ToList();
+        var selected = folder is null || folders.IsHidden(folder) ? null : Key(folder);
         var terms = Terms(query);
-        var matches = sessions.Where(session => Matches(session, terms)).ToList();
-        var folders = Folders(sessions);
+        var matches = visible.Where(session => Matches(session, terms)).ToList();
         var counts = matches.GroupBy(session => Key(session.Cwd), FolderComparer).ToDictionary(g => g.Key, g => g.Count(), FolderComparer);
+        var all = Folders(visible);
+        var pinned = folders.Pinned
+            .Select(pin => all.FirstOrDefault(tab => FolderComparer.Equals(tab.Key, Key(pin))))
+            .OfType<FolderTab>()
+            .ToList();
         var tabs = new List<SearchTab> { new(null, allLabel, matches.Count, selected is null) };
-        tabs.AddRange(folders
-            .Where(f => counts.ContainsKey(f.Key) || FolderComparer.Equals(f.Key, selected))
-            .Select(f => new SearchTab(f.Key, f.Label, counts.GetValueOrDefault(f.Key), FolderComparer.Equals(f.Key, selected))));
+        tabs.AddRange(pinned.Select(f => Tab(f, counts, selected) with { IsPinned = true }));
+        tabs.AddRange(all
+            .Where(f => !pinned.Contains(f) && (counts.ContainsKey(f.Key) || FolderComparer.Equals(f.Key, selected)))
+            .Select(f => Tab(f, counts, selected)));
         var shown = matches
             .Where(session => selected is null || FolderComparer.Equals(Key(session.Cwd), selected))
             .OrderByDescending(session => session.LastActivity)
             .ToList();
-        return new SearchView(tabs, shown.Take(maxResults).ToList(), shown.Count);
+        var size = Math.Max(1, pageSize);
+        var pageCount = Math.Max(1, (shown.Count + size - 1) / size);
+        var current = Math.Clamp(page, 0, pageCount - 1);
+        return new SearchView(tabs, shown.Skip(current * size).Take(size).ToList(), shown.Count) { Page = current, PageCount = pageCount };
     }
+
+    private static SearchTab Tab(FolderTab folder, Dictionary<string, int> counts, string? selected) =>
+        new(folder.Key, folder.Label, counts.GetValueOrDefault(folder.Key), FolderComparer.Equals(folder.Key, selected));
 
     private static bool Contains(string text, string term) => Compare.IndexOf(text, term, Loose) >= 0;
 
     /// <summary>A folder without a trailing separator, so "D:\site\" and "D:\site" are one tab.</summary>
-    private static string Key(string folder)
-    {
-        var trimmed = folder.TrimEnd('\\', '/');
-        return trimmed.Length > 0 ? trimmed : folder;
-    }
+    private static string Key(string folder) => HistoryFolders.Key(folder);
 
     /// <summary>
     /// Every folder once, by its newest session first. A folder's label is its name, or its parent

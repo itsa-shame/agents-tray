@@ -60,6 +60,27 @@ public class AgentPresentationTests
     }
 
     [Fact]
+    public void Model_pools_become_columns_side_by_side_and_one_pool_stays_one_column()
+    {
+        var usage = UsageAggregator.Antigravity("antigravity", Agy(
+            new AgyQuotaBucket("gemini-5h", 0.88, Now.AddHours(1), false),
+            new AgyQuotaBucket("gemini-weekly", 0.7, null, false),
+            new AgyQuotaBucket("3p-5h", 0.04, Now.AddHours(2), false)), Now);
+
+        var row = CardRows.Account(Account.AntigravityMain(Now), usage?.Plan, usage, isDefault: false, En, Now);
+        var none = CardRows.Account(Account.CodexMain(Now), null, null, isDefault: false, En, Now);
+
+        Assert.True(row.HasPools);
+        Assert.Equal(["Gemini", "Claude & GPT"], row.LimitGroups.Select(group => group.Name));
+        Assert.Equal([2, 1], row.LimitGroups.Select(group => group.Rows.Count));
+        Assert.Equal([0, 1], row.LimitGroups.Select(group => group.Column));
+        Assert.Equal(string.Format(En.ResetsIn, row.Limits[0].ResetShort), row.Limits[0].ResetText);
+        Assert.Equal("", row.Limits[1].ResetShort);
+        Assert.False(none.HasPools);
+        Assert.Empty(none.LimitGroups);
+    }
+
+    [Fact]
     public void Agent_login_rows_show_grouped_limits_and_can_be_used_but_not_removed()
     {
         var usage = UsageAggregator.Antigravity("antigravity", Agy(

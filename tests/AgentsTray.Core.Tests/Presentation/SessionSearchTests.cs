@@ -1,4 +1,5 @@
 using AgentsTray.Core.Agents;
+using AgentsTray.Core.Config;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Sessions;
 
@@ -95,6 +96,44 @@ public class SessionSearchTests
 
         Assert.Equal(["a", "b"], view.Results.Select(s => s.SessionId));
         Assert.Equal(5, view.Total);
+    }
+
+    [Fact]
+    public void Results_turn_pages_and_a_page_past_the_end_shows_the_last()
+    {
+        var second = SessionSearch.View(Sessions, "", null, 2, All, page: 1);
+        var past = SessionSearch.View(Sessions, "", null, 2, All, page: 9);
+
+        Assert.Equal(["c", "d"], second.Results.Select(s => s.SessionId));
+        Assert.Equal(1, second.Page);
+        Assert.Equal(3, second.PageCount);
+        Assert.Equal(["e"], past.Results.Select(s => s.SessionId));
+        Assert.Equal(2, past.Page);
+        Assert.Equal(1, View("kubernetes").PageCount);
+    }
+
+    [Trait("Paths", "Windows")]
+    [Fact]
+    public void A_hidden_folder_leaves_the_history_with_its_sessions()
+    {
+        var view = SessionSearch.View(Sessions, "", null, 50, All, folders: HistoryFolders.None.Hide(Site));
+
+        Assert.Equal(["a", "c", "e"], view.Results.Select(s => s.SessionId));
+        Assert.Equal([All, "shop-api", "docs", "site"], view.Tabs.Select(t => t.Label));
+        Assert.Equal(3, view.Tabs[0].Count);
+    }
+
+    [Trait("Paths", "Windows")]
+    [Fact]
+    public void Pinned_tabs_come_right_after_all_in_pin_order_and_stay_without_matches()
+    {
+        var folders = HistoryFolders.None.Pin(Docs).Pin(OldSite).Pin(@"D:\Projects\gone");
+
+        var view = SessionSearch.View(Sessions, "checkout", null, 50, All, folders: folders);
+
+        Assert.Equal([All, "docs", @"Archive\site", "shop-api"], view.Tabs.Select(t => t.Label));
+        Assert.Equal([false, true, true, false], view.Tabs.Select(t => t.IsPinned));
+        Assert.Equal([1, 0, 0, 1], view.Tabs.Select(t => t.Count));
     }
 
     [Fact]

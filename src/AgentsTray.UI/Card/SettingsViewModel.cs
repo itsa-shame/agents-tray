@@ -192,6 +192,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _problems = new Dictionary<HotkeyAction, string>();
         _draft = SettingsDraft.None;
         _selectedRowId = null;
+        _selectedTileId = null;
+        _addedFolders = [];
         _selectedShortcut = null;
         _foundShortcut = null;
         _shortcutFilter = "";

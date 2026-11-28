@@ -42,6 +42,9 @@ public static class ThemeResources
     public static string MarkFillKey(AgentKind agent) =>
         AgentMarks.For(agent).Brand is null ? "TextPrimaryBrush" : $"Mark{AgentKinds.Code(agent)}Brush";
 
+    /// <summary>The brush resource behind a tile of that background colour (transparent for none).</summary>
+    public static string TileTintKey(TileColor color) => $"TileTint{color}Brush";
+
     public static void Apply(ResourceDictionary resources, ThemeColors colors)
     {
         foreach (var (name, pick) in Tokens)
@@ -58,6 +61,12 @@ public static class ThemeResources
             {
                 resources[MarkFillKey(agent)] = new SolidColorBrush(ToColor(brand));
             }
+        }
+
+        // Tile backgrounds (TileColors): the theme's tint per colour, none transparent.
+        foreach (var color in TileColors.All)
+        {
+            resources[TileTintKey(color)] = new SolidColorBrush(TileColors.Tint(color, colors.IsLight) is { } tint ? ToColor(tint) : Colors.Transparent);
         }
 
         // Invisible but not empty: an element filled with it still takes the pointer everywhere (a fully

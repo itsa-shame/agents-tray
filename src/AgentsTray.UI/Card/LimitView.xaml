@@ -9,7 +9,13 @@
              x:DataType="p:LimitRow">
     <VerticalStackLayout>
         <Label Text="{Binding Group}" IsVisible="{Binding ShowGroup}" Style="{StaticResource TypeCaptionTertiary}" Margin="0,8,0,0" />
-        <Grid ColumnDefinitions="60,44,*" Margin="0,4,0,0">
+        <!-- Label and percentage take 133 of the 348 (348 / φ²), 82 : 51 between them (φ again); the reset the rest. -->
+        <Grid Margin="0,4,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{StaticResource LimitLabelColumn}" />
+                <ColumnDefinition Width="{StaticResource LimitPercentColumn}" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
             <Label Text="{Binding Label}" Style="{StaticResource TypeCaption}" />
             <Label Grid.Column="1" Text="{Binding PercentText}" Style="{StaticResource TypeCaption}"
                    TextColor="{DynamicResource TextPrimaryColor}" HorizontalTextAlignment="End">

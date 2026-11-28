@@ -22,7 +22,8 @@ comes from Simple Icons (CC0); the Codex and Antigravity marks are drawn for thi
 
 ## What it does
 
-**Click** the icon to open a card next to it (click elsewhere to close it, or press Esc on Windows):
+**Click** the icon to open a card next to it (click elsewhere to close it, or press Esc on Windows). The card is cut
+into sections, each with its actions in its header:
 
 - The title strip shows how many sessions are working and idle.
 - **New agent** opens a terminal with the selected tile's agent (`claude` or `codex` on that
@@ -32,12 +33,13 @@ comes from Simple Icons (CC0); the Codex and Antigravity marks are drawn for thi
   opens a menu of the default (bold), last and recent folders and "Choose folder…" for the same agent;
   its "Default folder" submenu pins one of them or another chosen folder, or goes back to "Last used".
 - **Subscriptions** are tiles, one per Claude, Codex and Antigravity subscription (square tiles, icons in two
-  rows, or a list with a search, chosen with the button under "+"; until you choose, up to four tiles, up to sixteen
-  icons, then the list, and reaching a limit switches once; rows that do not fit scroll under a scroll bar that stays
-  visible; the card keeps its size), the agent's mark
+  rows, or a list with a search, chosen with the view button in the section's header or in the settings; until you
+  choose, up to four tiles, up to sixteen icons, then the list, and reaching a limit switches once; more than four
+  tiles turn pages, more than sixteen icons scroll; the card keeps its size), the agent's mark
   inside two rings that fill with the limits — outer 5-hour,
   inner weekly, or monthly where the plan has only that (Codex's free plan) (accent, yellow from
-  80 %, red from 95 %; Antigravity's busier model pool). A click
+  80 %, red from 95 %; Antigravity's busier model pool). A right click opens the tile's menu: hide it, give it a
+  colour (a disc inside its outer ring, behind the mark), or open the tiles settings; "Show hidden tiles" in the view menu brings hidden ones back. A click
   selects a tile — "New agent" starts its agent — and shows its details below (the card keeps its
   height while you switch): plan, every limit window with its percentage and time until it resets,
   and remove. A dot marks the default tile (chosen in the settings): the agent the tray menu's
@@ -49,14 +51,20 @@ comes from Simple Icons (CC0); the Codex and Antigravity marks are drawn for thi
   [Antigravity subscriptions](#antigravity-subscriptions)).
 - **Active sessions** lists every running session of every agent, not only the ones started from
   the tray: description, agent, working / idle / needs approval, context fill, folder. A click
-  brings its terminal forward; on hover there are "Go to window", "Open folder" and "Stop".
+  brings its terminal forward; on hover there are "Go to window", "Open folder" and "Stop", and resting the pointer
+  on a row shows its card: the full title, the context as a bar with its tokens, the model, when it started, the
+  subscription and the folder.
 - **Recent** lists the last finished sessions with a "Resume" button (`claude --resume`,
   `codex resume` on the Codex subscription the session ran on, `agy --conversation`, in the folder the
-  session started in). "…" under them opens
-  the session history in a window centred on the screen (on macOS and Linux, for now, in place of
+  session started in; the button is a bar and a play triangle). Resting the pointer on it shows the full title, the
+  context it ended with, the first and last prompts and when it was last active. The pin on a row (on hover) keeps a session at the top of Recent. "History" in the section's
+  header opens the session history in a window centred on the screen (on macOS and Linux, for now, in place of
   the card): every finished session of every agent, filtered as you type by title, folder, prompts
-  (Claude's first and last, Codex's first) and agent, with a tab per project folder (newest first,
-  with the number of matches). Esc closes it.
+  (Claude's first and last, Codex's first) and agent, in pages of 30, with a tab per project folder (the pinned
+  folders right after "All", then the others newest first, with the number of matches); a click on a session
+  resumes it in a terminal. A right click on a tab pins
+  it or hides its folder from the history; the settings' "Session history" page brings hidden folders back. Esc
+  closes it.
 - The **gear** at the bottom opens the settings (below).
 
 **Right click** opens a menu: new agent (one entry per installed agent), new agent in a folder, add
@@ -291,7 +299,9 @@ the last values and the reset time.
 listed on the left under a search box: typing keeps the pages that have a match and marks it (labels,
 options and keywords, in English and Russian whatever the interface language).
 
-- **General**: language; the data folder, with "Open".
+- **Appearance & Behavior**: language; **Tiles** (how the card shows the subscriptions, and a table of every
+  subscription with a check box to show its tile and its background colour); system settings (the data folder, with
+  "Open").
 - **Agents**: pick an installed agent; the table lists its subscriptions with name and plan; the
   marked one is the default. "+" on Claude opens a new subscription's form under the table (a name and
   a `claude setup-token` token; "Get a token" opens a terminal for it); on Codex and Antigravity it signs
@@ -302,6 +312,8 @@ options and keywords, in English and Russian whatever the interface language).
   this folder" (the current one, or another via "Choose folder…").
 - **Terminal** (Windows): new agents and resumed sessions in a new Windows Terminal window or in a
   tab of the last one.
+- **Session history**: the project folders, each with a check box to pin its tab and one to show it in the history
+  (unticked, the folder and its sessions leave the history); "Add folder…" adds one the history has not read yet.
 - **Keyboard shortcuts** (Windows): open or close the card, start a new agent (the selected tile's,
   in the default folder) and open the session history. Click a shortcut's box and press the keys
   (Ctrl, Alt or Win with a letter, digit, F-key, arrow, Space, Home/End, PageUp/PageDown,
@@ -309,6 +321,8 @@ options and keywords, in English and Russian whatever the interface language).
   bind `agents-tray --show` in the compositor instead.
 
 <img src="docs/screenshots/settings-dark.png" alt="The settings window: a search and the pages on the left, the agents page on the right" width="760">
+
+<img src="docs/screenshots/settings-tiles-dark.png" alt="The tiles page: the view, and every subscription with a check box and a background colour" width="760">
 
 `config.json` in the data folder (written when you change a setting or start a new agent; can be edited by hand):
 
@@ -325,8 +339,18 @@ options and keywords, in English and Russian whatever the interface language).
 
 - `hotkeys` (Windows): `toggleCard`, `newAgent`, `history`, each like `Win+Ctrl+Alt+Shift+A`.
 
-- `subscriptionView`: `tiles`, `icons` or `list` — how the card shows the subscriptions (the button under "+" sets it,
-  and reaching four or sixteen switches it once); absent picks by their number.
+- `subscriptionView`: `tiles`, `icons` or `list` — how the card shows the subscriptions (the view menu and the tiles
+  settings set it, and reaching four or sixteen switches it once); absent picks by their number.
+
+- `tiles`: each subscription tile's look by its id, only what differs from the default, e.g.
+  `{"work": {"color": "teal"}, "codex": {"hidden": true}}`; colours: `red`, `orange`, `yellow`, `green`, `teal`,
+  `blue`, `purple`, `pink`, `gray`.
+
+- `history`: the session history's project folders, `{"pinned": [...], "hidden": [...]}` (a tab's menu and the
+  settings set them).
+
+- `pinnedSessions`: the sessions pinned to the top of Recent, with what resuming needs (id, agent, account, title,
+  folder, lastActivity); the pin on a row sets it.
 
 - `terminal` (Windows Terminal): `newWindow` opens each new agent in its own window, `newTab` in a tab.
 - `terminalApp` (Linux): the terminal emulator for new agents.

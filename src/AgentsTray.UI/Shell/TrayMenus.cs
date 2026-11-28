@@ -1,5 +1,6 @@
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
+using AgentsTray.Core.Design;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Text;
 using AgentsTray.UI.Platform;
@@ -101,11 +102,39 @@ public static class TrayMenus
             signedIn.Contains(agent) ? () => addFolder(agent) : () => signIn(agent))),
     ];
 
-    /// <summary>The view button under "+": tiles, icons or a list, the current one checked.</summary>
-    public static IReadOnlyList<MenuEntry> SubscriptionViews(Texts texts, TileMode current, Action<TileMode> choose) =>
-        new[] { TileMode.Row, TileMode.TwoRows, TileMode.List }
-            .Select(view => (MenuEntry)new MenuCommand(texts.ViewName(view), () => choose(view), IsChecked: view == current))
-            .ToList();
+    /// <summary>
+    /// The view button under "+": tiles, icons or a list (the current one checked), then "Show hidden tiles (n)" while
+    /// some are hidden, and the tiles page of the settings.
+    /// </summary>
+    public static IReadOnlyList<MenuEntry> SubscriptionViews(Texts texts, TileMode current, Action<TileMode> choose, int hidden, Action showAll,
+        Action tileSettings) =>
+    [
+        .. new[] { TileMode.Row, TileMode.TwoRows, TileMode.List }
+            .Select(view => (MenuEntry)new MenuCommand(texts.ViewName(view), () => choose(view), IsChecked: view == current)),
+        new MenuSeparator(),
+        .. (hidden > 0 ? [new MenuCommand(texts.ShowHiddenTilesCount(hidden), showAll)] : Array.Empty<MenuEntry>()),
+        new MenuCommand(texts.TileSettingsMenu, tileSettings),
+    ];
+
+    /// <summary>A right click on a folder's tab in the history: pin or unpin it, hide the folder, the history page of the settings.</summary>
+    public static IReadOnlyList<MenuEntry> HistoryTab(Texts texts, bool pinned, Action togglePin, Action hide, Action historySettings) =>
+    [
+        new MenuCommand(pinned ? texts.UnpinTab : texts.PinTab, togglePin),
+        new MenuCommand(texts.HideFolder, hide),
+        new MenuSeparator(),
+        new MenuCommand(texts.HistorySettingsMenu, historySettings),
+    ];
+
+    /// <summary>A right click on a tile: hide it, its background (the current one checked), the tiles page of the settings.</summary>
+    public static IReadOnlyList<MenuEntry> Tile(Texts texts, TileLook look, Action hide, Action<TileColor> background, Action tileSettings) =>
+    [
+        new MenuCommand(texts.HideTile, hide),
+        new SubMenu(texts.TileBackgroundMenu, TileColors.All
+            .Select(color => (MenuEntry)new MenuCommand(texts.TileColorName(color), () => background(color), IsChecked: look.Color == color))
+            .ToList()),
+        new MenuSeparator(),
+        new MenuCommand(texts.TileSettingsMenu, tileSettings),
+    ];
 
     /// <summary>One agent: a plain command. Several: a submenu, the default agent in bold.</summary>
     private static MenuEntry NewAgent(AppState state, IReadOnlyList<AgentKind> agents, AgentActions actions)

@@ -10,6 +10,10 @@
              BackgroundColor="{DynamicResource SurfaceSolidColor}"
              Padding="0">
     <Border x:Name="SurfaceBorder" StrokeThickness="0" Background="{DynamicResource SurfaceSolidBrush}" Padding="{StaticResource CardPadding}">
-        <card:SearchView x:Name="SearchPanel" />
+        <Grid>
+            <card:SearchView x:Name="SearchPanel" />
+            <!-- Over the history: a session's tip. -->
+            <card:TipLayer x:Name="TipOverlay" />
+        </Grid>
     </Border>
 </ContentPage>

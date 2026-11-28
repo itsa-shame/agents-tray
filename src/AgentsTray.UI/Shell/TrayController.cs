@@ -81,7 +81,19 @@ public sealed partial class TrayController : ICardHost
         _viewModel.SettingsRequested += (_, _) => ShowSettings();
         _viewModel.AddMenuRequested += async (_, _) => await ShowAddMenuAsync();
         _viewModel.ViewMenuRequested += async (_, _) => await ShowCardMenuAsync(
-            TrayMenus.SubscriptionViews(_state.Texts, _viewModel.TileMode, _viewModel.ChooseView), _state.Texts.SubscriptionViewMenu);
+            TrayMenus.SubscriptionViews(_state.Texts, _viewModel.TileMode, _viewModel.ChooseView, _viewModel.HiddenTileCount, _viewModel.ShowAllTiles,
+                ShowTileSettings),
+            _state.Texts.SubscriptionViewMenu);
+        _viewModel.Search.TabMenuRequested += async (_, folder) => await ShowCardMenuAsync(
+            TrayMenus.HistoryTab(_state.Texts, _viewModel.Search.IsPinned(folder),
+                () => _actions.SetHistoryFolders(_state.Config.History.IsPinned(folder) ? _state.Config.History.Unpin(folder) : _state.Config.History.Pin(folder)),
+                () => _actions.SetHistoryFolders(_state.Config.History.Hide(folder)),
+                () => ShowSettingsPage(SettingsPageId.History)),
+            _state.Texts.HistorySettingsMenu, _historyWindow);
+        _viewModel.TileMenuRequested += async (_, id) => await ShowCardMenuAsync(
+            TrayMenus.Tile(_state.Texts, _viewModel.LookOf(id), () => _viewModel.HideTile(id), color => _viewModel.SetTileColor(id, color),
+                ShowTileSettings),
+            _state.Texts.TileSettingsMenu);
         _viewModel.FoldersMenuRequested += async (_, _) => await ShowFoldersMenuAsync();
         return _window;
     }
@@ -355,6 +367,16 @@ public sealed partial class TrayController : ICardHost
         TrayMenus.AddSubscription(_last?.SignedIn ?? [AgentKind.Claude], () => _viewModel.StartAddCommand.Execute(null), ShowAddFolder, _actions.SignIn),
         _state.Texts.AddSubscription);
 
+    /// <summary>"Tile settings…" in the view menu and a tile's menu: the settings on their tiles page.</summary>
+    private void ShowTileSettings() => ShowSettingsPage(SettingsPageId.Tiles);
+
+    /// <summary>The settings opened (or brought forward) on <paramref name="page"/>.</summary>
+    private void ShowSettingsPage(SettingsPageId page)
+    {
+        ShowSettings();
+        _viewModel.Settings.ShowPage(page);
+    }
+
     /// <summary>A Codex or Antigravity subscription's form lives in the settings (agents page).</summary>
     private void ShowAddFolder(AgentKind agent)
     {
@@ -381,11 +403,12 @@ public sealed partial class TrayController : ICardHost
     /// that can be chosen, submenus' included (straight to the only one when that is all). The card
     /// stays open meanwhile.
     /// </summary>
-    private async Task ShowCardMenuAsync(IReadOnlyList<MenuEntry> menu, string title)
+    /// <param name="owner">The window the menu belongs to (the history window for its tabs); null = the card.</param>
+    private async Task ShowCardMenuAsync(IReadOnlyList<MenuEntry> menu, string title, Window? owner = null)
     {
         using (HoldOpen())
         {
-            if (_window is not null && _shell.ShowCardMenu(_window, menu))
+            if ((owner ?? _window) is { } window && _shell.ShowCardMenu(window, menu))
             {
                 return;
             }

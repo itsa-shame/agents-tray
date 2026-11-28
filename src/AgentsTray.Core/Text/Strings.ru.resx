@@ -326,9 +326,6 @@
   <data name="SearchNoMatches" xml:space="preserve">
     <value>Ничего не найдено</value>
   </data>
-  <data name="SearchMore" xml:space="preserve">
-    <value>Ещё {0} — уточните запрос</value>
-  </data>
   <data name="LanguageMenu" xml:space="preserve">
     <value>Язык</value>
   </data>
@@ -532,5 +529,155 @@
   </data>
   <data name="ViewList" xml:space="preserve">
     <value>Список</value>
+  </data>
+  <data name="HideTile" xml:space="preserve">
+    <value>Скрыть плитку</value>
+  </data>
+  <data name="TileBackgroundMenu" xml:space="preserve">
+    <value>Фон</value>
+  </data>
+  <data name="TileSettingsMenu" xml:space="preserve">
+    <value>Настройки плиток…</value>
+  </data>
+  <data name="ShowHiddenTiles" xml:space="preserve">
+    <value>Показать скрытые плитки ({0})</value>
+  </data>
+  <data name="AllTilesHidden" xml:space="preserve">
+    <value>Все плитки скрыты. Вернуть их можно кнопкой под «+».</value>
+  </data>
+  <data name="SettingsTiles" xml:space="preserve">
+    <value>Плитки</value>
+  </data>
+  <data name="TileViewTitle" xml:space="preserve">
+    <value>Как карточка показывает подписки</value>
+  </data>
+  <data name="ViewAuto" xml:space="preserve">
+    <value>По их количеству</value>
+  </data>
+  <data name="ViewAutoDetail" xml:space="preserve">
+    <value>плитки до 4, значки до 16, дальше список</value>
+  </data>
+  <data name="TilesTitle" xml:space="preserve">
+    <value>Плитки подписок</value>
+  </data>
+  <data name="TilesHelp" xml:space="preserve">
+    <value>Скрытая плитка пропадает только из карточки: её сессии по-прежнему в списке, а меню в трее и продолжение сессий по-прежнему используют её подписку. Вернуть её можно здесь или пунктом «Показать скрытые плитки» под «+» в карточке. Фон красит плитку, её значок и её строку в списке.</value>
+  </data>
+  <data name="ColumnShown" xml:space="preserve">
+    <value>Показ</value>
+  </data>
+  <data name="ColumnAgent" xml:space="preserve">
+    <value>Агент</value>
+  </data>
+  <data name="ColumnBackground" xml:space="preserve">
+    <value>Фон</value>
+  </data>
+  <data name="ShowAllTiles" xml:space="preserve">
+    <value>Показать все</value>
+  </data>
+  <data name="TileBackgroundField" xml:space="preserve">
+    <value>Фон «{0}»:</value>
+  </data>
+  <data name="SearchWordsTileView" xml:space="preserve">
+    <value>вид раскладка плитки значки иконки список количество число</value>
+  </data>
+  <data name="SearchWordsTiles" xml:space="preserve">
+    <value>скрыть скрытые показать видимые цвет фон оттенок</value>
+  </data>
+  <data name="TileColorNone" xml:space="preserve">
+    <value>Без фона</value>
+  </data>
+  <data name="TileColorRed" xml:space="preserve">
+    <value>Красный</value>
+  </data>
+  <data name="TileColorOrange" xml:space="preserve">
+    <value>Оранжевый</value>
+  </data>
+  <data name="TileColorYellow" xml:space="preserve">
+    <value>Жёлтый</value>
+  </data>
+  <data name="TileColorGreen" xml:space="preserve">
+    <value>Зелёный</value>
+  </data>
+  <data name="TileColorTeal" xml:space="preserve">
+    <value>Бирюзовый</value>
+  </data>
+  <data name="TileColorBlue" xml:space="preserve">
+    <value>Синий</value>
+  </data>
+  <data name="TileColorPurple" xml:space="preserve">
+    <value>Фиолетовый</value>
+  </data>
+  <data name="TileColorPink" xml:space="preserve">
+    <value>Розовый</value>
+  </data>
+  <data name="TileColorGray" xml:space="preserve">
+    <value>Серый</value>
+  </data>
+  <data name="HistoryButton" xml:space="preserve">
+    <value>История</value>
+  </data>
+  <data name="SettingsHistory" xml:space="preserve">
+    <value>История сессий</value>
+  </data>
+  <data name="HistoryFoldersTitle" xml:space="preserve">
+    <value>Папки проектов</value>
+  </data>
+  <data name="HistoryFoldersHelp" xml:space="preserve">
+    <value>Вкладка закреплённой папки идёт в истории сразу после «Все» и остаётся на месте. Скрытая папка пропадает из истории вместе со своими сессиями; поставьте флажок, чтобы вернуть её. Правый клик по вкладке в истории закрепляет или скрывает её папку.</value>
+  </data>
+  <data name="ColumnPinned" xml:space="preserve">
+    <value>Закреплена</value>
+  </data>
+  <data name="ColumnFolder" xml:space="preserve">
+    <value>Папка</value>
+  </data>
+  <data name="AddHistoryFolder" xml:space="preserve">
+    <value>Добавить папку…</value>
+  </data>
+  <data name="SearchWordsHistory" xml:space="preserve">
+    <value>история сессии папки проекты закрепить открепить скрыть скрытые показать вкладки страницы</value>
+  </data>
+  <data name="PinTab" xml:space="preserve">
+    <value>Закрепить вкладку</value>
+  </data>
+  <data name="UnpinTab" xml:space="preserve">
+    <value>Открепить вкладку</value>
+  </data>
+  <data name="HideFolder" xml:space="preserve">
+    <value>Скрыть папку</value>
+  </data>
+  <data name="HistorySettingsMenu" xml:space="preserve">
+    <value>Настройки истории…</value>
+  </data>
+  <data name="PinSession" xml:space="preserve">
+    <value>Закрепить вверху «Недавних»</value>
+  </data>
+  <data name="UnpinSession" xml:space="preserve">
+    <value>Открепить</value>
+  </data>
+  <data name="SearchRange" xml:space="preserve">
+    <value>{0}–{1} из {2}</value>
+  </data>
+  <data name="PreviousPage" xml:space="preserve">
+    <value>Предыдущая страница</value>
+  </data>
+  <data name="NextPage" xml:space="preserve">
+    <value>Следующая страница</value>
+  </data>
+  <data name="TooltipContext" xml:space="preserve">
+    <value>Контекст</value>
+  </data>
+  <data name="TooltipModel" xml:space="preserve">
+    <value>Модель</value>
+  </data>
+  <data name="TooltipStarted" xml:space="preserve">
+    <value>Запущена</value>
+  </data>
+  <data name="TooltipLastActive" xml:space="preserve">
+    <value>Активна</value>
+  </data>
+  <data name="TooltipPrompts" xml:space="preserve">
+    <value>Промпты</value>
   </data>
 </root>

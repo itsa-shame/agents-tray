@@ -18,7 +18,7 @@ public enum TileMode
 /// <summary>
 /// The subscriptions' layout in the chosen view (config <c>subscriptionView</c>), or by their number until one is
 /// chosen: up to <see cref="RowMax"/> tiles, up to <see cref="TwoRowsMax"/> icons, more the list. Tiles past
-/// <see cref="RowMax"/> and icons past <see cref="TwoRowsMax"/> scroll sideways.
+/// <see cref="RowMax"/> turn pages of <see cref="RowMax"/>; icons past <see cref="TwoRowsMax"/> scroll sideways.
 /// </summary>
 /// <param name="Rows">How many tiles or icons each row holds, top to bottom; empty for the list.</param>
 public sealed record TileLayout(TileMode Mode, IReadOnlyList<int> Rows)
@@ -60,12 +60,23 @@ public sealed record TileLayout(TileMode Mode, IReadOnlyList<int> Rows)
         _ => null,
     };
 
-    /// <summary>The rows are wider than the tile area, so they scroll sideways under a scroll bar.</summary>
-    public bool Scrolls => Mode switch
+    /// <summary>The icons are wider than the tile area, so they scroll sideways under a scroll bar (tiles turn pages instead).</summary>
+    public bool Scrolls => Mode == TileMode.TwoRows && Rows.Sum() > TwoRowsMax;
+
+    /// <summary>Tiles: pages of <see cref="RowMax"/>; icons and the list: one page.</summary>
+    public int PageCount => Mode == TileMode.Row && Rows.Sum() > RowMax ? (Rows.Sum() + RowMax - 1) / RowMax : 1;
+
+    /// <summary>The page the item at <paramref name="index"/> is on.</summary>
+    public int PageOf(int index) => Mode == TileMode.Row ? ClampPage(index / RowMax) : 0;
+
+    public int ClampPage(int page) => Math.Clamp(page, 0, PageCount - 1);
+
+    /// <summary>The rows <paramref name="page"/> shows: tiles a row of that page's items, icons all their rows, the list none.</summary>
+    public IReadOnlyList<IReadOnlyList<T>> PageRows<T>(IReadOnlyList<T> items, int page) => Mode switch
     {
-        TileMode.Row => Rows.Sum() > RowMax,
-        TileMode.TwoRows => Rows.Sum() > TwoRowsMax,
-        _ => false,
+        TileMode.Row when Rows.Count > 0 => [items.Skip(ClampPage(page) * RowMax).Take(RowMax).ToList()],
+        TileMode.TwoRows => Split(items),
+        _ => [],
     };
 
     /// <summary>The items cut into the rows, in order.</summary>

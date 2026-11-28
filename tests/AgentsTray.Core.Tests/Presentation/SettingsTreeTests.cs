@@ -12,12 +12,15 @@ public class SettingsTreeTests
     {
         Assert.Equal(
             [
-                SettingsPageId.Appearance, SettingsPageId.Language, SettingsPageId.System, SettingsPageId.Agents,
-                SettingsPageId.Launch, SettingsPageId.Folders, SettingsPageId.Terminal, SettingsPageId.Shortcuts,
+                SettingsPageId.Appearance, SettingsPageId.Language, SettingsPageId.Tiles, SettingsPageId.System, SettingsPageId.Agents,
+                SettingsPageId.Launch, SettingsPageId.Folders, SettingsPageId.Terminal, SettingsPageId.History, SettingsPageId.Shortcuts,
             ],
             Full.Select(node => node.Page));
         Assert.Equal(
-            [SettingsPageId.Appearance, SettingsPageId.Language, SettingsPageId.System, SettingsPageId.Agents, SettingsPageId.Launch, SettingsPageId.Folders],
+            [
+                SettingsPageId.Appearance, SettingsPageId.Language, SettingsPageId.Tiles, SettingsPageId.System, SettingsPageId.Agents,
+                SettingsPageId.Launch, SettingsPageId.Folders, SettingsPageId.History,
+            ],
             Plain.Select(node => node.Page));
     }
 

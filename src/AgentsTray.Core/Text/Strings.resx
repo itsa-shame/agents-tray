@@ -326,9 +326,6 @@
   <data name="SearchNoMatches" xml:space="preserve">
     <value>No sessions match</value>
   </data>
-  <data name="SearchMore" xml:space="preserve">
-    <value>{0} more — narrow the search</value>
-  </data>
   <data name="LanguageMenu" xml:space="preserve">
     <value>Language</value>
   </data>
@@ -532,5 +529,155 @@
   </data>
   <data name="ViewList" xml:space="preserve">
     <value>List</value>
+  </data>
+  <data name="HideTile" xml:space="preserve">
+    <value>Hide tile</value>
+  </data>
+  <data name="TileBackgroundMenu" xml:space="preserve">
+    <value>Background</value>
+  </data>
+  <data name="TileSettingsMenu" xml:space="preserve">
+    <value>Tile settings…</value>
+  </data>
+  <data name="ShowHiddenTiles" xml:space="preserve">
+    <value>Show hidden tiles ({0})</value>
+  </data>
+  <data name="AllTilesHidden" xml:space="preserve">
+    <value>Every tile is hidden. Bring them back with the button under “+”.</value>
+  </data>
+  <data name="SettingsTiles" xml:space="preserve">
+    <value>Tiles</value>
+  </data>
+  <data name="TileViewTitle" xml:space="preserve">
+    <value>How the card shows subscriptions</value>
+  </data>
+  <data name="ViewAuto" xml:space="preserve">
+    <value>By their number</value>
+  </data>
+  <data name="ViewAutoDetail" xml:space="preserve">
+    <value>tiles up to 4, icons up to 16, then the list</value>
+  </data>
+  <data name="TilesTitle" xml:space="preserve">
+    <value>Subscription tiles</value>
+  </data>
+  <data name="TilesHelp" xml:space="preserve">
+    <value>A hidden tile leaves the card only: its sessions are still listed, and the tray menu and resumed sessions still use its subscription. Bring it back here or with “Show hidden tiles” under “+” in the card. The background colours the tile, its icon and its line in the list.</value>
+  </data>
+  <data name="ColumnShown" xml:space="preserve">
+    <value>Shown</value>
+  </data>
+  <data name="ColumnAgent" xml:space="preserve">
+    <value>Agent</value>
+  </data>
+  <data name="ColumnBackground" xml:space="preserve">
+    <value>Background</value>
+  </data>
+  <data name="ShowAllTiles" xml:space="preserve">
+    <value>Show all</value>
+  </data>
+  <data name="TileBackgroundField" xml:space="preserve">
+    <value>Background of “{0}”:</value>
+  </data>
+  <data name="SearchWordsTileView" xml:space="preserve">
+    <value>view layout tiles icons list number count compact</value>
+  </data>
+  <data name="SearchWordsTiles" xml:space="preserve">
+    <value>hide hidden show visible colour color background tint</value>
+  </data>
+  <data name="TileColorNone" xml:space="preserve">
+    <value>No background</value>
+  </data>
+  <data name="TileColorRed" xml:space="preserve">
+    <value>Red</value>
+  </data>
+  <data name="TileColorOrange" xml:space="preserve">
+    <value>Orange</value>
+  </data>
+  <data name="TileColorYellow" xml:space="preserve">
+    <value>Yellow</value>
+  </data>
+  <data name="TileColorGreen" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="TileColorTeal" xml:space="preserve">
+    <value>Teal</value>
+  </data>
+  <data name="TileColorBlue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="TileColorPurple" xml:space="preserve">
+    <value>Purple</value>
+  </data>
+  <data name="TileColorPink" xml:space="preserve">
+    <value>Pink</value>
+  </data>
+  <data name="TileColorGray" xml:space="preserve">
+    <value>Grey</value>
+  </data>
+  <data name="HistoryButton" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="SettingsHistory" xml:space="preserve">
+    <value>Session history</value>
+  </data>
+  <data name="HistoryFoldersTitle" xml:space="preserve">
+    <value>Project folders</value>
+  </data>
+  <data name="HistoryFoldersHelp" xml:space="preserve">
+    <value>A pinned folder's tab comes right after “All” in the history and stays there. A hidden folder leaves the history together with its sessions; tick it again to bring it back. Right-click a tab in the history to pin or hide its folder.</value>
+  </data>
+  <data name="ColumnPinned" xml:space="preserve">
+    <value>Pinned</value>
+  </data>
+  <data name="ColumnFolder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="AddHistoryFolder" xml:space="preserve">
+    <value>Add folder…</value>
+  </data>
+  <data name="SearchWordsHistory" xml:space="preserve">
+    <value>history sessions project folders pin pinned unpin hide hidden show tabs pages</value>
+  </data>
+  <data name="PinTab" xml:space="preserve">
+    <value>Pin tab</value>
+  </data>
+  <data name="UnpinTab" xml:space="preserve">
+    <value>Unpin tab</value>
+  </data>
+  <data name="HideFolder" xml:space="preserve">
+    <value>Hide folder</value>
+  </data>
+  <data name="HistorySettingsMenu" xml:space="preserve">
+    <value>History settings…</value>
+  </data>
+  <data name="PinSession" xml:space="preserve">
+    <value>Pin to the top of Recent</value>
+  </data>
+  <data name="UnpinSession" xml:space="preserve">
+    <value>Unpin</value>
+  </data>
+  <data name="SearchRange" xml:space="preserve">
+    <value>{0}–{1} of {2}</value>
+  </data>
+  <data name="PreviousPage" xml:space="preserve">
+    <value>Previous page</value>
+  </data>
+  <data name="NextPage" xml:space="preserve">
+    <value>Next page</value>
+  </data>
+  <data name="TooltipContext" xml:space="preserve">
+    <value>Context</value>
+  </data>
+  <data name="TooltipModel" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="TooltipStarted" xml:space="preserve">
+    <value>Started</value>
+  </data>
+  <data name="TooltipLastActive" xml:space="preserve">
+    <value>Last active</value>
+  </data>
+  <data name="TooltipPrompts" xml:space="preserve">
+    <value>Prompts</value>
   </data>
 </root>
