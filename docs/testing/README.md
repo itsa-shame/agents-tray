@@ -19,6 +19,9 @@ The plans match the next release after **0.7.0** (the *Unreleased* section of `C
 and names that end in "…" in the tiles. A run of 0.7.0 itself differs there. When a feature changes, change its cases
 in all three plans in the same commit.
 
+Problems a run found and not yet fixed are listed in [KNOWN-ISSUES.md](KNOWN-ISSUES.md), each with its case IDs; a
+case that fails because of a listed issue is still recorded as `fail`.
+
 ## Files of a plan
 
 Every OS folder has the same files; a feature that an OS lacks is simply absent from its plan.
