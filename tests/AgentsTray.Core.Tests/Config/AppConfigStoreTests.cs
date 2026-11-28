@@ -95,6 +95,7 @@ public class AppConfigStoreTests
         Assert.Equal(TileLooks.None.With("work", new TileLook(Hidden: true)).With("main", new TileLook(Color: TileColor.Teal)), tiles);
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void History_folders_and_pinned_sessions_are_saved_and_left_out_when_empty()
     {
@@ -120,6 +121,7 @@ public class AppConfigStoreTests
         Assert.DoesNotContain("pinnedSessions", File.ReadAllText(path));
     }
 
+    [Trait("Paths", "Windows")]
     [Fact]
     public void Bad_history_folders_and_pins_are_dropped_one_by_one()
     {
