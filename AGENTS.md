@@ -53,7 +53,8 @@ scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI
 scripts\deploy.ps1 | deploy-macos.sh | deploy-linux.sh   install a published folder (default: app\ beside the script);
                           the release archives carry them as install.ps1 / install.sh; deploy.ps1 also uninstalls
 scripts\package-windows.ps1 | package-macos.sh | package-linux.sh   release archives: app + install script
-scripts\publish-release.ps1  CI only (PowerShell 7): archives + .sha256 -> the GitHub release of the tag
+scripts\publish-release.ps1  CI only (PowerShell 7): archives + .sha256 -> the GitHub release of the tag (its text: the
+                          version's section of CHANGELOG.md, then a line about the archive)
 scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest artifact of each platform
 .github\workflows\ci.yml  tags win/X.Y.Z | linux/X.Y.Z | mac/X.Y.Z (and manual runs) only: select picks the OS, then its
                           chain build -> tests -> package (archive + smoke install) on GitHub-hosted runners; publish
@@ -454,3 +455,4 @@ agents-tray --screenshots docs\screenshots                   # regenerate the RE
 - Commit only when asked; no AI attribution lines.
 - Ask before changing system or Claude Code settings beyond the status line (autostart, tray promotion).
 - Keep `README.md` and this file in step with the code.
+- Before a release tag, add the version's section to `CHANGELOG.md` (what changed, for users); the release shows it.

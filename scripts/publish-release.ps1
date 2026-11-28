@@ -3,7 +3,8 @@
 .SYNOPSIS
   CI only (GitHub Actions tag runs, PowerShell 7 on any OS): attaches the release archive to the GitHub
   release of the tag (win/X.Y.Z, linux/X.Y.Z or mac/X.Y.Z), creating the release when it does not exist
-  yet. Each archive gets a <name>.sha256
+  yet; a new release's text is its version's section of CHANGELOG.md, then a line about the archive. Each
+  archive gets a <name>.sha256
   beside it (sha256sum format). A re-run attaches only what is missing; an upload that broke off earlier
   is deleted and sent again. Authenticates with GITHUB_TOKEN (job permission contents: write).
 
@@ -31,6 +32,20 @@ function Get-Release {
     catch { if ((Get-StatusCode $_) -eq 404) { return $null } else { throw } }
 }
 
+function Get-Notes([string]$Version) {
+    # The version's section of CHANGELOG.md: the lines after "## X.Y.Z" up to the next "## "; empty without one.
+    $changelog = Join-Path $PSScriptRoot '..' 'CHANGELOG.md'
+    if (-not (Test-Path $changelog)) { return '' }
+    $lines = @(Get-Content $changelog)
+    $header = $lines | Select-String -Pattern "^## $([regex]::Escape($Version))(\s|$)" | Select-Object -First 1
+    if (-not $header -or $header.LineNumber -ge $lines.Count) { return '' }
+    $rest = $lines[$header.LineNumber..($lines.Count - 1)]
+    $next = $rest | Select-String -Pattern '^## ' | Select-Object -First 1
+    if ($next -and $next.LineNumber -le 1) { return '' }
+    $section = if ($next) { $rest[0..($next.LineNumber - 2)] } else { $rest }
+    return ($section -join "`n").Trim()
+}
+
 function Get-OrCreateRelease {
     $release = Get-Release
     if ($release) { return $release }
@@ -38,10 +53,12 @@ function Get-OrCreateRelease {
     $os, $version = $tag -split '/', 2
     $osName = @{ win = 'Windows'; linux = 'Linux'; mac = 'macOS' }[$os]
     if (-not $osName -or $version -notmatch '^\d+\.\d+\.\d+$') { throw "Tag $tag is not win/X.Y.Z, linux/X.Y.Z or mac/X.Y.Z" }
+    $archiveLine = "The $osName archive with an install script inside; see Install in README.md. Its SHA-256 is in <archive>.sha256."
+    $notes = Get-Notes $version
     $body = @{
         tag_name = $tag
         name     = "Agents tray $version ($osName)"
-        body     = "The $osName archive with an install script inside; see Install in README.md. Its SHA-256 is in <archive>.sha256."
+        body     = if ($notes) { "$notes`n`n$archiveLine" } else { $archiveLine }
     } | ConvertTo-Json
     try {
         $release = Invoke-RestMethod -Method Post -Uri "$api/releases" -Headers $headers -Body $body -ContentType 'application/json'

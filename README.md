@@ -423,12 +423,13 @@ GitHub Actions (`.github/workflows/ci.yml`, GitHub-hosted runners) runs only for
 `win/X.Y.Z`, `linux/X.Y.Z` or `mac/X.Y.Z` (and on demand, with the OS picked from a list). For that OS
 it runs build → Core tests → package (the release archive, installed into a scratch home as a smoke
 test), then attaches the archive with its `.sha256` to the release of the tag, "Agents tray X.Y.Z
-(Windows)" and so on. The version in the tag must equal `<Version>` in `Directory.Build.props`:
+(Windows)" and so on; a new release's text is the version's section of [CHANGELOG.md](CHANGELOG.md). The
+version in the tag must equal `<Version>` in `Directory.Build.props`:
 
 ```powershell
-# after setting <Version>0.4.0</Version> and committing
-git tag win/0.4.0          # or linux/0.4.0, mac/0.4.0
-git push origin win/0.4.0
+# after setting <Version>0.7.0</Version>, adding "## 0.7.0" to CHANGELOG.md and committing
+git tag -a win/0.7.0 -m "Agents tray 0.7.0 (Windows)"          # or linux/0.7.0, mac/0.7.0
+git push origin win/0.7.0
 ```
 
 ## License
