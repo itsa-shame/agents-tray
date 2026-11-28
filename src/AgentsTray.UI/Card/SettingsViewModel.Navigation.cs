@@ -66,6 +66,10 @@ public sealed partial class SettingsViewModel
             {
                 RaisePages();
                 UpdateNav();
+                if (value == SettingsPageId.Versions)
+                {
+                    RefreshVersions(force: false);
+                }
             }
         }
     }
@@ -74,7 +78,9 @@ public sealed partial class SettingsViewModel
     public bool IsLanguagePage => IsShown(SelectedPage == SettingsPageId.Language);
     public bool IsTilesPage => IsShown(SelectedPage == SettingsPageId.Tiles);
     public bool IsSystemPage => IsShown(SelectedPage == SettingsPageId.System);
-    public bool IsAgentsPage => IsShown(SelectedPage == SettingsPageId.Agents);
+    public bool IsSubscriptionsPage => IsShown(SelectedPage == SettingsPageId.Subscriptions);
+    public bool IsVersionsPage => IsShown(SelectedPage == SettingsPageId.Versions);
+    public bool IsConfigurationsPage => IsShown(SelectedPage == SettingsPageId.Configurations);
     public bool IsFoldersPage => IsShown(SelectedPage == SettingsPageId.Folders);
     public bool IsTerminalPage => IsShown(SelectedPage == SettingsPageId.Terminal);
     public bool IsHistoryPage => IsShown(SelectedPage == SettingsPageId.History);
@@ -164,7 +170,9 @@ public sealed partial class SettingsViewModel
         Raise(nameof(IsLanguagePage));
         Raise(nameof(IsTilesPage));
         Raise(nameof(IsSystemPage));
-        Raise(nameof(IsAgentsPage));
+        Raise(nameof(IsSubscriptionsPage));
+        Raise(nameof(IsVersionsPage));
+        Raise(nameof(IsConfigurationsPage));
         Raise(nameof(IsFoldersPage));
         Raise(nameof(IsTerminalPage));
         Raise(nameof(IsHistoryPage));

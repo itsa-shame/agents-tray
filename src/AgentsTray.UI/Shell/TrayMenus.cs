@@ -8,7 +8,11 @@ using AgentsTray.UI.Platform;
 namespace AgentsTray.UI.Shell;
 
 /// <summary>What the folder menu does: start an agent in a folder or in a chosen one; pin a folder (null = last used) or a chosen one.</summary>
-public sealed record FolderMenuActions(Action<string> StartIn, Action Choose, Action<string?> Pin, Action ChoosePin);
+public sealed record FolderMenuActions(Action<string> StartIn, Action Choose, Action<string?> Pin, Action ChoosePin)
+{
+    /// <summary>The selected tile's "Configuration" entries (<see cref="TrayMenus.TileConfig"/>); null = no submenu.</summary>
+    public IReadOnlyList<MenuEntry>? Configurations { get; init; }
+}
 
 /// <summary>
 /// The tray icon's menu: new agent (one entry per installed agent when there are several), new
@@ -57,6 +61,30 @@ public static class TrayMenus
             new MenuCommand(texts.ChooseFolder, actions.Choose),
             new MenuSeparator(),
             new SubMenu(texts.DefaultFolderMenu, DefaultFolder(config, recentFolders, texts, actions)),
+            .. (actions.Configurations is { } configurations
+                ? [new MenuSeparator(), new SubMenu(texts.ConfigurationMenu, configurations)]
+                : Array.Empty<MenuEntry>()),
+        ];
+    }
+
+    /// <summary>
+    /// A tile's "Configuration": the agent's default (named), none, or one of the agent's configurations, the tile's own
+    /// choice checked; then "Edit configurations…". <paramref name="choose"/> gets null (follow the default),
+    /// <see cref="Core.Launch.AgentLaunchConfigs.NoneChoice"/> or a configuration's id.
+    /// </summary>
+    public static IReadOnlyList<MenuEntry> TileConfig(Texts texts, Core.Launch.AgentLaunchConfigs configs, string accountId, Action<string?> choose,
+        Action edit)
+    {
+        var choice = configs.ChoiceOf(accountId);
+        return
+        [
+            new MenuCommand(texts.AgentDefault(configs.Default?.Name), () => choose(null), IsChecked: choice is null),
+            new MenuCommand(texts.NoConfiguration, () => choose(Core.Launch.AgentLaunchConfigs.NoneChoice),
+                IsChecked: choice == Core.Launch.AgentLaunchConfigs.NoneChoice),
+            .. (configs.Items.Count > 0 ? [new MenuSeparator()] : Array.Empty<MenuEntry>()),
+            .. configs.Items.Select(item => new MenuCommand(item.Name, () => choose(item.Id), IsChecked: choice == item.Id)),
+            new MenuSeparator(),
+            new MenuCommand(texts.EditConfigurations, edit),
         ];
     }
 
@@ -126,8 +154,12 @@ public static class TrayMenus
     ];
 
     /// <summary>A right click on a tile: hide it, its background (the current one checked), the tiles page of the settings.</summary>
-    public static IReadOnlyList<MenuEntry> Tile(Texts texts, TileLook look, Action hide, Action<TileColor> background, Action tileSettings) =>
+    /// <param name="configurations">The tile's "Configuration" entries (<see cref="TileConfig"/>).</param>
+    public static IReadOnlyList<MenuEntry> Tile(Texts texts, TileLook look, Action hide, Action<TileColor> background, Action tileSettings,
+        IReadOnlyList<MenuEntry> configurations) =>
     [
+        new SubMenu(texts.ConfigurationMenu, configurations),
+        new MenuSeparator(),
         new MenuCommand(texts.HideTile, hide),
         new SubMenu(texts.TileBackgroundMenu, TileColors.All
             .Select(color => (MenuEntry)new MenuCommand(texts.TileColorName(color), () => background(color), IsChecked: look.Color == color))

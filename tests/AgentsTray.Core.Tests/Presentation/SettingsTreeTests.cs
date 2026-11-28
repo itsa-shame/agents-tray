@@ -12,14 +12,14 @@ public class SettingsTreeTests
     {
         Assert.Equal(
             [
-                SettingsPageId.Appearance, SettingsPageId.Language, SettingsPageId.Tiles, SettingsPageId.System, SettingsPageId.Agents,
+                SettingsPageId.Appearance, SettingsPageId.Language, SettingsPageId.Tiles, SettingsPageId.System, SettingsPageId.Agents, SettingsPageId.Subscriptions, SettingsPageId.Versions, SettingsPageId.Configurations,
                 SettingsPageId.Launch, SettingsPageId.Folders, SettingsPageId.Terminal, SettingsPageId.History, SettingsPageId.Shortcuts,
             ],
             Full.Select(node => node.Page));
         Assert.Equal(
             [
-                SettingsPageId.Appearance, SettingsPageId.Language, SettingsPageId.Tiles, SettingsPageId.System, SettingsPageId.Agents,
-                SettingsPageId.Launch, SettingsPageId.Folders, SettingsPageId.History,
+                SettingsPageId.Appearance, SettingsPageId.Language, SettingsPageId.Tiles, SettingsPageId.System, SettingsPageId.Agents, SettingsPageId.Subscriptions, SettingsPageId.Versions,
+                SettingsPageId.Configurations, SettingsPageId.Launch, SettingsPageId.Folders, SettingsPageId.History,
             ],
             Plain.Select(node => node.Page));
     }
@@ -30,10 +30,12 @@ public class SettingsTreeTests
         var language = Full.Single(node => node.Page == SettingsPageId.Language);
         var appearance = Full.Single(node => node.Page == SettingsPageId.Appearance);
         var agents = Full.Single(node => node.Page == SettingsPageId.Agents);
+        var subscriptions = Full.Single(node => node.Page == SettingsPageId.Subscriptions);
 
         Assert.Equal((SettingsPageId.Appearance, 1, false), (language.Parent, language.Depth, language.IsGroup));
         Assert.Equal((null, 0, true), (appearance.Parent, appearance.Depth, appearance.IsGroup));
-        Assert.Equal((null, 0, false), (agents.Parent, agents.Depth, agents.IsGroup));
+        Assert.Equal((null, 0, true), (agents.Parent, agents.Depth, agents.IsGroup));
+        Assert.Equal((SettingsPageId.Agents, 1, false), (subscriptions.Parent, subscriptions.Depth, subscriptions.IsGroup));
     }
 
     [Fact]
@@ -41,7 +43,8 @@ public class SettingsTreeTests
     {
         Assert.Equal([SettingsPageId.Appearance, SettingsPageId.Language], SettingsTree.Path(Full, SettingsPageId.Language));
         Assert.Equal([SettingsPageId.Launch, SettingsPageId.Terminal], SettingsTree.Path(Full, SettingsPageId.Terminal));
-        Assert.Equal([SettingsPageId.Agents], SettingsTree.Path(Full, SettingsPageId.Agents));
+        Assert.Equal([SettingsPageId.Agents, SettingsPageId.Versions], SettingsTree.Path(Full, SettingsPageId.Versions));
+        Assert.Equal([SettingsPageId.History], SettingsTree.Path(Full, SettingsPageId.History));
         Assert.Empty(SettingsTree.Path(Plain, SettingsPageId.Terminal));
     }
 
@@ -50,7 +53,8 @@ public class SettingsTreeTests
     {
         Assert.Equal([SettingsPageId.Folders, SettingsPageId.Terminal], SettingsTree.Children(Full, SettingsPageId.Launch));
         Assert.Equal([SettingsPageId.Folders], SettingsTree.Children(Plain, SettingsPageId.Launch));
-        Assert.Empty(SettingsTree.Children(Full, SettingsPageId.Agents));
+        Assert.Equal([SettingsPageId.Subscriptions, SettingsPageId.Versions, SettingsPageId.Configurations], SettingsTree.Children(Full, SettingsPageId.Agents));
+        Assert.Empty(SettingsTree.Children(Full, SettingsPageId.History));
     }
 
     [Fact]

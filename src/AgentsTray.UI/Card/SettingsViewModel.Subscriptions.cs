@@ -93,7 +93,7 @@ public sealed partial class SettingsViewModel
     /// <summary>The card's "+" → Codex or Antigravity once its main subscription is signed in: the agents page with its form open.</summary>
     public void BeginAddFolder(AgentKind agent)
     {
-        SelectPage(SettingsPageId.Agents);
+        SelectPage(SettingsPageId.Subscriptions);
         _agentType = agent;
         _selectedRowId = null;
         StartAddFolder(agent);

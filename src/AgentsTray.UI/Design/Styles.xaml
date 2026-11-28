@@ -125,6 +125,8 @@
     <x:Double x:Key="TileWidth">76</x:Double>
     <Thickness x:Key="TilePadding">4,3,4,2</Thickness>
     <x:Double x:Key="TileRingBox">48</x:Double>
+    <!-- The launch configuration's mark beside a tile's name. -->
+    <x:Double x:Key="TileConfigMarkSize">9</x:Double>
     <x:Double x:Key="TileContentSpacing">2</x:Double>
     <!-- Spread across the 348 wide area: 4 × 76 + 3 × 14 tiles, 8 × 37 + 7 × 7 icons. -->
     <x:Double x:Key="TileSpacing">14</x:Double>
@@ -150,6 +152,14 @@
     <GridLength x:Key="TableShownColumn">72</GridLength>
     <GridLength x:Key="TableAgentColumn">112</GridLength>
     <GridLength x:Key="TableColorColumn">96</GridLength>
+    <!-- The settings' versions table: the tray's radio, how it was installed, version, path. -->
+    <GridLength x:Key="TableMethodColumn">136</GridLength>
+    <GridLength x:Key="TableVersionColumn">84</GridLength>
+    <!-- The settings' configurations: the configuration list's arguments column, a flag's name column, the add pickers. -->
+    <GridLength x:Key="TableArgumentsColumn">220</GridLength>
+    <GridLength x:Key="TableFlagColumn">240</GridLength>
+    <x:Double x:Key="AddPickerWidth">210</x:Double>
+    <x:Double x:Key="AddPickerListWidth">520</x:Double>
     <x:Double x:Key="SwatchSize">20</x:Double>
     <x:Double x:Key="SwatchSmallSize">16</x:Double>
     <x:Double x:Key="SwatchSpacing">4</x:Double>

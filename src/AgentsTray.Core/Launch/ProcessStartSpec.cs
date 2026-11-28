@@ -22,4 +22,6 @@ public sealed record ProcessStartSpec(
 /// (<paramref name="AccountId"/>) matters for Claude and Codex; Antigravity uses its own login.
 /// </summary>
 /// <param name="SignIn">Run the agent's sign-in instead (Codex: <c>codex login</c>; Antigravity: <c>agy</c>, which asks itself).</param>
-public sealed record LaunchRequest(string Folder, string AccountId, string? ResumeSessionId, AgentKind Agent = AgentKind.Claude, bool SignIn = false);
+/// <param name="ConfigId">The agent's launch configuration (flags, variables) the CLI looks up in config.json; null = none.</param>
+public sealed record LaunchRequest(
+    string Folder, string AccountId, string? ResumeSessionId, AgentKind Agent = AgentKind.Claude, bool SignIn = false, string? ConfigId = null);

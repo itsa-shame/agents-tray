@@ -38,11 +38,13 @@ into sections, each with its actions in its header:
   tiles turn pages, more than sixteen icons scroll; the card keeps its size), the agent's mark
   inside two rings that fill with the limits — outer 5-hour,
   inner weekly, or monthly where the plan has only that (Codex's free plan) (accent, yellow from
-  80 %, red from 95 %; Antigravity's busier model pool). A right click opens the tile's menu: hide it, give it a
-  colour (a disc inside its outer ring, behind the mark), or open the tiles settings; "Show hidden tiles" in the view menu brings hidden ones back. A click
+  80 %, red from 95 %; Antigravity's busier model pool). A sliders mark next to a tile's name says it starts with a
+  [launch configuration](#launch-configurations) (its name is in the tooltip and the details). A right click opens the
+  tile's menu: its configuration, hide it, give it a colour (a disc inside its outer ring, behind the mark), or open
+  the tiles settings; "Show hidden tiles" in the view menu brings hidden ones back. A click
   selects a tile — "New agent" starts its agent — and shows its details below (the card keeps its
-  height while you switch): plan, every limit window with its percentage and time until it resets,
-  and remove. A dot marks the default tile (chosen in the settings): the agent the tray menu's
+  height while you switch): plan, its configuration (a click changes it), every limit window with its percentage and
+  time until it resets, and remove. A dot marks the default tile (chosen in the settings): the agent the tray menu's
   "New agent" starts and the tile selected when the app starts; each agent keeps a default
   subscription, and Claude's is the one "Resume" of Claude sessions uses. "+" asks which agent the
   subscription is for: Claude adds a `claude setup-token` subscription; Codex and Antigravity sign
@@ -302,12 +304,16 @@ options and keywords, in English and Russian whatever the interface language).
 - **Appearance & Behavior**: language; **Tiles** (how the card shows the subscriptions, and a table of every
   subscription with a check box to show its tile and its background colour); system settings (the data folder, with
   "Open").
-- **Agents**: pick an installed agent; the table lists its subscriptions with name and plan; the
+- **Agents › Subscriptions**: pick an installed agent; the table lists its subscriptions with name and plan; the
   marked one is the default. "+" on Claude opens a new subscription's form under the table (a name and
   a `claude setup-token` token; "Get a token" opens a terminal for it); on Codex and Antigravity it signs
   the main subscription in, then opens the form for another one (a name and what to copy from the main
   folder; for Antigravity also the risk). Subscriptions are renamed in place (✎ or a double click;
   Enter saves, Esc cancels) and removed (all but the main one).
+- **Agents › CLI Control**: every install of the agent, its version, which one the tray starts, switching versions and
+  freezing updates (see [Agent versions](#agent-versions)).
+- **Agents › Configurations**: named launch configurations — flags and environment variables — per agent and per
+  subscription (see [Launch configurations](#launch-configurations)).
 - **Folders**: the default folder, "Last used" (the folder the last new agent started in) or "Always
   this folder" (the current one, or another via "Choose folder…").
 - **Terminal** (Windows): new agents and resumed sessions in a new Windows Terminal window or in a
@@ -352,6 +358,13 @@ options and keywords, in English and Russian whatever the interface language).
 - `pinnedSessions`: the sessions pinned to the top of Recent, with what resuming needs (id, agent, account, title,
   folder, lastActivity); the pin on a row sets it.
 
+- `versions`: per agent, `install` (the executable the tray starts; absent = found as before) and `pinned` (the version
+  its updates were frozen at), e.g. `{"claude": {"install": "C:\\Users\\user\\.local\\bin\\claude.exe", "pinned": "2.1.330"}}`.
+
+- `launchConfigs`: per agent, its configurations (`items`: `id`, `name`, `args` as `{"flag", "value"}`, `env` as
+  `{"name", "value"}`), the agent's `default`, and `subscriptions` (a subscription's own choice; `""` = none). Values
+  are plain text: keep tokens out.
+
 - `terminal` (Windows Terminal): `newWindow` opens each new agent in its own window, `newTab` in a tab.
 - `terminalApp` (Linux): the terminal emulator for new agents.
 
@@ -364,6 +377,56 @@ options and keywords, in English and Russian whatever the interface language).
 The card's language follows the menu (English / Русский):
 
 <img src="docs/screenshots/card-ru.png" alt="The card in Russian" width="380">
+
+## Agent versions
+
+Settings → Agents → CLI Control. At start the tray looks for every install each agent's documentation describes:
+Claude Code's native installer, npm, Homebrew (`claude-code`, `claude-code@latest`), WinGet, apt / dnf / apk and the old
+`~/.claude/local`; Codex's standalone installer, npm, bun, Homebrew and WinGet; the Antigravity CLI's install script,
+Homebrew (`antigravity-cli`) and WinGet; anything else on PATH counts as "other". Versions are read from the
+installers' files (only the Antigravity CLI and unknown binaries are asked with `--version`, its updater off).
+
+- **Installations**: the table shows how each was installed, its version and its path; the radio picks the one the
+  tray starts, PATH marks the one a terminal runs.
+- **Version**: the selected install moves to another version in a terminal that shows the command first:
+  `claude install <version>`, `npm install --global --prefix <its prefix> <package>@<version>`, `bun add --global`,
+  `winget install --version`, or Codex's own installer with `--release`. Homebrew keeps only a cask's newest version
+  and distribution packages pick theirs in their package manager, so those say so. The list comes from the npm
+  registry (Claude Code, with its latest and stable channels), Codex's GitHub release tags and the Antigravity CLI's
+  manifest, fetched when the page opens and kept for an hour. The Antigravity CLI publishes no way to pick a
+  version: its older builds come from the winget-pkgs manifests (Windows) and from builds the tray has seen; the tray
+  downloads the build, checks its hash, keeps the replaced binary (the five newest, in `<data>/versions/antigravity`)
+  and swaps it, so going back needs no download.
+- **Updates**: "Freeze updates" writes `DISABLE_AUTOUPDATER=1` into `~/.claude/settings.json` (Claude Code stops
+  updating itself; `claude install` keeps working), `check_for_update_on_startup = false` into every Codex folder's
+  `config.toml` plus the app-server daemon's updater switch, or `AGY_CLI_DISABLE_AUTO_UPDATE=true` into your user
+  environment (Windows user variables, `~/.config/environment.d/agents-tray.conf` on Linux, a marked block in
+  `~/.zprofile` on macOS) and into every agent the tray starts. A frozen agent that moved on anyway is flagged, with
+  "Switch back" and "Keep".
+
+`agents-tray-cli versions` prints what the page sees.
+
+<img src="docs/screenshots/settings-versions-dark.png" alt="CLI Control: the installs of Claude Code, the version to switch to and the freeze" width="760">
+
+## Launch configurations
+
+Settings → Agents → Configurations, like an IDE's run configurations. Each agent has named configurations: flags
+(picked from the agent's own `--help`, with descriptions, or any other flag) and environment variables (Claude Code's
+documented ones, or any other), the command line they add shown under them. Every agent starts with ready-made
+configurations (Plan, Accept edits, Auto, Remote Control, read-only sandbox, web search…), none of them used until
+you pick one; "New configuration…" adds an empty one or another copy of a preset.
+
+The radio marks the agent's default; a subscription can start with a configuration of its own (the table under it,
+a tile's right click, the configuration in a tile's details, or the arrow next to "New agent"). New agents and
+resumes run with it (`agents-tray-cli run --config <id>`); sign-ins never do. Flags the tray sets itself (resume,
+print mode, the folder, the subscription's folder) and values with characters a terminal would read (`" & | < > ^ % !`)
+are refused.
+
+The page also lists what the tray sets in the agent's process itself — Claude's subscription token and id, Codex's
+`CODEX_HOME`, the Antigravity CLI's `SSH_CONNECTION` (which makes a subscription besides the main one keep its sign-in
+in a file of its folder) and its update freeze. They exist only in that session's process and are gone when it ends.
+
+<img src="docs/screenshots/settings-configurations-dark.png" alt="Configurations: Claude's configurations, the default's radio and each subscription's own" width="760">
 
 ## Uninstall
 

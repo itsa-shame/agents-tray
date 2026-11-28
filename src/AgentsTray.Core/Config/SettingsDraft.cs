@@ -27,7 +27,9 @@ public sealed record SettingsDraft(
     Hotkeys? Hotkeys = null,
     ViewChoice? View = null,
     TileLooks? Tiles = null,
-    HistoryFolders? History = null)
+    HistoryFolders? History = null,
+    VersionChoices? Versions = null,
+    Launch.LaunchConfigs? Launch = null)
 {
     public static readonly SettingsDraft None = new();
 
@@ -42,7 +44,9 @@ public sealed record SettingsDraft(
         Hotkeys == config.Hotkeys ? null : Hotkeys,
         View is { } view && view.Mode == config.SubscriptionView ? null : View,
         Tiles?.Where((id, look) => config.Tiles.For(id) != look) is { IsEmpty: false } tiles ? tiles : null,
-        History == config.History ? null : History);
+        History == config.History ? null : History,
+        Versions?.Against(config.Versions),
+        Launch == config.LaunchConfigs ? null : Launch);
 
     /// <summary>The config as saving the draft makes it (a Claude default subscription also changes accounts.json).</summary>
     public AppConfig ApplyTo(AppConfig config) => config with
@@ -55,6 +59,8 @@ public sealed record SettingsDraft(
         SubscriptionView = View is { } view ? view.Mode : config.SubscriptionView,
         Tiles = Tiles is { } tiles ? config.Tiles.Merge(tiles) : config.Tiles,
         History = History ?? config.History,
+        Versions = Versions is { } versions ? versions.ApplyTo(config.Versions) : config.Versions,
+        LaunchConfigs = Launch ?? config.LaunchConfigs,
     };
 
     /// <summary>A tile's look as the settings show it: the drafted one, else the saved one.</summary>

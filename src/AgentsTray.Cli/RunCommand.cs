@@ -3,12 +3,14 @@ using System.Diagnostics;
 using AgentsTray.Core;
 using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Agents;
+using AgentsTray.Core.Config;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Logging;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Sessions;
+using AgentsTray.Core.Versions;
 
 namespace AgentsTray.Cli;
 
@@ -27,7 +29,8 @@ internal static class RunCommand
             return Fail(parseError, log);
         }
 
-        var executable = AgentLocator.FindDefault(options.Agent);
+        var config = new AppConfigStore(paths.ConfigFile).Load(AppConfig.Defaults(Host.HomeDirectory()));
+        var executable = LaunchChoice.Executable(options.Agent, config, AgentLocator.FindDefault);
         if (executable is null)
         {
             return Fail($"{AgentKinds.DisplayName(options.Agent)} ({AgentLocator.CommandName(options.Agent)}) was not found in its install folder or on PATH.", log);
@@ -45,10 +48,40 @@ internal static class RunCommand
             return Fail(error.Message, log);
         }
 
-        var spec = AgentCommand.For(options.Agent, executable, options.Folder ?? Environment.CurrentDirectory, options.AccountId, token, options.ResumeId,
-            options.SignIn, accountFolder);
+        var launch = LaunchConfigFor(options, config, log);
+        var spec = LaunchChoice.WithFreeze(
+            AgentCommand.For(options.Agent, executable, options.Folder ?? Environment.CurrentDirectory, options.AccountId, token, options.ResumeId,
+                options.SignIn, accountFolder, launch),
+            options.Agent, UserEnvironments.For(Host.Current, Host.HomeDirectory()));
         var markers = options.Agent == AgentKind.Claude ? new LaunchMarkerStore(paths.LaunchDir) : null;
         return StartAndWait(spec, options.AccountId, markers, log);
+    }
+
+    /// <summary>The configuration asked for, checked again here; one that is gone or broken is reported and left out.</summary>
+    private static LaunchConfig? LaunchConfigFor(RunOptions options, AppConfig config, FileLog log)
+    {
+        if (options.ConfigId is not { } id)
+        {
+            return null;
+        }
+
+        var configs = config.LaunchConfigs.For(options.Agent);
+        if (configs.Find(id) is not { } launch)
+        {
+            Console.Error.WriteLine($"agents-tray: the configuration '{id}' no longer exists; starting without it.");
+            log.Error($"run: configuration {id} of {AgentKinds.Code(options.Agent)} not found");
+            return null;
+        }
+
+        var problems = LaunchConfigRules.Check(options.Agent, launch, configs.Items);
+        if (problems.Count > 0)
+        {
+            Console.Error.WriteLine($"agents-tray: the configuration '{launch.Name}' has problems ({string.Join(", ", problems.Select(p => $"{p.Kind} {p.Subject}"))}); starting without it.");
+            log.Error($"run: configuration {id} of {AgentKinds.Code(options.Agent)} has {problems.Count} problems");
+            return null;
+        }
+
+        return launch;
     }
 
     private static string? TokenFor(string accountId, AppPaths paths)
@@ -146,7 +179,8 @@ internal static class RunCommand
         }
     }
 
-    private sealed record RunOptions(string AccountId, string? ResumeId, string? Folder, AgentKind Agent = AgentKind.Claude, bool SignIn = false);
+    private sealed record RunOptions(
+        string AccountId, string? ResumeId, string? Folder, AgentKind Agent = AgentKind.Claude, bool SignIn = false, string? ConfigId = null);
 
     private static bool TryParse(string[] args, out RunOptions options, out string error)
     {
@@ -171,6 +205,10 @@ internal static class RunCommand
                     break;
                 case "--sign-in":
                     options = options with { SignIn = true };
+                    break;
+                case "--config" when LaunchConfigs.IsId(value):
+                    options = options with { ConfigId = value };
+                    i++;
                     break;
                 case "--cwd" when value is not null && Path.IsPathFullyQualified(value) && Directory.Exists(value):
                     options = options with { Folder = value };

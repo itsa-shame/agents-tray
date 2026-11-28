@@ -11,7 +11,7 @@ namespace AgentsTray.UI.Card;
 /// </summary>
 public sealed class RowCommands(
     ICommand removeAccount, ICommand focus, ICommand openFolder, ICommand stop, ICommand resume, ICommand selectAccount, ICommand tileMenu,
-    ICommand togglePin)
+    ICommand configMenu, ICommand togglePin)
 {
     public ICommand RemoveAccount { get; } = removeAccount;
     public ICommand Focus { get; } = focus;
@@ -22,6 +22,8 @@ public sealed class RowCommands(
     public ICommand SelectAccount { get; } = selectAccount;
     /// <summary>A right click on a tile: its menu (hide, background, tile settings), its id as the parameter.</summary>
     public ICommand TileMenu { get; } = tileMenu;
+    /// <summary>The configuration in a tile's details: the menu to change it, the tile's id as the parameter.</summary>
+    public ICommand ConfigMenu { get; } = configMenu;
     /// <summary>Pins a finished session to the top of Recent, or unpins it (its row as the parameter).</summary>
     public ICommand TogglePin { get; } = togglePin;
 }
@@ -41,6 +43,12 @@ public sealed record AccountItem(AccountRow Row, bool IsSelected, RowCommands Co
     public bool ShowName => !Icon;
 
     public bool ShowCornerDot => Icon && Row.IsDefault;
+
+    /// <summary>The details' configuration button: the configuration's name, or "without configuration".</summary>
+    public string ConfigLabel => Row.HasConfig ? Row.ConfigName : T.NoConfiguration;
+
+    /// <summary>The tile's configuration mark next to its name (a tile, not an icon).</summary>
+    public bool ShowConfigMark => !Icon && Row.HasConfig;
 
     /// <summary>The list's line: the outer and the inner ring's percentages ("41% · 22%"), a dash for a ring without data.</summary>
     public string RingsText => $"{Row.FiveHourRing?.PercentText ?? "—"} · {Row.LongRing?.PercentText ?? "—"}";

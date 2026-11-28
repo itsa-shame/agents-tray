@@ -5,8 +5,9 @@ namespace AgentsTray.UI.Controls;
 /// <summary>
 /// The list of a <see cref="SelectBox"/>'s options, drawn over its host: a layer as large as the host with an
 /// invisible catcher (a tap beside the list closes it, and nothing under it takes the pointer meanwhile) and
-/// the list as wide as the box, under it or, without room there, above it. The chosen option has the
-/// selection fill, the others a hover fill. The host puts the layer last, over everything.
+/// the list as wide as the box (or its <see cref="SelectBox.PopupWidth"/>, kept inside the host), under it or, with more
+/// room there, above it; a list longer than the room scrolls. The chosen option has the selection fill, the others a hover
+/// fill, and every row shows its whole text as a tip. The host puts the layer last, over everything.
 /// </summary>
 public sealed class SelectPopupLayer : Grid
 {
@@ -14,6 +15,7 @@ public sealed class SelectPopupLayer : Grid
     private const double ListPadding = 4;
     private const double ListStroke = 1;
     private const double Gap = 2;
+    private const double Edge = 8;
     private static readonly Thickness RowPadding = new(8, 0);
 
     private readonly Border _list = new()
@@ -49,18 +51,23 @@ public sealed class SelectPopupLayer : Grid
         Dismiss();
         _owner = owner;
         owner.IsOpen = true;
-        _list.Content = Rows(owner);
 
         var origin = ViewGeometry.PositionIn(owner, host);
-        var left = origin.X + SelectBox.RingWidth;
         var boxTop = origin.Y + SelectBox.RingWidth;
         var boxBottom = origin.Y + owner.Height - SelectBox.RingWidth;
-        var height = owner.Options.Count * RowHeight + 2 * (ListPadding + ListStroke);
+        var frame = 2 * (ListPadding + ListStroke);
+        var content = owner.Options.Count * RowHeight;
         var below = boxBottom + Gap;
-        var above = boxTop - Gap - height;
-        var top = below + height <= host.Height || above < 0 ? below : above;
+        var roomBelow = host.Height - Edge - below - frame;
+        var roomAbove = boxTop - Gap - Edge - frame;
+        var down = content <= roomBelow || roomBelow >= roomAbove;
+        var shown = Math.Max(RowHeight, Math.Min(content, down ? roomBelow : roomAbove));
+        var top = down ? below : boxTop - Gap - frame - shown;
 
-        _list.WidthRequest = Math.Max(0, owner.Width - 2 * SelectBox.RingWidth);
+        var width = Math.Min(Math.Max(owner.Width - 2 * SelectBox.RingWidth, owner.PopupWidth), host.Width - 2 * Edge);
+        var left = Math.Max(Edge, Math.Min(origin.X + SelectBox.RingWidth, host.Width - Edge - width));
+        _list.Content = new ScrollView { Content = Rows(owner), HeightRequest = shown, Orientation = ScrollOrientation.Vertical };
+        _list.WidthRequest = Math.Max(0, width);
         _list.Margin = new Thickness(left, top, 0, 0);
         IsVisible = true;
     }
@@ -95,7 +102,10 @@ public sealed class SelectPopupLayer : Grid
     {
         var text = new Label { Text = option.Text };
         text.SetDynamicResource(StyleProperty, "TypeBody");
+        text.LineBreakMode = LineBreakMode.TailTruncation;
+        text.VerticalOptions = LayoutOptions.Center;
         var hover = new Border { Content = text, HeightRequest = RowHeight, Padding = RowPadding };
+        ToolTipProperties.SetText(hover, option.Text);
         hover.SetDynamicResource(StyleProperty, "HoverRow");
         hover.Behaviors.Add(new HoverBehavior());
         var tap = new TapGestureRecognizer();

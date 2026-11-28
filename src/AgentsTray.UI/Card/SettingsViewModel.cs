@@ -4,6 +4,7 @@ using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Text;
+using AgentsTray.Core.Versions;
 using AgentsTray.UI.Controls;
 
 namespace AgentsTray.UI.Card;
@@ -44,6 +45,27 @@ public interface ISettingsActions
     Task<KeyChord?> RecordHotkeyAsync();
 
     void CancelHotkeyRecording();
+
+    /// <summary>Every install of every agent and the freeze states, scanned on a background thread.</summary>
+    Task<VersionsSnapshot> ScanVersionsAsync();
+
+    /// <summary>The versions an agent can be switched to: cached while fresh (unless <paramref name="refresh"/>), else fetched; throws when the feed fails.</summary>
+    Task<AgentFeed> VersionFeedAsync(AgentKind agent, bool refresh);
+
+    /// <summary>The cached version list, however old; null before the first fetch.</summary>
+    AgentFeed? CachedVersionFeed(AgentKind agent);
+
+    /// <summary>How the install would move to the version (the page shows the command or why it cannot).</summary>
+    SwitchPlan PlanSwitch(AgentInstall install, string version);
+
+    /// <summary>Opens a terminal moving the install to the version; a frozen agent's pinned version follows.</summary>
+    void SwitchVersion(AgentInstall install, string version);
+
+    /// <summary>"Keep": the version the agent's updates are frozen at becomes <paramref name="version"/>.</summary>
+    void PinVersion(AgentKind agent, string version);
+
+    /// <summary>OK / Apply: writes the drafted freezes (off the UI thread) and keeps the versions they froze at.</summary>
+    Task ApplyFreezesAsync(VersionChoices choices);
 }
 
 /// <summary>
@@ -180,6 +202,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         DataFolder = state.Paths.DataDir;
         _draft = _draft.Against(state.Config, SavedDefaultId);
         ShowSettings();
+        if (IsVersionsPage)
+        {
+            RefreshVersions(force: false);
+        }
     }
 
     /// <summary>
@@ -200,6 +226,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Raise(nameof(ShortcutFilter));
         CancelEditing();
         ForgetHistory();
+        ForgetVersionPicks();
         Query = "";
         ShowSettings();
     }

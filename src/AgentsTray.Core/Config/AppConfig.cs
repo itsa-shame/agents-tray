@@ -4,6 +4,7 @@ using AgentsTray.Core.Agents;
 using AgentsTray.Core.Design;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Text;
+using AgentsTray.Core.Versions;
 
 namespace AgentsTray.Core.Config;
 
@@ -25,7 +26,8 @@ public sealed record AppConfig(
     string? PinnedFolder = null, string? LastFolder = null)
 {
     /// <summary>English, the user's home folder, a new terminal window, Claude, no folder pinned; config.json overrides each.</summary>
-    public static AppConfig Defaults(string userHome) => new(Language.En, userHome, TerminalTarget.NewWindow);
+    public static AppConfig Defaults(string userHome) =>
+        new(Language.En, userHome, TerminalTarget.NewWindow) { LaunchConfigs = Launch.LaunchPresets.All };
 
     /// <summary>Where "New agent" starts: the pinned folder, else the last one, else home.</summary>
     public string DefaultFolder => PinnedFolder ?? LastFolder ?? Home;
@@ -47,6 +49,12 @@ public sealed record AppConfig(
 
     /// <summary>config <c>pinnedSessions</c>: the sessions pinned to the top of Recent, the latest pin first.</summary>
     public PinnedSessions PinnedSessions { get; init; } = PinnedSessions.None;
+
+    /// <summary>config <c>versions</c>: per agent, the install the tray runs and the version its updates were frozen at.</summary>
+    public AgentVersionPrefs Versions { get; init; } = AgentVersionPrefs.None;
+
+    /// <summary>config <c>launchConfigs</c>: per agent, named launch configurations (flags, variables) and the one "New agent" uses.</summary>
+    public Launch.LaunchConfigs LaunchConfigs { get; init; } = Launch.LaunchConfigs.None;
 }
 
 public sealed class AppConfigStore(string path)
@@ -101,7 +109,34 @@ public sealed class AppConfigStore(string path)
             PinnedSessions = root.TryGetProperty("pinnedSessions", out var pins) && pins.ValueKind == JsonValueKind.Array
                 ? ReadPins(pins)
                 : defaults.PinnedSessions,
+            Versions = root.Obj("versions") is { } versions && versions.IsObject() ? ReadVersions(versions) : defaults.Versions,
+            // An agent the file does not list yet gets the defaults' configurations (the presets).
+            LaunchConfigs = root.Obj("launchConfigs") is { } launch && launch.IsObject()
+                ? LaunchConfigsJson.Read(launch).FillFrom(defaults.LaunchConfigs)
+                : defaults.LaunchConfigs,
         };
+    }
+
+    /// <summary>
+    /// Each agent's <c>{"install": full path, "pinned": version}</c>; an unknown agent or an entry that is not an object is
+    /// dropped, and so is an install that is not a full path or a pinned value that is not a version.
+    /// </summary>
+    private static AgentVersionPrefs ReadVersions(JsonElement element)
+    {
+        var prefs = AgentVersionPrefs.None;
+        foreach (var entry in element.EnumerateObject())
+        {
+            if (AgentKinds.Parse(entry.Name) is not { } agent || !entry.Value.IsObject())
+            {
+                continue;
+            }
+
+            var install = FullPath(entry.Value.Str("install"));
+            var pinned = SemanticVersion.Parse(entry.Value.Str("pinned"))?.ToString();
+            prefs = prefs.With(agent, new AgentVersionPref(install is { Length: <= MaxFolderLength } ? install : null, pinned));
+        }
+
+        return prefs;
     }
 
     /// <summary><c>{"pinned": [folders], "hidden": [folders]}</c>; a folder that is not a full path is dropped.</summary>
@@ -231,6 +266,18 @@ public sealed class AppConfigStore(string path)
             model["pinnedSessions"] = config.PinnedSessions.Items.Select(PinEntry).ToList();
         }
 
+        if (!config.LaunchConfigs.IsEmpty)
+        {
+            model["launchConfigs"] = LaunchConfigsJson.Model(config.LaunchConfigs);
+        }
+
+        if (!config.Versions.IsEmpty)
+        {
+            model["versions"] = config.Versions.Entries
+                .OrderBy(entry => entry.Key)
+                .ToDictionary(entry => AgentKinds.Code(entry.Key), entry => VersionEntry(entry.Value));
+        }
+
         SharedFile.WriteAllTextAtomic(path, JsonSerializer.Serialize(model, JsonOptions.Indented));
     }
 
@@ -263,6 +310,22 @@ public sealed class AppConfigStore(string path)
         if (pin.AccountId is not null)
         {
             entry["account"] = pin.AccountId;
+        }
+
+        return entry;
+    }
+
+    private static Dictionary<string, object> VersionEntry(AgentVersionPref pref)
+    {
+        var entry = new Dictionary<string, object>();
+        if (pref.Install is not null)
+        {
+            entry["install"] = pref.Install;
+        }
+
+        if (pref.Pinned is not null)
+        {
+            entry["pinned"] = pref.Pinned;
         }
 
         return entry;

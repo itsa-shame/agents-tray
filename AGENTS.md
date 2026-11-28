@@ -24,9 +24,16 @@ src\AgentsTray.Core       net10.0, pure logic + file access, fully unit-tested
   Accounts\               subscriptions (Claude, Codex, Antigravity; a default per agent), token protection: DPAPI |
                           AES-GCM + Keychain / Secret Service key, subscription folders (CodexHomes, AntigravityHomes;
                           FolderSeed with CodexHomeSeed / AgyHomeSeed: create with copies from the main folder, delete)
-  Launch\                 claude / codex / agy locators, agent commands (resume flags), terminal commands per OS
-                          (wt / osascript+Terminal / Linux terminals),
-                          session focus helpers (macOS tty + AppleScript, Hyprland), shell quoting
+  Launch\                 claude / codex / agy locators, agent commands (resume flags, a launch configuration's flags and
+                          variables), terminal commands per OS (wt / osascript+Terminal / Linux terminals; run, setup-token,
+                          switch), session focus helpers (macOS tty + AppleScript, Hyprland), shell quoting; launch
+                          configurations (LaunchConfig, per agent and per subscription), KnownFlags (each CLI's --help flags,
+                          documented variables, reserved ones), LaunchConfigRules (checks, command line), LaunchPresets,
+                          TrayVariables (what the tray sets itself)
+  Versions\               InstallScanner (every documented install method per agent, versions from files) + InstallFinders,
+                          CachedVersionProbe (--version once per file), VersionFeeds (npm / GitHub tags / agy manifest +
+                          winget-pkgs, an hour), SwitchPlans (each method's command), AgyBinarySwap (download, hash, backup,
+                          swap), UpdateFreeze (+ FreezeEditors, UserEnvironment), LaunchChoice, AgentVersions (wiring)
   Presentation\           CardRows (texts/values the card shows), CardDataLoader (+ History for the search),
                           SessionSearch (query terms, folder tabs, results), SettingsSearch (settings pages, index,
                           matches), DemoData (screenshots)
@@ -34,14 +41,17 @@ src\AgentsTray.Core       net10.0, pure logic + file access, fully unit-tested
                           TrayIconRaster, PngEncoder, IconPreview
   Instance\               single instance: lock file + Unix domain socket (show / exit)
   Config\                 AppConfig (config.json), AppState (settings + subscriptions, save-then-publish),
-                          FolderChoices (folder menu lists), Hotkey (shortcuts: parse/format, Windows key codes, checks)
+                          FolderChoices (folder menu lists), Hotkey (shortcuts: parse/format, Windows key codes, checks),
+                          AgentVersionPrefs + VersionChoices (versions page), LaunchConfigsJson
   Text\                   en/ru texts, plurals, durations, token counts
-src\AgentsTray.Cli        agents-tray-cli: statusline [--agent antigravity] | run [--agent …] [--sign-in] | install-statusline |
+src\AgentsTray.Cli        agents-tray-cli: statusline [--agent antigravity] | run [--agent …] [--sign-in] [--config <id>] |
+                          switch --agent … --install <path> --to <version> | versions | install-statusline |
                           uninstall-statusline (both with [--agent antigravity])
 src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) shared by all heads:
                           card XAML (CardPage; SubscriptionsView, SearchView, SettingsView, RecentRowView, LimitView),
                           HistoryPage + SettingsPage (panel windows) + view models (CardViewModel, SessionSearchViewModel,
-                          SettingsViewModel + .Search, .Hotkeys), controls (LimitRings, AgentMarkView, RadioMark, RadioRow,
+                          SettingsViewModel + .Search, .Hotkeys, .Versions, .Configurations), controls (LimitRings, AgentMarkView,
+                          RadioMark, RadioRow,
                           MatchLabel…), theme resources,
                           TrayController (+ .History, .Settings, .Sizing, .Screenshots), AgentActions,
                           IPlatformShell (what each head implements), Startup (switches, single instance)
@@ -106,6 +116,15 @@ TrayController every 10 s (2 s while the card is open), loading on a background 
    its neighbours, gaps as "…")
 Recent = RecentList.Compose(the newest finished sessions, config pinnedSessions, the running ids): pins first, in
    the places of the others; a pin not among the newest shows what it remembers (title, folder, agent, subscription)
+
+startup (background) -> InstallScanner.ScanAll -> app.log ("versions: …"); the card counts a found agent as installed
+Settings › Agents › CLI Control -> scan every 5 s while shown + VersionFeeds (cached an hour) -> VersionsPage (Core)
+   "Switch…" -> terminal: agents-tray-cli switch --agent … --install <path> --to <version> (the CLI scans again and
+                only moves an install it finds; prints the method's command, runs it, reads the version back, waits)
+   OK / Apply with a freeze -> UpdateFreeze (off the UI thread) -> config versions.<agent>.pinned
+Launch -> LaunchRequest.ConfigId = the subscription's configuration (its own, else the agent's default) -> run --config
+   <id> -> the CLI looks it up in config.json, checks it again (LaunchConfigRules) and adds its flags and variables
+   (AgentCommand.For; Codex: resume <flags> <id>); the chosen install (config versions.<agent>.install) when it exists
 ```
 
 Account of a session: launch marker > status record (AGENTS_TRAY_ACCOUNT) > main (Claude); Codex: the
@@ -129,7 +148,11 @@ State outside the repository (never commit, never reset without asking). `<data>
 
 | Path | Holds |
 |---|---|
-| `<data>/config.json` | language, defaultFolder (pinned; absent = last), lastFolder, newWindow/newTab, terminalApp (Linux), defaultAgent, hotkeys (Windows), subscriptionView (tiles / icons / list; absent = by number), tiles (per subscription id: hidden, color), history (pinned / hidden project folders), pinnedSessions (id, agent, account, title, folder, lastActivity) |
+| `<data>/config.json` | language, defaultFolder (pinned; absent = last), lastFolder, newWindow/newTab, terminalApp (Linux), defaultAgent, hotkeys (Windows), subscriptionView (tiles / icons / list; absent = by number), tiles (per subscription id: hidden, color), history (pinned / hidden project folders), pinnedSessions (id, agent, account, title, folder, lastActivity), versions (per agent: install, pinned), launchConfigs (per agent: items, default, subscriptions; an agent not listed gets the presets, an empty list stays empty) |
+| `<data>/versions/` | feeds.json (version lists, an hour; Antigravity builds seen), probes.json (`--version` answers by file size and time), staging/ (downloads), antigravity/<version>/ (replaced agy binaries, five kept) |
+| `~/.claude/settings.json` `env.DISABLE_AUTOUPDATER` | written by "Freeze updates" for Claude Code (backup `settings.json.bak-agents-tray-*`, one a day) |
+| every Codex folder's `config.toml` `check_for_update_on_startup`, `app-server-daemon/settings.json` `updater.autoUpdateEnabled` | written by "Freeze updates" for Codex (the daemon's only where its package is installed) |
+| `AGY_CLI_DISABLE_AUTO_UPDATE` in HKCU\Environment / `~/.config/environment.d/agents-tray.conf` / a marked block in `~/.zprofile` | written by "Freeze updates" for the Antigravity CLI |
 | `<data>/accounts.json` | subscriptions (`agent` claude, the default when absent, or codex), `defaultAccountId` (Claude) and `defaultCodexAccountId`; Claude tokens DPAPI-encrypted (Windows) or `v1:` AES-GCM (macOS/Linux) |
 | `<data>/codex/<id>/` | the Codex folder (CODEX_HOME) of a Codex subscription besides the main one: its sign-in, sessions, history, copied config; deleted only when the subscription is removed with "delete folder" |
 | Keychain / Secret Service item `AgentsTray` / `token-key` | the AES key (macOS/Linux) |
@@ -226,6 +249,14 @@ mark hugs the text). A shortcut is a standard button showing its keys (accent wh
 beside it, kept in the layout when hidden so the boxes line up. In the card (narrow) the pages become
 tabs above the page (`SettingsView.InWindow`).
 
+The tree's Agents section has three pages: Subscriptions (below), CLI Control (the installs table with the tray's
+radio and a PATH mark, the version select with "Switch…" and the line saying what it runs or why it cannot, the
+freeze; built in Core by `VersionsPage`) and Configurations (the configurations table with the default's radio, the
+subscriptions with their own choice, the selected configuration's name, flags and variables as rows whose editors
+live across refreshes, so typing never rebuilds a row, the command line it adds, its problems, and the variables the
+tray sets itself, read-only, tagged "session only"). A select can show a placeholder ("Add flag…") and a list wider
+than itself; a long list scrolls and opens where there is more room.
+
 The agents page is an IDE's table setting: a select picks the agent type, then a bordered table with a
 toolbar ("+ − ✎"), column headers (default, name, plan) and rows (the default's `RadioMark`, a selection
 fill under the hover fill; a double click renames). A rename turns the row into a text box with Save and
@@ -309,6 +340,15 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Every platform job installs its archive into a scratch home (`HOME` / `-Target`) as a smoke test | Catches a broken archive or install script before a release; the GUI is not started (no display, no GTK on the runner). |
 | CI keeps one artifact per platform, the newest; older ones are deleted after each upload | Artifacts count against the account's storage in a private repository; every release keeps its files. Artifacts of runs still in progress and of failed tag runs stay, so a publish job can still download (or re-run with) its own. |
 | Uninstall removes the Startup shortcut only when it points at that install's exe | A test install into another `-Target` once took the real autostart shortcut with it. |
+| Every install an agent's documentation describes is found at start, versions read from the installers' files | Agents get installed several ways at once (native and npm, standalone and npm, a WinGet copy) and only one runs from a terminal; the tray shows them all and lets one be the tray's. Reading files costs nothing; only the Antigravity CLI (no version anywhere on disk) and unknown binaries are run with `--version`, once per file, with the updaters off. |
+| Version lists from public feeds when the page opens, an hour in a cache | A switch needs versions the disk does not hold. npm for Claude Code (with its channels), Codex's GitHub tag refs (650 KB; its npm document is 5.8 MB, its releases list 16 MB), the Antigravity CLI's manifest (latest only) plus winget-pkgs. Nothing runs in the background. |
+| A switch runs the install method's own command in a visible terminal, through `agents-tray-cli switch` | The documented command for each method, its questions (sudo, UAC, consent) and errors in sight; the CLI scans again and moves only an install it finds, so a path from the app cannot be anything else. |
+| Antigravity CLI versions switched by swapping its binary: winget-pkgs URLs and seen manifests, hash checked, the old binary kept | Google publishes no way to pick a version (its script refuses a reinstall, the manifest names the latest only). The user chose this unofficial path; a kept binary makes going back download-free. |
+| Freeze = `DISABLE_AUTOUPDATER` (Claude), the update check and the daemon's updater (Codex), `AGY_CLI_DISABLE_AUTO_UPDATE` (agy, also in the user environment); the state is read back from those places | The documented switches. `DISABLE_UPDATES` would block `claude install` too; `autoUpdates: false` in `~/.claude.json` is ignored on native installs (the installer writes it with `autoUpdatesProtectedForNative`). agy has no setting, so a run from the user's own terminal needs the variable in the user environment. |
+| Launch configurations per agent, chosen per subscription, run with `run --config <id>` | Like an IDE's run configurations: several named sets, one the agent's default, a subscription free to use another. The CLI reads them from config.json, so no flag or value travels through wt/osascript quoting, and checks them again before use. |
+| Known flags from each CLI's `--help`, other flags allowed; flags the tray sets and shell characters refused | The help texts give descriptions and value kinds (a switch, a value, a choice, an optional value joined with `=`); an npm `.cmd` launcher re-parses the line in cmd.exe, so `" & \| < > ^ % !` cannot reach it. |
+| Presets fill an agent's configurations until it has its own; none is the default | Useful sets are there from the start without changing any launch; an agent's emptied list is kept, so they do not come back. |
+| The tray's own variables shown read-only on the configurations page | A configuration cannot set them, and the Antigravity CLI's `SSH_CONNECTION` changes how agy behaves: the page says what each is for and that it lasts only the session. |
 
 ## Traps found
 
@@ -422,6 +462,18 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   in its data needs the trait too.
 - **Unix domain socket paths** may have 104 characters at most on macOS, and its temp folder is long;
   `TempDir` keeps its folder name short (`att-` + 12 hex digits).
+- **Setting a Windows user variable blocks.** `Environment.SetEnvironmentVariable(…, User)` broadcasts
+  WM_SETTINGCHANGE to every top-level window and waits; on the UI thread the settings froze for seconds, showed the old
+  freeze state and took the next click on it as a second freeze. Freezes are written off the UI thread, and the page
+  shows the applied state at once, kept over scans that race the write (`VersionsSnapshot.WithFreezes`).
+- **Claude Code's `autoUpdates: false`** in `~/.claude.json` does not stop a native install: the native installer writes
+  it together with `autoUpdatesProtectedForNative: true` to turn the old npm updater off. Only `DISABLE_AUTOUPDATER`
+  (or `DISABLE_UPDATES`, which also blocks `claude install`) stops it.
+- **Codex's app-server daemon updates itself** (`~/.codex/packages/app-server-daemon`, hourly on the latest channel)
+  even when the CLI comes from npm and never does; its own settings switch it off.
+- **The Antigravity CLI's install script refuses to reinstall** and has no version parameter; its update manifest names
+  the latest build only, and its updater writes into the folder its executable lives in, a package manager's copy too.
+- **A Windows Terminal process owns several windows**: a tool that drives them must pick one by its exact title.
 
 ## Testing and verification
 

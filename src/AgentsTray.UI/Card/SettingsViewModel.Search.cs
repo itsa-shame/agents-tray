@@ -5,7 +5,7 @@ namespace AgentsTray.UI.Card;
 /// <summary>Which sections a search marks (their titles get the accent area behind them, a select its accent ring).</summary>
 public sealed record SettingsHighlight(
     bool Language, bool DataFolder, bool Subscriptions, bool DefaultFolder, bool Terminal, bool Shortcuts, bool TileView, bool Tiles,
-    bool HistoryFolders)
+    bool HistoryFolders, bool Installs, bool Freeze, bool Configurations)
 {
     public static SettingsHighlight From(IReadOnlySet<string> keys) => new(
         keys.Contains(SettingsKeys.Language),
@@ -16,7 +16,10 @@ public sealed record SettingsHighlight(
         keys.Contains(SettingsKeys.Shortcuts),
         keys.Contains(SettingsKeys.TileView),
         keys.Contains(SettingsKeys.Tiles),
-        keys.Contains(SettingsKeys.HistoryFolders));
+        keys.Contains(SettingsKeys.HistoryFolders),
+        keys.Contains(SettingsKeys.Installs),
+        keys.Contains(SettingsKeys.Freeze),
+        keys.Contains(SettingsKeys.Configurations));
 }
 
 /// <summary>
@@ -73,6 +76,8 @@ public sealed partial class SettingsViewModel
         UpdateSubscriptions();
         UpdateTiles();
         UpdateHistory();
+        UpdateVersions();
+        UpdateConfigurations();
         UpdateHotkeys();
     }
 }

@@ -9,6 +9,7 @@ using AgentsTray.Core.Platform;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Text;
+using AgentsTray.Core.Versions;
 using AgentsTray.UI.Card;
 using AgentsTray.UI.Design;
 using AgentsTray.UI.Hosting;
@@ -51,8 +52,12 @@ public sealed partial class TrayController : ICardHost
         _shell = shell;
         _log = log;
         _options = Startup.Options;
-        (_state, _data) = _options.IsScreenshotRun ? Demo(shell.Os) : Live(shell.Os, log);
+        (_state, _data) = _options.IsScreenshotRun ? Demo(shell.Os) : Live(shell.Os, log, () => _actions?.LastVersions);
         _actions = new AgentActions(_state, shell, this, log);
+        if (_data is DemoData demo)
+        {
+            _actions.UseDemoVersions(DemoVersions.Snapshot(shell.Os, demo.Home), agent => DemoVersions.Feed(agent, DateTimeOffset.UtcNow));
+        }
         _viewModel = new CardViewModel(_actions, _state.Texts, panelsInCard: !shell.PanelsInWindows,
             windowsTerminal: shell.Os == HostOs.Windows, showHotkeys: shell.SupportsHotkeys);
         _theme = shell.ReadTheme();
@@ -92,8 +97,9 @@ public sealed partial class TrayController : ICardHost
             _state.Texts.HistorySettingsMenu, _historyWindow);
         _viewModel.TileMenuRequested += async (_, id) => await ShowCardMenuAsync(
             TrayMenus.Tile(_state.Texts, _viewModel.LookOf(id), () => _viewModel.HideTile(id), color => _viewModel.SetTileColor(id, color),
-                ShowTileSettings),
+                ShowTileSettings, TileConfigMenu(id)),
             _state.Texts.TileSettingsMenu);
+        _viewModel.ConfigMenuRequested += async (_, id) => await ShowCardMenuAsync(TileConfigMenu(id), _state.Texts.ConfigurationMenu);
         _viewModel.FoldersMenuRequested += async (_, _) => await ShowFoldersMenuAsync();
         return _window;
     }
@@ -175,7 +181,8 @@ public sealed partial class TrayController : ICardHost
         return (demo.State(Language.En), demo);
     }
 
-    private static (AppState, ICardDataSource) Live(HostOs os, FileLog log)
+    /// <param name="scanned">The newest install scan: an agent it found counts as installed too.</param>
+    private static (AppState, ICardDataSource) Live(HostOs os, FileLog log, Func<VersionsSnapshot?> scanned)
     {
         var paths = AppPaths.Default();
         var config = new AppConfigStore(paths.ConfigFile).Load(AppConfig.Defaults(Host.HomeDirectory()));
@@ -194,8 +201,10 @@ public sealed partial class TrayController : ICardHost
         // The subscription folders follow the subscriptions as they change (read on the loader's background thread; the state is immutable).
         var codex = CodexPaths.Default();
         var antigravity = AntigravityPaths.Default();
-        var others = OtherAgentSources.Default(os) with
+        var defaults = OtherAgentSources.Default(os);
+        var others = defaults with
         {
+            IsInstalled = kind => defaults.IsInstalled(kind) || scanned()?.For(kind).IsEmpty == false,
             CodexHomes = () => CodexHomes.For(state.Accounts, codex, paths),
             AntigravityHomes = () => AntigravityHomes.For(state.Accounts, antigravity, paths),
         };
@@ -276,6 +285,7 @@ public sealed partial class TrayController : ICardHost
         _timer.Start();
         _ = RefreshAsync();
         _ = Task.Run(_data.Housekeeping);
+        _ = Task.Run(_actions.ScanAtStartup);
         _log.Info($"started on {_shell.Os}");
         if (_options.ShowCard)
         {
@@ -394,8 +404,19 @@ public sealed partial class TrayController : ICardHost
 
         var menu = TrayMenus.Folders(_state.Config, _viewModel.RecentFolders, _state.Texts,
             new FolderMenuActions(folder => _actions.NewAgent(tile, folder), () => _ = _actions.ChooseFolderAsync(tile), _actions.PinFolder,
-                () => _ = _actions.ChoosePinnedFolderAsync()));
+                () => _ = _actions.ChoosePinnedFolderAsync())
+            {
+                Configurations = TileConfigMenu(tile.Id),
+            });
         return ShowCardMenuAsync(menu, _state.Texts.NewAgentIn);
+    }
+
+    /// <summary>A tile's "Configuration" entries: its own choice of its agent's configurations, saved at once.</summary>
+    private IReadOnlyList<MenuEntry> TileConfigMenu(string id)
+    {
+        var agent = _viewModel.Accounts.FirstOrDefault(item => item.Row.Id == id)?.Row.Agent ?? AgentKind.Claude;
+        return TrayMenus.TileConfig(_state.Texts, _state.Config.LaunchConfigs.For(agent), id, choice => _actions.SetSubscriptionConfig(agent, id, choice),
+            () => ShowSettingsPage(SettingsPageId.Configurations));
     }
 
     /// <summary>

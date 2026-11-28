@@ -1,3 +1,5 @@
+using AgentsTray.Core.Agents;
+using AgentsTray.Core.Launch;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.Text;
 
@@ -59,7 +61,12 @@ public class TextsTests
     [Fact]
     public void Both_resource_files_hold_exactly_the_texts_the_app_has()
     {
-        var properties = typeof(Texts).GetProperties().Where(p => p.PropertyType == typeof(string)).Select(p => p.Name).Order().ToList();
+        // Besides one text per property, the descriptions of the agents' known flags and variables, looked up by key.
+        var flags = AgentKinds.All.SelectMany(agent => KnownFlags.For(agent).Select(flag => flag.HelpKey(agent))
+            .Concat(KnownFlags.EnvironmentFor(agent).Select(variable => variable.HelpKey))
+            .Concat(TrayVariables.For(agent, "").Select(variable => variable.HelpKey)));
+        var properties = typeof(Texts).GetProperties().Where(p => p.PropertyType == typeof(string)).Select(p => p.Name)
+            .Concat(flags).Distinct().Order().ToList();
 
         foreach (var language in LanguageCodes.All)
         {

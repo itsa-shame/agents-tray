@@ -26,8 +26,37 @@ public static class AgentCommand
     /// The folder of a Codex or Antigravity subscription besides the main one: Codex's CODEX_HOME; Antigravity's
     /// --gemini_dir, with the login kept in a file there (<see cref="SshVariable"/>). Null = the agent's own.
     /// </param>
+    /// <param name="config">The launch configuration whose flags and variables the agent gets (none for a sign-in).</param>
     public static ProcessStartSpec For(AgentKind kind, string executable, string folder, string accountId, string? token, string? resumeSessionId,
-        bool signIn = false, string? accountFolder = null)
+        bool signIn = false, string? accountFolder = null, LaunchConfig? config = null)
+    {
+        var spec = Plain(kind, executable, folder, accountId, token, resumeSessionId, signIn, accountFolder);
+        return config is null || signIn ? spec : WithConfig(kind, spec, config, resumeSessionId);
+    }
+
+    /// <summary>
+    /// The configuration's flags where each agent takes them (Codex's after <c>resume</c> and before the session id, the
+    /// others' after the tray's own) and its variables under the tray's own, which win.
+    /// </summary>
+    private static ProcessStartSpec WithConfig(AgentKind kind, ProcessStartSpec spec, LaunchConfig config, string? resumeSessionId)
+    {
+        var flags = LaunchConfigRules.Arguments(kind, config);
+        IReadOnlyList<string> arguments = (kind, resumeSessionId) switch
+        {
+            (AgentKind.Codex, { } id) => ["resume", .. flags, id],
+            _ => [.. spec.Arguments, .. flags],
+        };
+        var environment = new Dictionary<string, string?>(LaunchConfigRules.Environment(config), StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, value) in spec.Environment)
+        {
+            environment[name] = value;
+        }
+
+        return spec with { Arguments = arguments, Environment = environment };
+    }
+
+    private static ProcessStartSpec Plain(AgentKind kind, string executable, string folder, string accountId, string? token, string? resumeSessionId,
+        bool signIn, string? accountFolder)
     {
         if (resumeSessionId is not null && !Ids.IsSessionId(resumeSessionId))
         {

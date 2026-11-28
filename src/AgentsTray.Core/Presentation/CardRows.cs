@@ -60,8 +60,19 @@ public sealed record AccountRow(
     /// <summary>The plan alone ("Max 5x", "token", "Plus"), without the agent <see cref="Plan"/> may carry.</summary>
     public string PlanName { get; init; } = "";
 
-    /// <summary>What "New agent" starts with this tile selected, for its tooltip: "Claude · Work", "Codex · Main", "Antigravity · Main".</summary>
-    public string LaunchName => AgentKinds.DisplayName(Agent) + Separator + Name;
+    /// <summary>The launch configuration a launch on this subscription uses ("" = none): its own choice, else the agent's default.</summary>
+    public string ConfigName { get; init; } = "";
+
+    /// <summary>The tooltip's line naming the configuration ("Configuration: Plan"); "" without one.</summary>
+    public string ConfigTip { get; init; } = "";
+
+    public bool HasConfig => ConfigName.Length > 0;
+
+    /// <summary>
+    /// What "New agent" starts with this tile selected: "Claude · Work", "Codex · Main", with the configuration after it
+    /// when there is one ("Claude · Work · Plan").
+    /// </summary>
+    public string LaunchName => AgentKinds.DisplayName(Agent) + Separator + Name + (HasConfig ? Separator + ConfigName : "");
 
     /// <summary>"New agent" with this tile selected: its agent, on this subscription.</summary>
     public LaunchRequest NewAgentRequest(string folder) => new(folder, Id, null, Agent);
@@ -98,7 +109,8 @@ public sealed record AccountRow(
             var title = HasPlan ? Name + Separator + Plan : Name;
             var rings = string.Join(Separator, new[] { FiveHourRing, LongRing }.OfType<LimitRow>()
                 .Select(ring => ring.Group is null ? $"{ring.Label} {ring.PercentText}" : $"{ring.Label} {ring.PercentText} ({ring.Group})"));
-            return rings.Length > 0 ? title + "\n" + rings : title;
+            var tip = rings.Length > 0 ? title + "\n" + rings : title;
+            return ConfigTip.Length > 0 ? tip + "\n" + ConfigTip : tip;
         }
     }
 

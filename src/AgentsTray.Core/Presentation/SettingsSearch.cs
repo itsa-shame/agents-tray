@@ -15,6 +15,9 @@ public static class SettingsKeys
     public const string TileView = "tileView";
     public const string Tiles = "tiles";
     public const string HistoryFolders = "historyFolders";
+    public const string Installs = "installs";
+    public const string Freeze = "freeze";
+    public const string Configurations = "configurations";
 
     public static string Agent(string id) => "agent:" + id;
 
@@ -52,6 +55,9 @@ public static class SettingsSearch
         SettingsPageId.Tiles => t.SettingsTiles,
         SettingsPageId.System => t.SettingsSystem,
         SettingsPageId.Agents => t.SettingsAgents,
+        SettingsPageId.Subscriptions => t.Subscriptions,
+        SettingsPageId.Versions => t.SettingsVersions,
+        SettingsPageId.Configurations => t.SettingsConfigurations,
         SettingsPageId.Launch => t.SettingsLaunch,
         SettingsPageId.Folders => t.SettingsFolders,
         SettingsPageId.Terminal => t.SettingsTerminal,
@@ -110,7 +116,7 @@ public static class SettingsSearch
                 yield return new SettingsEntry(page, SettingsKeys.DataFolder,
                     InEveryLanguage(t => $"{t.DataFolder} {t.DataFolderHelp} {t.OpenButton} {t.SearchWordsDataFolder}"));
                 break;
-            case SettingsPageId.Agents:
+            case SettingsPageId.Subscriptions:
                 yield return new SettingsEntry(page, SettingsKeys.Subscriptions, InEveryLanguage(t =>
                     $"{t.Subscriptions} {t.SubscriptionsHelp} {t.AddClaudeSubscription} {t.RenameAccount} {t.RemoveAccount} {t.SearchWordsAgents}"));
                 foreach (var (id, name) in agents)
@@ -118,6 +124,15 @@ public static class SettingsSearch
                     yield return new SettingsEntry(page, SettingsKeys.Agent(id), name);
                 }
 
+                break;
+            case SettingsPageId.Versions:
+                yield return new SettingsEntry(page, SettingsKeys.Installs, InEveryLanguage(t =>
+                    $"{t.InstallsField} {t.InstallsHelp} {t.VersionTitle} {t.SwitchField} {t.ColumnMethod} {t.SearchWordsVersions}"));
+                yield return new SettingsEntry(page, SettingsKeys.Freeze, InEveryLanguage(t => $"{t.UpdatesTitle} {t.FreezeUpdates}"));
+                break;
+            case SettingsPageId.Configurations:
+                yield return new SettingsEntry(page, SettingsKeys.Configurations, InEveryLanguage(t =>
+                    $"{t.ConfigurationsField} {t.ConfigurationsHelp} {t.ArgumentsField} {t.EnvironmentField} {t.AddFlag} {t.SearchWordsConfigurations}"));
                 break;
             case SettingsPageId.Folders:
                 yield return new SettingsEntry(page, SettingsKeys.DefaultFolder, InEveryLanguage(t =>

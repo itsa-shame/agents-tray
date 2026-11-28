@@ -680,4 +680,493 @@
   <data name="TooltipPrompts" xml:space="preserve">
     <value>Prompts</value>
   </data>
+  <data name="SettingsVersions" xml:space="preserve">
+    <value>CLI Control</value>
+  </data>
+  <data name="InstallsField" xml:space="preserve">
+    <value>Installations:</value>
+  </data>
+  <data name="ColumnTray" xml:space="preserve">
+    <value>Tray</value>
+  </data>
+  <data name="ColumnMethod" xml:space="preserve">
+    <value>Installed with</value>
+  </data>
+  <data name="ColumnVersion" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="ColumnPath" xml:space="preserve">
+    <value>Path</value>
+  </data>
+  <data name="OnPathMark" xml:space="preserve">
+    <value>PATH</value>
+  </data>
+  <data name="InstallsHelp" xml:space="preserve">
+    <value>The tray starts the marked install; PATH marks the one a terminal runs.</value>
+  </data>
+  <data name="RescanTip" xml:space="preserve">
+    <value>Scan again and reload the versions</value>
+  </data>
+  <data name="AgentNotInstalled" xml:space="preserve">
+    <value>Not installed</value>
+  </data>
+  <data name="VersionTitle" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="SwitchField" xml:space="preserve">
+    <value>Switch the selected install to:</value>
+  </data>
+  <data name="SwitchButton" xml:space="preserve">
+    <value>Switch…</value>
+  </data>
+  <data name="SwitchCommandHelp" xml:space="preserve">
+    <value>Opens a terminal running: {0}</value>
+  </data>
+  <data name="SwitchAgyHelp" xml:space="preserve">
+    <value>Opens a terminal: the tray downloads the build, checks its hash and replaces {0}, keeping the old binary. Older builds come from winget-pkgs: Antigravity has no official way to pick a version.</value>
+  </data>
+  <data name="SwitchSameVersion" xml:space="preserve">
+    <value>The selected install already has this version.</value>
+  </data>
+  <data name="FeedLatest" xml:space="preserve">
+    <value>latest {0}</value>
+  </data>
+  <data name="FeedStable" xml:space="preserve">
+    <value>stable {0}</value>
+  </data>
+  <data name="FeedChecked" xml:space="preserve">
+    <value>checked {0}</value>
+  </data>
+  <data name="FeedLoading" xml:space="preserve">
+    <value>Loading the versions…</value>
+  </data>
+  <data name="FeedError" xml:space="preserve">
+    <value>Could not load the versions: {0}</value>
+  </data>
+  <data name="VersionOnDisk" xml:space="preserve">
+    <value>{0} (on disk)</value>
+  </data>
+  <data name="VersionInstalled" xml:space="preserve">
+    <value>{0} (installed)</value>
+  </data>
+  <data name="SwitchHomebrew" xml:space="preserve">
+    <value>Homebrew keeps only the newest version of a cask: update it with brew, or install the agent another way to pick a version.</value>
+  </data>
+  <data name="SwitchSystemPackage" xml:space="preserve">
+    <value>This install belongs to the system's package manager: pick its version there.</value>
+  </data>
+  <data name="SwitchUnknown" xml:space="preserve">
+    <value>The tray does not know how this install got here, so it cannot change its version.</value>
+  </data>
+  <data name="SwitchToolMissing" xml:space="preserve">
+    <value>{0} was not found.</value>
+  </data>
+  <data name="SwitchStillUpdating" xml:space="preserve">
+    <value>Its updates are on: it may update itself again after a switch.</value>
+  </data>
+  <data name="UpdatesTitle" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="FreezeUpdates" xml:space="preserve">
+    <value>Freeze updates</value>
+  </data>
+  <data name="FreezeClaudeHelp" xml:space="preserve">
+    <value>Writes DISABLE_AUTOUPDATER=1 into {0}; switching versions keeps working.</value>
+  </data>
+  <data name="FreezeCodexHelp" xml:space="preserve">
+    <value>Turns off the update check in config.toml of every Codex folder ({0}) and the app-server daemon's own updater.</value>
+  </data>
+  <data name="FreezeAgyHelp" xml:space="preserve">
+    <value>Sets AGY_CLI_DISABLE_AUTO_UPDATE=true in {0} and for every agent the tray starts.</value>
+  </data>
+  <data name="FreezeNothing" xml:space="preserve">
+    <value>There is nothing to freeze yet: the agent has no folder of its own.</value>
+  </data>
+  <data name="UpdatedByPackageManager" xml:space="preserve">
+    <value>{0} updates this install only when you run it.</value>
+  </data>
+  <data name="UpdatedByUser" xml:space="preserve">
+    <value>This install never updates itself.</value>
+  </data>
+  <data name="FrozenDrift" xml:space="preserve">
+    <value>Frozen at {0}, but {1} is installed now.</value>
+  </data>
+  <data name="SwitchBack" xml:space="preserve">
+    <value>Switch back to {0}</value>
+  </data>
+  <data name="KeepVersion" xml:space="preserve">
+    <value>Keep {0}</value>
+  </data>
+  <data name="CodexDaemon" xml:space="preserve">
+    <value>App-server daemon {0}</value>
+  </data>
+  <data name="MethodNative" xml:space="preserve">
+    <value>native installer</value>
+  </data>
+  <data name="MethodNpm" xml:space="preserve">
+    <value>npm</value>
+  </data>
+  <data name="MethodBun" xml:space="preserve">
+    <value>bun</value>
+  </data>
+  <data name="MethodLegacyLocal" xml:space="preserve">
+    <value>old local install</value>
+  </data>
+  <data name="MethodHomebrew" xml:space="preserve">
+    <value>Homebrew</value>
+  </data>
+  <data name="MethodWinGet" xml:space="preserve">
+    <value>WinGet</value>
+  </data>
+  <data name="MethodSystemPackage" xml:space="preserve">
+    <value>system package</value>
+  </data>
+  <data name="MethodStandalone" xml:space="preserve">
+    <value>standalone installer</value>
+  </data>
+  <data name="MethodScript" xml:space="preserve">
+    <value>install script</value>
+  </data>
+  <data name="MethodOther" xml:space="preserve">
+    <value>other</value>
+  </data>
+  <data name="SearchWordsVersions" xml:space="preserve">
+    <value>version versions update updates upgrade downgrade rollback pin freeze frozen install installation npm homebrew brew winget path</value>
+  </data>
+  <data name="SettingsConfigurations" xml:space="preserve">
+    <value>Configurations</value>
+  </data>
+  <data name="ConfigurationsField" xml:space="preserve">
+    <value>Configurations:</value>
+  </data>
+  <data name="NoConfiguration" xml:space="preserve">
+    <value>Without configuration</value>
+  </data>
+  <data name="AddConfiguration" xml:space="preserve">
+    <value>Add a configuration</value>
+  </data>
+  <data name="RemoveConfiguration" xml:space="preserve">
+    <value>Remove the configuration</value>
+  </data>
+  <data name="CopyConfiguration" xml:space="preserve">
+    <value>Copy the configuration</value>
+  </data>
+  <data name="NewConfigurationName" xml:space="preserve">
+    <value>Configuration {0}</value>
+  </data>
+  <data name="ConfigNameField" xml:space="preserve">
+    <value>Name:</value>
+  </data>
+  <data name="ArgumentsField" xml:space="preserve">
+    <value>Arguments:</value>
+  </data>
+  <data name="AddFlag" xml:space="preserve">
+    <value>Add flag…</value>
+  </data>
+  <data name="OtherFlag" xml:space="preserve">
+    <value>Other flag…</value>
+  </data>
+  <data name="RemoveRow" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="EnvironmentField" xml:space="preserve">
+    <value>Environment variables:</value>
+  </data>
+  <data name="AddVariable" xml:space="preserve">
+    <value>Add variable…</value>
+  </data>
+  <data name="OtherVariable" xml:space="preserve">
+    <value>Other variable…</value>
+  </data>
+  <data name="ConfigPreview" xml:space="preserve">
+    <value>Starts: {0}</value>
+  </data>
+  <data name="ConfigurationsHelp" xml:space="preserve">
+    <value>The radio marks the agent's default: a subscription without a configuration of its own starts with it. Values are kept in config.json as plain text: no tokens here.</value>
+  </data>
+  <data name="DangerousFlag" xml:space="preserve">
+    <value>turns safety checks off</value>
+  </data>
+  <data name="ProblemNameEmpty" xml:space="preserve">
+    <value>Give the configuration a name.</value>
+  </data>
+  <data name="ProblemNameTaken" xml:space="preserve">
+    <value>Another configuration of this agent has this name.</value>
+  </data>
+  <data name="ProblemFlagInvalid" xml:space="preserve">
+    <value>{0}: not a flag (it starts with - or --).</value>
+  </data>
+  <data name="ProblemFlagReserved" xml:space="preserve">
+    <value>{0}: the tray sets this itself.</value>
+  </data>
+  <data name="ProblemValueMissing" xml:space="preserve">
+    <value>{0} needs a value.</value>
+  </data>
+  <data name="ProblemValueNotTaken" xml:space="preserve">
+    <value>{0} takes no value.</value>
+  </data>
+  <data name="ProblemValueNotAChoice" xml:space="preserve">
+    <value>{0}: pick one of its values.</value>
+  </data>
+  <data name="ProblemValueUnsafe" xml:space="preserve">
+    <value>{0}: the value has a line break or a character the terminal reads itself (" &amp; | &lt; &gt; ^ % !).</value>
+  </data>
+  <data name="ProblemVariableInvalid" xml:space="preserve">
+    <value>{0}: not a variable name.</value>
+  </data>
+  <data name="ProblemVariableReserved" xml:space="preserve">
+    <value>{0}: the tray sets this itself.</value>
+  </data>
+  <data name="ProblemVariableUnsafe" xml:space="preserve">
+    <value>{0}: the value has a line break or is too long.</value>
+  </data>
+  <data name="ConfigurationMenu" xml:space="preserve">
+    <value>Configuration</value>
+  </data>
+  <data name="EditConfigurations" xml:space="preserve">
+    <value>Edit configurations…</value>
+  </data>
+  <data name="SearchWordsConfigurations" xml:space="preserve">
+    <value>configuration configurations run flag flags argument arguments option options environment variable variables env profile</value>
+  </data>
+  <data name="FlagClaudeModel" xml:space="preserve">
+    <value>Model for the session: an alias (fable, opus, sonnet) or a model's full name.</value>
+  </data>
+  <data name="FlagClaudePermissionMode" xml:space="preserve">
+    <value>Permission mode the session starts in.</value>
+  </data>
+  <data name="FlagClaudeEffort" xml:space="preserve">
+    <value>Effort level for the session.</value>
+  </data>
+  <data name="FlagClaudeFallbackModel" xml:space="preserve">
+    <value>Models to fall back to when the main one is overloaded.</value>
+  </data>
+  <data name="FlagClaudeAgent" xml:space="preserve">
+    <value>Agent for the session; overrides the 'agent' setting.</value>
+  </data>
+  <data name="FlagClaudeAddDir" xml:space="preserve">
+    <value>Another directory Claude can access.</value>
+  </data>
+  <data name="FlagClaudeAllowedTools" xml:space="preserve">
+    <value>Tools to allow, e.g. Bash(git *) Edit.</value>
+  </data>
+  <data name="FlagClaudeDisallowedTools" xml:space="preserve">
+    <value>Tools to deny, e.g. Bash(rm *).</value>
+  </data>
+  <data name="FlagClaudeAppendSystemPrompt" xml:space="preserve">
+    <value>Text added to the end of the default system prompt.</value>
+  </data>
+  <data name="FlagClaudeMcpConfig" xml:space="preserve">
+    <value>MCP servers from a JSON file.</value>
+  </data>
+  <data name="FlagClaudeStrictMcpConfig" xml:space="preserve">
+    <value>Only the MCP servers from --mcp-config.</value>
+  </data>
+  <data name="FlagClaudeSettings" xml:space="preserve">
+    <value>A settings file to load on top of the others.</value>
+  </data>
+  <data name="FlagClaudeIde" xml:space="preserve">
+    <value>Connect to the IDE on startup.</value>
+  </data>
+  <data name="FlagClaudeChrome" xml:space="preserve">
+    <value>Turn on Claude in Chrome.</value>
+  </data>
+  <data name="FlagClaudeVerbose" xml:space="preserve">
+    <value>Verbose output.</value>
+  </data>
+  <data name="FlagClaudeDebug" xml:space="preserve">
+    <value>Debug mode, optionally for some categories (e.g. hooks,mcp).</value>
+  </data>
+  <data name="FlagClaudeSafeMode" xml:space="preserve">
+    <value>Start with every customization off.</value>
+  </data>
+  <data name="FlagClaudeAllowDangerouslySkipPermissions" xml:space="preserve">
+    <value>Allow bypassing permission checks as an option, without turning it on.</value>
+  </data>
+  <data name="FlagClaudeDangerouslySkipPermissions" xml:space="preserve">
+    <value>Bypass every permission check. Only for sandboxes without internet access.</value>
+  </data>
+  <data name="FlagCodexModel" xml:space="preserve">
+    <value>Model the agent uses.</value>
+  </data>
+  <data name="FlagCodexProfile" xml:space="preserve">
+    <value>Layer $CODEX_HOME/&lt;name&gt;.config.toml on top of the base config.</value>
+  </data>
+  <data name="FlagCodexSandbox" xml:space="preserve">
+    <value>Sandbox policy for the commands the model runs.</value>
+  </data>
+  <data name="FlagCodexAskForApproval" xml:space="preserve">
+    <value>When the model asks for approval before running a command.</value>
+  </data>
+  <data name="FlagCodexApproveForMe" xml:space="preserve">
+    <value>Route approval requests through automatic review.</value>
+  </data>
+  <data name="FlagCodexSearch" xml:space="preserve">
+    <value>Live web search for the model.</value>
+  </data>
+  <data name="FlagCodexAddDir" xml:space="preserve">
+    <value>Another directory writable alongside the workspace.</value>
+  </data>
+  <data name="FlagCodexConfig" xml:space="preserve">
+    <value>A config value: key=value, parsed as TOML.</value>
+  </data>
+  <data name="FlagCodexEnable" xml:space="preserve">
+    <value>Turn a feature on (features.&lt;name&gt;=true).</value>
+  </data>
+  <data name="FlagCodexDisable" xml:space="preserve">
+    <value>Turn a feature off (features.&lt;name&gt;=false).</value>
+  </data>
+  <data name="FlagCodexOss" xml:space="preserve">
+    <value>Use an open-source provider.</value>
+  </data>
+  <data name="FlagCodexLocalProvider" xml:space="preserve">
+    <value>Local provider for --oss.</value>
+  </data>
+  <data name="FlagCodexNoAltScreen" xml:space="preserve">
+    <value>Inline mode: keep the terminal's scrollback.</value>
+  </data>
+  <data name="FlagCodexNoDaemon" xml:space="preserve">
+    <value>Run without the shared background server.</value>
+  </data>
+  <data name="FlagCodexDangerouslyBypassApprovalsAndSandbox" xml:space="preserve">
+    <value>Run commands without approvals or a sandbox. Only for externally sandboxed machines.</value>
+  </data>
+  <data name="FlagAntigravityModel" xml:space="preserve">
+    <value>Model for the session.</value>
+  </data>
+  <data name="FlagAntigravityMode" xml:space="preserve">
+    <value>Execution mode the session starts in.</value>
+  </data>
+  <data name="FlagAntigravityEffort" xml:space="preserve">
+    <value>Reasoning effort for the session.</value>
+  </data>
+  <data name="FlagAntigravityAgent" xml:space="preserve">
+    <value>Agent for the session.</value>
+  </data>
+  <data name="FlagAntigravityAddDir" xml:space="preserve">
+    <value>Another directory in the workspace.</value>
+  </data>
+  <data name="FlagAntigravityProject" xml:space="preserve">
+    <value>Project id or name for the session.</value>
+  </data>
+  <data name="FlagAntigravityNewProject" xml:space="preserve">
+    <value>Create a new project for the session.</value>
+  </data>
+  <data name="FlagAntigravitySandbox" xml:space="preserve">
+    <value>Run in a sandbox with terminal restrictions.</value>
+  </data>
+  <data name="FlagAntigravityRemoteControl" xml:space="preserve">
+    <value>Open a remote connection on startup.</value>
+  </data>
+  <data name="FlagAntigravitySettings" xml:space="preserve">
+    <value>Settings for this session only: JSON or a file.</value>
+  </data>
+  <data name="FlagAntigravityLogFile" xml:space="preserve">
+    <value>Where the CLI writes its log.</value>
+  </data>
+  <data name="FlagAntigravityDangerouslySkipPermissions" xml:space="preserve">
+    <value>Approve every tool request without asking.</value>
+  </data>
+  <data name="EnvAnthropicModel" xml:space="preserve">
+    <value>The model to use.</value>
+  </data>
+  <data name="EnvClaudeCodeSubagentModel" xml:space="preserve">
+    <value>Default model for subagents.</value>
+  </data>
+  <data name="EnvClaudeCodeMaxOutputTokens" xml:space="preserve">
+    <value>Maximum output tokens for most requests.</value>
+  </data>
+  <data name="EnvMaxThinkingTokens" xml:space="preserve">
+    <value>Fixed token budget for extended thinking.</value>
+  </data>
+  <data name="EnvMaxMcpOutputTokens" xml:space="preserve">
+    <value>Maximum tokens in an MCP tool's response (default 25000).</value>
+  </data>
+  <data name="EnvBashDefaultTimeoutMs" xml:space="preserve">
+    <value>Default timeout of a shell command, in ms (120000).</value>
+  </data>
+  <data name="EnvBashMaxTimeoutMs" xml:space="preserve">
+    <value>Longest timeout the model may set for a shell command, in ms (600000).</value>
+  </data>
+  <data name="EnvMcpTimeout" xml:space="preserve">
+    <value>Timeout of an MCP server's startup, in ms (30000).</value>
+  </data>
+  <data name="EnvDisableTelemetry" xml:space="preserve">
+    <value>Any value opts out of telemetry.</value>
+  </data>
+  <data name="EnvHttpsProxy" xml:space="preserve">
+    <value>HTTPS proxy for network connections.</value>
+  </data>
+  <data name="ColumnArguments" xml:space="preserve">
+    <value>Arguments</value>
+  </data>
+  <data name="FlagClaudeRemoteControl" xml:space="preserve">
+    <value>Start the session with Remote Control on, optionally under a name.</value>
+  </data>
+  <data name="FlagClaudeRemoteControlSessionNamePrefix" xml:space="preserve">
+    <value>Prefix of Remote Control session names (default: the computer's name).</value>
+  </data>
+  <data name="FlagClaudeName" xml:space="preserve">
+    <value>Display name of the session (prompt box, /resume picker, terminal title).</value>
+  </data>
+  <data name="FlagClaudeWorktree" xml:space="preserve">
+    <value>Create a git worktree for the session, optionally named.</value>
+  </data>
+  <data name="AgentDefaultChoice" xml:space="preserve">
+    <value>Agent default ({0})</value>
+  </data>
+  <data name="NewConfiguration" xml:space="preserve">
+    <value>New configuration…</value>
+  </data>
+  <data name="EmptyConfiguration" xml:space="preserve">
+    <value>Empty configuration</value>
+  </data>
+  <data name="SubscriptionsConfigHelp" xml:space="preserve">
+    <value>A subscription can start with a configuration of its own; otherwise it follows the agent's default, the radio above. A tile's right-click menu and the arrow next to "New agent" change it too.</value>
+  </data>
+  <data name="TrayVariablesField" xml:space="preserve">
+    <value>Set by the tray:</value>
+  </data>
+  <data name="SessionOnlyTag" xml:space="preserve">
+    <value>session only, removed after</value>
+  </data>
+  <data name="TrayVariablesHelp" xml:space="preserve">
+    <value>The tray sets these in the agent's process for that session only: they are saved nowhere and are gone once the session ends. A configuration cannot set them.</value>
+  </data>
+  <data name="TrayVariableWhenOtherSubscription" xml:space="preserve">
+    <value>for subscriptions besides the main one</value>
+  </data>
+  <data name="TrayVariableWhenAlways" xml:space="preserve">
+    <value>for every launch from the tray</value>
+  </data>
+  <data name="TrayVariableWhenFrozen" xml:space="preserve">
+    <value>while updates are frozen (CLI Control)</value>
+  </data>
+  <data name="TrayVariableClaudeCodeOauthToken" xml:space="preserve">
+    <value>The subscription's token from claude setup-token.</value>
+  </data>
+  <data name="TrayVariableAgentsTrayAccount" xml:space="preserve">
+    <value>Tells the status line which subscription the session runs on.</value>
+  </data>
+  <data name="TrayVariableCodexHome" xml:space="preserve">
+    <value>The subscription's own Codex folder: its sign-in, sessions and config.</value>
+  </data>
+  <data name="TrayVariableSshConnection" xml:space="preserve">
+    <value>agy keeps the sign-in in a file of its folder, not in the system's credential store, only in an SSH session; this marker makes the session one, so a subscription besides the main one keeps its own sign-in. agy and the commands it runs see an SSH session.</value>
+  </data>
+  <data name="TrayVariableAgyCliDisableAutoUpdate" xml:space="preserve">
+    <value>Keeps the Antigravity CLI from updating itself.</value>
+  </data>
+  <data name="ConfigurationTip" xml:space="preserve">
+    <value>Configuration: {0}</value>
+  </data>
+  <data name="AgentDefaultNone" xml:space="preserve">
+    <value>Agent default (none)</value>
+  </data>
 </root>

@@ -32,6 +32,19 @@ public sealed record AppPaths(string DataDir)
     /// <summary>The folders (--gemini_dir) of the Antigravity subscriptions besides the main one; not <see cref="AntigravityDir"/>, which holds status records.</summary>
     public string AntigravityHomesDir => Path.Combine(DataDir, "agy");
 
+    /// <summary>The versions page's own files: feeds.json (version lists, an hour), probes.json (<c>--version</c> answers), staging.</summary>
+    public string VersionsDir => Path.Combine(DataDir, "versions");
+
+    public string VersionFeedsFile => Path.Combine(VersionsDir, "feeds.json");
+
+    public string VersionProbesFile => Path.Combine(VersionsDir, "probes.json");
+
+    /// <summary>Downloads in progress (Antigravity CLI builds), removed once used.</summary>
+    public string VersionStagingDir => Path.Combine(VersionsDir, "staging");
+
+    /// <summary>The Antigravity CLI binaries the app replaced, one folder per version.</summary>
+    public string AgyBackupsDir => Path.Combine(VersionsDir, "antigravity");
+
     /// <summary>The Codex folder of a Codex subscription; the main one has none here (it is Codex's own folder).</summary>
     public string CodexHomeFor(string accountId) => FolderFor(Agents.AgentKind.Codex, accountId);
 

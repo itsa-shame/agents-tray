@@ -57,6 +57,16 @@ public sealed partial class SettingsViewModel
             _actions.ApplySettings(draft);
         }
 
+        if (draft.Versions is { Freezes.Count: > 0 } versions)
+        {
+            // Shown as applied at once; read back from the agents' files once written.
+            _ = ApplyFreezesAsync(versions);
+        }
+        else if (draft.Versions is not null)
+        {
+            RescanVersionsNow();
+        }
+
         ShowSettings();
     }
 }

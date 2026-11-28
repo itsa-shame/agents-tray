@@ -8,6 +8,9 @@ public enum SettingsPageId
     Tiles,
     System,
     Agents,
+    Subscriptions,
+    Versions,
+    Configurations,
     Launch,
     Folders,
     Terminal,
@@ -32,7 +35,10 @@ public static class SettingsTree
         new(SettingsPageId.Language, SettingsPageId.Appearance, IsGroup: false),
         new(SettingsPageId.Tiles, SettingsPageId.Appearance, IsGroup: false),
         new(SettingsPageId.System, SettingsPageId.Appearance, IsGroup: false),
-        new(SettingsPageId.Agents, null, IsGroup: false),
+        new(SettingsPageId.Agents, null, IsGroup: true),
+        new(SettingsPageId.Subscriptions, SettingsPageId.Agents, IsGroup: false),
+        new(SettingsPageId.Versions, SettingsPageId.Agents, IsGroup: false),
+        new(SettingsPageId.Configurations, SettingsPageId.Agents, IsGroup: false),
         new(SettingsPageId.Launch, null, IsGroup: true),
         new(SettingsPageId.Folders, SettingsPageId.Launch, IsGroup: false),
         new(SettingsPageId.Terminal, SettingsPageId.Launch, IsGroup: false),
@@ -80,7 +86,7 @@ public static class SettingsTree
 
     /// <summary>The page the settings open on: the first one with settings of its own.</summary>
     public static SettingsPageId FirstPage(IReadOnlyList<SettingsNode> nodes) =>
-        nodes.FirstOrDefault(node => !node.IsGroup)?.Page ?? SettingsPageId.Agents;
+        nodes.FirstOrDefault(node => !node.IsGroup)?.Page ?? SettingsPageId.Subscriptions;
 
     public static SettingsNode? Find(IReadOnlyList<SettingsNode> nodes, SettingsPageId page) =>
         nodes.FirstOrDefault(node => node.Page == page);

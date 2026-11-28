@@ -100,6 +100,7 @@ public sealed class CardViewModel : ObservableObject
             }),
             selectAccount: new Command<string>(SelectAccount),
             tileMenu: new Command<string>(id => TileMenuRequested?.Invoke(this, id)),
+            configMenu: new Command<string>(id => ConfigMenuRequested?.Invoke(this, id)),
             togglePin: new Command<RecentRow>(actions.TogglePinnedSession));
         Search = new SessionSearchViewModel(_rows, texts, CloseSearch);
         Settings = new SettingsViewModel(actions, texts, windowsTerminal, showHotkeys, CloseSettings);
@@ -401,6 +402,9 @@ public sealed class CardViewModel : ObservableObject
     /// <summary>A right click on a tile (its id): the tile's menu.</summary>
     public event EventHandler<string>? TileMenuRequested;
 
+    /// <summary>The configuration in a tile's details was clicked: its configuration menu (the tile's id).</summary>
+    public event EventHandler<string>? ConfigMenuRequested;
+
     /// <summary>The tiles turned to another page: +1 forward, -1 back (the view slides the new page in from that side).</summary>
     public event EventHandler<int>? PageTurned;
 
@@ -518,7 +522,12 @@ public sealed class CardViewModel : ObservableObject
                 var usage = snapshot.Usage.GetValueOrDefault(account.Id);
                 var plan = account.Agent == AgentKind.Claude ? account.IsMain ? snapshot.MainPlan : null : usage?.Plan;
                 var isDefault = defaultAgent == account.Agent && account.Id == accounts.DefaultFor(account.Agent).Id;
-                return CardRows.Account(account, plan, usage, isDefault, texts, snapshot.Now, showAgent);
+                var config = state.Config.LaunchConfigs.For(account.Agent).ForSubscription(account.Id)?.Name ?? "";
+                return CardRows.Account(account, plan, usage, isDefault, texts, snapshot.Now, showAgent) with
+                {
+                    ConfigName = config,
+                    ConfigTip = config.Length > 0 ? string.Format(System.Globalization.CultureInfo.InvariantCulture, texts.ConfigurationTip, config) : "",
+                };
             })
             .ToList();
     }
@@ -547,6 +556,7 @@ public sealed class CardViewModel : ObservableObject
         PageDots = layout.PageCount > 1 ? Enumerable.Range(0, layout.PageCount).Select(page => new PageDot(page, page == _tilePage, _goToPage)).ToList() : [];
         ListTiles = layout.Mode == TileMode.List ? FilterTiles(Accounts) : [];
         TileMode = layout.Mode;
+        // The tile's launch configuration shows after the subscription (none: nothing).
         NewAgentTip = selected is null ? DefaultFolder : $"{selected.LaunchName} · {DefaultFolder}";
         LaunchName = selected?.LaunchName ?? "";
     }

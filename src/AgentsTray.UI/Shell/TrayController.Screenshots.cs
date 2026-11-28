@@ -8,7 +8,7 @@ namespace AgentsTray.UI.Shell;
 
 /// <summary>
 /// <c>--screenshots &lt;folder&gt;</c>: renders the card with made-up data (DemoData) in dark and light
-/// (also with the Antigravity tile selected), the session history, the settings (the agents, tiles and history pages, and a search),
+/// (also with the Antigravity tile selected), the session history, the settings (the agents, tiles, history, CLI and configurations pages, and a search),
 /// the add-subscription panel and the tray icons into PNGs for the README, then quits. Nothing is read
 /// from or written to the user's data.
 /// </summary>
@@ -40,12 +40,20 @@ public sealed partial class TrayController
                 await CaptureHistoryAsync(Path.Combine(folder, $"history-{name}.png"));
                 _viewModel.CloseSearch();
                 _viewModel.OpenSettings();
-                SelectSettingsPage(SettingsPageId.Agents);
+                SelectSettingsPage(SettingsPageId.Subscriptions);
                 await CaptureSettingsAsync(Path.Combine(folder, $"settings-{name}.png"));
                 SelectSettingsPage(SettingsPageId.Tiles);
                 await CaptureSettingsAsync(Path.Combine(folder, $"settings-tiles-{name}.png"));
                 SelectSettingsPage(SettingsPageId.History);
                 await CaptureSettingsAsync(Path.Combine(folder, $"settings-history-{name}.png"));
+                SelectSettingsPage(SettingsPageId.Versions);
+                await Task.Delay(LayoutDelay);
+                _viewModel.Settings.ChooseTargetVersionCommand.Execute("2.1.330");
+                await CaptureSettingsAsync(Path.Combine(folder, $"settings-versions-{name}.png"));
+                SelectSettingsPage(SettingsPageId.Configurations);
+                await Task.Delay(LayoutDelay);
+                _viewModel.Settings.ConfigRows.FirstOrDefault(row => row.Id == "plan")?.Select.Execute("plan");
+                await CaptureSettingsAsync(Path.Combine(folder, $"settings-configurations-{name}.png"));
                 _viewModel.Settings.Query = "folder";
                 await CaptureSettingsAsync(Path.Combine(folder, $"settings-search-{name}.png"));
                 _viewModel.CloseSettings();

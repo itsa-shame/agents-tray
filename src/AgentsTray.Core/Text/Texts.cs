@@ -11,7 +11,7 @@ namespace AgentsTray.Core.Text;
 /// resources Strings.resx (English) and Strings.ru.resx (Russian), each under its property's name; both are
 /// embedded in this assembly (no satellite assemblies and no cultures: the CLI runs with invariant globalization).
 /// </summary>
-public sealed class Texts
+public sealed partial class Texts
 {
     private const string ResourcesName = "AgentsTray.Core.Text.Strings";
 

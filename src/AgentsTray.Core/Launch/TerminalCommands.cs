@@ -13,7 +13,13 @@ public interface ITerminalCommands
 
     /// <summary>A terminal running <c>claude setup-token</c> in <paramref name="folder"/>.</summary>
     ProcessStartSpec ForSetupToken(string claudePath, string folder);
+
+    /// <summary>A terminal running <c>agents-tray-cli switch</c>: one install of an agent moved to another version.</summary>
+    ProcessStartSpec ForSwitch(SwitchRequest request, string cliPath);
 }
+
+/// <summary>Move the install at <paramref name="Install"/> to <paramref name="Version"/>; the terminal starts in <paramref name="Folder"/>.</summary>
+public sealed record SwitchRequest(AgentKind Agent, string Install, string Version, string Folder);
 
 public static class TerminalCommands
 {
@@ -46,8 +52,22 @@ public static class TerminalCommands
         {
             arguments.Add("--sign-in");
         }
+        else if (request.ConfigId is { } config)
+        {
+            arguments.AddRange(["--config", config]);
+        }
 
         return arguments;
+    }
+
+    /// <summary>The CLI arguments of a switch, after the CLI path; the paths and the version are checked first.</summary>
+    internal static List<string> SwitchArguments(HostOs os, SwitchRequest request)
+    {
+        RequireFullPath(os, request.Install, nameof(request));
+        RequireFullPath(os, request.Folder, nameof(request));
+        var version = Versions.SemanticVersion.Parse(request.Version)?.ToString()
+            ?? throw new ArgumentException($"Not a version: {request.Version}", nameof(request));
+        return ["switch", "--agent", AgentKinds.Code(request.Agent), "--install", request.Install, "--to", version];
     }
 
     /// <summary>The agent's own login and folder: its main subscription (Claude's main id counts too, as older callers passed it).</summary>
@@ -69,6 +89,11 @@ public static class TerminalCommands
         if (request.ResumeSessionId is not null && !Ids.IsSessionId(request.ResumeSessionId))
         {
             throw new ArgumentException("The session id is not valid.", nameof(request));
+        }
+
+        if (request.ConfigId is not null && !LaunchConfigs.IsId(request.ConfigId))
+        {
+            throw new ArgumentException("The configuration id is not valid.", nameof(request));
         }
 
         if (request.SignIn && (request.Agent == AgentKind.Claude || request.ResumeSessionId is not null))
@@ -108,6 +133,16 @@ public sealed class WindowsTerminalCommands : ITerminalCommands
         RequireSafePath(folder, nameof(folder));
         return new ProcessStartSpec(
             Terminal, [.. WindowArguments(TerminalTarget.NewWindow), "new-tab", "-d", folder, claudePath, "setup-token"],
+            ProcessStartSpec.NoEnvironment, null);
+    }
+
+    public ProcessStartSpec ForSwitch(SwitchRequest request, string cliPath)
+    {
+        RequireSafePath(cliPath, nameof(cliPath));
+        RequireSafePath(request.Install, nameof(request));
+        RequireSafePath(request.Folder, nameof(request));
+        return new ProcessStartSpec(
+            Terminal, [.. WindowArguments(TerminalTarget.NewWindow), "new-tab", "-d", request.Folder, cliPath, .. TerminalCommands.SwitchArguments(HostOs.Windows, request)],
             ProcessStartSpec.NoEnvironment, null);
     }
 
@@ -164,6 +199,13 @@ public sealed class MacTerminalCommands : ITerminalCommands
         return Osa($"cd {ShellQuote.Posix(folder)} && {ShellQuote.Posix(claudePath)} setup-token");
     }
 
+    public ProcessStartSpec ForSwitch(SwitchRequest request, string cliPath)
+    {
+        TerminalCommands.RequireFullPath(HostOs.MacOS, cliPath, nameof(cliPath));
+        var arguments = TerminalCommands.SwitchArguments(HostOs.MacOS, request);
+        return Osa($"cd {ShellQuote.Posix(request.Folder)} && exec {ShellQuote.Posix(cliPath)} {ShellQuote.Join(arguments)}");
+    }
+
     private static ProcessStartSpec Osa(string shellCommand)
     {
         var arguments = Script.SelectMany(line => new[] { "-e", line }).Append(shellCommand).ToList();
@@ -194,6 +236,13 @@ public sealed class LinuxTerminalCommands(string terminal) : ITerminalCommands
         TerminalCommands.RequireFullPath(HostOs.Linux, folder, nameof(folder));
         return new ProcessStartSpec(Terminal, [.. LinuxTerminals.CommandPrefix(Terminal), claudePath, "setup-token"],
             ProcessStartSpec.NoEnvironment, folder);
+    }
+
+    public ProcessStartSpec ForSwitch(SwitchRequest request, string cliPath)
+    {
+        TerminalCommands.RequireFullPath(HostOs.Linux, cliPath, nameof(cliPath));
+        return new ProcessStartSpec(Terminal, [.. LinuxTerminals.CommandPrefix(Terminal), cliPath, .. TerminalCommands.SwitchArguments(HostOs.Linux, request)],
+            ProcessStartSpec.NoEnvironment, request.Folder);
     }
 }
 

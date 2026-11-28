@@ -324,7 +324,7 @@
                               a click selects a row, a double click renames it, Enter saves, Esc cancels), the help,
                               and the new Claude subscription's form under the table.
                             -->
-                            <VerticalStackLayout IsVisible="{Binding IsAgentsPage}">
+                            <VerticalStackLayout IsVisible="{Binding IsSubscriptionsPage}">
                                 <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFormMargin}">
                                     <Label Text="{Binding T.AgentField}" Style="{StaticResource TypeBody}" />
                                     <controls:SelectBox Grid.Column="1" WidthRequest="{StaticResource SelectWidth}" Options="{Binding AgentTypeOptions}"
@@ -501,6 +501,412 @@
                                         </HorizontalStackLayout>
                                     </VerticalStackLayout>
                                 </Border>
+                            </VerticalStackLayout>
+
+                            <!--
+                              Agent versions: the agent select, a table of its installs found by the scan (the radio drafts
+                              the one the tray runs, PATH marks what a terminal runs, a tap selects the row a switch acts on),
+                              the version select with "Switch…" (a terminal), the feed's state and what a switch runs, then the
+                              freeze (drafted) with what it writes, who else updates the install, and a frozen agent that moved on.
+                            -->
+                            <VerticalStackLayout IsVisible="{Binding IsVersionsPage}">
+                                <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFormMargin}">
+                                    <Label Text="{Binding T.AgentField}" Style="{StaticResource TypeBody}" />
+                                    <controls:SelectBox Grid.Column="1" WidthRequest="{StaticResource SelectWidth}" Options="{Binding VersionAgentOptions}"
+                                                        SelectedValue="{Binding SelectedVersionAgent}" Command="{Binding ChooseVersionAgentCommand}" />
+                                </Grid>
+
+                                <!-- The label and "scan again" on one line: the page has to fit the window without scrolling. -->
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <controls:MatchLabel Text="{Binding T.InstallsField}" IsMatch="{Binding Highlight.Installs}" Style="{StaticResource TypeBody}"
+                                                         VerticalOptions="Center" />
+                                    <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Static design:Icons.Refresh}" Command="{Binding RescanCommand}"
+                                                         ToolTipProperties.Text="{Binding T.RescanTip}" />
+                                </Grid>
+                                <Border Style="{StaticResource Table}">
+                                    <VerticalStackLayout>
+                                        <Grid IsVisible="{Binding VersionsView.HasInstalls}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                <ColumnDefinition Width="{StaticResource TableMethodColumn}" />
+                                                <ColumnDefinition Width="{StaticResource TableVersionColumn}" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Label Text="{Binding T.ColumnTray}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                            <Label Grid.Column="1" Text="{Binding T.ColumnMethod}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                            <Label Grid.Column="2" Text="{Binding T.ColumnVersion}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                            <Label Grid.Column="3" Text="{Binding T.ColumnPath}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        </Grid>
+                                        <BoxView Style="{StaticResource TableLine}" IsVisible="{Binding VersionsView.HasInstalls}" />
+
+                                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding InstallRows}">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate x:DataType="card:InstallRow">
+                                                    <!-- The selection fill under the row's hover fill. -->
+                                                    <Grid>
+                                                        <Grid.Triggers>
+                                                            <DataTrigger TargetType="Grid" Binding="{Binding IsSelected}" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource SelectionFillBrush}" />
+                                                            </DataTrigger>
+                                                        </Grid.Triggers>
+                                                        <Border Style="{StaticResource TreeRow}" ToolTipProperties.Text="{Binding Executable}">
+                                                            <Border.Behaviors>
+                                                                <controls:HoverBehavior />
+                                                            </Border.Behaviors>
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                                    <ColumnDefinition Width="{StaticResource TableMethodColumn}" />
+                                                                    <ColumnDefinition Width="{StaticResource TableVersionColumn}" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <!-- Cells side by side, not nested, so a tap reaches only one of them. -->
+                                                                <ContentView Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                    <ContentView.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding Choose}" CommandParameter="{Binding Executable}" />
+                                                                    </ContentView.GestureRecognizers>
+                                                                    <controls:RadioMark IsChecked="{Binding IsTray}" HorizontalOptions="Start" />
+                                                                </ContentView>
+                                                                <ContentView Grid.Column="1" Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                    <ContentView.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Executable}" />
+                                                                    </ContentView.GestureRecognizers>
+                                                                    <Label Text="{Binding Method}" Style="{StaticResource TypeBody}" LineBreakMode="TailTruncation" />
+                                                                </ContentView>
+                                                                <ContentView Grid.Column="2" Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                    <ContentView.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Executable}" />
+                                                                    </ContentView.GestureRecognizers>
+                                                                    <Label Text="{Binding Version}" Style="{StaticResource TypeBody}" />
+                                                                </ContentView>
+                                                                <ContentView Grid.Column="3" Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                    <ContentView.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Executable}" />
+                                                                    </ContentView.GestureRecognizers>
+                                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                                        <Label Text="{Binding Executable}" Style="{StaticResource TypeBody}" TextColor="{DynamicResource TextSecondaryColor}"
+                                                                               LineBreakMode="MiddleTruncation" />
+                                                                        <Label Grid.Column="1" Text="{Binding OnPathText}"
+                                                                               IsVisible="{Binding IsOnPath}" Style="{StaticResource TypeCaption}" TextColor="{DynamicResource AccentTextColor}"
+                                                                               VerticalOptions="Center" />
+                                                                    </Grid>
+                                                                </ContentView>
+                                                            </Grid>
+                                                        </Border>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </VerticalStackLayout>
+
+                                        <Label Text="{Binding T.AgentNotInstalled}" IsVisible="{Binding HasNoInstallRows}" Style="{StaticResource TypeBody}"
+                                               TextColor="{DynamicResource TextTertiaryColor}" HorizontalOptions="Center" Margin="{StaticResource TableEmptyMargin}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                                <controls:MatchLabel Text="{Binding T.InstallsHelp}" IsMatch="{Binding Highlight.Installs}" Style="{StaticResource TypeCaption}"
+                                                     LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource TableHelpMargin}" />
+
+                                <Label Text="{Binding T.VersionTitle}" Style="{StaticResource SectionTitle}" Margin="{StaticResource SettingsSectionMargin}" />
+                                <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="{StaticResource FormLabelSpacing}">
+                                    <Label Text="{Binding T.SwitchField}" Style="{StaticResource TypeBody}" VerticalOptions="Center" />
+                                    <controls:SelectBox Grid.Column="1" WidthRequest="{StaticResource SelectWidth}" Options="{Binding TargetVersionOptions}"
+                                                        SelectedValue="{Binding SelectedTargetVersion}" Command="{Binding ChooseTargetVersionCommand}" />
+                                    <controls:CardButton Grid.Column="2" Kind="Accent" Text="{Binding T.SwitchButton}" Command="{Binding SwitchVersionCommand}"
+                                                         IsEnabled="{Binding VersionsView.CanSwitch}" MinimumWidthRequest="{StaticResource FormButtonWidth}" />
+                                </Grid>
+                                <Label Text="{Binding VersionsView.FeedStatus}" IsVisible="{Binding VersionsView.HasFeedStatus}" Style="{StaticResource TypeCaption}"
+                                       LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource TableHelpMargin}">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding VersionsView.IsFeedError}" Value="True">
+                                            <Setter Property="TextColor" Value="{DynamicResource CriticalColor}" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                                <Label Text="{Binding VersionsView.SwitchHelp}" IsVisible="{Binding VersionsView.HasSwitchHelp}" Style="{StaticResource TypeCaption}"
+                                       LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource SettingsEditorMargin}" />
+                                <Label Text="{Binding T.SwitchStillUpdating}" IsVisible="{Binding VersionsView.ShowStillUpdating}" Style="{StaticResource TypeCaption}"
+                                       TextColor="{DynamicResource CautionColor}" LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource SettingsEditorMargin}" />
+
+                                <controls:MatchLabel Text="{Binding T.UpdatesTitle}" IsMatch="{Binding Highlight.Freeze}" Style="{StaticResource SectionTitle}"
+                                                     Margin="{StaticResource SettingsSectionMargin}" />
+                                <controls:RadioRow IsCheckBox="True" Text="{Binding T.FreezeUpdates}" IsChecked="{Binding VersionsView.FreezeChecked}"
+                                                   Command="{Binding ToggleFreezeCommand}" IsEnabled="{Binding VersionsView.CanFreeze}" />
+                                <Label Text="{Binding VersionsView.FreezeHelp}" ToolTipProperties.Text="{Binding VersionsView.FreezePlaces}" Style="{StaticResource TypeCaption}"
+                                       LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource SettingsEditorMargin}" />
+                                <Label Text="{Binding VersionsView.UpdatesNote}" IsVisible="{Binding VersionsView.HasUpdatesNote}" Style="{StaticResource TypeCaption}"
+                                       LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource SettingsEditorMargin}" />
+                                <VerticalStackLayout IsVisible="{Binding VersionsView.HasDrift}" Margin="{StaticResource SettingsEditorMargin}">
+                                    <Label Text="{Binding VersionsView.DriftText}" Style="{StaticResource TypeCaption}" TextColor="{DynamicResource CautionColor}"
+                                           LineBreakMode="WordWrap" MaxLines="-1" />
+                                    <HorizontalStackLayout Spacing="8" Margin="{StaticResource SettingsFormButtonsMargin}">
+                                        <controls:CardButton Kind="Standard" Text="{Binding VersionsView.SwitchBackText}" Command="{Binding SwitchBackCommand}"
+                                                             IsEnabled="{Binding VersionsView.CanSwitchBack}" />
+                                        <controls:CardButton Kind="Text" Text="{Binding VersionsView.KeepText}" Command="{Binding KeepVersionCommand}" />
+                                    </HorizontalStackLayout>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+
+                            <!--
+                              Launch configurations, like an IDE's run configurations: the agent select, the table of its
+                              configurations ("without configuration" first; the radio drafts the one "New agent" uses; + − ⧉),
+                              then the selected one's editor: name, flags (a select adds a known flag or another one; − ↑ ↓),
+                              environment variables (a select adds a known or another one; −), the command line it adds and its
+                              problems. The row editors are objects of their own, so typing never rebuilds a row.
+                            -->
+                            <VerticalStackLayout IsVisible="{Binding IsConfigurationsPage}">
+                                <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFormMargin}">
+                                    <Label Text="{Binding T.AgentField}" Style="{StaticResource TypeBody}" />
+                                    <controls:SelectBox Grid.Column="1" WidthRequest="{StaticResource SelectWidth}" Options="{Binding LaunchAgentOptions}"
+                                                        SelectedValue="{Binding SelectedLaunchAgent}" Command="{Binding ChooseLaunchAgentCommand}" />
+                                </Grid>
+
+                                <controls:MatchLabel Text="{Binding T.ConfigurationsField}" IsMatch="{Binding Highlight.Configurations}" Style="{StaticResource TypeBody}"
+                                                     Margin="{StaticResource TableLabelMargin}" />
+                                <Border Style="{StaticResource Table}">
+                                    <VerticalStackLayout>
+                                        <HorizontalStackLayout Padding="{StaticResource TableToolbarPadding}" Spacing="{StaticResource TableToolbarSpacing}">
+                                            <!-- "New configuration…": an empty one or a copy of one of the agent's presets. -->
+                                            <controls:SelectBox WidthRequest="{StaticResource AddPickerWidth}" PopupWidth="{StaticResource AddPickerListWidth}"
+                                                                Placeholder="{Binding T.NewConfiguration}" Options="{Binding NewConfigOptions}"
+                                                                Command="{Binding AddConfigFromCommand}" ToolTipProperties.Text="{Binding T.AddConfiguration}" />
+                                            <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Minus}" Command="{Binding RemoveConfigCommand}"
+                                                                 IsEnabled="{Binding CanRemoveConfig}" ToolTipProperties.Text="{Binding T.RemoveConfiguration}" />
+                                            <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Copy}" Command="{Binding CopyConfigCommand}"
+                                                                 IsEnabled="{Binding CanRemoveConfig}" ToolTipProperties.Text="{Binding T.CopyConfiguration}" />
+                                        </HorizontalStackLayout>
+                                        <BoxView Style="{StaticResource TableLine}" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="{StaticResource TableArgumentsColumn}" />
+                                            </Grid.ColumnDefinitions>
+                                            <Label Text="{Binding T.ColumnDefault}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                            <Label Grid.Column="1" Text="{Binding T.ColumnName}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                            <Label Grid.Column="2" Text="{Binding T.ColumnArguments}" Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        </Grid>
+                                        <BoxView Style="{StaticResource TableLine}" />
+                                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding ConfigRows}">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate x:DataType="card:LaunchConfigRow">
+                                                    <!-- The selection fill under the row's hover fill. -->
+                                                    <Grid>
+                                                        <Grid.Triggers>
+                                                            <DataTrigger TargetType="Grid" Binding="{Binding IsSelected}" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource SelectionFillBrush}" />
+                                                            </DataTrigger>
+                                                        </Grid.Triggers>
+                                                        <Border Style="{StaticResource TreeRow}">
+                                                            <Border.Behaviors>
+                                                                <controls:HoverBehavior />
+                                                            </Border.Behaviors>
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="{StaticResource TableArgumentsColumn}" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <!-- Cells side by side, not nested, so a tap reaches only one of them. -->
+                                                                <ContentView Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                    <ContentView.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding Choose}" CommandParameter="{Binding Id}" />
+                                                                    </ContentView.GestureRecognizers>
+                                                                    <controls:RadioMark IsChecked="{Binding IsDefault}" HorizontalOptions="Start" />
+                                                                </ContentView>
+                                                                <ContentView Grid.Column="1" Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                    <ContentView.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Id}" />
+                                                                    </ContentView.GestureRecognizers>
+                                                                    <Label Text="{Binding Name}" Style="{StaticResource TypeBody}" LineBreakMode="TailTruncation">
+                                                                        <Label.Triggers>
+                                                                            <DataTrigger TargetType="Label" Binding="{Binding IsNone}" Value="True">
+                                                                                <Setter Property="TextColor" Value="{DynamicResource TextSecondaryColor}" />
+                                                                            </DataTrigger>
+                                                                        </Label.Triggers>
+                                                                    </Label>
+                                                                </ContentView>
+                                                                <ContentView Grid.Column="2" Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                    <ContentView.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Id}" />
+                                                                    </ContentView.GestureRecognizers>
+                                                                    <Label Text="{Binding Arguments}" Style="{StaticResource TypeBody}" TextColor="{DynamicResource TextSecondaryColor}"
+                                                                           LineBreakMode="TailTruncation" />
+                                                                </ContentView>
+                                                            </Grid>
+                                                        </Border>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </VerticalStackLayout>
+                                    </VerticalStackLayout>
+                                </Border>
+                                <controls:MatchLabel Text="{Binding T.ConfigurationsHelp}" IsMatch="{Binding Highlight.Configurations}" Style="{StaticResource TypeCaption}"
+                                                     LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource TableHelpMargin}" />
+
+                                <!-- The agent's subscriptions: each starts with its own configuration or the agent's default. -->
+                                <VerticalStackLayout IsVisible="{Binding HasSubscriptionConfigRows}">
+                                    <Label Text="{Binding T.SubscriptionsField}" Style="{StaticResource TypeBody}" Margin="{StaticResource TableLabelMargin}" />
+                                    <Border Style="{StaticResource Table}">
+                                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding SubscriptionConfigRows}">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate x:DataType="card:SubscriptionConfigRow">
+                                                    <Grid ColumnDefinitions="*,Auto" Padding="{StaticResource TableCellPadding}">
+                                                        <Label Text="{Binding Name}" Style="{StaticResource TypeBody}" VerticalOptions="Center" LineBreakMode="TailTruncation" />
+                                                        <controls:SelectBox Grid.Column="1" WidthRequest="{StaticResource SelectWidth}" Options="{Binding Options}"
+                                                                            SelectedValue="{Binding Selected}" Command="{Binding Choose}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                    <Label Text="{Binding T.SubscriptionsConfigHelp}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1"
+                                           Margin="{StaticResource TableHelpMargin}" />
+                                </VerticalStackLayout>
+
+                                <!-- The selected configuration. -->
+                                <VerticalStackLayout IsVisible="{Binding HasConfigEditor}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsSectionMargin}">
+                                        <Label Text="{Binding T.ConfigNameField}" Style="{StaticResource TypeBody}" VerticalOptions="Center" />
+                                        <Entry Grid.Column="1" Text="{Binding ConfigName}" MaxLength="40" Style="{StaticResource Field}" />
+                                    </Grid>
+
+                                    <Label Text="{Binding T.ArgumentsField}" Style="{StaticResource TypeBody}" Margin="{StaticResource TableLabelMargin}" />
+                                    <Border Style="{StaticResource Table}">
+                                        <VerticalStackLayout>
+                                            <HorizontalStackLayout Padding="{StaticResource TableToolbarPadding}" Spacing="{StaticResource TableToolbarSpacing}">
+                                                <controls:SelectBox WidthRequest="{StaticResource AddPickerWidth}" PopupWidth="{StaticResource AddPickerListWidth}" Placeholder="{Binding T.AddFlag}"
+                                                                    Options="{Binding FlagOptions}" Command="{Binding AddFlagCommand}" />
+                                                <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Minus}" Command="{Binding RemoveFlagCommand}"
+                                                                     IsEnabled="{Binding CanRemoveFlag}" ToolTipProperties.Text="{Binding T.RemoveRow}" />
+                                                <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.ArrowUp}" Command="{Binding MoveFlagUpCommand}"
+                                                                     IsEnabled="{Binding CanRemoveFlag}" ToolTipProperties.Text="{Binding T.MoveUp}" />
+                                                <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.ArrowDown}" Command="{Binding MoveFlagDownCommand}"
+                                                                     IsEnabled="{Binding CanRemoveFlag}" ToolTipProperties.Text="{Binding T.MoveDown}" />
+                                            </HorizontalStackLayout>
+                                            <BoxView Style="{StaticResource TableLine}" IsVisible="{Binding HasFlagRows}" />
+                                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding FlagRows}">
+                                                <BindableLayout.ItemTemplate>
+                                                    <DataTemplate x:DataType="card:FlagRowEditor">
+                                                        <Grid>
+                                                            <Grid.Triggers>
+                                                                <DataTrigger TargetType="Grid" Binding="{Binding IsSelected}" Value="True">
+                                                                    <Setter Property="Background" Value="{DynamicResource SelectionFillBrush}" />
+                                                                </DataTrigger>
+                                                            </Grid.Triggers>
+                                                            <Grid ToolTipProperties.Text="{Binding Tip}">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="{StaticResource TableFlagColumn}" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <ContentView Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                    <ContentView.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding SelectCommand}" />
+                                                                    </ContentView.GestureRecognizers>
+                                                                    <Grid>
+                                                                        <Label Text="{Binding Flag}" IsVisible="{Binding IsKnown}" Style="{StaticResource TypeBody}" VerticalOptions="Center"
+                                                                               LineBreakMode="TailTruncation">
+                                                                            <Label.Triggers>
+                                                                                <DataTrigger TargetType="Label" Binding="{Binding IsDangerous}" Value="True">
+                                                                                    <Setter Property="TextColor" Value="{DynamicResource CautionColor}" />
+                                                                                </DataTrigger>
+                                                                            </Label.Triggers>
+                                                                        </Label>
+                                                                        <Entry Text="{Binding Flag}" IsVisible="{Binding IsCustom}" Style="{StaticResource Field}" />
+                                                                    </Grid>
+                                                                </ContentView>
+                                                                <ContentView Grid.Column="1" Padding="{StaticResource TableCellPadding}">
+                                                                    <Grid>
+                                                                        <Label Text="—" IsVisible="{Binding IsSwitch}" Style="{StaticResource TypeBody}"
+                                                                               TextColor="{DynamicResource TextTertiaryColor}" VerticalOptions="Center" />
+                                                                        <controls:SelectBox IsVisible="{Binding IsChoice}" Options="{Binding Choices}" SelectedValue="{Binding SelectedChoice}"
+                                                                                            Command="{Binding ChooseValueCommand}" />
+                                                                        <Entry Text="{Binding Value}" IsVisible="{Binding IsText}" Style="{StaticResource Field}" />
+                                                                    </Grid>
+                                                                </ContentView>
+                                                            </Grid>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </BindableLayout.ItemTemplate>
+                                            </VerticalStackLayout>
+                                        </VerticalStackLayout>
+                                    </Border>
+
+                                    <Label Text="{Binding T.EnvironmentField}" Style="{StaticResource TypeBody}" Margin="{StaticResource TableLabelMargin}" />
+                                    <Border Style="{StaticResource Table}">
+                                        <VerticalStackLayout>
+                                            <HorizontalStackLayout Padding="{StaticResource TableToolbarPadding}" Spacing="{StaticResource TableToolbarSpacing}">
+                                                <controls:SelectBox WidthRequest="{StaticResource AddPickerWidth}" PopupWidth="{StaticResource AddPickerListWidth}" Placeholder="{Binding T.AddVariable}"
+                                                                    Options="{Binding EnvOptions}" Command="{Binding AddVariableCommand}" />
+                                                <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Minus}" Command="{Binding RemoveVariableCommand}"
+                                                                     IsEnabled="{Binding CanRemoveVariable}" ToolTipProperties.Text="{Binding T.RemoveRow}" />
+                                            </HorizontalStackLayout>
+                                            <BoxView Style="{StaticResource TableLine}" IsVisible="{Binding HasEnvRows}" />
+                                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding EnvRows}">
+                                                <BindableLayout.ItemTemplate>
+                                                    <DataTemplate x:DataType="card:EnvRowEditor">
+                                                        <Grid>
+                                                            <Grid.Triggers>
+                                                                <DataTrigger TargetType="Grid" Binding="{Binding IsSelected}" Value="True">
+                                                                    <Setter Property="Background" Value="{DynamicResource SelectionFillBrush}" />
+                                                                </DataTrigger>
+                                                            </Grid.Triggers>
+                                                            <Grid ToolTipProperties.Text="{Binding Help}">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="{StaticResource TableFlagColumn}" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <ContentView Background="{DynamicResource HitFillBrush}" Padding="{StaticResource TableCellPadding}">
+                                                                    <ContentView.GestureRecognizers>
+                                                                        <TapGestureRecognizer Command="{Binding SelectCommand}" />
+                                                                    </ContentView.GestureRecognizers>
+                                                                    <Grid>
+                                                                        <Label Text="{Binding Name}" IsVisible="{Binding IsKnown}" Style="{StaticResource TypeBody}" VerticalOptions="Center"
+                                                                               LineBreakMode="TailTruncation" />
+                                                                        <Entry Text="{Binding Name}" IsVisible="{Binding IsCustom}" Style="{StaticResource Field}" />
+                                                                    </Grid>
+                                                                </ContentView>
+                                                                <ContentView Grid.Column="1" Padding="{StaticResource TableCellPadding}">
+                                                                    <Entry Text="{Binding Value}" Style="{StaticResource Field}" />
+                                                                </ContentView>
+                                                            </Grid>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </BindableLayout.ItemTemplate>
+                                            </VerticalStackLayout>
+                                        </VerticalStackLayout>
+                                    </Border>
+
+                                    <Label Text="{Binding ConfigPreview}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1"
+                                           Margin="{StaticResource TableHelpMargin}" />
+                                    <Label Text="{Binding ConfigProblems}" IsVisible="{Binding HasConfigProblems}" Style="{StaticResource TypeCaption}"
+                                           TextColor="{DynamicResource CriticalColor}" LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource SettingsEditorMargin}" />
+                                </VerticalStackLayout>
+
+                                <!--
+                                  What the tray itself sets in the agent's process (read-only): name, value (a secret hidden), a
+                                  "session only, removed after" tag, and what it is for and when; nothing keeps them after the session.
+                                -->
+                                <Label Text="{Binding T.TrayVariablesField}" Style="{StaticResource TypeBody}" Margin="{StaticResource SettingsSectionMargin}" />
+                                <Border Style="{StaticResource Table}">
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding TrayVariableRows}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="card:TrayVariableRow">
+                                                <VerticalStackLayout Padding="{StaticResource TableCellPadding}" ToolTipProperties.Text="{Binding Help}">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                        <Label Text="{Binding Name}" Style="{StaticResource TypeBody}" TextColor="{DynamicResource TextSecondaryColor}"
+                                                               VerticalOptions="Center" />
+                                                        <Label Grid.Column="1" Text="{Binding Value}" Style="{StaticResource TypeBody}" TextColor="{DynamicResource TextTertiaryColor}"
+                                                               LineBreakMode="MiddleTruncation" VerticalOptions="Center" />
+                                                        <Label Grid.Column="2" Text="{Binding Tag}" Style="{StaticResource TypeCaption}" TextColor="{DynamicResource CautionColor}"
+                                                               VerticalOptions="Center" />
+                                                    </Grid>
+                                                    <Label Text="{Binding Help}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1" />
+                                                </VerticalStackLayout>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+                                </Border>
+                                <Label Text="{Binding T.TrayVariablesHelp}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1"
+                                       Margin="{StaticResource TableHelpMargin}" />
                             </VerticalStackLayout>
 
                             <!-- Folders: the default one. -->

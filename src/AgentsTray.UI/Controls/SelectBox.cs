@@ -41,6 +41,13 @@ public sealed class SelectBox : ContentView
 
     public static readonly BindableProperty CommandProperty = BindableProperty.Create(nameof(Command), typeof(ICommand), typeof(SelectBox));
 
+    /// <summary>How wide the list may be when wider than the box (0 = the box's width): long options keep their text.</summary>
+    public static readonly BindableProperty PopupWidthProperty = BindableProperty.Create(nameof(PopupWidth), typeof(double), typeof(SelectBox), 0d);
+
+    /// <summary>The text shown while no option is the selected one ("Add flag…"), in the secondary colour.</summary>
+    public static readonly BindableProperty PlaceholderProperty = BindableProperty.Create(
+        nameof(Placeholder), typeof(string), typeof(SelectBox), "", propertyChanged: (b, _, _) => ((SelectBox)b).ShowSelected());
+
     private readonly Border _ring = new()
     {
         StrokeThickness = RingWidth,
@@ -105,6 +112,18 @@ public sealed class SelectBox : ContentView
         set => SetValue(CommandProperty, value);
     }
 
+    public double PopupWidth
+    {
+        get => (double)GetValue(PopupWidthProperty);
+        set => SetValue(PopupWidthProperty, value);
+    }
+
+    public string Placeholder
+    {
+        get => (string)GetValue(PlaceholderProperty);
+        set => SetValue(PlaceholderProperty, value);
+    }
+
     /// <summary>The list is showing (set by the host): the box gets the accent stroke.</summary>
     public bool IsOpen
     {
@@ -143,8 +162,19 @@ public sealed class SelectBox : ContentView
         }
     }
 
-    private void ShowSelected() =>
-        _text.Text = Options.FirstOrDefault(option => Equals(option.Value, SelectedValue))?.Text ?? "";
+    private void ShowSelected()
+    {
+        var selected = Options.FirstOrDefault(option => Equals(option.Value, SelectedValue));
+        _text.Text = selected?.Text ?? Placeholder;
+        if (selected is null && Placeholder.Length > 0)
+        {
+            _text.SetDynamicResource(Label.TextColorProperty, "TextSecondaryColor");
+        }
+        else
+        {
+            _text.SetDynamicResource(Label.TextColorProperty, "TextPrimaryColor");
+        }
+    }
 
     private void SetHover(bool hovered)
     {

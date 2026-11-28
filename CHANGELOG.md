@@ -3,6 +3,41 @@
 A version is released per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`); its notes here cover all three, and
 each GitHub release shows its version's section.
 
+## 0.7.0 — 2026-11-28
+
+### Agent versions (Settings → Agents → CLI Control)
+
+- Finds every install of Claude Code, Codex and the Antigravity CLI the agents' documentation describes (native
+  installer, npm, bun, Homebrew, WinGet, apt / dnf / apk, Codex's standalone installer, agy's install script) and
+  shows how each was installed, its version and its path; PATH marks the one a terminal runs.
+- Choose which install the tray starts.
+- Switch an install to another version in a terminal that shows the command first (`claude install`, npm, bun,
+  WinGet, Codex's installer). The versions come from the npm registry, Codex's releases and the Antigravity CLI's
+  manifest. Antigravity builds are downloaded, checked against their hash and swapped, the replaced binary kept so
+  going back needs no download.
+- Freeze an agent's updates (Claude Code's `DISABLE_AUTOUPDATER`, Codex's update check and its daemon's updater in every
+  Codex folder, `AGY_CLI_DISABLE_AUTO_UPDATE` for agy); a frozen agent that moved on anyway is flagged.
+
+### Launch configurations (Settings → Agents → Configurations)
+
+- Named sets of flags and environment variables per agent, like an IDE's run configurations: the agent's known flags
+  with descriptions (or any other), checked before use, and the command line they add.
+- Ready-made configurations for every agent (Plan, Accept edits, Auto, Remote Control, read-only sandbox, web
+  search…); none is used until you pick it.
+- A configuration per subscription: a tile shows a mark when it starts with one, its details name it, and its menu,
+  the arrow next to "New agent" and the settings change it. New agents and resumes use it.
+- The variables the tray sets itself (the subscription's token, `CODEX_HOME`, agy's `SSH_CONNECTION`, the update freeze)
+  are listed, marked as lasting only the session.
+
+### Settings
+
+- "Agents" is a section: Subscriptions, CLI Control, Configurations.
+- Long select lists scroll and open where there is room; a select's list can be wider than the select.
+
+### CLI
+
+- `agents-tray-cli switch`, `agents-tray-cli versions`, and `run --config <id>`.
+
 ## 0.6.0 — 2026-11-28
 
 ### Card

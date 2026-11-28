@@ -11,6 +11,7 @@ using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Settings;
 using AgentsTray.Core.Text;
+using AgentsTray.Core.Versions;
 using AgentsTray.UI.Card;
 using AgentsTray.UI.Platform;
 
@@ -35,7 +36,7 @@ public interface ICardHost
 }
 
 /// <summary>What the card and the tray menu can do. Failures are logged and told to the user.</summary>
-public sealed class AgentActions(AppState state, IPlatformShell shell, ICardHost host, FileLog log) : ICardActions
+public sealed partial class AgentActions(AppState state, IPlatformShell shell, ICardHost host, FileLog log) : ICardActions
 {
     private readonly ProcessLauncher _launcher = new(shell.Os, log);
 
@@ -223,7 +224,7 @@ public sealed class AgentActions(AppState state, IPlatformShell shell, ICardHost
 
     public void OpenSetupToken()
     {
-        var claude = ClaudeLocator.FindDefault()
+        var claude = LaunchChoice.Executable(AgentKind.Claude, state.Config, _ => ClaudeLocator.FindDefault())
             ?? (shell.Os == HostOs.MacOS ? MacTerminalCommands.BareClaude : null);
         if (claude is null)
         {
@@ -616,6 +617,11 @@ public sealed class AgentActions(AppState state, IPlatformShell shell, ICardHost
 
     private void Launch(LaunchRequest request)
     {
+        // New agents and resumes run with the agent's active launch configuration; sign-ins never do.
+        request = request with
+        {
+            ConfigId = request.SignIn ? null : request.ConfigId ?? state.Config.LaunchConfigs.For(request.Agent).ForSubscription(request.AccountId)?.Id,
+        };
         if (!Directory.Exists(request.Folder))
         {
             _ = InfoAsync(T.LaunchError, request.Folder);
@@ -631,7 +637,8 @@ public sealed class AgentActions(AppState state, IPlatformShell shell, ICardHost
 
         // The CLI looks for the agent again inside the terminal (a macOS app gets a minimal PATH, so
         // a miss here is only final on Windows and Linux).
-        if (request.Agent != AgentKind.Claude && shell.Os != HostOs.MacOS && AgentLocator.FindDefault(request.Agent) is null)
+        if (request.Agent != AgentKind.Claude && shell.Os != HostOs.MacOS
+            && LaunchChoice.Executable(request.Agent, state.Config, AgentLocator.FindDefault) is null)
         {
             _ = InfoAsync(string.Format(T.AgentNotFound, AgentKinds.DisplayName(request.Agent)), AgentLocator.CommandName(request.Agent));
             return;

@@ -87,6 +87,9 @@
                                             <HorizontalStackLayout Spacing="4" HorizontalOptions="Center" IsVisible="{Binding ShowName}">
                                                 <Ellipse WidthRequest="6" HeightRequest="6" Fill="{DynamicResource AccentFillBrush}"
                                                          IsVisible="{Binding Row.IsDefault}" VerticalOptions="Center" />
+                                                <!-- The tile starts with a launch configuration: its name is in the tooltip and the details. -->
+                                                <controls:Glyph Icon="{x:Static design:Icons.Config}" Size="{StaticResource TileConfigMarkSize}"
+                                                                IsVisible="{Binding ShowConfigMark}" VerticalOptions="Center" />
                                                 <Label Text="{Binding Row.Name}" Style="{StaticResource TypeCaption}" TextColor="{DynamicResource TextPrimaryColor}"
                                                        LineBreakMode="TailTruncation" MaxLines="1">
                                                     <Label.Triggers>
@@ -188,6 +191,10 @@
                                 <Label Text="{Binding Row.Plan}" IsVisible="{Binding Row.HasPlan}" Style="{StaticResource TypeCaptionTertiary}" />
                             </HorizontalStackLayout>
                             <HorizontalStackLayout Grid.Column="1" Spacing="4" MinimumHeightRequest="32">
+                                <!-- The tile's launch configuration: a click changes it (the same menu as the tile's right click). -->
+                                <controls:CardButton Kind="Text" Icon="{x:Static design:Icons.Config}" Text="{Binding ConfigLabel}"
+                                                     Command="{Binding Commands.ConfigMenu}" CommandParameter="{Binding Row.Id}"
+                                                     ToolTipProperties.Text="{Binding T.ConfigurationMenu}" VerticalOptions="Center" />
                                 <Label Text="{Binding T.DefaultBadge}" IsVisible="{Binding Row.IsDefault}" Style="{StaticResource TypeCaption}"
                                        TextColor="{DynamicResource AccentTextColor}" VerticalOptions="Center" />
                                 <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Delete}" IsVisible="{Binding Row.CanRemove}"
@@ -293,6 +300,8 @@
                                                 </Label.Triggers>
                                             </Label>
                                             <Label Text="{Binding Row.Plan}" IsVisible="{Binding Row.HasPlan}" Style="{StaticResource TypeCaptionTertiary}"
+                                                   LineBreakMode="TailTruncation" MaxLines="1" />
+                                            <Label Text="{Binding Row.ConfigName}" IsVisible="{Binding Row.HasConfig}" Style="{StaticResource TypeCaptionTertiary}"
                                                    LineBreakMode="TailTruncation" MaxLines="1" />
                                         </HorizontalStackLayout>
                                         <Label Grid.Column="2" Text="{Binding RingsText}" Style="{StaticResource TypeCaption}" VerticalOptions="Center" />

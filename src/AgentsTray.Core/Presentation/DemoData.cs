@@ -36,6 +36,12 @@ public sealed class DemoData(HostOs os, DateTimeOffset now) : ICardDataSource
                 .With(HotkeyAction.ToggleCard, new Hotkey(HotkeyModifiers.Win | HotkeyModifiers.Alt, "A"))
                 .With(HotkeyAction.NewAgent, new Hotkey(HotkeyModifiers.Win | HotkeyModifiers.Alt, "N")),
             Tiles = TileLooks.None.With("work", new TileLook(Color: Design.TileColor.Teal)),
+            LaunchConfigs = Launch.LaunchPresets.All.With(AgentKind.Claude, Launch.AgentLaunchConfigs.None
+                .Add(new Launch.LaunchConfig("plan", "Plan", [new("--permission-mode", "plan"), new("--model", "opus"), new("--verbose", null)],
+                    [new("MAX_THINKING_TOKENS", "16000")]))
+                .Add(new Launch.LaunchConfig("review", "Review", [new("--append-system-prompt", "Review only, change nothing"), new("--effort", "high")], []))
+                .WithDefault("plan")
+                .WithSubscription("work", "review")),
             History = HistoryFolders.None.Pin(Folder("site")),
             PinnedSessions = PinnedSessions.None.Pin(new PinnedSession("11111111-2222-4333-8444-555555555568", AgentKind.Claude, null,
                 "Release notes for 2.3", Folder("docs"), now.AddHours(-260))),
