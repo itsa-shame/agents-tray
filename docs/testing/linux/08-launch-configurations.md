@@ -1,0 +1,376 @@
+# Launch configurations
+
+Settings › Agents › Configurations: named sets of flags and environment variables per agent, the agent's default, each
+subscription's own choice, the variables the tray sets itself, and the launches that use them (new agents and resumes;
+sign-ins never). The settings around it (draft, search) are in [06-settings.md](06-settings.md); tiles and their other
+menu entries in [04-subscriptions.md](04-subscriptions.md); `agents-tray-cli run --config` arguments in [09-cli.md](09-cli.md).
+
+To read an agent's command line and environment: `ps -o args= -p <pid>` and `tr '\0' '\n' < /proc/<pid>/environ`.
+Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the next case.
+
+## The page
+
+### CFG-01 · What the page shows
+`P1` · `safe`
+
+**Needs:** three agents.
+
+1. Open the settings, **Agents › Configurations**. Pick each agent in the **Agent:** select.
+
+**Expect:**
+- **Configurations:** is a table with **Default** (a radio), **Name**, **Arguments**; its first row is **No configuration**.
+- Over it: a **New configuration…** select (tooltip **Add a configuration**), − (**Remove the configuration**) and the copy
+  button (**Copy the configuration**), both greyed out while **No configuration** is selected.
+- Under it the help ("The radio marks the agent's default… no tokens here."), **Subscriptions:** with a row per subscription
+  of the agent, and **Set by the tray:**.
+
+### CFG-02 · Ready-made configurations, none of them the default
+`P1` · `safe`
+
+**Needs:** clean data (or no `launchConfigs` in `<data>/config.json`).
+
+1. Read the table for each agent.
+
+**Expect:**
+- Claude: Plan, Accept edits, Auto, Remote Control, Opus, max effort, Worktree, Safe mode, Debug,
+  Skip permissions (sandbox) — arguments such as `--permission-mode plan`, `--remote-control`, `--model opus --effort max`, `--verbose --debug`.
+- Codex: Read-only, Workspace write, Auto review, Web search, Keep scrollback, Full access (sandboxed machine).
+- Antigravity: Plan, Accept edits, Auto, Sandbox, Remote Control, Max effort, Skip permissions.
+- **No configuration** has the checked radio for every agent.
+
+### CFG-03 · The presets change no launch until one is picked
+`P2` · `agent`
+
+**Needs:** CFG-02's state.
+
+1. In the card select the Claude main tile, click **New agent**. Read the agent's command line.
+
+**Expect:**
+- The terminal's command ends without `--config`; the agent runs as plain `claude` with no flags from a preset.
+- The launch line reads `Claude · Main` (no configuration part).
+
+### CFG-04 · An emptied list stays empty
+`P2` · `config`
+
+1. For **Codex** select each configuration and click − until only **No configuration** is left. Click **OK**.
+2. Quit the app (tray menu → **Exit**) and start it again. Open the page for Codex.
+
+**Expect:**
+- `<data>/config.json` `launchConfigs.codex.items` is `[]`.
+- After the restart Codex still has no configurations; the presets do not come back. Claude's and Antigravity's are untouched.
+
+### CFG-05 · A new empty configuration
+`P2` · `config`
+
+1. Open **New configuration…**, choose **Empty configuration**.
+
+**Expect:**
+- A row `Configuration <n>` is added and selected; under the table: **Name:**, **Arguments:** (empty), **Environment
+  variables:** (empty) and `Starts: claude` (or `codex`, `agy`).
+- Apply is enabled; **OK** writes it to `launchConfigs.<agent>.items` with an id made from the name (`configuration-<n>`).
+
+### CFG-06 · A copy of a preset
+`P2` · `config`
+
+1. Open **New configuration…** and read the list. Choose the **Plan** entry twice.
+
+**Expect:**
+- The list holds **Empty configuration**, then each preset as `<name>  ·  <its arguments>`.
+- The first choice adds `Plan` (or `Plan (2)` when a Plan exists), the second `Plan (2)` / `Plan (3)`, each with
+  `--permission-mode plan`.
+
+### CFG-07 · Copy and remove
+`P2` · `config`
+
+**Needs:** a configuration with a flag and a variable.
+
+1. Select it, click the copy button. Then select the copy and click −.
+
+**Expect:**
+- The copy is named `<name> (<n>)`, selected, with the same flags and variables.
+- − removes the selected configuration only; nothing is saved before **OK** / **Apply**.
+
+### CFG-08 · Renaming in place
+`P2` · `config`
+
+1. Select a configuration. Type into **Name:** a new name, letter by letter; try to type more than 40 characters.
+
+**Expect:**
+- The row's name follows each letter and the caret stays in the box (typing never rebuilds the row).
+- The box takes 40 characters at most. OK saves the name; the id stays as it was.
+
+### CFG-09 · The agent's default
+`P1` · `config`
+
+**Needs:** Claude presets.
+
+1. Check the radio of **Plan**. Look at **Subscriptions:**. Click **OK**. Look at the card's launch line with the Claude main tile selected.
+2. Check the radio of **No configuration**, **OK**.
+
+**Expect:**
+- The subscription rows say `Agent default (Plan)`; `launchConfigs.claude.default` is `plan`; the launch line reads `Claude · Main · Plan`.
+- After step 2 `default` is gone, the rows say `Agent default (none)`, the launch line reads `Claude · Main`.
+
+### CFG-10 · Removing a configuration that is in use
+`P3` · `config`
+
+**Needs:** Claude's default = Plan; a Claude subscription whose own choice is Plan too.
+
+1. Select **Plan**, click −, **OK**.
+
+**Expect:**
+- **No configuration** becomes the default; the subscription follows the agent's default again (`Agent default (none)`);
+  neither `default` nor that subscription's entry is left in `launchConfigs.claude`.
+
+## Flags
+
+### CFG-11 · Known flags with their descriptions
+`P2` · `config`
+
+1. Select a configuration. Open **Add flag…** for each agent and read it. Add `--model`, then open the list again.
+
+**Expect:**
+- Each entry is `<flag>  ·  <what it does>`: 23 for Claude, 15 for Codex, 12 for Antigravity, then **Other flag…**.
+- A flag already in the configuration is no longer offered. The list is wider than the select and scrolls.
+
+### CFG-12 · How each kind of flag takes its value
+`P2` · `config`
+
+1. Add (Claude) `--verbose`, `--permission-mode`, `--model`, `--remote-control`. Pick `acceptEdits` for the first choice,
+   type `sonnet` for `--model`. Leave `--remote-control` empty, read **Starts:**, then type `review` into it.
+
+**Expect:**
+- `--verbose` shows "—" (no value); `--permission-mode` a select of `acceptEdits`, `auto`, `bypassPermissions`, `manual`,
+  `dontAsk`, `plan`; `--model` and `--remote-control` a text box.
+- **Starts:** reads `claude --verbose --permission-mode acceptEdits --model sonnet --remote-control`, then ends in
+  `--remote-control=review` (an optional value is joined with `=`).
+
+### CFG-13 · Flags that turn safety checks off are marked
+`P2` · `safe`
+
+1. Copy the preset **Skip permissions (sandbox)** (Claude) and select it; rest the pointer on its flag. Do the same with Codex's
+   **Full access (sandboxed machine)**.
+
+**Expect:**
+- `--dangerously-skip-permissions` and `--dangerously-bypass-approvals-and-sandbox` are drawn in the caution colour; the tip
+  ends with "(turns safety checks off)".
+
+### CFG-14 · Order and removal of flags
+`P3` · `config`
+
+1. With no flag row selected, look at − ↑ ↓ next to **Add flag…**. Select the second flag of a configuration, click ↑, then −.
+
+**Expect:**
+- The three are greyed out without a selected row.
+- ↑ moves the flag first and **Starts:** follows; − removes only that row.
+
+### CFG-15 · Any other flag
+`P2` · `config`
+
+1. Choose **Other flag…**. Read the problems. Type `--foo` into its flag box, then `bar` into its value.
+
+**Expect:**
+- A row with an editable flag `--` appears, and the problem line says `--: not a flag (it starts with - or --).`
+- With `--foo` the problem goes and **Starts:** ends in `--foo`; with the value it ends in `--foo bar`.
+
+## Environment variables
+
+### CFG-16 · Documented and other variables
+`P2` · `config`
+
+1. Select a Claude configuration, open **Add variable…**, add `MCP_TIMEOUT` with `30000`. Open the list for a Codex and an
+   Antigravity configuration. Choose **Other variable…**, type `MY_TOOL_FLAG` = `1`; then select a variable row and click −.
+
+**Expect:**
+- Claude offers `ANTHROPIC_MODEL`, `CLAUDE_CODE_SUBAGENT_MODEL`, `CLAUDE_CODE_MAX_OUTPUT_TOKENS`, `MAX_THINKING_TOKENS`,
+  `MAX_MCP_OUTPUT_TOKENS`, `BASH_DEFAULT_TIMEOUT_MS`, `BASH_MAX_TIMEOUT_MS`, `MCP_TIMEOUT`, `DISABLE_TELEMETRY`,
+  `HTTPS_PROXY` with descriptions, then **Other variable…**; Codex and Antigravity offer only **Other variable…**.
+- Rows show the name and a value box; − removes the selected row; **Starts:** shows flags only.
+
+## Problems
+
+### CFG-17 · The name
+`P2` · `safe`
+
+**Needs:** Claude configurations `Plan` and one more.
+
+1. Clear **Name:** of the second one. Then type `plan`.
+
+**Expect:**
+- An empty name shows "Give the configuration a name."; `plan` shows "Another configuration of this agent has this name."
+  (case does not matter).
+
+### CFG-18 · Flags the tray sets itself
+`P2` · `safe`
+
+1. Add **Other flag…** rows with: Claude `--resume`, `-p`, `--continue`; Codex `--cd`, `--image`;
+   Antigravity `--conversation`, `--gemini_dir`, `--prompt`.
+
+**Expect:**
+- Each shows `<flag>: the tray sets this itself.` (`--resume=abc` would show `not a flag`: `=` is not part of a flag.)
+
+### CFG-19 · Values a terminal would read
+`P2` · `safe`
+
+1. Give `--model` (Claude) in turn the values `a"b`, `a&b`, `a|b`, `a<b`, `a>b`, `a^b`, `a%b`, `a!b`. Then clear it.
+
+**Expect:**
+- Each shows `--model: the value has a line break or a character the terminal reads itself (" & | < > ^ % !).`
+- An empty value shows `--model needs a value.`
+
+### CFG-20 · Variable names and values
+`P2` · `safe`
+
+1. Add **Other variable…** rows named `1BAD`, `MY-VAR`, `path`, `CLAUDE_CODE_OAUTH_TOKEN`, `CODEX_HOME`, `SSH_CONNECTION`,
+   `DISABLE_AUTOUPDATER`. Give `MY_VALUE` a value of 1100 characters, and another `A_AND_B` the value `a&b`.
+
+**Expect:**
+- `1BAD` and `MY-VAR`: `<name>: not a variable name.`
+- `path` and the tray's variables: `<name>: the tray sets this itself.` (case does not matter).
+- `MY_VALUE`: `MY_VALUE: the value has a line break or is too long.`; `A_AND_B` has no problem (variables never reach a command line).
+
+### CFG-21 · Problems do not stop saving
+`P2` · `config`
+
+1. Give a configuration the value `a&b` for `--model`, click **OK**.
+
+**Expect:**
+- The settings close and `config.json` holds the value as typed; the launch refuses it (CFG-31).
+
+## Subscriptions and the tray's own variables
+
+### CFG-22 · A subscription's own configuration
+`P2` · `config`
+
+**Needs:** Claude default = Plan; a second Claude subscription `Work`.
+
+1. In **Subscriptions:** open the select of `Work`, read it, choose **Accept edits**, **Apply**.
+2. Choose **No configuration**, **Apply**. Then choose `Agent default (Plan)`, **Apply**.
+
+**Expect:**
+- The select holds `Agent default (Plan)`, **No configuration**, then every configuration of the agent.
+- `launchConfigs.claude.subscriptions` is `{"<work id>": "accept-edits"}`, then `{"<work id>": ""}`, then has no entry for it.
+
+### CFG-23 · What the tray sets itself
+`P2` · `safe`
+
+1. Read **Set by the tray:** for each agent; rest the pointer on a row.
+
+**Expect:**
+- Every row is read-only, tagged **session only, removed after**, with a help that ends in when it is set:
+  - Claude: `CLAUDE_CODE_OAUTH_TOKEN` `••••••••` (for subscriptions besides the main one), `AGENTS_TRAY_ACCOUNT`
+    `<subscription>` (for every launch from the tray).
+  - Codex: `CODEX_HOME` `<data>/codex/<subscription>` (for subscriptions besides the main one).
+  - Antigravity: `SSH_CONNECTION` `127.0.0.1 0 127.0.0.1 22` (for subscriptions besides the main one),
+    `AGY_CLI_DISABLE_AUTO_UPDATE` `true` (while updates are frozen (CLI Control)).
+- Under them: "The tray sets these in the agent's process for that session only… A configuration cannot set them."
+
+## In the card
+
+### CFG-24 · A tile's "Configuration" menu
+`P2` · `config`
+
+**Needs:** Claude default = none; Claude presets.
+
+1. Right-click the Claude main tile; open **Configuration**. Choose **Plan**.
+2. Rest the pointer on the tile. Click the tile and read its details.
+
+**Expect:**
+- The list that opens holds `Configuration: ✓ Agent default (none)`, `Configuration: No configuration`, every
+  configuration and `Configuration: Edit configurations…`.
+- Choosing **Plan** saves at once (no settings involved): `launchConfigs.claude.subscriptions` has `"main": "plan"`.
+- The tile shows a sliders mark next to its name; its tip says `Configuration: Plan`; the details' configuration button reads
+  **Plan**; the launch line reads `Claude · Main · Plan`.
+
+### CFG-25 · The details button and the arrow next to "New agent"
+`P2` · `config`
+
+1. Click the configuration button in the selected tile's details. Choose **No configuration**.
+2. Click the arrow next to **New agent**; open **Configuration**; choose **Edit configurations…**.
+
+**Expect:**
+- The button opens the same entries as the tile's menu; after the choice it reads **No configuration** and the tile has no mark.
+- The arrow's menu holds, after the folders, the **Configuration** entries of the selected tile; **Edit configurations…**
+  opens the settings on **Configurations**.
+
+### CFG-26 · The other views
+`P3` · `config`
+
+**Needs:** a subscription with its own configuration.
+
+1. Switch the card to **Icons**, then **List**.
+
+**Expect:**
+- Icons show no sliders mark; the list line shows the configuration's name under the subscription's name.
+
+## Launches
+
+### CFG-27 · A new agent starts with the configuration
+`P1` · `agent` `config`
+
+**Needs:** Claude default = a configuration with `--permission-mode plan` and the variable `MY_TOOL_FLAG=1`.
+
+1. Select the Claude main tile, click **New agent**. Read the terminal's command and the agent's command line and environment.
+
+**Expect:**
+- The terminal runs `agents-tray-cli run … --config <id>`.
+- The agent's command line holds `--permission-mode plan`; its environment holds `MY_TOOL_FLAG=1` and `AGENTS_TRAY_ACCOUNT=main`.
+
+### CFG-28 · Each agent gets its flags in its own place
+`P2` · `agent` `config`
+
+**Needs:** Codex default = **Web search**; Antigravity default = **Plan**; a second Antigravity subscription; finished
+sessions of Claude and Codex.
+
+1. Start a new agent on the second Antigravity subscription. Resume a finished Codex session from **Recent**. Set a Claude
+   default (**Plan**) and resume a finished Claude session.
+
+**Expect:**
+- Antigravity: `agy --gemini_dir=<data>/agy/<id> --mode plan`.
+- Codex: `codex resume --search <session id>` (flags between `resume` and the id).
+- Claude: `claude --resume <session id> --permission-mode plan`.
+
+### CFG-29 · The subscription's choice wins over the agent's default
+`P2` · `agent` `config`
+
+**Needs:** Claude default = **Plan**; subscription `Work` set to **No configuration**.
+
+1. Start a new agent on the main tile, then on `Work`.
+
+**Expect:**
+- Main runs with `--permission-mode plan`; `Work` runs with no configuration flags (and its terminal command has no `--config`).
+
+### CFG-30 · A sign-in never uses a configuration
+`P3` · `agent` `account`
+
+**Needs:** Codex default = **Web search**; the person ready to cancel the sign-in.
+
+1. Add a Codex subscription (Settings › Agents › Subscriptions, Codex, **+**, a name, **Add and sign in**).
+
+**Expect:**
+- The terminal runs `agents-tray-cli run --agent codex --account <id> --sign-in` without `--config`; the process is `codex login`
+  without `--search`. Cancel the sign-in and remove the subscription afterwards.
+
+### CFG-31 · A broken configuration is left out at launch
+`P2` · `config` `agent`
+
+**Needs:** CFG-21's configuration (`--model a&b`) made Claude's default.
+
+1. Click **New agent** on a Claude tile.
+2. Quit the app. In `<data>/config.json` replace that configuration's `args` with
+   `[{"flag": "--verbose", "value": "x"}, {"flag": "--permission-mode", "value": "yolo"}]`. Start the app and a new agent again.
+
+**Expect:**
+- The terminal first prints `agents-tray: the configuration '<name>' has problems (ValueUnsafe --model); starting without
+  it.`, then the agent starts without the configuration's flags.
+- The hand edit is refused the same way (`ValueNotTaken --verbose`, `ValueNotAChoice --permission-mode`).
+- `<data>/logs/cli.log` has `run: configuration <id> of claude has <n> problems`.
+
+### CFG-32 · The saved shape of `launchConfigs`
+`P3` · `config`
+
+1. After CFG-22 and CFG-27, read `launchConfigs` in `<data>/config.json`.
+
+**Expect:**
+- Per agent: `{"default": "<id>", "items": [{"id", "name", "args": [{"flag", "value"}], "env": [{"name", "value"}]}],
+  "subscriptions": {"<subscription id>": "<id or empty>"}}`; a switch flag has no `value`; nothing else (no tokens) is in it.

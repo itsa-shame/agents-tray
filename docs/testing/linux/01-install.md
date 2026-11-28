@@ -1,0 +1,299 @@
+# Install, update, uninstall, start switches
+
+The release archive and its `install.sh` (in the repository `scripts/deploy-linux.sh`), the source installer
+`scripts/install-linux.sh`, the status lines the installer writes, updating, uninstalling by hand, the single instance
+and the app's own switches (`--show`, `--exit`, `--screenshots`, `--render-icons`). The status-line commands themselves
+are checked in [09-cli.md](09-cli.md); the tray icon in [02-tray.md](02-tray.md).
+
+Most cases change the installed app or the agents' settings (`system`): run them on a test machine, or with the
+person's OK, after the backup in the [Preparation](README.md#preparation). Run the installer and the app from a
+terminal of the desktop session (see the README's notes for an agent).
+
+### INS-01 · The archive matches its .sha256 and holds the installer and the app
+`P2` · `safe`
+
+**Needs:** `<archive>` and `<archive>.sha256` downloaded from the release into an empty folder.
+
+1. `sha256sum -c agents-tray-<version>-linux-x64.tar.gz.sha256`
+2. `tar -xzf agents-tray-<version>-linux-x64.tar.gz`; `ls -l agents-tray-<version>-linux-x64 agents-tray-<version>-linux-x64/app | head -20`
+
+**Expect:**
+- Step 1 prints `agents-tray-<version>-linux-x64.tar.gz: OK`.
+- The folder holds an executable `install.sh` and `app/`; `app/` holds the executables `agents-tray` and
+  `agents-tray-cli` with their own .NET runtime (no system .NET needed).
+
+### INS-02 · A fresh install with the defaults
+`P1` · `system`
+
+**Needs:** the app not installed (`~/.local/lib/agents-tray` absent); GTK 4; a StatusNotifierItem host; Claude Code
+installed; INS-01 done.
+
+1. `bash agents-tray-<version>-linux-x64/install.sh`
+
+**Expect:**
+- The script prints `Installed into <home>/.local/lib/agents-tray/<yyyyMMddHHmmss> (<install>)` and
+  `Status line added to <home>/.claude/settings.json: …`, and ends without an error.
+- The app starts by itself, detached from the terminal (closing the terminal leaves it running): its icon appears in
+  the panel's tray.
+- `<data>/logs/app.log` gets `started on Linux` and `tray: registered with the StatusNotifierWatcher`.
+
+### INS-03 · What the install leaves on disk
+`P2` · `safe`
+
+**Needs:** INS-02 done.
+
+1. `ls -l ~/.local/lib/agents-tray`; `readlink ~/.local/lib/agents-tray/current`
+2. `cat ~/.local/share/applications/agents-tray.desktop`
+
+**Expect:**
+- `~/.local/lib/agents-tray` holds one folder named by the install time and the symlink `current` pointing at it.
+- The desktop entry has `Name=Agents Tray`, `Exec=<home>/.local/lib/agents-tray/current/agents-tray`,
+  `Icon=<home>/.local/lib/agents-tray/current/hicolor/scalable/apps/agents-tray.svg`,
+  `StartupWMClass=app.agentstray.tray`, `Terminal=false`, `Categories=Development;`; the app shows up in the
+  desktop's app launcher with the robot icon (and the dock shows that icon while the card is open).
+- No `sudo` was asked for; nothing was written outside `~` (the running app's .NET runtime keeps its own
+  `clr-debug-pipe-*` and `dotnet-diagnostic-*` files in `/tmp`; they do not count).
+
+### INS-04 · Claude Code's status line is set through the stable path, with a backup
+`P2` · `system`
+
+**Needs:** `<home>/.claude/settings.json` exists without a `statusLine` key (a fresh Claude Code writes none: make
+one with the README's recipe; INS-02 covers the missing file); the app not installed.
+
+1. Run the installer as in INS-02.
+2. Open `<home>/.claude/settings.json`.
+
+**Expect:**
+- `"statusLine": { "type": "command", "command": "/home/<user>/.local/lib/agents-tray/current/agents-tray-cli statusline" }`:
+  through `current`, not the timestamped folder (the installer passes `--command-path`), so later installs keep it
+  working.
+- Every other key is unchanged; a `settings.json.bak-agents-tray-<yyyyMMdd-HHmmss>` file holds the old content.
+
+### INS-05 · The Antigravity status line is set only when agy is installed
+`P2` · `system`
+
+**Needs:** two runs: one with the Antigravity CLI installed (`<home>/.gemini/antigravity-cli` exists, or
+`<home>/.local/bin/agy`, or `agy` on PATH), one on an account without any of them. For the second, a scratch home
+keeps the real install alone: `s=~/agents-tray-test/scratch-home; mkdir -p "$s"`.
+
+1. With agy installed: run the installer; open `<home>/.gemini/antigravity-cli/settings.json`.
+2. Without agy: `env -i HOME="$s" PATH=/usr/bin:/bin bash agents-tray-<version>-linux-x64/install.sh --no-start`
+   (no `~/.local/bin` on PATH, no second app started); look for `$s/.gemini`. Remove `$s` afterwards.
+
+**Expect:**
+- Step 1: `statusLine` is `{ "type": "command", "command": "'/home/<user>/.local/lib/agents-tray/current/agents-tray-cli' statusline --agent antigravity", "stack_with_default": true }`
+  (single quotes: agy runs it through `sh -c`); a backup exists when the file existed before.
+- Step 2: nothing about Antigravity is printed and no `$s/.gemini` folder is created.
+
+### INS-06 · Another status line is left alone
+`P2` · `system`
+
+**Needs:** `<home>/.claude/settings.json` with `"statusLine": { "type": "command", "command": "my-own-statusline" }`.
+
+1. Run the installer.
+
+**Expect:**
+- It prints `… already has another statusLine; left it unchanged.` and `The status line was not installed (exit code 3).`;
+  the install finishes and the app starts.
+- `statusLine` still runs `my-own-statusline`; no backup was written for this run.
+
+### INS-07 · Running the installer again changes no status line
+`P3` · `system`
+
+**Needs:** INS-02 done.
+
+1. Run the same installer again.
+
+**Expect:**
+- It prints `Status line already set in <home>/.claude/settings.json` (and the same for Antigravity where installed);
+  no new backup file appears.
+
+### INS-08 · --no-statusline leaves the agents' settings alone
+`P2` · `system`
+
+**Needs:** the app not installed; note `sha256sum` of both `settings.json` files.
+
+1. `bash agents-tray-<version>-linux-x64/install.sh --no-statusline`
+
+**Expect:**
+- Both files have the same checksum as before; no backup appears. The app is installed and started.
+
+### INS-09 · --no-start installs without starting
+`P2` · `system`
+
+1. Quit the app; `bash agents-tray-<version>-linux-x64/install.sh --no-start`
+
+**Expect:**
+- `pgrep -a agents-tray` prints nothing afterwards; no tray icon. Starting `<app> &` afterwards works.
+
+### INS-10 · --autostart starts the app with the session
+`P2` · `system`
+
+**Needs:** a desktop that runs XDG autostart entries (GNOME, KDE Plasma; on Hyprland use `exec-once` instead, see
+the project README); no `~/.config/autostart/agents-tray.desktop`.
+
+1. Install with `--autostart`.
+2. `cat ~/.config/autostart/agents-tray.desktop`
+3. Log out and log in again.
+
+**Expect:**
+- The script prints `Autostart: ~/.config/autostart/agents-tray.desktop (Hyprland: exec-once = <install>/agents-tray)`.
+- The autostart file is a copy of the desktop entry (`Exec=<install>/agents-tray`).
+- After logging in, the tray icon appears without starting the app by hand.
+
+### INS-13 · Missing GTK 4 gives a warning, not a failure
+`P3` · `system`
+
+**Needs:** a test machine without GTK 4 (`ldconfig -p | grep libgtk-4` prints nothing).
+
+1. Run the installer with `--no-start`.
+
+**Expect:**
+- It prints `GTK 4 was not found; the app needs it (Debian/Ubuntu: sudo apt install libgtk-4-1, Fedora: sudo dnf install gtk4, Arch: sudo pacman -S gtk4).`
+  and still installs.
+
+### INS-14 · Updating while the app runs
+`P1` · `system`
+
+**Needs:** an older version installed and running (or the same version for a same-version check); `<data>/config.json`
+with some settings (change one first, for example Settings → Tiles → **Icons** → **OK**, or write it by hand while
+the app is quit); and `<data>/accounts.json`, which exists only once a subscription changed (rename one in the
+settings). Without it, check `config.json` alone.
+
+1. Copy `<data>/config.json` and `<data>/accounts.json` aside.
+2. Run the newer archive's `install.sh`.
+
+**Expect:**
+- The running app quits (its icon goes away, `app.log` says `exit`) and the new one starts within a few seconds; one
+  tray icon only, and the watcher lists only the new process's item.
+- A new timestamped folder exists and `current` points at it; the folder before it stays (the two newest are kept,
+  INS-17), older ones are gone.
+- `config.json` and `accounts.json` are unchanged.
+
+### INS-15 · Updating while an agent started from the tray runs
+`P2` · `system` `agent`
+
+**Needs:** a Claude session started from the tray in `<work>/site-a` and still open.
+
+1. Run the archive's installer again.
+2. In the running session, send a one-word prompt.
+3. Start another agent from the tray (menu or card).
+
+**Expect:**
+- The install finishes; the session's timestamped folder stays in place (the folder in use is never pruned) and the
+  session's `agents-tray-cli run` keeps running (`pgrep -af agents-tray-cli` still lists it).
+- The session's reply writes a new record into `<data>/status/` (its status line goes through `current`).
+- The new agent starts from the new folder.
+
+### INS-17 · Only the two newest installs are kept
+`P3` · `system`
+
+1. Run the installer three times in a row (a second apart).
+2. `ls ~/.local/lib/agents-tray`
+
+**Expect:**
+- Two timestamped folders (the newest two by name) and `current`, pointing at the newest; every install printed
+  `Status line already set …` (none failed with a missing `current/agents-tray-cli`).
+
+### INS-18 · Uninstall by hand
+`P2` · `system`
+
+**Needs:** the app installed with `--autostart`; status lines set for Claude Code and Antigravity; no agent running.
+
+1. Run, from the README's Uninstall section:
+
+   ```bash
+   ~/.local/lib/agents-tray/current/agents-tray-cli uninstall-statusline --command-path ~/.local/lib/agents-tray/current/agents-tray-cli
+   ~/.local/lib/agents-tray/current/agents-tray-cli uninstall-statusline --agent antigravity --command-path ~/.local/lib/agents-tray/current/agents-tray-cli
+   ~/.local/lib/agents-tray/current/agents-tray --exit
+   rm -rf ~/.local/lib/agents-tray ~/.local/share/applications/agents-tray.desktop ~/.config/autostart/agents-tray.desktop
+   ```
+
+**Expect:**
+- The first two print `Status line removed from …`; each file gets a backup and has no `statusLine` any more. (Without
+  `--command-path` they would print `The status line is not this helper's; nothing removed.`, see CLI-26.)
+- `--exit` removes the tray icon; no `agents-tray` process is left.
+- `<data>` stays; the app is gone from the launcher.
+
+### INS-21 · The source installer
+`P3` · `system`
+
+**Needs:** a clone and the .NET 10 SDK (no workload); GTK 4.
+
+1. `bash scripts/install-linux.sh --no-statusline`
+
+**Expect:**
+- It builds for this CPU (`linux-x64` or `linux-arm64`) and installs exactly as the archive does (timestamped folder,
+  `current`, desktop entry) and starts the app; the temporary build folder is gone afterwards.
+- This build is not self-contained: it runs on the .NET 10 runtime of the SDK.
+
+### INS-22 · An unknown installer option is refused
+`P3` · `safe`
+
+1. `bash agents-tray-<version>-linux-x64/install.sh --autostrat; echo $?`
+
+**Expect:**
+- `Unknown option: --autostrat` on stderr, exit code 2; nothing was installed or stopped.
+
+### INS-23 · A second start opens the running app's card
+`P1` · `safe`
+
+**Needs:** the app running, the card closed.
+
+1. `<app> &`, or start Agents Tray again from the launcher.
+
+**Expect:**
+- The running app's card opens; no second tray icon; `pgrep -a agents-tray` lists one app process after a moment.
+
+### INS-24 · --show opens the card
+`P2` · `safe`
+
+1. With the app running and the card closed: `<app> --show`
+2. Quit the app; `<app> --show &`
+3. Bind it in the desktop (Hyprland: `bind = SUPER ALT, A, exec, <app> --show` in `hyprland.conf`; GNOME and KDE: a
+   custom shortcut, see the README's recipes); press the keys.
+
+**Expect:**
+- Step 1: the card opens. Step 2: the app starts and opens its card right away.
+- Step 3: the keys open the card (the replacement for global shortcuts on Linux).
+
+### INS-25 · --exit quits the running app
+`P2` · `safe`
+
+1. With the app running: `<app> --exit`
+2. Run it again with nothing running.
+
+**Expect:**
+- Step 1: the tray icon goes away; no `agents-tray` process remains; `app.log` ends with `exit`. Agents started from the
+  tray keep running.
+- Step 2: returns at once; no app starts.
+
+### INS-26 · --render-icons writes every icon state
+`P3` · `safe`
+
+1. `<app> --render-icons ~/agents-tray-test/icons`
+
+**Expect:**
+- `~/agents-tray-test/icons/tray-icons.png`: six columns (no sessions; 3 idle; 3 with 1 working; 12 with 2 working; two
+  monochrome macOS template states) at 16, 24 and 32 px, light panel above, dark below.
+- The process ends by itself; a running app keeps its icon.
+
+### INS-27 · --screenshots renders the README images from made-up data
+`P3` · `safe`
+
+1. `<app> --screenshots ~/agents-tray-test/shots` (a card window shows while it runs).
+
+**Expect:**
+- `tray-icons.png` is written; the process quits by itself within a minute; `<data>/config.json` is unchanged.
+- `app.log` says either `screenshots saved to …` (then the card PNGs exist too) or `screenshots failed`: the GTK backend
+  has no view capture yet (AGENTS.md, Traps). Record which.
+
+### INS-28 · The startup log names the OS and every agent install
+`P2` · `safe`
+
+1. Start the app; wait 10 s; open `<data>/logs/app.log`.
+
+**Expect:**
+- `started on Linux` and `tray: registered with the StatusNotifierWatcher` (with a tray host running).
+- Three lines `versions: claude: …`, `versions: codex: …`, `versions: antigravity: …`, each `not installed` or
+  `<Method> <version> <path>` per install, separated by `; ` (distribution packages show as `SystemPackage`).

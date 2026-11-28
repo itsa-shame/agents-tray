@@ -4,7 +4,8 @@
 <dict>
 	<!--
 	  No App Sandbox: the app reads ~/.claude, starts Terminal and the CLI, runs security/ps/osascript.
-	  Apple events are needed under the hardened runtime to talk to Terminal and iTerm2.
+	  Apple events are needed under the hardened runtime to talk to Terminal and iTerm2. The installer signs the
+	  bundle again (the local signing identity, else ad hoc) without the hardened runtime, which needs no entitlement.
 	-->
 	<key>com.apple.security.automation.apple-events</key>
 	<true/>

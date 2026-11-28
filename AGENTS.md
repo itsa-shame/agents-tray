@@ -12,7 +12,8 @@ and a list of every active session of every agent (title, working/idle, context 
 
 ```
 src\AgentsTray.Core       net10.0, pure logic + file access, fully unit-tested
-  Platform\               HostOs, home folder, full-path rules per OS
+  Platform\               HostOs, home folder, full-path rules per OS; MenuBarPlacement (the macOS card under its icon,
+                          AppKit coordinates, the iPad idiom's scale)
   Agents\                 AgentKind (claude | codex | antigravity): codes, names, login ids; AgentLogins (signed in?)
   Sessions\               Claude: session files, transcripts, context math, scanner, process probes (Windows / portable)
     Codex\                rollout reader (meta, first prompt, tail facts, rate limits), rollout files, thread names, scanner
@@ -29,7 +30,8 @@ src\AgentsTray.Core       net10.0, pure logic + file access, fully unit-tested
                           switch), session focus helpers (macOS tty + AppleScript, Hyprland), shell quoting; launch
                           configurations (LaunchConfig, per agent and per subscription), KnownFlags (each CLI's --help flags,
                           documented variables, reserved ones), LaunchConfigRules (checks, command line), LaunchPresets,
-                          TrayVariables (what the tray sets itself)
+                          TrayVariables (what the tray sets itself); AutomationConsent (--request-automation: macOS's
+                          Terminal / iTerm2 permission per target, read, asked once if undecided, osascript fallback)
   Versions\               InstallScanner (every documented install method per agent, versions from files) + InstallFinders,
                           CachedVersionProbe (--version once per file), VersionFeeds (npm / GitHub tags / agy manifest +
                           winget-pkgs, an hour), SwitchPlans (each method's command), AgyBinarySwap (download, hash, backup,
@@ -38,6 +40,7 @@ src\AgentsTray.Core       net10.0, pure logic + file access, fully unit-tested
                           SessionSearch (query terms, folder tabs, results), SettingsSearch (settings pages, index,
                           matches), DemoData (screenshots)
   Design\                 Palette (theme + accent -> tokens), RobotMark, AgentMarks + SvgPathData/SvgPathSimplifier, RingArc (tiles),
+                          RowFit (widths of a row that must not grow past its space: ShrinkRow),
                           TrayIconRaster, PngEncoder, IconPreview
   Instance\               single instance: lock file + Unix domain socket (show / exit)
   Config\                 AppConfig (config.json), AppState (settings + subscriptions, save-then-publish),
@@ -51,17 +54,25 @@ src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) sh
                           card XAML (CardPage; SubscriptionsView, SearchView, SettingsView, RecentRowView, LimitView),
                           HistoryPage + SettingsPage (panel windows) + view models (CardViewModel, SessionSearchViewModel,
                           SettingsViewModel + .Search, .Hotkeys, .Versions, .Configurations), controls (LimitRings, AgentMarkView,
-                          RadioMark, RadioRow,
+                          RadioMark, RadioRow, ShrinkRow (a row whose marked labels end in "…" instead of overflowing),
                           MatchLabel…), theme resources,
                           TrayController (+ .History, .Settings, .Sizing, .Screenshots), AgentActions,
-                          IPlatformShell (what each head implements), Startup (switches, single instance)
-src\AgentsTray.App        MAUI head: net10.0-windows10.0.19041.0 (Platforms\Windows) + net10.0-maccatalyst (Platforms\MacCatalyst)
-src\AgentsTray.App.Linux  MAUI head on the GTK4 backend (net10.0): GTK shell, StatusNotifierItem + DBusMenu over D-Bus
+                          IPlatformShell (what each head implements), Startup (switches --show, --exit, --screenshots,
+                          --render-icons, --request-automation; single instance)
+src\AgentsTray.App        MAUI head: net10.0-windows10.0.19041.0 (Platforms\Windows) + net10.0-maccatalyst (Platforms\MacCatalyst;
+                          AutomationRequest: --request-automation through AEDeterminePermissionToAutomateTarget)
+src\AgentsTray.App.Linux  MAUI head on the GTK4 backend (net10.0): GTK shell, StatusNotifierItem + DBusMenu over D-Bus,
+                          workarounds for the backend's gaps (gesture bridge, Border sizes, card surface layout, Quit)
 tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return early elsewhere)
 scripts\install.ps1 | install-macos.sh | install-linux.sh   build from this clone, then deploy
 scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI into one folder (Linux publishes inline)
 scripts\deploy.ps1 | deploy-macos.sh | deploy-linux.sh   install a published folder (default: app\ beside the script);
-                          the release archives carry them as install.ps1 / install.sh; deploy.ps1 also uninstalls
+                          the release archives carry them as install.ps1 / install.sh; deploy.ps1 and
+                          deploy-macos.sh also uninstall; deploy-macos.sh puts the app into /Applications (sudo only
+                          for the bundle, when needed), removes 0.7.0's ~/Applications copy, signs the bundle with the
+                          local identity "Agents Tray Local Signing" (made once in the login keychain; ad hoc without
+                          it; --ad-hoc, --remove-signing-identity) and has macOS ask about Terminal (open … --args
+                          --request-automation) before it starts the app
 scripts\package-windows.ps1 | package-macos.sh | package-linux.sh   release archives: app + install script
 scripts\publish-release.ps1  CI only (PowerShell 7): archives + .sha256 -> the GitHub release of the tag (its text: the
                           version's section of CHANGELOG.md, then a line about the archive)
@@ -164,6 +175,8 @@ State outside the repository (never commit, never reset without asking). `<data>
 | `<data>/agy/<id>/` | the folder (--gemini_dir) of an Antigravity subscription besides the main one: its login (`antigravity-cli/antigravity-oauth-token`), conversations, settings with the status line; deleted only when the subscription is removed with "delete folder" |
 | `~/.claude/settings.json` | `statusLine` = this CLI (installer; backup `settings.json.bak-agents-tray-*`) |
 | `~/.gemini/antigravity-cli/settings.json` | `statusLine` = this CLI `statusline --agent antigravity`, `stack_with_default` (installer, when agy is installed; backup as above) |
+| login keychain: identity `Agents Tray Local Signing` (self-signed certificate, non-exportable key with partition list `apple-tool:,apple:`) + its user trust setting for code signing | written once by deploy-macos.sh (macOS), reused by every install, kept on uninstall; `install.sh --remove-signing-identity` or `security delete-identity -t -c "Agents Tray Local Signing"` removes it |
+| macOS TCC: Automation of Terminal / iTerm2 by `app.agentstray.tray` | macOS's own (System Settings → Privacy & Security → Automation), stored with the designated requirement of the signature it was granted to; `tccutil reset AppleEvents app.agentstray.tray` forgets it |
 
 ## Platform shells
 
@@ -172,16 +185,17 @@ AgentActions only talk to it.
 
 | | Windows (`WindowsShell`) | macOS (`MacShell`) | Linux (`LinuxShell`) |
 |---|---|---|---|
-| Tray | `Shell_NotifyIcon` v4 on a hidden top-level Win32 window (also gets theme broadcasts) | NSStatusItem via objc_msgSend, template image | StatusNotifierItem + DBusMenu (Tmds.DBus.Protocol), re-registers when the watcher appears |
-| Menu | Win32 `TrackPopupMenuEx`, uxtheme #135/#136 for dark mode | NSMenu attached for one `performClick:` | DBusMenu; the panel draws it, AboutToShow asks the controller for a fresh one |
-| Card | AppWindow: no title bar, not in switchers, always on top, DWM round corners, DesktopAcrylicBackdrop | scene without title, NSWindow floating level, buttons hidden, NSApp hide/unhide | undecorated, non-resizable GTK window; the compositor places it |
+| Tray | `Shell_NotifyIcon` v4 on a hidden top-level Win32 window (also gets theme broadcasts) | NSStatusItem via objc_msgSend, template image | StatusNotifierItem + DBusMenu (Tmds.DBus.Protocol), introspectable; registers again when the watcher appears (NameOwnerChanged); takes the panel's xdg-activation token for the card |
+| Menu | Win32 `TrackPopupMenuEx`, uxtheme #135/#136 for dark mode | NSMenu attached for one `performClick:` | DBusMenu; the panel draws it, AboutToShow asks the controller for a fresh one; GNOME's AppIndicator extension opens it on a click and sends Activate (the card) on a double click |
+| Card | AppWindow: no title bar, not in switchers, always on top, DWM round corners, DesktopAcrylicBackdrop | a panel (`CardPanel`): the scene's title bar hidden (again before every show), the NSWindow found by its `uiWindows` once Catalyst has made it (looked for every 100 ms after start), floating level, no window buttons, not closable / minimizable / movable, MoveToActiveSpace + Transient + FullScreenAuxiliary; shown with `makeKeyAndOrderFront:` + `orderFrontRegardless`, hidden with `orderOut:` (then `NSApp hide:` while the app is active, so the focus goes back); hidden when `NSApplicationDidResignActiveNotification` arrives (`CardDeactivated`) and on Esc (a `UIKeyCommand` on the app delegate) | undecorated, non-resizable GTK window sized through the card's surface (`CardSurfaceLayout`); the compositor places it |
 | History, settings | panel windows: second MAUI windows, centred in the work area of the tray's monitor, dark caption per theme, Esc closes | inside the card (a second Catalyst scene is untested) | inside the card (a second GTK window is untested) |
 | Shortcuts | RegisterHotKey on the tray's hidden window (WM_HOTKEY, `GlobalHotkeys`); recorded with a low-level keyboard hook (`HotkeyRecorder`) | none (Carbon hot keys untested) | none (Wayland): bind `agents-tray --show` in the compositor |
 | Card menus ("+", the arrow's folders) | Win32 popup menu at the pointer, owned by the card | MAUI action sheet of the choosable entries | MAUI action sheet of the choosable entries |
-| No maximize | card and panel windows subclassed (`NoMaximize`): non-client double clicks and SC_MAXIMIZE swallowed | — | — |
-| Place | work-area corner next to the tray (`Shell_NotifyIconGetRect`) | under the status item (`UIWindowSceneGeometryPreferencesMac`) | none (Wayland) |
-| Theme | registry: AppsUseLightTheme, EnableTransparency, DWM AccentColor, SystemUsesLightTheme | RequestedTheme + NSColor.controlAccentColor | RequestedTheme |
+| No maximize | card and panel windows subclassed (`NoMaximize`): non-client double clicks and SC_MAXIMIZE swallowed | size restrictions min = max; closable and minimizable taken out of the style mask (Cmd+W, Cmd+M and a title-bar double click do nothing) | — |
+| Place | work-area corner next to the tray (`Shell_NotifyIconGetRect`) | size through UIKit (size restrictions + a geometry request that keeps the scene's origin), place through AppKit: `setFrameTopLeftPoint:` under the status item's window, on the screen of its menu bar (`MenuBarPlacement`), again after every `NSWindowDidResizeNotification` | none (Wayland) |
+| Theme | registry: AppsUseLightTheme, EnableTransparency, DWM AccentColor, SystemUsesLightTheme | RequestedTheme + NSColor.controlAccentColor | RequestedTheme; the panel by desktop (`LinuxPanels`: GNOME's top bar is always dark) |
 | Focus | AttachConsole → host window, UIA selects the WT tab | `ps -o tty=` → AppleScript over Terminal/iTerm2 tabs | ancestors of the pid ∩ `hyprctl clients` → `focuswindow pid:` |
+| Permissions | none | TCC Automation for Terminal (new agents) and iTerm2 (focus): asked by install.sh right after installing (`--request-automation`, `AutomationRequest`), kept across updates by the local signing identity | none |
 
 ## Design code
 
@@ -220,7 +234,9 @@ to the selected tile's page only when the selection or the view changes. Icons p
 click beside it pages; WinUI hides its own bar until the pointer comes near). The pages and the scroll bar share that
 row, kept in every view, so the block keeps its size: the tile area is 76 + 14 high, and the list takes the height
 of the tiles and the details together, the details staying in the layout unseen (mark, name, plan, both rings'
-percentages; the search wants every word in the name, agent or plan). Names that do not fit end in "…".
+percentages; the search wants every word in the name, agent or plan). Names that do not fit end in "…": rows of a
+name with its marks or plan are `ShrinkRow`s (the marked labels give way, the last first), and the details header keeps
+the configuration button to `ConfigButtonMaxWidth`, so in Russian too the name keeps at least 83 of the 348.
 
 A tile can be hidden and given a background (config `tiles`, by subscription id: `TileLooks`, Core, tested): from its
 menu (right click: hide, background, tile settings) or the settings' tiles page (a table of every subscription with a
@@ -330,7 +346,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | `--screenshots` renders DemoData off-screen | README images without personal data and without driving the desktop. |
 | Right click = menu; session actions: go to window, open folder, stop, resume | Platform conventions; the management a running session needs without switching to it. |
 | Stop = Kill(entireProcessTree) after a confirm and an alive check | No PID reuse accidents; MCP servers and shells go with the session. |
-| Releases are archives attached to GitHub releases, one per platform, each with the published app and the platform's deploy script as `install.ps1` / `install.sh`; no package feed | Installing needs no SDK, clone, package manager or administrator rights, and a release costs no package storage. One deploy script per platform serves both the archive and the source installer, so there is one install path (parking or versioned folders, status line, start) to maintain. Updating = running a newer archive's script. |
+| Releases are archives attached to GitHub releases, one per platform, each with the published app and the platform's deploy script as `install.ps1` / `install.sh`; no package feed | Installing needs no SDK, clone, package manager or administrator rights (macOS: only to write `/Applications`, see below), and a release costs no package storage. One deploy script per platform serves both the archive and the source installer, so there is one install path (parking or versioned folders, status line, start) to maintain. Updating = running a newer archive's script. |
 | Windows archive framework-dependent (needs the .NET 10 Desktop Runtime, checked by `deploy.ps1`); Linux and macOS archives self-contained | The Windows Desktop runtime is a common, one-command install (winget); Linux distributions and macOS have no such standard runtime package, so those archives carry their own. |
 | Releases only from tags, one OS per tag: `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`, the version equal to `<Version>`; each tag gets its own release | A pushed commit never becomes a release by itself, and a fix for one OS ships without building (and paying for) the others. A release per tag always matches its tag's commit. The `select` job checks the tag before any build starts. |
 | CI: the Linux build and the Windows chain (tests, package, publish) do not depend on each other | A Windows release does not wait for the Linux runner, and a broken Linux head does not hold it back. |
@@ -339,7 +355,10 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | macOS on the `xcode-27` preview image with Xcode 27.2 | The maui-maccatalyst workload of SDK 10.0.404 (Mac Catalyst SDK 27.2) needs Xcode 27.2, which no GA image carries yet; move to a GA image once one does. macOS minutes cost ten times Linux ones in a private repository, another reason to run CI only for tags. |
 | Every platform job installs its archive into a scratch home (`HOME` / `-Target`) as a smoke test | Catches a broken archive or install script before a release; the GUI is not started (no display, no GTK on the runner). |
 | CI keeps one artifact per platform, the newest; older ones are deleted after each upload | Artifacts count against the account's storage in a private repository; every release keeps its files. Artifacts of runs still in progress and of failed tag runs stay, so a publish job can still download (or re-run with) its own. |
+| The macOS app goes to `/Applications`; sudo only for the steps that write the bundle there, and only when the folder or an older bundle is not the user's; the script refuses to run as root | Where Finder, Spotlight and Launchpad users look for an app. An administrator can usually write `/Applications` without a password; otherwise one prompt covers replacing the bundle (its quarantine mark and signature are dealt with as the user in a temporary copy first, see below). The CLI, the status lines, the login item and the app's process stay the user's (as root, HOME would be root's). 0.7.0's `~/Applications` copy is quit and removed and its login item repointed, so one copy remains. `--apps <folder>` keeps CI's smoke install inside its scratch home. |
 | Uninstall removes the Startup shortcut only when it points at that install's exe | A test install into another `-Target` once took the real autostart shortcut with it. |
+| macOS asks about Terminal right after installing: install.sh starts `open -n -W -g --stdout <file> <app> --args --request-automation` before the app itself | The question ("wants access to control Terminal") came at the first "New agent" or "Go to window", in the middle of work; granting it silently needs MDM. The switch is handled before the single instance (works while the app runs, never shows the card). It calls AEDeterminePermissionToAutomateTarget in the app's own process, first without asking (granted, denied, undecided, not running), then with `askUserIfNeeded` only for an undecided target: macOS names the app (started through LaunchServices it is its own responsible process), no Apple event reaches the terminal, and the answer is exact. Only running targets can be asked; Terminal is not started for it (that opens a window), iTerm2 only when installed. Where the function cannot be loaded or gives an unexpected status, an osascript child sends `count windows` (attributed to the app the same way). Answers go to app.log and back to install.sh. Not over SSH or without a terminal: nobody may see the question. |
+| The local install signs with a self-signed identity of its own, "Agents Tray Local Signing", made once in the login keychain; the release archive stays ad hoc | TCC keeps the Terminal grant with the designated requirement of the signature it was given to. An ad-hoc signature's requirement is its cdhash, so every update asked again. codesign's implicit requirement for a non-Apple certificate whose subject has no Organization is `identifier "app.agentstray.tray" and certificate leaf = H"<SHA-1 of the certificate>"` (Security's DRMaker: the leaf's hash; with an O and a one-certificate chain it says `certificate root`, the same certificate): no cdhash, identical for every signing with it, so updates keep the grant. Creation: LibreSSL (`/usr/bin/openssl`: RSA 2048, CN only, digitalSignature, codeSigning, CA:FALSE, 3650 days, a PKCS#12 that `security import` reads) in a `mktemp -d` folder under `umask 077`, removed on exit; `security import -x -T /usr/bin/codesign`; `set-key-partition-list -S apple-tool:,apple:` (the keychain password in the terminal, once; codesign needs `apple:` or it asks every time); `add-trusted-cert -r trustRoot -p codeSign` for the user (a password dialog, once). Signing happens as the user in a temporary copy, by the identity's SHA-1 (no ambiguity), `--timestamp=none`, then sudo copies it into /Applications (sudo cannot use the user's keychain); the copy is verified and signed ad hoc where it lives if it does not verify. Any failure (SSH, a cancelled dialog, no login keychain) signs ad hoc with a warning and never fails the install; an identity that is not valid any more is replaced. Cost: the key is usable by Apple's tools without a prompt, so a program running as the user could sign itself as the app and inherit its Terminal grant, as with any signing key kept on the machine. CI has no identity. |
 | Every install an agent's documentation describes is found at start, versions read from the installers' files | Agents get installed several ways at once (native and npm, standalone and npm, a WinGet copy) and only one runs from a terminal; the tray shows them all and lets one be the tray's. Reading files costs nothing; only the Antigravity CLI (no version anywhere on disk) and unknown binaries are run with `--version`, once per file, with the updaters off. |
 | Version lists from public feeds when the page opens, an hour in a cache | A switch needs versions the disk does not hold. npm for Claude Code (with its channels), Codex's GitHub tag refs (650 KB; its npm document is 5.8 MB, its releases list 16 MB), the Antigravity CLI's manifest (latest only) plus winget-pkgs. Nothing runs in the background. |
 | A switch runs the install method's own command in a visible terminal, through `agents-tray-cli switch` | The documented command for each method, its questions (sudo, UAC, consent) and errors in sight; the CLI scans again and moves only an install it finds, so a path from the app cannot be anything else. |
@@ -415,6 +434,43 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   (a global `TargetFrameworks` would leak into Core and UI).
 - **GTK backend:** no `Window.X/Y` (Wayland), no `CaptureAsync`, no Essentials unless its package is
   added — use the window's dispatcher, not `MainThread`.
+- **GTK4 backend gaps (maui-labs 0.1.0-preview.14), worked around in the Linux head:**
+  - No gesture recognizer reaches GTK: no handler calls `GtkGestureExtensions.AttachGestures`, and that would only run the
+    recognizers' commands (no `Tapped`/`Pointer*` events, no secondary button, no double tap, no pan), so the card ignored
+    every click and hover. `GtkGestureBridge` hooks every handler through `ViewHandler.ViewMapper` and raises what MAUI's
+    platform gesture managers raise (its internal `Send*` methods via `UnsafeAccessor`, `IPanGestureController`); the
+    innermost view takes a click, as on Windows.
+  - The Border handler returns its content's measure: `WidthRequest`/`HeightRequest`/min/max never applied (32 px buttons
+    shrank to their text, 76 px tiles to their rings). `SizedBorderHandler` resolves them like the ContentView handler.
+  - A ScrollView asks for at most 50 px whatever its content, so the card sized from its measure showed one section
+    header and nothing under it. `CardPage.DesiredHeight` adds what the scroll area asked for less than its content.
+  - The page handler never measures the page's content, and a page places a content with an explicit size at its last
+    measured size: the card came out 0×0, or as wide as its text (the blank strip at the card's right edge), and a
+    change inside the card that did not resize it (a settings page switched) was laid out with stale sizes.
+    `CardSurfaceLayout` sizes the card's surface, measures and arranges it after each resize and after any change
+    inside it; the card measures what is inside the surface, so the surface's size never feeds back.
+  - `Application.Quit` invokes the handler command `Terminate`, which the backend does not map: `--exit` logged "exit"
+    and the process stayed (its bus name, its card, after an uninstall a deleted executable). `LinuxQuit` maps it to
+    quitting the GTK application.
+  - With an app icon in `hicolor/` the backend writes its own `<application id>.desktop` with the resolved, timestamped
+    folder; `Program.CreateDesktopEntry` is off, the installer writes the entry.
+- **Tmds.DBus.Protocol's `MessageWriter` is a mutable ref struct.** Passed by value (an `Action<MessageWriter>`, a helper
+  parameter) the callee writes into a copy: the bytes land in the buffer while the caller's position stays, the next
+  value overwrites them, and dbus-daemon disconnects the app for a body that does not match its signature — gnome-shell's
+  `GetAll` on the item ended the tray icon at once. Writers go by `ref` (`ValueWriter`, `DBusValues`).
+- **Tmds' `NameOwnerWatcher.GetOwnerChangedCancellationToken`** (0.95.2, also 0.95.3) leaves an internal task that faults
+  unobserved when the connection closes ("unobserved task exception … Connection closed by peer"); the item follows the
+  bus's `NameOwnerChanged` with its own match rule instead.
+- **GNOME's AppIndicator extension** reads the item's methods from `Introspect` (without `Activate` there it never
+  activates), opens the menu on a click, sends `Activate` on a double click and `SecondaryActivate` on a middle click, and
+  hands an xdg-activation token over first (`ProvideXdgActivationToken`; the card passes it to GTK so it may take the
+  focus). GNOME's top bar is dark in the light style too: a mark drawn for the app theme was invisible.
+- **GTK remote activation.** A start that finds the app's GTK application id (`app.agentstray.tray`) still owned on the
+  session bus hands itself to that process (`org.gtk.Application.Activate`), which runs the backend's startup there again,
+  and exits. The installer waits until the old process has gone before it starts the new one.
+- **Reinstall pruning (Linux).** `cp -a` gives every timestamped install folder the archive's mtime, so pruning by time
+  removed the folder just installed; the installer keeps the two newest by name and never the one `current` points at.
+- **Archives packed on Windows** (GNU tar in Git Bash) lose the ELF executables' mode bits; `install.sh` sets them.
 - **Linux CLI path:** `Environment.ProcessPath` resolves the `current` symlink; the installer passes
   `--command-path` so the status line survives later installs.
 - **Maximize on Windows.** A double click on the card's top edge maximized it although the presenter
@@ -474,6 +530,46 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **The Antigravity CLI's install script refuses to reinstall** and has no version parameter; its update manifest names
   the latest build only, and its updater writes into the folder its executable lives in, a package manager's copy too.
 - **A Windows Terminal process owns several windows**: a tool that drives them must pick one by its exact title.
+- **The macOS card in 0.7.0** (a tester's report; the causes are reasoned from the code and Apple's documentation, not
+  yet confirmed on a Mac): a click on the icon activated the app but showed no card, and the card that did show was a
+  plain window with traffic lights over an empty strip that stayed on screen when it lost the focus. Causes found:
+  the NSWindow tweaks ran from `Window.Created`, before Catalyst creates the NSWindow (it appears after the scene
+  connects), so they never applied; the card was shown and hidden only through `NSApp unhide:` / `hide:`, which brings
+  back whatever was visible on the Space the window was made on (a window without a collection behaviour stays on
+  that Space, so on another Space or over a full-screen app the click only switched the focus); the place mixed AppKit
+  points (screen and status-item frames) with the scene's own points; and hiding relied on MAUI's `Deactivated`.
+- **MAUI 10 pads layouts by the safe area** (`SafeAreaEdges` Container for every Layout), and a Mac Catalyst window with
+  a hidden title bar counts the window-control strip at its top as unsafe: the card's root grid was pushed down under
+  an empty strip with the traffic lights. Styles.xaml sets SafeAreaEdges None for every Layout; a layout with an
+  explicit Style does not get that implicit one.
+- **MAUI's Catalyst window controller** (`WindowViewController`, created with the window's content) sets the scene's
+  title visible when the window has no MAUI TitleBar; the shell hides it again before every show.
+- **Mac Catalyst's iPad idiom scales the app to 77 %**: a 380-point card is about 293 AppKit points wide. NSScreen and
+  NSWindow frames are AppKit points; the scene's sizes and MAUI's are the app's own. `MenuBarPlacement.AppKitPerPoint`
+  measures the ratio (NSWindow width over UIWindow width) and falls back to 0.77 (1 for the Mac idiom).
+- **Cmd+W closes a Catalyst scene for good** (and with it the card) if the NSWindow is closable; Catalyst's menu has
+  Close even in a menu-bar app. A new NSWindow style mask also rebuilds the title-bar buttons, so they are hidden after it.
+- **HorizontalStackLayout measures every child with unlimited width** and Grid measures Auto columns the same way, so a
+  label there never truncates, whatever its LineBreakMode: it runs under its neighbours. Labels that must end in "…"
+  sit in a star column, a `ShrinkRow`, or carry a MaximumWidthRequest (iOS clamps the measure with it).
+- **The GTK4 backend maps no LineBreakMode** (0.1.0-preview.14): labels never ellipsize on Linux, they only get clipped.
+- **TCC Automation, ad-hoc signatures and SSH (macOS).** Reasoned from Apple's documentation and the reported prompts;
+  the new flow has not run on a Mac yet. macOS stores "may control Terminal" with the designated requirement of the
+  signature it was granted to; an ad-hoc signature's requirement is its cdhash, so every new build asked again (System
+  Settings still lists the app, but the entry no longer matches). TCC charges a process to its
+  responsible process: the app run straight from a shell in Terminal counts as Terminal (Terminal does not disclaim its
+  children), so install.sh starts `--request-automation` with `open`, never as `"<app>/Contents/MacOS/agents-tray"`.
+  AEDeterminePermissionToAutomateTarget returns -600 for a target that is not running and -1744 when it would have to
+  ask; osascript reports a refusal as `(-1743)`. Over SSH the login keychain belongs to another security session ("User
+  interaction is not allowed" for import, key use and unlock), trust settings need a GUI authorization, and a question
+  appears on a screen nobody may watch: install.sh then creates no identity and asks nothing (an identity made earlier
+  is still used; when its key cannot be reached it signs ad hoc). Without `apple:` in the key's partition list codesign
+  asks for the key at every signing (security(1): codesign needs `apple:` there; the `-T /usr/bin/codesign` ACL alone
+  does not do it).
+  `security find-certificate -c` matches part of a name (`-c "Apple Root CA"` also finds "Apple Root CA - G3"), so the
+  script compares the exact label. A PKCS#12 from OpenSSL 3 (AES, PBKDF2) is refused by some `security import`
+  versions; `/usr/bin/openssl` is LibreSSL, whose defaults (3DES, RC2-40, SHA-1 MAC) it reads. `codesign --force`
+  drops the old signature's entitlements: the installed app has none, which is fine without the hardened runtime.
 
 ## Testing and verification
 
@@ -490,8 +586,19 @@ agents-tray --show                                           # open the card of 
 agents-tray --screenshots docs\screenshots                   # regenerate the README images
 ```
 
+```bash
+# macOS, in Terminal on the Mac
+open -n -W "/Applications/Agents Tray.app" --args --request-automation   # the Terminal question; answers in app.log
+codesign -d -r- "/Applications/Agents Tray.app"          # identifier + certificate leaf = H"…" (ad hoc: cdhash H"…")
+security find-identity -v -p codesigning                 # "Agents Tray Local Signing" listed = valid
+tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to see the question again
+```
+
+- Manual test plans, one per OS, for a person or an agent with computer use: `docs/testing/` (`windows/`, `macos/`,
+  `linux/`; case format and run rules in its README). A feature change updates its cases in all three plans.
 - The macOS head compiles on Windows against the real Mac Catalyst bindings, but only a Mac can
-  bundle, sign and run it; the Linux head needs GTK 4 and a StatusNotifierItem host to run.
+  bundle, sign and run it; the Linux head needs GTK 4 and a StatusNotifierItem host to run (run on Ubuntu 26.04,
+  GNOME on Wayland, with its AppIndicator extension).
 - Status line by hand: pipe a JSON with `session_id` into `agents-tray-cli statusline`; the record
   appears in `status/`. For Antigravity pipe the documented example payload (with `conversation_id`
   and `cwd`) into `agents-tray-cli statusline --agent antigravity`; it lands in `antigravity/`. Both

@@ -221,6 +221,7 @@ public sealed partial class TrayController : ICardHost
         }
 
         _shell.TrayActivated += (_, _) => ToggleCard();
+        _shell.CardDeactivated += (_, _) => OnDeactivated();
         _shell.PanelWindowDismissed += (_, window) => OnPanelWindowDismissed(window);
         _shell.HotkeyPressed += (_, action) => OnHotkey(action);
         _shell.TrayMenuRequested += (_, _) => ShowTrayMenu();

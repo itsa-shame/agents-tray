@@ -1,0 +1,156 @@
+# Test plan: Linux
+
+The plan for Linux x64 with GTK 4 and a StatusNotifierItem tray. Case format, effect tags, runs and the rules for an
+agent are in the [common README](../README.md); this file resolves the placeholders, prepares the machine and lists
+the fixtures.
+
+The GTK 4 backend of MAUI is experimental. The plan has run on Ubuntu 26.04 with GNOME on Wayland (its AppIndicator
+extension as the tray host); the first run on another desktop (KDE Plasma, Hyprland with Waybar) is a **Full** run,
+and a failure early on (the app does not start, no tray icon) blocks most later cases — record it and stop.
+
+## Files
+
+[01-install](01-install.md) · [02-tray](02-tray.md) · [03-card](03-card.md) · [04-subscriptions](04-subscriptions.md) ·
+[05-sessions](05-sessions.md) · [06-settings](06-settings.md) · [07-cli-control](07-cli-control.md) ·
+[08-launch-configurations](08-launch-configurations.md) · [09-cli](09-cli.md) · [10-robustness](10-robustness.md)
+
+## Placeholders
+
+| Placeholder | Value |
+|---|---|
+| `<data>` | `$XDG_DATA_HOME/AgentsTray`, else `~/.local/share/AgentsTray` |
+| `<install>` | `~/.local/lib/agents-tray/current` (a symlink to the installed version's folder) |
+| `<app>` | `<install>/agents-tray` |
+| `<cli>` | `<install>/agents-tray-cli` |
+| `<home>` | `~` |
+| `<work>` | `~/agents-tray-test` (made in Preparation) |
+| `<archive>` | `agents-tray-<version>-linux-x64.tar.gz` with its `.sha256` |
+
+Shell for the steps: bash.
+
+## What is particular to Linux
+
+- The icon needs a StatusNotifierItem host: Waybar's `tray` module, KDE Plasma, or GNOME with an AppIndicator extension
+  (Ubuntu ships one enabled). The app re-registers when the host (the watcher) restarts. The menu is a DBusMenu drawn
+  by the panel.
+- GNOME's AppIndicator extension opens the menu on a single click and the card on a double click; wherever a case says
+  "click the tray icon" to open the card, double-click it there. It shows no tray tooltips.
+- The tray mark is drawn light on GNOME (and Unity) in both styles, since the top bar is dark in the light style too;
+  on KDE it follows the colour scheme, elsewhere the app's style.
+- The GTK backend does not truncate labels: where a case expects a text to end in "…" (a long name, a long folder),
+  on Linux it is cut at its edge without "…". Read such a bullet as "cut at its edge, never running under its
+  neighbours".
+- The card is an undecorated GTK window; on Wayland the compositor decides where it goes (Hyprland: window rules for
+  class `app.agentstray.tray`, see the project README). Settings and the session history open **inside the card**.
+- The card's menus are action sheets with flattened submenus (`Default folder: ✓ Last used`).
+- There is no Terminal page and no Keyboard shortcuts page; bind `<app> --show` in the compositor instead.
+- New agents open in `xdg-terminal-exec`, else `$TERMINAL`, else the first of alacritty, kitty, ghostty, foot, wezterm,
+  ptyxis, gnome-terminal, kgx, konsole, xfce4-terminal, tilix, xterm; `terminalApp` in `config.json` overrides it. The
+  terminal runs `agents-tray-cli run --cwd <folder> …` directly, without a shell.
+- **Go to window** works only under Hyprland (`hyprctl`); elsewhere it reports that the window was not found.
+- Subscription tokens are AES-GCM encrypted (`v1:` in `accounts.json`) with the key in the Secret Service through
+  `secret-tool` (package `libsecret-tools` / `libsecret`), attributes `service AgentsTray`, `account token-key`.
+- Autostart is `~/.config/autostart/agents-tray.desktop`; the menu entry is `~/.local/share/applications/agents-tray.desktop`.
+- The Antigravity update freeze writes `~/.config/environment.d/agents-tray.conf`.
+
+## Preparation
+
+Once per run, before any `config` case:
+
+1. Quit the app: tray menu → **Exit**, or `~/.local/lib/agents-tray/current/agents-tray --exit`.
+2. Back up the app's data and the agents' settings:
+
+   ```bash
+   d="${XDG_DATA_HOME:-$HOME/.local/share}/AgentsTray"
+   b="$HOME/agents-tray-backup-$(date +%Y%m%d-%H%M)"; mkdir -p "$b"
+   [ -d "$d" ] && cp -a "$d" "$b/data"
+   for f in ~/.claude/settings.json ~/.gemini/antigravity-cli/settings.json ~/.codex/config.toml ~/.config/environment.d/agents-tray.conf; do
+     [ -f "$f" ] && cp "$f" "$b/$(basename "$(dirname "$f")")-$(basename "$f")"; done
+   ```
+
+3. Make the test folders: `mkdir -p ~/agents-tray-test/{site-a,site-b,"folder with spaces",проект,my_project}`
+4. Write down the versions under test: the archive name, `claude --version`, `codex --version`, `agy --version`,
+   `. /etc/os-release; echo $PRETTY_NAME`, `echo $XDG_CURRENT_DESKTOP $XDG_SESSION_TYPE`, the terminal used.
+5. Check the prerequisites: `ldconfig -p | grep -q libgtk-4 && echo gtk4`, `command -v secret-tool`, and that the panel
+   shows tray icons of other apps.
+6. Start the app: from the app menu (Agents tray) or `~/.local/lib/agents-tray/current/agents-tray &` in a terminal of
+   the desktop session.
+
+After the run: quit the app, replace `<data>` with `$b/data`, put the settings files back (remove
+`~/.config/environment.d/agents-tray.conf` if the backup has none), put `~/.claude/history.jsonl` back if a recipe
+changed it, undo the desktop changes the recipes made (style, resolution, terminals), start the app.
+
+## Recipes
+
+**Prompt history** (Claude prompts in a few folders, for the folder menus): back up `~/.claude/history.jsonl`, then
+append made-up lines; the newest line is the last, and the menus list the folders newest first. `missing-folder` is
+never made (the menus skip it); `site-b` comes twice (listed once).
+
+```bash
+h=~/.claude/history.jsonl; [ -f "$h" ] && cp "$h" "$b/claude-history.jsonl"
+for f in site-b missing-folder "folder with spaces" проект my_project site-b site-a; do
+  printf '{"display":"test","timestamp":%s000,"project":"%s"}\n' "$(date +%s)" "$HOME/agents-tray-test/$f" >> "$h"; done
+```
+
+Afterwards put the copy back (or delete the file if there was none).
+
+**Settings file without a status line** (a fresh Claude Code writes no `~/.claude/settings.json`):
+`printf '{"$schema":"https://json.schemastore.org/claude-code-settings.json","cleanupPeriodDays":30}\n' > ~/.claude/settings.json`
+
+**Light or dark style from a shell** (GNOME; Ubuntu's Settings → Appearance sets both keys, note both first):
+
+```bash
+gsettings get org.gnome.desktop.interface color-scheme; gsettings get org.gnome.desktop.interface gtk-theme
+gsettings set org.gnome.desktop.interface color-scheme prefer-dark   # light: default
+gsettings set org.gnome.desktop.interface gtk-theme Yaru-dark          # Ubuntu; light: Yaru (or what it was)
+```
+
+**Low resolution** (GNOME): Settings → Displays → Resolution 1280 × 720 → Apply → Keep Changes. Settings writes
+`~/.config/monitors.xml`; set the old resolution back the same way afterwards (or restore that file from before).
+
+**Other terminals** (Debian/Ubuntu, `system`): `sudo apt install foot kitty xterm`; hide the freedesktop default
+with `sudo mv /usr/bin/xdg-terminal-exec /usr/bin/xdg-terminal-exec.off` (if it is installed); afterwards
+`sudo mv /usr/bin/xdg-terminal-exec.off /usr/bin/xdg-terminal-exec` and `sudo apt remove foot kitty xterm`.
+
+**A shortcut for `<app> --show`**: GNOME: Settings → Keyboard → View and Customize Shortcuts → Custom Shortcuts →
+"+", command `<app> --show`; KDE: System Settings → Shortcuts → Add Command; Hyprland: a `bind` line (INS-24).
+
+## Notes for an agent on Linux
+
+- Start the app, agents and `agents-tray-cli versions` from a terminal of the desktop session. A shell over SSH lacks
+  the session's `WAYLAND_DISPLAY` and D-Bus address, often `~/.local/bin` on `PATH`, and carries `SSH_CONNECTION`
+  (agy then keeps its login in a file, as for a subscription besides the main one).
+- The .NET runtime of the running app keeps `clr-debug-pipe-*` and `dotnet-diagnostic-*` files in `/tmp`; they are
+  not files the installer or the app wrote.
+- Where the panel cannot show a menu entry, its content and its action can be checked over D-Bus (Evidence below) to
+  narrow a failure down; the case still fails.
+
+## Fixtures
+
+| Fixture | How to reach it |
+|---|---|
+| **clean data** | app quit, `<data>` renamed away, app started: the first-run state (no `config.json` until a setting changes, no `accounts.json` until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts |
+| **three agents** | Claude Code, Codex CLI and the Antigravity CLI installed as their documentation describes, each main login signed in and past its first-run screens; the card shows three main tiles |
+| **claude only** | only Claude Code found: rename the other executables and data folders (`~/.codex`, `~/.gemini`) away for the case |
+| **second Claude subscription** | a Claude subscription added with a token from `claude setup-token` |
+| **second Codex subscription** | a Codex subscription besides the main one, signed in: `<data>/codex/<id>/auth.json` exists |
+| **second Antigravity subscription** | an Antigravity subscription besides the main one, signed in: `<data>/agy/<id>/antigravity-cli/antigravity-oauth-token` exists |
+| **live sessions** | from the tray: one idle Claude session in `<work>/site-a`, one Codex session with one prompt sent in `<work>/site-b`, one idle `agy` session in `<work>/folder with spaces` |
+| **finished sessions** | at least 3 finished sessions per agent across `site-a`, `site-b` and `folder with spaces` (Claude and Codex keep a session only once it had a prompt) |
+| **prompt history** | Claude prompts in `site-a`, `site-b`, `folder with spaces`, `проект`, `my_project` and a missing folder, without spending quota: see the recipe above |
+| **many subscriptions** | 17 or more subscriptions in total (Claude tokens can repeat under different names) |
+| **demo data** | `<app> --screenshots <folder>` renders the README images from made-up data |
+
+Limits and states can be fed without spending quota: [09-cli.md](09-cli.md#payloads).
+
+## Evidence on Linux
+
+| What | Where / how |
+|---|---|
+| a process's command line | `tr '\0' ' ' < /proc/<pid>/cmdline` or `pgrep -a codex` |
+| a process's environment | `tr '\0' '\n' < /proc/<pid>/environ \| grep CODEX_HOME` |
+| the Secret Service key | `secret-tool search service AgentsTray` shows the item (never paste its secret) |
+| the tray registration | `busctl --user call org.kde.StatusNotifierWatcher /StatusNotifierWatcher org.freedesktop.DBus.Properties Get ss org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems` (the app's item is `org.kde.StatusNotifierItem-<pid>-1`) |
+| the tray tooltip (hosts that show none) | `busctl --user get-property org.kde.StatusNotifierItem-<pid>-1 /StatusNotifierItem org.kde.StatusNotifierItem ToolTip` |
+| the tray menu's entries | `busctl --user call org.kde.StatusNotifierItem-<pid>-1 /MenuBar com.canonical.dbusmenu GetLayout iias 0 -1 0` |
+| the app's logs | `<data>/logs/app.log`, `<data>/logs/cli.log` |

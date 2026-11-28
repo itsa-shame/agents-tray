@@ -11,7 +11,18 @@ internal sealed class DBusMenu(Func<Action, Task> onUiThread, Func<Task> refresh
 {
     public const string ObjectPath = "/MenuBar";
     private const string Interface = "com.canonical.dbusmenu";
-    private const string PropertiesInterface = "org.freedesktop.DBus.Properties";
+
+    private static readonly DBusProperty[] MenuProperties =
+    [
+        new("Version", (ref MessageWriter w) => w.WriteVariantUInt32(3)),
+        new("TextDirection", (ref MessageWriter w) => w.WriteVariantString("ltr")),
+        new("Status", (ref MessageWriter w) => w.WriteVariantString("normal")),
+        new("IconThemePath", (ref MessageWriter w) =>
+        {
+            w.WriteSignature("as");
+            w.WriteArray(Array.Empty<string>());
+        }),
+    ];
 
     private readonly Lock _gate = new();
     private IReadOnlyList<Node> _root = [];
@@ -50,14 +61,13 @@ internal sealed class DBusMenu(Func<Action, Task> onUiThread, Func<Task> refresh
     public async ValueTask HandleMethodAsync(MethodContext context)
     {
         var request = context.Request;
-        var member = request.MemberAsString ?? "";
-        if (request.InterfaceAsString == PropertiesInterface)
+        if (request.InterfaceAsString == DBusValues.PropertiesInterface)
         {
-            ReplyProperties(context, member);
+            DBusValues.ReplyProperties(context, MenuProperties);
             return;
         }
 
-        switch (member)
+        switch (request.MemberAsString ?? "")
         {
             case "GetLayout":
                 ReplyLayout(context);
@@ -73,11 +83,11 @@ internal sealed class DBusMenu(Func<Action, Task> onUiThread, Func<Task> refresh
                 break;
             case "AboutToShow":
                 await refresh();
-                Reply(context, "b", writer => writer.WriteBool(true));
+                DBusValues.Reply(context, "b", (ref MessageWriter writer) => writer.WriteBool(true));
                 break;
             case "AboutToShowGroup":
                 await refresh();
-                Reply(context, "aiai", writer =>
+                DBusValues.Reply(context, "aiai", (ref MessageWriter writer) =>
                 {
                     writer.WriteArray(Array.Empty<int>());
                     writer.WriteArray(Array.Empty<int>());
@@ -110,13 +120,6 @@ internal sealed class DBusMenu(Func<Action, Task> onUiThread, Func<Task> refresh
         return nodes;
     }
 
-    private static void Reply(MethodContext context, string signature, Action<MessageWriter> write)
-    {
-        using var writer = context.CreateReplyWriter(signature);
-        write(writer);
-        context.Reply(writer.CreateMessage());
-    }
-
     private void ReplyLayout(MethodContext context)
     {
         var reader = context.Request.GetBodyReader();
@@ -129,16 +132,16 @@ internal sealed class DBusMenu(Func<Action, Task> onUiThread, Func<Task> refresh
             (root, byId, revision) = (_root, _byId, _revision);
         }
 
-        Reply(context, "u(ia{sv}av)", writer =>
+        DBusValues.Reply(context, "u(ia{sv}av)", (ref MessageWriter writer) =>
         {
             writer.WriteUInt32(revision);
             if (parentId != 0 && byId.TryGetValue(parentId, out var parent))
             {
-                WriteNode(writer, parent.Id, Properties(parent), parent.Children);
+                WriteNode(ref writer, parent.Id, Properties(parent), parent.Children);
             }
             else
             {
-                WriteNode(writer, 0, [("children-display", w => w.WriteVariantString("submenu"))], root);
+                WriteNode(ref writer, 0, [new("children-display", (ref MessageWriter w) => w.WriteVariantString("submenu"))], root);
             }
         });
     }
@@ -153,7 +156,7 @@ internal sealed class DBusMenu(Func<Action, Task> onUiThread, Func<Task> refresh
             byId = _byId;
         }
 
-        Reply(context, "a(ia{sv})", writer =>
+        DBusValues.Reply(context, "a(ia{sv})", (ref MessageWriter writer) =>
         {
             var array = writer.WriteArrayStart(DBusType.Struct);
             foreach (var id in ids)
@@ -162,7 +165,7 @@ internal sealed class DBusMenu(Func<Action, Task> onUiThread, Func<Task> refresh
                 {
                     writer.WriteStructureStart();
                     writer.WriteInt32(id);
-                    WriteProperties(writer, Properties(node));
+                    DBusValues.WriteDictionary(ref writer, Properties(node));
                 }
             }
 
@@ -176,10 +179,7 @@ internal sealed class DBusMenu(Func<Action, Task> onUiThread, Func<Task> refresh
         var id = reader.ReadInt32();
         var eventId = reader.ReadString();
         Run(id, eventId);
-        if (!context.NoReplyExpected)
-        {
-            Reply(context, "", _ => { });
-        }
+        DBusValues.Reply(context, null);
     }
 
     private void OnEventGroup(MethodContext context)
@@ -196,7 +196,7 @@ internal sealed class DBusMenu(Func<Action, Task> onUiThread, Func<Task> refresh
             Run(id, eventId);
         }
 
-        Reply(context, "ai", writer => writer.WriteArray(Array.Empty<int>()));
+        DBusValues.Reply(context, "ai", (ref MessageWriter writer) => writer.WriteArray(Array.Empty<int>()));
     }
 
     private void Run(int id, string eventId)
@@ -213,111 +213,53 @@ internal sealed class DBusMenu(Func<Action, Task> onUiThread, Func<Task> refresh
         }
     }
 
-    private static List<(string Name, Action<MessageWriter> Write)> Properties(Node node)
+    private static List<DBusProperty> Properties(Node node)
     {
         var properties = BaseProperties(node);
         if (node.Entry is MenuCommand { IsEnabled: false })
         {
-            properties.Add(("enabled", w => w.WriteVariantBool(false)));
+            properties.Add(new("enabled", (ref MessageWriter w) => w.WriteVariantBool(false)));
         }
 
         return properties;
     }
 
-    private static List<(string Name, Action<MessageWriter> Write)> BaseProperties(Node node) => node.Entry switch
+    private static List<DBusProperty> BaseProperties(Node node) => node.Entry switch
     {
-        MenuSeparator => [("type", w => w.WriteVariantString("separator"))],
-        SubMenu sub => [("label", w => w.WriteVariantString(Escape(sub.Text))), ("children-display", w => w.WriteVariantString("submenu"))],
+        MenuSeparator => [new("type", (ref MessageWriter w) => w.WriteVariantString("separator"))],
+        SubMenu sub =>
+        [
+            new("label", (ref MessageWriter w) => w.WriteVariantString(Escape(sub.Text))),
+            new("children-display", (ref MessageWriter w) => w.WriteVariantString("submenu")),
+        ],
         MenuCommand { IsChecked: true } command =>
         [
-            ("label", w => w.WriteVariantString(Escape(command.Text))),
-            ("toggle-type", w => w.WriteVariantString("checkmark")),
-            ("toggle-state", w => w.WriteVariantInt32(1)),
+            new("label", (ref MessageWriter w) => w.WriteVariantString(Escape(command.Text))),
+            new("toggle-type", (ref MessageWriter w) => w.WriteVariantString("checkmark")),
+            new("toggle-state", (ref MessageWriter w) => w.WriteVariantInt32(1)),
         ],
-        MenuCommand command => [("label", w => w.WriteVariantString(Escape(command.Text)))],
+        MenuCommand command => [new("label", (ref MessageWriter w) => w.WriteVariantString(Escape(command.Text)))],
         _ => [],
     };
 
     /// <summary>dbusmenu labels use '_' for access keys; folder names keep theirs.</summary>
     private static string Escape(string text) => text.Replace("_", "__", StringComparison.Ordinal);
 
-    private static void WriteNode(MessageWriter writer, int id, List<(string, Action<MessageWriter>)> properties, IReadOnlyList<Node> children)
+    /// <summary>(ia{sv}av): id, properties, then each child as a variant of the same structure.</summary>
+    private static void WriteNode(ref MessageWriter writer, int id, IReadOnlyList<DBusProperty> properties, IReadOnlyList<Node> children)
     {
         writer.WriteStructureStart();
         writer.WriteInt32(id);
-        WriteProperties(writer, properties);
+        DBusValues.WriteDictionary(ref writer, properties);
         var array = writer.WriteArrayStart(DBusType.Variant);
         foreach (var child in children)
         {
             writer.WriteSignature("(ia{sv}av)");
-            WriteNode(writer, child.Id, Properties(child), child.Children);
+            WriteNode(ref writer, child.Id, Properties(child), child.Children);
         }
 
         writer.WriteArrayEnd(array);
     }
-
-    private static void WriteProperties(MessageWriter writer, List<(string Name, Action<MessageWriter> Write)> properties)
-    {
-        var dictionary = writer.WriteDictionaryStart();
-        foreach (var (name, write) in properties)
-        {
-            writer.WriteDictionaryEntryStart();
-            writer.WriteString(name);
-            write(writer);
-        }
-
-        writer.WriteDictionaryEnd(dictionary);
-    }
-
-    private static void ReplyProperties(MethodContext context, string member)
-    {
-        if (member == "GetAll")
-        {
-            Reply(context, "a{sv}", writer =>
-            {
-                var dictionary = writer.WriteDictionaryStart();
-                foreach (var (name, write) in MenuProperties)
-                {
-                    writer.WriteDictionaryEntryStart();
-                    writer.WriteString(name);
-                    write(writer);
-                }
-
-                writer.WriteDictionaryEnd(dictionary);
-            });
-            return;
-        }
-
-        if (member == "Get")
-        {
-            var reader = context.Request.GetBodyReader();
-            reader.ReadString();
-            var property = reader.ReadString();
-            var found = MenuProperties.FirstOrDefault(p => p.Name == property);
-            if (found.Write is null)
-            {
-                context.ReplyError("org.freedesktop.DBus.Error.UnknownProperty", property);
-                return;
-            }
-
-            Reply(context, "v", found.Write);
-            return;
-        }
-
-        context.ReplyUnknownMethodError();
-    }
-
-    private static readonly (string Name, Action<MessageWriter> Write)[] MenuProperties =
-    [
-        ("Version", w => w.WriteVariantUInt32(3)),
-        ("TextDirection", w => w.WriteVariantString("ltr")),
-        ("Status", w => w.WriteVariantString("normal")),
-        ("IconThemePath", w =>
-        {
-            w.WriteSignature("as");
-            w.WriteArray(Array.Empty<string>());
-        }),
-    ];
 
     private sealed record Node(int Id, MenuEntry Entry, IReadOnlyList<Node> Children);
 }

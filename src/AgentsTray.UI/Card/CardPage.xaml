@@ -21,7 +21,7 @@
 
     <Border x:Name="SurfaceBorder" StrokeThickness="0" StrokeShape="RoundRectangle 8"
             Background="{DynamicResource SurfaceFillBrush}" Padding="0">
-        <Grid RowDefinitions="Auto,*">
+        <Grid x:Name="SurfaceContent" RowDefinitions="Auto,*">
             <!--
               Title strip, drawn like a Windows 11 title bar: mark, title, session summary. On Windows the top
               32 px stay the window caption, so nothing clickable lives there.
@@ -37,7 +37,7 @@
 
             <Grid Grid.Row="1" Padding="{StaticResource CardContentPadding}">
                 <!-- The card. -->
-                <Grid RowDefinitions="Auto,Auto,*,Auto" IsVisible="{Binding ShowMain}">
+                <Grid x:Name="MainPanel" RowDefinitions="Auto,Auto,*,Auto" IsVisible="{Binding ShowMain}">
                     <!-- Launch line: what "New agent" starts and where (a pin when the folder is pinned), then the buttons. -->
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource LaunchLineSpacing}" Padding="{StaticResource SectionInset}">
                         <VerticalStackLayout VerticalOptions="Center" ToolTipProperties.Text="{Binding DefaultFolder}">
@@ -58,7 +58,7 @@
                     <Label Grid.Row="1" Text="{Binding Error}" IsVisible="{Binding HasError}" Style="{StaticResource TypeCaption}"
                            TextColor="{DynamicResource CriticalColor}" Margin="{StaticResource CardErrorMargin}" />
 
-                    <ScrollView Grid.Row="2" Orientation="Vertical">
+                    <ScrollView x:Name="MainScroll" Grid.Row="2" Orientation="Vertical">
                         <VerticalStackLayout>
                             <BoxView Style="{StaticResource SectionDivider}" />
                             <card:SubscriptionsView />

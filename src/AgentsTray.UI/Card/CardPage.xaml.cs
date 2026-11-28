@@ -33,10 +33,32 @@ public partial class CardPage : ContentPage, ITipHost
     /// <summary>The element screenshots capture (the card without the window around it).</summary>
     public VisualElement Surface => SurfaceBorder;
 
-    /// <summary>The height the card wants at <see cref="CardWidth"/>, before the screen limits it.</summary>
+    /// <summary>
+    /// The height the card wants at <see cref="CardWidth"/>, before the screen limits it: what is inside the
+    /// surface, since a shell may size the surface itself to the window (Linux), which must not feed back.
+    /// </summary>
     public double DesiredHeight()
     {
-        var size = ((IView)SurfaceBorder).Measure(CardWidth, double.PositiveInfinity);
-        return Math.Ceiling(size.Height);
+        var chrome = SurfaceBorder.Padding.VerticalThickness + 2 * SurfaceBorder.StrokeThickness;
+        var inner = CardWidth - SurfaceBorder.Padding.HorizontalThickness - 2 * SurfaceBorder.StrokeThickness;
+        var size = ((IView)SurfaceContent).Measure(inner, double.PositiveInfinity);
+        return Math.Ceiling(size.Height + chrome + ScrollShortfall());
+    }
+
+    /// <summary>
+    /// How much less the sections' scroll area asked for than its content needs. A ScrollView measures its
+    /// content at an unlimited height; on Windows and macOS it then asks for all of it, but the GTK backend
+    /// asks for at most 50 and leaves the height to the parent, which here is the card sized from this very
+    /// measure (the card showed one section header and nothing under it). Zero where the two agree.
+    /// </summary>
+    private double ScrollShortfall()
+    {
+        if (!MainPanel.IsVisible || MainScroll.Content is not IView content)
+        {
+            return 0;
+        }
+
+        var wanted = content.DesiredSize.Height + MainScroll.Padding.VerticalThickness;
+        return Math.Max(0, wanted - ((IView)MainScroll).DesiredSize.Height);
     }
 }

@@ -22,6 +22,18 @@
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
   </ItemGroup>
 
+  <!--
+    The app icon (the same SVG as the Windows/macOS head) where the backend looks for one: the window takes it
+    by name, and the installer's desktop entry points at it (Icon=). Named after the app, not "appicon".
+  -->
+  <ItemGroup>
+    <ContentWithTargetPath Include="..\AgentsTray.App\Resources\AppIcon\appicon.svg">
+      <TargetPath>hicolor/scalable/apps/agents-tray.svg</TargetPath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </ContentWithTargetPath>
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\AgentsTray.UI\AgentsTray.UI.csproj" />
     <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj" />

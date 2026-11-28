@@ -1,4 +1,5 @@
 using AgentsTray.App.Linux.DBus;
+using AgentsTray.App.Linux.Handlers;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.Design;
 using AgentsTray.Core.IO;
@@ -22,6 +23,7 @@ public sealed class LinuxShell : IPlatformShell
     private readonly FileLog _log;
     private readonly StatusNotifierItem _item;
     private readonly DBusMenu _menu;
+    private readonly CardSurfaceLayout _cardLayout = new();
     private TaskCompletionSource? _menuRequest;
     private bool _themeHooked;
 
@@ -80,7 +82,8 @@ public sealed class LinuxShell : IPlatformShell
         }
 
         var light = Application.Current?.RequestedTheme == AppTheme.Light;
-        return new ThemeInfo(light, Transparency: false, Accent: null, LightPanel: light);
+        var lightPanel = LinuxPanels.IsLight(Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP"), light);
+        return new ThemeInfo(light, Transparency: false, Accent: null, LightPanel: lightPanel);
     }
 
     public void StartTray()
@@ -118,18 +121,27 @@ public sealed class LinuxShell : IPlatformShell
     public void ShowCard(Window window, Size size)
     {
         ResizeCard(window, size);
-        Native(window)?.Present();
-    }
-
-    public void ResizeCard(Window window, Size size)
-    {
-        // A non-resizable GTK window takes its content's size, so the content is sized.
-        if (window.Page is ContentPage { Content: { } content })
+        if (Native(window) is not { } native)
         {
-            content.WidthRequest = size.Width;
-            content.HeightRequest = size.Height;
+            return;
         }
 
+        // Opened from the tray: the panel's activation token lets the compositor give the card the focus (Wayland).
+        if (_item.TakeActivationToken() is { Length: > 0 } token)
+        {
+            native.SetStartupId(token);
+        }
+
+        native.Present();
+    }
+
+    /// <summary>
+    /// The surface carries the size (CardSurfaceLayout); the card measures what is inside the surface
+    /// (CardPage.DesiredHeight), so this request never feeds back into the next one.
+    /// </summary>
+    public void ResizeCard(Window window, Size size)
+    {
+        _cardLayout.Resize(window, size);
         window.Width = size.Width;
         window.Height = size.Height;
     }
@@ -165,7 +177,7 @@ public sealed class LinuxShell : IPlatformShell
     {
     }
 
-    public void Dispose() => _item.DisposeAsync().AsTask().GetAwaiter().GetResult();
+    public void Dispose() => _item.Dispose();
 
     private static Gtk.Window? Native(Window window) => window.Handler?.PlatformView as Gtk.Window;
 
@@ -184,14 +196,21 @@ public sealed class LinuxShell : IPlatformShell
 
     private async Task StartTrayAsync()
     {
+        if (Tmds.DBus.Protocol.DBusAddress.Session is not { Length: > 0 } address)
+        {
+            _log.Error("tray: no D-Bus session bus (DBUS_SESSION_BUS_ADDRESS), so no tray icon");
+            return;
+        }
+
         try
         {
-            await _item.StartAsync();
+            await _item.StartAsync(address);
             await RequestMenuAsync();
         }
-        catch (Exception error) when (error is Tmds.DBus.Protocol.DBusExceptionBase or InvalidOperationException or IOException)
+        catch (Exception error) when (error is Tmds.DBus.Protocol.DBusExceptionBase or InvalidOperationException or IOException
+                                          or System.Net.Sockets.SocketException or ObjectDisposedException)
         {
-            _log.Error("tray: no D-Bus session bus, so no tray icon", error);
+            _log.Error("tray: could not export the tray icon on the session bus", error);
         }
     }
 

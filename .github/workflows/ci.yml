@@ -286,11 +286,11 @@ jobs:
       - *install-workload
       - name: Release archive
         run: bash scripts/package-macos.sh out arm64
-      - name: Smoke install   # into a scratch home, without starting the app
+      - name: Smoke install   # into a scratch home (the app into its Applications, not /Applications), without starting the app
         run: |
           home="$(mktemp -d)"; mkdir "$home/x"
           tar -xzf out/*.tar.gz -C "$home/x"
-          HOME="$home" bash "$home"/x/*/install.sh --no-start
+          HOME="$home" bash "$home"/x/*/install.sh --apps "$home/Applications" --no-start
           app="$home/Applications/Agents Tray.app"
           exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
           test -x "$app/Contents/MacOS/$exe" || { echo "::error::the bundle has no executable $exe"; exit 1; }

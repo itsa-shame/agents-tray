@@ -42,7 +42,8 @@ dotnet publish "$repo/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "o
 mkdir -p "$output"
 rm -rf "$output/Agents Tray.app"
 cp -R "$built" "$output/Agents Tray.app"
-# A local build carries no Developer ID: an ad-hoc signature lets Apple silicon run it.
+# A local build carries no Developer ID: an ad-hoc signature lets Apple silicon run it. The release archive stays
+# ad hoc (CI has no identity); deploy-macos.sh signs the installed copy again with the local signing identity.
 codesign --force --deep --sign - "$output/Agents Tray.app"
 cp "$work/cli/agents-tray-cli" "$output/agents-tray-cli"
 chmod +x "$output/agents-tray-cli"

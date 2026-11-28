@@ -84,14 +84,15 @@
                                                          Fill="{DynamicResource AccentFillBrush}" IsVisible="{Binding ShowCornerDot}"
                                                          HorizontalOptions="End" VerticalOptions="Start" InputTransparent="True" />
                                             </Grid>
-                                            <HorizontalStackLayout Spacing="4" HorizontalOptions="Center" IsVisible="{Binding ShowName}">
-                                                <Ellipse WidthRequest="6" HeightRequest="6" Fill="{DynamicResource AccentFillBrush}"
+                                            <!-- Dot, configuration mark and name within the tile: the name ends in "…" when they do not fit. -->
+                                            <controls:ShrinkRow Spacing="{StaticResource TileNameSpacing}" HorizontalOptions="Center" IsVisible="{Binding ShowName}">
+                                                <Ellipse WidthRequest="{StaticResource DefaultDotSize}" HeightRequest="{StaticResource DefaultDotSize}" Fill="{DynamicResource AccentFillBrush}"
                                                          IsVisible="{Binding Row.IsDefault}" VerticalOptions="Center" />
                                                 <!-- The tile starts with a launch configuration: its name is in the tooltip and the details. -->
                                                 <controls:Glyph Icon="{x:Static design:Icons.Config}" Size="{StaticResource TileConfigMarkSize}"
                                                                 IsVisible="{Binding ShowConfigMark}" VerticalOptions="Center" />
                                                 <Label Text="{Binding Row.Name}" Style="{StaticResource TypeCaption}" TextColor="{DynamicResource TextPrimaryColor}"
-                                                       LineBreakMode="TailTruncation" MaxLines="1">
+                                                       LineBreakMode="TailTruncation" MaxLines="1" controls:ShrinkRow.Shrinks="True">
                                                     <Label.Triggers>
                                                         <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
                                                             <Setter Property="FontFamily" Value="{DynamicResource FontTextStrong}" />
@@ -99,7 +100,7 @@
                                                         </DataTrigger>
                                                     </Label.Triggers>
                                                 </Label>
-                                            </HorizontalStackLayout>
+                                            </controls:ShrinkRow>
                                             <BoxView Style="{StaticResource SelectionBar}">
                                                 <BoxView.Triggers>
                                                     <DataTrigger TargetType="BoxView" Binding="{Binding IsSelected}" Value="True">
@@ -185,16 +186,23 @@
                                 <Setter Property="InputTransparent" Value="False" />
                             </DataTrigger>
                         </VerticalStackLayout.Triggers>
+                        <!--
+                          Name and plan on the left, the configuration, "Default" and remove on the right, within the 348:
+                          the configuration's text stops at ConfigButtonMaxWidth, then the plan and the name end in "…"
+                          (ShrinkRow), so nothing runs under its neighbour in either language.
+                        -->
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource LaunchLineSpacing}">
-                            <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
-                                <Label Text="{Binding Row.Name}" Style="{StaticResource TypeBodyStrong}" />
-                                <Label Text="{Binding Row.Plan}" IsVisible="{Binding Row.HasPlan}" Style="{StaticResource TypeCaptionTertiary}" />
-                            </HorizontalStackLayout>
-                            <HorizontalStackLayout Grid.Column="1" Spacing="4" MinimumHeightRequest="32">
+                            <controls:ShrinkRow Spacing="{StaticResource DetailsNameSpacing}" VerticalOptions="Center">
+                                <Label Text="{Binding Row.Name}" Style="{StaticResource TypeBodyStrong}" controls:ShrinkRow.Shrinks="True" />
+                                <Label Text="{Binding Row.Plan}" IsVisible="{Binding Row.HasPlan}" Style="{StaticResource TypeCaptionTertiary}"
+                                       controls:ShrinkRow.Shrinks="True" />
+                            </controls:ShrinkRow>
+                            <HorizontalStackLayout Grid.Column="1" Spacing="{StaticResource SectionActionSpacing}" MinimumHeightRequest="{StaticResource ControlHeight}">
                                 <!-- The tile's launch configuration: a click changes it (the same menu as the tile's right click). -->
                                 <controls:CardButton Kind="Text" Icon="{x:Static design:Icons.Config}" Text="{Binding ConfigLabel}"
+                                                     MaximumWidthRequest="{StaticResource ConfigButtonMaxWidth}"
                                                      Command="{Binding Commands.ConfigMenu}" CommandParameter="{Binding Row.Id}"
-                                                     ToolTipProperties.Text="{Binding T.ConfigurationMenu}" VerticalOptions="Center" />
+                                                     ToolTipProperties.Text="{Binding ConfigTip}" VerticalOptions="Center" />
                                 <Label Text="{Binding T.DefaultBadge}" IsVisible="{Binding Row.IsDefault}" Style="{StaticResource TypeCaption}"
                                        TextColor="{DynamicResource AccentTextColor}" VerticalOptions="Center" />
                                 <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Delete}" IsVisible="{Binding Row.CanRemove}"
@@ -287,11 +295,12 @@
                                             <controls:AgentMarkView Agent="{Binding Row.Agent}" Size="{StaticResource TileListMarkSize}"
                                                                     HorizontalOptions="Center" VerticalOptions="Center" />
                                         </Grid>
-                                        <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
-                                            <Ellipse WidthRequest="6" HeightRequest="6" Fill="{DynamicResource AccentFillBrush}"
+                                        <!-- Dot, name, plan, configuration: the configuration, then the plan, then the name end in "…". -->
+                                        <controls:ShrinkRow Grid.Column="1" Spacing="{StaticResource ListNameSpacing}" VerticalOptions="Center">
+                                            <Ellipse WidthRequest="{StaticResource DefaultDotSize}" HeightRequest="{StaticResource DefaultDotSize}" Fill="{DynamicResource AccentFillBrush}"
                                                      IsVisible="{Binding Row.IsDefault}" VerticalOptions="Center" />
                                             <Label Text="{Binding Row.Name}" Style="{StaticResource TypeCaption}" TextColor="{DynamicResource TextPrimaryColor}"
-                                                   LineBreakMode="TailTruncation" MaxLines="1">
+                                                   LineBreakMode="TailTruncation" MaxLines="1" controls:ShrinkRow.Shrinks="True">
                                                 <Label.Triggers>
                                                     <DataTrigger TargetType="Label" Binding="{Binding IsSelected}" Value="True">
                                                         <Setter Property="FontFamily" Value="{DynamicResource FontTextStrong}" />
@@ -300,10 +309,10 @@
                                                 </Label.Triggers>
                                             </Label>
                                             <Label Text="{Binding Row.Plan}" IsVisible="{Binding Row.HasPlan}" Style="{StaticResource TypeCaptionTertiary}"
-                                                   LineBreakMode="TailTruncation" MaxLines="1" />
+                                                   LineBreakMode="TailTruncation" MaxLines="1" controls:ShrinkRow.Shrinks="True" />
                                             <Label Text="{Binding Row.ConfigName}" IsVisible="{Binding Row.HasConfig}" Style="{StaticResource TypeCaptionTertiary}"
-                                                   LineBreakMode="TailTruncation" MaxLines="1" />
-                                        </HorizontalStackLayout>
+                                                   LineBreakMode="TailTruncation" MaxLines="1" controls:ShrinkRow.Shrinks="True" />
+                                        </controls:ShrinkRow>
                                         <Label Grid.Column="2" Text="{Binding RingsText}" Style="{StaticResource TypeCaption}" VerticalOptions="Center" />
                                     </Grid>
                                 </Border>

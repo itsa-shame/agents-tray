@@ -44,8 +44,11 @@ public sealed record AccountItem(AccountRow Row, bool IsSelected, RowCommands Co
 
     public bool ShowCornerDot => Icon && Row.IsDefault;
 
-    /// <summary>The details' configuration button: the configuration's name, or "without configuration".</summary>
+    /// <summary>The details' configuration button: the configuration's name, or "no configuration".</summary>
     public string ConfigLabel => Row.HasConfig ? Row.ConfigName : T.NoConfiguration;
+
+    /// <summary>The configuration button's tooltip, with the whole name the button may cut short.</summary>
+    public string ConfigTip => $"{T.ConfigurationMenu}: {ConfigLabel}";
 
     /// <summary>The tile's configuration mark next to its name (a tile, not an icon).</summary>
     public bool ShowConfigMark => !Icon && Row.HasConfig;

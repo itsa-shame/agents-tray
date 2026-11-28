@@ -3,6 +3,35 @@
 A version is released per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`); its notes here cover all three, and
 each GitHub release shows its version's section.
 
+## Unreleased
+
+### Linux (first run on a desktop: Ubuntu 26.04, GNOME on Wayland)
+
+- The tray icon appears: the session bus no longer drops the app when the panel reads the icon, and the icon is drawn
+  light on GNOME's dark top bar. Its menu works; on GNOME a double click on the icon opens the card.
+- `--exit`, the menu's Exit and the installer end the running app (it used to stay, with its bus name and its card).
+- Installing again keeps the new install and the previous one (it used to delete the one just installed).
+- The card shows its tiles with rings, the selected tile's details, Active sessions and Recent, at its full size, and
+  its buttons, tiles, menus and settings take clicks and show hover.
+- The desktop entry has the app's icon, also in the dock while the card is open.
+
+### macOS (first run on a Mac)
+
+- A click on the menu-bar icon opens the card under the icon, as a panel without window buttons; it hides when you
+  click elsewhere, press Esc or click the icon again, and Cmd+W / Cmd+M do nothing.
+- The installer puts `Agents Tray.app` into `/Applications` (asking for your password only when that folder is not
+  writable for you) and removes the copy an earlier version put into `~/Applications`; `install.sh --uninstall`
+  removes the app.
+- Right after installing, macOS asks whether Agents Tray may control Terminal, instead of at the first "New agent".
+  The installer signs the app with a code-signing identity of its own, made once in your login keychain (a password
+  dialog the first time), so updates keep that answer; `install.sh --remove-signing-identity` removes it.
+
+### Card (all systems)
+
+- Long subscription names and configuration names end in "…" instead of running over their neighbours, also in
+  Russian. The configuration button reads "No configuration" when none is chosen.
+- Docs: manual test plans for Windows, macOS and Linux in `docs/testing/`.
+
 ## 0.7.0 — 2026-11-28
 
 ### Agent versions (Settings → Agents → CLI Control)

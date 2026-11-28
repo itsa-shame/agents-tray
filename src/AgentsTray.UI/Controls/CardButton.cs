@@ -25,7 +25,8 @@ public enum ButtonKind
 
 /// <summary>
 /// The card's button, drawn the same on every platform: a rounded border with an optional glyph and
-/// text, colours from the theme tokens, a hover fill. Taps run <see cref="Command"/>; a disabled
+/// text, colours from the theme tokens, a hover fill. A button held narrower than its text (a
+/// MaximumWidthRequest) cuts the text with "…". Taps run <see cref="Command"/>; a disabled
 /// button is greyed out and ignores the pointer. Every colour is a resource, the "no fill" ones
 /// included (HitFill: invisible, yet the whole box takes the pointer), because a value set from
 /// code would outrank the hover fill's resource.
@@ -51,14 +52,16 @@ public sealed class CardButton : ContentView
 
     private readonly Border _chrome = new() { StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 4 } };
     private readonly Glyph _glyph = new();
-    private readonly Label _label = new() { VerticalTextAlignment = TextAlignment.Center, MaxLines = 1, LineBreakMode = LineBreakMode.NoWrap };
-    private readonly HorizontalStackLayout _content = new() { Spacing = 8, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+    private readonly Label _label = new() { VerticalTextAlignment = TextAlignment.Center, MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation };
+    // The text gives way when the button is held narrower than it (MaximumWidthRequest, a tight cell): it ends in "…".
+    private readonly ShrinkRow _content = new() { Spacing = 8, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
     private bool _hovered;
 
     public CardButton()
     {
         _content.Add(_glyph);
         _content.Add(_label);
+        ShrinkRow.SetShrinks(_label, true);
         _chrome.Content = _content;
         Content = _chrome;
         _label.SetDynamicResource(Label.FontFamilyProperty, "FontText");

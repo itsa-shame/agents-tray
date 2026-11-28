@@ -1,3 +1,5 @@
+using AgentsTray.App.Linux.Gestures;
+using AgentsTray.App.Linux.Handlers;
 using AgentsTray.UI;
 using AgentsTray.UI.Hosting;
 using Microsoft.Maui.Platforms.Linux.Gtk4.Hosting;
@@ -6,9 +8,15 @@ namespace AgentsTray.App.Linux;
 
 public static class MauiProgram
 {
-    public static MauiApp CreateMauiApp() =>
-        MauiApp.CreateBuilder()
+    public static MauiApp CreateMauiApp()
+    {
+        // Gaps of the GTK4 backend (maui-labs preview) the card depends on; see AGENTS.md "Traps found".
+        GtkGestureBridge.Register();
+        LinuxQuit.Register();
+        return MauiApp.CreateBuilder()
             .UseMauiAppLinuxGtk4<AgentsTrayApp>()
             .UseAgentsTray(log => new LinuxShell(log))
+            .ConfigureMauiHandlers(handlers => handlers.AddHandler<Border, SizedBorderHandler>())
             .Build();
+    }
 }

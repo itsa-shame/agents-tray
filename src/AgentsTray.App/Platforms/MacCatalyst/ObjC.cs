@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using AgentsTray.Core.Platform;
 using CoreGraphics;
 
 namespace AgentsTray.App.Mac;
@@ -40,7 +41,20 @@ internal static class ObjC
     public static extern IntPtr SendSize(IntPtr receiver, IntPtr selector, CGSize argument);
 
     [DllImport(Lib, EntryPoint = "objc_msgSend")]
+    public static extern IntPtr SendPoint(IntPtr receiver, IntPtr selector, CGPoint argument);
+
+    [DllImport(Lib, EntryPoint = "objc_msgSend")]
+    public static extern IntPtr SendNUInt(IntPtr receiver, IntPtr selector, nuint argument);
+
+    [DllImport(Lib, EntryPoint = "objc_msgSend")]
     public static extern nint SendReturnNInt(IntPtr receiver, IntPtr selector);
+
+    [DllImport(Lib, EntryPoint = "objc_msgSend")]
+    public static extern nuint SendReturnNUInt(IntPtr receiver, IntPtr selector);
+
+    [DllImport(Lib, EntryPoint = "objc_msgSend")]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private static extern bool SendReturnBoolNoArgument(IntPtr receiver, IntPtr selector);
 
     [DllImport(Lib, EntryPoint = "objc_msgSend")]
     public static extern double SendReturnDouble(IntPtr receiver, IntPtr selector);
@@ -54,6 +68,13 @@ internal static class ObjC
 
     [DllImport(Lib, EntryPoint = "objc_msgSend_stret")]
     private static extern void SendReturnRectStret(out CGRect result, IntPtr receiver, IntPtr selector);
+
+    /// <summary>An NSRect getter (frame, visibleFrame) as a Core rectangle in AppKit screen coordinates.</summary>
+    public static ScreenRect ScreenRectOf(IntPtr receiver, string selector)
+    {
+        var rect = Rect(receiver, selector);
+        return new ScreenRect(rect.X, rect.Y, rect.Width, rect.Height);
+    }
 
     /// <summary>An NSRect-returning message: x64 returns large structs through objc_msgSend_stret.</summary>
     public static CGRect Rect(IntPtr receiver, string selector)
@@ -69,6 +90,20 @@ internal static class ObjC
 
     public static bool RespondsTo(IntPtr receiver, string selector) =>
         receiver != IntPtr.Zero && SendReturnBool(receiver, Sel("respondsToSelector:"), Sel(selector));
+
+    /// <summary>A BOOL getter (isActive, isHidden, isVisible); false when the receiver does not answer it.</summary>
+    public static bool IsTrue(IntPtr receiver, string selector) =>
+        RespondsTo(receiver, selector) && SendReturnBoolNoArgument(receiver, Sel(selector));
+
+    /// <summary>The objects of an NSArray, in order.</summary>
+    public static IEnumerable<IntPtr> Items(IntPtr array)
+    {
+        var count = array == IntPtr.Zero ? 0 : SendReturnNInt(array, Sel("count"));
+        for (nint i = 0; i < count; i++)
+        {
+            yield return SendNInt(array, Sel("objectAtIndex:"), i);
+        }
+    }
 
     public static string ClassName(IntPtr instance)
     {

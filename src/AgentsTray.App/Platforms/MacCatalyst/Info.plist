@@ -5,9 +5,11 @@
 	<!-- A menu-bar app: no Dock icon, no app menu. -->
 	<key>LSUIElement</key>
 	<true/>
-	<!-- Focusing a session's tab in Terminal or iTerm2 goes through AppleScript. -->
+	<!-- macOS shows this in its "wants to control Terminal / iTerm2" question (asked by install.sh right after
+	     installing, see AutomationRequest): new agents open in Terminal and "Go to window" raises a tab, both through
+	     AppleScript. -->
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Agents Tray brings the terminal tab of a Claude Code session to the front.</string>
+	<string>Agents Tray opens Terminal to start your coding agents and brings a session's tab in Terminal or iTerm2 to the front.</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.developer-tools</string>
 	<key>UIDeviceFamily</key>

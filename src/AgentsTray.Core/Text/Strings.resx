@@ -840,7 +840,7 @@
     <value>Configurations:</value>
   </data>
   <data name="NoConfiguration" xml:space="preserve">
-    <value>Without configuration</value>
+    <value>No configuration</value>
   </data>
   <data name="AddConfiguration" xml:space="preserve">
     <value>Add a configuration</value>

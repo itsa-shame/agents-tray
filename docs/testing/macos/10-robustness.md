@@ -1,0 +1,314 @@
+# Robustness
+
+Broken and hand-edited data files, missing agents and folders, secrets and the Keychain key, crashes, the Russian
+interface, appearance, displays and long-term behaviour on macOS. Feature behaviour lives in the area files; this file
+checks how the app holds up around it. The status-line command's own robustness is in [09-cli.md](09-cli.md).
+
+`D="$HOME/Library/Application Support/AgentsTray"` in the commands below. Cases that start agents from the app need
+the README's **Terminal control**.
+
+## Data files
+
+### ROB-01 · A broken `config.json` falls back to the defaults
+`P2` · `config`
+
+**Needs:** the app running with some settings changed (language Русский, a pinned default folder).
+
+1. Quit the app. `printf '{ "language": "ru", ' > "$D/config.json"` (cut-off JSON).
+2. Start the app. Open the card.
+3. Change any setting (menu → **Language** → **English**).
+
+**Expect:**
+- The app starts without an alert; the card is in English and the default folder is the home folder (defaults).
+- After step 3, `config.json` is valid JSON again (`python3 -m json.tool "$D/config.json"` or `jq . "$D/config.json"`).
+- Note for the record: unlike `accounts.json` (ROB-03), the broken `config.json` is not kept aside.
+
+### ROB-02 · A bad value falls back on its own, the others stay
+`P3` · `config`
+
+1. Quit the app. In `config.json` set `"subscriptionView": "grid"` and
+   `"tiles": {"<a subscription id>": {"color": "magenta"}}`; keep `"language": "ru"`.
+2. Start the app. Open the card.
+
+**Expect:**
+- The interface is Russian (the good value is kept).
+- The subscriptions use the view by their number; the tile has no background.
+- No alert; `$D/logs/app.log` has no unhandled exception.
+
+### ROB-03 · A broken `accounts.json` is kept aside
+`P2` · `config`
+
+**Needs:** second Claude subscription.
+
+1. Quit the app. Copy `$D/accounts.json` to the backup folder. `printf '[[[' > "$D/accounts.json"`.
+2. Start the app. Open the card.
+
+**Expect:**
+- The card shows only the main subscriptions; no alert.
+- `$D/accounts.json.corrupt-<UTC yyyyMMddHHmmss>` holds the broken text.
+- Restore: quit the app, put the backed-up `accounts.json` back, start the app; the second subscription is back.
+
+### ROB-04 · An unreadable `accounts.json` is never wiped
+`P3` · `config`
+
+**Needs:** second Claude subscription. The app quit.
+
+1. `shasum -a 256 "$D/accounts.json"`; `chmod 000 "$D/accounts.json"`.
+2. Start the app, open the card, wait 15 s. Open **Settings** → **Agents › Subscriptions**.
+3. `chmod 600 "$D/accounts.json"`. Quit and start the app again.
+
+**Expect:**
+- While the file is unreadable the app may show an error or no subscriptions; what it shows is written down.
+- After step 3 the hash equals the one from step 1, and the second subscription is back.
+
+### ROB-05 · Old status records are pruned at start
+`P3` · `config`
+
+1. Quit the app. Copy any file from `$D/status/` to `$D/status/11111111-2222-4333-8444-555555555555.json`; in the copy
+   set `"sessionId"` to `11111111-2222-4333-8444-555555555555` and `"observedAt"` to a time 15 days ago (ISO 8601).
+2. Do the same in `$D/antigravity/` with a conversation record (if there is one) and a made-up conversation id.
+3. Start the app and wait 10 s.
+
+**Expect:**
+- Both copies are gone; records observed within the last 14 days stay.
+- `$D/logs/app.log` has `housekeeping: removed <n> status records and <m> launch markers` with n ≥ 1.
+
+### ROB-06 · Logs rotate at 1 MB
+`P3` · `config`
+
+1. Quit the app. `for i in $(seq 20000); do echo "padding line $i for the rotation check"; done >> "$D/logs/app.log"`
+2. Start the app.
+
+**Expect:**
+- `app.log.1` holds the padded log; a new `app.log` starts small with `started on MacOS`.
+- Repeating it replaces `app.log.1`: there is never an `app.log.2`.
+
+## Secrets
+
+### ROB-07 · A Claude token never appears on a command line
+`P2` · `account` `agent`
+
+**Needs:** second Claude subscription.
+
+1. Select the second subscription's tile; click **New agent**. Leave the session idle.
+2. `ps -axo pid,command | grep -E 'claude|agents-tray-cli|osascript' | grep -v grep`
+
+**Expect:**
+- No command line contains `sk-ant-`. The CLI's line has `run … --account <id>`.
+- The session's row in **Active sessions** names the second subscription.
+
+### ROB-08 · No token in the app's files and logs
+`P2` · `safe`
+
+**Needs:** ROB-07 done.
+
+1. `grep -rl 'sk-ant-' "$D"`
+
+**Expect:**
+- No hit: not in `config.json`, `logs/`, `status/`, `launches/`.
+- `accounts.json` holds the token only as a `v1:` value (AES-GCM).
+
+### ROB-29 · The Keychain key is gone
+`P3` · `system` `account`
+
+**Needs:** second Claude subscription; a test machine (the stored tokens become unreadable).
+
+1. `security delete-generic-password -s AgentsTray -a token-key`
+2. Select the second Claude subscription's tile; click **New agent**.
+3. Remove that subscription and add it again with its token.
+
+**Expect:**
+- Step 2: the terminal prints `agents-tray: There is no encryption key in the macOS Keychain; add the subscription
+  again.` and `Press Enter to close this window.`; no `claude` starts.
+- Step 3 creates a new key (`security find-generic-password -s AgentsTray -a token-key` finds it) and the subscription
+  launches again.
+
+## Folders and names
+
+### ROB-10 · Folders with spaces and non-ASCII letters
+`P2` · `agent` `config`
+
+**Needs:** three agents.
+
+1. Card → arrow next to **New agent** → **Choose folder…** → `<work>/folder with spaces`. Quit the agent after it starts.
+2. Repeat with `<work>/проект` for Codex (send `hi`, then `/quit`) and for the Antigravity CLI.
+3. In **Recent**, click **Resume** on each; hover a running one and click **Open folder**.
+
+**Expect:**
+- Each Terminal.app window starts in the chosen folder; nothing is cut at the space or garbled (the `cd '<folder>'`
+  quoting holds).
+- Resume starts each session in its folder; **Open folder** opens Finder there.
+
+### ROB-11 · A long folder path is shortened, the card keeps its width
+`P3` · `config`
+
+1. Make a folder whose full path is about 200 characters under `<work>`; pin it (arrow → **Default folder** →
+   **Choose folder…**).
+2. Open the card and the arrow's action sheet.
+
+**Expect:**
+- The launch line shows the path shortened with "…"; the card stays 380 wide.
+- Starting an agent there works.
+
+## Agents files and processes
+
+### ROB-12 · A broken transcript line does not break the lists
+`P3` · `system`
+
+**Needs:** finished sessions; a test machine.
+
+1. `echo '{"broken' >> ~/.claude/projects/<folder>/<sessionId>.jsonl` for one finished Claude session.
+2. Open the card; open **History**.
+
+**Expect:**
+- **Recent** and the history still list the session with its title; no "Couldn't read the sessions" error.
+
+### ROB-13 · Compressed Codex rollouts are skipped
+`P3` · `system`
+
+1. Rename one finished Codex rollout in `~/.codex/sessions/YYYY/MM/DD/` from `….jsonl` to `….jsonl.zst`.
+2. Open the card and **History**; rename it back.
+
+**Expect:**
+- The session leaves **Recent** and the history without an error; after renaming back it returns.
+
+### ROB-14 · The app killed while agents run
+`P2` · `agent`
+
+**Needs:** live sessions.
+
+1. `pkill -9 -f 'Agents Tray.app/Contents/MacOS/agents-tray'`
+2. Check the agents' Terminal windows. `open "<bundle>"`. Open the card.
+
+**Expect:**
+- The three agents keep running.
+- After the restart, **Active sessions** lists all three with their states and subscriptions within 15 s.
+- One menu-bar icon only.
+
+### ROB-16 · An agent removed while the app runs
+`P2` · `system`
+
+**Needs:** three agents; a test machine.
+
+1. Rename every `codex` executable that **Settings → Agents › CLI Control** lists (e.g. `codex` → `codex.off`).
+2. Select the Codex tile; click **New agent**.
+3. Rename them back.
+
+**Expect:**
+- On macOS the app does not check first (an app gets a minimal PATH): a Terminal window opens and prints
+  `agents-tray: Codex (codex) was not found in its install folder or on PATH.` and `Press Enter to close this window.`
+- The tile stays (Codex's data folder still exists). After step 3 **New agent** works again.
+
+### ROB-17 · Offline
+`P3` · `agent`
+
+1. Turn Wi-Fi off / unplug the network.
+2. Open the card; start a Claude session from the tray and quit it; open **History**; open **Settings → CLI Control**.
+3. Reconnect.
+
+**Expect:**
+- The card, the history and launches work.
+- CLI Control lists the installs and shows "Could not load the versions: …" (or the cached list with its "checked" time).
+
+## Language
+
+### ROB-18 · The Russian interface
+`P2` · `config`
+
+1. Menu-bar icon → right click → **Language** → **Русский**.
+2. Look at the menu, the card (all sections), its action sheets, the history panel and every settings tab.
+3. Switch back: **Язык** → **English**.
+
+**Expect:**
+- Every text switches at once, without a restart: the menu reads **Новый агент**, **Настройки…**, **Язык**, **Выход**;
+  the card **Подписки**, **Активные сессии** / **Нет активных сессий**, **Недавние**, **История**.
+- No English text is left (product names and flag names stay); no text is cut off or overlaps.
+- `config.json` has `"language": "ru"`, then `"en"`.
+
+### ROB-19 · Russian plurals and durations
+`P3` · `agent` `config`
+
+**Needs:** Russian interface.
+
+1. Run 1, then 2, then 5 idle Claude sessions from the tray (no prompts). Each time read the card's title strip and a
+   tile's reset times.
+
+**Expect:**
+- Title strip: `1 ждёт`, `2 ждут`, `5 ждут`; with one working session `1 работает`.
+- Reset times read like `сброс через 2 ч 14 мин` (units `д`, `ч`, `мин`).
+
+## Appearance and displays
+
+### ROB-20 · Light and dark appearance switch live
+`P2` · `system`
+
+1. System Settings → Appearance → Light; then Dark. Each time open the card, the settings and the history.
+
+**Expect:**
+- The card and its panels repaint without a restart; text stays readable.
+- The menu-bar icon (a template image) follows the menu bar's colour; the badge (filled disc / ring) stays visible.
+
+### ROB-21 · The accent colour follows the system
+`P3` · `system`
+
+1. System Settings → Appearance → Accent colour → a clearly different colour. Open the card and the settings.
+
+**Expect:**
+- The default tile's dot, the selected tile's bar, the rings below 80 % and the selected tab use the new accent.
+
+### ROB-23 · Display scaling
+`P2` · `system`
+
+1. System Settings → Displays: try "Larger text" and "More space" (and a non-Retina external display if available).
+2. Each time look at the menu-bar icon with and without a badge, open the card, the settings and the history.
+
+**Expect:**
+- The icon is sharp; the card keeps its layout (no clipped text).
+
+### ROB-24 · A small screen
+`P3` · `system`
+
+1. Displays → the largest-text setting (the smallest logical resolution). Open the card with live and finished
+   sessions; open the settings and the history panel.
+
+**Expect:**
+- The card fits the screen height and scrolls inside; the history panel takes the screen's height when 560 does not fit.
+
+### ROB-25 · Two displays
+`P3` · `system`
+
+**Needs:** two displays, "Displays have separate Spaces" on.
+
+1. Click the status item in the second display's menu bar.
+
+**Expect:**
+- The card opens under the icon that was clicked, on that display.
+
+## Long runs
+
+### ROB-26 · Idle cost
+`P3` · `safe`
+
+1. With live sessions and the card closed, watch `agents-tray` in Activity Monitor for 2 minutes; open the card for
+   1 minute; leave it 30 minutes and compare memory.
+
+**Expect:**
+- CPU near 0 % with the card closed (a short peak every 10 s is fine), low with it open; memory does not grow steadily.
+
+### ROB-27 · A long history
+`P3` · `safe`
+
+**Needs:** several hundred finished sessions per agent.
+
+1. Open **History**; time until the first page shows; type, switch tabs, turn pages.
+
+**Expect:**
+- The list shows within about 5 s; typing, tabs and pages respond at once.
+
+### ROB-28 · Sleep and wake
+`P3` · `safe`
+
+1. Note a tile's reset times. Sleep the Mac for 10 minutes; wake it. Open the card.
+
+**Expect:**
+- The icon and the card update within 10 s; the reset times count down from the real time.

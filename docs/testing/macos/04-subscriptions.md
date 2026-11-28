@@ -1,0 +1,630 @@
+# Subscriptions (macOS)
+
+The subscriptions section of the card (tiles, icons, list, limit rings, the selected tile's details, the tile and view
+menus, "+") and the settings page **Agents › Subscriptions** (add, rename, remove, default). The launch line and
+"New agent" are in [03-card.md](03-card.md), the **Tiles** settings page in [06-settings.md](06-settings.md), what a
+launch configuration does in [08-launch-configurations.md](08-launch-configurations.md).
+
+Card menus ("+", the view button, a tile's right click) open as action sheets: every entry in one list, a submenu's
+entries prefixed with its name (**Background: Teal**) and the checked one marked "✓ "; a menu with a single
+entry runs it without asking. The settings open inside the card, their pages as tabs; Esc there first stops a
+rename or a form, then closes the settings, then hides the card.
+
+Limits can be fed without spending quota with the status-line payloads in [09-cli.md](09-cli.md#payloads): a Claude
+payload piped into `<cli> statusline` (with `AGENTS_TRAY_ACCOUNT=<id>` in its environment for a subscription besides
+the main one) and an Antigravity payload piped into `<cli> statusline --agent antigravity` (counts for the main
+Antigravity subscription). Codex limits come only from real Codex sessions.
+
+Every case that starts an agent or a sign-in from the app opens Terminal through AppleScript and needs the README's
+**Terminal control** (the first start raises macOS's consent "“Agents Tray” wants access to control “Terminal”").
+
+## Views
+
+### SUB-01 · Tiles while four or fewer subscriptions
+`P1` · `safe`
+
+**Needs:** **three agents**; `subscriptionView` absent from `<data>/config.json`; nothing hidden. For the last bullet,
+a subscription with a 32-character name (rename one in the settings, SUB-35, and put the name back afterwards).
+
+1. Open the card and look at the **Subscriptions** section.
+
+**Expect:**
+- Three square tiles in one row, Claude's first, then Codex, then Antigravity, from the left edge with equal gaps
+  (four tiles fill the card's width; fewer leave room on the right).
+- Each tile: the agent's mark inside two rings, the subscription's name under it ("Main").
+- The default tile has a small accent dot before its name; the selected tile has its name in strong text and a short
+  accent bar under it.
+- The section header shows **Subscriptions**, a view button (tooltip **View**) and "+" (tooltip **Add subscription**).
+- Hovering a tile shows its tooltip: name · plan, then the rings' values when there are any.
+- A name too long for the tile (32 characters) ends in "…" within the tile; in the selected tile's details it ends in
+  "…" too, before the plan, and never runs under the plan or the configuration button; the tooltip shows it whole.
+
+### SUB-02 · Icons for five to sixteen subscriptions, a list for more
+`P2` · `config`
+
+**Needs:** 5 to 16 subscriptions in total (Claude tokens under different names, SUB-26), later **many subscriptions**
+(17 or more); `subscriptionView` absent; the app restarted after adding them.
+
+1. Open the card with 5 to 16 subscriptions. Then with 17 or more.
+
+**Expect:**
+- 5 to 16: small square icons in two rows, the longer row first (5 → 3 + 2, 9 → 5 + 4), no names; the default's icon has
+  an accent dot in its corner, the selected one the accent bar; tooltips name them; the details show under the icons.
+- 17 or more: a box **Search subscriptions** over a scrolling list; each line: the agent's mark, the name, the plan
+  (and the launch configuration's name when it has one) and the rings' percentages ("41% · 22%", "— · —" without data).
+  The default line has the accent dot; a click selects a line (selection fill, strong name); no details are shown.
+
+### SUB-03 · Reaching a limit switches the view once
+`P2` · `config`
+
+**Needs:** 5 subscriptions, one of them hidden (SUB-19), so the card shows 4; `subscriptionView` removed from
+`config.json` before the app started; the card shows tiles.
+
+1. View menu → **Show hidden tiles (1)** (or add a fifth subscription, SUB-26). Open the card.
+2. Read `<data>/config.json`.
+3. Open the view menu, choose **Tiles**.
+4. Wait 15 s, close and reopen the card.
+
+**Expect:**
+- After step 1 the card shows icons; `config.json` has `"subscriptionView": "icons"`.
+- After step 3 the card shows tiles in pages of four (SUB-06) and keeps them after the refresh and the reopening;
+  `subscriptionView` is `"tiles"`.
+- Growing past 16 subscriptions while running (from tiles or icons) switches to the list once and saves `"list"`.
+- A chosen view survives a restart (tray menu → **Exit**, start again), also with more subscriptions than its limit:
+  only growth while the app runs switches it.
+
+### SUB-04 · View menu
+`P2` · `config`
+
+**Needs:** **three agents**.
+
+1. Click the view button in the section header.
+2. Look at the action sheet titled **View**, then choose **Icons**.
+3. Open the menu again and choose **Tile settings…**.
+
+**Expect:**
+- The menu lists **Tiles**, **Icons**, **List** with the current view checked, then **Tile settings…**;
+  **Show hidden tiles (n)** appears only while n tiles are hidden (SUB-19).
+- Choosing **Icons** shows icons at once and saves `"subscriptionView": "icons"`; the button's glyph follows the view.
+- **Tile settings…** opens the settings on **Appearance & Behavior › Tiles**
+  inside the card.
+
+### SUB-05 · The block keeps its size
+`P2` · `config`
+
+**Needs:** subscriptions whose details differ in height (an Antigravity tile with pools, a Claude tile without data).
+
+1. Screenshot the card. Switch the view between **Tiles**, **Icons** and **List**, screenshotting each.
+2. In tiles view, click each tile in turn, screenshotting each.
+
+**Expect:**
+- The card's height is the same in all screenshots of step 1 and of step 2; nothing below the subscriptions moves.
+
+## Pages and scrolling
+
+### SUB-06 · More than four tiles turn pages
+`P2` · `config`
+
+**Needs:** 5 to 8 subscriptions; view **Tiles**; the selected tile on page 1.
+
+1. Open the card. Look under the tiles.
+2. Click the right arrow. Click the first dot.
+3. Turn to page 2 while the selected tile is on page 1; wait 15 s. Then click a tile on page 2, switch to **Icons** and
+   back to **Tiles**.
+
+**Expect:**
+- Four tiles per page; under them a dot per page (the current one in the accent) between a left and a right arrow; the
+  arrow that cannot go further is dimmed.
+- The right arrow shows page 2: the tiles slide in from the right while fading in (about 0.2 s, too quick for
+  screenshots: a person or a screen recording checks the motion); the second dot is in the accent. The first dot
+  brings page 1 back, sliding in from the left.
+- Turning a page does not change the selection or the details.
+- Step 3: page 2 stays shown through the refreshes (a refresh never turns the page back); after the view change the
+  page holding the selected tile is shown.
+
+### SUB-07 · More than sixteen icons scroll under the app's own scroll bar
+`P2` · `config`
+
+**Needs:** **many subscriptions**; view **Icons**.
+
+1. Open the card. Look at the strip under the icons.
+2. Drag anywhere on the strip to the right. Click the strip beside the thumb, on the left. Hover the strip.
+
+**Expect:**
+- Under the icons a thin track with a thumb, always visible while the icons are wider than the card.
+- A drag anywhere on the strip moves the thumb and the icons with the pointer; a click beside the thumb scrolls about
+  a page toward the click; the thumb darkens while hovered or dragged.
+- With 16 or fewer icons the strip is empty but keeps its height.
+
+### SUB-08 · List search
+`P2` · `safe`
+
+**Needs:** view **List** with subscriptions of all three agents, among them a Claude token subscription "Work".
+
+1. Type `work` in **Search subscriptions**. Then `codex`. Then `claude token`. Then `claude plus`. Clear the box.
+
+**Expect:**
+- `work`: only lines whose name, agent or plan contains "work" (case ignored).
+- `codex`: the Codex subscriptions. `claude token`: Claude subscriptions with the plan "token" (every word must match).
+- `claude plus`: only lines holding both words; none when no Claude plan is "Plus".
+- An empty box lists every subscription again.
+
+## Rings and details
+
+### SUB-09 · Limit rings show the windows
+`P1` · `config`
+
+**Needs:** **three agents**.
+
+1. Pipe the Claude payload into `<cli> statusline` with the 5-hour window at 41 % and the weekly at 22 %, resets in
+   a few hours and days.
+2. Open the card, select the Claude "Main" tile, hover it.
+
+**Expect:**
+- Outer ring filled about 41 % clockwise from the top, inner ring about 22 %, both in the accent colour, over grey
+  tracks.
+- Details: **5-hour** · 41% · "resets in 3h 20m", **Weekly** · 22% · "resets in 4d", and "updated <1m ago".
+- Tooltip: "Main · <plan>" then "5-hour 41% · Weekly 22%", while the app runs (no restart needed).
+- Fed again with a 5-hour reset time in the past, that window reads "reset" instead of "resets in …", and the tooltip
+  follows (5-hour 0%).
+
+### SUB-10 · Ring colours: yellow from 80 %, red from 95 %
+`P2` · `config`
+
+1. Feed the Claude payload three times, 5-hour window at 79 %, then 80 %, then 95 % (weekly 10 %). Look at the
+   tile after each.
+
+**Expect:**
+- 79 %: accent. 80 %: yellow. 95 %: red. The inner ring stays in the accent.
+- The details' percentage follows the same colour levels.
+
+### SUB-11 · No limit data yet
+`P2` · `config`
+
+**Needs:** **clean data** with **three agents** (no status records, no Codex rollouts with limits).
+
+1. Select each tile in turn.
+
+**Expect:**
+- Claude and Codex: "No limit data yet. It arrives with the first reply in a session."
+- Antigravity: "No limit data yet. It arrives once agy runs with the Agents tray status line (the installer sets it up)."
+- The rings show only their grey tracks; no "updated … ago".
+
+### SUB-12 · Antigravity model pools
+`P2` · `config`
+
+1. Pipe the Antigravity payload with two model pools (each with a 5-hour and a weekly window, different percentages)
+   into `<cli> statusline --agent antigravity`.
+2. Select the Antigravity tile, hover it.
+
+**Expect:**
+- The details show the pools side by side, each with its name, then each window's label, percentage and the time to
+  its reset alone ("1h 32m").
+- The outer ring shows the busiest 5-hour window of any pool, the inner the busiest weekly; the tooltip, updated
+  while the app runs, gives the plan and names the pool in brackets ("5-hour 63% (<pool>)").
+
+### SUB-13 · Codex's free plan has a monthly window
+`P3` · `agent`
+
+**Needs:** a Codex subscription on the free plan with at least one session that got a reply.
+
+1. Select its tile.
+
+**Expect:**
+- The inner ring shows the monthly window; the details list **Monthly** with its percentage and reset.
+
+### SUB-14 · Selecting a tile shows its details
+`P1` · `safe`
+
+**Needs:** **three agents**.
+
+1. Click the Codex tile. Then the Antigravity tile. Then Claude's.
+
+**Expect:**
+- The accent bar and the strong name move to the clicked tile; its details replace the previous ones.
+- The launch line names the selected tile ("Codex · Main"), see [03-card.md](03-card.md).
+- The card keeps its height.
+
+### SUB-15 · Details content
+`P2` · `safe`
+
+**Needs:** **second Claude subscription** "Work"; Claude "Main" is the default.
+
+1. Select "Main". Then "Work".
+
+**Expect:**
+- First line: the name in strong text, the plan beside it ("token" for "Work"), then the configuration button
+  ("No configuration" or the configuration's name, tooltip `Configuration: <that text>`). A configuration name too
+  long for the button ends in "…" there (the tooltip has it whole); the name keeps room beside it.
+- "Main" shows **Default** in the accent and no remove button; "Work" shows a remove button (tooltip **Remove**)
+  and no **Default**.
+- Then the limit windows (SUB-09) or the no-data text (SUB-11).
+
+### SUB-16 · The selection survives refreshes; the default is selected at start
+`P2` · `config`
+
+**Needs:** **second Claude subscription** "Work"; "Main" is the default.
+
+1. Select "Work". Wait 15 s. Close and reopen the card.
+2. Quit and start the app. Open the card.
+3. Select "Work", then remove it (SUB-37).
+
+**Expect:**
+- Step 1: "Work" stays selected.
+- Step 2: the default tile ("Main") is selected.
+- Step 3: after the removal the default tile is selected.
+
+### SUB-17 · A tile with a launch configuration
+`P2` · `config`
+
+**Needs:** **second Claude subscription** "Work"; Claude's presets present (see [08](08-launch-configurations.md)).
+
+1. Give "Work" the configuration **Plan** through its tile menu (**Configuration: Plan**).
+2. Look at the tile, hover it, select it. Switch to **Icons**, then **List**.
+
+**Expect:**
+- In tiles view a sliders mark stands before the name; the tooltip's last line is "Configuration: Plan"; the details'
+  button reads "Plan".
+- Icons show no mark (the tooltip still names it); the list line shows "Plan" after the plan.
+
+## Tile menu and hidden tiles
+
+### SUB-18 · A tile's menu
+`P2` · `safe`
+
+**Needs:** **three agents**.
+
+1. Right-click (secondary click) the Codex tile: an action sheet titled **Tile settings…** opens.
+
+**Expect:**
+- Entries **Configuration: …** (see [08](08-launch-configurations.md)), **Hide tile**, **Background: No background**,
+  **Background: Red** … **Background: Grey** (the current one as "Background: ✓ …"), **Tile settings…**, and Cancel.
+- **Tile settings…** opens the settings on the **Tiles** page.
+- The card stays open while the menu is up.
+
+### SUB-19 · Hide a tile and bring it back
+`P2` · `config`
+
+**Needs:** **three agents**; the Codex tile has the background **Teal** (SUB-20).
+
+1. Tile menu of the Codex tile → **Hide tile**.
+2. Open the view menu. Open the settings on **Agents › Subscriptions**, agent **Codex**.
+3. View menu → **Show hidden tiles (1)**.
+
+**Expect:**
+- The Codex tile leaves the card at once; the others close up.
+- `config.json` has `"tiles": {"codex": {"hidden": true, "color": "teal"}}`.
+- The view menu offers **Show hidden tiles (1)**.
+- The settings still list the Codex subscription; Codex sessions still show under **Active sessions**; the tray menu
+  still starts Codex.
+- Step 3: the tile is back in its place with its teal disc; `tiles.codex` keeps `"color": "teal"` without `hidden`;
+  the view menu no longer offers **Show hidden tiles**.
+
+### SUB-20 · Tile background
+`P2` · `config`
+
+1. Tile menu of the Claude tile → **Background: Teal**.
+2. Switch to **Icons**, then **List**, then back to **Tiles**.
+3. Tile menu → **Background: No background**.
+
+**Expect:**
+- Step 1: a teal disc fills the tile up to its outer ring, behind the inner ring and the mark; the rings stay readable.
+  `tiles.main.color` is `"teal"`. The menu shows **Teal** checked next time.
+- Icons show the same disc; a list line shows it behind its mark.
+- Step 3: the disc is gone; `tiles.main` is gone from `config.json`.
+- Light and dark themes both show the disc at partial strength (see [10-robustness.md](10-robustness.md) for themes).
+
+### SUB-21 · Every tile hidden
+`P3` · `config`
+
+**Needs:** **claude only** with one subscription.
+
+1. Tile menu → **Hide tile**.
+
+**Expect:**
+- The tile area reads "Every tile is hidden. Bring them back with the button under “+”."
+- The launch line names no subscription; **New agent** does nothing.
+- The view menu's **Show hidden tiles (1)** brings the tile back.
+
+## Main tiles and "+"
+
+### SUB-22 · The main Codex tile appears once signed in
+`P2` · `account` `agent` `system`
+
+**Needs:** Codex installed, `<home>/.codex/auth.json` moved away (back it up), no Codex limit data seen.
+
+1. Open the card. Then "+" → **Codex**, sign in in the terminal that opens (the person does this; on a run without
+   them, cancel the sign-in and put the moved `auth.json` back instead, and record the step as simulated).
+2. Wait up to 15 s with the card open.
+
+**Expect:**
+- Before signing in there is no Codex tile, and the settings' Codex table reads "Not signed in".
+- After `codex login` finishes (`<home>/.codex/auth.json` exists again) the Codex "Main" tile appears.
+- The same holds for Antigravity: its main tile appears once `<home>/.gemini` has its history, conversations or token
+  file, or once a status record for it arrives (SUB-12).
+
+### SUB-23 · The "+" menu and Claude's form in the card
+`P2` · `safe`
+
+**Needs:** **three agents**.
+
+1. Click "+" in the section header. Choose **Claude**. Click outside the card. Click **Cancel**, open the form again.
+
+**Expect:**
+- An action sheet titled **Add subscription**: **Claude**, **Codex**, **Antigravity**, Cancel.
+- **Claude** replaces the card's content with the form **Add a Claude subscription**: the help ("“Get a token” runs
+  claude setup-token in a terminal…"), **Name**, **Token** (masked) with **Get a token…** beside its label, **Add**,
+  **Cancel**. The card stays open while the form is up, even when another window takes the focus.
+- **Cancel** closes the form; reopened, both boxes are empty. The tray menu's **Add subscription…** opens the card
+  straight on this form.
+- **Codex** / **Antigravity**: a sign-in terminal while its main subscription is not signed in (SUB-28), else the
+  settings' form for another subscription (SUB-29).
+
+### SUB-24 · Get a token
+`P2` · `agent`
+
+1. In Claude's form, click **Get a token…**.
+
+**Expect:**
+- A Terminal.app window opens in the home folder running
+  `claude setup-token` (the install chosen on **CLI Control**, else the one found).
+- With Claude Code not installed, the terminal still opens and its shell reports that `claude` was not found.
+- Close the terminal window without finishing (`setup-token` ignores Ctrl+C and Esc at "Paste code here").
+
+### SUB-25 · Validation of Claude's form
+`P2` · `safe`
+
+1. Leave **Name** empty, type a token, click **Add**.
+2. Name `main`, valid-looking token `sk-ant-oat01-` followed by 80 letters, **Add**.
+3. Name `Work`, token `abc`, **Add**.
+4. Type 40 characters into **Name**.
+
+**Expect:**
+- 1: "Enter a name". 2: "This name is already used" (names compare without case; the main one is "Main").
+- 3: "This doesn't look like a Claude token (sk-ant-…)"; the token stays in its box after an error.
+- 4: the box stops at 32 characters.
+- No subscription was added (`accounts.json` unchanged).
+
+### SUB-26 · Add a Claude subscription
+`P1` · `account` `config`
+
+**Needs:** a token from `claude setup-token` of a second account, entered by the person.
+
+1. "+" → **Claude**. Name `Work`, paste the token, **Add**.
+2. Read `<data>/accounts.json`, `<data>/config.json`, `<data>/logs/app.log`.
+
+**Expect:**
+- The form closes; a "Work" tile appears after Claude's other tiles, plan "token", no limit data yet.
+- `accounts.json` has an entry with `"id": "work"`, `"name": "Work"` and a `protectedToken` that is
+  `v1:` followed by base64 and does not contain `sk-ant-`.
+- The Keychain holds the key: `security find-generic-password -s AgentsTray -a token-key` finds the item.
+- Neither `config.json` nor any log contains the token; `app.log` has "accounts: added a subscription".
+
+### SUB-27 · A token subscription's agent gets the token only in its environment
+`P2` · `agent`
+
+**Needs:** **second Claude subscription** "Work".
+
+1. Select "Work", click **New agent**. Note the new `claude` process's id.
+2. Read its command line: `ps -o pid=,command= -p <pid>`.
+3. Read `<data>/launches/<pid>.json`.
+
+**Expect:**
+- The command line holds no token and no `sk-ant-`.
+- The launch marker names the subscription `work`; the session's row names "Work" (see [05](05-sessions.md)).
+- `/exit` the session.
+
+### SUB-28 · "+" signs the main Codex or Antigravity subscription in
+`P2` · `account` `agent`
+
+**Needs:** Codex installed but not signed in (as in SUB-22); `<work>/site-b` pinned and `<work>/site-a` the last
+folder, so a change of `lastFolder` would show.
+
+1. "+" → **Codex**. Cancel the sign-in (Ctrl+C).
+
+**Expect:**
+- Terminal.app opens in the default folder running `codex login` (through
+  `<cli> run --agent codex --sign-in`), for the main Codex folder.
+- `lastFolder` in `config.json` does not change (sign-ins do not count).
+- For Antigravity (its traces in `<home>/.gemini` moved away, so it has no tile) the terminal runs `agy`; it asks to
+  sign in only when agy has no login in the system's credential store, since hiding its folder hides only the tile.
+- With the agent not installed, the terminal opens and the helper reports that Codex (codex) was not found.
+
+### SUB-29 · "+" opens the settings' form once signed in
+`P2` · `safe`
+
+**Needs:** **three agents**.
+
+1. "+" → **Codex**. Close it with **Cancel**. Then "+" → **Antigravity**.
+
+**Expect:**
+- The settings open inside the card on **Agents › Subscriptions**, agent **Codex**, with the form
+  **Add a Codex subscription** open under the table and scrolled into sight.
+- For Antigravity the form **Add an Antigravity subscription** opens the same way.
+
+## Codex and Antigravity forms
+
+### SUB-30 · Add a Codex subscription
+`P1` · `account` `agent` `config`
+
+**Needs:** **three agents**; `<home>/.codex` holds `config.toml`, `AGENTS.md` and `skills/` (with a `.system` folder
+inside). A fresh Codex has no `AGENTS.md` and maybe no skill of the user's: make a one-line `AGENTS.md` and
+`skills/test-skill/SKILL.md` for the case and remove them afterwards (`system`).
+
+1. Open Codex's form (SUB-29). Name `Work`, leave every check box ticked, click **Add and sign in**.
+2. Sign in with the second ChatGPT account in the browser (the person does this).
+3. Look at `<data>/codex/work/` and `<home>/.codex/auth.json`.
+
+**Expect:**
+- The form lists **Settings (config.toml): model, MCP servers, trusted projects**, **Instructions (AGENTS.md)**,
+  **Skills (skills)**, all ticked; items the main folder lacks are not offered.
+- After **Add and sign in**: `<data>/codex/work/` holds copies of `config.toml`, `AGENTS.md` and `skills/` without
+  `.system`; `accounts.json` has `"id": "work"`, `"agent": "codex"`; the "Work" tile appears at once with no data.
+- A terminal opens running `codex login` for that folder; after the sign-in `<data>/codex/work/auth.json` exists and
+  the main `<home>/.codex/auth.json` is unchanged (same time stamp).
+- New agents on "Work" run `codex` with `CODEX_HOME=<data>/codex/work`.
+- Names are unique per agent only: with a Claude "Work" present the name is accepted and the id becomes `work-2`
+  (folder `<data>/codex/work-2`).
+
+### SUB-31 · What the Codex form copies
+`P3` · `config` `system`
+
+1. Open Codex's form while the main Codex folder has none of the items (a fresh Codex install, or the items moved
+   away for the test and put back afterwards).
+2. Open it with all items present, untick **Skills (skills)**, add `Lean`.
+
+**Expect:**
+- 1: "The main Codex folder has nothing to copy: Codex starts with its defaults." and no check boxes.
+- 2: `<data>/codex/lean/` has no `skills/`; the ticked items are copied.
+
+### SUB-32 · Add an Antigravity subscription
+`P2` · `account` `agent` `config`
+
+**Needs:** **three agents**; `<home>/.gemini/antigravity-cli/settings.json` and `<home>/.gemini/config/mcp_config.json`
+exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form offers only items with content: write
+`{"mcpServers": {}}` into it for the case and empty it again afterwards).
+
+1. Open Antigravity's form (SUB-29). Read it. Untick **Settings (settings.json)…**, name `Second`,
+   **Add and sign in**.
+2. Sign in with the second Google account (the person does this). Exit `agy`.
+
+**Expect:**
+- The form shows the risk: "Risk to your Google account: Antigravity's terms call access through third-party tools a
+  breach…", and the items **Settings (settings.json): trusted folders, model; the status line is set either way** and
+  **MCP servers (mcp_config.json)**.
+- `<data>/agy/second/antigravity-cli/settings.json` exists anyway and its `statusLine` runs
+  `agents-tray-cli statusline --agent antigravity`; `config/mcp_config.json` was copied.
+- The terminal runs `agy --gemini_dir=<data>/agy/second` (check the process's command line); after the sign-in
+  `<data>/agy/second/antigravity-cli/antigravity-oauth-token` exists.
+- The main Antigravity login still works: start the main tile's agent, it is signed in as before.
+
+## Settings › Agents › Subscriptions
+
+### SUB-33 · The page
+`P1` · `safe`
+
+**Needs:** **three agents**; **second Claude subscription** "Work".
+
+1. Open the settings (gear in the card's footer), page **Agents › Subscriptions**.
+2. Pick each agent in the **Agent:** select.
+
+**Expect:**
+- The select lists the installed agents (and any agent with saved subscriptions).
+- Under **Subscriptions:** a toolbar "+ − ✎" and a table with the columns **Default**, **Name**, **Plan**; the help
+  "The marked one is the default: the tray menu, Resume and the tile selected when the card opens use it."
+- Claude: "Main" (its plan or "Signed in") and "Work" ("token"). The default row's radio is checked.
+- Selecting "Main" disables "−" (the main one cannot be removed); "Work" enables it. Tooltips: "+" **Add Claude
+  subscription** (Codex: **Add Codex subscription**; not signed in: **Sign in**), "−" **Remove**, "✎" **Rename**.
+- A Codex not signed in shows an empty table reading "Not signed in".
+
+### SUB-34 · The default goes through OK / Cancel / Apply
+`P2` · `config`
+
+**Needs:** as SUB-33; "Main" is the default.
+
+1. Click "Work"'s radio. Look at the card's tiles and at **Apply**.
+2. Click **Cancel**. Reopen the page.
+3. Click "Work"'s radio, then **Apply**. Then pick agent **Codex**, click the main Codex row's radio, **OK**.
+
+**Expect:**
+- Step 1: the radio moves, **Apply** becomes enabled, the card's default dot stays on "Main".
+- Step 2: "Main" is still the default.
+- Step 3, after **Apply**: `accounts.json` `defaultAccountId` is `work`; the dot moves to "Work".
+- After **OK**: `config.json` `defaultAgent` is `codex`, `accounts.json` `defaultCodexAccountId` is `codex`; the dot
+  moves to Codex's "Main"; the settings close.
+
+### SUB-35 · Rename in place
+`P2` · `config`
+
+**Needs:** as SUB-33.
+
+1. Double-click "Work"'s name: it becomes a text box with **Save** and **Cancel**, the caret inside.
+2. Type `Office`, press Enter.
+3. Select "Office", click "✎", type `X`, press Esc.
+4. Rename "Office" to `main`, **Save**.
+5. Rename Claude's "Main" to `Personal`.
+
+**Expect:**
+- Steps 1 and 3: the caret is in the box at once: typing reaches it without a click into it first.
+- Step 2: the row and the tile read "Office"; `accounts.json` has `"name": "Office"` (the id stays `work`).
+- Step 3: the rename is dropped and the settings stay open (Esc stopped the edit first).
+- Step 4: the row shows "This name is already used" and stays in edit mode.
+- Step 5: the main subscription is renamed (it then shows "Personal" in every language).
+- Renaming acts at once, without **Apply**.
+
+### SUB-36 · Claude's form under the table
+`P2` · `account` `config`
+
+1. Agent **Claude**, click "+": the form opens under the table, scrolled into sight.
+2. Check the same validation as SUB-25 (with a name no subscription has, such as `Spare`, where SUB-25 uses `Work`:
+   after SUB-26 "Work" exists and would only give "This name is already used"), then add a subscription with a real
+   token (the person enters it).
+3. Open the form again and press Esc.
+
+**Expect:**
+- Same messages as SUB-25; a valid token adds the row and the tile at once, without **Apply**.
+- Esc closes the form and leaves the settings open; a second Esc closes the settings, a third hides the card.
+
+## Removing
+
+### SUB-37 · Remove a Claude subscription
+`P2` · `config`
+
+**Needs:** **second Claude subscription** "Work", made the default (SUB-34).
+
+1. Settings: select "Work", click "−".
+2. In the alert **Remove subscription?** ("“Work” and its stored token will be removed.") click **Cancel**.
+3. Click "−" again, then **Remove**.
+
+**Expect:**
+- After **Cancel** nothing changed.
+- After **Remove** the row, the tile and the `accounts.json` entry with its `protectedToken` are gone;
+  `defaultAccountId` is back to `main`.
+- The alert appears inside the card, not elsewhere.
+- Removing from the card (select the tile, the remove button in its details) asks the same over the card; afterwards
+  the default tile is selected.
+
+### SUB-38 · Remove a Codex or Antigravity subscription: keep or delete its folder
+`P2` · `config`
+
+**Needs:** **second Codex subscription** "Work" and a second Antigravity subscription.
+
+1. Remove Codex's "Work" (settings "−" or the details' button). Look at the choices, pick Cancel.
+2. Remove it again, pick **Remove, keep its Codex folder**.
+3. Remove the Antigravity one, pick **Remove and delete its folder (sign-in, history)**.
+
+**Expect:**
+- The question **Remove “Work”?** offers **Remove and delete its folder (sign-in, history)**,
+  **Remove, keep its Codex folder** (Antigravity: **…keep its Antigravity folder**) and Cancel; Cancel changes nothing.
+- Keep: the subscription is gone, `<data>/codex/work/` stays as it was; adding a Codex subscription named `Work` again
+  picks up its sign-in and history (files already in the folder are not overwritten by copies).
+- Delete: the subscription is gone and `<data>/agy/<id>/` is deleted; nothing outside it is touched.
+
+### SUB-39 · A folder that cannot be deleted
+`P3` · `config`
+
+**Needs:** **second Codex subscription** "Work".
+
+1. Make a subfolder undeletable: `chmod a-w <data>/codex/work/sessions` (restore with `chmod u+w` afterwards).
+2. Remove "Work" choosing **Remove and delete its folder (sign-in, history)**.
+
+**Expect:**
+- The subscription is removed; an alert says "The subscription was removed, but its folder could not be deleted: …"
+  with the reason; `app.log` records it.
+
+## The default subscription
+
+### SUB-40 · What the default drives
+`P2` · `agent` `config`
+
+**Needs:** **three agents**; **second Claude subscription** "Work" set as default (SUB-34); a finished Claude session.
+
+1. Right-click the tray icon, open **New agent**.
+2. Quit and start the app, open the card.
+3. In **Recent**, resume a Claude session that ran on "Main" (see [05](05-sessions.md)).
+
+**Expect:**
+- The tray menu's **New agent** is a submenu of the installed agents with the default agent in bold; its Claude entry
+  starts Claude on "Work" (the launch marker names `work`). With one agent installed it is a plain item.
+- At start the "Work" tile is selected.
+- The resumed Claude session runs on "Work", the default Claude subscription, whatever subscription it ran on before.

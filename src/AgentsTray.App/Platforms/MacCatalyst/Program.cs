@@ -6,10 +6,11 @@ namespace AgentsTray.App.Mac;
 
 public static class Program
 {
-    /// <summary>Settles the single instance (and --render-icons) before UIKit starts.</summary>
+    /// <summary>Settles the single instance (and --render-icons, --request-automation) before UIKit starts.</summary>
     public static void Main(string[] args)
     {
-        if (!Startup.Prepare(args, AppPaths.Default()))
+        var paths = AppPaths.Default();
+        if (!Startup.Prepare(args, paths, requestAutomation: () => AutomationRequest.Run(paths)))
         {
             return;
         }

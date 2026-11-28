@@ -36,6 +36,16 @@ public interface IPlatformShell : IDisposable
     /// <summary>Esc in the card.</summary>
     event EventHandler? CardDismissed;
 
+    /// <summary>
+    /// The card lost the focus by a route MAUI's Window.Deactivated does not report reliably (macOS: another app
+    /// became active); the controller treats it like Deactivated. Not raised where Deactivated suffices.
+    /// </summary>
+    event EventHandler? CardDeactivated
+    {
+        add { }
+        remove { }
+    }
+
     /// <summary>Esc in a panel window (history, settings); the argument is that window.</summary>
     event EventHandler<Window>? PanelWindowDismissed;
 

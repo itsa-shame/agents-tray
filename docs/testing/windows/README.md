@@ -1,0 +1,155 @@
+# Test plan: Windows
+
+The plan for Windows 10/11 (x64). Case format, effect tags, runs and the rules for an agent are in the
+[common README](../README.md); this file resolves the placeholders, prepares the machine and lists the fixtures.
+
+Windows is the platform the app has been run on most; a release run is usually **Smoke**, a run after changes in
+several areas **Regression**.
+
+## Files
+
+[01-install](01-install.md) · [02-tray](02-tray.md) · [03-card](03-card.md) · [04-subscriptions](04-subscriptions.md) ·
+[05-sessions](05-sessions.md) · [06-settings](06-settings.md) · [07-cli-control](07-cli-control.md) ·
+[08-launch-configurations](08-launch-configurations.md) · [09-cli](09-cli.md) · [10-robustness](10-robustness.md)
+
+## Placeholders
+
+| Placeholder | Value |
+|---|---|
+| `<data>` | `%LOCALAPPDATA%\AgentsTray` |
+| `<install>` | `%LOCALAPPDATA%\Programs\AgentsTray` (default `-Target` of `install.ps1`) |
+| `<app>` | `<install>\agents-tray.exe` |
+| `<cli>` | `<install>\agents-tray-cli.exe` |
+| `<home>` | `%USERPROFILE%` |
+| `<work>` | `<home>\agents-tray-test` (made in Preparation) |
+| `<archive>` | `agents-tray-<version>-win-x64.zip` with its `.sha256` |
+
+Shell for the steps: Windows PowerShell 5.1 (`powershell -NoProfile`) unless a step says otherwise.
+
+## What is particular to Windows
+
+- The icon lives in the notification area; Windows 11 puts a new icon under `^` first and the app never promotes itself.
+- The card is a flyout next to the tray with an acrylic background; Esc closes it.
+- Settings and the session history open in their own windows, centred on the tray's monitor.
+- Menus (tray, "+", the folder arrow, tiles, view, history tabs) are native Win32 popup menus.
+- New agents open in Windows Terminal: a new window or a tab of the last one (Settings → Launch → Terminal).
+- **Go to window** selects the session's Windows Terminal tab (UI Automation).
+- Global keyboard shortcuts exist (Settings → Keyboard shortcuts).
+- Subscription tokens are encrypted with DPAPI (readable by the same Windows user only).
+- The archive needs the .NET 10 Desktop Runtime; the installer checks for it.
+
+## Preparation
+
+Once per run, before any `config` case:
+
+1. Quit the app: tray menu → **Exit**, or `& "$env:LOCALAPPDATA\Programs\AgentsTray\agents-tray.exe" --exit`.
+2. Back up the app's data and the agents' settings:
+
+   ```powershell
+   $b = "$env:USERPROFILE\agents-tray-backup-$(Get-Date -Format yyyyMMdd-HHmm)"
+   New-Item -ItemType Directory $b | Out-Null
+   if (Test-Path "$env:LOCALAPPDATA\AgentsTray") { Copy-Item -Recurse "$env:LOCALAPPDATA\AgentsTray" "$b\data" }
+   foreach ($f in "$env:USERPROFILE\.claude\settings.json", "$env:USERPROFILE\.gemini\antigravity-cli\settings.json",
+                  "$env:USERPROFILE\.codex\config.toml") { if (Test-Path $f) { Copy-Item $f "$b\$(Split-Path $f -Leaf).$((Split-Path (Split-Path $f) -Leaf))" } }
+   [Environment]::GetEnvironmentVariable('AGY_CLI_DISABLE_AUTO_UPDATE', 'User') | Set-Content "$b\agy-env.txt"
+   ```
+
+3. Make the test folders:
+
+   ```powershell
+   $w = "$env:USERPROFILE\agents-tray-test"
+   'site-a', 'site-b', 'folder with spaces', 'проект' | ForEach-Object { New-Item -ItemType Directory -Force "$w\$_" | Out-Null }
+   ```
+
+4. Write down the versions under test: the archive name, `claude --version`, `codex --version`, `agy --version`,
+   `[Environment]::OSVersion.Version`, `wt --version` (or the Windows Terminal version in Settings → Apps).
+5. Make the icon reachable: Settings → Personalization → Taskbar → Other system tray icons → agents-tray → On
+   (`system`), or set **Open or close the card** in Settings → Keyboard shortcuts and use it.
+6. Start the app: `explorer.exe "$env:LOCALAPPDATA\Programs\AgentsTray\agents-tray.exe"` (through Explorer, so it does
+   not inherit the shell's environment). The installer adds no Start menu entry; `-Autostart` adds a Startup shortcut.
+
+After the run: quit the app, copy `$b\data` back over `<data>` (remove `<data>` first), put the settings files back,
+restore `AGY_CLI_DISABLE_AUTO_UPDATE` from `agy-env.txt`, put `<home>\.claude\history.jsonl` back if a recipe below
+changed it, start the app.
+
+Agents' first starts change their own files too: Claude's onboarding and folder trust (`<home>\.claude.json`), Codex's
+sandbox question on Windows (`config.toml`, backed up above), agy's trusted folders. Note them in the run log.
+
+## Recipes
+
+**Prompt history** (Claude prompts in a few folders, for the folder menus): back up `<home>\.claude\history.jsonl`,
+then append made-up lines; the newest line is the last, and the menus list the folders newest first.
+
+```powershell
+$h = "$env:USERPROFILE\.claude\history.jsonl"; $w = "$env:USERPROFILE\agents-tray-test"
+if (Test-Path $h) { Copy-Item $h "$b\claude-history.jsonl" }
+$utf8 = New-Object Text.UTF8Encoding $false
+foreach ($f in 'site-b', 'missing-folder', 'folder with spaces', 'проект', 'site-b', 'site-a') {
+  $line = @{ display = 'test'; timestamp = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); project = "$w\$f" } | ConvertTo-Json -Compress
+  [IO.File]::AppendAllText($h, $line + "`n", $utf8) }
+```
+
+`missing-folder` is never made (the menus skip it) and `site-b` comes twice (the menus list it once). Type the
+lines into the console, or save them as UTF-8 **with** BOM: Windows PowerShell 5.1 reads a script without a BOM as
+ANSI and garbles `проект`. For the 8-folder cap, add more folders (`<work>\extra\x1` … `x9`, made first). Afterwards
+put the copy back (or delete the file if there was none).
+
+**Light or dark mode without the Settings app** (Personalization → Colors is locked on a Windows that is not
+activated): set the registry values the Settings app sets and broadcast the change, from a shell in the desktop
+session (not over SSH). `SystemUsesLightTheme` is the Windows (taskbar) mode, `AppsUseLightTheme` the app mode;
+1 = light, 0 = dark.
+
+```powershell
+$k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+Set-ItemProperty $k SystemUsesLightTheme 0; Set-ItemProperty $k AppsUseLightTheme 0
+Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, UIntPtr w, string l, uint f, uint t, out UIntPtr r);'
+$r = [UIntPtr]::Zero; [void][W.U]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [UIntPtr]::Zero, 'ImmersiveColorSet', 2, 5000, [ref]$r)
+```
+
+The same page's transparency (`EnableTransparency` under the same key, 1/0) and accent colour
+(`HKCU:\Software\Microsoft\Windows\DWM` `AccentColor`, a DWORD in 0xAABBGGRR order) are locked too: set them the same
+way and send the same broadcast. Note the old values first and put them back after the case.
+
+**Sign out and in on a VM**: an agent driving a VM through an in-session helper loses control at the sign-out, and
+autologon signs in only at boot. Use a reboot instead: autologon signs in and the Startup folder runs as at a sign-in.
+
+**Settings file without a status line** (a fresh Claude Code writes no `<home>\.claude\settings.json`):
+`'{"$schema":"https://json.schemastore.org/claude-code-settings.json","cleanupPeriodDays":30}' | Set-Content -Encoding ascii "$env:USERPROFILE\.claude\settings.json"`
+
+## Notes for an agent on Windows
+
+- Run the app and its switches (`--show`, `--exit`) from the desktop session: a terminal on the desktop, or a
+  scheduled task that runs only when the user is signed in. From a non-interactive session (SSH) a GUI start fails or
+  crashes, and `--exit` may not reach the app.
+- Windows 11 cannot move the taskbar and shows the tray only on the main display; a VM usually has one display.
+- Codex on Windows may ask its sandbox question (admin / non-admin / quit) at every start until it is answered;
+  answering writes `config.toml`.
+
+## Fixtures
+
+| Fixture | How to reach it |
+|---|---|
+| **clean data** | app quit, `<data>` renamed away, app started: the first-run state (no `config.json` until a setting changes, no `accounts.json` until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts |
+| **three agents** | Claude Code, Codex CLI and the Antigravity CLI installed as their documentation describes, each main login signed in (`claude`, `codex login`, `agy`) and past its first-run screens; the card shows three main tiles, and Settings → Agents → Subscriptions lists each agent's main row (Codex's only once it is signed in) |
+| **claude only** | only Claude Code found: on a test machine uninstall the others, or rename their executables and data folders (`~\.codex`, `~\.gemini`) away for the case |
+| **second Claude subscription** | a Claude subscription added with a token from `claude setup-token` (a second account, or the same account's second token) |
+| **second Codex subscription** | a Codex subscription besides the main one, signed in: `<data>\codex\<id>\auth.json` exists |
+| **second Antigravity subscription** | an Antigravity subscription besides the main one, signed in: `<data>\agy\<id>\antigravity-cli\antigravity-oauth-token` exists |
+| **live sessions** | from the tray: one idle Claude session in `<work>\site-a`, one Codex session with one prompt sent in `<work>\site-b`, one idle `agy` session in `<work>\folder with spaces` |
+| **finished sessions** | at least 3 finished sessions per agent across `site-a`, `site-b` and `folder with spaces`, some with a one-word prompt (Claude and Codex keep a session only once it had a prompt) |
+| **prompt history** | Claude prompts in `site-a`, `site-b`, `folder with spaces`, `проект` and a missing folder, without spending quota: see the recipe above |
+| **many subscriptions** | 17 or more subscriptions in total (Claude tokens can repeat under different names) |
+| **demo data** | `& <app> --screenshots <folder>` renders the README images from made-up data: a visual reference for layout cases (takes the focus for a few seconds) |
+
+Limits and states can be fed without spending quota: [09-cli.md](09-cli.md#payloads) has status-line payloads to pipe
+into `<cli> statusline`; the records they write make tiles and sessions show the given numbers.
+
+## Evidence on Windows
+
+| What | Where / how |
+|---|---|
+| a process's command line | `Get-CimInstance Win32_Process -Filter "Name='codex.exe'" \| Select ProcessId, CommandLine` |
+| a user variable | `[Environment]::GetEnvironmentVariable('<NAME>', 'User')` |
+| the Startup shortcut (autostart) | `shell:startup` → `Agents tray.lnk` |
+| the app's logs | `<data>\logs\app.log`, `<data>\logs\cli.log` |
+| stored tokens | `<data>\accounts.json`: Claude tokens are DPAPI blobs, never `sk-ant-…` in plain text |

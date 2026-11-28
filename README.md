@@ -84,18 +84,18 @@ them wait (on macOS, where menu-bar icons are monochrome: a filled disc or a rin
 |---|---|---|---|
 | UI | .NET MAUI, WinUI 3 | .NET MAUI, Mac Catalyst | .NET MAUI, [GTK4 backend](https://learn.microsoft.com/dotnet/maui/developer-tools/platform-backends/linux-gtk4) (experimental) |
 | Icon | notification area | menu bar | StatusNotifierItem: Waybar, KDE Plasma, GNOME with the AppIndicator extension |
-| Card | flyout next to the tray, acrylic | window under the menu-bar icon | window where the compositor puts it (see [Linux](#linux)) |
+| Card | flyout next to the tray, acrylic | panel under the menu-bar icon, no title bar; hides on Esc, a second click or when another app becomes active | window where the compositor puts it (see [Linux](#linux)) |
 | Terminal | Windows Terminal | Terminal.app | `xdg-terminal-exec`, `$TERMINAL` or a known terminal |
 | Go to a session's window | Windows Terminal tab (UI Automation) | Terminal.app or iTerm2 tab (AppleScript) | Hyprland (`hyprctl`) |
 | Subscription tokens | DPAPI | AES-GCM, key in the Keychain | AES-GCM, key in the Secret Service |
-| Status | tested | builds and installs in CI; not yet run on a Mac | builds and installs in CI; not yet run on a Linux desktop |
+| Status | tested | builds and installs in CI; first run on a Mac with 0.7.0, the card's fixes since then not yet re-tested | run on Ubuntu 26.04 (GNOME on Wayland); builds and installs in CI |
 
 ## Install
 
 Download the archive for your system from this repository's **Releases** page, check it against its
 `.sha256` file, unpack it and run the install script inside. The script installs the app and its
-helper `agents-tray-cli` for the current user (no administrator rights), points Claude Code's status
-line at the helper — and the Antigravity CLI's, when that is installed — (backing up each
+helper `agents-tray-cli` for the current user (no administrator rights; on macOS the app goes to
+`/Applications`, see [macOS](#macos)), points Claude Code's status line at the helper — and the Antigravity CLI's, when that is installed — (backing up each
 `settings.json` as `settings.json.bak-agents-tray-*`) and starts the app. Running the script of a newer
 archive updates the installed copy, also while agents started from the tray are running.
 
@@ -110,6 +110,10 @@ archive updates the installed copy, also while agents started from the tray are 
 | Start with the session (login) | `-Autostart` | `--autostart` |
 | Leave Claude Code's and Antigravity's `settings.json` alone | `-NoStatusLine` | `--no-statusline` |
 | Do not start the app afterwards | `-NoStart` | `--no-start` |
+| Put the app into another folder (default `/Applications`) | — | `--apps <folder>` (macOS) |
+| Sign ad hoc, without the local signing identity (see [macOS](#macos)) | — | `--ad-hoc` (macOS) |
+| Remove the app again (see [Uninstall](#uninstall)) | `-Uninstall` | `--uninstall` (macOS) |
+| Remove the local signing identity (alone or with `--uninstall`) | — | `--remove-signing-identity` (macOS) |
 
 ### Windows
 
@@ -135,11 +139,40 @@ tar -xzf agents-tray-<version>-macos-arm64.tar.gz
 bash agents-tray-<version>-macos-arm64/install.sh
 ```
 
-Installs `~/Applications/Agents Tray.app` and the helper into
-`~/Library/Application Support/AgentsTray/bin`. The app has no Developer ID: it is signed ad hoc and
-the script takes the download's quarantine mark off, so Gatekeeper lets it start. It lives in the
-menu bar only (no Dock icon). macOS asks once whether Agents Tray may control Terminal (or iTerm2):
-that is "Go to window".
+Run it in Terminal on the Mac (not over SSH): on the first install macOS asks a few questions, described below.
+Installs `/Applications/Agents Tray.app` and the helper into
+`~/Library/Application Support/AgentsTray/bin`. Run the script as yourself, not with `sudo`: when
+`/Applications` is not writable for you (or an older copy there belongs to root), it says so and asks
+for your password once, and uses `sudo` only to put the bundle there; the helper,
+the status lines, the login item and the app itself stay yours. A copy that 0.7.0 put into
+`~/Applications` is quit and removed, and a login item from it now starts the new copy. The script ends
+by saying where the app is and how to open it again (Spotlight or Launchpad: "Agents Tray").
+
+The app opens new agents in Terminal and brings a session's tab in Terminal or iTerm2 to the front ("Go to
+window"), and macOS asks whether it may: "“Agents Tray” wants access to control “Terminal”". The script has macOS
+ask right after installing, before the app starts, instead of in the middle of your work: answer **Allow** (OK). It
+asks about Terminal while Terminal runs (it does, when you install from it) and about iTerm2 when it is installed and
+running; a terminal that is not running is asked the first time the app uses it. Over SSH it does not ask (nobody may
+be at the screen); `open -n -W "/Applications/Agents Tray.app" --args --request-automation` asks later. A "Don't Allow"
+can be changed in System Settings → Privacy & Security → Automation → Agents Tray.
+
+macOS remembers that answer for the app's signature. The app has no Developer ID, so the script signs it on your
+Mac with a certificate of your own, made once: **Agents Tray Local Signing**, a self-signed code-signing certificate
+(10 years) whose key stays in your login keychain and can only be used, not exported. Every later install signs with
+the same certificate, so updates keep the answer. Creating it asks twice, once:
+
+- the password of your login keychain (usually your login password; `security` asks for it in the Terminal window),
+  so `codesign` may use the key without asking on every install;
+- in a dialog, your password to trust the certificate for code signing, for your user only.
+
+Without it (over SSH, where macOS cannot show those dialogs, a cancelled dialog, or `--ad-hoc`) the app is signed ad
+hoc, as before, and macOS asks about Terminal again after each update; the script says so. Uninstalling keeps the
+certificate for the next install; `install.sh --remove-signing-identity` removes it (and its trust setting), and so
+does `security delete-identity -t -c "Agents Tray Local Signing"`. The script also takes the download's quarantine
+mark off, so Gatekeeper lets the app start.
+
+It lives in the menu bar only (no Dock icon): a click on its icon opens the card under it, which hides again on Esc,
+a second click or when you switch to another app.
 
 ### Linux
 
@@ -153,9 +186,11 @@ tar -xzf agents-tray-<version>-linux-x64.tar.gz
 bash agents-tray-<version>-linux-x64/install.sh
 ```
 
-Installs into `~/.local/lib/agents-tray/current` and adds a desktop entry. The tray icon needs a
+Installs into `~/.local/lib/agents-tray/current` (keeping the previous install, for agents still
+running from it) and adds a desktop entry with the app's icon. The tray icon needs a
 StatusNotifierItem host: Waybar's `tray` module, KDE Plasma, or GNOME with the AppIndicator
-extension. The GTK4 backend is experimental (dotnet/maui-labs) and not supported by Microsoft.
+extension (Ubuntu's default). On GNOME a click on the icon opens its menu and a double click opens
+the card. The GTK4 backend is experimental (dotnet/maui-labs) and not supported by Microsoft.
 
 Wayland leaves window placement to the compositor. On Hyprland, let the card float in the
 top-right corner and start the app with the session — `hyprctl clients` shows the card's class:
@@ -431,10 +466,16 @@ in a file of its folder) and its update freeze. They exist only in that session'
 ## Uninstall
 
 Remove the status lines first, then the app. The data folder (above) is kept unless you delete it.
-On Windows, the archive's installer does all of it:
+On Windows and macOS, the archive's installer does all of it (on macOS it asks for `sudo` when
+`/Applications` needs it):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\agents-tray\install.ps1 -Uninstall
+```
+
+```bash
+bash agents-tray-<version>-macos-arm64/install.sh --uninstall
+bash agents-tray-<version>-macos-arm64/install.sh --uninstall --remove-signing-identity   # the signing certificate too
 ```
 
 By hand:
@@ -451,8 +492,11 @@ Remove-Item -Recurse "$env:LOCALAPPDATA\Programs\AgentsTray"
 # macOS
 "$HOME/Library/Application Support/AgentsTray/bin/agents-tray-cli" uninstall-statusline
 "$HOME/Library/Application Support/AgentsTray/bin/agents-tray-cli" uninstall-statusline --agent antigravity
-"$HOME/Applications/Agents Tray.app/Contents/MacOS/agents-tray" --exit
-rm -rf "$HOME/Applications/Agents Tray.app" ~/Library/LaunchAgents/app.agentstray.tray.plist
+"/Applications/Agents Tray.app/Contents/MacOS/agents-tray" --exit
+sudo rm -rf "/Applications/Agents Tray.app"      # without sudo when the bundle is yours
+rm -rf "$HOME/Applications/Agents Tray.app"       # where 0.7.0 put it
+rm -f ~/Library/LaunchAgents/app.agentstray.tray.plist "$HOME/Library/Application Support/AgentsTray/bin/agents-tray-cli"
+security delete-identity -t -c "Agents Tray Local Signing"   # the local signing certificate, its key and trust setting
 
 # Linux
 ~/.local/lib/agents-tray/current/agents-tray-cli uninstall-statusline --command-path ~/.local/lib/agents-tray/current/agents-tray-cli
@@ -476,6 +520,8 @@ scripts\package-windows.ps1 -OutDir <folder>                               # the
 ```bash
 bash scripts/package-linux.sh <folder> x64       # the Linux release archive (builds on any OS)
 bash scripts/package-macos.sh <folder> arm64     # the macOS release archive (on a Mac)
+open -n -W "/Applications/Agents Tray.app" --args --request-automation   # macOS: the Terminal question (answers in app.log)
+codesign -d -r- "/Applications/Agents Tray.app"  # macOS: the requirement that permission is tied to
 ```
 
 Architecture, decisions and the traps found so far are in `AGENTS.md`.

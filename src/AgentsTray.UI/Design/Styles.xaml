@@ -42,6 +42,19 @@
     <x:Double x:Key="PoolColumnSpacing">16</x:Double>
     <GridLength x:Key="PoolLabelColumn">64</GridLength>
     <GridLength x:Key="PoolPercentColumn">39</GridLength>
+    <!--
+      The selected tile's details header: name and plan (8 apart) on the left, the configuration button, "Default" and
+      remove (4 apart) on the right. The configuration button stops at 139: 2 × 8 padding + 12 glyph + 8 + 103 of text
+      (166 / φ); its text ends in "…" beyond that. Worst case (Russian, a default subscription that can be removed:
+      139 + 4 + about 80 for "По умолчанию" + 4 + 28) the name keeps 348 - 10 - 255 = 83, eight strong letters, and
+      ends in "…" after that, the plan first (ShrinkRow).
+    -->
+    <x:Double x:Key="DetailsNameSpacing">8</x:Double>
+    <x:Double x:Key="ConfigButtonMaxWidth">139</x:Double>
+    <!-- The default subscription's accent dot (tiles, list lines) and the gaps beside it. -->
+    <x:Double x:Key="DefaultDotSize">6</x:Double>
+    <x:Double x:Key="TileNameSpacing">4</x:Double>
+    <x:Double x:Key="ListNameSpacing">6</x:Double>
     <!-- A session row: status dot or history glyph in 16, then the text, then the context gauge or the hover actions (3 × 28). -->
     <GridLength x:Key="RowLeadColumn">16</GridLength>
     <x:Double x:Key="TipWidth">320</x:Double>
@@ -174,6 +187,16 @@
     <Thickness x:Key="HistoryPagerMargin">0,6,0,0</Thickness>
     <Thickness x:Key="HistoryRangeMargin">10,0,0,0</Thickness>
     <Thickness x:Key="QueryMargin">0,12,0,0</Thickness>
+
+    <!--
+      No safe-area padding anywhere: these are desktop windows. MAUI 10 pads every layout by the safe area by default
+      (SafeAreaEdges Container), and Mac Catalyst counts the hidden title bar's window-control strip as unsafe, which
+      pushed the card's content down under an empty strip (AGENTS.md, Traps). A layout with an explicit Style does not
+      get this one; such a layout at the top of a window needs SafeAreaEdges="None" itself.
+    -->
+    <Style TargetType="Layout" ApplyToDerivedTypes="True">
+        <Setter Property="SafeAreaEdges" Value="None" />
+    </Style>
 
     <!-- Type ramp: Caption 12, Body 14, Body strong 14 semibold, Subtitle 20 semibold. -->
     <Style x:Key="TypeBody" TargetType="Label">

@@ -1,0 +1,403 @@
+# agents-tray-cli
+
+The helper next to the app in `<install>`: `statusline` (what Claude Code and the Antigravity CLI run), `run` (what
+every terminal the tray opens runs, directly, without a shell), `switch`, `versions`, `install-statusline` and
+`uninstall-statusline`. This file starts with status-line payloads that other files use to feed limits and states
+without spending quota. The tray's use of `run` is checked in [03-card.md](03-card.md) and
+[08-launch-configurations.md](08-launch-configurations.md); the versions page that opens `switch` in
+[07-cli-control.md](07-cli-control.md).
+
+Run the steps in bash. `run` and `switch` end with `Press Enter to close this window.` when they fail: press Enter,
+then read `$?`.
+
+## Payloads
+
+Define once per shell (the values are made up):
+
+```bash
+data="${XDG_DATA_HOME:-$HOME/.local/share}/AgentsTray"
+cli="$HOME/.local/lib/agents-tray/current/agents-tray-cli"
+unset AGENTS_TRAY_ACCOUNT   # a shell inside a Claude session started from the tray inherits the session's subscription
+
+# send_claude_status [5-hour %] [weekly %] [weekly reset in seconds] [session id]
+send_claude_status() {
+  local five="${1:-35}" week="${2:-62}" week_in="${3:-259200}" sid="${4:-11111111-2222-4333-8444-555555555555}"
+  local now; now=$(date +%s)
+  "$cli" statusline <<EOF
+{"session_id":"$sid","cwd":"$HOME/agents-tray-test/site-a",
+ "model":{"id":"claude-test-model","display_name":"Test model"},
+ "context_window":{"used_percentage":42,"context_window_size":200000,
+   "current_usage":{"input_tokens":60000,"cache_creation_input_tokens":4000,"cache_read_input_tokens":20000,"output_tokens":1500}},
+ "rate_limits":{"five_hour":{"used_percentage":$five,"resets_at":$((now + 7200))},
+                "seven_day":{"used_percentage":$week,"resets_at":$((now + week_in))}}}
+EOF
+  echo "exit code $?"
+}
+
+# send_agy_status [agent_state] [tool_confirmation_pending: true|false] [conversation id]
+send_agy_status() {
+  local state="${1:-idle}" pending="${2:-false}" cid="${3:-22222222-3333-4444-8555-666666666666}"
+  "$cli" statusline --agent antigravity <<EOF
+{"conversation_id":"$cid","conversation_title":"Test conversation","cwd":"$HOME/agents-tray-test/site-b",
+ "agent_state":"$state","tool_confirmation_pending":$pending,
+ "model":{"id":"gemini-test-model","display_name":"Gemini test"},
+ "context_window":{"used_percentage":18,"context_window_size":1000000,"current_usage":{"input_tokens":180000}},
+ "plan_tier":"Antigravity Pro Quota",
+ "quota":{"gemini-5h":{"remaining_fraction":0.6,"reset_in_seconds":5400},
+          "gemini-weekly":{"remaining_fraction":0.9,"reset_in_seconds":432000},
+          "3p-5h":{"remaining_fraction":0.15,"reset_in_seconds":3600},
+          "3p-weekly":{"remaining_fraction":0.5,"reset_in_seconds":518400}}}
+EOF
+  echo "exit code $?"
+}
+```
+
+| Payload | What it writes | What the card shows |
+|---|---|---|
+| `send_claude_status` | `<data>/status/11111111-2222-4333-8444-555555555555.json`: `accountId` `main` (or `$AGENTS_TRAY_ACCOUNT` when it is a valid subscription id), `model` `claude-test-model`, `contextPercent` 42, `contextWindowSize` 200000, `usedTokens` 84000 (input + cache creation + cache read), `fiveHour` / `sevenDay` with `usedPercentage` and `resetsAt`, `observedAt`, `cwd` | Claude's main tile: 5-hour 35 %, resets in about 2 h; Weekly 62 %, resets in about 3 d |
+| `send_claude_status 85` / `send_claude_status 97` | the same with 85 / 97 | the outer ring yellow (from 80 %) / red (from 95 %) |
+| `send_agy_status` | `<data>/antigravity/22222222-3333-4444-8555-666666666666.json`: `key` and `conversationId` that id, `title` `Test conversation`, `cwd`, `status` `idle`, `model` `Gemini test`, `contextPercent` 18, `usedTokens` 180000, `windowTokens` 1000000, four `quota` buckets (`remainingFraction`, `resetsAt`), `planTier`, `pid` null (no agy above the helper), `geminiDir` null (the main subscription) | Antigravity's main tile, plan `Pro`: Gemini 5-hour 40 %, weekly 10 %; Claude & GPT 5-hour 85 % (yellow), weekly 50 % |
+
+Each limit's percentage is the used share (Antigravity: 1 − `remaining_fraction`). A Claude window without `resets_at`
+is dropped; a reset time in the past shows `reset` and 0 %.
+
+Side effects and clean-up: the Antigravity record also puts **Test conversation** into Recent and the history;
+resuming it fails, as the conversation does not exist. Remove the test records when done:
+
+```bash
+rm -f "$data/status/11111111-2222-4333-8444-555555555555.json" "$data/antigravity/22222222-3333-4444-8555-666666666666.json"
+```
+
+Agents started by `run` cases: Claude needs to be signed in and past its first-run screens for `/exit` and its exit
+code 0; where it is not, leave it as the [common README](../README.md#rules-for-an-agent-running-a-plan) says (exit code 1)
+and note it. Every `agy` a case starts runs the real status line, which writes `<data>/antigravity/pid-<pid>.json` (the
+account's real quota and plan tier): remove those after CLI-13, CLI-15 and CLI-16 (`rm -f "$data"/antigravity/pid-*.json`).
+Codex's first start installs and starts its app-server daemon, so after CLI-13 `versions` (CLI-23) lists the daemon
+and a second freeze place.
+
+### CLI-01 · Anything but a known command prints the usage
+`P2` · `safe`
+
+1. `"$cli"; echo $?`
+2. `"$cli" statusline --agent codex; echo $?`
+3. `"$cli" versions --all; echo $?`
+
+**Expect:**
+- Each prints the usage to stderr (`agents-tray-cli: helper of the Agents tray app.`, then `statusline`, `run`,
+  `switch`, `versions`, `install-statusline`, `uninstall-statusline` with their options) and exits with 2.
+- Only `statusline`, `statusline --agent claude` and `statusline --agent antigravity` are status-line commands.
+
+### CLI-02 · statusline saves a Claude record
+`P1` · `config`
+
+1. `send_claude_status`
+2. `cat "$data/status/11111111-2222-4333-8444-555555555555.json"`
+
+**Expect:**
+- Step 1 prints only `exit code 0` (the helper prints nothing, so Claude Code's status line stays empty).
+- The record is one line of camelCase JSON with the fields and values of the [payload table](#payloads).
+
+### CLI-03 · A Claude record moves the main tile's limits
+`P2` · `config`
+
+**Needs:** Claude installed; no Claude session running.
+
+1. `send_claude_status`; open the card; click Claude's main tile.
+2. `send_claude_status 85`; wait 2 s. 3. `send_claude_status 97`; wait 2 s.
+
+**Expect:**
+- Step 1: the outer ring about a third full in the accent colour, the inner about 62 %; the details list `5-hour` `35%`
+  `resets in 1h 59m` (or so) and `Weekly` `62%` `resets in 2d 23h` (or so).
+- Step 2: the outer ring and its row turn yellow; step 3: red.
+
+### CLI-04 · AGENTS_TRAY_ACCOUNT picks the subscription
+`P2` · `config`
+
+**Needs:** the **second Claude subscription** fixture; its id from `<data>/accounts.json` (`<id>`).
+
+1. `AGENTS_TRAY_ACCOUNT=<id> send_claude_status 10 62 259200 33333333-4444-4555-8666-777777777777`
+2. `AGENTS_TRAY_ACCOUNT='Not An Id!' send_claude_status 20 62 259200 44444444-5555-4666-8777-888888888888`
+
+**Expect:**
+- Step 1: the record's `accountId` is `<id>`; that subscription's tile shows 5-hour 10 %; the main tile is unchanged.
+- Step 2: the record's `accountId` is `main`.
+- Clean-up: remove both records.
+
+### CLI-05 · statusline never fails the session
+`P2` · `config`
+
+1. `echo 'not json' | "$cli" statusline; echo $?`
+2. `echo '{"session_id":"bad id!"}' | "$cli" statusline; echo $?`
+3. `echo '[1,2,3]' | "$cli" statusline --agent antigravity; echo $?`
+4. `head -c 1100000 /dev/zero | tr '\0' x | "$cli" statusline; echo $?`
+
+**Expect:**
+- Every step prints nothing but the exit code 0; no new file appears in `<data>/status/` or `<data>/antigravity/`.
+- `<data>/logs/cli.log` gets `statusline: the input (<n> chars) is not JSON or has no usable session_id` (steps 1, 2),
+  `statusline antigravity: the input … is not JSON or has no conversation, process or folder` (step 3) and
+  `statusline: could not save the record` with `larger than 1 MB` (step 4).
+
+### CLI-06 · Out-of-range numbers are clamped
+`P3` · `config`
+
+1. `send_claude_status 150 62 -3600`; open the card; select Claude's main tile.
+
+**Expect:**
+- The record's `fiveHour.usedPercentage` is 100; the tile shows 5-hour `100%` (red) and Weekly `0%` with `reset`.
+
+### CLI-07 · statusline --agent antigravity saves a record
+`P1` · `config`
+
+1. `send_agy_status`; `cat "$data/antigravity/22222222-3333-4444-8555-666666666666.json"`
+
+**Expect:**
+- `exit code 0` only; the record holds the fields and values of the [payload table](#payloads); `pid` and `geminiDir`
+  are null.
+
+### CLI-08 · An Antigravity record fills the main Antigravity tile
+`P2` · `config`
+
+**Needs:** the Antigravity CLI installed; no `agy` session running.
+
+1. `send_agy_status`; open the card; click Antigravity's main tile.
+
+**Expect:**
+- The tile is shown (seen quota counts as signed in); the details show plan `Pro` and two pools side by side:
+  **Gemini** (5-hour 40 %, weekly 10 %) and **Claude & GPT** (5-hour 85 % in yellow, weekly 50 %).
+- Clean-up: remove the record.
+
+### CLI-09 · An Antigravity payload without a folder or conversation is dropped
+`P2` · `config`
+
+1. `echo '{"conversation_id":"55555555-6666-4777-8888-999999999999"}' | "$cli" statusline --agent antigravity; echo $?`
+2. `echo '{"cwd":"/tmp"}' | "$cli" statusline --agent antigravity; echo $?`
+
+**Expect:**
+- Both exit with 0 and write no record; `cli.log` has a `statusline antigravity: the input …` line for each.
+
+### CLI-10 · Antigravity states become working, idle or needs approval
+`P3` · `config`
+
+1. `send_agy_status working`; read the record's `status`.
+2. Repeat with `tool_use`; `idle true`; `initializing`; `thinking`.
+
+**Expect:**
+- `working`, `tool_use` → `busy`; a pending confirmation (`idle true`) → `waiting`; `idle`, `error`, `initializing`,
+  `authenticating` → `idle`; anything else → `unknown`. Clean-up: remove the record.
+
+### CLI-11 · run starts the main Claude in the current folder and waits
+`P2` · `agent`
+
+1. `cd ~/agents-tray-test/site-a && "$cli" run`
+2. In another terminal: `ls "$data/launches"`.
+3. Leave Claude with `/exit`; `echo $?`.
+
+**Expect:**
+- Claude Code starts in `site-a` in the same terminal, on the main subscription; the shell returns only after it exits.
+- Step 2: `<pid>.json` for the claude process (`accountId` `main`). Step 3: the marker is gone; the exit code is
+  Claude's (0).
+
+### CLI-12 · run --cwd needs an existing full path
+`P2` · `agent`
+
+1. `"$cli" run --cwd ~/agents-tray-test/site-b`; `/exit`.
+2. `"$cli" run --cwd site-b`; 3. `"$cli" run --cwd ~/agents-tray-test/missing`
+
+**Expect:**
+- Step 1 starts Claude in `site-b` (this is how the tray's terminals start every agent on Linux).
+- Steps 2 and 3 print `agents-tray: Unexpected argument: --cwd` and `Press Enter to close this window.`; exit code 1.
+
+### CLI-13 · run --agent
+`P2` · `agent`
+
+**Needs:** the three agents installed (no sign-in needed: the case checks which binary starts).
+
+1. `"$cli" run --agent codex`; `"$cli" run --agent antigravity`; `"$cli" run --agent agy` (quit each).
+2. `"$cli" run --agent gemini`
+
+**Expect:**
+- Step 1 starts Codex, then the Antigravity CLI twice (`agy` is a short name).
+- Step 2: `agents-tray: Unexpected argument: --agent`; exit code 1.
+
+### CLI-14 · run --account for Claude passes the token only in the environment
+`P2` · `agent` `config`
+
+**Needs:** the **second Claude subscription** fixture (`<id>`).
+
+1. `"$cli" run --account <id>`; in another terminal `tr '\0' ' ' < /proc/$(pgrep -n claude)/cmdline`.
+2. Read `"$data/launches/<pid>.json"`; send a one-word prompt; read the newest `"$data"/status/*.json`; `/exit`.
+3. `"$cli" run --account nosuch`; 4. `"$cli" run --account Bad_Id`
+
+**Expect:**
+- Step 1: Claude starts on that subscription; its command line holds no token (no `sk-ant`).
+- Step 2: marker and record carry `accountId` `<id>`.
+- Step 3: `agents-tray: The Claude subscription 'nosuch' is not set up in the tray app.` (exit 1).
+  Step 4: `agents-tray: Unexpected argument: --account`.
+
+### CLI-15 · run --account for Codex and Antigravity runs on the subscription's folder
+`P2` · `agent` `config`
+
+**Needs:** the **second Codex subscription** (`<codex-id>`) and **second Antigravity subscription** (`<agy-id>`) fixtures.
+
+1. `"$cli" run --agent codex --account <codex-id>`; in another terminal
+   `tr '\0' '\n' < /proc/$(pgrep -n codex)/environ | grep CODEX_HOME`; send a one-word prompt; `/quit`.
+2. `"$cli" run --agent antigravity --account <agy-id>`; `pgrep -af agy`;
+   `tr '\0' '\n' < /proc/$(pgrep -n agy)/environ | grep SSH_CONNECTION`; quit it.
+3. `"$cli" run --agent codex --account <agy-id>`
+
+**Expect:**
+- Step 1: `CODEX_HOME=<data>/codex/<codex-id>`; a new rollout appears under that folder's `sessions/`, none under
+  `~/.codex/sessions` for this run.
+- Step 2: `agy --gemini_dir=<data>/agy/<agy-id>` and `SSH_CONNECTION=127.0.0.1 0 127.0.0.1 22`.
+- Step 3: `agents-tray: The Codex subscription '<agy-id>' is not set up in the tray app.` (exit 1).
+
+### CLI-16 · run --resume uses each agent's own resume
+`P2` · `agent`
+
+**Needs:** a finished session of each agent and its id.
+
+1. `"$cli" run --resume <claude-session-id>`; `"$cli" run --agent codex --resume <codex-thread-id>`;
+   `"$cli" run --agent antigravity --resume <conversation-id>`; check each with `pgrep -af` and quit it.
+2. `"$cli" run --resume 'abc;def'`
+
+**Expect:**
+- Step 1: `claude … --resume <id>`, `codex resume <id>`, `agy --conversation <id>`; each resumes its session.
+- Step 2: `agents-tray: Unexpected argument: --resume`.
+
+### CLI-17 · run --sign-in
+`P3` · `agent`
+
+1. `"$cli" run --agent codex --sign-in`; cancel with Ctrl+C.
+2. `"$cli" run --sign-in --config plan`; check `pgrep -af claude`; `/exit`.
+
+**Expect:**
+- Step 1 runs `codex login`. Step 2 starts plain Claude without configuration flags.
+
+### CLI-18 · run --config adds a launch configuration
+`P2` · `agent`
+
+**Needs:** Claude's configurations include `plan` (the **Plan** preset, as long as Claude's list was never emptied).
+
+1. `"$cli" run --config plan`; `pgrep -af claude`; `/exit`.
+2. `"$cli" run --config nosuch`; `/exit`. 3. `"$cli" run --config Plan`
+
+**Expect:**
+- Step 1: the command line holds `--permission-mode plan`.
+- Step 2: `agents-tray: the configuration 'nosuch' no longer exists; starting without it.`, then Claude starts.
+- Step 3: `agents-tray: Unexpected argument: --config`; exit code 1.
+
+### CLI-19 · run reports an agent it cannot find
+`P3` · `system`
+
+**Needs:** a test machine without Codex.
+
+1. `"$cli" run --agent codex`
+
+**Expect:**
+- `agents-tray: Codex (codex) was not found in its install folder or on PATH.`, `Press Enter to close this window.`;
+  exit code 1.
+
+### CLI-21 · switch checks its arguments
+`P2` · `safe`
+
+1. `"$cli" switch --agent claude`
+2. `"$cli" switch --agent claude --install claude --to 2.1.0`
+3. `"$cli" switch --agent claude --install /bin/ls --to latest`
+
+**Expect:**
+- Step 1: `agents-tray: switch needs --install <path> and --to <version>.`, `Press Enter to close this window.`; exit 2.
+- Steps 2 and 3: `agents-tray: Unexpected argument: --install` / `--to`; exit 2.
+
+### CLI-22 · switch refuses a path that is not an install
+`P2` · `safe`
+
+1. `"$cli" switch --agent claude --install /bin/ls --to 2.1.0`
+
+**Expect:**
+- `agents-tray: Claude is not installed at /bin/ls.`; exit 1. No package manager ran; nothing in `<data>/versions/staging`.
+
+### CLI-23 · versions prints every install
+`P2` · `safe`
+
+**Needs:** the **three agents** fixture; run it from a terminal of the desktop session: over SSH `~/.local/bin` is often missing from `PATH`, and the
+` [PATH]` marks then differ from the page's.
+
+1. `"$cli" versions; echo $?`; compare with Settings → Agents → CLI Control.
+
+**Expect:**
+- Per agent `<Agent>: updates on|frozen (<places>)`; Codex with its daemon also `  app-server daemon <version>`; one
+  line per install: method (`Native`, `Npm`, `Bun`, `LegacyLocal`, `Homebrew`, `SystemPackage`, `Standalone`,
+  `Script`, `Other`), version (`?` when unknown), path, ` [tray]` / ` [PATH]` marks and ` kept: …`; `  not installed`
+  for a missing agent.
+- The same as the page; exit code 0.
+
+### CLI-24 · install-statusline and uninstall-statusline for Claude Code
+`P2` · `safe`
+
+These steps point Claude Code's folder at a test folder with `CLAUDE_CONFIG_DIR`, so nothing real changes.
+
+1. `export CLAUDE_CONFIG_DIR=~/agents-tray-test/claude-config; mkdir -p "$CLAUDE_CONFIG_DIR"`
+2. `"$cli" install-statusline; echo $?` (no file yet), then again.
+3. `"$cli" uninstall-statusline; echo $?`, then again.
+4. `echo '{"statusLine":{"type":"command","command":"other"}}' > "$CLAUDE_CONFIG_DIR/settings.json"; "$cli" install-statusline; echo $?`
+5. `rm "$CLAUDE_CONFIG_DIR/settings.json"; "$cli" uninstall-statusline; unset CLAUDE_CONFIG_DIR`
+
+**Expect:**
+- Step 2: `Status line added to …/claude-config/settings.json: /home/<user>/.local/lib/agents-tray/<yyyyMMddHHmmss>/agents-tray-cli statusline`
+  — the resolved, timestamped folder, not `current`: without `--command-path` the CLI only knows where it really
+  lives, which is why the installer passes `--command-path` (CLI-26). No backup (there was no file). Then
+  `Status line already set in …`. Both exit 0.
+- Step 3: `Status line removed from …` with a `settings.json.bak-agents-tray-*` backup; then
+  `The status line is not this helper's; nothing removed.` Both exit 0.
+- Step 4: `… already has another statusLine; left it unchanged.`, exit 3; the file is unchanged.
+- Step 5: `No settings file; nothing to remove.`, exit 0.
+
+### CLI-25 · install-statusline --agent antigravity
+`P2` · `safe`
+
+These steps use a test home through `HOME`, so the real `~/.gemini` stays untouched.
+
+1. `mkdir -p ~/agents-tray-test/home; HOME=~/agents-tray-test/home "$cli" install-statusline --agent antigravity --command-path "$cli"`
+2. `cat ~/agents-tray-test/home/.gemini/antigravity-cli/settings.json`
+
+**Expect:**
+- Step 1: `Status line added to …/home/.gemini/antigravity-cli/settings.json: '/home/<user>/.local/lib/agents-tray/current/agents-tray-cli' statusline --agent antigravity`.
+- The file has `statusLine` with that command in single quotes (agy runs it through `sh -c`) and
+  `"stack_with_default": true`.
+
+### CLI-26 · --command-path and the argument checks
+`P2` · `safe`
+
+1. `export CLAUDE_CONFIG_DIR=~/agents-tray-test/claude-config`
+2. `"$cli" install-statusline --command-path "$cli"`; read `settings.json`.
+3. `"$cli" uninstall-statusline`; 4. `"$cli" uninstall-statusline --command-path "$cli"`
+5. `"$cli" install-statusline --command-path "/opt/Test Dir/agents-tray-cli"`; read `settings.json`; remove it the
+   same way.
+6. `"$cli" install-statusline --command-path relative/cli; echo $?`; `"$cli" install-statusline --agent codex; echo $?`
+7. `unset CLAUDE_CONFIG_DIR`
+
+**Expect:**
+- Step 2: the command is `/home/<user>/.local/lib/agents-tray/current/agents-tray-cli statusline`.
+- Step 3: `The status line is not this helper's; nothing removed.` (its own path is the timestamped one); step 4 removes it.
+- Step 5: `"/opt/Test Dir/agents-tray-cli" statusline` (quoted for the space).
+- Step 6: both print `Expected [--agent claude|antigravity] [--command-path <full path>].` and exit 2.
+
+### CLI-27 · A settings file that is not JSON is left alone
+`P3` · `safe`
+
+1. `export CLAUDE_CONFIG_DIR=~/agents-tray-test/claude-config; echo '{ not json' > "$CLAUDE_CONFIG_DIR/settings.json"`
+2. `"$cli" install-statusline; echo $?; unset CLAUDE_CONFIG_DIR`
+
+**Expect:**
+- `Could not update …/settings.json: Claude Code's settings file is not valid JSON.`; exit 1; the file still holds
+  `{ not json`; no backup; `cli.log` has `settings: could not update …`.
+
+### CLI-28 · cli.log holds no secrets
+`P2` · `safe`
+
+**Needs:** CLI-14 done.
+
+1. `grep -E 'sk-ant|CLAUDE_CODE_OAUTH_TOKEN=' "$data/logs/cli.log" "$data/logs/app.log"`
+
+**Expect:**
+- No match: the logs name sessions, commands and errors, never a token or a payload's contents.

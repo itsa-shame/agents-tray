@@ -1,4 +1,5 @@
 using AgentsTray.Core.Design;
+using AgentsTray.Core.Platform;
 using AgentsTray.UI.Platform;
 using CoreGraphics;
 using Foundation;
@@ -64,11 +65,19 @@ internal sealed class StatusItem : IDisposable
         Send(menu, Sel("release"));
     }
 
-    /// <summary>The icon's frame on screen (AppKit coordinates: origin at the bottom left of the main screen).</summary>
-    public CGRect Frame()
+    /// <summary>The icon's frame on screen (AppKit coordinates: origin at the bottom left of the primary screen); null before it is placed.</summary>
+    public ScreenRect? IconFrame()
     {
         var window = Send(_button, Sel("window"));
-        return window == IntPtr.Zero ? CGRect.Empty : Rect(window, "frame");
+        return window == IntPtr.Zero ? null : ScreenRectOf(window, "frame");
+    }
+
+    /// <summary>The visible frame (without menu bar and Dock) of the screen whose menu bar shows the icon; null when unknown.</summary>
+    public ScreenRect? VisibleFrame()
+    {
+        var window = Send(_button, Sel("window"));
+        var screen = window == IntPtr.Zero ? IntPtr.Zero : Send(window, Sel("screen"));
+        return screen == IntPtr.Zero ? null : ScreenRectOf(screen, "visibleFrame");
     }
 
     public void Dispose()
