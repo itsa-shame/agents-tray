@@ -24,7 +24,15 @@ each GitHub release shows its version's section.
   removes the app.
 - Right after installing, macOS asks whether Agents Tray may control Terminal, instead of at the first "New agent".
   The installer signs the app with a code-signing identity of its own, made once in your login keychain (a password
-  dialog the first time), so updates keep that answer; `install.sh --remove-signing-identity` removes it.
+  dialog the first time), so updates keep that answer; `install.sh --remove-signing-identity` removes it. It shows
+  what macOS answered and starts the app again after an update.
+- When macOS does not let Agents Tray control Terminal (the question declined or left unanswered), "New agent", a
+  sign-in or a version switch says so and where to allow it, instead of doing nothing.
+
+### Helper (macOS, Linux)
+
+- `agents-tray-cli` no longer puts terminal escape sequences (`ESC[?1h ESC=`) in front of what it prints, such as the
+  installer's status-line lines.
 
 ### Card (all systems)
 

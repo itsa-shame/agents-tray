@@ -173,6 +173,12 @@ public sealed partial class Texts
     public string WindowNotFound => Get();
     public string ClaudeNotFound => Get();
     public string AgentNotFound => Get();
+
+    // macOS: osascript could not open Terminal (the Automation permission was refused, or its question timed out).
+    public string TerminalNotAllowed => Get();
+    public string TerminalNotAllowedText => Get();
+    public string TerminalNoAnswer => Get();
+    public string TerminalNoAnswerText => Get();
     public string Back => Get();
     public string SearchSessions => Get();
 

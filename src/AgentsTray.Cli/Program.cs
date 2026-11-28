@@ -1,9 +1,17 @@
 using AgentsTray.Cli;
+using AgentsTray.Core.IO;
 using AgentsTray.Core.Logging;
 using AgentsTray.Core.Paths;
 
 var paths = AppPaths.Default();
 var log = new FileLog(Path.Combine(paths.LogDir, "cli.log"));
+
+// Commands that only print lines skip .NET's terminal setup and its escape sequences (PlainConsole); run and switch
+// stay interactive (Ctrl+C, Enter at the end).
+if (args is not ["run", ..] and not ["switch", ..])
+{
+    PlainConsole.Use();
+}
 
 return args switch
 {

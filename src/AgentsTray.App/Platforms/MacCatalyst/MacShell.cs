@@ -150,6 +150,12 @@ public sealed class MacShell(FileLog log) : IPlatformShell
             return;
         }
 
+        ShowPanel(panel);
+    }
+
+    /// <summary>Orders the panel in and logs where it landed: from <see cref="ShowCard"/>, and once the NSWindow is found after a start with --show.</summary>
+    private void ShowPanel(IntPtr panel)
+    {
         CardPanel.Show(panel);
         var frame = CardPanel.Frame(panel);
         var state = $"visible {CardPanel.IsVisible(panel)}, key {CardPanel.IsKey(panel)}, app active {IsTrue(SharedApp, "isActive")}";
@@ -415,7 +421,7 @@ public sealed class MacShell(FileLog log) : IPlatformShell
             if (_cardShown)
             {
                 Place(window, _cardSize);
-                CardPanel.Show(panel);
+                ShowPanel(panel);
             }
             else
             {

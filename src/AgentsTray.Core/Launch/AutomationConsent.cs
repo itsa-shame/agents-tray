@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using AgentsTray.Core.IO;
+using AgentsTray.Core.Platform;
 
 namespace AgentsTray.Core.Launch;
 
@@ -38,6 +39,9 @@ public sealed record AutomationOutcome(AutomationTarget Target, AutomationPermis
 public static partial class AutomationConsent
 {
     public const string Switch = "--request-automation";
+
+    /// <summary>With <see cref="Switch"/>: <c>--answers &lt;file&gt;</c>, where install.sh reads the answers.</summary>
+    public const string AnswersSwitch = "--answers";
 
     /// <summary>OSStatus values of AEDeterminePermissionToAutomateTarget and of an Apple event sent by osascript.</summary>
     public const int NoErr = 0;
@@ -152,8 +156,7 @@ public static partial class AutomationConsent
             };
         }
 
-        if (ErrorNumber().Matches(result.Error) is { Count: > 0 } matches
-            && int.TryParse(matches[^1].Groups[1].Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var status))
+        if (StatusIn(result.Error) is { } status)
         {
             var permission = FromStatus(status);
             return new AutomationOutcome(target, permission, status, Asked: true, permission == AutomationPermission.Failed ? result.Error.Trim() : null);
@@ -161,6 +164,41 @@ public static partial class AutomationConsent
 
         return new AutomationOutcome(target, AutomationPermission.Failed, null, Asked: true, result.Error.Trim());
     }
+
+    /// <summary>
+    /// Why an osascript launch of Terminal (<see cref="MacTerminalCommands"/>: a new agent, a sign-in, a switch) failed:
+    /// Denied (the question was declined or timed out in TCC, or the app was refused earlier), NoAnswer (the Apple event
+    /// timed out while the question was up), else Failed.
+    /// </summary>
+    public static AutomationPermission FromLaunchFailure(CommandResult result) =>
+        StatusIn(result.Error) is { } status && FromStatus(status) is var permission
+            && permission is AutomationPermission.Denied or AutomationPermission.NoAnswer
+            ? permission
+            : AutomationPermission.Failed;
+
+    /// <summary>
+    /// The file install.sh reads the answers from: the full path after <see cref="AnswersSwitch"/>, else none. The app's
+    /// stdout cannot carry them (Mac Catalyst sends Console output to the system log).
+    /// </summary>
+    public static string? AnswersFile(IReadOnlyList<string> args)
+    {
+        for (var i = 0; i < args.Count - 1; i++)
+        {
+            if (args[i] == AnswersSwitch)
+            {
+                return Host.IsFullPath(HostOs.MacOS, args[i + 1]) ? args[i + 1] : null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The last error number osascript put in parentheses.</summary>
+    private static int? StatusIn(string error) =>
+        ErrorNumber().Matches(error) is { Count: > 0 } matches
+        && int.TryParse(matches[^1].Groups[1].Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var status)
+            ? status
+            : null;
 
     /// <summary>The app.log line: granted / denied / not determined / not running / no answer / failed.</summary>
     public static string LogLine(AutomationOutcome outcome)

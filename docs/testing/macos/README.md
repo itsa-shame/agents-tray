@@ -50,8 +50,7 @@ Shell for the steps: zsh in Terminal.app. Quote paths with spaces (`"$HOME/Libra
 - The installer puts the app into `/Applications` and runs as the user: it asks for an administrator password (sudo)
   only when `/Applications` or an older bundle there is not the user's, and refuses to run as root. A copy that 0.7.0
   put into `~/Applications` is quit and removed. Run in Terminal, the installer signs the app with a local identity
-  "Agents Tray Local Signing" made once in the login keychain (a keychain password and a trust dialog the first time;
-  INS-36), so updates keep the Terminal grant; over SSH or with `--ad-hoc` it signs ad hoc. It removes the download's
+  "Agents Tray Local Signing" made once in the login keychain (a trust dialog the first time; INS-36), so updates keep the Terminal grant; over SSH or with `--ad-hoc` it signs ad hoc. It removes the download's
   quarantine mark so Gatekeeper lets it start. `install.sh --uninstall` removes the app, the helper, the login item
   and the status lines again (INS-18); the data folder stays.
 - Autostart is a LaunchAgent: `~/Library/LaunchAgents/app.agentstray.tray.plist`.

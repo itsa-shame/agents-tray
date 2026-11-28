@@ -162,6 +162,27 @@ public class AutomationConsentTests
         Assert.Contains("unexpected output: 3", odd.Error, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("0:91: execution error: Not authorized to send Apple events to Terminal. (-1743)\n", AutomationPermission.Denied)]
+    [InlineData("0:91: execution error: Terminal got an error: AppleEvent timed out. (-1712)\n", AutomationPermission.NoAnswer)]
+    [InlineData("0:91: execution error: Application isn’t running. (-600)\n", AutomationPermission.Failed)]
+    [InlineData("0:91: execution error: Something else (1). (-2700)\n", AutomationPermission.Failed)]
+    [InlineData("osascript: no such file\n", AutomationPermission.Failed)]
+    public void Tells_why_a_terminal_launch_failed(string error, AutomationPermission expected)
+    {
+        Assert.Equal(expected, AutomationConsent.FromLaunchFailure(new CommandResult(1, "", error)));
+    }
+
+    [Fact]
+    public void Finds_the_answers_file_of_install_sh()
+    {
+        Assert.Equal("/var/folders/xy/T/tmp.abc/automation.txt",
+            AutomationConsent.AnswersFile(["--request-automation", "--answers", "/var/folders/xy/T/tmp.abc/automation.txt"]));
+        Assert.Null(AutomationConsent.AnswersFile(["--request-automation"]));
+        Assert.Null(AutomationConsent.AnswersFile(["--request-automation", "--answers"]));
+        Assert.Null(AutomationConsent.AnswersFile(["--request-automation", "--answers", "automation.txt"]));
+    }
+
     [Fact]
     public void Logs_the_answer_in_plain_words()
     {

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
+using AgentsTray.Core.IO;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Logging;
 using AgentsTray.Core.Paths;
@@ -683,15 +684,40 @@ public sealed partial class AgentActions(AppState state, IPlatformShell shell, I
             program => LinuxTerminals.IsOnPath(program, Environment.GetEnvironmentVariable("PATH")))
         : null);
 
-    /// <summary>True when the process started; otherwise the error is shown.</summary>
+    /// <summary>
+    /// True when the process started; otherwise the error is shown. macOS's osascript is followed to its end: when it
+    /// could not open Terminal (the Automation permission refused, its question unanswered), that is shown too.
+    /// </summary>
     private bool Start(ProcessStartSpec spec, string errorTitle)
     {
-        if (_launcher.Start(spec) is { } error)
+        var error = spec.FileName == MacTerminalCommands.OsaScript
+            ? _launcher.StartWatched(spec, result => ShowScriptFailure(result, errorTitle))
+            : _launcher.Start(spec);
+        if (error is not null)
         {
             _ = InfoAsync(errorTitle, error);
             return false;
         }
 
         return true;
+    }
+
+    /// <summary>Called off the UI thread when osascript ended with an error.</summary>
+    private void ShowScriptFailure(CommandResult result, string errorTitle)
+    {
+        var (title, message) = AutomationConsent.FromLaunchFailure(result) switch
+        {
+            AutomationPermission.Denied => (T.TerminalNotAllowed, T.TerminalNotAllowedText),
+            AutomationPermission.NoAnswer => (T.TerminalNoAnswer, T.TerminalNoAnswerText),
+            _ => (errorTitle, result.Error.Trim()),
+        };
+        var dispatcher = host.CardWindow?.Dispatcher ?? Application.Current?.Dispatcher;
+        if (dispatcher is null)
+        {
+            log.Error("launch: no dispatcher to tell about the failed osascript");
+            return;
+        }
+
+        dispatcher.Dispatch(() => _ = InfoAsync(title, message));
     }
 }

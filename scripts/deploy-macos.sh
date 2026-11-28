@@ -130,6 +130,10 @@ delete_identity() {
 # A self-signed code-signing certificate and its key, made by LibreSSL (/usr/bin/openssl: its PKCS#12 defaults are
 # what `security import` reads; a Homebrew OpenSSL 3 writes AES that it may refuse), imported into the login keychain
 # for codesign (the key cannot be exported again). The key never leaves the temporary folder, which only you can read.
+# The import gives the key an access list that lets codesign use it without asking, and no partition list (macOS 26),
+# so nothing else is set on it: `set-key-partition-list` could not even find it by name, since `security import`
+# names a PKCS#12's key "Imported Private Key" (only the certificate gets the friendly name), and that name would
+# match other imported keys too.
 create_identity() (
   umask 077
   local keys="$work/keys" pass
@@ -157,18 +161,13 @@ CNF
   # without a dialog, and the file is deleted right after.
   quietly security import "$keys/identity.p12" -k "$keychain" -f pkcs12 -x -P "$pass" -T /usr/bin/codesign || return 1
   rm -f "$keys/identity.p12"
-  # Without Apple's tools in the key's partition list codesign would ask for the key on every install.
-  echo "  Next: the password of your login keychain (usually your login password), so codesign may use the key without"
-  echo "  asking on every install."
-  if ! security set-key-partition-list -S apple-tool:,apple: -s -l "$identity" "$keychain" >/dev/null; then
-    echo "  The key's access list was not changed: when macOS asks whether codesign may use the key, answer Always Allow." >&2
-  fi
   echo "  macOS now shows a dialog asking for your password to trust this certificate for code signing (your user only)."
+  echo "  (Should macOS ever ask whether codesign may use the key, answer Always Allow: it then stops asking.)"
   security add-trusted-cert -r trustRoot -p codeSign "$keys/cert.pem"
 )
 
 # Sets signing_hash to a valid local identity: the existing one, or a new one when someone at the Mac can answer the
-# keychain password prompt and the trust dialog. Each failure says why and leaves signing_hash empty (ad hoc).
+# trust dialog. Each failure says why and leaves signing_hash empty (ad hoc).
 prepare_identity() {
   signing_hash="$(valid_identity)"
   [[ -n "$signing_hash" ]] && return 0
@@ -232,7 +231,9 @@ remove_signing_identity() {
 # --- Terminal permission -----------------------------------------------------------------------------------------
 # macOS asks now whether the app may control Terminal (and iTerm2), not at the first "New agent" or "Go to window".
 # The app starts through LaunchServices (`open`) so that macOS names Agents Tray in the question (started from this
-# shell it would count as Terminal); a new instance (-n) asks, prints the answers and quits; -W waits for it.
+# shell it would count as Terminal); a new instance (-n) asks about each target not decided yet, writes a line per
+# target into the answers file and quits; -W waits for it. (Not `open --stdout`: Mac Catalyst sends an app's Console
+# output to the system log.) Whether macOS asks is known only to the app, so the text before it says "if".
 request_automation() {
   local answers="$work/automation.txt" targets="Terminal"
   [[ -d /Applications/iTerm.app ]] && targets="Terminal and iTerm2"
@@ -242,10 +243,10 @@ request_automation() {
     echo "opens Terminal. To ask later, in Terminal on the Mac: open -n -W \"$app\" --args --request-automation"
     return 0
   fi
-  echo "macOS now asks whether Agents Tray may control $targets (it opens agents there and brings a session's tab to"
-  echo "the front): answer Allow (OK)."
+  echo "Checking whether Agents Tray may control $targets (it opens agents there and brings a session's tab to the"
+  echo "front). If macOS asks, answer Allow (OK)."
   : > "$answers"
-  if open -n -W -g --stdout "$answers" "$app" --args --request-automation; then
+  if open -n -W -g "$app" --args --request-automation --answers "$answers"; then
     if [[ -s "$answers" ]]; then sed 's/^/  /' "$answers"; else echo "  No answer came back; see $data/logs/app.log."; fi
   else
     echo "  Could not ask; macOS asks the first time the app opens Terminal." >&2
@@ -254,16 +255,77 @@ request_automation() {
 
 # --- Install / uninstall -----------------------------------------------------------------------------------------
 
-# Asks a running copy to quit (it removes its menu-bar icon); any copy's executable reaches the running one.
+# The app's executable name as a bundle's Info.plist gives it (the installed one, the one being installed, 0.7.0's).
+executable_name() {
+  local bundle name
+  for bundle in "$app" "${staged:-}" "$legacy_app"; do
+    name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Contents/Info.plist" 2>/dev/null)" || continue
+    [[ -n "$name" ]] && { echo "$name"; return 0; }
+  done
+  echo "agents-tray"
+}
+
+# Whether a process runs the app from the bundle $1 (also one already deleted). pgrep finds candidates by the
+# executable's name; their command line is compared with the path literally (pgrep -f would read the path as a
+# regular expression).
+runs_from() {
+  local name pid
+  name="$(executable_name)"
+  for pid in $(pgrep -x "$name" 2>/dev/null || true); do
+    [[ "$(ps -o command= -p "$pid" 2>/dev/null)" == "$1/Contents/MacOS/$name"* ]] && return 0
+  done
+  return 1
+}
+
+# Waits up to $2 seconds until no process runs the app from the bundle $1; false if one still does.
+wait_until_stopped() {
+  local tries=$(($2 * 5))
+  while runs_from "$1"; do
+    ((tries-- > 0)) || return 1
+    sleep 0.2
+  done
+}
+
+# Waits up to $1 seconds until the installed app runs.
+wait_until_running() {
+  local tries=$(($1 * 5))
+  until runs_from "$app"; do
+    ((tries-- > 0)) || return 1
+    sleep 0.2
+  done
+}
+
+# Asks a running copy to quit (it removes its menu-bar icon) and waits until it has; any copy's executable reaches the
+# running one.
 quit_running() {
   local bundle
   for bundle in "$legacy_app" "$app"; do
     if [[ -d "$bundle" && -x "$(executable "$bundle")" ]]; then
       "$(executable "$bundle")" --exit || true
-      sleep 1
+      wait_until_stopped "$legacy_app" 10 && wait_until_stopped "$app" 10 ||
+        echo "Warning: the running copy has not quit within 10 seconds." >&2
       return 0
     fi
   done
+}
+
+# Starts the installed app as you. Right after a copy has exited (the --request-automation one, or the copy asked to
+# quit), LaunchServices may still count it as running and hand the open to it: `open` then fails with -600
+# (procNotFound) and nothing starts. So the open waits until no copy runs, and is repeated while none comes up.
+start_app() {
+  local attempt
+  if ! wait_until_stopped "$legacy_app" 10 || ! wait_until_stopped "$app" 10; then
+    echo "Warning: an earlier copy still runs, so the new one may not start: quit Agents Tray from its menu, then open" >&2
+    echo "  \"$app\"." >&2
+  fi
+  for attempt in 1 2 3 4 5; do
+    if open "$app" 2>"$work/open.txt" && wait_until_running 5; then
+      echo "Started. It lives in the menu bar (the robot icon at the top right), not in the Dock."
+      return 0
+    fi
+    sleep 1
+  done
+  echo "The app did not start ($(tr '\n' ' ' < "$work/open.txt")). Open it from Spotlight or Launchpad, or: open \"$app\"" >&2
 }
 
 # The copy 0.7.0 put into ~/Applications: one copy only, the one in $apps.
@@ -371,8 +433,7 @@ echo "Installed Agents Tray: $app"
 echo "Helper (status line, agents): $cli"
 if [[ $start -eq 1 ]]; then
   request_automation
-  open "$app"
-  echo "Started. It lives in the menu bar (the robot icon at the top right), not in the Dock."
+  start_app
 else
   echo "Not started (--no-start)."
 fi

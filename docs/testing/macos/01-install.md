@@ -38,6 +38,8 @@ INS-01 done.
 - Among its lines the script prints `Status line added to <home>/.claude/settings.json: …` (it creates the file when
   there is none), `Installed Agents Tray: /Applications/Agents Tray.app`, `Helper (status line, agents): <cli>`,
   `Started. It lives in the menu bar …` and `To open it later: …`, and ends without an error (exit code 0).
+- No line starts with terminal escape sequences: run it as `script -q <log> bash …/install.sh` and `cat -v <log>`
+  shows no `^[[?1h^[=`.
 - The app starts by itself: the robot head appears in the menu bar; no Dock icon appears
   (`lsappinfo info -only ApplicationType "Agents Tray"` says `UIElement`).
 - `<data>/logs/app.log` gets a line `started on MacOS`.
@@ -174,7 +176,7 @@ which exists only once a subscription changed (rename one in the settings). With
 
 **Expect:**
 - The running app quits (its icon goes away) and the new one starts; one menu-bar icon only, one `agents-tray`
-  process.
+  process. The installer prints `Started. …`, never `_LSOpenURLsWithCompletionHandler() failed with error -600`.
 - `/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "<bundle>/Contents/Info.plist"` is the new version.
 - `config.json` and `accounts.json` are unchanged.
 
@@ -239,7 +241,8 @@ and the Xcode version it asks for.
 app.agentstray.tray`; the person at the Mac to answer the dialog.
 
 1. In Terminal run the archive's `install.sh`.
-2. When it prints that macOS now asks whether Agents Tray may control Terminal, the person answers **Allow** (OK).
+2. It prints `Checking whether Agents Tray may control Terminal … If macOS asks, answer Allow (OK).`; when the dialog
+   appears, the person answers **Allow** (OK).
 3. Read the installer's output and `<data>/logs/app.log`.
 4. Start an agent from the card (**New agent**).
 
@@ -251,21 +254,25 @@ app.agentstray.tray`; the person at the Mac to answer the dialog.
 - `app.log` has the answer of the `--request-automation` run.
 - Step 4 opens the agent's Terminal window at once, without another question.
 - Answering **Don't Allow** instead (on a second try after `tccutil reset`) still completes the install and prints the
-  refusal; the first New agent then shows Terminal's own error, not a hang.
+  refusal (`Terminal: not allowed; to allow it later: System Settings > …`); the first New agent then shows "Agents
+  Tray may not control Terminal" with where to allow it, not a hang (`app.log`: `osascript ended with 1: … (-1743)`).
+- Leaving a question unanswered at the first New agent (after `tccutil reset`, before any install-time question) ends,
+  after about 2 minutes, in "Agents Tray may not control Terminal" or "No answer to macOS's question".
 
 ### INS-36 · The local signing identity keeps the Terminal grant across updates
 `P1` · `system`
 
 **Needs:** Terminal open; no identity yet (`security find-identity -v -p codesigning` does not list "Agents Tray Local
-Signing"); the person at the Mac for the keychain password and the trust dialog.
+Signing"); the person at the Mac (screen unlocked) for the trust dialog.
 
-1. Run `install.sh`; enter the login keychain password where asked and confirm the trust dialog with your password.
+1. Run `install.sh`; confirm the trust dialog with your password.
 2. `security find-identity -v -p codesigning`; `codesign -d -r- "<bundle>"`.
 3. Answer the Terminal question with **Allow** (INS-35). Run the same `install.sh` again (an update).
 4. `codesign -d -r- "<bundle>"` again; start an agent from the card.
 
 **Expect:**
-- Step 1 prints `Creating the code-signing identity…` and `Signed with "Agents Tray Local Signing".`
+- Step 1 prints `Creating the code-signing identity…` and `Signed with "Agents Tray Local Signing".`; it asks for no
+  keychain password in the terminal, prints no `SecItemCopyMatching` error, and codesign asks nothing.
 - Step 2: the identity is listed as valid; the designated requirement reads `identifier "app.agentstray.tray" and
   certificate leaf = H"…"` (no cdhash).
 - Step 3's second install creates no new identity, asks for no password, prints `Terminal: already allowed`.
@@ -305,7 +312,7 @@ Signing"); the person at the Mac for the keychain password and the trust dialog.
 **Expect:**
 - Step 1: the card opens.
 - Step 2: the app starts and opens its card right away (`app.log`: `card: shown with the app; its NSWindow is not
-  there yet`, then `card: NSWindow found after … ms`).
+  there yet`, then `card: NSWindow found after … ms` and `card: shown at …, visible True`).
 
 ### INS-25 · --exit quits the running app
 `P2` · `safe`

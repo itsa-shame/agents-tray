@@ -154,16 +154,14 @@ ask right after installing, before the app starts, instead of in the middle of y
 asks about Terminal while Terminal runs (it does, when you install from it) and about iTerm2 when it is installed and
 running; a terminal that is not running is asked the first time the app uses it. Over SSH it does not ask (nobody may
 be at the screen); `open -n -W "/Applications/Agents Tray.app" --args --request-automation` asks later. A "Don't Allow"
-can be changed in System Settings → Privacy & Security → Automation → Agents Tray.
+can be changed in System Settings → Privacy & Security → Automation → Agents Tray; until then "New agent" says that
+Agents Tray may not control Terminal and where to allow it.
 
 macOS remembers that answer for the app's signature. The app has no Developer ID, so the script signs it on your
 Mac with a certificate of your own, made once: **Agents Tray Local Signing**, a self-signed code-signing certificate
 (10 years) whose key stays in your login keychain and can only be used, not exported. Every later install signs with
-the same certificate, so updates keep the answer. Creating it asks twice, once:
-
-- the password of your login keychain (usually your login password; `security` asks for it in the Terminal window),
-  so `codesign` may use the key without asking on every install;
-- in a dialog, your password to trust the certificate for code signing, for your user only.
+the same certificate, so updates keep the answer. Creating it asks once, in a dialog: your password to trust the
+certificate for code signing, for your user only. Only `codesign` may use the key without asking.
 
 Without it (over SSH, where macOS cannot show those dialogs, a cancelled dialog, or `--ad-hoc`) the app is signed ad
 hoc, as before, and macOS asks about Terminal again after each update; the script says so. Uninstalling keeps the

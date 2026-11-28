@@ -1,3 +1,4 @@
+using AgentsTray.Core.Launch;
 using AgentsTray.Core.Paths;
 using AgentsTray.UI.Hosting;
 using UIKit;
@@ -10,7 +11,7 @@ public static class Program
     public static void Main(string[] args)
     {
         var paths = AppPaths.Default();
-        if (!Startup.Prepare(args, paths, requestAutomation: () => AutomationRequest.Run(paths)))
+        if (!Startup.Prepare(args, paths, requestAutomation: () => AutomationRequest.Run(paths, AutomationConsent.AnswersFile(args))))
         {
             return;
         }

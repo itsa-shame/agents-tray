@@ -308,6 +308,18 @@
   <data name="AgentNotFound" xml:space="preserve">
     <value>{0} не найден</value>
   </data>
+  <data name="TerminalNotAllowed" xml:space="preserve">
+    <value>Agents Tray не может управлять Terminal</value>
+  </data>
+  <data name="TerminalNotAllowedText" xml:space="preserve">
+    <value>macOS не дала Agents Tray открыть Terminal: вопрос об этом отклонён или остался без ответа. Попробуйте снова и ответьте «Разрешить» (OK); если macOS больше не спрашивает, включите Terminal у Agents Tray в Системных настройках &gt; Конфиденциальность и безопасность &gt; Автоматизация.</value>
+  </data>
+  <data name="TerminalNoAnswer" xml:space="preserve">
+    <value>Нет ответа на вопрос macOS</value>
+  </data>
+  <data name="TerminalNoAnswerText" xml:space="preserve">
+    <value>macOS спросила, может ли Agents Tray управлять Terminal, но ответа не дождалась. Попробуйте снова и ответьте «Разрешить» (OK).</value>
+  </data>
   <data name="Back" xml:space="preserve">
     <value>Назад</value>
   </data>
