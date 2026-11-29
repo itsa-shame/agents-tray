@@ -3,15 +3,16 @@
 The panel a click on the menu-bar icon opens: opening and closing, the title strip, the launch line with **New agent**
 and its folder menu, the default folder, the sections and the footer, size and theme. The tiles, their details and
 menus are [04-subscriptions.md](04-subscriptions.md); the session rows, Recent and the history are
-[05-sessions.md](05-sessions.md); the settings (inside the card) are [06-settings.md](06-settings.md).
+[05-sessions.md](05-sessions.md); the settings window is [06-settings.md](06-settings.md).
 
 How the default folder is chosen: the pinned folder (`config.json` `defaultFolder`), else the folder the last new
 agent started in (`lastFolder`), else `<home>`. On macOS the card is a panel under the menu-bar icon: no window
 buttons, it cannot be moved, closed or minimised, and it hides when the app loses the focus, on Esc and on a second
-click on the icon. Its menus are action sheets: submenus are flattened into entries like
-`Default folder: ✓ Last used`, separators are left out, and an action sheet with a single choice runs it at once.
-Cases that start an agent need the README's **Terminal control** (the first start raises macOS's consent "“Agents
-Tray” wants access to control “Terminal”").
+click on the icon. Its menus (the arrow next to **New agent**, "+", the view button, a tile's right click or
+Control-click, the configuration button in a tile's details) are drawn by the app inside the card, the same on every
+OS (CARD-34); a submenu is written **Default folder ▸**. The menu-bar icon's own menu stays a native NSMenu
+([02-tray.md](02-tray.md)). Cases that start an agent need the README's **Terminal control** (the first start raises
+macOS's consent "“Agents Tray” wants access to control “Terminal”").
 
 ### CARD-01 · The card opens under the menu-bar icon
 `P1` · `safe`
@@ -38,7 +39,36 @@ Tray” wants access to control “Terminal”").
 - Each time the card hides at once (the app hides when it loses the focus), and the focus goes back to the app that
   had it; the next click on the icon opens the card again.
 - A click on the desktop may also trigger macOS's "click wallpaper to reveal desktop"; a second click on the
-  wallpaper brings the windows back.
+  wallpaper brings the windows back. The card still opens under the icon afterwards (CARD-36).
+
+### CARD-36 · After "click wallpaper to reveal desktop" the card opens under the icon again
+`P1` · `safe`
+
+**Needs:** macOS 14 or later with System Settings → Desktop & Dock → **Click wallpaper to reveal desktop** set to
+**Always** (the default); a few app windows open, so the sweep shows.
+
+1. Click the menu-bar icon; note where the card opens (CARD-01).
+2. Click an empty part of the wallpaper: the card hides and macOS sweeps the other windows to the screen's edges.
+3. While the windows are swept aside, click the menu-bar icon again.
+4. With the card open, read its frame as the window server has it:
+
+   ```bash
+   pid=$(pgrep -x agents-tray)
+   osascript -l JavaScript -e "ObjC.import('CoreGraphics'); ObjC.deepUnwrap(ObjC.castRefToObject(\$.CGWindowListCopyWindowInfo(1, 0))).filter(w => w.kCGWindowOwnerPID == $pid && w.kCGWindowLayer == 3).map(w => JSON.stringify(w.kCGWindowBounds)).join('\n')"
+   ```
+
+   (`1` is `kCGWindowListOptionOnScreenOnly`, `0` `kCGNullWindowID`; layer 3 is the card's floating level.)
+5. Click the wallpaper again so the windows come back; open the card once more.
+
+**Expect:**
+- Step 3: the card opens just below the icon, centred under it, where step 1 put it: not above the menu bar, not past
+  the screen's edge, not swept aside with the other windows.
+- Step 4 prints one frame (`X`, `Y`, `Width`, `Height` in points, the origin at the top left of the main display)
+  whose `Y` is just under the menu bar (the menu bar's height: about 24, or about 37 on a display with a notch) and
+  whose `X` lies under the icon. System Events (`position of window 1`) reports the app's own idea of the frame and is
+  not enough: a card the sweep moved still reads as placed there.
+- `app.log` has a `card: shown at …` line for each opening, all at the same place.
+- Step 5: the card again opens under the icon.
 
 ### CARD-03 · Esc closes the card, an open form first
 `P2` · `safe`
@@ -46,12 +76,11 @@ Tray” wants access to control “Terminal”").
 1. Open the card; press Esc.
 2. Open the card; menu-bar icon's menu → **Add subscription…** (the Claude form opens in the card); press Esc; press
    Esc again.
-3. Open the card; click the gear (the settings open in the card); press Esc; press Esc again.
 
 **Expect:**
 - Step 1: the card hides, also right after it opened.
 - Step 2: the first Esc closes the form and shows the card's main view; the second hides the card.
-- Step 3: the first Esc closes the settings (as their ×, dropping a draft); the second hides the card.
+- (The settings open in a window of their own; Esc there is SET-07.)
 
 ### CARD-04 · "New agent" starts the selected tile's agent
 `P1` · `agent` `config`
@@ -70,14 +99,51 @@ Tray” wants access to control “Terminal”").
 - Step 3: another Terminal window runs Claude Code on the selected Claude subscription.
 - The card hides when Terminal takes the focus.
 
-### CARD-05 · Action sheets and dialogs keep the card open
+### CARD-05 · The card stays open under its menu and the folder picker
 `P3` · `safe`
 
-1. Open the card; click the arrow next to **New agent**; wait with the action sheet open.
+1. Open the card; click the arrow next to **New agent**; move the pointer over the menu without choosing.
 2. Choose **Choose folder…**; leave the folder picker open; cancel it.
 
 **Expect:**
-- The card stays open while the action sheet and the picker are up; after Cancel it is still open and nothing started.
+- The card stays open while its menu (drawn inside the card) and the picker are up; after Cancel it is still open and
+  nothing started. (A click on another app still hides the card with its menu: CARD-34.)
+
+### CARD-34 · The card's menus are the app's own
+`P2` · `safe`
+
+**Needs:** the **three agents** and **prompt history** fixtures; a folder pinned (so **Default folder ▸** has a
+checked entry); for the last bullet of step 1, a folder path longer than the card is wide in the folder menu
+(ROB-11's long folder, pinned or recent).
+
+1. Open the card; click the arrow next to **New agent**. Look at the menu; rest the pointer on a row, then on the long
+   folder.
+2. Click **Default folder ▸**; click the header row `‹ Default folder`. Click **Default folder ▸** again; press Esc;
+   press Esc once more.
+3. Click "+" at the right end of the **Subscriptions** header.
+4. Right-click (or Control-click) a tile on its name (the lowest part of the tile area); click **Background ▸**.
+5. With that list open, click a tile beside the menu.
+6. Click the arrow, then **Choose folder…**; cancel the folder picker.
+7. Open the view menu; with it open, click another app's window. Click the menu-bar icon.
+
+**Expect:**
+- Step 1: the menu opens at the pointer, inside the card, drawn in the app's theme like a WinUI menu: rows 32 px high,
+  hover fill, a check mark column where an entry is checked, the default (pinned) folder in strong text, separators as
+  hairlines, disabled entries greyed out; no title and no Cancel, and never a row of buttons wider than the card. A
+  row's tooltip is its full text; the long folder is cut in the middle with "…", its own name readable at the end.
+- Step 2: **Default folder ▸** ends in a chevron ›; clicking it replaces the list with its entries under the header row
+  `‹ Default folder` in strong text; the header row, and the first Esc, go back to the first list; the second Esc
+  closes the menu and the card stays open.
+- Step 3: the menu would run past the card's right edge at the pointer, so it opens to the pointer's left, at least
+  8 px inside the card.
+- Step 4: where the colours fit below the pointer they open there; where they do not, the list opens above the
+  pointer, or, fitting neither way, is moved up just enough to fit and scrolls when it is taller than the card. It
+  never comes closer than 8 px to the card's edges.
+- Step 5: the click closes the menu without choosing anything; the tile under it is not selected and the background
+  is unchanged.
+- Step 6: the menu closes first, then the folder picker opens (it never sits under the menu); after Cancel nothing
+  started.
+- Step 7: the card hides together with its open menu; opened again, it shows no menu.
 
 ### CARD-06 · The title strip shows the sessions
 `P2` · `agent`
@@ -104,12 +170,12 @@ Tray” wants access to control “Terminal”").
 `P2` · `config`
 
 **Needs:** the **three agents** fixture; Claude without an agent default configuration (Settings → Agents →
-Configurations, **No configuration** marked) and no configuration of its own on the main tile. Put the tile back to
-`Configuration: Agent default (none)` afterwards.
+Configurations, **No configuration** marked) and no configuration of its own on the main tile. Put the tile's
+configuration back to `Agent default (none)` afterwards.
 
 1. Open the card; click Claude's main tile.
 2. Rest the pointer on the launch line, then on **New agent**, then on the arrow.
-3. Tile's right-click (or Control-click) action sheet → `Configuration: Plan`.
+3. In the tile's right-click (or Control-click) menu choose **Configuration ▸ Plan**.
 4. Click the Codex tile.
 
 **Expect:**
@@ -130,9 +196,9 @@ Configurations, **No configuration** marked) and no configuration of its own on 
 ### CARD-11 · Starting in a folder makes it the next default
 `P2` · `agent` `config`
 
-**Needs:** nothing pinned; `<work>/site-a` offered in the arrow's action sheet as a recent folder (the **prompt
-history** fixture, or a finished session there) while the last folder is another one (`<work>/site-b`). Starting an
-agent in `site-a` to get it offered would make it the last folder already, and step 1 would show no change.
+**Needs:** nothing pinned; `<work>/site-a` listed in the arrow menu as a recent folder (the **prompt history**
+fixture, or a finished session there) while the last folder is another one (`<work>/site-b`). Starting an agent in
+`site-a` to get it listed would make it the last folder already, and step 1 would show no change.
 
 1. Open the card; click the arrow; choose `<work>/site-a`.
 2. Open the card again.
@@ -146,7 +212,7 @@ agent in `site-a` to get it offered would make it the last folder already, and s
 
 **Needs:** CARD-11 done.
 
-1. Arrow → `Default folder: <work>/site-b` (start an agent there once first if it is not offered).
+1. Arrow → **Default folder ▸** → `<work>/site-b` (start an agent there once first if it is not listed).
 2. Arrow → `<work>/site-a`.
 3. Open the card again.
 
@@ -160,11 +226,12 @@ agent in `site-a` to get it offered would make it the last folder already, and s
 
 **Needs:** CARD-12 done.
 
-1. Click the arrow; look at the `Default folder:` entries; choose `Default folder: Last used`.
+1. Click the arrow → **Default folder ▸**.
+2. Click **Last used**.
 
 **Expect:**
-- Before choosing, `Default folder: ✓ <work>/site-b` is checked and `Default folder: Last used` is not.
-- Afterwards `config.json` has no `defaultFolder`; the launch line shows the last folder without a pin.
+- In step 1 `<work>/site-b` is checked and **Last used** is not.
+- After step 2 `config.json` has no `defaultFolder`; the launch line shows the last folder without a pin.
 
 ### CARD-14 · Resumes and sign-ins do not move the last folder
 `P3` · `agent` `config`
@@ -198,7 +265,7 @@ agent in `site-a` to get it offered would make it the last folder already, and s
 - The launch line still shows `<work>/gone-pinned` with the pin.
 - An alert **Couldn't start the agent** names the folder; no Terminal window opens; `defaultFolder` stays.
 
-### CARD-17 · The arrow's action sheet lists the folders and the configuration
+### CARD-17 · The arrow menu lists the folders and the configuration
 `P2` · `safe`
 
 **Needs:** `<work>/site-b` pinned, `<work>/site-a` the last folder, the **prompt history** fixture (it lists
@@ -206,18 +273,20 @@ agent in `site-a` to get it offered would make it the last folder already, and s
 configuration of its own.
 
 1. Open the card; click the Claude tile; click the arrow next to **New agent**.
+2. Click **Default folder ▸**. Click its header row `‹ Default folder` to go back. Click **Configuration ▸**.
 
 **Expect:**
-- An action sheet titled **New agent in** with, in order: the default (pinned) folder, the last folder and recent
-  folders (Claude's prompt history and every agent's recent sessions; existing folders only, each once, 8 at most);
-  **Choose folder…**; `Default folder: Last used`, `Default folder: ✓ <pinned folder>`, `Default folder: <folder>` for
-  the others, `Default folder: Choose folder…`; `Configuration: ✓ Agent default (none)` (with the default's name in
-  the brackets when Claude has one; the ✓ marks the tile's own choice instead when it has one),
-  `Configuration: No configuration`, one `Configuration: <name>` per Claude configuration,
-  `Configuration: Edit configurations…`; and **Cancel**.
-- The title, every entry and **Cancel** are readable and can be reached on screen (the sheet fits the screen or
-  scrolls; no entry is cut off at an edge).
-- **Cancel** closes it without doing anything.
+- The card's menu at the pointer (CARD-34), no title and no Cancel: the default (pinned) folder first in strong text,
+  the last folder, then recent folders (from Claude's prompt history and the recent sessions of every agent: existing
+  folders only, each once, 8 in all at most); a separator; **Choose folder…**; a separator; **Default folder ▸**; a
+  separator; **Configuration ▸**. Both submenu rows end in a chevron ›.
+- **Default folder ▸** replaces the list: the header row `‹ Default folder` in strong text, then **Last used**
+  (unchecked, since a folder is pinned), a separator, the pinned folder (checked), the last and recent folders, a
+  separator, **Choose folder…**. The header row brings the first list back.
+- **Configuration ▸**: under the header row `‹ Configuration`, **Agent default (…)** with the default's name or
+  `(none)`, **No configuration**, a separator and Claude's configurations (when it has any), a separator,
+  **Edit configurations…**; the tile's choice is checked (**Agent default (none)** while it has none of its own).
+- Every list stays inside the card; one taller than the card scrolls.
 
 ### CARD-18 · "Choose folder…" starts the agent in a picked folder
 `P2` · `agent` `config`
@@ -230,10 +299,10 @@ configuration of its own.
   last folder.
 - Step 2 starts nothing and changes nothing.
 
-### CARD-19 · "Default folder: Choose folder…" pins a picked folder
+### CARD-19 · "Default folder ▸ Choose folder…" pins a picked folder
 `P3` · `config`
 
-1. Arrow → `Default folder: Choose folder…`; pick `<work>/folder with spaces`.
+1. Arrow → **Default folder ▸** → **Choose folder…**; pick `<work>/folder with spaces`.
 
 **Expect:**
 - No agent starts; `defaultFolder` is that folder; the launch line shows it with the pin.
@@ -246,7 +315,7 @@ configuration of its own.
 **Expect:**
 - Both Terminal windows open in the right folder and the agent starts there: the agent's own screen names it
   (Claude's folder-trust question or its workspace line, Codex's header), or `lsof -a -d cwd -p <pid>`, or for agy the
-  status record's `cwd` in `<data>/antigravity/`; the launch line and the action sheet show both names correctly.
+  status record's `cwd` in `<data>/antigravity/`; the launch line and the arrow menu show both names correctly.
 
 ### CARD-23 · An agent that cannot be found
 `P3` · `system`
@@ -273,13 +342,13 @@ configuration of its own.
 ### CARD-25 · With every tile hidden, "New agent" starts nothing
 `P3` · `config`
 
-1. Hide every tile (each tile's action sheet → `Hide tile`).
+1. Hide every tile (each tile's right-click menu → **Hide tile**).
 2. Click **New agent**; click the arrow.
-3. View menu → `Show hidden tiles (n)`.
+3. View menu → **Show hidden tiles (n)**.
 
 **Expect:**
 - Step 1: the subscriptions section says `Every tile is hidden. Bring them back with the button under “+”.`
-- Step 2: nothing starts and no action sheet opens.
+- Step 2: nothing starts and no menu opens.
 - Step 3 brings the tiles back.
 
 ### CARD-26 · The sections and their headers
@@ -300,15 +369,42 @@ configuration of its own.
 - Step 2: no number and `No active sessions`; no **Recent** section (and no **History**) while no agent has a
   finished session.
 
-### CARD-27 · The gear opens the settings inside the card
-`P2` · `safe`
+### CARD-35 · A card without any coding agent points to Installations
+`P2` · `system`
 
-1. Open the card; click the gear (tip `Settings`).
-2. Click **Cancel**.
+**Needs:** no `claude`, `codex` or `agy` executable anywhere the app looks: a scratch macOS user or a VM where none is
+installed, or on a test Mac every executable **Settings → Agents › Installations** lists moved away (note them; their
+data folders may stay). Restart the app after moving them.
+
+1. Open the card.
+2. Click **Open Installations**.
+3. Switch the language to **Русский** (menu-bar icon's menu → **Language**); open the card and the page again; switch
+   back.
+4. Install one agent (VER-38) or move the executables back. Reopen the card now and then for up to a minute.
 
 **Expect:**
-- Step 1: the card shows the settings in place of its content, the pages as tabs above the page (no separate window).
-- Step 2: the card's main view comes back.
+- Step 1: under the title strip, in place of the launch line and the **Subscriptions** section, the title
+  **No coding agents installed**, the line "Install Claude Code, Codex or the Antigravity CLI to start agents from
+  here." and an accent button **Open Installations**. No **New agent**, no arrow, no tiles, no view button and no "+".
+- **Active sessions** (with `No active sessions`) and **Recent** (while the agents' folders hold finished sessions)
+  stay, and so does the footer with the gear.
+- Step 2: the settings window opens on **Agents › Installations** and the card hides; every agent in the **Agent:**
+  select is marked `(not installed)` (for example `Claude (not installed)`), and the page shows the **Install**
+  section (VER-36).
+- Step 3: the card reads **Агенты не установлены**, "Установите Claude Code, Codex или Antigravity CLI, чтобы
+  запускать агентов отсюда." and **Открыть «Установки»**; the page it opens is **Установки**.
+- Step 4: within a minute the block is gone and the launch line and the **Subscriptions** section are back (the tiles of the
+  agents now installed, a main tile signed in or not, SUB-22).
+
+### CARD-27 · The gear opens the settings
+`P2` · `safe`
+
+1. Open the card; rest the pointer on the gear; click it.
+
+**Expect:**
+- The gear's tip is `Settings`.
+- The settings open in their own window, centred on the screen (SET-54); the card hides as the window takes the
+  focus.
 
 ### CARD-28 · The card's height follows its content
 `P2` · `safe`

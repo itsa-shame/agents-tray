@@ -44,6 +44,35 @@ public class SvgPathDataTests
     public void A_half_circle_becomes_two_quarter_curves_ending_exactly_at_the_arc_end() =>
         Assert.Equal("M 0 0 C 0 -0.5523 0.4477 -1 1 -1 C 1.5523 -1 2 -0.5523 2 0", SvgPathData.Simplify("M0 0 A1 1 0 0 1 2 0"));
 
+    /// <summary>XAML path data may start with its fill rule (the robot mark's F1); it stays in front of the simplified path.</summary>
+    [Theory]
+    [InlineData("F1 M0 0 A1 1 0 0 1 2 0", "F1 M 0 0 C 0 -0.5523 0.4477 -1 1 -1 C 1.5523 -1 2 -0.5523 2 0")]
+    [InlineData(" F0M0 0 L1 1", "F0 M 0 0 L 1 1")]
+    [InlineData("M0 0 A1 1 0 0 1 2 0", "M 0 0 C 0 -0.5523 0.4477 -1 1 -1 C 1.5523 -1 2 -0.5523 2 0")]
+    public void Xaml_data_keeps_its_fill_rule_and_loses_its_arcs(string data, string expected) =>
+        Assert.Equal(expected, SvgPathData.SimplifyXaml(data));
+
+    /// <summary>What Stretch.Uniform does, for a backend that ignores it (GTK): the outline scaled to the box and centred.</summary>
+    [Theory]
+    [InlineData("M0 0 L10 0 L10 20 Z", 10, "M 2.5 0 L 7.5 0 L 7.5 10 Z")]
+    [InlineData("M2 2 L6 2 L6 4 Z", 8, "M 0 2 L 8 2 L 8 6 Z")]
+    [InlineData("F1 M0 0 L2 2", 4, "F1 M 0 0 L 4 4")]
+    [InlineData("M0 0 C 0 4 4 4 4 0", 8, "M 0 0 C 0 8 8 8 8 0")]
+    public void Fitting_scales_the_outline_into_the_box_keeping_its_proportions(string data, double size, string expected) =>
+        Assert.Equal(expected, SvgPathData.FitXaml(data, size));
+
+    /// <summary>The icons' circles (the clock, the magnifier, the cog's ring): two arcs, a close, then the next stroke.</summary>
+    [Fact]
+    public void A_circle_of_two_arcs_becomes_curves_and_the_next_subpath_starts_where_it_says()
+    {
+        var simplified = SvgPathData.Simplify("M1.5,6 A4.5,4.5 0 1 1 10.5,6 A4.5,4.5 0 1 1 1.5,6 Z M6,3.5 L6,6.2 L7.8,7.4");
+
+        Assert.DoesNotContain("A", simplified);
+        Assert.StartsWith("M 1.5 6 C ", simplified);
+        Assert.Equal(4, simplified.Split(' ').Count(token => token == "C"));
+        Assert.EndsWith("Z M 6 3.5 L 6 6.2 L 7.8 7.4", simplified);
+    }
+
     [Fact]
     public void The_sweep_flag_picks_the_side_of_the_arc() =>
         Assert.Equal("M 0 0 C 0 0.5523 0.4477 1 1 1 C 1.5523 1 2 0.5523 2 0", SvgPathData.Simplify("M0 0 A1 1 0 0 0 2 0"));

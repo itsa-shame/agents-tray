@@ -1,6 +1,9 @@
 namespace AgentsTray.UI.Platform;
 
-/// <summary>A menu as data (the tray's, the card's "+"); each platform renders it natively (Win32 popup menu, NSMenu, DBusMenu).</summary>
+/// <summary>
+/// A menu as data. The tray icon's menu is rendered natively (Win32 popup menu, NSMenu, DBusMenu); the card's menus
+/// ("+", the folder arrow, the view button, a tile's, a history tab's) by the app itself (<c>MenuLayer</c>).
+/// </summary>
 public abstract record MenuEntry;
 
 /// <param name="IsDefault">Shown in bold where the platform can (the default action).</param>

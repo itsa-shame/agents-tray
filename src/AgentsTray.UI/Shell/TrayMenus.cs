@@ -20,16 +20,19 @@ public sealed record FolderMenuActions(Action<string> StartIn, Action Choose, Ac
 /// </summary>
 public static class TrayMenus
 {
+    /// <param name="openCard">The "Open card" entry at the top, for a tray whose click opens this menu (GNOME); null = none.</param>
     public static IReadOnlyList<MenuEntry> Build(AppState state, IReadOnlyList<string> recentFolders, IReadOnlyList<AgentKind> agents,
-        AgentActions actions, Action showAddAccount, Action showSettings, Action exit)
+        AgentActions actions, Action showAddAccount, Action showSettings, Action exit, Action? openCard = null)
     {
         var texts = state.Texts;
         var folders = Folders(state.Config, recentFolders, texts,
             new FolderMenuActions(folder => actions.NewAgent(folder), () => _ = actions.ChooseFolderAsync(), actions.PinFolder,
                 () => _ = actions.ChoosePinnedFolderAsync()));
 
+        IReadOnlyList<MenuEntry> top = openCard is null ? [] : [new MenuCommand(texts.OpenCard, openCard, IsDefault: true), new MenuSeparator()];
         return
         [
+            .. top,
             NewAgent(state, agents, actions),
             new SubMenu(texts.NewAgentIn, folders),
             new MenuSeparator(),
@@ -107,28 +110,19 @@ public static class TrayMenus
     }
 
     /// <summary>
-    /// Every command of a menu in one list, a submenu's prefixed with its title (and a check mark where
-    /// set): where the card has no real menu, an action sheet shows them.
-    /// </summary>
-    public static IReadOnlyList<MenuCommand> Flatten(IReadOnlyList<MenuEntry> entries, string prefix = "") =>
-        entries.SelectMany<MenuEntry, MenuCommand>(entry => entry switch
-        {
-            SubMenu sub => Flatten(sub.Items, $"{prefix}{sub.Text}: "),
-            MenuCommand command => [command with { Text = prefix + (command.IsChecked ? "✓ " : "") + command.Text }],
-            _ => [],
-        }).ToList();
-
-    /// <summary>
-    /// The card's "+": which agent to add a subscription for. Claude adds a setup-token subscription; Codex and
+    /// The card's "+": which installed agent to add a subscription for. Claude adds a setup-token subscription; Codex and
     /// Antigravity sign their main subscription in, then add more (their form in the settings).
     /// </summary>
-    public static IReadOnlyList<MenuEntry> AddSubscription(IReadOnlyList<AgentKind> signedIn, Action addClaude, Action<AgentKind> addFolder,
-        Action<AgentKind> signIn) =>
-    [
-        new MenuCommand(AgentKinds.DisplayName(AgentKind.Claude), addClaude),
-        .. new[] { AgentKind.Codex, AgentKind.Antigravity }.Select(agent => new MenuCommand(AgentKinds.DisplayName(agent),
-            signedIn.Contains(agent) ? () => addFolder(agent) : () => signIn(agent))),
-    ];
+    public static IReadOnlyList<MenuEntry> AddSubscription(IReadOnlyList<AgentKind> installed, IReadOnlyList<AgentKind> signedIn, Action addClaude,
+        Action<AgentKind> addFolder, Action<AgentKind> signIn) =>
+        AgentKinds.All.Where(installed.Contains)
+            .Select(agent => (MenuEntry)new MenuCommand(AgentKinds.DisplayName(agent), agent switch
+            {
+                AgentKind.Claude => addClaude,
+                _ when signedIn.Contains(agent) => () => addFolder(agent),
+                _ => () => signIn(agent),
+            }))
+            .ToList();
 
     /// <summary>
     /// The view button under "+": tiles, icons or a list (the current one checked), then "Show hidden tiles (n)" while
@@ -168,17 +162,23 @@ public static class TrayMenus
         new MenuCommand(texts.TileSettingsMenu, tileSettings),
     ];
 
-    /// <summary>One agent: a plain command. Several: a submenu, the default agent in bold.</summary>
+    /// <summary>
+    /// The installed agents: one is a plain command that starts it, several a submenu with the default one in bold; none, a
+    /// disabled command (the card shows the way to Installations).
+    /// </summary>
     private static MenuEntry NewAgent(AppState state, IReadOnlyList<AgentKind> agents, AgentActions actions)
     {
         if (agents.Count <= 1)
         {
-            return new MenuCommand(state.Texts.NewAgent, () => actions.NewAgent(null), IsDefault: true);
+            return agents.Count == 0
+                ? new MenuCommand(state.Texts.NewAgent, () => { }, IsEnabled: false)
+                : new MenuCommand(state.Texts.NewAgent, () => actions.NewAgent(null, agents[0]), IsDefault: true);
         }
 
+        var defaultAgent = AgentKinds.LaunchDefault(state.Config.DefaultAgent, agents);
         return new SubMenu(state.Texts.NewAgent, agents
             .Select(agent => (MenuEntry)new MenuCommand(AgentKinds.DisplayName(agent), () => actions.NewAgent(null, agent),
-                IsDefault: agent == state.Config.DefaultAgent))
+                IsDefault: agent == defaultAgent))
             .ToList());
     }
 }

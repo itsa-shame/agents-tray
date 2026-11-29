@@ -127,7 +127,8 @@ public static class SettingsSearch
                 break;
             case SettingsPageId.Versions:
                 yield return new SettingsEntry(page, SettingsKeys.Installs, InEveryLanguage(t =>
-                    $"{t.InstallsField} {t.InstallsHelp} {t.VersionTitle} {t.SwitchField} {t.ColumnMethod} {t.SearchWordsVersions}"));
+                    $"{t.InstallsField} {t.InstallsHelp} {t.VersionTitle} {t.SwitchField} {t.ColumnMethod} {t.InstallTitle} {t.InstallField} {t.UninstallButton} "
+                    + $"{t.SearchWordsVersions}"));
                 yield return new SettingsEntry(page, SettingsKeys.Freeze, InEveryLanguage(t => $"{t.UpdatesTitle} {t.FreezeUpdates}"));
                 break;
             case SettingsPageId.Configurations:

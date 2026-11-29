@@ -3,11 +3,11 @@
 The StatusNotifierItem icon in the panel's tray (Waybar's `tray` module, KDE Plasma, GNOME with an AppIndicator
 extension), its session badge and tooltip, what a click and a right click do, the DBusMenu with every entry, and how
 the icon copes with the panel coming and going. The card that a click opens is [03-card.md](03-card.md); the settings
-(inside the card on Linux) are [06-settings.md](06-settings.md).
+window is [06-settings.md](06-settings.md).
 
 The panel draws the icon and the menu, so their look depends on the host; the cases name what the app controls. The
 badge counts real sessions, so its cases need running agents (the **live sessions** fixture). On GNOME's AppIndicator
-extension a single click opens the menu and a double click opens the card (see the README).
+extension a single click opens the menu and a double click or a middle click opens the card (see the README).
 
 ### TRAY-01 · The icon appears after start
 `P1` · `safe`
@@ -92,11 +92,13 @@ is no session).
 `P1` · `safe`
 
 1. Click the icon (on GNOME's AppIndicator extension: double-click it). 2. Do it again. 3. Once more.
+4. GNOME: middle-click the icon; middle-click it again.
 
 **Expect:**
-- Step 1 opens the card where the compositor places it (see CARD-01). Step 2 closes it and it stays closed. Step 3
-  opens it again.
-- On GNOME a single click opens the menu (TRAY-09), not the card.
+- Step 1 opens the card: on GNOME under the icon, elsewhere where the compositor places it (see CARD-01). Step 2
+  closes it and it stays closed. Step 3 opens it again, at the same place.
+- On GNOME a single click opens the menu (TRAY-09), not the card; its **Open card** opens the card (TRAY-23). Step 4: a
+  middle click opens the card like a double click, and the next one closes it.
 
 ### TRAY-09 · A right click opens the menu
 `P1` · `safe`
@@ -106,8 +108,8 @@ is no session).
 1. Right-click the icon (on GNOME a single click opens the same menu).
 
 **Expect:**
-- The panel shows the app's menu with, in this order: **New agent ▸**, **New agent in ▸**, a separator,
-  **Add subscription…**, **Settings…**, **Language ▸**, **Open data folder**, a separator, **Exit**.
+- The panel shows the app's menu with, in this order: **Open card**, a separator, **New agent ▸**, **New agent in ▸**, a
+  separator, **Add subscription…**, **Settings…**, **Language ▸**, **Open data folder**, a separator, **Exit**.
 - Esc or a click elsewhere closes it without doing anything.
 
 ### TRAY-10 · New agent with one agent installed
@@ -159,14 +161,16 @@ pinned.
 - The card opens showing **Add a Claude subscription** with **Name**, **Token**, **Get a token…**, **Add** and
   **Cancel**; **Cancel** returns to the card without saving.
 
-### TRAY-14 · Settings… opens the settings inside the card
+### TRAY-14 · Settings… opens the settings window
 `P2` · `safe`
 
-1. Right-click the icon; click **Settings…**; then click **Cancel**.
+1. Right-click the icon (on GNOME a single click opens the same menu); click **Settings…**.
+2. Press Esc.
 
 **Expect:**
-- The card opens with the settings in place of its content, the pages as tabs above the page; **Cancel** brings the
-  card's main view back.
+- Step 1: the settings open in their own window titled **Settings**, centred on the screen (GNOME; elsewhere where the
+  compositor puts a new window), the search box and the pages on the left (SET-54); the card does not open.
+- Step 2: the window closes; nothing of it is left on screen.
 
 ### TRAY-15 · Language ▸ switches the interface
 `P2` · `config`
@@ -240,3 +244,25 @@ pinned.
 **Expect:**
 - The menu in step 3 already lists `<work>/site-b` as the last folder and shows the new language (the app rebuilds the
   menu when the panel is about to show it).
+
+### TRAY-23 · Open card in the menu opens the card at its place at once
+`P1` · `safe`
+
+**Needs:** GNOME (the AppIndicator extension); the card hidden. For the "at once" check: a person watching the screen,
+or `xprop` and `xwininfo` (`x11-utils`) plus an event watcher (a few lines of Xlib, for example Python with ctypes, that
+select SubstructureNotify on the root window and print each MapNotify and ConfigureNotify with the window's position).
+
+1. Click the icon once; in the menu click **Open card**.
+2. Click elsewhere on the desktop; repeat step 1.
+3. Double-click the icon, then hide the card again; repeat step 1.
+
+**Expect:**
+- Step 1: the card appears straight away under the top bar at the place CARD-01 describes (the top right before any
+  double or middle click on the icon); it never shows in the middle of the screen first. `<data>/logs/app.log` has
+  `card: placed at <x>,<y> (X11), …` and no `the window manager had not taken the card on`.
+- The card is the active window (`xprop -root _NET_ACTIVE_WINDOW` names it, read a few seconds later from a shell that
+  does not take the focus), and a click elsewhere hides it (step 2).
+- An X11 event watcher on the root window sees the card's window mapped at its final position, with no move to the
+  middle of the screen around the map (on a show after a hide: a map and no move at all).
+- Step 3: after the double click the card comes back under the icon (the click position is kept) also through
+  **Open card**.

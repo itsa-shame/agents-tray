@@ -3,25 +3,52 @@
 The window a click on the tray icon opens: opening and closing, the title strip, the launch line with **New agent** and
 its folder menu, the default folder, which terminal new agents open in, the sections and the footer, size and theme.
 The tiles, their details and menus are [04-subscriptions.md](04-subscriptions.md); the session rows, Recent and the
-history are [05-sessions.md](05-sessions.md); the settings (inside the card) are [06-settings.md](06-settings.md).
+history are [05-sessions.md](05-sessions.md); the settings window is [06-settings.md](06-settings.md).
 
 How the default folder is chosen: the pinned folder (`config.json` `defaultFolder`), else the folder the last new
 agent started in (`lastFolder`), else `<home>`. On Linux the card is an undecorated, non-resizable GTK window (title
-`Agents`, class `app.agentstray.tray`) that the compositor places; its menus are action sheets: submenus are flattened
-into entries like `Default folder: ✓ Last used`, separators are left out, and an action sheet with a single choice runs
-it at once. "Click the tray icon" means activating it: a double click on GNOME's AppIndicator extension, whose single
-click opens the menu.
+`Agents`, class `app.agentstray.tray`). On a GNOME Wayland session the app runs on X11 through XWayland and the card
+asks for its place under the tray icon; on other Wayland compositors the compositor places it (CARD-01, CARD-37).
+Its menus (the arrow next to **New agent**, "+", the view button, a tile's right click, the configuration button in a
+tile's details) are drawn by the app inside the card, the same on every OS (CARD-34); a submenu is written
+**Default folder ▸**. Esc does not reach the card on Linux: a submenu's header row goes back, a click beside a menu
+closes it. The tray menu stays a DBusMenu drawn by the panel ([02-tray.md](02-tray.md)). "Click the tray icon" means
+activating it: a double click (or a middle click) on GNOME's AppIndicator extension, whose single click opens the menu.
 
-### CARD-01 · The card opens where the compositor puts it
+### CARD-01 · The card opens under the tray icon on GNOME, elsewhere where the compositor puts it
 `P1` · `safe`
 
-1. Click the tray icon (GNOME: double-click it).
+**Needs:** GNOME: a Wayland session (`echo $XDG_SESSION_TYPE` prints `wayland`, Ubuntu 26.04's default) and the app
+started without `GDK_BACKEND` (from the app menu, or a desktop terminal where `echo $GDK_BACKEND` prints nothing).
+Other desktops: steps 2 and 4 only (the last bullet).
+
+1. Quit the app (tray menu → **Exit**) and start it again. Before any click on its icon, run `<app> --show`. Read the
+   newest lines of `<data>/logs/app.log`. Click the card's title strip, then an empty part of the desktop (it hides).
+2. Click the tray icon (GNOME: double-click it). Read `app.log` again.
+3. In a terminal run `sleep 5; xprop -root _NET_ACTIVE_WINDOW` and open the card from the icon within the 5 s; then
+   `xprop -id <the id it printed> _NET_WM_NAME`. Click an empty part of the desktop.
+4. Open the card from the icon again; hide it the same way; open it once more with a middle click on the icon.
 
 **Expect:**
-- A window 380 wide, without decorations (no title bar, no window buttons), opens and takes the focus; without window
-  rules the compositor places it like any new window (GNOME's mutter centres it; Hyprland with the README's rules:
-  CARD-32).
-- On a tiling compositor without rules it may be tiled; note how it looks in the run log.
+- Every time a window 380 wide opens, without decorations (no title bar, no window buttons); opened from the icon, it
+  takes the focus.
+- GNOME: `app.log` has `display: X11, the card goes under the tray icon` from the start (the app runs on XWayland).
+- Step 1: the card sits in the top-right corner of the work area: 8 px below the top bar, its right edge 8 px from the
+  screen's right edge. `app.log` has `card: placed at <x>,<y> (X11), work area <x>,<y> <w>x<h>, click unknown`, the
+  place's x being the work area's x + w − 388 and its y the work area's y + 8.
+- Step 2: the card opens under the icon, 8 px below the top bar, horizontally centred on the click the panel reported
+  (`click <x>,<y>` in the new `card: placed at` line, the place's x being the click's x minus 190), but never closer than
+  8 px to the work area's edges: with the icon near the right end of the top bar, the card sits flush 8 px from the
+  screen's right edge.
+- Step 3: `xprop -root` names a window whose `_NET_WM_NAME` is `"Agents"` (the card is the active window); the click
+  on the desktop hides it.
+- Step 4: each time the card reappears at the same place as in step 2, without first flashing in the middle of the
+  screen; each show logs a `card: placed at` line with the same place. The middle click opens it like the double
+  click.
+- Other Wayland compositors (KDE Plasma, Hyprland; GNOME with `GDK_BACKEND=wayland`: CARD-37): `app.log` has
+  `display: Wayland, the compositor places the card` and no `card: placed at` line; without window rules the compositor
+  places the card like any new window (Hyprland with the README's rules: CARD-32). On a tiling compositor without
+  rules it may be tiled; note how it looks in the run log.
 
 ### CARD-02 · Losing the focus closes the card
 `P1` · `safe`
@@ -47,14 +74,50 @@ click opens the menu.
   that folder.
 - Step 3: another terminal runs Claude Code on the selected Claude subscription.
 
-### CARD-05 · Action sheets and dialogs keep the card open
+### CARD-05 · The card stays open under its menu and the folder dialog
 `P3` · `safe`
 
-1. Open the card; click the arrow next to **New agent**; wait with the action sheet open.
+1. Open the card; click the arrow next to **New agent**; move the pointer over the menu without choosing.
 2. Choose **Choose folder…**; leave the folder dialog open; cancel it.
 
 **Expect:**
-- The card stays open while the action sheet and the dialog are up; after Cancel it is still open and nothing started.
+- The card stays open while its menu (drawn inside the card) and the dialog are up; after Cancel it is still open and
+  nothing started. (A click on another window still hides the card with its menu: CARD-34.)
+
+### CARD-34 · The card's menus are the app's own
+`P2` · `safe`
+
+**Needs:** the **three agents** and **prompt history** fixtures; a folder pinned (so **Default folder ▸** has a
+checked entry); for the last bullet of step 1, a folder path longer than the card is wide in the folder menu
+(ROB-11's long folder, pinned or recent).
+
+1. Open the card; click the arrow next to **New agent**. Look at the menu; rest the pointer on a row, then on the long
+   folder.
+2. Click **Default folder ▸**; click the header row `‹ Default folder`. Click **Default folder ▸** again; press Esc.
+3. Click "+" at the right end of the **Subscriptions** header.
+4. Right-click a tile on its name (the lowest part of the tile area); click **Background ▸**.
+5. With that list open, click a tile beside the menu.
+6. Click the arrow, then **Choose folder…**; cancel the folder dialog.
+7. Open the view menu; with it open, click another window. Click the tray icon (GNOME: double-click it).
+
+**Expect:**
+- Step 1: the menu opens at the pointer, inside the card, drawn in the app's theme like a WinUI menu: rows 32 px high,
+  hover fill, a check mark column where an entry is checked, the default (pinned) folder in strong text, separators as
+  hairlines, disabled entries greyed out; no title and no Cancel, and never a list that grows past the card. A row's
+  tooltip is its full text; the long folder is cut at the menu's edge (GTK draws no "…", see the README).
+- Step 2: **Default folder ▸** ends in a chevron ›; clicking it replaces the list with its entries under the header row
+  `‹ Default folder` in strong text; the header row goes back to the first list. Esc does not reach the card on Linux:
+  the submenu stays (the header row, a choice or a click beside the menu leaves it).
+- Step 3: the menu would run past the card's right edge at the pointer, so it opens to the pointer's left, at least
+  8 px inside the card.
+- Step 4: where the colours fit below the pointer they open there; where they do not, the list opens above the
+  pointer, or, fitting neither way, is moved up just enough to fit and scrolls when it is taller than the card. It
+  never comes closer than 8 px to the card's edges.
+- Step 5: the click closes the menu without choosing anything; the tile under it is not selected and the background
+  is unchanged.
+- Step 6: the menu closes first, then the folder dialog opens (it never sits under the menu); after Cancel nothing
+  started.
+- Step 7: the card hides together with its open menu; opened again, it shows no menu.
 
 ### CARD-06 · The title strip shows the sessions
 `P2` · `agent`
@@ -71,12 +134,12 @@ click opens the menu.
 `P2` · `config`
 
 **Needs:** the **three agents** fixture; Claude without an agent default configuration (Settings → Agents →
-Configurations, **No configuration** marked) and no configuration of its own on the main tile. Put the tile back to
-`Configuration: Agent default (none)` afterwards.
+Configurations, **No configuration** marked) and no configuration of its own on the main tile. Put the tile's
+configuration back to `Agent default (none)` afterwards.
 
 1. Open the card; click Claude's main tile.
 2. Rest the pointer on the launch line, then on **New agent**, then on the arrow.
-3. Tile's right-click action sheet → `Configuration: Plan`.
+3. In the tile's right-click menu choose **Configuration ▸ Plan**.
 4. Click the Codex tile.
 
 **Expect:**
@@ -99,9 +162,9 @@ Configurations, **No configuration** marked) and no configuration of its own on 
 ### CARD-11 · Starting in a folder makes it the next default
 `P2` · `agent` `config`
 
-**Needs:** nothing pinned; `<work>/site-a` offered in the arrow's action sheet as a recent folder (the **prompt
-history** fixture, or a finished session there) while the last folder is another one (`<work>/site-b`). Starting an
-agent in `site-a` to get it offered would make it the last folder already, and step 1 would show no change.
+**Needs:** nothing pinned; `<work>/site-a` listed in the arrow menu as a recent folder (the **prompt history**
+fixture, or a finished session there) while the last folder is another one (`<work>/site-b`). Starting an agent in
+`site-a` to get it listed would make it the last folder already, and step 1 would show no change.
 
 1. Open the card; click the arrow; choose `<work>/site-a`.
 2. Open the card again.
@@ -115,7 +178,7 @@ agent in `site-a` to get it offered would make it the last folder already, and s
 
 **Needs:** CARD-11 done.
 
-1. Arrow → `Default folder: <work>/site-b` (start an agent there once first if it is not offered).
+1. Arrow → **Default folder ▸** → `<work>/site-b` (start an agent there once first if it is not listed).
 2. Arrow → `<work>/site-a`.
 3. Open the card again.
 
@@ -129,11 +192,12 @@ agent in `site-a` to get it offered would make it the last folder already, and s
 
 **Needs:** CARD-12 done.
 
-1. Click the arrow; look at the `Default folder:` entries; choose `Default folder: Last used`.
+1. Click the arrow → **Default folder ▸**.
+2. Click **Last used**.
 
 **Expect:**
-- Before choosing, `Default folder: ✓ <work>/site-b` is checked and `Default folder: Last used` is not.
-- Afterwards `config.json` has no `defaultFolder`; the launch line shows the last folder without a pin.
+- In step 1 `<work>/site-b` is checked and **Last used** is not.
+- After step 2 `config.json` has no `defaultFolder`; the launch line shows the last folder without a pin.
 
 ### CARD-14 · Resumes and sign-ins do not move the last folder
 `P3` · `agent` `config`
@@ -167,7 +231,7 @@ agent in `site-a` to get it offered would make it the last folder already, and s
 - The launch line still shows `<work>/gone-pinned` with the pin.
 - An alert **Couldn't start the agent** names the folder; no terminal opens; `defaultFolder` stays.
 
-### CARD-17 · The arrow's action sheet lists the folders and the configuration
+### CARD-17 · The arrow menu lists the folders and the configuration
 `P2` · `safe`
 
 **Needs:** `<work>/site-b` pinned, `<work>/site-a` the last folder, the **prompt history** fixture (it lists
@@ -175,18 +239,20 @@ agent in `site-a` to get it offered would make it the last folder already, and s
 configuration of its own.
 
 1. Open the card; click the Claude tile; click the arrow next to **New agent**.
+2. Click **Default folder ▸**. Click its header row `‹ Default folder` to go back. Click **Configuration ▸**.
 
 **Expect:**
-- An action sheet titled **New agent in** with, in order: the default (pinned) folder, the last folder and recent
-  folders (Claude's prompt history and every agent's recent sessions; existing folders only, each once, 8 at most);
-  **Choose folder…**; `Default folder: Last used`, `Default folder: ✓ <pinned folder>`, `Default folder: <folder>` for
-  the others, `Default folder: Choose folder…`; `Configuration: ✓ Agent default (none)` (with the default's name in
-  the brackets when Claude has one; the ✓ marks the tile's own choice instead when it has one),
-  `Configuration: No configuration`, one `Configuration: <name>` per Claude configuration,
-  `Configuration: Edit configurations…`; and **Cancel**.
-- The title, every entry and **Cancel** are readable and can be reached on screen (the sheet fits the screen or
-  scrolls; no entry is cut off at an edge).
-- **Cancel** closes it without doing anything.
+- The card's menu at the pointer (CARD-34), no title and no Cancel: the default (pinned) folder first in strong text,
+  the last folder, then recent folders (from Claude's prompt history and the recent sessions of every agent: existing
+  folders only, each once, 8 in all at most); a separator; **Choose folder…**; a separator; **Default folder ▸**; a
+  separator; **Configuration ▸**. Both submenu rows end in a chevron ›.
+- **Default folder ▸** replaces the list: the header row `‹ Default folder` in strong text, then **Last used**
+  (unchecked, since a folder is pinned), a separator, the pinned folder (checked), the last and recent folders, a
+  separator, **Choose folder…**. The header row brings the first list back.
+- **Configuration ▸**: under the header row `‹ Configuration`, **Agent default (…)** with the default's name or
+  `(none)`, **No configuration**, a separator and Claude's configurations (when it has any), a separator,
+  **Edit configurations…**; the tile's choice is checked (**Agent default (none)** while it has none of its own).
+- Every list stays inside the card; one taller than the card scrolls.
 
 ### CARD-18 · "Choose folder…" starts the agent in a picked folder
 `P2` · `agent` `config`
@@ -199,10 +265,10 @@ configuration of its own.
   it the last folder.
 - Step 2 starts nothing and changes nothing.
 
-### CARD-19 · "Default folder: Choose folder…" pins a picked folder
+### CARD-19 · "Default folder ▸ Choose folder…" pins a picked folder
 `P3` · `config`
 
-1. Arrow → `Default folder: Choose folder…`; pick `<work>/folder with spaces`.
+1. Arrow → **Default folder ▸** → **Choose folder…**; pick `<work>/folder with spaces`.
 
 **Expect:**
 - No agent starts; `defaultFolder` is that folder; the launch line shows it with the pin.
@@ -215,7 +281,7 @@ configuration of its own.
 **Expect:**
 - Both terminals open with the agent in the right folder: the agent's own screen names it (Claude's folder-trust
   question or its workspace line, Codex's header), or `/proc/<pid>/cwd` of the agent, or for agy the status
-  record's `cwd` in `<data>/antigravity/`; the launch line and the action sheet show both names correctly.
+  record's `cwd` in `<data>/antigravity/`; the launch line and the arrow menu show both names correctly.
 
 ### CARD-22 · Which terminal new agents open in
 `P2` · `agent` `config` `system`
@@ -263,13 +329,13 @@ install `foot`, `kitty`, `xterm`; hide `xdg-terminal-exec`; undo both afterwards
 ### CARD-25 · With every tile hidden, "New agent" starts nothing
 `P3` · `config`
 
-1. Hide every tile (each tile's action sheet → `Hide tile`).
+1. Hide every tile (each tile's right-click menu → **Hide tile**).
 2. Click **New agent**; click the arrow.
-3. View menu → `Show hidden tiles (n)`.
+3. View menu → **Show hidden tiles (n)**.
 
 **Expect:**
 - Step 1: the subscriptions section says `Every tile is hidden. Bring them back with the button under “+”.`
-- Step 2: nothing starts and no action sheet opens. Step 3 brings the tiles back.
+- Step 2: nothing starts and no menu opens. Step 3 brings the tiles back.
 
 ### CARD-26 · The sections and their headers
 `P2` · `safe`
@@ -289,14 +355,40 @@ install `foot`, `kitty`, `xterm`; hide `xdg-terminal-exec`; undo both afterwards
 - Step 2: no number and `No active sessions`; no **Recent** section (and no **History**) while no agent has a
   finished session.
 
-### CARD-27 · The gear opens the settings inside the card
-`P2` · `safe`
+### CARD-35 · A card without any coding agent points to Installations
+`P2` · `system`
 
-1. Open the card; click the gear; then **Cancel**.
+**Needs:** no `claude`, `codex` or `agy` executable anywhere the app looks: a scratch user or a VM where none is
+installed, or on a test machine every executable **Settings → Agents › Installations** lists moved away (note them;
+their data folders may stay). Restart the app after moving them.
+
+1. Open the card.
+2. Click **Open Installations**.
+3. Switch the language to **Русский** (tray menu → **Language**); open the card and the page again; switch back.
+4. Install one agent (VER-38) or move the executables back. Reopen the card now and then for up to a minute.
 
 **Expect:**
-- The card shows the settings in place of its content, the pages as tabs above the page (no separate window);
-  **Cancel** brings the main view back.
+- Step 1: under the title strip, in place of the launch line and the **Subscriptions** section, the title
+  **No coding agents installed**, the line "Install Claude Code, Codex or the Antigravity CLI to start agents from
+  here." and an accent button **Open Installations**. No **New agent**, no arrow, no tiles, no view button and no "+".
+- **Active sessions** (with `No active sessions`) and **Recent** (while the agents' folders hold finished sessions)
+  stay, and so does the footer with the gear.
+- Step 2: the settings window opens on **Agents › Installations** and the card hides; every agent in the **Agent:**
+  select is marked `(not installed)` (for example `Claude (not installed)`), and the page shows the **Install**
+  section (VER-36).
+- Step 3: the card reads **Агенты не установлены**, "Установите Claude Code, Codex или Antigravity CLI, чтобы
+  запускать агентов отсюда." and **Открыть «Установки»**; the page it opens is **Установки**.
+- Step 4: within a minute the block is gone and the launch line and the **Subscriptions** section are back (the tiles of the
+  agents now installed, a main tile signed in or not, SUB-22).
+
+### CARD-27 · The gear opens the settings
+`P2` · `safe`
+
+1. Open the card; click the gear; then **Cancel** in the settings window.
+
+**Expect:**
+- The settings open in their own window, centred on the screen by GNOME (SET-54); the card hides as the window opens.
+- **Cancel** closes the window; the card stays hidden until the tray icon opens it again.
 
 ### CARD-28 · The card's height follows its content
 `P2` · `safe`
@@ -305,8 +397,9 @@ install `foot`, `kitty`, `xterm`; hide `xdg-terminal-exec`; undo both afterwards
    recipe: 1280×720), also after restarting the app there.
 
 **Expect:**
-- The card grows with the rows and stays below the display's height minus about 96 px; taller content scrolls in the
-  middle and the footer with the gear stays visible; no empty strip at the top.
+- The card grows with the rows and stays on the screen: on GNOME (X11) at most the work area's height minus 16 px, so
+  it ends at least 8 px above the work area's bottom; on Wayland below the display's height minus about 96 px. Taller
+  content scrolls in the middle and the footer with the gear stays visible; no empty strip at the top.
 
 ### CARD-29 · Light and dark follow the desktop
 `P2` · `system`
@@ -339,3 +432,21 @@ install `foot`, `kitty`, `xterm`; hide `xdg-terminal-exec`; undo both afterwards
 **Expect:**
 - The card floats in the top-right corner, 12 px from the right edge and 48 px from the top.
 - `hyprctl clients` lists it with `class: app.agentstray.tray` and `title: Agents`.
+
+### CARD-37 · `GDK_BACKEND=wayland` keeps the app on Wayland
+`P3` · `safe`
+
+**Needs:** GNOME on a Wayland session (Ubuntu 26.04's default).
+
+1. Quit the app (tray menu → **Exit**). In a terminal of the desktop session: `GDK_BACKEND=wayland <app> &`.
+2. Read the newest lines of `<data>/logs/app.log`. Click the tray icon (double-click it); read `app.log` again.
+3. In a terminal run `sleep 5; xwininfo -name Agents` and open the card within the 5 s.
+4. Quit the app; start it as usual (from the app menu, or `<app> &` without `GDK_BACKEND`); open the card.
+
+**Expect:**
+- Step 2: `app.log` has `display: Wayland, the compositor places the card`; the card opens where GNOME puts a new
+  window, in the middle of the screen (the behaviour before the app moved to X11 on GNOME), and opening it writes no
+  `card: placed at` line. The card works as usual otherwise.
+- Step 3: `xwininfo` reports that no window named `Agents` exists (the card is a Wayland window, not an X11 one).
+- Step 4: `app.log` has `display: X11, the card goes under the tray icon` again and the card opens under the icon
+  (CARD-01).

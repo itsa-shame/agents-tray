@@ -7,8 +7,11 @@ subscription a session runs on, the session actions, tips, pins, resume) and the
 [08-launch-configurations.md](08-launch-configurations.md).
 
 New agents and resumes open in the terminal the app picks (`terminalApp` in `config.json`, else
-`xdg-terminal-exec`, else `$TERMINAL`, else a known terminal). The history opens inside the card (height 560, or the
-screen's) with a **Back** button; menus are action sheets. "Go to window" works only under Hyprland.
+`xdg-terminal-exec`, else `$TERMINAL`, else a known terminal). The history opens in a window of its own, "Search
+sessions", centred on the screen by GNOME, with the same GTK-drawn frame as the settings window (HIS-01, SET-54); the
+card hides when it opens. Esc closes it. Menus are the app's own, drawn at the pointer inside the card or the history
+window ([03-card.md](03-card.md), CARD-34); Esc reaches the history window's menu, not the card's. "Go to window"
+works only under Hyprland.
 
 "**New agent** in `<folder>`" means: select the tile, then the arrow next to **New agent** → that folder (or
 **Choose folder…**), see [03-card.md](03-card.md). A process's command line, used as evidence below:
@@ -369,11 +372,23 @@ children and grandchildren; note their process ids.
 **Needs:** **finished sessions**.
 
 1. Click **History** in the **Recent** header.
+2. Without clicking into the window, type `s`; press Backspace.
+3. Look at the window: its frame, its corners, its buttons, its place. Drag its bottom-right corner inward as far as
+   it goes.
 
 **Expect:**
-- The card's content becomes the history: a header "Search sessions" with a **Back** button, the search box with
-  the focus, at a fixed height (560, or the screen's).
-- "Reading sessions…" shows briefly, then the tabs and rows; rows have no resume button.
+- Step 1: the card hides and a window titled **Search sessions** opens, 720 × 600, centred on the screen by GNOME
+  (other desktops: where the compositor puts a new window).
+- "Reading sessions…" shows briefly, then the tabs and rows; rows have no resume button (a click on the row resumes,
+  HIS-05).
+- The frame is drawn by GTK in GNOME's style (client-side), as the settings window's (SET-54): a header bar in the
+  page's colour (no line between it and the page) with the title **Search sessions** and the buttons of the desktop's
+  button layout (Ubuntu: minimize, maximize, close; plain GNOME: close only); all four corners rounded (12 px), the
+  page clipped to them; a shadow around the window. The app draws no header of its own inside the window (no second
+  "Search sessions" title, no **Back** button).
+- Step 2: the search box has the focus: the letter lands in it at once and the list filters; Backspace brings the
+  full list back.
+- Step 3: the corner stops at 720 × 600: the window cannot be made smaller than it opened (its minimum size).
 
 ### HIS-02 · Search
 `P2` · `safe`
@@ -387,6 +402,8 @@ children and grandchildren; note their process ids.
 **Expect:**
 - Every term must appear in the title, the folder, the prompts (Claude's first and last, Codex's first) or the agent's
   name; case and accents are ignored. Antigravity sessions are found by title, folder and agent only.
+- Each keystroke filters at once: the tabs with their counts, the rows and the "1–N of M" line under them follow the
+  text (typing, deleting and typing again: HIS-14).
 - `zzzz`: "No sessions match"; the tabs show "All 0".
 
 ### HIS-03 · Folder tabs
@@ -420,9 +437,11 @@ children and grandchildren; note their process ids.
 **Needs:** HIS-01.
 
 1. Click a Claude row's title.
+2. Open the history again; click another Claude row on its details line, away from the title and the pin.
 
 **Expect:**
-- The session resumes as in SES-23 and the history closes (the card shows its usual content).
+- Each time the session resumes as in SES-23 and the history closes (its window goes away).
+- The whole row resumes; there is no separate resume (play) button in the window.
 - The pin button on a row does not resume; it pins (HIS-10).
 
 ### HIS-06 · A tab's menu
@@ -430,12 +449,16 @@ children and grandchildren; note their process ids.
 
 **Needs:** HIS-01.
 
-1. Right-click the `site-a` tab: an action sheet titled **History settings…** opens. Cancel. Right-click **All**.
+1. Right-click the `site-a` tab: a menu opens at the pointer, inside the history window. Press Esc.
+2. Right-click the `site-a` tab again; click beside the menu. Right-click **All**.
 
 **Expect:**
-- Entries: **Pin tab** (or **Unpin tab** when pinned), **Hide folder**, **History settings…**.
+- Entries: **Pin tab** (or **Unpin tab** when pinned), **Hide folder**, **History settings…**; the menu stays inside
+  the window and is drawn like the card's (CARD-34).
+- Esc closes only the menu; the history window stays open (a second Esc would close it, HIS-09).
+- The click beside it closes only the menu too.
 - **All** has no menu.
-- **History settings…** opens the settings on **Session history** inside the card.
+- **History settings…** opens the settings on **Session history** in the settings window.
 
 ### HIS-07 · Pin a tab
 `P2` · `config`
@@ -455,7 +478,7 @@ children and grandchildren; note their process ids.
 **Needs:** HIS-01; a finished session of `<work>/site-a` is in **Recent**.
 
 1. Tab menu of `site-a` → **Hide folder**.
-2. Look at the card's **Recent**.
+2. Open the card from the tray icon (it hid when the history opened); look at its **Recent**.
 
 **Expect:**
 - The tab and every `site-a` session leave the history; "All"'s count drops; `history.hidden` holds `<work>/site-a`.
@@ -467,11 +490,16 @@ children and grandchildren; note their process ids.
 
 **Needs:** HIS-01.
 
-1. Click **Back**. Open the history again, then click outside the card so it hides; reopen the card.
+1. Click another app's window; bring the history window back (click it, or pick it in the Activities overview).
+2. Press Esc. Open the Activities overview (the Super key; other desktops: their window list) and look for the
+   window; leave the overview (Super again).
+3. Open the history again and close its window with the close button in its header bar. Look as in step 2.
 
 **Expect:**
-- **Back** returns to the card's usual content. Hiding the card closes the history too: reopened, the card shows
-  its usual content.
+- Step 1: the history window stays open when it loses the focus (unlike the card).
+- Esc closes the window; so does the close button. Each time it closes completely: the overview shows no window of
+  the app left behind (none hidden or minimized), and `pgrep -a agents-tray` still lists the one app process.
+- The card stays hidden until the tray icon opens it again.
 
 ### HIS-10 · Pins and tips in the history
 `P2` · `config`
@@ -503,3 +531,35 @@ children and grandchildren; note their process ids.
 
 **Expect:**
 - The **Recent** section and its **History** button are absent.
+
+### HIS-13 · "History" while the history is open brings its window forward
+`P3` · `safe`
+
+**Needs:** HIS-01; a word typed into the search box and a folder tab selected; another app's window in front of the
+history window.
+
+1. Open the card from the tray icon (GNOME: double-click it); click **History** in the **Recent** header.
+
+**Expect:**
+- The same window comes to the front (no second one; on X11 `xwininfo -root -tree | grep -c '"Search sessions"'`
+  prints 1) and the card hides.
+- The window keeps its state: the typed word, the selected tab and the rows are still there (it is brought forward,
+  not reset; never left at "Reading sessions…" or empty).
+
+### HIS-14 · Typing, deleting and typing again keeps the window responsive
+`P1` · `safe`
+
+**Needs:** HIS-01, with the sessions listed. Note the app's memory (`ps -o rss= -p $(pgrep -x agents-tray)`, in KB)
+and the length of its log (`wc -l < <data>/logs/app.log`).
+
+1. Type `site` one letter at a time. Delete it with Backspace one letter at a time. Type `site` again, then `-a`.
+2. Select the box's text (Ctrl+A), delete it, type `codex`; clear the box again.
+3. Read the memory again; read the lines `app.log` got since the noted length.
+
+**Expect:**
+- Every keystroke shows in the box at once and the tabs with their counts, the rows and the "1–N of M" line follow it;
+  with the box cleared the full list and "All <n>" are back.
+- The window never stops responding (no "not responding" dialog from GNOME), and the app's memory after step 2 is
+  within about 100 MB of the noted value. (A build that bound two query boxes to one query hung after the second
+  keystroke and grew by gigabytes.)
+- The new lines of `app.log` hold no line `panel layout: "Search sessions" asked for … passes`.

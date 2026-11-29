@@ -344,6 +344,9 @@
   <data name="OpenDataFolder" xml:space="preserve">
     <value>Открыть папку данных</value>
   </data>
+  <data name="OpenCard" xml:space="preserve">
+    <value>Открыть карточку</value>
+  </data>
   <data name="Exit" xml:space="preserve">
     <value>Выход</value>
   </data>
@@ -693,10 +696,10 @@
     <value>Промпты</value>
   </data>
   <data name="SettingsVersions" xml:space="preserve">
-    <value>Управление CLI</value>
+    <value>Установки</value>
   </data>
   <data name="InstallsField" xml:space="preserve">
-    <value>Установки:</value>
+    <value>Найдено на этом компьютере:</value>
   </data>
   <data name="ColumnTray" xml:space="preserve">
     <value>Трей</value>
@@ -733,6 +736,57 @@
   </data>
   <data name="SwitchCommandHelp" xml:space="preserve">
     <value>Откроется терминал с командой: {0}</value>
+  </data>
+  <data name="InstallTitle" xml:space="preserve">
+    <value>Установка</value>
+  </data>
+  <data name="InstallField" xml:space="preserve">
+    <value>Установить через:</value>
+  </data>
+  <data name="InstallButton" xml:space="preserve">
+    <value>Установить…</value>
+  </data>
+  <data name="InstallRecommended" xml:space="preserve">
+    <value>{0} (рекомендуется)</value>
+  </data>
+  <data name="InstallCommandHelp" xml:space="preserve">
+    <value>Откроется терминал с командой: {0}</value>
+  </data>
+  <data name="NotInstalledMark" xml:space="preserve">
+    <value>не установлен</value>
+  </data>
+  <data name="UninstallButton" xml:space="preserve">
+    <value>Удалить…</value>
+  </data>
+  <data name="UninstallCommandHelp" xml:space="preserve">
+    <value>Удаление выбранной установки откроет терминал с командой: {0}</value>
+  </data>
+  <data name="UninstallRemovesHelp" xml:space="preserve">
+    <value>Удаление выбранной установки удалит: {0}</value>
+  </data>
+  <data name="UninstallSystemPackage" xml:space="preserve">
+    <value>Выбранная установка принадлежит системному менеджеру пакетов; удалите её через него.</value>
+  </data>
+  <data name="UninstallUnknown" xml:space="preserve">
+    <value>Трей не знает, как появилась выбранная установка, поэтому не может её удалить.</value>
+  </data>
+  <data name="UninstallTitle" xml:space="preserve">
+    <value>Удалить {0}?</value>
+  </data>
+  <data name="UninstallText" xml:space="preserve">
+    <value>{0} в {1} будет удалён в терминале. Настройки, входы и сессии останутся.</value>
+  </data>
+  <data name="UninstallConfirm" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="NoAgentsTitle" xml:space="preserve">
+    <value>Агенты не установлены</value>
+  </data>
+  <data name="NoAgentsText" xml:space="preserve">
+    <value>Установите Claude Code, Codex или Antigravity CLI, чтобы запускать агентов отсюда.</value>
+  </data>
+  <data name="OpenInstallations" xml:space="preserve">
+    <value>Открыть «Установки»</value>
   </data>
   <data name="SwitchAgyHelp" xml:space="preserve">
     <value>Откроется терминал: трей скачает сборку, проверит хэш и заменит {0}, сохранив прежний файл. Старые сборки — из winget-pkgs: официального выбора версии у Antigravity нет.</value>
@@ -1158,7 +1212,7 @@
     <value>при каждом запуске из трея</value>
   </data>
   <data name="TrayVariableWhenFrozen" xml:space="preserve">
-    <value>пока обновления заморожены (Управление CLI)</value>
+    <value>пока обновления заморожены (Установки)</value>
   </data>
   <data name="TrayVariableClaudeCodeOauthToken" xml:space="preserve">
     <value>Токен подписки из claude setup-token.</value>

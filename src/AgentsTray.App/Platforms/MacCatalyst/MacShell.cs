@@ -27,6 +27,7 @@ public sealed class MacShell(FileLog log) : IPlatformShell
     private const int PanelSearchAttempts = 50;
     private static readonly TimeSpan PanelSearchInterval = TimeSpan.FromMilliseconds(100);
 
+    private readonly PanelWindows _panels = new(log);
     private StatusItem? _status;
     private bool _themeHooked;
     private bool _cardShown;
@@ -47,12 +48,8 @@ public sealed class MacShell(FileLog log) : IPlatformShell
     /// <summary>Another app became active while the card was shown (NSApplicationDidResignActiveNotification).</summary>
     public event EventHandler? CardDeactivated;
 
-    /// <summary>Not raised: the history and the settings open inside the card here.</summary>
-    public event EventHandler<Window>? PanelWindowDismissed
-    {
-        add { }
-        remove { }
-    }
+    /// <summary>Esc while the settings window is the key window (<see cref="OnEscape"/>).</summary>
+    public event EventHandler<Window>? PanelWindowDismissed;
 
     /// <summary>Not raised: no global shortcuts here (Carbon hot keys are untested).</summary>
     public event EventHandler<HotkeyAction>? HotkeyPressed
@@ -61,10 +58,16 @@ public sealed class MacShell(FileLog log) : IPlatformShell
         remove { }
     }
 
-    /// <summary>A second window is not set up here yet (Catalyst scenes untested), so the history and the settings open inside the card.</summary>
-    public bool PanelsInWindows => false;
+    /// <summary>The history stays inside the card (a history window is not set up here yet).</summary>
+    public bool HistoryInWindow => false;
+
+    /// <summary>The settings open in a window of their own, a second Catalyst scene (<see cref="PanelWindows"/>).</summary>
+    public bool SettingsInWindow => true;
 
     public bool SupportsHotkeys => false;
+
+    /// <summary>A click on the icon opens the card; its menu comes on a right click.</summary>
+    public bool TrayMenuOpensCard => false;
 
     public HostOs Os => HostOs.MacOS;
 
@@ -95,9 +98,6 @@ public sealed class MacShell(FileLog log) : IPlatformShell
     public void UpdateTray(IconBitmap icon, string tooltip) => _status?.Update(icon, tooltip);
 
     public void ShowTrayMenu(IReadOnlyList<MenuEntry> menu) => _status?.ShowMenu(menu);
-
-    /// <summary>Not yet: a menu over a Catalyst scene needs its NSView.</summary>
-    public bool ShowCardMenu(Window window, IReadOnlyList<MenuEntry> menu) => false;
 
     /// <summary>
     /// Called when the card window is created (and on theme changes): hides the scene's title bar, watches for the
@@ -143,7 +143,7 @@ public sealed class MacShell(FileLog log) : IPlatformShell
             Send(SharedApp, Sel("unhide:"), IntPtr.Zero);
         }
 
-        Activate();
+        ActivateApp();
         if (panel == IntPtr.Zero)
         {
             log.Info("card: shown with the app; its NSWindow is not there yet");
@@ -188,7 +188,8 @@ public sealed class MacShell(FileLog log) : IPlatformShell
             CardPanel.Hide(panel);
         }
 
-        if (panel == IntPtr.Zero || IsTrue(SharedApp, "isActive"))
+        // Hiding the app would take an open settings window along; the focus stays with that window instead.
+        if (!_panels.AnyOpen && (panel == IntPtr.Zero || IsTrue(SharedApp, "isActive")))
         {
             Send(SharedApp, Sel("hide:"), IntPtr.Zero);
         }
@@ -217,15 +218,17 @@ public sealed class MacShell(FileLog log) : IPlatformShell
         return result.Task;
     }
 
-    public void StylePanelWindow(Window window, ThemeColors colors)
-    {
-    }
+    public void StylePanelWindow(Window window, ThemeColors colors) => _panels.Track(window);
 
-    public void ShowPanelWindow(Window window, Size size)
-    {
-    }
+    public void ShowPanelWindow(Window window, Size size) => _panels.Show(window, size);
 
-    public void ShowPanelWindowForCapture(Window window, Size size)
+    /// <summary>The same as <see cref="ShowPanelWindow"/>: Catalyst has no off-screen window to capture (like the card).</summary>
+    public void ShowPanelWindowForCapture(Window window, Size size) => _panels.Show(window, size);
+
+    public void CloseWindow(Window window) => _panels.Close(window);
+
+    /// <summary>Nothing before opening: <see cref="ShowPanelWindow"/> sizes and centres the window once Catalyst made it.</summary>
+    public void PreparePanelWindow(Window window, Size size)
     {
     }
 
@@ -237,10 +240,17 @@ public sealed class MacShell(FileLog log) : IPlatformShell
     {
     }
 
-    /// <summary>Esc reached the app delegate: the card closes its innermost panel or hides (the controller decides).</summary>
+    /// <summary>
+    /// Esc reached the app delegate: in the settings window (the key window) it goes to that window (a select's list, an
+    /// edit, then the window closes); in the card it closes its innermost panel or hides it (the controller decides).
+    /// </summary>
     internal void OnEscape()
     {
-        if (_cardShown)
+        if (_panels.Owning(Send(SharedApp, Sel("keyWindow"))) is { } panelWindow)
+        {
+            PanelWindowDismissed?.Invoke(this, panelWindow);
+        }
+        else if (_cardShown)
         {
             CardDismissed?.Invoke(this, EventArgs.Empty);
         }
@@ -278,19 +288,6 @@ public sealed class MacShell(FileLog log) : IPlatformShell
         {
             titlebar.TitleVisibility = UITitlebarTitleVisibility.Hidden;
             titlebar.Toolbar = null;
-        }
-    }
-
-    /// <summary>The menu-bar app may activate itself on a click on its icon; the deprecated call still forces it on macOS 14+.</summary>
-    private static void Activate()
-    {
-        if (RespondsTo(SharedApp, "activateIgnoringOtherApps:"))
-        {
-            SendBool(SharedApp, Sel("activateIgnoringOtherApps:"), true);
-        }
-        else if (RespondsTo(SharedApp, "activate"))
-        {
-            Send(SharedApp, Sel("activate"));
         }
     }
 

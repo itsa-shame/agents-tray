@@ -18,9 +18,17 @@ public sealed record FeedView(AgentFeed? Feed, bool Loading, string? Error)
 /// <param name="SwitchInstall">The row selected for a switch (null = the tray's install).</param>
 /// <param name="Target">The version picked in the select (null = the installed one).</param>
 /// <param name="Plan">How an install moves to a version (the shell finds the tools).</param>
+/// <param name="InstallMethods">The methods an agent without installs can be installed with (<see cref="InstallPlans.Methods"/>), its own installer first.</param>
+/// <param name="InstallChoice">The method picked in the install select (null = the first).</param>
+/// <param name="InstallPlan">The command a method runs, or why it cannot (the shell finds the tools).</param>
 public sealed record VersionsPageInput(
     AgentKind Agent, AgentInstalls Installs, FreezeState Freeze, AgentVersionPref Saved, string? DraftInstall, bool? DraftFreeze,
-    string? SwitchInstall, string? Target, FeedView Feed, Func<AgentInstall, string, SwitchPlan> Plan, Texts T);
+    string? SwitchInstall, string? Target, FeedView Feed, Func<AgentInstall, string, SwitchPlan> Plan, Texts T,
+    IReadOnlyList<InstallMethod>? InstallMethods = null, InstallMethod? InstallChoice = null, Func<InstallMethod, SwitchPlan>? InstallPlan = null,
+    Func<AgentInstall, SwitchPlan>? UninstallPlan = null);
+
+/// <summary>A method the install select offers.</summary>
+public sealed record InstallOption(InstallMethod Method, string Text);
 
 /// <summary>A row of the installs table.</summary>
 public sealed record InstallLine(string Executable, string Method, string Version, bool IsTray, bool IsOnPath, bool IsSelected);
@@ -29,14 +37,22 @@ public sealed record InstallLine(string Executable, string Method, string Versio
 public sealed record VersionChoice(string Version, string Text);
 
 /// <summary>Everything the page shows besides its lists (a value, so an unchanged page raises nothing).</summary>
+/// <param name="CanInstall">The agent has no install and the picked method's tool is there: "Install…" can start.</param>
+/// <param name="InstallHelp">The line under the install select: the command the method runs, or why it cannot.</param>
+/// <param name="CanUninstall">The selected install can be removed from here: "Uninstall…" can start.</param>
+/// <param name="UninstallHelp">What "Uninstall…" does with the selected install: the command, the files it removes, or why it cannot.</param>
 public sealed record VersionsPageView(
     bool HasInstalls, string FeedStatus, bool IsFeedError, bool CanSwitch, string SwitchHelp, bool ShowStillUpdating,
     bool FreezeChecked, bool CanFreeze, string FreezeHelp, string FreezePlaces, string UpdatesNote, string DriftText, string SwitchBackText,
-    string KeepText, bool CanSwitchBack)
+    string KeepText, bool CanSwitchBack, bool CanInstall = false, string InstallHelp = "", bool CanUninstall = false, string UninstallHelp = "")
 {
     public static readonly VersionsPageView Empty = new(false, "", false, false, "", false, false, false, "", "", "", "", "", "", false);
 
     public bool HasSwitchHelp => SwitchHelp.Length > 0;
+
+    public bool HasInstallHelp => InstallHelp.Length > 0;
+
+    public bool HasUninstallHelp => UninstallHelp.Length > 0;
 
     public bool HasFeedStatus => FeedStatus.Length > 0;
 
@@ -47,7 +63,14 @@ public sealed record VersionsPageView(
 
 /// <summary>The page built: rows, the versions to pick from, the picked one, the rest.</summary>
 public sealed record VersionsPageModel(
-    IReadOnlyList<InstallLine> Lines, IReadOnlyList<VersionChoice> Choices, string? Target, AgentInstall? Tray, AgentInstall? Selected, VersionsPageView View);
+    IReadOnlyList<InstallLine> Lines, IReadOnlyList<VersionChoice> Choices, string? Target, AgentInstall? Tray, AgentInstall? Selected, VersionsPageView View)
+{
+    /// <summary>The methods an agent without installs can be installed with; empty while it has one.</summary>
+    public IReadOnlyList<InstallOption> InstallOptions { get; init; } = [];
+
+    /// <summary>The method "Install…" runs (null while the agent has an install).</summary>
+    public InstallMethod? InstallMethod { get; init; }
+}
 
 /// <summary>
 /// The agent versions page: a table of the agent's installs (the tray's one with the radio, PATH's marked), the
@@ -72,6 +95,8 @@ public static class VersionsPage
         var (canSwitch, switchHelp) = Switch(selected, target, input.Plan, t);
         var frozen = input.DraftFreeze ?? input.Freeze.IsFrozen;
         var drift = Drift(input, tray);
+        var install = installs.IsEmpty ? Install(input) : InstallPick.None;
+        var (canUninstall, uninstallHelp) = Uninstall(selected, input.UninstallPlan, t);
         var view = new VersionsPageView(
             !installs.IsEmpty,
             FeedStatus(input.Feed, t),
@@ -87,8 +112,58 @@ public static class VersionsPage
             drift.Text,
             drift.Pinned is { } pinned ? t.FormatWith(t.SwitchBack, pinned) : "",
             drift.Now is { } now ? t.FormatWith(t.KeepVersion, now) : "",
-            drift.Pinned is { } back && tray is not null && input.Plan(tray, back) is not SwitchPlan.Unsupported);
-        return new VersionsPageModel(lines, choices, target, tray, selected, view);
+            drift.Pinned is { } back && tray is not null && input.Plan(tray, back) is not SwitchPlan.Unsupported,
+            install.CanInstall,
+            install.Help,
+            canUninstall,
+            uninstallHelp);
+        return new VersionsPageModel(lines, choices, target, tray, selected, view) { InstallOptions = install.Options, InstallMethod = install.Method };
+    }
+
+    /// <summary>Whether the selected install can be removed, and the line saying what that runs or removes, or why it cannot.</summary>
+    private static (bool CanUninstall, string Help) Uninstall(AgentInstall? install, Func<AgentInstall, SwitchPlan>? plan, Texts t)
+    {
+        if (install is null || plan is null)
+        {
+            return (false, "");
+        }
+
+        return plan(install) switch
+        {
+            SwitchPlan.Run run => (true, t.FormatWith(t.UninstallCommandHelp, run.Display)),
+            SwitchPlan.RemoveFiles remove => (true, t.FormatWith(t.UninstallRemovesHelp, remove.Display)),
+            SwitchPlan.Unsupported blocked => (false, t.UninstallBlockText(blocked.Reason, blocked.Tool)),
+            _ => (false, ""),
+        };
+    }
+
+    private sealed record InstallPick(IReadOnlyList<InstallOption> Options, InstallMethod? Method, bool CanInstall, string Help)
+    {
+        public static readonly InstallPick None = new([], null, false, "");
+    }
+
+    /// <summary>
+    /// An agent without installs: the methods to install it with (its own installer marked as recommended), the picked one
+    /// (else the first), and the line under them: the command it runs in a terminal, or why it cannot.
+    /// </summary>
+    private static InstallPick Install(VersionsPageInput input)
+    {
+        if (input.InstallMethods is not { Count: > 0 } methods || input.InstallPlan is not { } plan)
+        {
+            return InstallPick.None;
+        }
+
+        var t = input.T;
+        var options = methods
+            .Select((method, index) => new InstallOption(method, index == 0 ? t.FormatWith(t.InstallRecommended, t.MethodName(method)) : t.MethodName(method)))
+            .ToList();
+        var picked = input.InstallChoice is { } chosen && methods.Contains(chosen) ? chosen : methods[0];
+        return plan(picked) switch
+        {
+            SwitchPlan.Run run => new InstallPick(options, picked, true, t.FormatWith(t.InstallCommandHelp, run.Display)),
+            SwitchPlan.Unsupported blocked => new InstallPick(options, picked, false, t.SwitchBlockText(blocked.Reason, blocked.Tool)),
+            _ => new InstallPick(options, picked, false, ""),
+        };
     }
 
     /// <summary>The feed's versions, the ones kept on disk and the installed one, newest first; the installed and kept ones say so.</summary>

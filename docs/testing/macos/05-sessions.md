@@ -7,7 +7,8 @@ subscription a session runs on, the session actions, tips, pins, resume) and the
 [08-launch-configurations.md](08-launch-configurations.md).
 
 New agents and resumes open in Terminal.app. The history opens inside the card (height 560, or the screen's) with a
-**Back** button; menus are action sheets. "Go to window" drives Terminal.app or iTerm2 through AppleScript.
+**Back** button; menus are the app's own, drawn at the pointer inside the card ([03-card.md](03-card.md), CARD-34).
+"Go to window" drives Terminal.app or iTerm2 through AppleScript.
 Every case that starts an agent or a sign-in from the app opens Terminal through AppleScript and needs the README's
 **Terminal control** (the first start raises macOS's consent "“Agents Tray” wants access to control “Terminal”").
 
@@ -431,12 +432,15 @@ children and grandchildren; note their process ids.
 
 **Needs:** HIS-01.
 
-1. Right-click the `site-a` tab: an action sheet titled **History settings…** opens. Cancel. Right-click **All**.
+1. Right-click (or Control-click) the `site-a` tab: a menu opens at the pointer, inside the card. Press Esc.
+   Right-click **All**.
 
 **Expect:**
-- Entries: **Pin tab** (or **Unpin tab** when pinned), **Hide folder**, **History settings…**.
+- Entries: **Pin tab** (or **Unpin tab** when pinned), **Hide folder**, **History settings…**; the menu stays inside
+  the card and is drawn like its other menus (CARD-34).
+- Esc closes only the menu; the history stays open.
 - **All** has no menu.
-- **History settings…** opens the settings on **Session history** inside the card.
+- **History settings…** opens the settings on **Session history** in the settings window.
 
 ### HIS-07 · Pin a tab
 `P2` · `config`

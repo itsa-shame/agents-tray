@@ -52,14 +52,20 @@ public interface IPlatformShell : IDisposable
     /// <summary>A global shortcut from <see cref="RegisterHotkeys"/> was pressed.</summary>
     event EventHandler<HotkeyAction>? HotkeyPressed;
 
-    /// <summary>
-    /// Whether the session history and the settings open in windows of their own (Windows); elsewhere
-    /// they open inside the card.
-    /// </summary>
-    bool PanelsInWindows { get; }
+    /// <summary>Whether the session history opens in a window of its own (Windows, Linux); elsewhere it opens inside the card.</summary>
+    bool HistoryInWindow { get; }
+
+    /// <summary>Whether the settings open in a window of their own, centred on the screen (Windows, macOS); elsewhere inside the card.</summary>
+    bool SettingsInWindow { get; }
 
     /// <summary>Whether global shortcuts work here (Windows).</summary>
     bool SupportsHotkeys { get; }
+
+    /// <summary>
+    /// Whether a click on the tray icon may open its menu instead of the card (Linux: GNOME's AppIndicator host opens the
+    /// menu on a single click): the menu then starts with "Open card".
+    /// </summary>
+    bool TrayMenuOpensCard { get; }
 
     ThemeInfo ReadTheme();
 
@@ -68,13 +74,8 @@ public interface IPlatformShell : IDisposable
 
     void UpdateTray(IconBitmap icon, string tooltip);
 
+    /// <summary>The tray icon's menu, native (it opens outside the card); the card's own menus are drawn by the app (MenuLayer).</summary>
     void ShowTrayMenu(IReadOnlyList<MenuEntry> menu);
-
-    /// <summary>
-    /// Shows a menu at the pointer over the card and runs the chosen entry. False where the platform has
-    /// no such menu yet; the caller then picks for the user.
-    /// </summary>
-    bool ShowCardMenu(Window window, IReadOnlyList<MenuEntry> menu);
 
     /// <summary>Applies the card's chrome (no title bar, not in the taskbar) and material for <paramref name="colors"/>; called again on theme changes.</summary>
     void StyleCard(Window window, ThemeColors colors);
@@ -101,6 +102,12 @@ public interface IPlatformShell : IDisposable
     /// <summary>A folder the user picks, or null when they cancel.</summary>
     Task<string?> PickFolderAsync(Window window, string initialFolder);
 
+    /// <summary>
+    /// Before a panel window is opened. Linux gives it its size here: GTK shows a new window before MAUI raises Created,
+    /// and on Wayland the compositor places it (GNOME: centred) at that moment, with the size it has then.
+    /// </summary>
+    void PreparePanelWindow(Window window, Size size);
+
     /// <summary>Applies the theme to a panel window's frame (no minimize or maximize, Esc closes); called again on theme changes.</summary>
     void StylePanelWindow(Window window, ThemeColors colors);
 
@@ -109,6 +116,12 @@ public interface IPlatformShell : IDisposable
 
     /// <summary>Shows a panel window for --screenshots, off-screen where the platform allows it.</summary>
     void ShowPanelWindowForCapture(Window window, Size size);
+
+    /// <summary>
+    /// Closes a window the app opened itself (a panel window, a scene the system restored): MAUI's CloseWindow, except on
+    /// macOS, where it left the window on screen, white, and the window is closed like its close button does.
+    /// </summary>
+    void CloseWindow(Window window);
 
     /// <summary>
     /// Registers the global shortcuts in place of the earlier ones. Returns the actions whose shortcut

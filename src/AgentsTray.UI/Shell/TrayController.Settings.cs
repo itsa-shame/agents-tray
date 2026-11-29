@@ -5,7 +5,7 @@ namespace AgentsTray.UI.Shell;
 
 /// <summary>
 /// The settings: in a window of its own, centred on the screen (where the platform has one, see
-/// <c>IPlatformShell.PanelsInWindows</c>), else in place of the card's content. Also the global shortcuts:
+/// <c>IPlatformShell.SettingsInWindow</c>), else in place of the card's content. Also the global shortcuts:
 /// registered whenever they change, and what each one does.
 /// </summary>
 public sealed partial class TrayController
@@ -18,7 +18,7 @@ public sealed partial class TrayController
     /// <summary>The tray menu's "Settings…" and the gear: the card first where the settings open inside it.</summary>
     private void ShowSettings()
     {
-        if (_viewModel.SearchInCard)
+        if (_viewModel.SettingsInCard)
         {
             ShowCard();
         }
@@ -34,7 +34,7 @@ public sealed partial class TrayController
 
     private void OnSettingsOpenChanged()
     {
-        if (_viewModel.SearchInCard)
+        if (_viewModel.SettingsInCard)
         {
             ResizeLater();
         }
@@ -57,7 +57,7 @@ public sealed partial class TrayController
         }
 
         var page = new SettingsPage(_viewModel.Settings);
-        var window = new Window(page) { Title = _state.Texts.Settings, TitleBar = PanelTitleBars.Create(_state.Texts.Settings, _colors) };
+        var window = new Window(page) { Title = _state.Texts.Settings, TitleBar = PanelTitleBars.For(_shell.Os, _state.Texts.Settings, _colors) };
         window.Created += (_, _) =>
         {
             _shell.StylePanelWindow(window, _colors);
@@ -90,6 +90,7 @@ public sealed partial class TrayController
         };
         _settingsWindow = window;
         _settingsPage = page;
+        _shell.PreparePanelWindow(window, SettingsPage.WindowSize);
         Application.Current?.OpenWindow(window);
         if (!_options.IsScreenshotRun)
         {
@@ -107,7 +108,7 @@ public sealed partial class TrayController
         _settingsWindow = null;
         _settingsPage = null;
         _settingsActive = false;
-        Application.Current?.CloseWindow(window);
+        _shell.CloseWindow(window);
     }
 
     /// <summary>Esc in a panel window closes it; in the settings it first closes a select's list, then stops a rename or an add.</summary>
@@ -120,7 +121,7 @@ public sealed partial class TrayController
                 _viewModel.CloseSettings();
             }
         }
-        else if (ReferenceEquals(window, _historyWindow))
+        else if (ReferenceEquals(window, _historyWindow) && _historyPage?.Menus.Back() != true)
         {
             _viewModel.CloseSearch();
         }

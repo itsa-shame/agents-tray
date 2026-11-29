@@ -144,11 +144,12 @@ the README's **Terminal control**.
 
 1. Make a folder whose full path is about 200 characters under `<work>`; pin it (arrow → **Default folder** →
    **Choose folder…**).
-2. Open the card and the arrow's action sheet.
+2. Open the card and the arrow menu.
 
 **Expect:**
 - The launch line shows the path shortened with "…"; the card stays 380 wide.
-- Starting an agent there works.
+- The menu lists the folder cut in the middle with "…" (its tooltip is the whole path) and stays inside the card;
+  starting an agent there works.
 
 ## Agents files and processes
 
@@ -190,7 +191,7 @@ the README's **Terminal control**.
 
 **Needs:** three agents; a test machine.
 
-1. Rename every `codex` executable that **Settings → Agents › CLI Control** lists (e.g. `codex` → `codex.off`).
+1. Rename every `codex` executable that **Settings → Agents › Installations** lists (e.g. `codex` → `codex.off`).
 2. Select the Codex tile; click **New agent**.
 3. Rename them back.
 
@@ -203,12 +204,12 @@ the README's **Terminal control**.
 `P3` · `agent`
 
 1. Turn Wi-Fi off / unplug the network.
-2. Open the card; start a Claude session from the tray and quit it; open **History**; open **Settings → CLI Control**.
+2. Open the card; start a Claude session from the tray and quit it; open **History**; open **Settings → Installations**.
 3. Reconnect.
 
 **Expect:**
 - The card, the history and launches work.
-- CLI Control lists the installs and shows "Could not load the versions: …" (or the cached list with its "checked" time).
+- Installations lists the installs and shows "Could not load the versions: …" (or the cached list with its "checked" time).
 
 ## Language
 
@@ -216,7 +217,8 @@ the README's **Terminal control**.
 `P2` · `config`
 
 1. Menu-bar icon → right click → **Language** → **Русский**.
-2. Look at the menu, the card (all sections), its action sheets, the history panel and every settings tab.
+2. Look at the menu, the card (all sections), its menus (with a submenu's header row), the history panel and every
+   page of the settings window.
 3. Switch back: **Язык** → **English**.
 
 **Expect:**
@@ -245,7 +247,7 @@ the README's **Terminal control**.
 1. System Settings → Appearance → Light; then Dark. Each time open the card, the settings and the history.
 
 **Expect:**
-- The card and its panels repaint without a restart; text stays readable.
+- The card, its panels and the settings window repaint without a restart; text stays readable.
 - The menu-bar icon (a template image) follows the menu bar's colour; the badge (filled disc / ring) stays visible.
 
 ### ROB-21 · The accent colour follows the system

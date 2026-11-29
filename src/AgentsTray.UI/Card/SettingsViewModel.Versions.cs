@@ -47,6 +47,12 @@ public sealed partial class SettingsViewModel
     private ICommand? _toggleFreeze;
     private ICommand? _switchBack;
     private ICommand? _keepVersion;
+    private InstallMethod? _installMethod;
+    private IReadOnlyList<SelectOption> _installMethodOptions = [];
+    private object? _selectedInstallMethod;
+    private ICommand? _chooseInstallMethod;
+    private ICommand? _installAgent;
+    private ICommand? _uninstallAgent;
 
     public IReadOnlyList<SelectOption> VersionAgentOptions { get => _versionAgents; private set => SetList(ref _versionAgents, value); }
 
@@ -62,13 +68,43 @@ public sealed partial class SettingsViewModel
 
     public bool HasNoInstallRows => InstallRows.Count == 0;
 
+    /// <summary>The methods an agent without installs can be installed with (empty while it has one).</summary>
+    public IReadOnlyList<SelectOption> InstallMethodOptions { get => _installMethodOptions; private set => SetList(ref _installMethodOptions, value); }
+
+    public object? SelectedInstallMethod { get => _selectedInstallMethod; private set => Set(ref _selectedInstallMethod, value); }
+
     public ICommand ChooseVersionAgentCommand => _chooseVersionAgent ??= new Command<AgentKind>(agent =>
     {
         _versionAgent = agent;
         _switchInstall = null;
         _targetVersion = null;
+        _installMethod = null;
         UpdateVersions();
         EnsureFeed(agent, refresh: false);
+    });
+
+    public ICommand ChooseInstallMethodCommand => _chooseInstallMethod ??= new Command<InstallMethod>(method =>
+    {
+        _installMethod = method;
+        UpdateVersions();
+    });
+
+    /// <summary>"Uninstall…": after a question, a terminal removes the selected install; the scan every few seconds shows the result.</summary>
+    public ICommand UninstallAgentCommand => _uninstallAgent ??= new Command(async () =>
+    {
+        if (_versionsModel is { Selected: { } install, View.CanUninstall: true })
+        {
+            await _actions.UninstallAsync(install);
+        }
+    });
+
+    /// <summary>"Install…": a terminal installs the agent with the picked method; the scan every few seconds shows the result.</summary>
+    public ICommand InstallAgentCommand => _installAgent ??= new Command(() =>
+    {
+        if (_versionsModel is { InstallMethod: { } method, View.CanInstall: true })
+        {
+            _actions.InstallAgent(ShownVersionAgent, method);
+        }
     });
 
     public ICommand RescanCommand => _rescan ??= new Command(() => RefreshVersions(force: true));
@@ -144,18 +180,18 @@ public sealed partial class SettingsViewModel
         UpdateVersions();
     });
 
-    /// <summary>The agent the page shows: the chosen one, else the default agent, else the first one found.</summary>
+    /// <summary>The agent the page shows: the chosen one, else the default agent while it is found, else the first one found, else Claude.</summary>
     private AgentKind ShownVersionAgent
     {
         get
         {
-            var agents = VersionAgents();
-            if (_versionAgent is { } chosen && agents.Contains(chosen))
+            if (_versionAgent is { } chosen)
             {
                 return chosen;
             }
 
-            return _config is { } config && agents.Contains(config.DefaultAgent) ? config.DefaultAgent : agents.FirstOrDefault(AgentKind.Claude);
+            var found = FoundVersionAgents();
+            return _config is { } config && found.Contains(config.DefaultAgent) ? config.DefaultAgent : found.FirstOrDefault(AgentKind.Claude);
         }
     }
 
@@ -268,22 +304,37 @@ public sealed partial class SettingsViewModel
         UpdateVersions();
     }
 
-    private IReadOnlyList<AgentKind> VersionAgents()
+    /// <summary>The agents with an install the scan found, or counted as installed by the card.</summary>
+    private List<AgentKind> FoundVersionAgents() =>
+        AgentOrder.Where(agent => !_snapshot.For(agent).IsEmpty || _installed.Contains(agent)).ToList();
+
+    /// <summary>The agents found, else every agent (the configurations page offers these).</summary>
+    private IReadOnlyList<AgentKind> FoundOrAllAgents()
     {
-        var found = AgentOrder.Where(agent => !_snapshot.For(agent).IsEmpty || _installed.Contains(agent)).ToList();
+        var found = FoundVersionAgents();
         return found.Count > 0 ? found : AgentOrder;
     }
+
+    /// <summary>Every agent: one without installs is offered too, to be installed from here; its name says so.</summary>
+    private IReadOnlyList<SelectOption> VersionAgentChoices() => AgentOrder
+        .Select(kind => new SelectOption(kind, _snapshot.For(kind).IsEmpty
+            ? $"{AgentKinds.DisplayName(kind)} ({T.NotInstalledMark})"
+            : AgentKinds.DisplayName(kind)))
+        .ToList();
 
     /// <summary>Rebuilds the page from the scan, the feeds, the draft and the picks.</summary>
     private void UpdateVersions()
     {
         var agent = ShownVersionAgent;
-        VersionAgentOptions = VersionAgents().Select(kind => new SelectOption(kind, AgentKinds.DisplayName(kind))).ToList();
+        VersionAgentOptions = VersionAgentChoices();
         var model = VersionsPage.Build(new VersionsPageInput(
             agent, _snapshot.For(agent), _snapshot.FreezeOf(agent), _config?.Versions.For(agent) ?? AgentVersionPref.None,
             _draft.Versions?.InstallOf(agent), _draft.Versions?.FreezeOf(agent), _switchInstall, _targetVersion,
-            _feeds.GetValueOrDefault(agent).View ?? FeedView.None, PlanSafely, T));
+            _feeds.GetValueOrDefault(agent).View ?? FeedView.None, PlanSafely, T,
+            _actions.InstallMethods(agent), _installMethod, method => PlanInstallSafely(agent, method), PlanUninstallSafely));
         _versionsModel = model;
+        InstallMethodOptions = model.InstallOptions.Select(option => new SelectOption(option.Method, option.Text)).ToList();
+        SelectedInstallMethod = model.InstallMethod;
         InstallRows = model.Lines
             .Select(line => new InstallRow(line.Executable, line.Method, line.Version, line.IsTray, line.IsOnPath, line.IsSelected, T.OnPathMark,
                 ChooseInstallCommand, SelectInstallCommand))
@@ -307,10 +358,35 @@ public sealed partial class SettingsViewModel
         }
     }
 
+    private SwitchPlan PlanUninstallSafely(AgentInstall install)
+    {
+        try
+        {
+            return _actions.PlanUninstall(install);
+        }
+        catch (ArgumentException)
+        {
+            return new SwitchPlan.Unsupported(SwitchBlock.UnknownInstall);
+        }
+    }
+
+    private SwitchPlan PlanInstallSafely(AgentKind agent, InstallMethod method)
+    {
+        try
+        {
+            return _actions.PlanInstall(agent, method);
+        }
+        catch (ArgumentException)
+        {
+            return new SwitchPlan.Unsupported(SwitchBlock.UnknownInstall);
+        }
+    }
+
     /// <summary>The settings closed: the picks go, the scan and the lists stay for the next opening.</summary>
     private void ForgetVersionPicks()
     {
         _switchInstall = null;
         _targetVersion = null;
+        _installMethod = null;
     }
 }

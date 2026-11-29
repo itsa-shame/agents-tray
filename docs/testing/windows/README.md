@@ -9,7 +9,7 @@ several areas **Regression**.
 ## Files
 
 [01-install](01-install.md) · [02-tray](02-tray.md) · [03-card](03-card.md) · [04-subscriptions](04-subscriptions.md) ·
-[05-sessions](05-sessions.md) · [06-settings](06-settings.md) · [07-cli-control](07-cli-control.md) ·
+[05-sessions](05-sessions.md) · [06-settings](06-settings.md) · [07-installations](07-installations.md) ·
 [08-launch-configurations](08-launch-configurations.md) · [09-cli](09-cli.md) · [10-robustness](10-robustness.md)
 
 ## Placeholders
@@ -31,7 +31,9 @@ Shell for the steps: Windows PowerShell 5.1 (`powershell -NoProfile`) unless a s
 - The icon lives in the notification area; Windows 11 puts a new icon under `^` first and the app never promotes itself.
 - The card is a flyout next to the tray with an acrylic background; Esc closes it.
 - Settings and the session history open in their own windows, centred on the tray's monitor.
-- Menus (tray, "+", the folder arrow, tiles, view, history tabs) are native Win32 popup menus.
+- The tray menu is a native Win32 popup menu. The card's menus ("+", the view button, the folder arrow, tiles, the
+  configuration button in a tile's details) and the history window's tab menus are drawn by the app at the pointer,
+  inside the card or the window, the same on every OS (CARD-34).
 - New agents open in Windows Terminal: a new window or a tab of the last one (Settings → Launch → Terminal).
 - **Go to window** selects the session's Windows Terminal tab (UI Automation).
 - Global keyboard shortcuts exist (Settings → Keyboard shortcuts).

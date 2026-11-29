@@ -1,14 +1,14 @@
 # agents-tray-cli
 
 The helper next to the app in `<install>`: `statusline` (what Claude Code and the Antigravity CLI run), `run` (what
-every terminal the tray opens runs, directly, without a shell), `switch`, `versions`, `install-statusline` and
-`uninstall-statusline`. This file starts with status-line payloads that other files use to feed limits and states
+every terminal the tray opens runs, directly, without a shell), `switch`, `install`, `versions`, `install-statusline`
+and `uninstall-statusline`. This file starts with status-line payloads that other files use to feed limits and states
 without spending quota. The tray's use of `run` is checked in [03-card.md](03-card.md) and
-[08-launch-configurations.md](08-launch-configurations.md); the versions page that opens `switch` in
-[07-cli-control.md](07-cli-control.md).
+[08-launch-configurations.md](08-launch-configurations.md); the versions page that opens `switch` and `install` in
+[07-installations.md](07-installations.md).
 
-Run the steps in bash. `run` and `switch` end with `Press Enter to close this window.` when they fail: press Enter,
-then read `$?`.
+Run the steps in bash. `run` and `switch` end with `Press Enter to close this window.` when they fail, `install`
+always: press Enter, then read `$?`.
 
 ## Payloads
 
@@ -84,7 +84,8 @@ and a second freeze place.
 
 **Expect:**
 - Each prints the usage to stderr (`agents-tray-cli: helper of the Agents tray app.`, then `statusline`, `run`,
-  `switch`, `versions`, `install-statusline`, `uninstall-statusline` with their options) and exits with 2.
+  `switch`, `install` (`--agent claude|codex|antigravity --method native|standalone|script|npm|homebrew|winget`),
+  `versions`, `install-statusline`, `uninstall-statusline` with their options) and exits with 2.
 - Only `statusline`, `statusline --agent claude` and `statusline --agent antigravity` are status-line commands.
 
 ### CLI-02 · statusline saves a Claude record
@@ -316,13 +317,78 @@ and a second freeze place.
 **Expect:**
 - `agents-tray: Claude is not installed at /bin/ls.`; exit 1. No package manager ran; nothing in `<data>/versions/staging`.
 
+### CLI-29 · install checks its arguments
+`P2` · `safe`
+
+1. `"$cli" install; echo $?`
+2. `"$cli" install --agent claude; echo $?`
+3. `"$cli" install --agent gemini --method npm; echo $?`
+4. `"$cli" install --agent claude --method apt; echo $?`
+5. `"$cli" install --agent claude --method npm --force; echo $?`
+
+**Expect:**
+- Steps 1 and 2: `agents-tray: install needs --agent <claude|codex|antigravity> and --method <method>.` on stderr,
+  then `Press Enter to close this window.`; exit 2 after Enter.
+- Steps 3 to 5: `agents-tray: Unexpected argument: --agent` / `--method` / `--force` on stderr (an unknown value counts
+  against its option), then `Press Enter to close this window.`; exit 2.
+- Nothing is installed; no installer or package manager starts.
+
+### CLI-30 · install refuses a method not offered for the agent here
+`P2` · `safe`
+
+1. `"$cli" install --agent antigravity --method npm; echo $?`
+2. `"$cli" install --agent claude --method homebrew; echo $?`
+3. `"$cli" install --agent codex --method native; echo $?`
+
+**Expect:**
+- Each prints `Agents tray: installing <Agent> (<method name>)` (`npm`, `Homebrew`, `native installer`), then
+  `This method is not offered for this agent on this system.` and `Press Enter to close this window.` (no scan
+  follows: nothing ran); exit 1 after Enter.
+- No installer or package manager runs (npm is for Claude Code and Codex only, Homebrew for macOS only, and Codex's
+  own installer is `standalone`).
+
+### CLI-31 · install reports a tool it cannot find
+`P3` · `safe`
+
+**Needs:** a method whose tool this machine lacks: `npm` without Node.js (or `curl` for the own installers). Record
+the case as `blocked` where every tool is present; do not uninstall a tool for it.
+
+1. `"$cli" install --agent codex --method npm; echo $?`
+
+**Expect:**
+- `Agents tray: installing Codex (npm)`, then `npm was not found on PATH.` and `Press Enter to close this window.` (no scan, as in
+  CLI-30); exit 1 after Enter.
+- A real install through **Install…** on the Installations page is VER-38 in [07-installations.md](07-installations.md).
+
+### CLI-32 · uninstall checks its arguments
+`P2` · `safe`
+
+1. `"$cli" uninstall; $?` (press Enter at the prompt)
+2. `"$cli" uninstall --agent claude; $?`
+3. `"$cli" uninstall --agent claude --install relative/claude; $?`
+
+**Expect:**
+- Steps 1 and 2: `agents-tray: uninstall needs --agent <claude|codex|antigravity> and --install <path>.` on stderr; step 3:
+  `agents-tray: Unexpected argument: --install`; each then `Press Enter to close this window.`; exit code 2. Nothing
+  is removed.
+
+### CLI-33 · uninstall removes only an install it finds
+`P2` · `safe`
+
+1. `"$cli" uninstall --agent claude --install /home/user/no/such/claude; $?`
+
+**Expect:**
+- `agents-tray: Claude is not installed at /home/user/no/such/claude.` on stderr, `Press Enter to close this window.`; exit code
+  1 after Enter. Nothing is removed; a real removal through **Uninstall…** is VER-40 in
+  [07-installations.md](07-installations.md).
+
 ### CLI-23 · versions prints every install
 `P2` · `safe`
 
 **Needs:** the **three agents** fixture; run it from a terminal of the desktop session: over SSH `~/.local/bin` is often missing from `PATH`, and the
 ` [PATH]` marks then differ from the page's.
 
-1. `"$cli" versions; echo $?`; compare with Settings → Agents → CLI Control.
+1. `"$cli" versions; echo $?`; compare with Settings → Agents → Installations.
 
 **Expect:**
 - Per agent `<Agent>: updates on|frozen (<places>)`; Codex with its daemon also `  app-server daemon <version>`; one

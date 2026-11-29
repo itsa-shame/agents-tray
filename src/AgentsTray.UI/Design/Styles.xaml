@@ -36,6 +36,9 @@
     <x:Double x:Key="LaunchLineSpacing">10</x:Double>
     <Thickness x:Key="SectionNoteMargin">10,0,10,6</Thickness>
     <Thickness x:Key="CardErrorMargin">10,6,10,0</Thickness>
+    <!-- A card without agents: its title, a line of help and the button to Installations, 4 apart, the button 6 lower still. -->
+    <x:Double x:Key="NoAgentsSpacing">4</x:Double>
+    <Thickness x:Key="NoAgentsButtonMargin">0,6,0,0</Thickness>
     <GridLength x:Key="LimitLabelColumn">82</GridLength>
     <GridLength x:Key="LimitPercentColumn">51</GridLength>
     <!-- Model pools side by side: two columns of 166 with 16 between; in each, label and percentage take 103 (166 / φ), 64 : 39. -->
@@ -311,10 +314,13 @@
         <Setter Property="Padding" Value="{StaticResource TilePadding}" />
     </Style>
 
-    <!-- A colour to pick: the tint in a hairline circle (as on the tile, inside its rings), ringed in the accent when it is the tile's. -->
+    <!--
+      A colour to pick: the tint in a hairline circle (as on the tile, inside its rings), ringed in the accent when it is the
+      tile's. The circles are rounded squares with half their size as radius: the GTK backend rounds a RoundRectangle only.
+    -->
     <Style x:Key="SwatchRing" TargetType="Border">
         <Setter Property="StrokeThickness" Value="2" />
-        <Setter Property="StrokeShape" Value="Ellipse" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 14" />
         <Setter Property="Stroke" Value="{DynamicResource ClearBrush}" />
         <Setter Property="Background" Value="{DynamicResource HitFillBrush}" />
         <Setter Property="Padding" Value="2" />
@@ -324,7 +330,7 @@
         <Setter Property="WidthRequest" Value="{StaticResource SwatchSize}" />
         <Setter Property="HeightRequest" Value="{StaticResource SwatchSize}" />
         <Setter Property="StrokeThickness" Value="1" />
-        <Setter Property="StrokeShape" Value="Ellipse" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 10" />
         <Setter Property="Stroke" Value="{DynamicResource ControlStrokeBrush}" />
         <Setter Property="Padding" Value="0" />
     </Style>
@@ -332,6 +338,7 @@
     <Style x:Key="SwatchSmall" TargetType="Border" BasedOn="{StaticResource Swatch}">
         <Setter Property="WidthRequest" Value="{StaticResource SwatchSmallSize}" />
         <Setter Property="HeightRequest" Value="{StaticResource SwatchSmallSize}" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 8" />
     </Style>
 
     <!-- A tab of the session search: label and count over the selection bar. -->

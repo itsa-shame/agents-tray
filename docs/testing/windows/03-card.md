@@ -6,7 +6,10 @@ are [04-subscriptions.md](04-subscriptions.md); the session rows, Recent and the
 [05-sessions.md](05-sessions.md); the settings window is [06-settings.md](06-settings.md).
 
 How the default folder is chosen: the pinned folder (`config.json` `defaultFolder`), else the folder the last new
-agent started in (`lastFolder`), else `<home>`.
+agent started in (`lastFolder`), else `<home>`. The card's menus (the arrow next to **New agent**, "+", the view
+button, a tile's right click, the configuration button in a tile's details) are drawn by the app inside the card, the
+same on every OS (CARD-34); a submenu is written **Default folder ▸**. The tray icon's own menu stays a native Win32
+menu ([02-tray.md](02-tray.md)).
 
 ### CARD-01 · The card opens next to the tray
 `P1` · `safe`
@@ -56,14 +59,51 @@ agent started in (`lastFolder`), else `<home>`.
 - Step 3: another window runs Claude Code on the selected Claude subscription.
 - The card hides when the terminal takes the focus.
 
-### CARD-05 · Menus and dialogs keep the card open
+### CARD-05 · The card stays open under its menu and the folder dialog
 `P3` · `safe`
 
 1. Open the card; click the arrow next to **New agent**; move the pointer over the menu without choosing.
 2. Choose **Choose folder…**; leave the folder dialog open for a few seconds; cancel it.
 
 **Expect:**
-- The card stays open while its menu and the folder dialog are up; after Cancel it is still open and nothing started.
+- The card stays open while its menu (drawn inside the card) and the folder dialog are up; after Cancel it is still
+  open and nothing started. (A click on another app still hides the card with its menu: CARD-34.)
+
+### CARD-34 · The card's menus are the app's own
+`P2` · `safe`
+
+**Needs:** the **three agents** and **prompt history** fixtures; a folder pinned (so **Default folder ▸** has a
+checked entry); for the last bullet of step 1, a folder path longer than the card is wide in the folder menu
+(ROB-11's long folder, pinned or recent).
+
+1. Open the card; click the arrow next to **New agent**. Look at the menu; rest the pointer on a row, then on the long
+   folder.
+2. Click **Default folder ▸**; click the header row `‹ Default folder`. Click **Default folder ▸** again; press Esc;
+   press Esc once more.
+3. Click "+" at the right end of the **Subscriptions** header.
+4. Right-click a tile on its name (the lowest part of the tile area); click **Background ▸**.
+5. With that list open, click a tile beside the menu.
+6. Click the arrow, then **Choose folder…**; cancel the folder dialog.
+7. Open the view menu; with it open, click another app's window. Click the tray icon.
+
+**Expect:**
+- Step 1: the menu opens at the pointer, inside the card, drawn in the app's theme like a WinUI menu: rows 32 px high,
+  hover fill, a check mark column where an entry is checked, the default (pinned) folder in strong text, separators as
+  hairlines, disabled entries greyed out; no title and no Cancel. A row's tooltip is its full text; the long folder is
+  cut in the middle with "…", its own name readable at the end.
+- Step 2: **Default folder ▸** ends in a chevron ›; clicking it replaces the list with its entries under the header row
+  `‹ Default folder` in strong text; the header row, and the first Esc, go back to the first list; the second Esc
+  closes the menu and the card stays open.
+- Step 3: the menu would run past the card's right edge at the pointer, so it opens to the pointer's left, at least
+  8 px inside the card.
+- Step 4: where the colours fit below the pointer they open there; where they do not, the list opens above the
+  pointer, or, fitting neither way, is moved up just enough to fit and scrolls when it is taller than the card. It
+  never comes closer than 8 px to the card's edges.
+- Step 5: the click closes the menu without choosing anything; the tile under it is not selected and the background
+  is unchanged.
+- Step 6: the menu closes first, then the folder dialog opens (it never sits under the menu); after Cancel nothing
+  started.
+- Step 7: the card hides together with its open menu; opened again, it shows no menu.
 
 ### CARD-06 · The title strip shows the sessions
 `P2` · `agent`
@@ -213,17 +253,20 @@ fixture, or a finished session there) while the last folder is another one (`<wo
 configuration of its own.
 
 1. Open the card; click the Claude tile; click the arrow next to **New agent**.
-2. Open **Default folder ▸**, then **Configuration ▸**.
+2. Click **Default folder ▸**. Click its header row `‹ Default folder` to go back. Click **Configuration ▸**.
 
 **Expect:**
-- A native menu at the pointer: the default (pinned) folder first in bold, the last folder, then recent folders (from
-  Claude's prompt history and the recent sessions of every agent: existing folders only, each once, 8 in all at most);
-  a separator; **Choose folder…**; a separator; **Default folder ▸**; a separator; **Configuration ▸**.
-- **Default folder ▸**: **Last used** (unchecked, since a folder is pinned), a separator, the pinned folder (checked),
-  the last and recent folders, a separator, **Choose folder…**.
-- **Configuration ▸**: **Agent default (…)** with the default's name or `(none)`, **No configuration**, a
-  separator and Claude's configurations (when it has any), a separator, **Edit configurations…**; the tile's choice
-  is checked (**Agent default (none)** while it has none of its own).
+- The card's menu at the pointer (CARD-34), no title and no Cancel: the default (pinned) folder first in strong text,
+  the last folder, then recent folders (from Claude's prompt history and the recent sessions of every agent: existing
+  folders only, each once, 8 in all at most); a separator; **Choose folder…**; a separator; **Default folder ▸**; a
+  separator; **Configuration ▸**. Both submenu rows end in a chevron ›.
+- **Default folder ▸** replaces the list: the header row `‹ Default folder` in strong text, then **Last used**
+  (unchecked, since a folder is pinned), a separator, the pinned folder (checked), the last and recent folders, a
+  separator, **Choose folder…**. The header row brings the first list back.
+- **Configuration ▸**: under the header row `‹ Configuration`, **Agent default (…)** with the default's name or
+  `(none)`, **No configuration**, a separator and Claude's configurations (when it has any), a separator,
+  **Edit configurations…**; the tile's choice is checked (**Agent default (none)** while it has none of its own).
+- Every list stays inside the card; one taller than the card scrolls.
 
 ### CARD-18 · "Choose folder…" starts the agent in a picked folder
 `P2` · `agent` `config`
@@ -321,6 +364,32 @@ configuration of its own.
 - Every section's text starts on one left line and every header button ends on one right line.
 - Step 2: **Active sessions** shows no number and the note `No active sessions`; the **Recent** section (and with it
   **History**) is absent while no agent has a finished session.
+
+### CARD-35 · A card without any coding agent points to Installations
+`P2` · `system`
+
+**Needs:** no `claude`, `codex` or `agy` executable anywhere the app looks: a scratch Windows user or a VM where none
+is installed, or on a test machine every executable **Settings → Agents › Installations** lists renamed away (note
+them; their data folders may stay). Restart the app after renaming.
+
+1. Open the card.
+2. Click **Open Installations**.
+3. Switch the language to **Русский** (tray menu → **Language**); open the card and the page again; switch back.
+4. Install one agent (VER-38) or rename the executables back. Reopen the card now and then for up to a minute.
+
+**Expect:**
+- Step 1: under the title strip, in place of the launch line and the **Subscriptions** section, the title
+  **No coding agents installed**, the line "Install Claude Code, Codex or the Antigravity CLI to start agents from
+  here." and an accent button **Open Installations**. No **New agent**, no arrow, no tiles, no view button and no "+".
+- **Active sessions** (with `No active sessions`) and **Recent** (while the agents' folders hold finished sessions)
+  stay, and so does the footer with the gear.
+- Step 2: the settings window opens on **Agents › Installations** and the card hides; every agent in the **Agent:**
+  select is marked `(not installed)` (for example `Claude (not installed)`), and the page shows the **Install**
+  section (VER-36).
+- Step 3: the card reads **Агенты не установлены**, "Установите Claude Code, Codex или Antigravity CLI, чтобы
+  запускать агентов отсюда." and **Открыть «Установки»**; the page it opens is **Установки**.
+- Step 4: within a minute the block is gone and the launch line and the **Subscriptions** section are back (the tiles of the
+  agents now installed, a main tile signed in or not, SUB-22).
 
 ### CARD-27 · The gear opens the settings
 `P2` · `safe`

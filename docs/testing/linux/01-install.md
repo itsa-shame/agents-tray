@@ -254,7 +254,8 @@ settings). Without it, check `config.json` alone.
    custom shortcut, see the README's recipes); press the keys.
 
 **Expect:**
-- Step 1: the card opens. Step 2: the app starts and opens its card right away.
+- Step 1: the card opens. Step 2: the app starts and opens its card right away. (On GNOME the card goes to the
+  top right of the work area until the tray icon has been clicked, then under the icon: CARD-01.)
 - Step 3: the keys open the card (the replacement for global shortcuts on Linux).
 
 ### INS-25 · --exit quits the running app

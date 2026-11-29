@@ -232,7 +232,7 @@ public sealed partial class SettingsViewModel
     {
         get
         {
-            var agents = VersionAgents();
+            var agents = FoundOrAllAgents();
             if (_launchAgent is { } chosen && agents.Contains(chosen))
             {
                 return chosen;
@@ -281,7 +281,7 @@ public sealed partial class SettingsViewModel
         var agent = ShownLaunchAgent;
         var configs = ShownAgentConfigs;
         var selected = SelectedConfig;
-        LaunchAgentOptions = VersionAgents().Select(kind => new SelectOption(kind, AgentKinds.DisplayName(kind))).ToList();
+        LaunchAgentOptions = FoundOrAllAgents().Select(kind => new SelectOption(kind, AgentKinds.DisplayName(kind))).ToList();
         ConfigRows =
         [
             new LaunchConfigRow(null, T.NoConfiguration, "", configs.DefaultId is null, _selectedConfigId is null, ChooseConfigCommand, SelectConfigCommand),

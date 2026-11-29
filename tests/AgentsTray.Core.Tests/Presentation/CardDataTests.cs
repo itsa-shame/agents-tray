@@ -77,6 +77,7 @@ public class CardDataTests
             kind => installed.Contains(kind));
         var loader = new CardDataLoader(new ClaudePaths(claude.Path), appPaths, new FakeProbe(300), new FileLog(app.Combine("log.txt")), () => now, others);
 
+        installed.Add(AgentKind.Claude);
         installed.Add(AgentKind.Codex);
         installed.Add(AgentKind.Antigravity);
         var full = loader.Load(detailed: true);
@@ -221,6 +222,27 @@ public class CardDataTests
         Assert.True(history.Select(s => s.Cwd).Distinct().Count() >= 3);
         Assert.Equal(AgentKinds.All, history.Select(s => s.Agent).Distinct().Order());
         Assert.All(history, s => Assert.StartsWith(@"D:\Projects\", s.Cwd));
+    }
+
+    [Theory]
+    [InlineData(new AgentKind[0], false)]
+    [InlineData(new[] { AgentKind.Codex }, true)]
+    public void Only_agents_whose_executable_is_found_count_as_installed_claude_too(AgentKind[] found, bool anyAgent)
+    {
+        using var claude = new TempDir();
+        using var app = new TempDir();
+        using var codexHome = new TempDir();
+        using var gemini = new TempDir();
+        var others = new OtherAgentSources(new CodexPaths(codexHome.Path), new AntigravityPaths(gemini.Combine(".gemini")),
+            new Sessions.CodexSessionScannerTests.FakeLister("codex"), HostOs.Linux, found.Contains);
+        var loader = new CardDataLoader(new ClaudePaths(claude.Path), new AppPaths(app.Path), new FakeProbe(), new FileLog(app.Combine("log.txt")),
+            () => Now, others);
+
+        var brief = loader.Load(detailed: false);
+
+        Assert.Equal(found, brief.Agents);
+        Assert.Equal(anyAgent, brief.AnyAgent);
+        Assert.Equal(anyAgent, loader.Load(detailed: true).AnyAgent);
     }
 
     [Fact]

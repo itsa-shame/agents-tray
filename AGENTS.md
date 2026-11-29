@@ -34,11 +34,13 @@ src\AgentsTray.Core       net10.0, pure logic + file access, fully unit-tested
                           Terminal / iTerm2 permission per target, read, asked once if undecided, osascript fallback)
   Versions\               InstallScanner (every documented install method per agent, versions from files) + InstallFinders,
                           CachedVersionProbe (--version once per file), VersionFeeds (npm / GitHub tags / agy manifest +
-                          winget-pkgs, an hour), SwitchPlans (each method's command), AgyBinarySwap (download, hash, backup,
+                          winget-pkgs, an hour), SwitchPlans (each method's command), InstallPlans (installing an agent:
+                          its own installer, npm, Homebrew, WinGet), UninstallPlans (removing an install: the package
+                          manager's command, or an own installer's files, only inside home), AgyBinarySwap (download, hash, backup,
                           swap), UpdateFreeze (+ FreezeEditors, UserEnvironment), LaunchChoice, AgentVersions (wiring)
   Presentation\           CardRows (texts/values the card shows), CardDataLoader (+ History for the search),
                           SessionSearch (query terms, folder tabs, results), SettingsSearch (settings pages, index,
-                          matches), DemoData (screenshots)
+                          matches), MenuPlacement (where the app's own menus open), DemoData (screenshots)
   Design\                 Palette (theme + accent -> tokens), RobotMark, AgentMarks + SvgPathData/SvgPathSimplifier, RingArc (tiles),
                           RowFit (widths of a row that must not grow past its space: ShrinkRow),
                           TrayIconRaster, PngEncoder, IconPreview
@@ -48,14 +50,16 @@ src\AgentsTray.Core       net10.0, pure logic + file access, fully unit-tested
                           AgentVersionPrefs + VersionChoices (versions page), LaunchConfigsJson
   Text\                   en/ru texts, plurals, durations, token counts
 src\AgentsTray.Cli        agents-tray-cli: statusline [--agent antigravity] | run [--agent …] [--sign-in] [--config <id>] |
-                          switch --agent … --install <path> --to <version> | versions | install-statusline |
-                          uninstall-statusline (both with [--agent antigravity])
+                          switch --agent … --install <path> --to <version> | install --agent … --method … |
+                          uninstall --agent … --install <path> | versions | install-statusline | uninstall-statusline
+                          (both with [--agent antigravity])
 src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) shared by all heads:
                           card XAML (CardPage; SubscriptionsView, SearchView, SettingsView, RecentRowView, LimitView),
                           HistoryPage + SettingsPage (panel windows) + view models (CardViewModel, SessionSearchViewModel,
                           SettingsViewModel + .Search, .Hotkeys, .Versions, .Configurations), controls (LimitRings, AgentMarkView,
                           RadioMark, RadioRow, ShrinkRow (a row whose marked labels end in "…" instead of overflowing),
-                          MatchLabel…), theme resources,
+                          MatchLabel, MenuLayer + MenuRows (the card's and the history window's menus), SelectPopupLayer…),
+                          theme resources,
                           TrayController (+ .History, .Settings, .Sizing, .Screenshots), AgentActions,
                           IPlatformShell (what each head implements), Startup (switches --show, --exit, --screenshots,
                           --render-icons, --request-automation; single instance)
@@ -120,7 +124,7 @@ TrayController every 10 s (2 s while the card is open), loading on a background 
                      Antigravity quota per subscription); card open: recent sessions of all three + RecentFolders
    -> CardViewModel (rows) and the tray icon (TrayIconRaster -> IPlatformShell.UpdateTray)
 
-"History" in the Recent header -> its own window (Windows; in the card elsewhere) + CardDataLoader.History once, on a background thread (up to 500 finished sessions per
+"History" in the Recent header -> its own window (Windows, Linux; in the card on macOS) + CardDataLoader.History once, on a background thread (up to 500 finished sessions per
    agent, without the active ones; Claude title + first/last prompt, Codex name or first prompt, Antigravity
    title) -> SessionSearchViewModel; typing, tabs and pages filter in memory (SessionSearch): hidden project folders
    (config history) left out, pinned ones' tabs right after "All", pages of 30 (Pager: the ends, the current page and
@@ -129,9 +133,16 @@ Recent = RecentList.Compose(the newest finished sessions, config pinnedSessions,
    the places of the others; a pin not among the newest shows what it remembers (title, folder, agent, subscription)
 
 startup (background) -> InstallScanner.ScanAll -> app.log ("versions: …"); the card counts a found agent as installed
-Settings › Agents › CLI Control -> scan every 5 s while shown + VersionFeeds (cached an hour) -> VersionsPage (Core)
+Settings › Agents › Installations -> scan every 5 s while shown + VersionFeeds (cached an hour) -> VersionsPage (Core)
    "Switch…" -> terminal: agents-tray-cli switch --agent … --install <path> --to <version> (the CLI scans again and
                 only moves an install it finds; prints the method's command, runs it, reads the version back, waits)
+   "Install…" (an agent without installs) -> terminal: agents-tray-cli install --agent … --method … (the CLI plans the
+                method's command again with its own PATH, prints and runs it, scans for the agent, says what it found, waits)
+   "Uninstall…" (the selected install, after a question) -> terminal: agents-tray-cli uninstall --agent … --install <path>
+                (the CLI scans again and removes only an install it finds: the package manager's command, or the own
+                installer's files, each checked to lie inside home; scans again, says whether it is gone, waits)
+card without any agent executable (CardSnapshot.AnyAgent false: AgentLocator finds none) -> no launch line, no tiles,
+   "Open Installations" -> the settings on that page
    OK / Apply with a freeze -> UpdateFreeze (off the UI thread) -> config versions.<agent>.pinned
 Launch -> LaunchRequest.ConfigId = the subscription's configuration (its own, else the agent's default) -> run --config
    <id> -> the CLI looks it up in config.json, checks it again (LaunchConfigRules) and adds its flags and variables
@@ -186,13 +197,13 @@ AgentActions only talk to it.
 | | Windows (`WindowsShell`) | macOS (`MacShell`) | Linux (`LinuxShell`) |
 |---|---|---|---|
 | Tray | `Shell_NotifyIcon` v4 on a hidden top-level Win32 window (also gets theme broadcasts) | NSStatusItem via objc_msgSend, template image | StatusNotifierItem + DBusMenu (Tmds.DBus.Protocol), introspectable; registers again when the watcher appears (NameOwnerChanged); takes the panel's xdg-activation token for the card |
-| Menu | Win32 `TrackPopupMenuEx`, uxtheme #135/#136 for dark mode | NSMenu attached for one `performClick:` | DBusMenu; the panel draws it, AboutToShow asks the controller for a fresh one; GNOME's AppIndicator extension opens it on a click and sends Activate (the card) on a double click |
-| Card | AppWindow: no title bar, not in switchers, always on top, DWM round corners, DesktopAcrylicBackdrop | a panel (`CardPanel`): the scene's title bar hidden (again before every show), the NSWindow found by its `uiWindows` once Catalyst has made it (looked for every 100 ms after start), floating level, no window buttons, not closable / minimizable / movable, MoveToActiveSpace + Transient + FullScreenAuxiliary; shown with `makeKeyAndOrderFront:` + `orderFrontRegardless`, hidden with `orderOut:` (then `NSApp hide:` while the app is active, so the focus goes back); hidden when `NSApplicationDidResignActiveNotification` arrives (`CardDeactivated`) and on Esc (a `UIKeyCommand` on the app delegate) | undecorated, non-resizable GTK window sized through the card's surface (`CardSurfaceLayout`); the compositor places it |
-| History, settings | panel windows: second MAUI windows, centred in the work area of the tray's monitor, dark caption per theme, Esc closes | inside the card (a second Catalyst scene is untested) | inside the card (a second GTK window is untested) |
+| Menu | Win32 `TrackPopupMenuEx`, uxtheme #135/#136 for dark mode | NSMenu attached for one `performClick:` | DBusMenu; the panel draws it, AboutToShow asks the controller for a fresh one; GNOME's AppIndicator extension opens it on a click and sends Activate (the card) on a double click, so on Linux it starts with "Open card" (`IPlatformShell.TrayMenuOpensCard`; the extension sends an activation token before the item's click, which gives the card the focus) |
+| Card | AppWindow: no title bar, not in switchers, always on top, DWM round corners, DesktopAcrylicBackdrop | a panel (`CardPanel`): the scene's title bar hidden (again before every show), the NSWindow found by its `uiWindows` once Catalyst has made it (looked for every 100 ms after start), floating level, no window buttons, not closable / minimizable / movable, MoveToActiveSpace + Stationary (left alone by Exposé and the desktop reveal) + FullScreenAuxiliary; shown with `makeKeyAndOrderFront:` + `orderFrontRegardless`, hidden with `orderOut:` (then `NSApp hide:` while the app is active, so the focus goes back); hidden when `NSApplicationDidResignActiveNotification` arrives (`CardDeactivated`) and on Esc (a `UIKeyCommand` on the app delegate) | undecorated, non-resizable GTK window sized through the card's surface (`CardSurfaceLayout`); on X11 placed under the clicked icon, else the compositor places it |
+| History, settings | panel windows: second MAUI windows, centred in the work area of the tray's monitor, dark caption per theme, Esc closes | the settings in a window of their own (`PanelWindows`): a second Catalyst scene (Info.plist allows several; File › New Window taken out; a scene the system restores closes at once), 800×560 centred by a geometry request, the system's title bar, no minimize / zoom, Esc / Cmd+W / close button close it, `NSApp hide:` skipped while it is open; the history inside the card | the history and the settings in second GTK windows (MAUI `OpenWindow`), sized before they open (`PreparePanelWindow`: GTK maps a new window before Created and Wayland/X11 place it then; GNOME centres new windows), Esc through a key controller, a frame GTK draws (`PanelFrameStyle`: header bar in the page's colour, four rounded corners), laid out again after changes inside (`PanelSurfaceLayout`) |
 | Shortcuts | RegisterHotKey on the tray's hidden window (WM_HOTKEY, `GlobalHotkeys`); recorded with a low-level keyboard hook (`HotkeyRecorder`) | none (Carbon hot keys untested) | none (Wayland): bind `agents-tray --show` in the compositor |
-| Card menus ("+", the arrow's folders) | Win32 popup menu at the pointer, owned by the card | MAUI action sheet of the choosable entries | MAUI action sheet of the choosable entries |
+| Card menus ("+", the arrow's folders, the view button, a tile's, a history tab's) | the app's own (`MenuLayer`, see Decisions), the same on every system | ← | ← |
 | No maximize | card and panel windows subclassed (`NoMaximize`): non-client double clicks and SC_MAXIMIZE swallowed | size restrictions min = max; closable and minimizable taken out of the style mask (Cmd+W, Cmd+M and a title-bar double click do nothing) | — |
-| Place | work-area corner next to the tray (`Shell_NotifyIconGetRect`) | size through UIKit (size restrictions + a geometry request that keeps the scene's origin), place through AppKit: `setFrameTopLeftPoint:` under the status item's window, on the screen of its menu bar (`MenuBarPlacement`), again after every `NSWindowDidResizeNotification` | none (Wayland) |
+| Place | work-area corner next to the tray (`Shell_NotifyIconGetRect`) | size through UIKit (size restrictions + a geometry request that keeps the scene's origin), place through AppKit: `setFrameTopLeftPoint:` under the status item's window, on the screen of its menu bar (`MenuBarPlacement`), again after every `NSWindowDidResizeNotification` | X11 (GNOME runs the app on XWayland, `LinuxPlacement.PrefersX11`): `LinuxPlacement.TopLeft` under the icon from Activate's (x, y), in the monitor's work area; WM_NORMAL_HINTS with USPosition and an XMoveWindow through GTK's display before every map (`X11Windows`). Wayland: the compositor |
 | Theme | registry: AppsUseLightTheme, EnableTransparency, DWM AccentColor, SystemUsesLightTheme | RequestedTheme + NSColor.controlAccentColor | RequestedTheme; the panel by desktop (`LinuxPanels`: GNOME's top bar is always dark) |
 | Focus | AttachConsole → host window, UIA selects the WT tab | `ps -o tty=` → AppleScript over Terminal/iTerm2 tabs | ancestors of the pid ∩ `hyprctl clients` → `focuswindow pid:` |
 | Permissions | none | TCC Automation for Terminal (new agents) and iTerm2 (focus): asked by install.sh right after installing (`--request-automation`, `AutomationRequest`), kept across updates by the local signing identity | none |
@@ -265,9 +276,12 @@ mark hugs the text). A shortcut is a standard button showing its keys (accent wh
 beside it, kept in the layout when hidden so the boxes line up. In the card (narrow) the pages become
 tabs above the page (`SettingsView.InWindow`).
 
-The tree's Agents section has three pages: Subscriptions (below), CLI Control (the installs table with the tray's
-radio and a PATH mark, the version select with "Switch…" and the line saying what it runs or why it cannot, the
-freeze; built in Core by `VersionsPage`) and Configurations (the configurations table with the default's radio, the
+The tree's Agents section has three pages: Subscriptions (below), Installations (the agent select listing every agent,
+one without installs marked "(not installed)"; the installs table with the tray's radio and a PATH mark, under it what
+removing the selected install runs or removes (or why it cannot) with "Uninstall…"; the version
+select with "Switch…" and the line saying what it runs or why it cannot, or, for an agent without installs, the install
+method select (its own installer first, "(recommended)") with "Install…" and the line saying what it runs or why it
+cannot; the freeze; built in Core by `VersionsPage`) and Configurations (the configurations table with the default's radio, the
 subscriptions with their own choice, the selected configuration's name, flags and variables as rows whose editors
 live across refreshes, so typing never rebuilds a row, the command line it adds, its problems, and the variables the
 tray sets itself, read-only, tagged "session only"). A select can show a placeholder ("Add flag…") and a list wider
@@ -318,7 +332,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Removing a Codex or Antigravity subscription asks: keep its folder or delete it | The folder holds the subscription's sign-in and session history; keeping it lets the same name pick them up again. Deleting touches only `<data>/codex/<id>` or `<data>/agy/<id>` (a link loses the link only). |
 | Antigravity subscriptions as a folder each (`--gemini_dir`, `<data>/agy/<id>`) with `SSH_CONNECTION` set | agy keeps its login in one credential-store entry per OS user (`gemini:antigravity`, not tied to its folder) and has no setting for another; it keeps the login in a file in its folder when it detects an SSH session (`SSH_CONNECTION`/`SSH_CLIENT`/`SSH_TTY`), and `--gemini_dir` (parsed, not in its help) moves that folder. Tested on Windows: the second login landed in the file, the main entry was not written. Cost: undocumented (an update may break it); agy and the commands it runs see an SSH session; a folder opened by hand without the variable may migrate its login into the shared entry. Patching agy or hooking its credential calls was weighed and left out (an unsigned binary that its updater replaces; DLL injection that antivirus software flags). The add form states the risk to the Google account. |
 | No Gemini CLI | Enterprise-only since 2026-06-18; personal accounts moved to the Antigravity CLI. |
-| An agent counts as installed when its executable or data folder exists | Agents not installed stay out of the card, the menu and the agent switch. |
+| An agent counts as installed when its executable is found, Claude included; only installed agents get tiles | The same search as "New agent" (`AgentLocator.FindDefault`, kept a minute), so a tile always starts something. A data folder left by an uninstalled agent, or Claude counting always, showed tiles that started nothing. Agents not installed stay out of the card's tiles, "+", the tray menu and the settings' subscription tables; their subscriptions stay in the files and return with a new install. "New agent" without a tile starts the default agent while it is installed, else the first installed one (`AgentKinds.LaunchDefault`), which also gets the default tile's mark. |
 | Linux terminals run the CLI directly (`run --cwd`) | No shell quoting at all; each terminal only differs in how it takes a command (`-e`, `--`, `start --`). |
 | macOS/Linux do not drop CLAUDE_CODE_* variables | Agents start in a new terminal with a fresh login shell; settings from the shell profile look the same as inherited ones. |
 | Card dialogs are alerts and an in-card panel, not extra windows | One window per platform (Catalyst scenes, GTK windows); the card stays open while a dialog or picker is up. |
@@ -326,19 +340,23 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Subscription views: square tiles in a row, square icons in two rows, a searchable list; any view for any number (the view menu, the settings' tiles page), switched once when a limit is reached; tiles past four turn pages, icons past sixteen scroll; the block keeps its size | With several subscriptions per agent the row outgrew the card. Tiles while four fit, icons for up to sixteen, then a list with a search, where finding one beats scrolling; some prefer a view whatever the number, so it is a choice, and reaching a limit changes it once instead of on every refresh. Pages keep the big tiles whole and say how many there are; a thin scroll bar was hard to grab. |
 | Hidden tiles and tile backgrounds, per subscription (config `tiles`) | Not every subscription needs watching, and colours tell same-named ones apart ("Main" of three agents). Hiding is only the card's: the settings list every subscription, so a hidden one comes back there or from the view menu. The colour fills the disc inside the outer ring, not the whole tile: it marks the tile without competing with the rings, and the hue at a partial alpha sits on acrylic in either theme. |
 | The card in sections, actions in their headers, spacing on a golden scale | One right edge for every button and number, one left edge for every text, and dividers between sections replace the loose "+" column, the margin differences and the footer that ran into the list. |
-| The arrow next to "New agent" opens a menu, not an in-card panel | Picking a folder must not resize the card; the same native menu as the tray's (`TrayMenus.Folders`). |
-| Default folder = pinned (`defaultFolder`), else the last new agent's folder (`lastFolder`), else home | Starting where one last worked needs no setting; a pin keeps one project fixed. The pin keeps the documented `defaultFolder` key, so a hand-set value stays pinned. Resumes and sign-ins do not move the last folder (their folder was not chosen); a last folder that is gone is forgotten on load, a pinned one is kept (starting there says it is gone). The lists come from `FolderChoices` (Core, tested); where the card has no menu the action sheet flattens the "Default folder" submenu. |
+| The arrow next to "New agent" opens a menu, not an in-card panel | Picking a folder must not resize the card; the same entries as the tray's (`TrayMenus.Folders`). |
+| The card's menus are drawn by the app (`MenuLayer` over the card and the history window), on every system; the tray icon's menu stays native | The native ones fitted none of them: Catalyst's action sheet ran across the screen as one row of buttons, GTK's grew past the screen and ignored Esc, both flattened the submenus, and each looked like its toolkit, not the card. The layer opens at the pointer (tracked over the page), placed inside the page by `MenuPlacement` (Core, tested: to the pointer's left or above it without room, a long list scrolls); a submenu replaces the list under a row that goes back; Esc goes back, then closes; a click beside it closes it; the chosen entry runs after it closed. It lives in the card, so a click on another app hides the card with it (nothing holds the card open). Closed, the layer is hidden, never input-transparent (see Traps). |
+| Default folder = pinned (`defaultFolder`), else the last new agent's folder (`lastFolder`), else home | Starting where one last worked needs no setting; a pin keeps one project fixed. The pin keeps the documented `defaultFolder` key, so a hand-set value stays pinned. Resumes and sign-ins do not move the last folder (their folder was not chosen); a last folder that is gone is forgotten on load, a pinned one is kept (starting there says it is gone). The lists come from `FolderChoices` (Core, tested). |
 | "New agent" starts the selected tile; the settings set the default | Picking what to start is one click on its tile; the default (config `defaultAgent` + default subscription) still drives the tray menu, "Resume" of Claude sessions and the tile selected at start, and is chosen rarely, so it moved from a "Use" button on the tiles to the settings. The request comes from `AccountRow.NewAgentRequest`. |
-| Settings in a panel window (Windows), in the card elsewhere; opened from the tray menu and a gear in the card's footer | The same pattern as the history (`IPlatformShell.PanelsInWindows`); the gear sits outside the card's scrolling, beside "…", since the title strip cannot take clicks. |
+| Settings in a panel window (every system); opened from the tray menu and a gear in the card's footer | The settings need more room than the card (`IPlatformShell.SettingsInWindow`; the history has its own switch, `HistoryInWindow`: a window on Windows and Linux so far); the gear sits outside the card's scrolling, beside "…", since the title strip cannot take clicks. Windows draws the panel windows' title bar (MAUI's TitleBar with the mark: no packaged icon); macOS and Linux keep their own (`PanelTitleBars.For`). |
+| On GNOME the app runs on X11 (XWayland), so that the card opens under the tray icon | Wayland gives a window no position and GNOME has no layer-shell, so Mutter centred the card. On X11 a window may say where it goes: before every map the card's WM_NORMAL_HINTS get USPosition and its position (`X11Windows`), through GTK's own display connection so that they arrive before GTK's map request. GTK rewrites them without a position in an idle right after the map, usually before Mutter reads them, so after `Present` the UI thread waits until Mutter has taken the window on (WM_STATE Normal, `X11Windows.WaitUntilManaged`, a few ms, at most 200) and moves it once more: GTK has drawn nothing yet, and Mutter shows an X11 window only with its first frame, so the card appears at its place at once (checked with an X11 event watcher: no move after the map). JetBrains Toolbox does the same on GNOME (an X11 window with USPosition). The place is `LinuxPlacement.TopLeft` (Core, tested): under the click the panel reports with Activate, in the monitor's work area; the top right without one. Chosen in `Main` before GTK opens its display (`gdk_set_allowed_backends`), only on a GNOME Wayland session with `DISPLAY` and without a `GDK_BACKEND` of the user's; Hyprland keeps Wayland and its window rules. Costs: X11 rendering (softer on a fractionally scaled screen) and X11 focus rules (the panel's activation token goes in as the startup id; the card is the active window after a click). |
+| Installs removed from Settings › Agents › Installations: the package manager's own command, or exactly an own installer's files | Removing an agent belongs next to installing it. Package managers have their uninstall command (run visibly, like an install); the agents' own installers have none, so the CLI removes what their documentation or maintainers name (`UninstallPlans`, tested): Claude Code's launcher and versions folder, Codex's `packages/standalone` and its link (Windows: `Programs\OpenAI\Codex`), the Antigravity CLI's binary (Windows: `%LOCALAPPDATA%\agy`). Every path comes from the rescanned install and the scan's environment and must lie inside home or `%LOCALAPPDATA%` without being one of them or holding one (`IsRemovable`, checked again before each delete); links go, never their targets. Settings, sign-ins and sessions stay; a distribution package or an unknown install is left to the user. The app asks before it starts. |
+| Agents installed from Settings › Agents › Installations, with a choice of method; a card without any agent shows only the way there | A fresh machine had nothing to start and "New agent" only opened a terminal saying the agent was not found. Each method the agent's documentation gives (its own installer first, then npm, Homebrew on macOS, WinGet on Windows; `InstallPlans`, tested) runs in a visible terminal through `agents-tray-cli install`, like a switch: its questions and progress in sight, no administrator rights asked by the app, nothing from outside on a command line. The CLI looks the tools up again in the terminal's PATH. The card's check is the same `AgentLocator` "New agent" uses, cached a minute. |
 | Settings laid out like an IDE's: pages on the left, a search that keeps pages with a hit and marks it | Room for more settings than one scrolling page holds; the search finds a setting without knowing its page. Every term must appear in one entry (label, help, options and keywords in both languages, so either language finds it), case and ё/е aside; the index and the matching are in Core (`SettingsSearch`), tested. The page with a hit is selected only when the current one has none, and the page is shown whole, with the hits marked, as IDEs do. |
 | Subscriptions are managed on the settings' agents page, a table per agent type: rename, remove, add, sign in | One place for the default and the names; the select shows which agent a subscription belongs to and "+" what adding means there (Claude: a token; Codex and Antigravity: the main sign-in, then another folder). Rows bind to shared editor objects (`RenameEditor`, `AddSubscriptionEditor`, `AddFolderEditor`) held by their items, so the rename happens in the row and the forms sit under the table without cross-scope bindings, and typing never rebuilds the table; every subscription has a name of its own; Esc stops an edit before it closes the window; confirmations and errors go to the settings window while it is the active one (`ICardHost.DialogPage`), not to the card. The card keeps "+" and remove for quick use. |
 | The settings also show the language, the data folder and the Windows Terminal target | They existed only in the tray menu or in config.json; the pages give them a place. Linux's `terminalApp` stays in config.json (no Linux page tested). |
 | Global shortcuts with RegisterHotKey; recording through a low-level keyboard hook | RegisterHotKey is the documented API and reports a shortcut another app holds. Recording must see Win+… combinations and keep them from the shell (Start menu, Win+E) and from other apps, wherever the focus is, which the window's key events cannot; the hook swallows every key while recording, ends on the first non-modifier key (Esc alone cancels), stops after 15 s or when the settings window loses focus, and after the chord waits at most 2 s for the modifiers' key-ups. Shortcuts need Ctrl, Alt or Win; the action ↔ id mapping and the key names are in Core (`Hotkey`, `HotkeyKeys`), tested. |
-| Agent marks: Claude's from Simple Icons (CC0, taken from claude.ai), Codex's and Antigravity's drawn for this project; all simplified to absolute `M L C Z` in Core | Nothing in the repository carries a third-party licence or notice duty: Simple Icons is CC0, and OpenAI and Google publish their logos under brand rules, not a licence. The drawn marks are plain shapes (a rounded square with a `>_` prompt, a rising arch) that only name the agent. One path each in a 24×24 box, no image files per theme. Exported SVG uses the compact grammar (`4.7174-2.6471.079`, arc flags written together as in `013.046`) that XAML path parsers do not all read alike, and MAUI draws some arcs wrong (see Traps); `SvgPathData` parses it and `SvgPathSimplifier` resolves relative and shorthand commands and turns arcs into cubic curves, all unit-tested. |
+| Agent marks: Claude's from Simple Icons (CC0, taken from claude.ai), Codex's and Antigravity's drawn for this project; all simplified to absolute `M L C Z` in Core | Nothing in the repository carries a third-party licence or notice duty: Simple Icons is CC0, and OpenAI and Google publish their logos under brand rules, not a licence. The drawn marks are plain shapes (a rounded square with a `>_` prompt, a rising arch) that only name the agent. One path each in a 24×24 box, no image files per theme. Exported SVG uses the compact grammar (`4.7174-2.6471.079`, arc flags written together as in `013.046`) that XAML path parsers do not all read alike, and MAUI and the GTK backend draw some arcs wrong (see Traps); `SvgPathData` parses it and `SvgPathSimplifier` resolves relative and shorthand commands and turns arcs into cubic curves, all unit-tested. |
 | PolyForm Noncommercial 1.0.0 licence | Anyone may use, change and share the code for noncommercial purposes; commercial use needs the licensor's permission; the software comes as is and the licensor is not liable for its use. The text is the official one (SPDX `PolyForm-Noncommercial-1.0.0`); the licensor is the person named in its `Required Notice` line. |
-| The main Codex and Antigravity tiles only once signed in; "+" signs in until then; their other subscriptions always show | Signed in = `auth.json` in Codex's own folder; for Antigravity its history, conversations, summaries or token file exist (its keyring entry is not read); either way limit data seen counts too. "+" opens `codex login` / `agy` in a terminal, then adds subscriptions (the settings' form). A subscription besides the main one was added on purpose, so its tile shows before its first limits arrive. |
+| An installed agent's main tile shows before it is signed in; "+" signs it in until then | "New agent" on the main tile starts the agent, which asks for its sign-in itself, so hiding the tile left an installed agent unreachable from the card. Signed in = `auth.json` in Codex's own folder; for Antigravity its history, conversations, summaries or token file exist (its keyring entry is not read); either way limit data seen counts too. "+" opens `codex login` / `agy` in a terminal, then adds subscriptions (the settings' form). A subscription besides the main one was added on purpose, so its tile shows before its first limits arrive. |
 | The card corrects its height from the laid-out page | AppWindow's client-size readback right after a resize is off by the caption height in some states, and MAUI's title bar can take 32 px; comparing the page's real height with the wanted one and resizing once by the difference works whatever ate the pixels (`TrayController.Sizing`, also used for screenshots). |
-| Session history in its own centred window on Windows, in the card elsewhere | Room for the folder tabs and long titles, and it stays open while terminals come and go. macOS and Linux keep the in-card panel (fixed height 560, or the screen's) until a second window is tested there. |
+| Session history in its own centred window on Windows and Linux, in the card on macOS | Room for the folder tabs and long titles, and it stays open while terminals come and go. macOS keeps the in-card panel (fixed height 560, or the screen's); a second scene works there now (the settings window), so the history can follow. A panel that opens in a window is not kept in the card as well (`CardPage` empties its host): a second view bound to the same view model answers every change. |
 | History in pages of 30; project folders pinned (tab first) or hidden (out of the history) per folder (config `history`), from a tab's menu or the settings' history page | A long history scrolled too far and its counter said only "N more"; pages say where you are. Some folders deserve a fixed place, others (scratch folders, experiments) only clutter the tabs and the results; hiding is the history's alone, Recent keeps them. |
 | Session rows show a tip of their own on hover; the history resumes a session with a click on its row | A row has room for one line of details. MAUI's tooltip is plain text of any width, so the app draws its own (`SessionTipView` on a `TipLayer` over the page, shown by `HoverTip` after 0.5 s): a fixed 320 wide card in sections (the title in strong text, agent · subscription · state, the context with a real bar, the prompts, labelled facts, the folder), every field cut to its lines with "…". The layer asks for no room, so a tip never makes the card taller, and a tip is placed from its laid-out size (MAUI measures a view that has just been made visible again wrongly). The content comes from Core (`SessionTooltips`, tested); finished sessions carry their last context and model from the transcript, rollout or status record. In the history window resuming is what a row is for, so the whole row does it and the play button goes; the card keeps its button (bar and play triangle), since a click there is easy to make by accident. |
 | Sessions pinned to the top of Recent (config `pinnedSessions`, with title, folder, agent and subscription) | A session one returns to often should not sink under newer ones. The pin keeps what resuming needs, so an old session stays one click away without reading the whole history; pins take the places of other sessions, so the card keeps its height unless there are more pins than places. |
@@ -454,6 +472,15 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
     quitting the GTK application.
   - With an app icon in `hicolor/` the backend writes its own `<application id>.desktop` with the resolved, timestamped
     folder; `Program.CreateDesktopEntry` is off, the installer writes the entry.
+  - A second window (the settings) has no `CardSurfaceLayout`: its content was laid out only when the window's size
+    changed, so a page hidden at the first layout and shown later kept no sizes (every label at the top left, a word per
+    line). `PanelSurfaceLayout` measures and arranges the content again after any change inside it, with one more pass
+    when something changed during a pass (rows bound while measured).
+  - In a row built with BindableLayout, a crumb added later stayed unplaced, over the first one (seen going from a
+    one-crumb page to a two-crumb one); the settings' breadcrumbs are two fixed places (`SectionCrumb`, `PageCrumb`).
+  - Shapes ignore `Aspect` (a 24-point mark in a 16 px box showed its top left corner) and fill non-zero; `Icons.Fitted`
+    fits a path to its box in code on Linux (`SvgPathData.FitXaml`, what Stretch.Uniform does). A Border rounds only a
+    `RoundRectangle` stroke shape, so circles are rounded squares with half their size as radius.
 - **Tmds.DBus.Protocol's `MessageWriter` is a mutable ref struct.** Passed by value (an `Action<MessageWriter>`, a helper
   parameter) the callee writes into a copy: the bytes land in the buffer while the caller's position stays, the next
   value overwrites them, and dbus-daemon disconnects the app for a body that does not match its signature — gnome-shell's
@@ -465,6 +492,11 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   activates), opens the menu on a click, sends `Activate` on a double click and `SecondaryActivate` on a middle click, and
   hands an xdg-activation token over first (`ProvideXdgActivationToken`; the card passes it to GTK so it may take the
   focus). GNOME's top bar is dark in the light style too: a mark drawn for the app theme was invisible.
+  It merges an updated menu layout into the items it has by id and keeps properties the new item lacks: with ids numbered
+  afresh on every rebuild a separator became "Language ›" and "Add subscription…" got the language's check mark. It also
+  sends `AboutToShow` for a submenu as it opens, and a rebuild then recreated the items and closed the submenu. `DBusMenu`
+  keeps one id per item and set of properties (its key), sends `LayoutUpdated` only when the layout changed, and rebuilds
+  only for the root.
 - **GTK remote activation.** A start that finds the app's GTK application id (`app.agentstray.tray`) still owned on the
   session bus hands itself to that process (`org.gtk.Application.Activate`), which runs the backend's startup there again,
   and exits. The installer waits until the old process has gone before it starts the new one.
@@ -552,7 +584,9 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **HorizontalStackLayout measures every child with unlimited width** and Grid measures Auto columns the same way, so a
   label there never truncates, whatever its LineBreakMode: it runs under its neighbours. Labels that must end in "…"
   sit in a star column, a `ShrinkRow`, or carry a MaximumWidthRequest (iOS clamps the measure with it).
-- **The GTK4 backend maps no LineBreakMode** (0.1.0-preview.14): labels never ellipsize on Linux, they only get clipped.
+- **The GTK4 backend maps no LineBreakMode** (0.1.0-preview.14) and wraps every label: labels never ended in "…", and a
+  one-line label drawn wider than measured (a bold breadcrumb) wrapped its last word. `LabelLineBreaks` maps LineBreakMode
+  and MaxLines to the GTK label's wrap, wrap mode, ellipsizing and line count.
 - **TCC Automation, ad-hoc signatures and SSH (macOS).** Verified on a Mac (macOS 26.6). macOS stores "may control Terminal" with the designated requirement of the
   signature it was granted to; an ad-hoc signature's requirement is its cdhash, so every new build asked again (System
   Settings still lists the app, but the entry no longer matches). TCC charges a process to its
@@ -583,6 +617,42 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   `--exit`) can be handed to the exiting instance: `_LSOpenURLsWithCompletionHandler() failed with error -600` and no
   app runs. install.sh waits until no process runs the app's executable, then opens it and checks that it runs, five
   tries.
+- **"Click wallpaper to reveal desktop" (macOS 14+, on by default)** sweeps windows past the screen's edges, and a window
+  with the `Transient` collection behaviour ("hidden by Exposé") stays swept: the click that hid the card left it there,
+  and the next show opened it above the menu bar. The move is the window server's alone: AppKit's frame, `app.log` and
+  System Events (which asks the app) all still said "under the icon", so no move notification came either. Only
+  `CGWindowListCopyWindowInfo` (e.g. through `osascript -l JavaScript`) showed it. The card is `Stationary` ("unaffected
+  by Exposé") instead.
+- **Mac Catalyst and InputTransparent switched at run time.** A layout made input-transparent (with
+  `CascadeInputTransparent`) and later switched back stayed untouchable: the menu drawn on it showed and every click went
+  through to the card. Layers that come and go are hidden instead (`MenuLayer`, `SelectPopupLayer`).
+- **Mac Catalyst and a view removed in its own tap handler.** After a row's `Tapped` handler replaced the list's rows (or
+  the whole list), no row took a click any more: seen in the card's menu (after a submenu and back) and in the
+  settings' selects (after the first choice). The likely cause is the removed view's recognizer still running; the
+  layers now change levels, close and run the choice on the next turn of the UI loop (`Dispatcher.Dispatch`) and keep
+  one scroll view and one stack of rows, swapping only the rows (confirm on a Mac before trusting this note).
+- **MAUI's `Application.CloseWindow` on Mac Catalyst** (a scene-destruction request) took the settings window's content
+  away but left the window on screen, white (OK in the settings). Its own close button worked. Windows the app closes go
+  through `IPlatformShell.CloseWindow`: on macOS `performClose:` on the NSWindow (`PanelWindows.Close`), elsewhere MAUI's.
+- **The GTK backend draws an SVG arc as a straight line and fills every path non-zero.** The clock's face and the cog's ring
+  became lines, and Codex's even-odd holes filled in (a black square). `Icons.Parse` turns arcs into cubic curves on every
+  system (`SvgPathData.SimplifyXaml`, which keeps a leading `F0`/`F1`), and a hole winds against its outline.
+- **Two views bound to one view model on GTK.** The card kept a hidden copy of the history (and the settings) after they
+  had moved into windows; both query boxes were bound two-way to the same `Query`, and on GTK they sent the text back
+  and forth after the second keystroke, a thousand times a second, until the app stopped answering with gigabytes of
+  memory. `CardPage` empties the host of a panel that opens in a window; `PanelSurfaceLayout` stops after 200 passes in
+  2 s (and logs it), so such a loop can no longer hang the app through the relayout.
+- **GTK's frame for X11 windows rounds only the top** (the window manager's, and GTK's own theme for a client-side frame):
+  `PanelFrameStyle` gives the panel windows a header bar, rounds all four corners and clips the content to them.
+- **GTK shows a new window before MAUI raises Created**, and the window manager places it at that moment: a size set in
+  Created comes too late. `IPlatformShell.PreparePanelWindow` sets it on the MAUI window before `OpenWindow` (Linux).
+- **MAUI's TitleBar on a second Mac Catalyst window** sat in a strip too thin for it, above the window's close button.
+  Panel windows get MAUI's TitleBar on Windows only (`PanelTitleBars.For`); macOS shows its own title.
+- **Several scenes on Mac Catalyst** (`UIApplicationSupportsMultipleScenes`) bring File › New Window (Cmd+N) into the
+  menu (its identifier is `UIMenuIdentifier.NewItem` from Mac Catalyst 26 on, `NewScene` before, obsolete there) and let
+  macOS restore last run's windows: both call `Application.CreateWindow` again, which used to build the card. The
+  app delegate takes the menu entry out, and `AgentsTrayApp.CreateWindow` gives any scene after the card an empty
+  window that closes itself. Windows the app opens (the settings) come through `OpenWindow`, not `CreateWindow`.
 
 ## Testing and verification
 

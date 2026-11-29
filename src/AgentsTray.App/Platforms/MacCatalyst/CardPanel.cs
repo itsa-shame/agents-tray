@@ -9,7 +9,7 @@ namespace AgentsTray.App.Mac;
 /// The card's NSWindow (Catalyst's UINSWindow), made to behave like a menu-bar extra's panel: no title and no window
 /// buttons; not closable, minimizable or movable (Cmd+W or a title-bar double click would otherwise close the card's
 /// scene for good or send it to the Dock); floating above other windows, on whichever Space is active and over
-/// full-screen apps; shown and hidden by ordering it in and out. Catalyst exposes no NSWindow and creates it only
+/// full-screen apps, left in place by Exposé and the desktop reveal; shown and hidden by ordering it in and out. Catalyst exposes no NSWindow and creates it only
 /// after the scene connects, so it is looked up among the app's windows by the UIWindow it hosts each time; every
 /// message is checked with respondsToSelector first.
 /// </summary>
@@ -22,8 +22,11 @@ internal static class CardPanel
     private const nuint ClosableMask = 1 << 1; // NSWindowStyleMaskClosable
     private const nuint MiniaturizableMask = 1 << 2; // NSWindowStyleMaskMiniaturizable
 
-    // NSWindowCollectionBehavior, one of each exclusive group: MoveToActiveSpace | Transient | IgnoresCycle | FullScreenAuxiliary.
-    private const nuint PanelBehavior = (1 << 1) | (1 << 3) | (1 << 6) | (1 << 8);
+    // NSWindowCollectionBehavior, one of each exclusive group: MoveToActiveSpace | Stationary | IgnoresCycle | FullScreenAuxiliary.
+    // Stationary, not Transient: macOS "hides" a Transient window during Exposé by moving it past the screen's edge, and
+    // "click wallpaper to reveal desktop" (on by default since macOS 14) is such an Exposé. The click that hid the card
+    // left it there, server-side only (AppKit still reported the old frame), so the next show opened it above the menu bar.
+    private const nuint PanelBehavior = (1 << 1) | (1 << 4) | (1 << 6) | (1 << 8);
 
     /// <summary>
     /// The NSWindow hosting <paramref name="window"/> (UINSWindow lists its UIWindows as "uiWindows"); without that

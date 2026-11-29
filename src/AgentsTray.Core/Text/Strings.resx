@@ -344,6 +344,9 @@
   <data name="OpenDataFolder" xml:space="preserve">
     <value>Open data folder</value>
   </data>
+  <data name="OpenCard" xml:space="preserve">
+    <value>Open card</value>
+  </data>
   <data name="Exit" xml:space="preserve">
     <value>Exit</value>
   </data>
@@ -693,10 +696,10 @@
     <value>Prompts</value>
   </data>
   <data name="SettingsVersions" xml:space="preserve">
-    <value>CLI Control</value>
+    <value>Installations</value>
   </data>
   <data name="InstallsField" xml:space="preserve">
-    <value>Installations:</value>
+    <value>Found on this computer:</value>
   </data>
   <data name="ColumnTray" xml:space="preserve">
     <value>Tray</value>
@@ -733,6 +736,57 @@
   </data>
   <data name="SwitchCommandHelp" xml:space="preserve">
     <value>Opens a terminal running: {0}</value>
+  </data>
+  <data name="InstallTitle" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="InstallField" xml:space="preserve">
+    <value>Install with:</value>
+  </data>
+  <data name="InstallButton" xml:space="preserve">
+    <value>Install…</value>
+  </data>
+  <data name="InstallRecommended" xml:space="preserve">
+    <value>{0} (recommended)</value>
+  </data>
+  <data name="InstallCommandHelp" xml:space="preserve">
+    <value>Opens a terminal running: {0}</value>
+  </data>
+  <data name="NotInstalledMark" xml:space="preserve">
+    <value>not installed</value>
+  </data>
+  <data name="UninstallButton" xml:space="preserve">
+    <value>Uninstall…</value>
+  </data>
+  <data name="UninstallCommandHelp" xml:space="preserve">
+    <value>Uninstalling the selected install opens a terminal running: {0}</value>
+  </data>
+  <data name="UninstallRemovesHelp" xml:space="preserve">
+    <value>Uninstalling the selected install removes: {0}</value>
+  </data>
+  <data name="UninstallSystemPackage" xml:space="preserve">
+    <value>The selected install belongs to the system's package manager; remove it there.</value>
+  </data>
+  <data name="UninstallUnknown" xml:space="preserve">
+    <value>The tray does not know how the selected install got here, so it cannot remove it.</value>
+  </data>
+  <data name="UninstallTitle" xml:space="preserve">
+    <value>Uninstall {0}?</value>
+  </data>
+  <data name="UninstallText" xml:space="preserve">
+    <value>{0} at {1} is removed in a terminal. Its settings, sign-ins and sessions stay.</value>
+  </data>
+  <data name="UninstallConfirm" xml:space="preserve">
+    <value>Uninstall</value>
+  </data>
+  <data name="NoAgentsTitle" xml:space="preserve">
+    <value>No coding agents installed</value>
+  </data>
+  <data name="NoAgentsText" xml:space="preserve">
+    <value>Install Claude Code, Codex or the Antigravity CLI to start agents from here.</value>
+  </data>
+  <data name="OpenInstallations" xml:space="preserve">
+    <value>Open Installations</value>
   </data>
   <data name="SwitchAgyHelp" xml:space="preserve">
     <value>Opens a terminal: the tray downloads the build, checks its hash and replaces {0}, keeping the old binary. Older builds come from winget-pkgs: Antigravity has no official way to pick a version.</value>
@@ -1158,7 +1212,7 @@
     <value>for every launch from the tray</value>
   </data>
   <data name="TrayVariableWhenFrozen" xml:space="preserve">
-    <value>while updates are frozen (CLI Control)</value>
+    <value>while updates are frozen (Installations)</value>
   </data>
   <data name="TrayVariableClaudeCodeOauthToken" xml:space="preserve">
     <value>The subscription's token from claude setup-token.</value>

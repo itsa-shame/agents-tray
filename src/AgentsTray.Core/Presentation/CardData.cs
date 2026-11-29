@@ -23,11 +23,17 @@ public sealed record CardSnapshot(
     bool Detailed,
     DateTimeOffset Now)
 {
-    /// <summary>The agents installed on this machine (Claude always counts).</summary>
+    /// <summary>The agents installed on this machine: their executable is found, the way "New agent" looks for it. Each one's subscriptions get tiles.</summary>
     public IReadOnlyList<AgentKind> Agents { get; init; } = [AgentKind.Claude];
 
-    /// <summary>The installed agents whose CLI is signed in (a login on disk, or limit data seen); each gets a tile.</summary>
+    /// <summary>The installed agents whose CLI is signed in (a login on disk, or limit data seen): "+" adds subscriptions for them, else signs in.</summary>
     public IReadOnlyList<AgentKind> SignedIn { get; init; } = [AgentKind.Claude];
+
+    /// <summary>
+    /// Some agent is installed. False: the card shows no tiles and no launch line, only the way to Installations, where
+    /// agents can be installed.
+    /// </summary>
+    public bool AnyAgent => Agents.Count > 0;
 }
 
 /// <summary>Where the card's data comes from: the live files, or made-up data for screenshots.</summary>
@@ -56,21 +62,16 @@ public sealed record OtherAgentSources(CodexPaths Codex, AntigravityPaths Antigr
     /// <summary>The folders of every Antigravity subscription, the main one first; null = the main one only.</summary>
     public Func<IReadOnlyList<AntigravityHome>>? AntigravityHomes { get; init; }
 
-    /// <summary>An agent counts as installed when its executable is found or its data folder exists.</summary>
-    public static OtherAgentSources Default(HostOs os)
-    {
-        var codex = CodexPaths.Default();
-        var antigravity = AntigravityPaths.Default();
-        return new OtherAgentSources(codex, antigravity, new SystemProcessLister(ProcessInspectors.For(os)), os, kind => kind switch
-        {
-            AgentKind.Codex => Directory.Exists(codex.Home) || AgentLocator.FindDefault(kind) is not null,
-            AgentKind.Antigravity => Directory.Exists(antigravity.CliDir) || AgentLocator.FindDefault(kind) is not null,
-            _ => true,
-        })
+    /// <summary>
+    /// An agent counts as installed when its executable is found the way "New agent" looks for it
+    /// (<see cref="AgentLocator.FindDefault"/>); a data folder left behind by an uninstalled agent does not count.
+    /// </summary>
+    public static OtherAgentSources Default(HostOs os) =>
+        new(CodexPaths.Default(), AntigravityPaths.Default(), new SystemProcessLister(ProcessInspectors.For(os)), os,
+            kind => AgentLocator.FindDefault(kind) is not null)
         {
             DefaultCodexHome = CodexPaths.Resolve(null, Host.HomeDirectory()).Home,
         };
-    }
 }
 
 /// <summary>Reads sessions, status-line records and history from the agents' and the app's folders.</summary>
@@ -220,7 +221,10 @@ public sealed class CardDataLoader : ICardDataSource
         }
     }
 
-    /// <summary>Looking for executables touches every PATH folder, so the answer is kept for a minute.</summary>
+    /// <summary>
+    /// The agents whose executable is found. Looking touches every PATH folder, so the answer is kept for a minute; without
+    /// Codex and Antigravity sources (Claude only) Claude counts as installed.
+    /// </summary>
     private IReadOnlyList<AgentKind> Installed(DateTimeOffset now)
     {
         if (_others is null || now - _installedCheckedAt < InstalledCheckInterval)
@@ -228,7 +232,7 @@ public sealed class CardDataLoader : ICardDataSource
             return _installed;
         }
 
-        _installed = AgentKinds.All.Where(kind => kind == AgentKind.Claude || _others.IsInstalled(kind)).ToList();
+        _installed = AgentKinds.All.Where(_others.IsInstalled).ToList();
         _installedCheckedAt = now;
         return _installed;
     }

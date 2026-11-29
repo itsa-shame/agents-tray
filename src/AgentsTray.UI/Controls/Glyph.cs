@@ -17,8 +17,7 @@ public sealed class Glyph : ContentView
         nameof(Size), typeof(double), typeof(Glyph), DesignSize, propertyChanged: (b, _, value) => ((Glyph)b).Resize((double)value));
 
     public static readonly BindableProperty IconProperty = BindableProperty.Create(
-        nameof(Icon), typeof(string), typeof(Glyph), "", propertyChanged: (b, _, value) =>
-            ((Glyph)b)._path.Data = string.IsNullOrEmpty(value as string) ? null : Icons.Parse((string)value));
+        nameof(Icon), typeof(string), typeof(Glyph), "", propertyChanged: (b, _, _) => ((Glyph)b).Redraw());
 
     public static readonly BindableProperty StrokeProperty = BindableProperty.Create(
         nameof(Stroke), typeof(Brush), typeof(Glyph), Brush.Transparent, propertyChanged: (b, _, value) => ((Glyph)b)._path.Stroke = (Brush)value);
@@ -69,7 +68,15 @@ public sealed class Glyph : ContentView
         HeightRequest = size;
         _path.WidthRequest = size;
         _path.HeightRequest = size;
-        _path.Aspect = size == DesignSize ? Stretch.None : Stretch.Uniform;
+        _path.Aspect = size == DesignSize ? Stretch.None : Icons.FillAspect;
+        Redraw();
+    }
+
+    /// <summary>The icon at the grid's size as drawn; at another size fitted to it (<see cref="Icons.Fitted"/>).</summary>
+    private void Redraw()
+    {
+        var icon = Icon;
+        _path.Data = string.IsNullOrEmpty(icon) ? null : Size == DesignSize ? Icons.Parse(icon) : Icons.Fitted(icon, Size);
     }
 }
 
@@ -78,7 +85,7 @@ public sealed class MarkView : ContentView
 {
     public MarkView()
     {
-        var mark = new ShapePath { Data = Icons.Mark(), Aspect = Stretch.Uniform, WidthRequest = 16, HeightRequest = 16 };
+        var mark = new ShapePath { Data = Icons.Mark(16), Aspect = Icons.FillAspect, WidthRequest = 16, HeightRequest = 16 };
         mark.SetDynamicResource(Shape.FillProperty, "AccentTextBrush");
         WidthRequest = 16;
         HeightRequest = 16;

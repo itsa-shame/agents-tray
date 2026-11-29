@@ -11,6 +11,7 @@ using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Text;
 using AgentsTray.Core.Versions;
 using AgentsTray.UI.Card;
+using AgentsTray.UI.Controls;
 using AgentsTray.UI.Design;
 using AgentsTray.UI.Hosting;
 using AgentsTray.UI.Platform;
@@ -53,12 +54,12 @@ public sealed partial class TrayController : ICardHost
         _log = log;
         _options = Startup.Options;
         (_state, _data) = _options.IsScreenshotRun ? Demo(shell.Os) : Live(shell.Os, log, () => _actions?.LastVersions);
-        _actions = new AgentActions(_state, shell, this, log);
+        _actions = new AgentActions(_state, shell, this, log) { InstalledAgents = () => _last?.Agents ?? AgentKinds.All };
         if (_data is DemoData demo)
         {
             _actions.UseDemoVersions(DemoVersions.Snapshot(shell.Os, demo.Home), agent => DemoVersions.Feed(agent, DateTimeOffset.UtcNow));
         }
-        _viewModel = new CardViewModel(_actions, _state.Texts, panelsInCard: !shell.PanelsInWindows,
+        _viewModel = new CardViewModel(_actions, _state.Texts, searchInCard: !shell.HistoryInWindow, settingsInCard: !shell.SettingsInWindow,
             windowsTerminal: shell.Os == HostOs.Windows, showHotkeys: shell.SupportsHotkeys);
         _theme = shell.ReadTheme();
         _colors = Palette.For(_theme.LightApps, _theme.Transparency, _theme.Accent);
@@ -72,6 +73,9 @@ public sealed partial class TrayController : ICardHost
 
     public Window? PickerOwner => _settingsWindow ?? _window;
 
+    /// <summary>A window the app does not keep (a scene the system restored) closes the platform's way.</summary>
+    public void CloseWindow(Window window) => _shell.CloseWindow(window);
+
     public Window CreateWindow()
     {
         _page = new CardPage(_viewModel);
@@ -82,24 +86,30 @@ public sealed partial class TrayController : ICardHost
         _window.Deactivated += (_, _) => OnDeactivated();
         _viewModel.AddingChanged += (_, _) => ResizeLater();
         _viewModel.SearchingChanged += (_, _) => OnSearchingChanged();
+        _viewModel.SearchShownAgain += (_, _) =>
+        {
+            if (_historyWindow is not null)
+            {
+                OpenHistoryWindow();
+            }
+        };
         _viewModel.SettingsOpenChanged += (_, _) => OnSettingsOpenChanged();
         _viewModel.SettingsRequested += (_, _) => ShowSettings();
+        _viewModel.InstallationsRequested += (_, _) => ShowSettingsPage(SettingsPageId.Versions);
         _viewModel.AddMenuRequested += async (_, _) => await ShowAddMenuAsync();
         _viewModel.ViewMenuRequested += async (_, _) => await ShowCardMenuAsync(
             TrayMenus.SubscriptionViews(_state.Texts, _viewModel.TileMode, _viewModel.ChooseView, _viewModel.HiddenTileCount, _viewModel.ShowAllTiles,
-                ShowTileSettings),
-            _state.Texts.SubscriptionViewMenu);
+                ShowTileSettings));
         _viewModel.Search.TabMenuRequested += async (_, folder) => await ShowCardMenuAsync(
             TrayMenus.HistoryTab(_state.Texts, _viewModel.Search.IsPinned(folder),
                 () => _actions.SetHistoryFolders(_state.Config.History.IsPinned(folder) ? _state.Config.History.Unpin(folder) : _state.Config.History.Pin(folder)),
                 () => _actions.SetHistoryFolders(_state.Config.History.Hide(folder)),
                 () => ShowSettingsPage(SettingsPageId.History)),
-            _state.Texts.HistorySettingsMenu, _historyWindow);
+            _historyWindow);
         _viewModel.TileMenuRequested += async (_, id) => await ShowCardMenuAsync(
             TrayMenus.Tile(_state.Texts, _viewModel.LookOf(id), () => _viewModel.HideTile(id), color => _viewModel.SetTileColor(id, color),
-                ShowTileSettings, TileConfigMenu(id)),
-            _state.Texts.TileSettingsMenu);
-        _viewModel.ConfigMenuRequested += async (_, id) => await ShowCardMenuAsync(TileConfigMenu(id), _state.Texts.ConfigurationMenu);
+                ShowTileSettings, TileConfigMenu(id)));
+        _viewModel.ConfigMenuRequested += async (_, id) => await ShowCardMenuAsync(TileConfigMenu(id));
         _viewModel.FoldersMenuRequested += async (_, _) => await ShowFoldersMenuAsync();
         return _window;
     }
@@ -130,6 +140,7 @@ public sealed partial class TrayController : ICardHost
 
         _cardVisible = false;
         _hiddenAtUtc = DateTime.UtcNow;
+        _page?.Menus.Dismiss();
         if (_viewModel.SearchInCard)
         {
             _viewModel.CloseSearch();
@@ -232,6 +243,12 @@ public sealed partial class TrayController : ICardHost
         };
         _shell.CardDismissed += (_, _) =>
         {
+            // An open menu takes the Esc first: back out of a submenu, else close it.
+            if (_page?.Menus.Back() == true)
+            {
+                return;
+            }
+
             if (_viewModel.Adding)
             {
                 _viewModel.CloseAdd();
@@ -370,13 +387,13 @@ public sealed partial class TrayController : ICardHost
     private void ShowTrayMenu()
     {
         var folders = RecentFolders.Read(ClaudePaths.Default().HistoryFile, CardDataLoader.RecentFolderCount, Directory.Exists);
-        _shell.ShowTrayMenu(TrayMenus.Build(_state, folders, _last?.Agents ?? [AgentKind.Claude], _actions, ShowAddAccount, ShowSettings, Exit));
+        _shell.ShowTrayMenu(TrayMenus.Build(_state, folders, _last?.Agents ?? [AgentKind.Claude], _actions, ShowAddAccount, ShowSettings, Exit,
+            _shell.TrayMenuOpensCard ? ShowCard : null));
     }
 
     /// <summary>The agents to add a subscription for.</summary>
     private Task ShowAddMenuAsync() => ShowCardMenuAsync(
-        TrayMenus.AddSubscription(_last?.SignedIn ?? [AgentKind.Claude], () => _viewModel.StartAddCommand.Execute(null), ShowAddFolder, _actions.SignIn),
-        _state.Texts.AddSubscription);
+        TrayMenus.AddSubscription(_last?.Agents ?? AgentKinds.All, _last?.SignedIn ?? [AgentKind.Claude], () => _viewModel.StartAddCommand.Execute(null), ShowAddFolder, _actions.SignIn));
 
     /// <summary>"Tile settings…" in the view menu and a tile's menu: the settings on their tiles page.</summary>
     private void ShowTileSettings() => ShowSettingsPage(SettingsPageId.Tiles);
@@ -409,7 +426,7 @@ public sealed partial class TrayController : ICardHost
             {
                 Configurations = TileConfigMenu(tile.Id),
             });
-        return ShowCardMenuAsync(menu, _state.Texts.NewAgentIn);
+        return ShowCardMenuAsync(menu);
     }
 
     /// <summary>A tile's "Configuration" entries: its own choice of its agent's configurations, saved at once.</summary>
@@ -421,25 +438,17 @@ public sealed partial class TrayController : ICardHost
     }
 
     /// <summary>
-    /// A menu at the pointer over the card; where the card has no menu, an action sheet of the entries
-    /// that can be chosen, submenus' included (straight to the only one when that is all). The card
-    /// stays open meanwhile.
+    /// One of the card's menus at the pointer, drawn by the app the same on every system (<see cref="MenuLayer"/>): in
+    /// the history window for its tabs, else in the card. The chosen command runs once the menu has closed. Unlike a
+    /// native menu it lives inside the card, so a click on another app hides the card with the menu.
     /// </summary>
     /// <param name="owner">The window the menu belongs to (the history window for its tabs); null = the card.</param>
-    private async Task ShowCardMenuAsync(IReadOnlyList<MenuEntry> menu, string title, Window? owner = null)
+    private async Task ShowCardMenuAsync(IReadOnlyList<MenuEntry> menu, Window? owner = null)
     {
-        using (HoldOpen())
+        var host = owner is not null && ReferenceEquals(owner, _historyWindow) ? (IMenuHost?)_historyPage : _page;
+        if (host is not null && await host.Menus.ShowAsync(menu) is { } chosen)
         {
-            if ((owner ?? _window) is { } window && _shell.ShowCardMenu(window, menu))
-            {
-                return;
-            }
-
-            var choices = TrayMenus.Flatten(menu).Where(command => command.IsEnabled).ToList();
-            var picked = choices.Count == 1
-                ? choices[0].Text
-                : await _page!.DisplayActionSheetAsync(title, _state.Texts.Cancel, null, [.. choices.Select(c => c.Text)]);
-            choices.FirstOrDefault(command => command.Text == picked)?.Run();
+            chosen.Run();
         }
     }
 

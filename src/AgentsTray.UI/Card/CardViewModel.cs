@@ -71,6 +71,7 @@ public sealed class CardViewModel : ObservableObject
     private string? _error;
     private string _defaultFolder = "";
     private bool _folderPinned;
+    private bool _hasAgents = true;
     private string _launchName = "";
     private string _sessionSummary = "";
     private bool _searching;
@@ -81,13 +82,15 @@ public sealed class CardViewModel : ObservableObject
     private string? _addError;
     private bool _busy;
 
-    /// <param name="panelsInCard">The session search and the settings open inside the card (where the platform has no second window).</param>
+    /// <param name="searchInCard">The session search opens inside the card (where the platform has no history window).</param>
+    /// <param name="settingsInCard">The settings open inside the card (where the platform has no settings window).</param>
     /// <param name="windowsTerminal">The settings offer the Windows Terminal choice (new window or tab).</param>
     /// <param name="showHotkeys">The settings offer global shortcuts (where the platform has them).</param>
-    public CardViewModel(ICardActions actions, Texts texts, bool panelsInCard, bool windowsTerminal, bool showHotkeys)
+    public CardViewModel(ICardActions actions, Texts texts, bool searchInCard, bool settingsInCard, bool windowsTerminal, bool showHotkeys)
     {
         _texts = texts;
-        SearchInCard = panelsInCard;
+        SearchInCard = searchInCard;
+        SettingsInCard = settingsInCard;
         _rows = new RowCommands(
             removeAccount: new Command<AccountRow>(row => _ = actions.RemoveAccountAsync(row)),
             focus: new Command<SessionRow>(row => _ = actions.FocusAsync(row)),
@@ -115,6 +118,7 @@ public sealed class CardViewModel : ObservableObject
         FoldersMenuCommand = new Command(() => FoldersMenuRequested?.Invoke(this, EventArgs.Empty));
         OpenSearchCommand = new Command(OpenSearch);
         OpenSettingsCommand = new Command(() => SettingsRequested?.Invoke(this, EventArgs.Empty));
+        OpenInstallationsCommand = new Command(() => InstallationsRequested?.Invoke(this, EventArgs.Empty));
         StartAddCommand = new Command(() => Adding = true);
         AddMenuCommand = new Command(() => AddMenuRequested?.Invoke(this, EventArgs.Empty));
         ViewMenuCommand = new Command(() => ViewMenuRequested?.Invoke(this, EventArgs.Empty));
@@ -294,6 +298,8 @@ public sealed class CardViewModel : ObservableObject
 
     public bool SearchInCard { get; }
 
+    public bool SettingsInCard { get; }
+
     /// <summary>The session search is open: in its own window, or in place of the card's content (<see cref="SearchInCard"/>).</summary>
     public bool Searching
     {
@@ -313,7 +319,7 @@ public sealed class CardViewModel : ObservableObject
 
     public SessionSearchViewModel Search { get; }
 
-    /// <summary>The settings are open: in their own window, or in place of the card's content (<see cref="SearchInCard"/>).</summary>
+    /// <summary>The settings are open: in their own window, or in place of the card's content (<see cref="SettingsInCard"/>).</summary>
     public bool SettingsOpen
     {
         get => _settingsOpen;
@@ -328,7 +334,7 @@ public sealed class CardViewModel : ObservableObject
         }
     }
 
-    public bool ShowSettingsPanel => SettingsOpen && SearchInCard;
+    public bool ShowSettingsPanel => SettingsOpen && SettingsInCard;
 
     public SettingsViewModel Settings { get; }
 
@@ -384,11 +390,17 @@ public sealed class CardViewModel : ObservableObject
     /// <summary>The search opened (the shell reads the sessions for it) or closed.</summary>
     public event EventHandler? SearchingChanged;
 
+    /// <summary>"History" while the search is already open: bring its window forward.</summary>
+    public event EventHandler? SearchShownAgain;
+
     /// <summary>The settings opened or closed.</summary>
     public event EventHandler? SettingsOpenChanged;
 
     /// <summary>The gear: the shell opens the settings, or brings their window forward.</summary>
     public event EventHandler? SettingsRequested;
+
+    /// <summary>"Open Installations" of a card without agents: the shell opens the settings on that page.</summary>
+    public event EventHandler? InstallationsRequested;
 
     /// <summary>"+" next to the tiles: the shell asks which agent the subscription is for.</summary>
     public event EventHandler? AddMenuRequested;
@@ -435,10 +447,32 @@ public sealed class CardViewModel : ObservableObject
     /// <summary>The gear at the bottom of the card (<see cref="SettingsRequested"/>).</summary>
     public ICommand OpenSettingsCommand { get; }
 
+    /// <summary>The button of a card without agents (<see cref="InstallationsRequested"/>).</summary>
+    public ICommand OpenInstallationsCommand { get; }
+
+    /// <summary>
+    /// Some agent's executable is found. Without one the card shows neither the launch line nor the tiles, only the way to
+    /// Installations, where agents can be installed.
+    /// </summary>
+    public bool HasAgents
+    {
+        get => _hasAgents;
+        private set
+        {
+            if (Set(ref _hasAgents, value))
+            {
+                Raise(nameof(NoAgents));
+            }
+        }
+    }
+
+    public bool NoAgents => !HasAgents;
+
     public void Apply(CardSnapshot snapshot, AppState state)
     {
         var texts = state.Texts;
         var accounts = state.Accounts;
+        HasAgents = snapshot.AnyAgent;
         var showAgent = snapshot.Agents.Count > 1;
         T = texts;
         DefaultFolder = state.Config.DefaultFolder;
@@ -505,18 +539,19 @@ public sealed class CardViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Claude subscriptions, then Codex and Antigravity ones while the agent is installed: its main one once signed
-    /// in, the others always (they were added on purpose). A subscription is the default when its agent is the
-    /// default agent and it is that agent's default subscription.
+    /// Every subscription of every installed agent (its executable found), Claude's first; an agent that is not installed
+    /// shows none, whatever subscriptions it has. A main subscription that is not signed in yet shows too: "New agent" on
+    /// it starts the agent, which asks for the sign-in. A subscription is the default when its agent is the default agent
+    /// and it is that agent's default subscription.
     /// </summary>
     private static List<AccountRow> AccountRows(CardSnapshot snapshot, AppState state, bool showAgent)
     {
         var texts = state.Texts;
         var accounts = state.Accounts;
-        var defaultAgent = state.Config.DefaultAgent;
+        var defaultAgent = AgentKinds.LaunchDefault(state.Config.DefaultAgent, snapshot.Agents);
         return AgentKinds.All
-            .Where(agent => agent == AgentKind.Claude || snapshot.Agents.Contains(agent))
-            .SelectMany(agent => accounts.Of(agent).Where(account => agent == AgentKind.Claude || !account.IsMain || snapshot.SignedIn.Contains(agent)))
+            .Where(snapshot.Agents.Contains)
+            .SelectMany(accounts.Of)
             .Select(account =>
             {
                 var usage = snapshot.Usage.GetValueOrDefault(account.Id);
@@ -608,8 +643,19 @@ public sealed class CardViewModel : ObservableObject
         PageTurned?.Invoke(this, direction);
     }
 
+    /// <summary>
+    /// "History": opens the search afresh, or, while it is already open (in its window, with the card opened again), only
+    /// brings it forward with the query and the tab kept (<see cref="SearchShownAgain"/>): starting it over left it saying
+    /// "Reading sessions…" behind other windows, since nothing read them again.
+    /// </summary>
     private void OpenSearch()
     {
+        if (Searching)
+        {
+            SearchShownAgain?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         Search.Begin(T);
         Searching = true;
     }

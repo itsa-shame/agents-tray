@@ -159,11 +159,12 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 
 1. Make a folder whose full path is about 200 characters under `<work>`; pin it (arrow → **Default folder** →
    **Choose folder…**).
-2. Open the card and the arrow's action sheet.
+2. Open the card and the arrow menu.
 
 **Expect:**
 - The launch line shows the path cut short (GTK clips it without "…", see the README); the card stays 380 wide.
-  Starting an agent there works.
+- The menu lists the folder cut at its edge (its tooltip is the whole path) and stays inside the card; starting an
+  agent there works.
 
 ## Agents files and processes
 
@@ -205,7 +206,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 
 **Needs:** three agents; a test machine.
 
-1. Rename every `codex` executable that **Settings → Agents › CLI Control** lists (e.g. `codex` → `codex.off`).
+1. Rename every `codex` executable that **Settings → Agents › Installations** lists (e.g. `codex` → `codex.off`).
 2. Select the Codex tile; click **New agent**.
 3. Rename them back.
 
@@ -217,12 +218,12 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 `P3` · `agent`
 
 1. Disconnect the network (`nmcli networking off`).
-2. Open the card; start a Claude session from the tray and quit it; open **History**; open **Settings → CLI Control**.
+2. Open the card; start a Claude session from the tray and quit it; open **History**; open **Settings → Installations**.
 3. Reconnect (`nmcli networking on`).
 
 **Expect:**
 - The card, the history and launches work.
-- CLI Control lists the installs and shows "Could not load the versions: …" (or the cached list with its "checked" time).
+- Installations lists the installs and shows "Could not load the versions: …" (or the cached list with its "checked" time).
 
 ## Language
 
@@ -230,7 +231,9 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 `P2` · `config`
 
 1. Tray menu → **Language** → **Русский**.
-2. Look at the tray menu, the card (all sections), its action sheets, the history panel and every settings tab.
+2. Look at the tray menu, the card (all sections), its menus (with a submenu's header row), the history window opened
+   after the switch (its title too: **Поиск сессий**) and every page of the settings window (its title too:
+   **Настройки**).
 3. Switch back: **Язык** → **English**.
 
 **Expect:**
@@ -261,7 +264,8 @@ the tray host restarting is in [02-tray.md](02-tray.md).
    the settings and the history.
 
 **Expect:**
-- The card and its panels follow the desktop's style without a restart; text stays readable.
+- The card, its menus and the settings and history windows follow the desktop's style without a restart, the windows'
+  header bars too (light or dark in the page's colour); text stays readable.
 - The tray mark: on GNOME (and Unity) light in both styles, since the top bar is dark in both (TRAY-06); on KDE it
   follows the style; elsewhere write down how it looks on the bar.
 
@@ -278,10 +282,12 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 `P3` · `system`
 
 1. Set the display to 1366 × 768 (or the smallest available). Open the card with live and finished sessions; open the
-   settings and the history panel.
+   settings and the history.
 
 **Expect:**
-- The card fits the screen height and scrolls inside; the history panel takes the screen's height when 560 does not fit.
+- The card fits the screen height and scrolls inside.
+- At 1366 × 768 the settings (800 × 560) and history (720 × 600) windows fit inside the work area, their header bars
+  reachable; on a smaller screen write down how they open.
 
 ## Long runs
 

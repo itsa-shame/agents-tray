@@ -128,26 +128,19 @@
                 <Grid x:Name="ContentPane" RowDefinitions="Auto,*">
                     <Grid ColumnDefinitions="*,Auto,Auto" Padding="{StaticResource SettingsPagePadding}" Margin="{StaticResource SettingsCrumbsMargin}"
                           MinimumHeightRequest="{StaticResource ControlHeight}">
-                        <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Crumbs}" IsVisible="{Binding HasResults}"
-                                               Spacing="{StaticResource CrumbSpacing}" VerticalOptions="Center">
-                            <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="card:SettingsCrumb">
-                                    <HorizontalStackLayout Spacing="{StaticResource CrumbSpacing}">
-                                        <controls:Glyph Icon="{x:Static design:Icons.ChevronRight}" IsVisible="{Binding HasSeparator}" />
-                                        <!-- The sections above the page in the secondary colour, the page itself in the primary one. -->
-                                        <Label Text="{Binding Title}" Style="{StaticResource TypeBodyStrong}">
-                                            <Label.GestureRecognizers>
-                                                <TapGestureRecognizer Command="{Binding Select}" CommandParameter="{Binding Page}" />
-                                            </Label.GestureRecognizers>
-                                            <Label.Triggers>
-                                                <DataTrigger TargetType="Label" Binding="{Binding IsLast}" Value="False">
-                                                    <Setter Property="TextColor" Value="{DynamicResource TextSecondaryColor}" />
-                                                </DataTrigger>
-                                            </Label.Triggers>
-                                        </Label>
-                                    </HorizontalStackLayout>
-                                </DataTemplate>
-                            </BindableLayout.ItemTemplate>
+                        <!--
+                          The section above the page in the secondary colour (a tap opens it), a chevron, the page in the primary
+                          colour; one line each. Two fixed places, not a list (see SettingsViewModel.SectionCrumb).
+                        -->
+                        <HorizontalStackLayout IsVisible="{Binding HasResults}" Spacing="{StaticResource CrumbSpacing}" VerticalOptions="Center">
+                            <Label Text="{Binding SectionCrumb.Title}" IsVisible="{Binding HasSectionCrumb}" Style="{StaticResource TypeBodyStrong}"
+                                   TextColor="{DynamicResource TextSecondaryColor}" LineBreakMode="NoWrap">
+                                <Label.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SectionCrumb.Select}" CommandParameter="{Binding SectionCrumb.Page}" />
+                                </Label.GestureRecognizers>
+                            </Label>
+                            <controls:Glyph Icon="{x:Static design:Icons.ChevronRight}" IsVisible="{Binding HasSectionCrumb}" />
+                            <Label Text="{Binding PageCrumb.Title}" Style="{StaticResource TypeBodyStrong}" LineBreakMode="NoWrap" />
                         </HorizontalStackLayout>
                         <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Static design:Icons.ArrowLeft}" Command="{Binding GoBackCommand}"
                                              IsEnabled="{Binding CanGoBack}" ToolTipProperties.Text="{Binding T.Back}" VerticalOptions="Center" />
@@ -604,27 +597,53 @@
                                 </Border>
                                 <controls:MatchLabel Text="{Binding T.InstallsHelp}" IsMatch="{Binding Highlight.Installs}" Style="{StaticResource TypeCaption}"
                                                      LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource TableHelpMargin}" />
-
-                                <Label Text="{Binding T.VersionTitle}" Style="{StaticResource SectionTitle}" Margin="{StaticResource SettingsSectionMargin}" />
-                                <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="{StaticResource FormLabelSpacing}">
-                                    <Label Text="{Binding T.SwitchField}" Style="{StaticResource TypeBody}" VerticalOptions="Center" />
-                                    <controls:SelectBox Grid.Column="1" WidthRequest="{StaticResource SelectWidth}" Options="{Binding TargetVersionOptions}"
-                                                        SelectedValue="{Binding SelectedTargetVersion}" Command="{Binding ChooseTargetVersionCommand}" />
-                                    <controls:CardButton Grid.Column="2" Kind="Accent" Text="{Binding T.SwitchButton}" Command="{Binding SwitchVersionCommand}"
-                                                         IsEnabled="{Binding VersionsView.CanSwitch}" MinimumWidthRequest="{StaticResource FormButtonWidth}" />
+                                <!-- The selected install: what removing it runs or removes (or why it cannot), and "Uninstall…". -->
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource FormLabelSpacing}" IsVisible="{Binding VersionsView.HasInstalls}"
+                                      Margin="{StaticResource SettingsEditorMargin}">
+                                    <Label Text="{Binding VersionsView.UninstallHelp}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1"
+                                           VerticalOptions="Center" />
+                                    <controls:CardButton Grid.Column="1" Kind="Standard" Text="{Binding T.UninstallButton}" Command="{Binding UninstallAgentCommand}"
+                                                         IsEnabled="{Binding VersionsView.CanUninstall}" MinimumWidthRequest="{StaticResource FormButtonWidth}"
+                                                         VerticalOptions="Center" />
                                 </Grid>
-                                <Label Text="{Binding VersionsView.FeedStatus}" IsVisible="{Binding VersionsView.HasFeedStatus}" Style="{StaticResource TypeCaption}"
-                                       LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource TableHelpMargin}">
-                                    <Label.Triggers>
-                                        <DataTrigger TargetType="Label" Binding="{Binding VersionsView.IsFeedError}" Value="True">
-                                            <Setter Property="TextColor" Value="{DynamicResource CriticalColor}" />
-                                        </DataTrigger>
-                                    </Label.Triggers>
-                                </Label>
-                                <Label Text="{Binding VersionsView.SwitchHelp}" IsVisible="{Binding VersionsView.HasSwitchHelp}" Style="{StaticResource TypeCaption}"
-                                       LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource SettingsEditorMargin}" />
-                                <Label Text="{Binding T.SwitchStillUpdating}" IsVisible="{Binding VersionsView.ShowStillUpdating}" Style="{StaticResource TypeCaption}"
-                                       TextColor="{DynamicResource CautionColor}" LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource SettingsEditorMargin}" />
+
+                                <!-- Not installed: the methods to install the agent with, and the command the picked one runs in a terminal. -->
+                                <VerticalStackLayout IsVisible="{Binding HasNoInstallRows}">
+                                    <Label Text="{Binding T.InstallTitle}" Style="{StaticResource SectionTitle}" Margin="{StaticResource SettingsSectionMargin}" />
+                                    <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="{StaticResource FormLabelSpacing}">
+                                        <Label Text="{Binding T.InstallField}" Style="{StaticResource TypeBody}" VerticalOptions="Center" />
+                                        <controls:SelectBox Grid.Column="1" WidthRequest="{StaticResource SelectWidth}" Options="{Binding InstallMethodOptions}"
+                                                            SelectedValue="{Binding SelectedInstallMethod}" Command="{Binding ChooseInstallMethodCommand}" />
+                                        <controls:CardButton Grid.Column="2" Kind="Accent" Text="{Binding T.InstallButton}" Command="{Binding InstallAgentCommand}"
+                                                             IsEnabled="{Binding VersionsView.CanInstall}" MinimumWidthRequest="{StaticResource FormButtonWidth}" />
+                                    </Grid>
+                                    <Label Text="{Binding VersionsView.InstallHelp}" IsVisible="{Binding VersionsView.HasInstallHelp}" Style="{StaticResource TypeCaption}"
+                                           LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource SettingsEditorMargin}" />
+                                </VerticalStackLayout>
+
+                                <!-- Installed: the version the selected install moves to. -->
+                                <VerticalStackLayout IsVisible="{Binding VersionsView.HasInstalls}">
+                                    <Label Text="{Binding T.VersionTitle}" Style="{StaticResource SectionTitle}" Margin="{StaticResource SettingsSectionMargin}" />
+                                    <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="{StaticResource FormLabelSpacing}">
+                                        <Label Text="{Binding T.SwitchField}" Style="{StaticResource TypeBody}" VerticalOptions="Center" />
+                                        <controls:SelectBox Grid.Column="1" WidthRequest="{StaticResource SelectWidth}" Options="{Binding TargetVersionOptions}"
+                                                            SelectedValue="{Binding SelectedTargetVersion}" Command="{Binding ChooseTargetVersionCommand}" />
+                                        <controls:CardButton Grid.Column="2" Kind="Accent" Text="{Binding T.SwitchButton}" Command="{Binding SwitchVersionCommand}"
+                                                             IsEnabled="{Binding VersionsView.CanSwitch}" MinimumWidthRequest="{StaticResource FormButtonWidth}" />
+                                    </Grid>
+                                    <Label Text="{Binding VersionsView.FeedStatus}" IsVisible="{Binding VersionsView.HasFeedStatus}" Style="{StaticResource TypeCaption}"
+                                           LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource TableHelpMargin}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding VersionsView.IsFeedError}" Value="True">
+                                                <Setter Property="TextColor" Value="{DynamicResource CriticalColor}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label Text="{Binding VersionsView.SwitchHelp}" IsVisible="{Binding VersionsView.HasSwitchHelp}" Style="{StaticResource TypeCaption}"
+                                           LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource SettingsEditorMargin}" />
+                                    <Label Text="{Binding T.SwitchStillUpdating}" IsVisible="{Binding VersionsView.ShowStillUpdating}" Style="{StaticResource TypeCaption}"
+                                           TextColor="{DynamicResource CautionColor}" LineBreakMode="WordWrap" MaxLines="-1" Margin="{StaticResource SettingsEditorMargin}" />
+                                </VerticalStackLayout>
 
                                 <controls:MatchLabel Text="{Binding T.UpdatesTitle}" IsMatch="{Binding Highlight.Freeze}" Style="{StaticResource SectionTitle}"
                                                      Margin="{StaticResource SettingsSectionMargin}" />

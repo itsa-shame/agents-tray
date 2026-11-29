@@ -27,6 +27,10 @@ public sealed class SelectPopupLayer : Grid
         VerticalOptions = LayoutOptions.Start,
     };
 
+    // One scroll view and one stack of rows for the layer's life: a new list swaps the rows only.
+    private readonly VerticalStackLayout _rows = new();
+    private readonly ScrollView _scroll = new() { Orientation = ScrollOrientation.Vertical };
+
     private SelectBox? _owner;
 
     public SelectPopupLayer()
@@ -35,10 +39,12 @@ public sealed class SelectPopupLayer : Grid
         var catcher = new Border { StrokeThickness = 0 };
         catcher.SetDynamicResource(Border.BackgroundProperty, "HitFillBrush");
         var tap = new TapGestureRecognizer();
-        tap.Tapped += (_, _) => Dismiss();
+        tap.Tapped += (_, _) => Later(_owner, () => Dismiss());
         catcher.GestureRecognizers.Add(tap);
         _list.SetDynamicResource(Border.BackgroundProperty, "SurfaceSolidBrush");
         _list.SetDynamicResource(Border.StrokeProperty, "SurfaceStrokeBrush");
+        _scroll.Content = _rows;
+        _list.Content = _scroll;
         Add(catcher);
         Add(_list);
     }
@@ -66,10 +72,17 @@ public sealed class SelectPopupLayer : Grid
 
         var width = Math.Min(Math.Max(owner.Width - 2 * SelectBox.RingWidth, owner.PopupWidth), host.Width - 2 * Edge);
         var left = Math.Max(Edge, Math.Min(origin.X + SelectBox.RingWidth, host.Width - Edge - width));
-        _list.Content = new ScrollView { Content = Rows(owner), HeightRequest = shown, Orientation = ScrollOrientation.Vertical };
+        _rows.Clear();
+        foreach (var option in owner.Options)
+        {
+            _rows.Add(Row(owner, option));
+        }
+
+        _scroll.HeightRequest = shown;
         _list.WidthRequest = Math.Max(0, width);
         _list.Margin = new Thickness(left, top, 0, 0);
         IsVisible = true;
+        _ = _scroll.ScrollToAsync(0, 0, animated: false);
     }
 
     /// <summary>Closes the list; true when one was open (Esc closes it before anything else).</summary>
@@ -83,20 +96,22 @@ public sealed class SelectPopupLayer : Grid
         _owner = null;
         owner.IsOpen = false;
         IsVisible = false;
-        _list.Content = null;
+        _rows.Clear();
         return true;
     }
 
-    private VerticalStackLayout Rows(SelectBox owner)
+    /// <summary>
+    /// Runs <paramref name="action"/> on the next turn of the UI loop, while <paramref name="owner"/>'s list is still the one
+    /// open: a tap's handler must not remove the row it came from (Mac Catalyst's gestures stuck then, and the next list
+    /// took no click).
+    /// </summary>
+    private void Later(SelectBox? owner, Action action) => Dispatcher.Dispatch(() =>
     {
-        var rows = new VerticalStackLayout();
-        foreach (var option in owner.Options)
+        if (owner is not null && ReferenceEquals(_owner, owner))
         {
-            rows.Add(Row(owner, option));
+            action();
         }
-
-        return rows;
-    }
+    });
 
     private Grid Row(SelectBox owner, SelectOption option)
     {
@@ -109,11 +124,11 @@ public sealed class SelectPopupLayer : Grid
         hover.SetDynamicResource(StyleProperty, "HoverRow");
         hover.Behaviors.Add(new HoverBehavior());
         var tap = new TapGestureRecognizer();
-        tap.Tapped += (_, _) =>
+        tap.Tapped += (_, _) => Later(owner, () =>
         {
             Dismiss();
             owner.Choose(option);
-        };
+        });
         hover.GestureRecognizers.Add(tap);
 
         // The selection fill sits under the hover fill, so a chosen row under the pointer still looks chosen.

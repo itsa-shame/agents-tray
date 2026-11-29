@@ -62,7 +62,7 @@ public static class Icons
     public const string Close = "M2.5,2.5 L9.5,9.5 M9.5,2.5 L2.5,9.5";
     public const string Pin = "M4,1.5 L8,1.5 M5,1.5 L5,5 L3,7 L9,7 L7,5 L7,1.5 M6,7 L6,10.5";
 
-    /// <summary>A circular arrow (scan again). The arc ends exactly on its circle: a radius a hair short breaks MAUI on Windows.</summary>
+    /// <summary>A circular arrow (scan again). The arc ends exactly on its circle, so its curves (<see cref="Parse"/>) close up.</summary>
     public const string Refresh = "M10.5,6 A4.5,4.5 0 1 1 9.18,2.82 M9.18,0.6 L9.18,2.82 L6.96,2.82";
 
     /// <summary>A pencil (rename).</summary>
@@ -84,9 +84,26 @@ public static class Icons
         "L2.98,10.48 L1.52,9.02 L2.41,7.99 L2.06,7.13 L0.70,7.03 L0.70,4.97 L2.06,4.87 L2.41,4.01 L1.52,2.98 L2.98,1.52 " +
         "L4.01,2.41 L4.87,2.06 Z M4.3,6 A1.7,1.7 0 1 1 7.7,6 A1.7,1.7 0 1 1 4.3,6 Z";
 
+    /// <summary>
+    /// Path data as geometry, its arcs turned into cubic curves first (<see cref="SvgPathData.SimplifyXaml"/>): the GTK
+    /// backend draws an arc as a straight line, and MAUI on Windows breaks on an arc whose radius is a hair short.
+    /// </summary>
     public static Geometry Parse(string data) =>
-        (Geometry)new PathGeometryConverter().ConvertFromInvariantString(data)!;
+        (Geometry)new PathGeometryConverter().ConvertFromInvariantString(SvgPathData.SimplifyXaml(data))!;
+
+    /// <summary>
+    /// Whether the backend fits a path into its box by the shape's Aspect. The GTK backend ignores Aspect and draws a path
+    /// at its own coordinates (a 24-point mark in a 16 px box showed its top left corner), so there <see cref="Fitted"/>
+    /// fits the path itself and the shape keeps Stretch.None.
+    /// </summary>
+    public static bool BackendStretches { get; } = !OperatingSystem.IsLinux();
+
+    /// <summary>The Aspect a shape that fills its box takes: Uniform, or None where <see cref="Fitted"/> did the fitting.</summary>
+    public static Stretch FillAspect => BackendStretches ? Stretch.Uniform : Stretch.None;
+
+    /// <summary>Geometry for a <paramref name="size"/> square: as drawn where the shape's Aspect fits it, else fitted here.</summary>
+    public static Geometry Fitted(string data, double size) => Parse(BackendStretches ? data : SvgPathData.FitXaml(data, size));
 
     /// <summary>The robot head from Core, so the card and the tray icon draw the same shape.</summary>
-    public static Geometry Mark() => Parse(RobotMark.PathData);
+    public static Geometry Mark(double size) => Fitted(RobotMark.PathData, size);
 }

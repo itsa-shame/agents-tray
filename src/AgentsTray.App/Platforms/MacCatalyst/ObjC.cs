@@ -91,6 +91,19 @@ internal static class ObjC
     public static bool RespondsTo(IntPtr receiver, string selector) =>
         receiver != IntPtr.Zero && SendReturnBool(receiver, Sel("respondsToSelector:"), Sel(selector));
 
+    /// <summary>The menu-bar app may activate itself on a click on its icon; the deprecated call still forces it on macOS 14+.</summary>
+    public static void ActivateApp()
+    {
+        if (RespondsTo(SharedApp, "activateIgnoringOtherApps:"))
+        {
+            SendBool(SharedApp, Sel("activateIgnoringOtherApps:"), true);
+        }
+        else if (RespondsTo(SharedApp, "activate"))
+        {
+            Send(SharedApp, Sel("activate"));
+        }
+    }
+
     /// <summary>A BOOL getter (isActive, isHidden, isVisible); false when the receiver does not answer it.</summary>
     public static bool IsTrue(IntPtr receiver, string selector) =>
         RespondsTo(receiver, selector) && SendReturnBoolNoArgument(receiver, Sel(selector));

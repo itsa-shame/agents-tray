@@ -5,9 +5,11 @@ menus, "+") and the settings page **Agents › Subscriptions** (add, rename, rem
 "New agent" are in [03-card.md](03-card.md), the **Tiles** settings page in [06-settings.md](06-settings.md), what a
 launch configuration does in [08-launch-configurations.md](08-launch-configurations.md).
 
-Card menus ("+", the view button, a tile's right click) open as action sheets: every entry in one list, a submenu's
-entries prefixed with its name (**Background: Teal**) and the checked one marked "✓ "; a menu with a single
-entry runs it without asking. The settings open inside the card, their pages as tabs; Esc does nothing there.
+Card menus ("+", the view button, a tile's right click, the configuration button in the details) are the app's own,
+drawn inside the card at the pointer ([03-card.md](03-card.md), CARD-34); a submenu is written **Background ▸ Teal**:
+click **Background ▸**, then **Teal** in the list that replaces the first. The settings open in their own window,
+centred on the screen by GNOME; Esc there first closes an open list, then stops a rename or a form, then closes the
+window.
 
 Limits can be fed without spending quota with the status-line payloads in [09-cli.md](09-cli.md#payloads): a Claude
 payload piped into `<cli> statusline` (with `AGENTS_TRAY_ACCOUNT=<id>` in its environment for a subscription besides
@@ -76,7 +78,7 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
 **Needs:** **three agents**.
 
 1. Click the view button in the section header.
-2. Look at the action sheet titled **View**, then choose **Icons**.
+2. Look at the menu at the pointer, then choose **Icons**.
 3. Open the menu again and choose **Tile settings…**.
 
 **Expect:**
@@ -84,7 +86,7 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
   **Show hidden tiles (n)** appears only while n tiles are hidden (SUB-19).
 - Choosing **Icons** shows icons at once and saves `"subscriptionView": "icons"`; the button's glyph follows the view.
 - **Tile settings…** opens the settings on **Appearance & Behavior › Tiles**
-  inside the card.
+  in the settings window.
 
 ### SUB-05 · The block keeps its size
 `P2` · `config`
@@ -256,7 +258,7 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
 
 **Needs:** **second Claude subscription** "Work"; Claude's presets present (see [08](08-launch-configurations.md)).
 
-1. Give "Work" the configuration **Plan** through its tile menu (**Configuration: Plan**).
+1. Give "Work" the configuration **Plan** through its tile menu (**Configuration ▸ Plan**).
 2. Look at the tile, hover it, select it. Switch to **Icons**, then **List**.
 
 **Expect:**
@@ -271,13 +273,16 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
 
 **Needs:** **three agents**.
 
-1. Right-click (secondary click) the Codex tile: an action sheet titled **Tile settings…** opens.
+1. Right-click (secondary click) the Codex tile: a menu opens at the pointer.
+2. Click **Background ▸**; then click the header row `‹ Background`.
 
 **Expect:**
-- Entries **Configuration: …** (see [08](08-launch-configurations.md)), **Hide tile**, **Background: No background**,
-  **Background: Red** … **Background: Grey** (the current one as "Background: ✓ …"), **Tile settings…**, and Cancel.
-- **Tile settings…** opens the settings on the **Tiles** page.
-- The card stays open while the menu is up.
+- **Configuration ▸** (its submenu: see [08](08-launch-configurations.md)), **Hide tile**, **Background ▸**, then
+  **Tile settings…**, inside the card.
+- **Background ▸** replaces the list with the header row `‹ Background` and **No background**, **Red**, **Orange**,
+  **Yellow**, **Green**, **Teal**, **Blue**, **Purple**, **Pink**, **Grey** (the current one checked); the header row
+  brings the first list back.
+- **Tile settings…** opens the settings window on the **Tiles** page.
 
 ### SUB-19 · Hide a tile and bring it back
 `P2` · `config`
@@ -300,9 +305,9 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
 ### SUB-20 · Tile background
 `P2` · `config`
 
-1. Tile menu of the Claude tile → **Background: Teal**.
+1. Tile menu of the Claude tile → **Background ▸ Teal**.
 2. Switch to **Icons**, then **List**, then back to **Tiles**.
-3. Tile menu → **Background: No background**.
+3. Tile menu → **Background ▸ No background**.
 
 **Expect:**
 - Step 1: a teal disc fills the tile up to its outer ring, behind the inner ring and the mark; the rings stay readable.
@@ -325,20 +330,29 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
 
 ## Main tiles and "+"
 
-### SUB-22 · The main Codex tile appears once signed in
+### SUB-22 · Only installed agents have tiles; an installed agent's main tile shows before it is signed in
 `P2` · `account` `agent` `system`
 
-**Needs:** Codex installed, `<home>/.codex/auth.json` moved away (back it up), no Codex limit data seen.
+**Needs:** Codex installed, `<home>/.codex/auth.json` moved away (back it up), no Codex limit data seen; Claude Code
+installed with its native installer.
 
 1. Open the card. Then "+" → **Codex**, sign in in the terminal that opens (the person does this; on a run without
    them, cancel the sign-in and put the moved `auth.json` back instead, and record the step as simulated).
 2. Wait up to 15 s with the card open.
+3. Quit nothing; `mv <home>/.local/bin/claude <home>/.local/bin/claude.off` (Claude Code's `claude` is no longer found). Wait a minute, open the card, click "+",
+   open the tray menu. Then move it back.
 
 **Expect:**
-- Before signing in there is no Codex tile, and the settings' Codex table reads "Not signed in".
-- After `codex login` finishes (`<home>/.codex/auth.json` exists again) the Codex "Main" tile appears.
-- The same holds for Antigravity: its main tile appears once `<home>/.gemini` has its history, conversations or token
-  file, or once a status record for it arrives (SUB-12).
+- Before signing in the Codex "Main" tile is there already, and the settings' Codex table reads "Not signed in";
+  "+" → **Codex** opens the sign-in terminal (SUB-28). **New agent** on that tile starts `codex`, which asks for the
+  sign-in itself.
+- After `codex login` finishes (`<home>/.codex/auth.json` exists again) "+" → **Codex** opens the settings' form instead
+  (SUB-29).
+- Step 3: no Claude tile is left, whatever Claude subscriptions exist; "+" lists only **Codex** (and **Antigravity**
+  when it is installed); the tray menu's **New agent** starts Codex (with one agent it is a plain command), and the
+  Codex tile carries the default mark even when config.json's `defaultAgent` is `claude`. Once moved back, the Claude
+  tiles return within a minute with their subscriptions.
+- The same holds for Antigravity: its main tile shows as soon as `agy` is found, signed in or not.
 
 ### SUB-23 · The "+" menu and Claude's form in the card
 `P2` · `safe`
@@ -348,7 +362,7 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
 1. Click "+" in the section header. Choose **Claude**. Click outside the card. Click **Cancel**, open the form again.
 
 **Expect:**
-- An action sheet titled **Add subscription**: **Claude**, **Codex**, **Antigravity**, Cancel.
+- A menu at the pointer: **Claude**, **Codex**, **Antigravity** (the installed agents only, SUB-22).
 - **Claude** replaces the card's content with the form **Add a Claude subscription**: the help ("“Get a token” runs
   claude setup-token in a terminal…"), **Name**, **Token** (masked) with **Get a token…** beside its label, **Add**,
   **Cancel**. The card stays open while the form is up, even when another window takes the focus.
@@ -364,7 +378,7 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
 
 **Expect:**
 - A terminal window opens in the home folder running
-  `claude setup-token` (the install chosen on **CLI Control**, else the one found).
+  `claude setup-token` (the install chosen on **Installations**, else the one found).
 - With Claude Code not installed, the alert "Claude Code was not found" appears instead.
 - Close the terminal window without finishing (`setup-token` ignores Ctrl+C and Esc at "Paste code here").
 
@@ -437,7 +451,7 @@ folder, so a change of `lastFolder` would show.
 1. "+" → **Codex**. Close it with **Cancel**. Then "+" → **Antigravity**.
 
 **Expect:**
-- The settings open inside the card on **Agents › Subscriptions**, agent **Codex**, with the form
+- The settings open in their window on **Agents › Subscriptions**, agent **Codex**, with the form
   **Add a Codex subscription** open under the table and scrolled into sight.
 - For Antigravity the form **Add an Antigravity subscription** opens the same way.
 
@@ -539,14 +553,14 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 
 1. Double-click "Work"'s name: it becomes a text box with **Save** and **Cancel**, the caret inside.
 2. Type `Office`, press Enter.
-3. Select "Office", click "✎", type `X`, click **Cancel**.
+3. Select "Office", click "✎", type `X`, press Esc. Click "✎" again, type `Y`, click **Cancel**.
 4. Rename "Office" to `main`, **Save**.
 5. Rename Claude's "Main" to `Personal`.
 
 **Expect:**
 - Steps 1 and 3: the caret is in the box at once: typing reaches it without a click into it first.
 - Step 2: the row and the tile read "Office"; `accounts.json` has `"name": "Office"` (the id stays `work`).
-- Step 3: the rename is dropped.
+- Step 3: Esc and **Cancel** each drop the rename; the window stays open (Esc stopped the edit first).
 - Step 4: the row shows "This name is already used" and stays in edit mode.
 - Step 5: the main subscription is renamed (it then shows "Personal" in every language).
 - Renaming acts at once, without **Apply**.
@@ -558,9 +572,11 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 2. Check the same validation as SUB-25 (with a name no subscription has, such as `Spare`, where SUB-25 uses `Work`:
    after SUB-26 "Work" exists and would only give "This name is already used"), then add a subscription with a real
    token (the person enters it).
+3. Open the form again and press Esc.
 
 **Expect:**
 - Same messages as SUB-25; a valid token adds the row and the tile at once, without **Apply**.
+- Esc closes the form and leaves the settings window open; a second Esc closes the window.
 
 ## Removing
 
@@ -577,7 +593,7 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 - After **Cancel** nothing changed.
 - After **Remove** the row, the tile and the `accounts.json` entry with its `protectedToken` are gone;
   `defaultAccountId` is back to `main`.
-- The alert appears inside the card, not elsewhere.
+- The alert appears over the settings window, not in the card.
 - Removing from the card (select the tile, the remove button in its details) asks the same over the card; afterwards
   the default tile is selected.
 

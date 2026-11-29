@@ -1,13 +1,15 @@
 # Settings
 
-The settings panel inside the card: opening and closing, the tabs, breadcrumbs, the search,
+The settings window: opening and closing, the tree, breadcrumbs, the search,
 the draft (OK / Cancel / Apply) and the pages not covered elsewhere: Language, Tiles, System, Folders,
 Session history. Agents › Subscriptions is in [04-subscriptions.md](04-subscriptions.md),
-Agents › CLI Control in [07-cli-control.md](07-cli-control.md), Agents › Configurations in
+Agents › Installations in [07-installations.md](07-installations.md), Agents › Configurations in
 [08-launch-configurations.md](08-launch-configurations.md).
 
-On Linux the settings open inside the card (no window of their own), the pages as tabs above the page; Esc does not
-reach them, and there is no Terminal page and no Keyboard shortcuts page.
+On Linux the settings open in a window of their own, as on Windows and macOS (SET-54): a GTK window centred on the
+screen by GNOME, with a GNOME-style frame that GTK draws itself (a header bar in the page's colour, four rounded
+corners). The session history opens in a window of its own too ([05-sessions.md](05-sessions.md), HIS-01). There is
+no Terminal page and no Keyboard shortcuts page.
 
 ## Opening and closing
 
@@ -16,11 +18,13 @@ reach them, and there is no Terminal page and no Keyboard shortcuts page.
 
 **Needs:** the app running, the card closed.
 
-1. Right-click the tray icon, choose **Settings…**.
+1. Right-click the tray icon (on GNOME a single click opens the same menu), choose **Settings…**.
 
 **Expect:**
-- The card opens and shows the settings in place of its content: a header **Settings** with × (tooltip **Back**), the
-  **Search settings** box, the pages as tabs, the page under its breadcrumbs, and **OK**, **Cancel**, **Apply** (Apply greyed out).
+- A window titled **Settings** opens, about 800 × 560, centred on the screen (SET-54).
+- The card is hidden; the caret is in the **Search settings** box.
+- On the left the search box and the tree, on the right the page under its breadcrumbs, at the bottom **OK**, **Cancel**,
+  **Apply** (Apply greyed out).
 
 ### SET-02 · The gear in the card's footer opens the settings
 `P2` · `safe`
@@ -28,7 +32,46 @@ reach them, and there is no Terminal page and no Keyboard shortcuts page.
 1. Open the card. Click the gear in its footer.
 
 **Expect:**
-- The settings open as in SET-01.
+- The settings open as in SET-01, and the card hides.
+
+### SET-54 · The settings open in a window of their own
+`P1` · `safe`
+
+**Needs:** the app running, the card closed; GNOME's own Settings app closed (its window is titled "Settings" too).
+
+1. Open the card; click the gear in its footer.
+2. Look at the window: its frame, its corners, its buttons, its place. Drag its bottom-right corner inward as far as
+   it goes.
+3. Press Esc. Open the Activities overview (the Super key; other desktops: their window list) and look for the
+   window; leave the overview (Super again).
+4. Open the settings from the tray menu (**Settings…**), close them with **Cancel** and look as in step 3. Do the same
+   closing them with **OK**, then with the close button in the window's header bar.
+
+**Expect:**
+- Step 1: the card hides and a window titled **Settings** opens, centred on the screen by GNOME, about 800 × 560.
+- Its frame is drawn by GTK in GNOME's style (client-side), the same as the history window's (HIS-01): a header bar in
+  the page's colour (no line between it and the page) with the title **Settings** and the buttons of the desktop's
+  button layout (Ubuntu: minimize, maximize, close; plain GNOME: close only); all four corners rounded (12 px), the
+  bottom ones as well as the top ones, the page clipped to them; a shadow around the window. The app draws no header
+  of its own inside the window (no second **Settings** title, no × with the tooltip **Back**).
+- Step 2: the corner stops at 800 × 560: the window cannot be made smaller than it opened (its minimum size).
+- The card stays hidden while the settings are open, until the tray icon opens it.
+- Steps 3 and 4: Esc, **Cancel**, **OK** and the close button each close the window completely: the overview shows no
+  window of the app left behind (none hidden or minimized), `pgrep -a agents-tray` still lists the one app process,
+  and the tray icon opens the card as before. Esc, **Cancel** and the close button drop any draft (SET-07, SET-08,
+  SET-25); **OK** saves it (SET-23).
+
+### SET-03 · "Settings…" while the settings are open brings them forward
+`P3` · `safe`
+
+**Needs:** the settings window open, a change made on any page (Apply enabled), another app's window in front of it.
+
+1. Choose **Settings…** in the tray menu again.
+2. Bring the other app's window in front again; open the card and click the gear.
+
+**Expect:**
+- Each time the same window comes to the front (no second window); the page and the change are kept (Apply still
+  enabled).
 
 ### SET-04 · Menu entries open the settings on their page
 `P2` · `safe`
@@ -36,11 +79,13 @@ reach them, and there is no Terminal page and no Keyboard shortcuts page.
 **Needs:** a subscription tile, the session history with at least one folder tab.
 
 1. In the card open the view menu (the button next to **+**), choose **Tile settings…**.
-2. Close the settings. Right-click a tile, choose **Configuration: Edit configurations…** in the list that opens.
-3. Close the settings. Open **History**, right-click a folder tab, choose **History settings…**.
+2. Close the settings. Right-click a tile, choose **Configuration ▸ Edit configurations…**.
+3. Close the settings. Open the history (**History** in the card's **Recent** header), right-click a folder tab in
+   its window, choose **History settings…**.
 
 **Expect:**
-- Step 1 opens the settings on **Tiles**, step 2 on **Configurations**, step 3 on **Session history**.
+- Step 1 opens the settings on **Tiles**, step 2 on **Configurations**, step 3 on **Session history**, each time in
+  the settings window.
 - The breadcrumbs name the page each time (for step 2 **Agents › Configurations**).
 
 ### SET-05 · The settings remember the page, not the rest
@@ -53,35 +98,62 @@ reach them, and there is no Terminal page and no Keyboard shortcuts page.
 - They open on the page shown last; the search box is empty and every page is back.
 - The change is gone (the saved radio is checked, Apply greyed out); **Back** is greyed out (the page history is new).
 
-### SET-09 · The header's × closes the settings and drops the draft
+### SET-07 · Esc closes a list first, then an edit, then the window
 `P2` · `config`
 
-1. Make a change on **Tiles** (Apply enabled). Click × in the settings header.
+**Needs:** a change drafted on **Folders** (Apply enabled).
+
+1. Go to **Language**, open the language select. Press Esc.
+2. Go to **Agents › Subscriptions**, double-click a subscription's name (it becomes a text box). Press Esc.
+3. Press Esc again.
 
 **Expect:**
-- The card shows its usual content again; `<data>/config.json` is unchanged; reopened, the page shows the saved choice.
+- Step 1 closes only the list; the window stays.
+- Step 2 ends the rename with the old name; the window stays.
+- Step 3 closes the window; reopened, the Folders change is gone (Esc drops the draft like Cancel).
+
+### SET-08 · The window's close button drops the draft
+`P2` · `config`
+
+1. Make a change on **Tiles** (Apply enabled). Close the window with the close button of its frame.
+2. Open the settings again.
+
+**Expect:**
+- The change is not saved: `<data>/config.json` is as before, the page shows the saved choice.
 
 ## Pages, breadcrumbs, back and forward
 
 ### SET-10 · The pages this OS offers
 `P1` · `safe`
 
-1. Open the settings and read the tabs.
+1. Open the settings and read the tree.
 
 **Expect:**
-- The tabs, in this order: **Language**, **Tiles**, **System**, **Subscriptions**, **CLI Control**, **Configurations**,
-  **Folders**, **Session history**. There is no Terminal and no Keyboard shortcuts tab.
+- The tree, in this order: **Appearance & Behavior** (Language, Tiles, System), **Agents** (Subscriptions, Installations,
+  Configurations), **Launch** (Folders), **Session history**. There is no Terminal and no Keyboard shortcuts page.
 - Each page opens with a click and shows its title in the breadcrumbs.
+
+### SET-11 · Sections open, close and list their pages
+`P2` · `safe`
+
+1. Click the chevron of **Agents**. Click it again.
+2. Click the title **Launch** (not the chevron).
+3. Click the link **Folders** on that page.
+
+**Expect:**
+- Step 1 hides Subscriptions, Installations and Configurations, then shows them again.
+- Step 2 shows the section's own page: a link to **Folders**; the breadcrumbs say **Launch**.
+- Step 3 opens Folders; the breadcrumbs say **Launch › Folders**.
 
 ### SET-12 · Breadcrumbs lead to the section
 `P2` · `safe`
 
-1. Open **CLI Control**. Read the breadcrumbs. Click **Agents** in them.
+1. Open **Installations**. Read the breadcrumbs. Click **Agents** in them.
 2. Click the link **Configurations** on the section page.
 
 **Expect:**
-- The breadcrumbs read **Agents › CLI Control**.
-- **Agents** shows a page of links: Subscriptions, CLI Control, Configurations; the link opens Configurations.
+- The breadcrumbs read **Agents › Installations**.
+- **Agents** shows a page of links: Subscriptions, Installations, Configurations; the link opens Configurations.
 
 ### SET-13 · Back and Forward walk the pages shown
 `P2` · `safe`
@@ -103,7 +175,7 @@ reach them, and there is no Terminal page and no Keyboard shortcuts page.
 1. Open the settings on **Language**. Type `freeze`.
 
 **Expect:**
-- Only **CLI Control** is left among the tabs, and it is selected (Language had no hit).
+- Only **Installations** is left in the tree, under **Agents**, and it is selected (Language had no hit).
 - On the page the **Updates** title has the accent area behind it; the page is shown whole.
 
 ### SET-15 · Either language finds a setting, whatever the interface shows
@@ -114,7 +186,7 @@ reach them, and there is no Terminal page and no Keyboard shortcuts page.
 1. Type `заморозить`. Clear it. Type `папка данных`.
 
 **Expect:**
-- `заморозить` leaves **CLI Control** (Installations and Updates marked); `папка данных` leaves **System** with **Data folder** marked.
+- `заморозить` leaves **Installations** (Installations and Updates marked); `папка данных` leaves **System** with **Data folder** marked.
 
 ### SET-16 · Case and ё / е do not matter
 `P3` · `safe`
@@ -131,7 +203,7 @@ reach them, and there is no Terminal page and no Keyboard shortcuts page.
 
 **Expect:**
 - `language english` leaves **Language** (Language marked).
-- `language freeze` leaves nothing: the page area says **Nothing found**, no tab is left.
+- `language freeze` leaves nothing: the page area says **Nothing found**, the tree is empty.
 
 ### SET-18 · The page changes only when it has no hit
 `P2` · `safe`
@@ -150,6 +222,7 @@ reach them, and there is no Terminal page and no Keyboard shortcuts page.
 
 **Expect:**
 - **Nothing found** shows while the text is there; after clearing, every page is back and nothing is marked.
+- Sections closed before the search are closed again.
 
 ### SET-20 · Section words find a whole section
 `P3` · `safe`
@@ -157,7 +230,7 @@ reach them, and there is no Terminal page and no Keyboard shortcuts page.
 1. Type `look`. Then `general`.
 
 **Expect:**
-- `look` (a word of Appearance & Behavior) leaves Language, Tiles and System.
+- `look` (a word of Appearance & Behavior) leaves Language, Tiles and System under their section.
 - `general` leaves **System** only.
 
 ### SET-21 · Subscription names are searched
@@ -218,9 +291,9 @@ reach them, and there is no Terminal page and no Keyboard shortcuts page.
 
 **Expect:**
 - The new name is kept after Cancel (`<data>/accounts.json` and the card show it): adding, renaming, removing and signing in
-  act at once, like **Switch…**, **Switch back** and **Keep** on CLI Control.
+  act at once, like **Switch…**, **Switch back** and **Keep** on Installations.
 - The view change is gone. Drafted are: language, the default subscription, the folder,
-  the view, the tiles, the history folders, the CLI Control choices (install, freeze) and the configurations.
+  the view, the tiles, the history folders, the Installations choices (install, freeze) and the configurations.
 
 ### SET-27 · A change made from the card meanwhile is not undone by the draft
 `P3` · `config`
@@ -228,7 +301,7 @@ reach them, and there is no Terminal page and no Keyboard shortcuts page.
 **Needs:** two tiles shown.
 
 1. Open the settings on **Tiles**; give tile A a background (drafted). Leave the settings open.
-2. In the card right-click tile B, choose **Hide tile**.
+2. Open the card from the tray icon (it hid when the settings opened); right-click tile B, choose **Hide tile**.
 3. In the settings click **Apply**.
 
 **Expect:**
@@ -345,16 +418,18 @@ reach them, and there is no Terminal page and no Keyboard shortcuts page.
 
 **Needs:** finished sessions in `<work>/site-a` and `<work>/site-b`.
 
-1. Open **Session history**. Read the table. Tick **Pinned** of `<work>/site-b`, **OK**. Open **History** in the card.
+1. Open **Session history**. Read the table. Tick **Pinned** of `<work>/site-b`, **OK**. Open the history
+   (**History** in the card's **Recent** header; it opens in its own window).
 
 **Expect:**
 - Columns **Pinned**, **Shown**, **Folder**; rows for the pinned, hidden, recent and read folders.
-- The `site-b` tab comes right after **All**; `config.json` `history.pinned` holds the folder.
+- In the history window the `site-b` tab comes right after **All**; `config.json` `history.pinned` holds the folder.
 
 ### SET-39 · Hiding a folder from the history
 `P2` · `config`
 
-1. Untick **Shown** of `<work>/site-a`, **OK**. Open **History**. Look at **Recent** in the card.
+1. Untick **Shown** of `<work>/site-a`, **OK**. Open the history (**History** in the card). Open the card again from
+   the tray icon (it hid when the history opened) and look at **Recent**.
 2. Tick **Shown** again, **OK**.
 
 **Expect:**

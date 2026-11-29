@@ -16,10 +16,22 @@ public interface ITerminalCommands
 
     /// <summary>A terminal running <c>agents-tray-cli switch</c>: one install of an agent moved to another version.</summary>
     ProcessStartSpec ForSwitch(SwitchRequest request, string cliPath);
+
+    /// <summary>A terminal running <c>agents-tray-cli install</c>: an agent installed with one of its documented methods.</summary>
+    ProcessStartSpec ForInstall(InstallRequest request, string cliPath);
+
+    /// <summary>A terminal running <c>agents-tray-cli uninstall</c>: one install of an agent removed.</summary>
+    ProcessStartSpec ForUninstall(UninstallRequest request, string cliPath);
 }
+
+/// <summary>Remove the install at <paramref name="Install"/>; the terminal starts in <paramref name="Folder"/>.</summary>
+public sealed record UninstallRequest(AgentKind Agent, string Install, string Folder);
 
 /// <summary>Move the install at <paramref name="Install"/> to <paramref name="Version"/>; the terminal starts in <paramref name="Folder"/>.</summary>
 public sealed record SwitchRequest(AgentKind Agent, string Install, string Version, string Folder);
+
+/// <summary>Install <paramref name="Agent"/> with <paramref name="Method"/>; the terminal starts in <paramref name="Folder"/>.</summary>
+public sealed record InstallRequest(AgentKind Agent, Versions.InstallMethod Method, string Folder);
 
 public static class TerminalCommands
 {
@@ -68,6 +80,19 @@ public static class TerminalCommands
         var version = Versions.SemanticVersion.Parse(request.Version)?.ToString()
             ?? throw new ArgumentException($"Not a version: {request.Version}", nameof(request));
         return ["switch", "--agent", AgentKinds.Code(request.Agent), "--install", request.Install, "--to", version];
+    }
+
+    internal static List<string> InstallArguments(HostOs os, InstallRequest request)
+    {
+        RequireFullPath(os, request.Folder, nameof(request));
+        return ["install", "--agent", AgentKinds.Code(request.Agent), "--method", Versions.InstallPlans.Code(request.Method)];
+    }
+
+    internal static List<string> UninstallArguments(HostOs os, UninstallRequest request)
+    {
+        RequireFullPath(os, request.Install, nameof(request));
+        RequireFullPath(os, request.Folder, nameof(request));
+        return ["uninstall", "--agent", AgentKinds.Code(request.Agent), "--install", request.Install];
     }
 
     /// <summary>The agent's own login and folder: its main subscription (Claude's main id counts too, as older callers passed it).</summary>
@@ -146,6 +171,25 @@ public sealed class WindowsTerminalCommands : ITerminalCommands
             ProcessStartSpec.NoEnvironment, null);
     }
 
+    public ProcessStartSpec ForInstall(InstallRequest request, string cliPath)
+    {
+        RequireSafePath(cliPath, nameof(cliPath));
+        RequireSafePath(request.Folder, nameof(request));
+        return new ProcessStartSpec(
+            Terminal, [.. WindowArguments(TerminalTarget.NewWindow), "new-tab", "-d", request.Folder, cliPath, .. TerminalCommands.InstallArguments(HostOs.Windows, request)],
+            ProcessStartSpec.NoEnvironment, null);
+    }
+
+    public ProcessStartSpec ForUninstall(UninstallRequest request, string cliPath)
+    {
+        RequireSafePath(cliPath, nameof(cliPath));
+        RequireSafePath(request.Install, nameof(request));
+        RequireSafePath(request.Folder, nameof(request));
+        return new ProcessStartSpec(
+            Terminal, [.. WindowArguments(TerminalTarget.NewWindow), "new-tab", "-d", request.Folder, cliPath, .. TerminalCommands.UninstallArguments(HostOs.Windows, request)],
+            ProcessStartSpec.NoEnvironment, null);
+    }
+
     private static string[] WindowArguments(TerminalTarget target) =>
         target == TerminalTarget.NewTab ? ["-w", "0"] : ["-w", "new"];
 
@@ -180,6 +224,32 @@ public sealed class MacTerminalCommands : ITerminalCommands
         "end run",
     ];
 
+    /// <summary>
+    /// The same, then the window closes once nothing runs in it any more (checked every second): Terminal's default
+    /// profile keeps a window whose command ended ("[Process completed]"), while a switch or an install ends with "Press
+    /// Enter to close this window", as Windows Terminal and Linux terminals do. A window closed earlier (by hand, or by a
+    /// profile that closes it) ends the wait without a word. Agents and setup-token keep their windows: their last output
+    /// matters.
+    /// </summary>
+    private static readonly string[] ScriptClosingWhenDone =
+    [
+        "on run argv",
+        "tell application \"Terminal\"",
+        "activate",
+        "set t to do script (item 1 of argv)",
+        "set w to id of front window",
+        "end tell",
+        "try",
+        "repeat",
+        "delay 1",
+        "tell application \"Terminal\" to set n to count of (processes of t)",
+        "if n is 0 then exit repeat",
+        "end repeat",
+        "tell application \"Terminal\" to close window id w",
+        "end try",
+        "end run",
+    ];
+
     public ProcessStartSpec ForAgent(LaunchRequest request, string cliPath, TerminalTarget target)
     {
         TerminalCommands.RequireFullPath(HostOs.MacOS, cliPath, nameof(cliPath));
@@ -203,12 +273,26 @@ public sealed class MacTerminalCommands : ITerminalCommands
     {
         TerminalCommands.RequireFullPath(HostOs.MacOS, cliPath, nameof(cliPath));
         var arguments = TerminalCommands.SwitchArguments(HostOs.MacOS, request);
-        return Osa($"cd {ShellQuote.Posix(request.Folder)} && exec {ShellQuote.Posix(cliPath)} {ShellQuote.Join(arguments)}");
+        return Osa($"cd {ShellQuote.Posix(request.Folder)} && exec {ShellQuote.Posix(cliPath)} {ShellQuote.Join(arguments)}", ScriptClosingWhenDone);
     }
 
-    private static ProcessStartSpec Osa(string shellCommand)
+    public ProcessStartSpec ForInstall(InstallRequest request, string cliPath)
     {
-        var arguments = Script.SelectMany(line => new[] { "-e", line }).Append(shellCommand).ToList();
+        TerminalCommands.RequireFullPath(HostOs.MacOS, cliPath, nameof(cliPath));
+        var arguments = TerminalCommands.InstallArguments(HostOs.MacOS, request);
+        return Osa($"cd {ShellQuote.Posix(request.Folder)} && exec {ShellQuote.Posix(cliPath)} {ShellQuote.Join(arguments)}", ScriptClosingWhenDone);
+    }
+
+    public ProcessStartSpec ForUninstall(UninstallRequest request, string cliPath)
+    {
+        TerminalCommands.RequireFullPath(HostOs.MacOS, cliPath, nameof(cliPath));
+        var arguments = TerminalCommands.UninstallArguments(HostOs.MacOS, request);
+        return Osa($"cd {ShellQuote.Posix(request.Folder)} && exec {ShellQuote.Posix(cliPath)} {ShellQuote.Join(arguments)}", ScriptClosingWhenDone);
+    }
+
+    private static ProcessStartSpec Osa(string shellCommand, string[]? script = null)
+    {
+        var arguments = (script ?? Script).SelectMany(line => new[] { "-e", line }).Append(shellCommand).ToList();
         return new ProcessStartSpec(OsaScript, arguments, ProcessStartSpec.NoEnvironment, null);
     }
 }
@@ -242,6 +326,20 @@ public sealed class LinuxTerminalCommands(string terminal) : ITerminalCommands
     {
         TerminalCommands.RequireFullPath(HostOs.Linux, cliPath, nameof(cliPath));
         return new ProcessStartSpec(Terminal, [.. LinuxTerminals.CommandPrefix(Terminal), cliPath, .. TerminalCommands.SwitchArguments(HostOs.Linux, request)],
+            ProcessStartSpec.NoEnvironment, request.Folder);
+    }
+
+    public ProcessStartSpec ForInstall(InstallRequest request, string cliPath)
+    {
+        TerminalCommands.RequireFullPath(HostOs.Linux, cliPath, nameof(cliPath));
+        return new ProcessStartSpec(Terminal, [.. LinuxTerminals.CommandPrefix(Terminal), cliPath, .. TerminalCommands.InstallArguments(HostOs.Linux, request)],
+            ProcessStartSpec.NoEnvironment, request.Folder);
+    }
+
+    public ProcessStartSpec ForUninstall(UninstallRequest request, string cliPath)
+    {
+        TerminalCommands.RequireFullPath(HostOs.Linux, cliPath, nameof(cliPath));
+        return new ProcessStartSpec(Terminal, [.. LinuxTerminals.CommandPrefix(Terminal), cliPath, .. TerminalCommands.UninstallArguments(HostOs.Linux, request)],
             ProcessStartSpec.NoEnvironment, request.Folder);
     }
 }

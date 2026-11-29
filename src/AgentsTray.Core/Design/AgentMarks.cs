@@ -8,8 +8,8 @@ public sealed record AgentMark(string PathData, Rgba? Brand);
 
 /// <summary>
 /// The agents' marks, each a single path in a 24×24 box. Claude's is the Simple Icons mark (CC0,
-/// <c>icons/claude.svg</c>, taken from claude.ai); Codex's (a rounded square with a <c>&gt;_</c> prompt,
-/// even-odd) and Antigravity's (a rising arch) are drawn for this project. The names are their owners'
+/// <c>icons/claude.svg</c>, taken from claude.ai); Codex's (a rounded square with a <c>&gt;_</c> prompt
+/// cut out) and Antigravity's (a rising arch) are drawn for this project. The names are their owners'
 /// trademarks; a mark only names the agent it belongs to.
 /// </summary>
 public static class AgentMarks
@@ -48,12 +48,13 @@ public static class AgentMarks
         "4.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.11" +
         "64-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z";
 
-    // Rounded square; the ">" and "_" are holes (even-odd).
+    // Rounded square; the ">" and "_" are holes, wound against the square so that they stay holes under either fill
+    // rule (MAUI's PathGeometry fills even-odd, the GTK backend non-zero).
     private const string CodexPath =
         "M7 1.5H17C20.04 1.5 22.5 3.96 22.5 7V17C22.5 20.04 20.04 22.5 17 22.5H7C3.96 22.5 1.5 20.04 1.5 17V7" +
         "C1.5 3.96 3.96 1.5 7 1.5Z" +
-        "M6.6 8.1L7.9 6.8L13.1 12L7.9 17.2L6.6 15.9L10.5 12Z" +
-        "M13 15.4H18.2V17.2H13Z";
+        "M6.6 8.1L10.5 12L6.6 15.9L7.9 17.2L13.1 12L7.9 6.8Z" +
+        "M13 15.4V17.2H18.2V15.4Z";
 
     // An arch rising to a point, its feet flaring out.
     private const string AntigravityPath =

@@ -1,4 +1,5 @@
 using AgentsTray.Core.Design;
+using AgentsTray.Core.Platform;
 
 namespace AgentsTray.UI.Shell;
 
@@ -11,6 +12,13 @@ internal static class PanelTitleBars
 {
     /// <summary>Pixels of the mark's image: crisp at 200 % in the 16 px icon box, smoothly scaled at 100 %.</summary>
     private const int IconPixels = 32;
+
+    /// <summary>
+    /// Windows' panel windows get the drawn title bar; elsewhere none, so the system's own shows the title (on Mac
+    /// Catalyst MAUI's TitleBar sat in a strip too thin for it, above the window's close button, and macOS shows no
+    /// icons in title bars anyway).
+    /// </summary>
+    public static TitleBar? For(HostOs os, string title, ThemeColors colors) => os == HostOs.Windows ? Create(title, colors) : null;
 
     public static TitleBar Create(string title, ThemeColors colors)
     {

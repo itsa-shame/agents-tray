@@ -23,23 +23,22 @@ Builds: **0.7.0** = the release; **fixes** = 0.7.0 plus the Linux and macOS fixe
 
 | # | Cases | Problem | Cause / where | Severity |
 |---|---|---|---|---|
-| L1 | TRAY-11, TRAY-12, TRAY-15 | On GNOME's AppIndicator host no tray submenu opens (New agent ▸, New agent in ▸, Language ▸): it closes about 28 ms after opening. The actions work when the item is activated over D-Bus. | The host sends `Event(opened)` + `AboutToShow`; the app answers `true` and emits `LayoutUpdated` for the whole menu, the host re-reads it and closes the submenu. Emit no full-layout update on `AboutToShow` (or only bump the submenu's revision). | high |
 | L2 | CARD-09, SUB-01, SUB-09, SUB-12 | Tooltips: the launch-line folder and **New agent** show none; a tile's tooltip never updates while the app runs (limits, plan, pools stay as at start; correct only after a restart). | GTK4 backend tooltip mapping (set once, never refreshed). | medium |
-| L3 | CARD-17 | Long action sheets (the folder menu, about 33 entries; a tile's Configuration) are taller than the screen, do not scroll, and ignore Esc: the only way out is picking an entry. | MAUI action sheet on the GTK backend. | high |
-| L4 | CARD-28 | At 1280×720 the card runs past the bottom of the screen; the footer with the gear is unreachable (fine at 1920×1080). | The card's height is not capped by the screen on Linux (no work-area query). | medium |
+| L4 | CARD-28 | At 1280×720 the card runs past the bottom of the screen; the footer with the gear is unreachable (fine at 1920×1080). | The card's height was not capped by the screen on Linux (no work-area query). On X11 (GNOME) it is now capped by the monitor's work area; not yet re-tested at 1280×720, still open on Wayland. | medium |
 | L5 | CARD-29 | A light/dark switch while the app runs leaves the card unchanged and makes it see-through; after a restart under dark it stays translucent. | Theme change handling on the GTK backend. | medium |
-| L6 | — | Cosmetic: the Codex mark lacks its `>_` cut-out; in Russian "Claude · Max 5x" wraps onto three lines; marks in the Icons view are clipped; in Settings › Tiles the Name and Agent columns run together ("MainClaude"); labels clip without "…" (the backend maps no LineBreakMode). | GTK path filling (even-odd), backend gaps | low |
+| L6 | — | Cosmetic, not re-checked since the label and shape fixes below: in Russian "Claude · Max 5x" wrapped onto three lines; in the in-card settings' Tiles the Name and Agent columns ran together ("MainClaude"; the settings window shows them apart). | backend gaps | low |
 
 GNOME's AppIndicator host shows no tray tooltips at all and opens the menu on a single click (the card needs a double
-click): those are the host's behaviour, not the app's.
+click or the menu's **Open card**): those are the host's behaviour, not the app's.
 
 ## macOS (fixes build)
 
 | # | Cases | Problem | Cause / where | Severity |
 |---|---|---|---|---|
 | M1 | CARD-01 | An empty band of about 30 pt remains between the card's top edge and its title strip; every show logs `card: height off by 40 after resizing, correction now 40`. | Window/safe-area sizing in `MacShell` / `TrayController.Sizing`. | medium |
-| M2 | CARD-17 | The folder menu (arrow next to **New agent**) opens as one horizontal row of buttons much wider than the card. | MAUI action sheet rendering on Catalyst. | medium |
 | M3 | SET-* | In Settings › Tiles the Name and Agent columns run together ("MainClaude") — also on Linux. | Column layout of the tiles table. | low |
+| M10 | CARD-*, SUB-* | **New agent** for an agent that is not installed (no `claude` / `codex` anywhere) opens Terminal, where the CLI reports `… was not found in its install folder or on PATH`; the card itself says nothing, unlike on Windows and Linux. | `AgentActions.Launch` skips the agent check on macOS (the app's minimal PATH); look in the CLI's install folders and the login shell's PATH there too, or report the CLI's answer back. Narrowed: only agents whose executable is found have tiles (looked up once a minute), and "New agent" without a tile falls back to an installed agent; left is the minute after an uninstall, while the tile still shows. | low |
+| M11 | CARD-* | After the card is shown, its height correction swings between 40 and 41 several times (`card: height off by -1 … correction now 40`, `… off by 1 … now 41`, about 6 Hz) before it settles. | `TrayController.Sizing` on Catalyst: a 1-point rounding difference feeds back; seen with the in-card menus build. | low |
 
 ## All systems
 
@@ -47,7 +46,6 @@ click): those are the host's behaviour, not the app's.
 |---|---|---|---|---|
 | A1 | HIS-12 | The **History** button sits in the Recent header, which is hidden when Recent is empty; older history can then not be opened from the card (only the Windows shortcut opens it). | `CardPage.xaml` (Recent header visibility) | medium |
 | A2 | CARD-25 | When every tile is hidden nothing is selected, so **New agent** and its arrow silently do nothing; the hint says the view button is "under +", but it sits next to it. | `CardViewModel` selection; `AllTilesHidden` text | low |
-| A3 | SUB-28 | The card's **+** always offers Codex and Antigravity, also when they are not installed; picking one ends in "… was not found". | `TrayMenus.AddSubscription` | low |
 | A4 | CFG-* | The first settings change writes every preset launch configuration into `config.json`, so later preset updates never reach that user. | `LaunchConfigsJson` / `AppConfig.Defaults` | medium |
 | A5 | CFG-* | A configuration saved with an empty name is dropped on the next load without a word; the 40-character name limit is enforced only by the entry box (`LaunchConfigRules.MaxNameLength` is never checked). | `LaunchConfigsJson.cs` (load), `LaunchConfigRules` | low |
 | A6 | CFG-18 | A flag written as `--resume=abc` gets "not a flag" instead of "the tray sets this itself". | `LaunchConfigRules.CheckArgument` checks the pattern before the reserved list | low |
@@ -65,6 +63,10 @@ Enter and exits 1 (only an unknown command prints the usage and exits 2).
 
 | Found in | Problem | Fix |
 |---|---|---|
+| Linux TRAY-11/12/15 (L1) | On GNOME a tray submenu closed about 28 ms after it opened, and after the menu had changed it showed items in the wrong places (a separator as "Language ›", a check mark on "Add subscription…"). | The menu is rebuilt only when its root is about to show, not for a submenu, and an item's id stands for one item with one set of properties (the host merges updates by id and keeps old properties) |
+| Linux settings window | A page that was hidden when the window opened showed every label at the top left, a word per line; a breadcrumb added to the row covered the first; one-line labels wrapped their last word and none ended in "…"; agent marks showed their top left corner; colour swatches were squares. | The window's content is laid out again after changes inside it; the breadcrumbs are two fixed places; LineBreakMode is mapped to GTK; paths are fitted to their box in code; circles are half-size rounded squares |
+| Linux CARD-01, CARD-27 | The card opened in the middle of the screen on GNOME, the settings inside the card; the clock, cog and magnifier icons lost their circles and the Codex mark was a black square. | GNOME: the app runs on X11 (XWayland) and the card asks for its place under the icon; the settings in a window of their own; arcs turned into curves before drawing, Codex's holes wound against its square |
+| SUB-28 (A3) | The card's **+** offered Codex and Antigravity also when they were not installed. | "+" lists the installed agents only; tiles too, Claude's included (an agent counts as installed when its executable is found) |
 | Linux INS-02/28 | No tray icon: the bus dropped the app right after the panel's `GetAll`. | D-Bus writers passed by `ref`, introspection, own `NameOwnerChanged` watch, light mark on GNOME's top bar |
 | Linux INS-18/25 | `--exit` left the process running. | `Terminate` mapped to quitting the GTK application (`LinuxQuit`) |
 | Linux INS-14 | Reinstalling deleted the folder just installed. | `deploy-linux.sh` keeps the two newest folders by name, never the one `current` points at |
@@ -81,3 +83,6 @@ Enter and exits 1 (only an unknown command prints the usage and exits 2).
 | macOS INS-36 (M7) | `set-key-partition-list … -l "Agents Tray Local Signing"` failed (`SecItemCopyMatching: The specified item could not be found`). | `security import` names the key "Imported Private Key"; its access list (`-T /usr/bin/codesign`) already lets codesign use it and it has no partition list, so the step (and its keychain password) is gone — verified on a scratch keychain (codesign signed over SSH, where no prompt can appear) |
 | macOS INS-35, INS-36 (M8) | "No answer came back" although the app answered, and "macOS now asks…" on updates where nothing was asked. | Mac Catalyst sends Console output to the system log: the app writes the answers into `--answers <file>`; the installer says "If macOS asks" — verified on a Mac (`Terminal: already allowed`) |
 | macOS INS-02 (M9) | The CLI's lines started with `ESC[?1h ESC=`. | .NET's console init sends terminfo's keypad_xmit; the CLI's printing commands write to the raw descriptors (`PlainConsole`), also on Linux — verified on a Mac and in a Linux pty |
+| macOS CARD-17 (M2), Linux CARD-17 (L3) | Card menus were MAUI action sheets: on macOS one row of buttons wider than the card, on Linux taller than the screen, without scrolling or Esc; submenus flattened. | The card's menus are the app's own (`MenuLayer`) on every system: at the pointer inside the card, submenus in place with a way back, Esc, scrolling — the look checked on a Mac; clicks after going into a submenu and back (and in the settings' select lists, same fix) not yet confirmed; Linux and Windows not run yet |
+| macOS (tester) | After a click on the desktop hid the card, the next show put it above the menu bar. | "Click wallpaper to reveal desktop" sweeps `Transient` windows past the screen's edge; the card is `Stationary` now — verified on a Mac |
+| macOS (tester) | The settings replaced the card's content. | A settings window of its own (a second Catalyst scene), centred, the system's title bar — verified on a Mac |

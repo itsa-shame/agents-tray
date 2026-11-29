@@ -4,7 +4,7 @@ namespace AgentsTray.UI.Shell;
 
 /// <summary>
 /// The session history: in a window of its own, centred on the screen (where the platform has one,
-/// see <c>IPlatformShell.PanelsInWindows</c>), else in place of the card's content. The sessions are
+/// see <c>IPlatformShell.HistoryInWindow</c>), else in place of the card's content. The sessions are
 /// read once per opening on a background thread.
 /// </summary>
 public sealed partial class TrayController
@@ -48,7 +48,7 @@ public sealed partial class TrayController
         }
 
         var page = new HistoryPage(_viewModel.Search);
-        var window = new Window(page) { Title = _state.Texts.SearchSessions, TitleBar = PanelTitleBars.Create(_state.Texts.SearchSessions, _colors) };
+        var window = new Window(page) { Title = _state.Texts.SearchSessions, TitleBar = PanelTitleBars.For(_shell.Os, _state.Texts.SearchSessions, _colors) };
         window.Created += (_, _) =>
         {
             _shell.StylePanelWindow(window, _colors);
@@ -73,6 +73,7 @@ public sealed partial class TrayController
         };
         _historyWindow = window;
         _historyPage = page;
+        _shell.PreparePanelWindow(window, HistoryPage.WindowSize);
         Application.Current?.OpenWindow(window);
         if (!_options.IsScreenshotRun)
         {
@@ -89,7 +90,7 @@ public sealed partial class TrayController
 
         _historyWindow = null;
         _historyPage = null;
-        Application.Current?.CloseWindow(window);
+        _shell.CloseWindow(window);
     }
 
     /// <summary>

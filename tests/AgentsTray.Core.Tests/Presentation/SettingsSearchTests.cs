@@ -35,6 +35,13 @@ public class SettingsSearchTests
     }
 
     [Fact]
+    public void Installing_an_agent_is_found_on_cli_control_in_either_language()
+    {
+        Assert.Contains(SettingsPageId.Versions, Find("install with").Hits);
+        Assert.Contains(SettingsPageId.Versions, Find("установить через").Hits);
+    }
+
+    [Fact]
     public void A_section_title_finds_the_whole_section()
     {
         var match = Find("launch");

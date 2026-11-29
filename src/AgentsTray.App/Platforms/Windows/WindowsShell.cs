@@ -44,9 +44,14 @@ public sealed class WindowsShell(FileLog log) : IPlatformShell
     public event EventHandler<Window>? PanelWindowDismissed;
     public event EventHandler<HotkeyAction>? HotkeyPressed;
 
-    public bool PanelsInWindows => true;
+    public bool HistoryInWindow => true;
+
+    public bool SettingsInWindow => true;
 
     public bool SupportsHotkeys => true;
+
+    /// <summary>A click on the icon opens the card; its menu comes on a right click.</summary>
+    public bool TrayMenuOpensCard => false;
 
     public HostOs Os => HostOs.Windows;
 
@@ -92,17 +97,6 @@ public sealed class WindowsShell(FileLog log) : IPlatformShell
         {
             PopupMenu.Show(menu, _tray.Handle, _lightApps);
         }
-    }
-
-    public bool ShowCardMenu(Window window, IReadOnlyList<MenuEntry> menu)
-    {
-        if (Native(window) is not { } native)
-        {
-            return false;
-        }
-
-        PopupMenu.Show(menu, WinRT.Interop.WindowNative.GetWindowHandle(native), _lightApps);
-        return true;
     }
 
     public void StyleCard(Window window, ThemeColors colors)
@@ -278,6 +272,13 @@ public sealed class WindowsShell(FileLog log) : IPlatformShell
         app.ResizeClient(new SizeInt32((int)Math.Round(size.Width), (int)Math.Round(size.Height)));
         app.Move(new PointInt32(OffScreen, OffScreen));
         app.Show(activateWindow: false);
+    }
+
+    public void CloseWindow(Window window) => Application.Current?.CloseWindow(window);
+
+    /// <summary>Nothing before opening: <see cref="ShowPanelWindow"/> sizes and centres the window once it exists.</summary>
+    public void PreparePanelWindow(Window window, Size size)
+    {
     }
 
     public void Dispose()

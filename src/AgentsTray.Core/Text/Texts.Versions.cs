@@ -20,6 +20,37 @@ public sealed partial class Texts
     public string SwitchField => Get();
     public string SwitchButton => Get();
     public string SwitchCommandHelp => Get();
+
+    // An agent without installs: its install section (method, button, the command it runs); the agent select's mark.
+    public string InstallTitle => Get();
+    public string InstallField => Get();
+    public string InstallButton => Get();
+    public string InstallRecommended => Get();
+    public string InstallCommandHelp => Get();
+    public string NotInstalledMark => Get();
+
+    // Uninstalling the selected install: what it runs or removes, why it cannot, and the question before it.
+    public string UninstallButton => Get();
+    public string UninstallCommandHelp => Get();
+    public string UninstallRemovesHelp => Get();
+    public string UninstallSystemPackage => Get();
+    public string UninstallUnknown => Get();
+    public string UninstallTitle => Get();
+    public string UninstallText => Get();
+    public string UninstallConfirm => Get();
+
+    /// <summary>Why the selected install cannot be removed from the app.</summary>
+    public string UninstallBlockText(SwitchBlock block, string? tool) => block switch
+    {
+        SwitchBlock.SystemPackage => UninstallSystemPackage,
+        SwitchBlock.ToolMissing => Format(SwitchToolMissing, tool ?? ""),
+        _ => UninstallUnknown,
+    };
+
+    // The card without any agent installed: no tiles and no launch line, the way to Installations instead.
+    public string NoAgentsTitle => Get();
+    public string NoAgentsText => Get();
+    public string OpenInstallations => Get();
     public string SwitchAgyHelp => Get();
     public string SwitchSameVersion => Get();
     public string FeedLatest => Get();

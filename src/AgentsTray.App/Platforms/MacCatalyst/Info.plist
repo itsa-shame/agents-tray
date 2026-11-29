@@ -16,10 +16,13 @@
 	<array>
 		<integer>2</integer>
 	</array>
+	<!-- Several scenes: the settings open in a window of their own (PanelWindows). The system's own new scenes ("New
+	     Window" is taken out of the menu, AppDelegate; a window restored from the last run) close again at once
+	     (AgentsTrayApp.CreateWindow). -->
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
-		<false/>
+		<true/>
 		<key>UISceneConfigurations</key>
 		<dict>
 			<key>UIWindowSceneSessionRoleApplication</key>

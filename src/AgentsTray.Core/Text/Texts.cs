@@ -285,6 +285,9 @@ public sealed partial class Texts
     public string SearchNoMatches => Get();
     public string LanguageMenu => Get();
     public string OpenDataFolder => Get();
+
+    /// <summary>The tray menu's first entry where a click on the icon opens the menu (GNOME).</summary>
+    public string OpenCard => Get();
     public string Exit => Get();
 
     // Add-subscription dialog.

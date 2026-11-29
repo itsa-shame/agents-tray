@@ -262,7 +262,7 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
     `<subscription>` (for every launch from the tray).
   - Codex: `CODEX_HOME` `<data>/codex/<subscription>` (for subscriptions besides the main one).
   - Antigravity: `SSH_CONNECTION` `127.0.0.1 0 127.0.0.1 22` (for subscriptions besides the main one),
-    `AGY_CLI_DISABLE_AUTO_UPDATE` `true` (while updates are frozen (CLI Control)).
+    `AGY_CLI_DISABLE_AUTO_UPDATE` `true` (while updates are frozen (Installations)).
 - Under them: "The tray sets these in the agent's process for that session only… A configuration cannot set them."
 
 ## In the card
@@ -276,8 +276,8 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 2. Rest the pointer on the tile. Click the tile and read its details.
 
 **Expect:**
-- The list that opens holds `Configuration: ✓ Agent default (none)`, `Configuration: No configuration`, every
-  configuration and `Configuration: Edit configurations…`.
+- The submenu replaces the tile's menu: under the header row `‹ Configuration` it lists `Agent default (none)`
+  (checked), **No configuration**, a separator, every configuration, a separator, **Edit configurations…**.
 - Choosing **Plan** saves at once (no settings involved): `launchConfigs.claude.subscriptions` has `"main": "plan"`.
 - The tile shows a sliders mark next to its name; its tip says `Configuration: Plan`; the details' configuration button reads
   **Plan**; the launch line reads `Claude · Main · Plan`.

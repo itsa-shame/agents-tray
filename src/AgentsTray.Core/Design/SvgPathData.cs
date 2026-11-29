@@ -23,6 +23,97 @@ public static class SvgPathData
     /// <summary>The same outline as absolute moves, lines and cubic curves, numbers rounded to 4 decimals.</summary>
     public static string Simplify(string data) => SvgPathSimplifier.Simplify(Parse(data));
 
+    /// <summary>
+    /// <see cref="Simplify"/> for XAML path data, which may start with a fill rule (<c>F0</c> even-odd, <c>F1</c>
+    /// non-zero): the rule stays in front of the simplified path.
+    /// </summary>
+    public static string SimplifyXaml(string data)
+    {
+        var (rule, body) = SplitFillRule(data);
+        return rule + Simplify(body);
+    }
+
+    /// <summary>
+    /// <see cref="SimplifyXaml"/>, then the outline scaled uniformly into a <paramref name="size"/> square and centred, from
+    /// the bounds of its points and control points: what Stretch.Uniform does, for a backend that ignores Aspect (GTK).
+    /// </summary>
+    public static string FitXaml(string data, double size)
+    {
+        var (rule, body) = SplitFillRule(data);
+        var tokens = Simplify(body).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var (minX, minY, maxX, maxY) = Bounds(tokens);
+        var width = maxX - minX;
+        var height = maxY - minY;
+        if (!(width > 0 || height > 0))
+        {
+            return rule + string.Join(' ', tokens);
+        }
+
+        var scale = Math.Min(width > 0 ? size / width : double.PositiveInfinity, height > 0 ? size / height : double.PositiveInfinity);
+        var offsetX = (size - width * scale) / 2 - minX * scale;
+        var offsetY = (size - height * scale) / 2 - minY * scale;
+        var fitted = new List<string>(tokens.Length);
+        var isY = false;
+        foreach (var token in tokens)
+        {
+            if (!TryNumber(token, out var value))
+            {
+                fitted.Add(token);
+                isY = false;
+                continue;
+            }
+
+            fitted.Add(Format(isY ? value * scale + offsetY : value * scale + offsetX));
+            isY = !isY;
+        }
+
+        return rule + string.Join(' ', fitted);
+    }
+
+    /// <summary>A leading XAML fill rule (<c>F0</c>, <c>F1</c>) with its space, and the path data after it.</summary>
+    private static (string Rule, string Body) SplitFillRule(string data)
+    {
+        var trimmed = data.TrimStart();
+        return trimmed is ['F' or 'f', '0' or '1', ..] ? ("F" + trimmed[1] + " ", trimmed[2..]) : ("", trimmed);
+    }
+
+    /// <summary>The bounds of every coordinate pair in simplified data (absolute commands, numbers in x y pairs).</summary>
+    private static (double MinX, double MinY, double MaxX, double MaxY) Bounds(IEnumerable<string> tokens)
+    {
+        double minX = double.PositiveInfinity, minY = double.PositiveInfinity, maxX = double.NegativeInfinity, maxY = double.NegativeInfinity;
+        var isY = false;
+        foreach (var token in tokens)
+        {
+            if (!TryNumber(token, out var value))
+            {
+                isY = false;
+                continue;
+            }
+
+            if (isY)
+            {
+                (minY, maxY) = (Math.Min(minY, value), Math.Max(maxY, value));
+            }
+            else
+            {
+                (minX, maxX) = (Math.Min(minX, value), Math.Max(maxX, value));
+            }
+
+            isY = !isY;
+        }
+
+        return (minX, minY, maxX, maxY);
+    }
+
+    private static bool TryNumber(string token, out double value) =>
+        double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+
+    private static string Format(double value)
+    {
+        var rounded = Math.Round(value, 4);
+        return (rounded == 0 ? 0 : rounded).ToString("0.####", CultureInfo.InvariantCulture);
+    }
+
     /// <summary>Numbers each command takes per segment.</summary>
     internal static int Arity(char command) => char.ToUpperInvariant(command) switch
     {

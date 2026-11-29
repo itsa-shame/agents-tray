@@ -43,7 +43,11 @@ public sealed partial class AgentActions(AppState state, IPlatformShell shell, I
 
     private Texts T => state.Texts;
 
-    public void NewAgent(string? folder) => NewAgent(folder, state.Config.DefaultAgent);
+    /// <summary>The default agent (an installed one, <see cref="AgentKinds.LaunchDefault"/>) on its default subscription.</summary>
+    public void NewAgent(string? folder) => NewAgent(folder, AgentKinds.LaunchDefault(state.Config.DefaultAgent, InstalledAgents()));
+
+    /// <summary>The installed agents, from the card's last snapshot; until the first one, every agent.</summary>
+    public Func<IReadOnlyList<AgentKind>> InstalledAgents { get; init; } = () => AgentKinds.All;
 
     /// <summary>The agent on its default subscription.</summary>
     public void NewAgent(string? folder, AgentKind agent) =>

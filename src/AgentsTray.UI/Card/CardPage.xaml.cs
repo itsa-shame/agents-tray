@@ -1,11 +1,16 @@
+using AgentsTray.UI.Controls;
+
 namespace AgentsTray.UI.Card;
 
-public partial class CardPage : ContentPage, ITipHost
+public partial class CardPage : ContentPage, ITipHost, IMenuHost
 {
     public const double CardWidth = 380;
 
     /// <summary>The layer session tips are drawn on.</summary>
     public TipLayer Tips => TipOverlay;
+
+    /// <summary>The layer the card's menus are drawn on.</summary>
+    public MenuLayer Menus => MenuOverlay;
 
     /// <summary>The session history inside the card keeps one height (up to the screen's) while its results change.</summary>
     public const double SearchHeight = 560;
@@ -13,6 +18,19 @@ public partial class CardPage : ContentPage, ITipHost
     public CardPage(CardViewModel viewModel)
     {
         InitializeComponent();
+        // A panel that opens in a window of its own is not kept in the card: a second view bound to the same view model
+        // answers every change it makes (on GTK the two query boxes on one Query sent text back and forth until the app
+        // hung with gigabytes of memory).
+        if (!viewModel.SearchInCard)
+        {
+            SearchHost.Content = null;
+        }
+
+        if (!viewModel.SettingsInCard)
+        {
+            SettingsHost.Content = null;
+        }
+
         BindingContext = viewModel;
         viewModel.AddingChanged += (_, _) =>
         {

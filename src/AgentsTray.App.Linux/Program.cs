@@ -1,4 +1,5 @@
 using AgentsTray.Core.Paths;
+using AgentsTray.Core.Platform;
 using AgentsTray.UI.Hosting;
 using Microsoft.Maui.Platforms.Linux.Gtk4.Platform;
 
@@ -20,6 +21,14 @@ public sealed class Program : GtkMauiApplication
         if (!Startup.Prepare(args, AppPaths.Default()))
         {
             return;
+        }
+
+        // GNOME on Wayland: X11 through XWayland, where the card can ask for its place under the tray icon.
+        if (LinuxPlacement.PrefersX11(Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP"),
+                Environment.GetEnvironmentVariable("XDG_SESSION_TYPE"), Environment.GetEnvironmentVariable("DISPLAY"),
+                Environment.GetEnvironmentVariable("GDK_BACKEND")))
+        {
+            X11Windows.UseX11Backend();
         }
 
         new Program().Run(args);

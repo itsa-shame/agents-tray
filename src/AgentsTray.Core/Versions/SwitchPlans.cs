@@ -36,6 +36,12 @@ public abstract record SwitchPlan
     /// <summary>The Antigravity CLI's script install: the app downloads the build, checks its hash and swaps the binary.</summary>
     public sealed record ReplaceAgy(string Executable) : SwitchPlan;
 
+    /// <summary>An agent's own installer has no uninstaller: the CLI removes these files and folders itself (<see cref="UninstallPlans"/>).</summary>
+    public sealed record RemoveFiles(IReadOnlyList<string> Paths) : SwitchPlan
+    {
+        public string Display => string.Join(", ", Paths);
+    }
+
     public sealed record Unsupported(SwitchBlock Reason, string? Tool = null) : SwitchPlan;
 }
 
@@ -91,9 +97,9 @@ public static class SwitchPlans
         return at > 0 ? trimmed[..at] : path;
     }
 
-    private static SwitchPlan WithTool(Func<string, string?> findTool, string tool, Func<string, SwitchPlan> plan) =>
+    internal static SwitchPlan WithTool(Func<string, string?> findTool, string tool, Func<string, SwitchPlan> plan) =>
         findTool(tool) is { } path ? plan(path) : new SwitchPlan.Unsupported(SwitchBlock.ToolMissing, tool);
 
-    private static SwitchPlan.Run Run(string fileName, params string[] arguments) =>
+    internal static SwitchPlan.Run Run(string fileName, params string[] arguments) =>
         new(new ProcessStartSpec(fileName, arguments, ProcessStartSpec.NoEnvironment, null));
 }

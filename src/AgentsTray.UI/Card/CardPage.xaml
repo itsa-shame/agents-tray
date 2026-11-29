@@ -38,8 +38,17 @@
             <Grid Grid.Row="1" Padding="{StaticResource CardContentPadding}">
                 <!-- The card. -->
                 <Grid x:Name="MainPanel" RowDefinitions="Auto,Auto,*,Auto" IsVisible="{Binding ShowMain}">
+                    <!-- No agent installed: neither the launch line nor the tiles, only the way to Installations. -->
+                    <VerticalStackLayout IsVisible="{Binding NoAgents}" Padding="{StaticResource SectionInset}" Spacing="{StaticResource NoAgentsSpacing}">
+                        <Label Text="{Binding T.NoAgentsTitle}" Style="{StaticResource SectionTitle}" />
+                        <Label Text="{Binding T.NoAgentsText}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1" />
+                        <controls:CardButton Kind="Accent" Text="{Binding T.OpenInstallations}" Command="{Binding OpenInstallationsCommand}"
+                                             HorizontalOptions="Start" Margin="{StaticResource NoAgentsButtonMargin}" />
+                    </VerticalStackLayout>
+
                     <!-- Launch line: what "New agent" starts and where (a pin when the folder is pinned), then the buttons. -->
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource LaunchLineSpacing}" Padding="{StaticResource SectionInset}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource LaunchLineSpacing}" Padding="{StaticResource SectionInset}"
+                          IsVisible="{Binding HasAgents}">
                         <VerticalStackLayout VerticalOptions="Center" ToolTipProperties.Text="{Binding DefaultFolder}">
                             <Label Text="{Binding LaunchName}" IsVisible="{Binding HasLaunchName}" Style="{StaticResource TypeBody}" />
                             <Grid ColumnDefinitions="Auto,*">
@@ -60,8 +69,8 @@
 
                     <ScrollView x:Name="MainScroll" Grid.Row="2" Orientation="Vertical">
                         <VerticalStackLayout>
-                            <BoxView Style="{StaticResource SectionDivider}" />
-                            <card:SubscriptionsView />
+                            <BoxView Style="{StaticResource SectionDivider}" IsVisible="{Binding HasAgents}" />
+                            <card:SubscriptionsView IsVisible="{Binding HasAgents}" />
 
                             <!-- Active sessions: their number in the header. -->
                             <BoxView Style="{StaticResource SectionDivider}" />
@@ -179,13 +188,13 @@
                     </VerticalStackLayout>
                 </Grid>
 
-                <!-- The session history, where it does not open in a window of its own. -->
-                <ContentView IsVisible="{Binding ShowSearchPanel}" Padding="{StaticResource SectionInset}">
+                <!-- The session history, where it does not open in a window of its own (else emptied by CardPage). -->
+                <ContentView x:Name="SearchHost" IsVisible="{Binding ShowSearchPanel}" Padding="{StaticResource SectionInset}">
                     <card:SearchView x:Name="SearchPanel" BindingContext="{Binding Search}" />
                 </ContentView>
 
-                <!-- The settings, where they do not open in a window of their own. -->
-                <ContentView IsVisible="{Binding ShowSettingsPanel}" Padding="{StaticResource SectionInset}">
+                <!-- The settings, where they do not open in a window of their own (else emptied by CardPage). -->
+                <ContentView x:Name="SettingsHost" IsVisible="{Binding ShowSettingsPanel}" Padding="{StaticResource SectionInset}">
                     <card:SettingsView BindingContext="{Binding Settings}" />
                 </ContentView>
 
@@ -209,8 +218,9 @@
                 </VerticalStackLayout>
             </Grid>
 
-            <!-- Over everything: a session row's tip (it asks for no room, so the card keeps its height). -->
+            <!-- Over everything: a session row's tip, then the card's menus (both ask for no room, so the card keeps its height). -->
             <card:TipLayer x:Name="TipOverlay" Grid.RowSpan="2" />
+            <controls:MenuLayer x:Name="MenuOverlay" Grid.RowSpan="2" />
         </Grid>
     </Border>
 </ContentPage>

@@ -11,7 +11,7 @@ and a failure early on (the app does not start, no tray icon) blocks most later 
 ## Files
 
 [01-install](01-install.md) · [02-tray](02-tray.md) · [03-card](03-card.md) · [04-subscriptions](04-subscriptions.md) ·
-[05-sessions](05-sessions.md) · [06-settings](06-settings.md) · [07-cli-control](07-cli-control.md) ·
+[05-sessions](05-sessions.md) · [06-settings](06-settings.md) · [07-installations](07-installations.md) ·
 [08-launch-configurations](08-launch-configurations.md) · [09-cli](09-cli.md) · [10-robustness](10-robustness.md)
 
 ## Placeholders
@@ -33,16 +33,30 @@ Shell for the steps: bash.
 - The icon needs a StatusNotifierItem host: Waybar's `tray` module, KDE Plasma, or GNOME with an AppIndicator extension
   (Ubuntu ships one enabled). The app re-registers when the host (the watcher) restarts. The menu is a DBusMenu drawn
   by the panel.
-- GNOME's AppIndicator extension opens the menu on a single click and the card on a double click; wherever a case says
-  "click the tray icon" to open the card, double-click it there. It shows no tray tooltips.
+- GNOME's AppIndicator extension opens the menu on a single click and the card on a double click or a middle click;
+  wherever a case says "click the tray icon" to open the card, double-click it there. It shows no tray tooltips.
 - The tray mark is drawn light on GNOME (and Unity) in both styles, since the top bar is dark in the light style too;
   on KDE it follows the colour scheme, elsewhere the app's style.
 - The GTK backend does not truncate labels: where a case expects a text to end in "…" (a long name, a long folder),
   on Linux it is cut at its edge without "…". Read such a bullet as "cut at its edge, never running under its
   neighbours".
-- The card is an undecorated GTK window; on Wayland the compositor decides where it goes (Hyprland: window rules for
-  class `app.agentstray.tray`, see the project README). Settings and the session history open **inside the card**.
-- The card's menus are action sheets with flattened submenus (`Default folder: ✓ Last used`).
+- The card is an undecorated GTK window. On a GNOME Wayland session the app runs on X11 through XWayland (it chooses
+  GTK's X11 backend itself unless `GDK_BACKEND` is set), so the card opens under the tray icon (CARD-01); `app.log`
+  says at start which one it got (`display: X11, …` or `display: Wayland, …`). `GDK_BACKEND=wayland` keeps it on
+  Wayland, where GNOME centres the card (CARD-37). On other Wayland compositors the compositor decides where the card
+  goes (Hyprland: window rules for class `app.agentstray.tray`, see the project README).
+- The session history and the settings open in **windows of their own**, centred on the screen by GNOME; the card
+  hides when one opens. The history (opened only by **History** in the card's **Recent** header: no tray entry, no
+  shortcut) is titled "Search sessions", 720 × 600 (HIS-01); the settings "Settings", 800 × 560 (SET-54); each size
+  is also the window's minimum size. Both have a GNOME-style frame that GTK draws itself (client-side): a header bar
+  in the page's colour with the title and the buttons of the desktop's button layout (Ubuntu: minimize, maximize,
+  close; plain GNOME: close only), all four corners rounded (12 px), a shadow.
+- The close button and Esc close either window. Esc first closes what is open inside: in the history an open tab menu
+  (HIS-06); in the settings an open select list, then a rename or an add (SET-07). **OK** and **Cancel** close the
+  settings too.
+- The card's menus ("+", the folder arrow, tiles, view, the configuration button in a tile's details) and the history
+  window's tab menu are drawn by the app at the pointer, inside the card or the window, the same on every OS
+  (CARD-34). Esc does not reach the card: a submenu's header row goes back, a click beside a menu closes it.
 - There is no Terminal page and no Keyboard shortcuts page; bind `<app> --show` in the compositor instead.
 - New agents open in `xdg-terminal-exec`, else `$TERMINAL`, else the first of alacritty, kitty, ghostty, foot, wezterm,
   ptyxis, gnome-terminal, kgx, konsole, xfce4-terminal, tilix, xterm; `terminalApp` in `config.json` overrides it. The
@@ -70,9 +84,10 @@ Once per run, before any `config` case:
 
 3. Make the test folders: `mkdir -p ~/agents-tray-test/{site-a,site-b,"folder with spaces",проект,my_project}`
 4. Write down the versions under test: the archive name, `claude --version`, `codex --version`, `agy --version`,
-   `. /etc/os-release; echo $PRETTY_NAME`, `echo $XDG_CURRENT_DESKTOP $XDG_SESSION_TYPE`, the terminal used.
-5. Check the prerequisites: `ldconfig -p | grep -q libgtk-4 && echo gtk4`, `command -v secret-tool`, and that the panel
-   shows tray icons of other apps.
+   `. /etc/os-release; echo $PRETTY_NAME`, `echo $XDG_CURRENT_DESKTOP $XDG_SESSION_TYPE GDK_BACKEND=$GDK_BACKEND`, the
+   terminal used.
+5. Check the prerequisites: `ldconfig -p | grep -q libgtk-4 && echo gtk4`, `command -v secret-tool`, on GNOME
+   `command -v xprop xwininfo` (package `x11-utils`, for CARD-01), and that the panel shows tray icons of other apps.
 6. Start the app: from the app menu (Agents tray) or `~/.local/lib/agents-tray/current/agents-tray &` in a terminal of
    the desktop session.
 
@@ -118,8 +133,10 @@ with `sudo mv /usr/bin/xdg-terminal-exec /usr/bin/xdg-terminal-exec.off` (if it 
 ## Notes for an agent on Linux
 
 - Start the app, agents and `agents-tray-cli versions` from a terminal of the desktop session. A shell over SSH lacks
-  the session's `WAYLAND_DISPLAY` and D-Bus address, often `~/.local/bin` on `PATH`, and carries `SSH_CONNECTION`
-  (agy then keeps its login in a file, as for a subscription besides the main one).
+  the session's `WAYLAND_DISPLAY`, `DISPLAY` and D-Bus address, often `~/.local/bin` on `PATH`, and carries
+  `SSH_CONNECTION` (agy then keeps its login in a file, as for a subscription besides the main one).
+- The card hides when it loses the focus, and a terminal command takes the focus: read what needs the card open with
+  a delay (`sleep 5; xprop -root _NET_ACTIVE_WINDOW`, then open the card within the 5 s).
 - The .NET runtime of the running app keeps `clr-debug-pipe-*` and `dotnet-diagnostic-*` files in `/tmp`; they are
   not files the installer or the app wrote.
 - Where the panel cannot show a menu entry, its content and its action can be checked over D-Bus (Evidence below) to
@@ -154,3 +171,7 @@ Limits and states can be fed without spending quota: [09-cli.md](09-cli.md#paylo
 | the tray tooltip (hosts that show none) | `busctl --user get-property org.kde.StatusNotifierItem-<pid>-1 /StatusNotifierItem org.kde.StatusNotifierItem ToolTip` |
 | the tray menu's entries | `busctl --user call org.kde.StatusNotifierItem-<pid>-1 /MenuBar com.canonical.dbusmenu GetLayout iias 0 -1 0` |
 | the app's logs | `<data>/logs/app.log`, `<data>/logs/cli.log` |
+| X11 or Wayland | `app.log` at start: `display: X11, the card goes under the tray icon` or `display: Wayland, the compositor places the card` |
+| where the card went (X11) | `app.log` on each show: `card: placed at <x>,<y> (X11), work area <x>,<y> <w>x<h>, click <x>,<y>` (`click unknown` without a click position) |
+| the active window (X11) | `sleep 5; xprop -root _NET_ACTIVE_WINDOW` with the card opened within the 5 s, then `xprop -id <the id> _NET_WM_NAME` (`"Agents"` for the card, `"Search sessions"` and `"Settings"` for the panel windows) |
+| a panel window's layout running away | `app.log`: `panel layout: "<title>" asked for <n> passes within <ms> ms; stopped until it is quiet`; never during normal use (HIS-14) |

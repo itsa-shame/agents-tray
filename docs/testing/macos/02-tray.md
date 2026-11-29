@@ -1,8 +1,8 @@
 # Menu-bar icon and its menu
 
 The status item in the menu bar, its session badge and tooltip, what a click and a right click (or Control-click) do,
-and every entry of its menu. The card that a click opens is [03-card.md](03-card.md); the settings (inside the card on
-macOS) are [06-settings.md](06-settings.md).
+and every entry of its menu. The card that a click opens is [03-card.md](03-card.md); the settings window is
+[06-settings.md](06-settings.md).
 
 The icon is a template image: macOS colours it for the menu bar, so states differ by shape, not colour. The badge
 counts real sessions, so its cases need running agents (the **live sessions** fixture). Every case that starts an
@@ -159,15 +159,16 @@ is no session); Agents Tray allowed to control Terminal (the README's **Terminal
 - The card opens showing **Add a Claude subscription** with **Name**, **Token**, **Get a token…**, **Add** and
   **Cancel**; **Cancel** returns to the card without saving.
 
-### TRAY-14 · Settings… opens the settings inside the card
+### TRAY-14 · Settings… opens the settings window
 `P2` · `safe`
 
 1. Right-click the icon; click **Settings…**.
-2. Click **Cancel**.
+2. Press Esc.
 
 **Expect:**
-- Step 1: the card opens with the settings in place of its content, the pages as tabs above the page.
-- Step 2: the card shows its main view again.
+- Step 1: the settings open in their own window centred on the screen, the search box and the pages on the left
+  (SET-54); the card does not open.
+- Step 2: the window closes.
 
 ### TRAY-15 · Language ▸ switches the interface
 `P2` · `config`

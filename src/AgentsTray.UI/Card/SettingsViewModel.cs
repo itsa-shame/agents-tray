@@ -64,6 +64,21 @@ public interface ISettingsActions
     /// <summary>"Keep": the version the agent's updates are frozen at becomes <paramref name="version"/>.</summary>
     void PinVersion(AgentKind agent, string version);
 
+    /// <summary>The methods an agent without installs can be installed with here, its own installer first.</summary>
+    IReadOnlyList<InstallMethod> InstallMethods(AgentKind agent);
+
+    /// <summary>The command the method installs the agent with (the page shows it, or why it cannot run).</summary>
+    SwitchPlan PlanInstall(AgentKind agent, InstallMethod method);
+
+    /// <summary>Opens a terminal installing the agent with the method (<c>agents-tray-cli install</c>).</summary>
+    void InstallAgent(AgentKind agent, InstallMethod method);
+
+    /// <summary>What removing the install runs or removes (the page shows it, or why it cannot).</summary>
+    SwitchPlan PlanUninstall(AgentInstall install);
+
+    /// <summary>Asks, then opens a terminal removing the install (<c>agents-tray-cli uninstall</c>).</summary>
+    Task UninstallAsync(AgentInstall install);
+
     /// <summary>OK / Apply: writes the drafted freezes (off the UI thread) and keeps the versions they froze at.</summary>
     Task ApplyFreezesAsync(VersionChoices choices);
 }

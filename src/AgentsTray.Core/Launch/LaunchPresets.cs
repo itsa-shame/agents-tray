@@ -67,7 +67,7 @@ public enum TrayVariableWhen
     /// <summary>For every launch from the tray.</summary>
     Always,
 
-    /// <summary>While the agent's updates are frozen (CLI Control).</summary>
+    /// <summary>While the agent's updates are frozen (Installations).</summary>
     Frozen,
 }
 

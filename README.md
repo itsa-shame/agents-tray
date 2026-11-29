@@ -60,8 +60,7 @@ into sections, each with its actions in its header:
   `codex resume` on the Codex subscription the session ran on, `agy --conversation`, in the folder the
   session started in; the button is a bar and a play triangle). Resting the pointer on it shows the full title, the
   context it ended with, the first and last prompts and when it was last active. The pin on a row (on hover) keeps a session at the top of Recent. "History" in the section's
-  header opens the session history in a window centred on the screen (on macOS and Linux, for now, in place of
-  the card): every finished session of every agent, filtered as you type by title, folder, prompts
+  header opens the session history in a window centred on the screen (on macOS, for now, in place of the card): every finished session of every agent, filtered as you type by title, folder, prompts
   (Claude's first and last, Codex's first) and agent, in pages of 30, with a tab per project folder (the pinned
   folders right after "All", then the others newest first, with the number of matches); a click on a session
   resumes it in a terminal. A right click on a tab pins
@@ -84,7 +83,7 @@ them wait (on macOS, where menu-bar icons are monochrome: a filled disc or a rin
 |---|---|---|---|
 | UI | .NET MAUI, WinUI 3 | .NET MAUI, Mac Catalyst | .NET MAUI, [GTK4 backend](https://learn.microsoft.com/dotnet/maui/developer-tools/platform-backends/linux-gtk4) (experimental) |
 | Icon | notification area | menu bar | StatusNotifierItem: Waybar, KDE Plasma, GNOME with the AppIndicator extension |
-| Card | flyout next to the tray, acrylic | panel under the menu-bar icon, no title bar; hides on Esc, a second click or when another app becomes active | window where the compositor puts it (see [Linux](#linux)) |
+| Card | flyout next to the tray, acrylic | panel under the menu-bar icon, no title bar; hides on Esc, a second click or when another app becomes active | GNOME: under the tray icon (the app runs on X11 there); elsewhere where the compositor puts it (see [Linux](#linux)) |
 | Terminal | Windows Terminal | Terminal.app | `xdg-terminal-exec`, `$TERMINAL` or a known terminal |
 | Go to a session's window | Windows Terminal tab (UI Automation) | Terminal.app or iTerm2 tab (AppleScript) | Hyprland (`hyprctl`) |
 | Subscription tokens | DPAPI | AES-GCM, key in the Keychain | AES-GCM, key in the Secret Service |
@@ -187,10 +186,16 @@ bash agents-tray-<version>-linux-x64/install.sh
 Installs into `~/.local/lib/agents-tray/current` (keeping the previous install, for agents still
 running from it) and adds a desktop entry with the app's icon. The tray icon needs a
 StatusNotifierItem host: Waybar's `tray` module, KDE Plasma, or GNOME with the AppIndicator
-extension (Ubuntu's default). On GNOME a click on the icon opens its menu and a double click opens
-the card. The GTK4 backend is experimental (dotnet/maui-labs) and not supported by Microsoft.
+extension (Ubuntu's default). On GNOME a click on the icon opens its menu (the extension decides
+that), so the menu starts with **Open card**; a double or a middle click opens the card directly. The GTK4 backend is experimental (dotnet/maui-labs) and not supported by Microsoft.
 
-Wayland leaves window placement to the compositor. On Hyprland, let the card float in the
+Wayland gives an app no say in where its window goes, and GNOME has no layer-shell. On a GNOME
+Wayland session the app therefore runs on X11 through XWayland: the card opens under the tray icon
+(the top-right corner when it was opened another way), and the settings and the session history open
+in windows of their own in the middle of the screen. `GDK_BACKEND=wayland` keeps it on Wayland, where GNOME puts the card
+in the middle of the screen too. On a fractionally scaled screen an X11 window may look softer.
+
+Elsewhere on Wayland the compositor places the card. On Hyprland, let the card float in the
 top-right corner and start the app with the session — `hyprctl clients` shows the card's class:
 
 ```ini
@@ -329,8 +334,8 @@ the last values and the reset time.
 
 ## Settings
 
-"Settings…" in the tray menu or the gear in the card opens them in a window centred on the screen
-(on macOS and Linux, for now, in place of the card, the pages as tabs); Esc closes it. The pages are
+"Settings…" in the tray menu or the gear in the card opens them in a window centred on the screen;
+Esc closes it (on macOS also Cmd+W). The pages are
 listed on the left under a search box: typing keeps the pages that have a match and marks it (labels,
 options and keywords, in English and Russian whatever the interface language).
 
@@ -343,8 +348,8 @@ options and keywords, in English and Russian whatever the interface language).
   the main subscription in, then opens the form for another one (a name and what to copy from the main
   folder; for Antigravity also the risk). Subscriptions are renamed in place (✎ or a double click;
   Enter saves, Esc cancels) and removed (all but the main one).
-- **Agents › CLI Control**: every install of the agent, its version, which one the tray starts, switching versions and
-  freezing updates (see [Agent versions](#agent-versions)).
+- **Agents › Installations**: every install of the agent, its version, which one the tray starts, switching versions and
+  freezing updates, and installing an agent that is missing (see [Agent versions](#agent-versions)).
 - **Agents › Configurations**: named launch configurations — flags and environment variables — per agent and per
   subscription (see [Launch configurations](#launch-configurations)).
 - **Folders**: the default folder, "Last used" (the folder the last new agent started in) or "Always
@@ -413,14 +418,26 @@ The card's language follows the menu (English / Русский):
 
 ## Agent versions
 
-Settings → Agents → CLI Control. At start the tray looks for every install each agent's documentation describes:
+Settings → Agents → Installations. At start the tray looks for every install each agent's documentation describes:
 Claude Code's native installer, npm, Homebrew (`claude-code`, `claude-code@latest`), WinGet, apt / dnf / apk and the old
 `~/.claude/local`; Codex's standalone installer, npm, bun, Homebrew and WinGet; the Antigravity CLI's install script,
 Homebrew (`antigravity-cli`) and WinGet; anything else on PATH counts as "other". Versions are read from the
 installers' files (only the Antigravity CLI and unknown binaries are asked with `--version`, its updater off).
 
-- **Installations**: the table shows how each was installed, its version and its path; the radio picks the one the
-  tray starts, PATH marks the one a terminal runs.
+- **Found on this computer**: the table shows how each was installed, its version and its path; the radio picks the
+  one the tray starts, PATH marks the one a terminal runs.
+- **Install**: an agent without installs (marked "not installed" in the agent select) can be installed from here with
+  one of the methods its documentation gives: its own installer (recommended; `curl -fsSL https://claude.ai/install.sh
+  | bash`, Codex's `install.sh | sh`, the Antigravity CLI's `install.sh | bash`, or their `install.ps1` in PowerShell on
+  Windows), npm (Claude Code, Codex), Homebrew (macOS) or WinGet (Windows). "Install…" opens a terminal that shows the
+  command first, runs it and says what it found; the page shows the new install a few seconds later. When no agent is
+  installed at all, the card shows no tiles and no "New agent", only "Open Installations".
+- **Uninstall**: "Uninstall…" removes the install selected in the table, after asking: a package manager's own
+  command (`npm uninstall --global`, `bun remove --global`, `brew uninstall --cask`, `winget uninstall`) in a terminal,
+  or, for an agent's own installer, exactly its files (Claude Code: `~/.local/bin/claude` and `~/.local/share/claude`;
+  Codex: `~/.codex/packages/standalone` and its `codex` link; the Antigravity CLI: its `agy`, on Windows
+  `%LOCALAPPDATA%\agy`). The line above the button says which. Settings, sign-ins and sessions stay; a distribution
+  package (apt, dnf, apk) is left to its package manager.
 - **Version**: the selected install moves to another version in a terminal that shows the command first:
   `claude install <version>`, `npm install --global --prefix <its prefix> <package>@<version>`, `bun add --global`,
   `winget install --version`, or Codex's own installer with `--release`. Homebrew keeps only a cask's newest version
@@ -437,9 +454,10 @@ installers' files (only the Antigravity CLI and unknown binaries are asked with 
   `~/.zprofile` on macOS) and into every agent the tray starts. A frozen agent that moved on anyway is flagged, with
   "Switch back" and "Keep".
 
-`agents-tray-cli versions` prints what the page sees.
+`agents-tray-cli versions` prints what the page sees; `agents-tray-cli install --agent <agent> --method <method>` is what
+"Install…" runs, `agents-tray-cli uninstall --agent <agent> --install <path>` what "Uninstall…" runs.
 
-<img src="docs/screenshots/settings-versions-dark.png" alt="CLI Control: the installs of Claude Code, the version to switch to and the freeze" width="760">
+<img src="docs/screenshots/settings-versions-dark.png" alt="Installations: the installs of Claude Code, the version to switch to and the freeze" width="760">
 
 ## Launch configurations
 

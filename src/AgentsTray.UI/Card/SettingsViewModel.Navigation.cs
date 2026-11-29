@@ -13,11 +13,8 @@ public sealed record SettingsNavItem(
     public bool IsTopLevel => Depth == 0;
 }
 
-/// <summary>A breadcrumb over the page: a section above it (tap opens it) or the page itself (the last one).</summary>
-public sealed record SettingsCrumb(SettingsPageId Page, string Title, bool IsFirst, bool IsLast, ICommand Select)
-{
-    public bool HasSeparator => !IsFirst;
-}
+/// <summary>A breadcrumb over the page: the section above it (tap opens it) or the page itself.</summary>
+public sealed record SettingsCrumb(SettingsPageId Page, string Title, ICommand Select);
 
 /// <summary>
 /// The settings' navigation, like an IDE's: the tree (sections open or closed; a search opens them all),
@@ -34,7 +31,8 @@ public sealed partial class SettingsViewModel
     private IReadOnlyList<SettingsNavItem> _nav = [];
     private IReadOnlyList<SettingsNavItem> _tabs = [];
     private IReadOnlyList<SettingsNavItem> _links = [];
-    private IReadOnlyList<SettingsCrumb> _crumbs = [];
+    private SettingsCrumb? _sectionCrumb;
+    private SettingsCrumb? _pageCrumb;
     private IReadOnlyList<SettingsPageId> _back = [];
     private IReadOnlyList<SettingsPageId> _forward = [];
 
@@ -47,7 +45,25 @@ public sealed partial class SettingsViewModel
     /// <summary>A section's page: links to the pages under it that the search left.</summary>
     public IReadOnlyList<SettingsNavItem> Links { get => _links; private set => SetList(ref _links, value); }
 
-    public IReadOnlyList<SettingsCrumb> Crumbs { get => _crumbs; private set => SetList(ref _crumbs, value); }
+    /// <summary>
+    /// The breadcrumbs as two fixed places, the section above the page (null at the top level) and the page: the tree is two
+    /// levels deep, and in a row built from a list the GTK backend left a crumb added later unplaced, over the first one.
+    /// </summary>
+    public SettingsCrumb? SectionCrumb
+    {
+        get => _sectionCrumb;
+        private set
+        {
+            if (Set(ref _sectionCrumb, value))
+            {
+                Raise(nameof(HasSectionCrumb));
+            }
+        }
+    }
+
+    public SettingsCrumb? PageCrumb { get => _pageCrumb; private set => Set(ref _pageCrumb, value); }
+
+    public bool HasSectionCrumb => SectionCrumb is not null;
 
     public bool CanGoBack => _back.Count > 0;
 
@@ -193,9 +209,9 @@ public sealed partial class SettingsViewModel
         Links = nodes.Where(node => node.Parent == SelectedPage).Select(node => Item(node, isExpanded: true)).ToList();
 
         var path = SettingsTree.Path(_nodes, SelectedPage);
-        Crumbs = path
-            .Select((page, i) => new SettingsCrumb(page, SettingsSearch.Title(T, page), i == 0, i == path.Count - 1, _select))
-            .ToList();
+        SettingsCrumb Crumb(SettingsPageId page) => new(page, SettingsSearch.Title(T, page), _select);
+        SectionCrumb = path.Count > 1 ? Crumb(path[^2]) : null;
+        PageCrumb = path.Count > 0 ? Crumb(path[^1]) : null;
     }
 
     private SettingsNavItem Item(SettingsNode node, bool isExpanded) => new(

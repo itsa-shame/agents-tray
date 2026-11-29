@@ -3,7 +3,7 @@
 The settings window: opening and closing, the tree, breadcrumbs, the search,
 the draft (OK / Cancel / Apply) and the pages not covered elsewhere: Language, Tiles, System, Folders, Terminal,
 Session history and Keyboard shortcuts. Agents › Subscriptions is in [04-subscriptions.md](04-subscriptions.md),
-Agents › CLI Control in [07-cli-control.md](07-cli-control.md), Agents › Configurations in
+Agents › Installations in [07-installations.md](07-installations.md), Agents › Configurations in
 [08-launch-configurations.md](08-launch-configurations.md).
 
 ## Opening and closing
@@ -102,7 +102,7 @@ Agents › CLI Control in [07-cli-control.md](07-cli-control.md), Agents › Con
 1. Open the settings and read the tree.
 
 **Expect:**
-- The tree, in this order: **Appearance & Behavior** (Language, Tiles, System), **Agents** (Subscriptions, CLI Control,
+- The tree, in this order: **Appearance & Behavior** (Language, Tiles, System), **Agents** (Subscriptions, Installations,
   Configurations), **Launch** (Folders, Terminal), **Session history**, **Keyboard shortcuts**.
 - Each page opens with a click and shows its title in the breadcrumbs.
 
@@ -114,19 +114,19 @@ Agents › CLI Control in [07-cli-control.md](07-cli-control.md), Agents › Con
 3. Click the link **Folders** on that page.
 
 **Expect:**
-- Step 1 hides Subscriptions, CLI Control and Configurations, then shows them again.
+- Step 1 hides Subscriptions, Installations and Configurations, then shows them again.
 - Step 2 shows the section's own page: links to **Folders** and **Terminal**; the breadcrumbs say **Launch**.
 - Step 3 opens Folders; the breadcrumbs say **Launch › Folders**.
 
 ### SET-12 · Breadcrumbs lead to the section
 `P2` · `safe`
 
-1. Open **CLI Control**. Read the breadcrumbs. Click **Agents** in them.
+1. Open **Installations**. Read the breadcrumbs. Click **Agents** in them.
 2. Click the link **Configurations** on the section page.
 
 **Expect:**
-- The breadcrumbs read **Agents › CLI Control**.
-- **Agents** shows a page of links: Subscriptions, CLI Control, Configurations; the link opens Configurations.
+- The breadcrumbs read **Agents › Installations**.
+- **Agents** shows a page of links: Subscriptions, Installations, Configurations; the link opens Configurations.
 
 ### SET-13 · Back and Forward walk the pages shown
 `P2` · `safe`
@@ -148,7 +148,7 @@ Agents › CLI Control in [07-cli-control.md](07-cli-control.md), Agents › Con
 1. Open the settings on **Language**. Type `freeze`.
 
 **Expect:**
-- Only **CLI Control** is left in the tree, under **Agents**, and it is selected (Language had no hit).
+- Only **Installations** is left in the tree, under **Agents**, and it is selected (Language had no hit).
 - On the page the **Updates** title has the accent area behind it; the page is shown whole.
 
 ### SET-15 · Either language finds a setting, whatever the interface shows
@@ -159,7 +159,7 @@ Agents › CLI Control in [07-cli-control.md](07-cli-control.md), Agents › Con
 1. Type `заморозить`. Clear it. Type `папка данных`.
 
 **Expect:**
-- `заморозить` leaves **CLI Control** (Installations and Updates marked); `папка данных` leaves **System** with **Data folder** marked.
+- `заморозить` leaves **Installations** (Installations and Updates marked); `папка данных` leaves **System** with **Data folder** marked.
 
 ### SET-16 · Case and ё / е do not matter
 `P3` · `safe`
@@ -266,9 +266,9 @@ Agents › CLI Control in [07-cli-control.md](07-cli-control.md), Agents › Con
 
 **Expect:**
 - The new name is kept after Cancel (`<data>/accounts.json` and the card show it): adding, renaming, removing and signing in
-  act at once, like **Switch…**, **Switch back** and **Keep** on CLI Control.
+  act at once, like **Switch…**, **Switch back** and **Keep** on Installations.
 - The view change is gone. Drafted are: language, the default subscription, the folder, the terminal, the shortcuts,
-  the view, the tiles, the history folders, the CLI Control choices (install, freeze) and the configurations.
+  the view, the tiles, the history folders, the Installations choices (install, freeze) and the configurations.
 
 ### SET-27 · A change made from the card meanwhile is not undone by the draft
 `P3` · `config`

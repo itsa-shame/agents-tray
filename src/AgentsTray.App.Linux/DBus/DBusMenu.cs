@@ -6,6 +6,13 @@ namespace AgentsTray.App.Linux.DBus;
 /// <summary>
 /// The tray menu exported as com.canonical.dbusmenu: the panel (Waybar, Plasma, the GNOME
 /// AppIndicator extension) draws it and reports clicks back. Item 0 is the root.
+/// <para>
+/// An item's id stands for one item with one set of properties (<see cref="KeyOf"/>), never another: GNOME's
+/// AppIndicator extension merges an updated layout into the items it has by id and keeps properties the new item no
+/// longer has, so ids numbered afresh on every rebuild turned a separator into "Language ›" and gave "Add subscription…"
+/// the language's check mark. The menu is rebuilt when the root is about to show, not for a submenu: a rebuild while a
+/// submenu opened recreated the items and closed it again.
+/// </para>
 /// </summary>
 internal sealed class DBusMenu(Func<Action, Task> onUiThread, Func<Task> refresh) : IPathMethodHandler
 {
@@ -25,6 +32,9 @@ internal sealed class DBusMenu(Func<Action, Task> onUiThread, Func<Task> refresh
     ];
 
     private readonly Lock _gate = new();
+    private readonly Dictionary<string, int> _idsByKey = [];
+    private int _nextId = 1;
+    private string _shape = "";
     private IReadOnlyList<Node> _root = [];
     private Dictionary<int, Node> _byId = [];
     private uint _revision = 1;
@@ -35,16 +45,23 @@ internal sealed class DBusMenu(Func<Action, Task> onUiThread, Func<Task> refresh
 
     public DBusConnection? Connection { get; set; }
 
-    /// <summary>Replaces the menu and tells the panel its layout changed.</summary>
+    /// <summary>Replaces the menu (its commands always, for their current state) and tells the panel when its layout changed.</summary>
     public void Update(IReadOnlyList<MenuEntry> entries)
     {
         uint revision;
         lock (_gate)
         {
             var byId = new Dictionary<int, Node>();
-            var nextId = 1;
-            _root = Flatten(entries, byId, ref nextId);
+            var root = Flatten(entries, "", byId);
+            var shape = Shape(root);
+            _root = root;
             _byId = byId;
+            if (shape == _shape)
+            {
+                return;
+            }
+
+            _shape = shape;
             revision = ++_revision;
         }
 
@@ -82,14 +99,15 @@ internal sealed class DBusMenu(Func<Action, Task> onUiThread, Func<Task> refresh
                 OnEventGroup(context);
                 break;
             case "AboutToShow":
-                await refresh();
-                DBusValues.Reply(context, "b", (ref MessageWriter writer) => writer.WriteBool(true));
+                var updated = request.GetBodyReader().ReadInt32() == 0 && await RefreshAsync();
+                DBusValues.Reply(context, "b", (ref MessageWriter writer) => writer.WriteBool(updated));
                 break;
             case "AboutToShowGroup":
-                await refresh();
+                var ids = request.GetBodyReader().ReadArrayOfInt32();
+                int[] needUpdate = ids.Contains(0) && await RefreshAsync() ? [0] : [];
                 DBusValues.Reply(context, "aiai", (ref MessageWriter writer) =>
                 {
-                    writer.WriteArray(Array.Empty<int>());
+                    writer.WriteArray(needUpdate);
                     writer.WriteArray(Array.Empty<int>());
                 });
                 break;
@@ -102,15 +120,46 @@ internal sealed class DBusMenu(Func<Action, Task> onUiThread, Func<Task> refresh
         }
     }
 
-    private static IReadOnlyList<Node> Flatten(IReadOnlyList<MenuEntry> entries, Dictionary<int, Node> byId, ref int nextId)
+    /// <summary>Asks the controller for a fresh menu; true when its layout changed.</summary>
+    private async Task<bool> RefreshAsync()
+    {
+        uint before;
+        lock (_gate)
+        {
+            before = _revision;
+        }
+
+        await refresh();
+        lock (_gate)
+        {
+            return _revision != before;
+        }
+    }
+
+    /// <summary>The entries as nodes; an entry keeps the id of its key, a new key gets a new id (under the gate).</summary>
+    private IReadOnlyList<Node> Flatten(IReadOnlyList<MenuEntry> entries, string parentKey, Dictionary<int, Node> byId)
     {
         var nodes = new List<Node>();
+        var seen = new Dictionary<string, int>();
         foreach (var entry in entries)
         {
-            var id = nextId++;
+            var key = parentKey + "/" + KeyOf(entry);
+            var repeat = seen.GetValueOrDefault(key);
+            seen[key] = repeat + 1;
+            if (repeat > 0)
+            {
+                key += "#" + repeat;
+            }
+
+            if (!_idsByKey.TryGetValue(key, out var id))
+            {
+                id = _nextId++;
+                _idsByKey[key] = id;
+            }
+
             var node = entry switch
             {
-                SubMenu sub => new Node(id, entry, Flatten(sub.Items, byId, ref nextId)),
+                SubMenu sub => new Node(id, entry, Flatten(sub.Items, key, byId)),
                 _ => new Node(id, entry, []),
             };
             byId[id] = node;
@@ -119,6 +168,19 @@ internal sealed class DBusMenu(Func<Action, Task> onUiThread, Func<Task> refresh
 
         return nodes;
     }
+
+    /// <summary>Everything an item's properties come from: one key, one id, one set of properties.</summary>
+    private static string KeyOf(MenuEntry entry) => entry switch
+    {
+        MenuSeparator => "-",
+        SubMenu sub => "submenu:" + sub.Text,
+        MenuCommand command => $"command:{(command.IsChecked ? 1 : 0)}{(command.IsEnabled ? 1 : 0)}:{command.Text}",
+        _ => "?",
+    };
+
+    /// <summary>The layout as ids in order with their children; equal shapes need no LayoutUpdated.</summary>
+    private static string Shape(IReadOnlyList<Node> nodes) =>
+        string.Join(",", nodes.Select(node => node.Children.Count == 0 ? $"{node.Id}" : $"{node.Id}({Shape(node.Children)})"));
 
     private void ReplyLayout(MethodContext context)
     {

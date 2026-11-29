@@ -59,6 +59,66 @@ public sealed partial class AgentActions
     public SwitchPlan PlanSwitch(AgentInstall install, string version) =>
         SwitchPlans.For(install, version, shell.Os, tool => _demoVersions is not null ? tool : Versions.FindTool(tool, install.Executable));
 
+    public IReadOnlyList<InstallMethod> InstallMethods(AgentKind agent) => InstallPlans.Methods(agent, shell.Os);
+
+    public SwitchPlan PlanInstall(AgentKind agent, InstallMethod method) =>
+        InstallPlans.For(agent, method, shell.Os, tool => _demoVersions is not null ? tool : Versions.FindTool(tool, null));
+
+    public void InstallAgent(AgentKind agent, InstallMethod method)
+    {
+        if (!File.Exists(shell.CliPath))
+        {
+            log.Error("install: missing " + shell.CliPath);
+            _ = InfoAsync(T.LaunchError, shell.CliPath);
+            return;
+        }
+
+        try
+        {
+            if (Start(Terminals().ForInstall(new InstallRequest(agent, method, Host.HomeDirectory()), shell.CliPath), T.LaunchError))
+            {
+                log.Info($"install: {AgentKinds.Code(agent)} with {InstallPlans.Code(method)}");
+            }
+        }
+        catch (ArgumentException error)
+        {
+            log.Error($"install: bad request for {AgentKinds.Code(agent)}", error);
+            _ = InfoAsync(T.LaunchError, error.Message);
+        }
+    }
+
+    public SwitchPlan PlanUninstall(AgentInstall install) =>
+        UninstallPlans.For(install, Versions.Environment, tool => _demoVersions is not null ? tool : Versions.FindTool(tool, install.Executable));
+
+    public async Task UninstallAsync(AgentInstall install)
+    {
+        if (!File.Exists(shell.CliPath))
+        {
+            log.Error("uninstall: missing " + shell.CliPath);
+            await InfoAsync(T.LaunchError, shell.CliPath);
+            return;
+        }
+
+        var name = AgentKinds.DisplayName(install.Agent);
+        if (!await ConfirmAsync(T.FormatWith(T.UninstallTitle, name), T.FormatWith(T.UninstallText, name, install.Executable), T.UninstallConfirm))
+        {
+            return;
+        }
+
+        try
+        {
+            if (Start(Terminals().ForUninstall(new UninstallRequest(install.Agent, install.Executable, Host.HomeDirectory()), shell.CliPath), T.LaunchError))
+            {
+                log.Info($"uninstall: {AgentKinds.Code(install.Agent)} {install.Method} {install.Executable}");
+            }
+        }
+        catch (ArgumentException error)
+        {
+            log.Error($"uninstall: bad request for {AgentKinds.Code(install.Agent)}", error);
+            await InfoAsync(T.LaunchError, error.Message);
+        }
+    }
+
     public void SwitchVersion(AgentInstall install, string version)
     {
         if (!File.Exists(shell.CliPath))

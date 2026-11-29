@@ -5,6 +5,12 @@ using Tmds.DBus.Protocol;
 
 namespace AgentsTray.App.Linux.DBus;
 
+/// <summary>Where a click on the tray icon was, in screen coordinates; (0, 0) when the panel does not say.</summary>
+internal readonly record struct TrayClick(int X, int Y)
+{
+    public bool IsKnown => X != 0 || Y != 0;
+}
+
 /// <summary>
 /// The tray icon as a StatusNotifierItem (the freedesktop/KDE tray protocol that Waybar, KDE Plasma
 /// and the GNOME AppIndicator extension host). Click = Activate, right click = the exported menu.
@@ -60,11 +66,11 @@ internal sealed class StatusNotifierItem : IPathMethodHandler, IDisposable
         _menu = menu;
     }
 
-    /// <summary>Raised on a thread-pool thread.</summary>
-    public event EventHandler? Activated;
+    /// <summary>Raised on a thread-pool thread, with where the panel says the click was ((0, 0) when it does not say).</summary>
+    public event EventHandler<TrayClick>? Activated;
 
-    /// <summary>Raised on a thread-pool thread (hosts without dbusmenu ask for a context menu this way).</summary>
-    public event EventHandler? ContextMenuRequested;
+    /// <summary>Raised on a thread-pool thread (hosts without dbusmenu ask for a context menu this way), with the click's position.</summary>
+    public event EventHandler<TrayClick>? ContextMenuRequested;
 
     public string Path => ObjectPath;
 
@@ -104,6 +110,13 @@ internal sealed class StatusNotifierItem : IPathMethodHandler, IDisposable
         _hostWatch?.Dispose();
         _connection?.Dispose();
         _stop.Dispose();
+    }
+
+    /// <summary>The (x, y) arguments of Activate and ContextMenu: screen coordinates of the click.</summary>
+    private static TrayClick ReadClick(Message request)
+    {
+        var reader = request.GetBodyReader();
+        return new TrayClick(reader.ReadInt32(), reader.ReadInt32());
     }
 
     /// <summary>The xdg-activation token the panel sent before its last Activate (Wayland: lets the card take the focus), once.</summary>
@@ -146,11 +159,11 @@ internal sealed class StatusNotifierItem : IPathMethodHandler, IDisposable
                 break;
             case "Activate":
             case "SecondaryActivate":
-                Activated?.Invoke(this, EventArgs.Empty);
+                Activated?.Invoke(this, ReadClick(request));
                 DBusValues.Reply(context, null);
                 break;
             case "ContextMenu":
-                ContextMenuRequested?.Invoke(this, EventArgs.Empty);
+                ContextMenuRequested?.Invoke(this, ReadClick(request));
                 DBusValues.Reply(context, null);
                 break;
             case "Scroll":

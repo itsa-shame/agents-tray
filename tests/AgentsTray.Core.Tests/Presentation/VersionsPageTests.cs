@@ -134,6 +134,80 @@ public class VersionsPageTests
         Assert.False(page.View.CanFreeze);
     }
 
+    [Fact]
+    public void An_agent_without_installs_offers_its_install_methods_its_own_first()
+    {
+        var page = VersionsPage.Build(NotInstalled());
+
+        Assert.Equal(
+            [new InstallOption(InstallMethod.Native, "native installer (recommended)"), new InstallOption(InstallMethod.Npm, "npm"),
+                new InstallOption(InstallMethod.Homebrew, "Homebrew")],
+            page.InstallOptions);
+        Assert.Equal(InstallMethod.Native, page.InstallMethod);
+        Assert.True(page.View.CanInstall);
+        Assert.Equal("Opens a terminal running: /bin/sh -c 'curl -fsSL https://claude.ai/install.sh | bash'", page.View.InstallHelp);
+        Assert.False(page.View.HasInstalls);
+    }
+
+    [Fact]
+    public void A_picked_method_without_its_tool_cannot_install_and_says_why()
+    {
+        var page = VersionsPage.Build(NotInstalled() with { InstallChoice = InstallMethod.Homebrew });
+
+        Assert.Equal(InstallMethod.Homebrew, page.InstallMethod);
+        Assert.False(page.View.CanInstall);
+        Assert.Contains("brew", page.View.InstallHelp, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_agent_with_an_install_offers_no_install()
+    {
+        var page = VersionsPage.Build(Input() with
+        {
+            InstallMethods = InstallPlans.Methods(AgentKind.Claude, Platform.HostOs.MacOS),
+            InstallPlan = method => InstallPlans.For(AgentKind.Claude, method, Platform.HostOs.MacOS, _ => "/usr/bin/tool"),
+        });
+
+        Assert.Empty(page.InstallOptions);
+        Assert.Null(page.InstallMethod);
+        Assert.False(page.View.CanInstall);
+        Assert.False(page.View.HasInstallHelp);
+    }
+
+    [Fact]
+    public void The_selected_install_says_what_uninstalling_it_does()
+    {
+        SwitchPlan Plan(AgentInstall install) => install.Method switch
+        {
+            InstallMethod.Native => new SwitchPlan.RemoveFiles([NativeExe, "/home/user/.local/share/claude"]),
+            InstallMethod.Npm => SwitchPlans.Run("/usr/bin/npm", "uninstall", "--global", "@anthropic-ai/claude-code"),
+            _ => new SwitchPlan.Unsupported(SwitchBlock.SystemPackage),
+        };
+
+        var native = VersionsPage.Build(Input() with { UninstallPlan = Plan }).View;
+        var npm = VersionsPage.Build(Input() with { UninstallPlan = Plan, SwitchInstall = NpmExe }).View;
+        var system = VersionsPage.Build(Input() with
+        {
+            UninstallPlan = Plan,
+            Installs = new AgentInstalls(AgentKind.Claude, [new AgentInstall(AgentKind.Claude, InstallMethod.SystemPackage, "/usr/bin/claude", "2.1.300")], null),
+        }).View;
+
+        Assert.True(native.CanUninstall);
+        Assert.Equal("Uninstalling the selected install removes: /home/user/.local/bin/claude, /home/user/.local/share/claude", native.UninstallHelp);
+        Assert.Equal("Uninstalling the selected install opens a terminal running: /usr/bin/npm uninstall --global @anthropic-ai/claude-code", npm.UninstallHelp);
+        Assert.False(system.CanUninstall);
+        Assert.Contains("package manager", system.UninstallHelp, StringComparison.Ordinal);
+    }
+
+    /// <summary>Claude on macOS with curl, bash and npm found, but no Homebrew.</summary>
+    private static VersionsPageInput NotInstalled() => Input() with
+    {
+        Installs = new AgentInstalls(AgentKind.Claude, [], null),
+        InstallMethods = InstallPlans.Methods(AgentKind.Claude, Platform.HostOs.MacOS),
+        InstallPlan = method => InstallPlans.For(AgentKind.Claude, method, Platform.HostOs.MacOS,
+            tool => tool is "brew" ? null : tool is "bash" or "sh" ? $"/bin/{tool}" : $"/usr/bin/{tool}"),
+    };
+
     private static VersionsPageInput Input() => new(
         AgentKind.Claude, Both, new FreezeState(false, ["/home/user/.claude/settings.json"]), AgentVersionPref.None, null, null, null, null,
         new FeedView(Feed, false, null), (install, version) => SwitchPlans.For(install, version, Platform.HostOs.Linux, _ => "/usr/bin/npm"), T);

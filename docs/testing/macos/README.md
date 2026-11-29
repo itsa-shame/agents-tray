@@ -10,7 +10,7 @@ blocks most later cases — record it and stop.
 ## Files
 
 [01-install](01-install.md) · [02-tray](02-tray.md) · [03-card](03-card.md) · [04-subscriptions](04-subscriptions.md) ·
-[05-sessions](05-sessions.md) · [06-settings](06-settings.md) · [07-cli-control](07-cli-control.md) ·
+[05-sessions](05-sessions.md) · [06-settings](06-settings.md) · [07-installations](07-installations.md) ·
 [08-launch-configurations](08-launch-configurations.md) · [09-cli](09-cli.md) · [10-robustness](10-robustness.md)
 
 ## Placeholders
@@ -33,10 +33,13 @@ Shell for the steps: zsh in Terminal.app. Quote paths with spaces (`"$HOME/Libra
   any session works and a ring when all wait. No Dock icon.
 - The card is a panel under the status item: no window buttons, not in the Dock or Command-Tab; it cannot be moved,
   closed (Cmd+W) or minimised (Cmd+M); it hides when the app loses the focus, on Esc and on a second click on the
-  icon. Settings and the session history open **inside the card**, the settings pages as tabs; the history panel is
-  560 high (or the screen's height). Esc closes an open form or panel first, then hides the card.
-- The card's menus ("+", the folder arrow, tiles, view, history tabs) are action sheets: submenus are flattened into
-  entries like `Default folder: ✓ Last used`.
+  icon. The session history opens **inside the card**, 560 high (or the screen's height); Esc closes an open form or
+  panel first, then hides the card.
+- The settings open in a **window of their own** (as on Windows): 800 × 560, centred on the screen, a normal macOS
+  title bar reading "Settings" with only the close button; Cmd+W, Esc or the close button closes it; the card hides
+  when it opens (SET-54).
+- The menu-bar icon's menu is a native NSMenu. The card's menus ("+", the folder arrow, tiles, view, the configuration
+  button in a tile's details, history tabs) are drawn by the app inside the card, the same on every OS (CARD-34).
 - There is no Terminal page and no Keyboard shortcuts page in the settings.
 - New agents open in Terminal.app (`osascript` … `do script`). **Go to window** selects the Terminal.app or iTerm2 tab
   through AppleScript. Both need macOS's Automation permission: `install.sh` run in Terminal has macOS ask "“Agents
@@ -121,7 +124,9 @@ light).
 - On a Mac that is not a test machine, capture only the card's region (`screencapture -R x,y,w,h`), never the whole
   screen.
 - A click on the wallpaper may trigger "click wallpaper to reveal desktop" (the windows slide away); a second click
-  brings them back.
+  brings them back. The window server's frames (`CGWindowListCopyWindowInfo`, CARD-36) show where a window really is;
+  System Events reports the app's own idea of it.
+- The settings window is a normal titled window ("Settings"): window tools list it by that title, unlike the card.
 
 ## Fixtures
 
@@ -152,4 +157,5 @@ Limits and states can be fed without spending quota: [09-cli.md](09-cli.md#paylo
 | autostart | `~/Library/LaunchAgents/app.agentstray.tray.plist`, `launchctl list \| grep agentstray` |
 | the Automation permission | System Settings → Privacy & Security → Automation; a timed-out prompt shows in `log show --last 10m --predicate 'process == "tccd"' \| grep -i agentstray` |
 | the bundle's owner and signature | `ls -ld "<bundle>"`, `codesign -dv "<bundle>" 2>&1 \| grep Signature` |
+| the card's frame on screen | `osascript -l JavaScript` reading `CGWindowListCopyWindowInfo` for the app's layer-3 window (CARD-36) |
 | the app's logs | `<data>/logs/app.log`, `<data>/logs/cli.log` |

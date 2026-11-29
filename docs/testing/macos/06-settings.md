@@ -1,13 +1,13 @@
 # Settings
 
-The settings panel inside the card: opening and closing, the tabs, breadcrumbs, the search,
+The settings window: opening and closing, the tree, breadcrumbs, the search,
 the draft (OK / Cancel / Apply) and the pages not covered elsewhere: Language, Tiles, System, Folders,
 Session history. Agents › Subscriptions is in [04-subscriptions.md](04-subscriptions.md),
-Agents › CLI Control in [07-cli-control.md](07-cli-control.md), Agents › Configurations in
+Agents › Installations in [07-installations.md](07-installations.md), Agents › Configurations in
 [08-launch-configurations.md](08-launch-configurations.md).
 
-On macOS the settings open inside the card (no window of their own), the pages as tabs above the page; Esc stops an
-edit first, then closes the settings (SET-07), and there is no Terminal page and no Keyboard shortcuts page.
+On macOS the settings open in a window of their own, as on Windows (SET-54); the session history stays inside the
+card. There is no Terminal page and no Keyboard shortcuts page.
 
 ## Opening and closing
 
@@ -19,8 +19,10 @@ edit first, then closes the settings (SET-07), and there is no Terminal page and
 1. Right-click (or Control-click) the menu-bar icon, choose **Settings…**.
 
 **Expect:**
-- The card opens and shows the settings in place of its content: a header **Settings** with × (tooltip **Back**), the
-  **Search settings** box, the pages as tabs, the page under its breadcrumbs, and **OK**, **Cancel**, **Apply** (Apply greyed out).
+- A window titled **Settings** opens, about 800 × 560, centred on the screen (SET-54).
+- The card is hidden; the caret is in the **Search settings** box.
+- On the left the search box and the tree, on the right the page under its breadcrumbs, at the bottom **OK**, **Cancel**,
+  **Apply** (Apply greyed out).
 
 ### SET-02 · The gear in the card's footer opens the settings
 `P2` · `safe`
@@ -28,7 +30,38 @@ edit first, then closes the settings (SET-07), and there is no Terminal page and
 1. Open the card. Click the gear in its footer.
 
 **Expect:**
-- The settings open as in SET-01.
+- The settings open as in SET-01, and the card hides.
+
+### SET-54 · The settings open in a window of their own
+`P1` · `safe`
+
+**Needs:** the app running, the card closed.
+
+1. Open the card; click the gear in its footer.
+2. Look at the window: its title bar, its buttons, its place. Read `<data>/logs/app.log`. Look at the Dock.
+3. With Agents Tray the front app, press Cmd+W. Open the settings again; press Esc. Open them again; click the close
+   button (the red one at the top left).
+
+**Expect:**
+- Step 1: the card hides and a window opens, centred on the screen, 800 × 560 in the app's own points (Catalyst
+  scales it like the card, CARD-01); `app.log` has `settings window: shown, <frame> (AppKit)`.
+- A normal macOS title bar reading **Settings**, with only the close button: no minimise and no zoom button. The app
+  draws no header of its own inside the window (no second **Settings** title, no ×).
+- No Dock icon appears; the card stays hidden.
+- Step 3: Cmd+W, Esc and the close button each close the window, dropping any draft (SET-08); the app keeps running
+  and the menu-bar icon opens the card as before.
+
+### SET-03 · "Settings…" while the settings are open brings them forward
+`P3` · `safe`
+
+**Needs:** the settings window open, a change made on any page (Apply enabled), another app's window in front of it.
+
+1. Choose **Settings…** in the menu-bar icon's menu again.
+2. Bring the other app's window in front again; open the card and click the gear.
+
+**Expect:**
+- Each time the same window comes to the front (no second window); the page and the change are kept (Apply still
+  enabled).
 
 ### SET-04 · Menu entries open the settings on their page
 `P2` · `safe`
@@ -36,11 +69,12 @@ edit first, then closes the settings (SET-07), and there is no Terminal page and
 **Needs:** a subscription tile, the session history with at least one folder tab.
 
 1. In the card open the view menu (the button next to **+**), choose **Tile settings…**.
-2. Close the settings. Right-click a tile, choose **Configuration: Edit configurations…** in the list that opens.
-3. Close the settings. Open **History**, right-click a folder tab, choose **History settings…**.
+2. Close the settings. Right-click a tile, choose **Configuration ▸ Edit configurations…**.
+3. Close the settings. Open **History** (in the card), right-click a folder tab, choose **History settings…**.
 
 **Expect:**
-- Step 1 opens the settings on **Tiles**, step 2 on **Configurations**, step 3 on **Session history**.
+- Step 1 opens the settings on **Tiles**, step 2 on **Configurations**, step 3 on **Session history**, each time in
+  the settings window.
 - The breadcrumbs name the page each time (for step 2 **Agents › Configurations**).
 
 ### SET-05 · The settings remember the page, not the rest
@@ -53,49 +87,62 @@ edit first, then closes the settings (SET-07), and there is no Terminal page and
 - They open on the page shown last; the search box is empty and every page is back.
 - The change is gone (the saved radio is checked, Apply greyed out); **Back** is greyed out (the page history is new).
 
-### SET-07 · Esc stops an edit first, then closes the settings
+### SET-07 · Esc closes a list first, then an edit, then the window
 `P2` · `config`
 
 **Needs:** a change drafted on **Folders** (Apply enabled).
 
-1. Go to **Agents › Subscriptions**, double-click a subscription's name (it becomes a text box). Press Esc.
-2. Press Esc again. 3. Press Esc once more.
+1. Go to **Language**, open the language select. Press Esc.
+2. Go to **Agents › Subscriptions**, double-click a subscription's name (it becomes a text box). Press Esc.
+3. Press Esc again.
 
 **Expect:**
-- Step 1 ends the rename with the old name; the settings stay.
-- Step 2 closes the settings like × (SET-09): reopened, the Folders change is gone and `<data>/config.json` is
-  unchanged.
-- Step 3 hides the card.
+- Step 1 closes only the list; the window stays.
+- Step 2 ends the rename with the old name; the window stays.
+- Step 3 closes the window; reopened, the Folders change is gone (Esc drops the draft like Cancel).
 
-### SET-09 · The header's × closes the settings and drops the draft
+### SET-08 · The title bar's close button drops the draft
 `P2` · `config`
 
-1. Make a change on **Tiles** (Apply enabled). Click × in the settings header.
+1. Make a change on **Tiles** (Apply enabled). Close the window with the close button of its title bar.
+2. Open the settings again.
 
 **Expect:**
-- The card shows its usual content again; `<data>/config.json` is unchanged; reopened, the page shows the saved choice.
+- The change is not saved: `<data>/config.json` is as before, the page shows the saved choice.
 
 ## Pages, breadcrumbs, back and forward
 
 ### SET-10 · The pages this OS offers
 `P1` · `safe`
 
-1. Open the settings and read the tabs.
+1. Open the settings and read the tree.
 
 **Expect:**
-- The tabs, in this order: **Language**, **Tiles**, **System**, **Subscriptions**, **CLI Control**, **Configurations**,
-  **Folders**, **Session history**. There is no Terminal and no Keyboard shortcuts tab.
+- The tree, in this order: **Appearance & Behavior** (Language, Tiles, System), **Agents** (Subscriptions, Installations,
+  Configurations), **Launch** (Folders), **Session history**. There is no Terminal and no Keyboard shortcuts page.
 - Each page opens with a click and shows its title in the breadcrumbs.
+
+### SET-11 · Sections open, close and list their pages
+`P2` · `safe`
+
+1. Click the chevron of **Agents**. Click it again.
+2. Click the title **Launch** (not the chevron).
+3. Click the link **Folders** on that page.
+
+**Expect:**
+- Step 1 hides Subscriptions, Installations and Configurations, then shows them again.
+- Step 2 shows the section's own page: a link to **Folders**; the breadcrumbs say **Launch**.
+- Step 3 opens Folders; the breadcrumbs say **Launch › Folders**.
 
 ### SET-12 · Breadcrumbs lead to the section
 `P2` · `safe`
 
-1. Open **CLI Control**. Read the breadcrumbs. Click **Agents** in them.
+1. Open **Installations**. Read the breadcrumbs. Click **Agents** in them.
 2. Click the link **Configurations** on the section page.
 
 **Expect:**
-- The breadcrumbs read **Agents › CLI Control**.
-- **Agents** shows a page of links: Subscriptions, CLI Control, Configurations; the link opens Configurations.
+- The breadcrumbs read **Agents › Installations**.
+- **Agents** shows a page of links: Subscriptions, Installations, Configurations; the link opens Configurations.
 
 ### SET-13 · Back and Forward walk the pages shown
 `P2` · `safe`
@@ -117,7 +164,7 @@ edit first, then closes the settings (SET-07), and there is no Terminal page and
 1. Open the settings on **Language**. Type `freeze`.
 
 **Expect:**
-- Only **CLI Control** is left among the tabs, and it is selected (Language had no hit).
+- Only **Installations** is left in the tree, under **Agents**, and it is selected (Language had no hit).
 - On the page the **Updates** title has the accent area behind it; the page is shown whole.
 
 ### SET-15 · Either language finds a setting, whatever the interface shows
@@ -128,7 +175,7 @@ edit first, then closes the settings (SET-07), and there is no Terminal page and
 1. Type `заморозить`. Clear it. Type `папка данных`.
 
 **Expect:**
-- `заморозить` leaves **CLI Control** (Installations and Updates marked); `папка данных` leaves **System** with **Data folder** marked.
+- `заморозить` leaves **Installations** (Installations and Updates marked); `папка данных` leaves **System** with **Data folder** marked.
 
 ### SET-16 · Case and ё / е do not matter
 `P3` · `safe`
@@ -145,7 +192,7 @@ edit first, then closes the settings (SET-07), and there is no Terminal page and
 
 **Expect:**
 - `language english` leaves **Language** (Language marked).
-- `language freeze` leaves nothing: the page area says **Nothing found**, no tab is left.
+- `language freeze` leaves nothing: the page area says **Nothing found**, the tree is empty.
 
 ### SET-18 · The page changes only when it has no hit
 `P2` · `safe`
@@ -164,6 +211,7 @@ edit first, then closes the settings (SET-07), and there is no Terminal page and
 
 **Expect:**
 - **Nothing found** shows while the text is there; after clearing, every page is back and nothing is marked.
+- Sections closed before the search are closed again.
 
 ### SET-20 · Section words find a whole section
 `P3` · `safe`
@@ -171,7 +219,7 @@ edit first, then closes the settings (SET-07), and there is no Terminal page and
 1. Type `look`. Then `general`.
 
 **Expect:**
-- `look` (a word of Appearance & Behavior) leaves Language, Tiles and System.
+- `look` (a word of Appearance & Behavior) leaves Language, Tiles and System under their section.
 - `general` leaves **System** only.
 
 ### SET-21 · Subscription names are searched
@@ -232,9 +280,9 @@ edit first, then closes the settings (SET-07), and there is no Terminal page and
 
 **Expect:**
 - The new name is kept after Cancel (`<data>/accounts.json` and the card show it): adding, renaming, removing and signing in
-  act at once, like **Switch…**, **Switch back** and **Keep** on CLI Control.
+  act at once, like **Switch…**, **Switch back** and **Keep** on Installations.
 - The view change is gone. Drafted are: language, the default subscription, the folder,
-  the view, the tiles, the history folders, the CLI Control choices (install, freeze) and the configurations.
+  the view, the tiles, the history folders, the Installations choices (install, freeze) and the configurations.
 
 ### SET-27 · A change made from the card meanwhile is not undone by the draft
 `P3` · `config`

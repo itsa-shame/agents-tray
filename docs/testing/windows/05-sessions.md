@@ -7,7 +7,8 @@ subscription a session runs on, the session actions, tips, pins, resume) and the
 [08-launch-configurations.md](08-launch-configurations.md).
 
 New agents and resumes open in Windows Terminal (a new window or a tab of the last one, per the **Terminal**
-setting). The history opens in its own window, centred on the screen; Esc closes it. Menus open at the pointer.
+setting). The history opens in its own window, centred on the screen; Esc closes it. Menus are the app's own, drawn
+at the pointer inside the card or the history window ([03-card.md](03-card.md), CARD-34).
 
 "**New agent** in `<folder>`" means: select the tile, then the arrow next to **New agent** → that folder (or
 **Choose folder…**), see [03-card.md](03-card.md). A process's command line, used as evidence below:
@@ -429,10 +430,13 @@ that it has children and grandchildren (`cmd` → `powershell` → `PING`); note
 
 **Needs:** HIS-01.
 
-1. Right-click the `site-a` tab: a menu opens at the pointer, over the history window. Right-click **All**.
+1. Right-click the `site-a` tab: a menu opens at the pointer, inside the history window. Press Esc. Right-click
+   **All**.
 
 **Expect:**
-- Entries: **Pin tab** (or **Unpin tab** when pinned), **Hide folder**, **History settings…**.
+- Entries: **Pin tab** (or **Unpin tab** when pinned), **Hide folder**, **History settings…**; the menu stays inside
+  the window and is drawn like the card's (CARD-34).
+- Esc closes only the menu; the history window stays open.
 - **All** has no menu.
 - **History settings…** opens the settings on **Session history** in the settings window.
 

@@ -44,4 +44,11 @@ public static class AgentKinds
 
     /// <summary>Whether a subscription besides the main one lives in a folder of its own (Codex, Antigravity), not in a token (Claude).</summary>
     public static bool HasFolders(AgentKind kind) => kind is AgentKind.Codex or AgentKind.Antigravity;
+
+    /// <summary>
+    /// The agent "New agent" starts without a tile: the chosen default while it is installed, else the first installed
+    /// agent; with nothing installed the chosen one (the launch then says it is not found).
+    /// </summary>
+    public static AgentKind LaunchDefault(AgentKind chosen, IReadOnlyList<AgentKind> installed) =>
+        installed.Count == 0 || installed.Contains(chosen) ? chosen : installed[0];
 }

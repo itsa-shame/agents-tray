@@ -15,8 +15,10 @@ install differ on each:
 | Linux (GTK 4, StatusNotifierItem tray) | [linux/](linux/README.md) |
 
 The plans match the next release after **0.7.0** (the *Unreleased* section of `CHANGELOG.md`): the macOS app in
-`/Applications` with its card as a panel under the menu-bar icon, the Linux tray and card on GNOME, "No configuration"
-and names that end in "…" in the tiles. A run of 0.7.0 itself differs there. When a feature changes, change its cases
+`/Applications` with its card as a panel under the menu-bar icon and its settings in a window of their own, the Linux
+tray and card on GNOME, the card's menus drawn by the app on every system, Settings › Agents › Installations (formerly
+CLI Control) installing missing agents, "No configuration" and names that end in "…" in the tiles. A run of 0.7.0
+itself differs there. When a feature changes, change its cases
 in all three plans in the same commit.
 
 Problems a run found and not yet fixed are listed in [KNOWN-ISSUES.md](KNOWN-ISSUES.md), each with its case IDs; a
@@ -31,11 +33,11 @@ Every OS folder has the same files; a feature that an OS lacks is simply absent 
 | `README.md` | placeholders, preparation, fixtures and what differs on that OS | — |
 | `01-install.md` | archive, install script, update, uninstall, status lines, single instance, start switches | `INS` |
 | `02-tray.md` | tray icon and its states, tray menu, language, exit | `TRAY` |
-| `03-card.md` | the card: opening, title strip, launch line, "New agent", folders, layout, theme | `CARD` |
+| `03-card.md` | the card: opening, title strip, launch line, "New agent", folders, the card's menus, no agents installed, layout, theme | `CARD` |
 | `04-subscriptions.md` | tiles, icons, list, limit rings, details, tile menu, adding / renaming / removing subscriptions | `SUB` |
 | `05-sessions.md` | active sessions of all three agents, session actions, tips, Recent, pins, session history | `SES`, `HIS` |
 | `06-settings.md` | settings, tree, search, OK / Cancel / Apply, and the pages not covered elsewhere | `SET` |
-| `07-cli-control.md` | Agents › CLI Control: installs, the tray's install, version switch, freeze | `VER` |
+| `07-installations.md` | Agents › Installations: installs, the tray's install, installing a missing agent, version switch, freeze | `VER` |
 | `08-launch-configurations.md` | Agents › Configurations: presets, flags, variables, checks, per subscription, launches | `CFG` |
 | `09-cli.md` | `agents-tray-cli` commands, and the status-line payloads other files use | `CLI` |
 | `10-robustness.md` | broken input, missing folders, secrets, environment leaks, performance, language, themes, displays | `ROB` |

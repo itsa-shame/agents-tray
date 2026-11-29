@@ -13,6 +13,7 @@ public static class MauiProgram
         // Gaps of the GTK4 backend (maui-labs preview) the card depends on; see AGENTS.md "Traps found".
         GtkGestureBridge.Register();
         LinuxQuit.Register();
+        LabelLineBreaks.Register();
         return MauiApp.CreateBuilder()
             .UseMauiAppLinuxGtk4<AgentsTrayApp>()
             .UseAgentsTray(log => new LinuxShell(log))

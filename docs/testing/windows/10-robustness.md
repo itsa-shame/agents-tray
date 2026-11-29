@@ -157,7 +157,8 @@ an agent the tray starts.
 
 **Expect:**
 - The launch line shows the path shortened with "…"; the card stays 380 wide.
-- The menu lists the folder (Windows may shorten it); starting an agent there works.
+- The menu lists the folder cut in the middle with "…" (its tooltip is the whole path) and stays inside the card;
+  starting an agent there works.
 
 ## Agents files and processes
 
@@ -217,7 +218,7 @@ The taskbar disappears for a few seconds.
 
 **Needs:** three agents; a test machine.
 
-1. Rename every `codex` executable Settings → Agents → CLI Control lists (e.g. `codex.exe` → `codex.exe.off`, and
+1. Rename every `codex` executable Settings → Agents → Installations lists (e.g. `codex.exe` → `codex.exe.off`, and
    the npm shim `codex.cmd`), so none is found.
 2. Select the Codex tile; click **New agent**.
 3. Rename them back.
@@ -232,12 +233,12 @@ The taskbar disappears for a few seconds.
 
 1. Disconnect the network (airplane mode or disable the adapter).
 2. Open the card; start a Claude session from the tray and quit it; open **History**; open Settings → Agents →
-   **CLI Control**.
+   **Installations**.
 3. Reconnect.
 
 **Expect:**
 - The card, the history and launches work; the agent itself may report it is offline.
-- CLI Control lists the installs and shows "Could not load the versions: …" (or the cached list with its "checked" time).
+- Installations lists the installs and shows "Could not load the versions: …" (or the cached list with its "checked" time).
 
 ## Language
 
@@ -245,7 +246,8 @@ The taskbar disappears for a few seconds.
 `P2` · `config`
 
 1. Tray menu → **Language** → **Русский**.
-2. Look at the tray menu, the card (all sections), the tile menu, the history window and every settings page.
+2. Look at the tray menu, the card (all sections), its menus (with a submenu's header row), the history window and
+   every settings page.
 3. Switch back: **Язык** → **English**.
 
 **Expect:**

@@ -20,7 +20,7 @@ public sealed class AgentMarkView : ContentView
 
     private readonly ShapePath _path = new()
     {
-        Aspect = Stretch.Uniform,
+        Aspect = Icons.FillAspect,
         StrokeThickness = 0,
         HorizontalOptions = LayoutOptions.Center,
         VerticalOptions = LayoutOptions.Center,
@@ -50,12 +50,13 @@ public sealed class AgentMarkView : ContentView
     {
         WidthRequest = HeightRequest = Size;
         _path.WidthRequest = _path.HeightRequest = Size;
+        Redraw();
     }
 
     private void Redraw()
     {
         // Always a resource: a value set from code would outrank every later dynamic resource.
-        _path.Data = Icons.Parse(AgentMarks.For(Agent).PathData);
+        _path.Data = Icons.Fitted(AgentMarks.For(Agent).PathData, Size);
         _path.SetDynamicResource(Shape.FillProperty, ThemeResources.MarkFillKey(Agent));
     }
 }

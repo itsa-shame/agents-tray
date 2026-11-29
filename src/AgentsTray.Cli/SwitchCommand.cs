@@ -44,7 +44,7 @@ internal static class SwitchCommand
         {
             code = SwitchPlans.For(install, version, versions.Os, tool => versions.FindTool(tool, install.Executable)) switch
             {
-                SwitchPlan.Run run => RunVisible(run),
+                SwitchPlan.Run run => VisibleCommand.Run(run),
                 SwitchPlan.ReplaceAgy => await ReplaceAgyAsync(versions, install, version),
                 SwitchPlan.Unsupported unsupported => Report(unsupported),
                 _ => 1,
@@ -67,22 +67,6 @@ internal static class SwitchCommand
 
         log.Info($"switch: {AgentKinds.Code(agent)} {install.Method} {install.Version} -> {version}: exit {code}, now {now}");
         return Finish(null, code, log);
-    }
-
-    /// <summary>The method's command in this terminal, without the agent-session variables an app may have inherited.</summary>
-    private static int RunVisible(SwitchPlan.Run run)
-    {
-        Console.WriteLine("> " + run.Display);
-        var info = new ProcessStartInfo(run.Spec.FileName) { UseShellExecute = false, WorkingDirectory = run.Spec.WorkingDirectory ?? "" };
-        foreach (var argument in run.Spec.Arguments)
-        {
-            info.ArgumentList.Add(argument);
-        }
-
-        ProcessEnvironment.Remove(info, ClaudeCommand.VariablesToDrop(Host.Current, info.Environment.Keys.ToList()));
-        using var process = Process.Start(info) ?? throw new Win32Exception($"{run.Spec.FileName} did not start.");
-        process.WaitForExit();
-        return process.ExitCode;
     }
 
     /// <summary>A kept backup of the version, else its build (checked against its hash), in place of the script install's binary.</summary>

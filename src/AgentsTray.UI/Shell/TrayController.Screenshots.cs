@@ -155,7 +155,7 @@ public sealed partial class TrayController
     /// <summary>The settings window where it has one (opened off-screen), else the card showing them.</summary>
     private async Task CaptureSettingsAsync(string path)
     {
-        if (_viewModel.SearchInCard)
+        if (_viewModel.SettingsInCard)
         {
             await CaptureAsync(path);
             return;

@@ -14,6 +14,21 @@ each GitHub release shows its version's section.
 - The card shows its tiles with rings, the selected tile's details, Active sessions and Recent, at its full size, and
   its buttons, tiles, menus and settings take clicks and show hover.
 - The desktop entry has the app's icon, also in the dock while the card is open.
+- On GNOME the card opens under the tray icon instead of in the middle of the screen: the app runs on X11 (XWayland)
+  there, where a window can choose its place; `GDK_BACKEND=wayland` keeps it on Wayland.
+- The tray menu starts with "Open card": GNOME's tray opens the menu on a click, so the card was only a double click
+  away. The card appears at its place at once, without first showing in the middle of the screen.
+- The settings and the session history open in windows of their own in the middle of the screen, sized for them,
+  instead of inside the card; Esc, OK and Cancel close them. Both have a frame like GNOME's apps: a header in the
+  page's colour and round corners at the bottom too.
+- The icons are drawn right: the clock (History, Recent), the cog and the magnifier lost their circles, and the Codex
+  mark was a black square.
+- The settings window lays every page out the first time it is shown (a page could show its labels piled up at the
+  top left, a word per line), and its breadcrumbs no longer overlap or wrap.
+- Long labels end in "…" instead of being cut off or wrapping a last word; the agents' marks in the settings and the
+  card's icons view are whole, and the colour swatches are round.
+- The tray menu's submenus (New agent, New agent in, Language) stay open on GNOME, and the menu no longer mixes up
+  its items after it changed.
 
 ### macOS (first run on a Mac)
 
@@ -28,14 +43,39 @@ each GitHub release shows its version's section.
   what macOS answered and starts the app again after an update.
 - When macOS does not let Agents Tray control Terminal (the question declined or left unanswered), "New agent", a
   sign-in or a version switch says so and where to allow it, instead of doing nothing.
+- The settings open in a window of their own, centred on the screen, like on Windows (Esc, Cmd+W or its close button
+  close it).
+- After a click on the desktop hid the card ("Click wallpaper to reveal desktop"), it opens under its icon again
+  instead of above the menu bar.
+- The Terminal window of an install, an uninstall or a version switch closes after Enter, as it says, instead of
+  staying behind as "[Process completed]".
 
-### Helper (macOS, Linux)
+### Installations (all systems)
 
-- `agents-tray-cli` no longer puts terminal escape sequences (`ESC[?1h ESC=`) in front of what it prints, such as the
-  installer's status-line lines.
+- Settings › Agents › CLI Control is now called **Installations**.
+- An agent that is not installed can be installed from there: pick a method (its own installer, recommended, npm,
+  Homebrew on macOS or WinGet on Windows) and "Install…" runs it in a terminal that shows the command first; the page
+  picks the new install up by itself. The agent select lists every agent, the missing ones marked "not installed".
+- "Uninstall…" removes the install selected in the table, after asking: its package manager's command, or the files of
+  the agent's own installer. Settings, sign-ins and sessions stay.
+- With no agent installed at all, the card shows neither tiles nor "New agent", only a button to Installations.
+- Only installed agents have tiles, Claude too: an agent counts as installed when its program is found. An installed
+  Codex or Antigravity shows its main tile before it is signed in; "+" and the tray's "New agent" list installed agents
+  only, and "New agent" without a tile starts an installed one when the default agent is missing.
+
+### Helper
+
+- On macOS and Linux, `agents-tray-cli` no longer puts terminal escape sequences (`ESC[?1h ESC=`) in front of what it
+  prints, such as the installer's status-line lines.
+- `agents-tray-cli install --agent <agent> --method <method>` installs an agent (what "Install…" runs), and
+  `agents-tray-cli uninstall --agent <agent> --install <path>` removes an install (what "Uninstall…" runs).
 
 ### Card (all systems)
 
+- The card's menus ("+", the arrow next to "New agent", the view button, a tile's menu, a history tab's) are the app's
+  own: at the pointer, inside the card and in its style on every system; submenus open in place with a way back, Esc
+  goes back or closes, long lists scroll. On macOS they used to run across the screen as one row of buttons, on Linux
+  past the bottom of the screen.
 - Long subscription names and configuration names end in "…" instead of running over their neighbours, also in
   Russian. The configuration button reads "No configuration" when none is chosen.
 - Docs: manual test plans for Windows, macOS and Linux in `docs/testing/`.
