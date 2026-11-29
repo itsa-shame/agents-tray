@@ -3,6 +3,7 @@ using System.Windows.Input;
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.Design;
+using AgentsTray.Core.Platform;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Text;
@@ -72,6 +73,7 @@ public sealed class CardViewModel : ObservableObject
     private string _defaultFolder = "";
     private bool _folderPinned;
     private bool _hasAgents = true;
+    private CardDirection _direction;
     private string _launchName = "";
     private string _sessionSummary = "";
     private bool _searching;
@@ -297,6 +299,32 @@ public sealed class CardViewModel : ObservableObject
     public string SessionSummary { get => _sessionSummary; private set => Set(ref _sessionSummary, value); }
 
     public bool SearchInCard { get; }
+
+    /// <summary>Which way the card opens from the tray icon, set before every show (IPlatformShell.CardDirectionFor).</summary>
+    public CardDirection Direction
+    {
+        get => _direction;
+        set
+        {
+            if (Set(ref _direction, value))
+            {
+                Raise(nameof(OpensDownward));
+                Raise(nameof(TitleStripAtBottom));
+            }
+        }
+    }
+
+    /// <summary>The card hangs from a tray at the top: its sections in reverse order, the gear first and the launch line last.</summary>
+    public bool OpensDownward => Direction == CardDirection.Downward;
+
+    /// <summary>The card's top is the window caption, which takes no clicks (IPlatformShell.CaptionFixedOnTop: Windows).</summary>
+    public bool CaptionFixedOnTop { get; init; }
+
+    /// <summary>
+    /// A card that opens downward is mirrored whole, its title strip at the bottom, except where the top is the window
+    /// caption: there the strip stays on top, or the gear would sit in the caption.
+    /// </summary>
+    public bool TitleStripAtBottom => OpensDownward && !CaptionFixedOnTop;
 
     public bool SettingsInCard { get; }
 

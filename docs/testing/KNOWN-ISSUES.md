@@ -1,25 +1,23 @@
 # Known issues
 
-Open problems found by the first manual test run (Windows 11, Ubuntu 26.04 GNOME on Wayland, macOS 26) of 0.7.0 and
-of the fixes that followed it. Each entry names the plan's case IDs, so a person or an agent can reproduce it with the
+Open problems found by the manual test runs (Windows 11, Ubuntu 26.04 GNOME on Wayland, macOS 26): the first of 0.7.0
+and of the fixes that followed it, the second of 0.8.0 before its release. Each entry names the plan's case IDs, so a person or an agent can reproduce it with the
 plan of that OS. When an issue is fixed, move it to "Fixed" with the commit, and keep the case's expectation in the plan.
 
-Builds: **0.7.0** = the release; **fixes** = 0.7.0 plus the Linux and macOS fixes of the same branch as this file.
+Builds: **0.7.0** = that release; **0.8.0** = this release (the Linux and macOS fixes, then the second run's).
 
 ## Windows
 
 | # | Cases | Build | Problem | Cause / where | Severity |
 |---|---|---|---|---|---|
-| W1 | CARD-09, CARD-20 | 0.7.0 | The launch line cuts the folder at its end (`C:\Users\user\projects…`), so the folder's own name never shows; only the tip has it. | `CardPage.xaml` sets `LineBreakMode="MiddleTruncation"` on that label; WinUI draws an end ellipsis. | medium |
-| W2 | CARD-18 | 0.7.0 | "Choose folder…" always opens the picker at "This PC", not in the default folder. | `WindowsShell.PickFolderAsync` takes `initialFolder` but sets `SuggestedStartLocation = ComputerFolder` and never uses it. | low |
+| W2 | CARD-18 | 0.7.0, 0.8.0 | "Choose folder…" never opens the picker in the default folder: the first time at "This PC", later in the folder last picked in that dialog (Windows remembers it per app). | `WindowsShell.PickFolderAsync` takes `initialFolder` but sets `SuggestedStartLocation = ComputerFolder` and never uses it. | low |
 | W3 | SUB-35 | 0.7.0 | Entering rename mode (double click or ✎) puts no caret in the text box; text typed right away is lost until the box is clicked. | `FocusOnShowBehavior` does not take effect on WinUI. | medium |
-| W4 | SES-18 | 0.7.0 | **Stop** ends the agent and its direct child but leaves grandchildren running (a shell command started from Claude's `!` mode: powershell, conhost, ping stayed). | `Process.Kill(entireProcessTree: true)` in `AgentActions`; the tree is walked after the parent died, or orphans are missed. | high |
 | W5 | SUB-01 | 0.7.0 | A 32-character subscription name is clipped mid-letter on the tile and runs over the plan and the configuration button in the details. | Labels in `HorizontalStackLayout`s never truncate. **fixes:** `ShrinkRow` should fix it — verify on Windows. | medium |
 | W6 | — | 0.7.0 | `agents-tray.exe --exit` started from a non-interactive session (SSH) crashes with 0xC000027B; the running app stays. From the desktop it works. | not investigated | low |
 | W7 | INS-02 | 0.7.0 | The first start after installing takes about 47 s until the icon appears (later starts about 2 s). | not investigated (first-run JIT / Windows App SDK init?) | low |
 | W8 | INS-20 | 0.7.0 | `deploy.ps1 -Target <scratch>` sends `--exit` through the single instance, which is per data folder, so installing or uninstalling a test copy also quits the real running app. | `scripts/deploy.ps1` (the `--exit` call before replacing files) | low |
 
-## Linux (fixes build)
+## Linux (0.8.0)
 
 | # | Cases | Problem | Cause / where | Severity |
 |---|---|---|---|---|
@@ -27,18 +25,22 @@ Builds: **0.7.0** = the release; **fixes** = 0.7.0 plus the Linux and macOS fixe
 | L4 | CARD-28 | At 1280×720 the card runs past the bottom of the screen; the footer with the gear is unreachable (fine at 1920×1080). | The card's height was not capped by the screen on Linux (no work-area query). On X11 (GNOME) it is now capped by the monitor's work area; not yet re-tested at 1280×720, still open on Wayland. | medium |
 | L5 | CARD-29 | A light/dark switch while the app runs leaves the card unchanged and makes it see-through; after a restart under dark it stays translucent. | Theme change handling on the GTK backend. | medium |
 | L6 | — | Cosmetic, not re-checked since the label and shape fixes below: in Russian "Claude · Max 5x" wrapped onto three lines; in the in-card settings' Tiles the Name and Agent columns ran together ("MainClaude"; the settings window shows them apart). | backend gaps | low |
+| L11 | SUB-35 | Double-clicking a subscription name puts no caret in the rename box (text typed at once goes to the settings search), and Enter in the box does not save (only Save does). | `FocusOnShowBehavior` and `ReturnCommand` on GTK. | low |
+| L8 | SET-54 | About 3 of 10 openings put the settings window at 178,182 instead of centred. | Mutter's placement of a new X11 window; not investigated. | low |
+| L12 | SUB-22 | An agent whose executable disappears while the app runs (uninstalled outside the tray) keeps its tile and its **New agent** entries until a restart, also after Settings › Installations has scanned again; an agent that appears gets its tile within a minute. | The installed-agent check of the card and the tray menu; not investigated. | low |
+| L9 | SET-17 | The settings search `language english` keeps the Language page but marks nothing on it (macOS marks it). | `MatchLabel` on GTK; not investigated. | low |
 
 GNOME's AppIndicator host shows no tray tooltips at all and opens the menu on a single click (the card needs a double
 click or the menu's **Open card**): those are the host's behaviour, not the app's.
 
-## macOS (fixes build)
+## macOS (0.8.0)
 
 | # | Cases | Problem | Cause / where | Severity |
 |---|---|---|---|---|
-| M1 | CARD-01 | An empty band of about 30 pt remains between the card's top edge and its title strip; every show logs `card: height off by 40 after resizing, correction now 40`. | Window/safe-area sizing in `MacShell` / `TrayController.Sizing`. | medium |
 | M3 | SET-* | In Settings › Tiles the Name and Agent columns run together ("MainClaude") — also on Linux. | Column layout of the tiles table. | low |
 | M10 | CARD-*, SUB-* | **New agent** for an agent that is not installed (no `claude` / `codex` anywhere) opens Terminal, where the CLI reports `… was not found in its install folder or on PATH`; the card itself says nothing, unlike on Windows and Linux. | `AgentActions.Launch` skips the agent check on macOS (the app's minimal PATH); look in the CLI's install folders and the login shell's PATH there too, or report the CLI's answer back. Narrowed: only agents whose executable is found have tiles (looked up once a minute), and "New agent" without a tile falls back to an installed agent; left is the minute after an uninstall, while the tile still shows. | low |
-| M11 | CARD-* | After the card is shown, its height correction swings between 40 and 41 several times (`card: height off by -1 … correction now 40`, `… off by 1 … now 41`, about 6 Hz) before it settles. | `TrayController.Sizing` on Catalyst: a 1-point rounding difference feeds back; seen with the in-card menus build. | low |
+| M13 | SUB-35 | Entering rename mode puts no caret in the text box (typed text goes to the settings search), as W3 on Windows. | `FocusOnShowBehavior` on Catalyst. | medium |
+| M14 | ROB-20 | A live dark/light switch leaves the card in the old theme until the app restarts (Linux L5 alike). | Theme change handling for the card on Catalyst; not investigated. | medium |
 
 ## All systems
 
@@ -59,10 +61,22 @@ Documentation mismatches found on the way (fixed in the plans, README still to c
 "needs approval" (only the Antigravity CLI reports it); `run` with a bad argument prints `Unexpected argument`, waits for
 Enter and exits 1 (only an unknown command prints the usage and exits 2).
 
-## Fixed in this branch
+## Fixed in 0.8.0
 
 | Found in | Problem | Fix |
 |---|---|---|
+| macOS CARD-* (M11) | After each show the card's height correction swung by a point (`card: height off by -1 … correction now -2`, `… off by 1 … now -1`, about 6 times a second) before it settled. | Catalyst lays a resized window out with a point of rounding either way; on macOS an error under 1.5 pt is left alone (`TrayController.HeightTolerance`) — verified on a Mac: one correction per show |
+| macOS SET-08 (M12), HIS-01/09 | Closing the settings window with its close button or Cmd+W kept the unsaved draft; the closed window stayed counted as open (the card did not give the focus back) and came back instead of a new one. | Catalyst raises no Destroying for a scene its close button or Cmd+W closes: `MacShell` follows `NSWindowWillCloseNotification` of the panel windows, forgets the window (`PanelWindows.Forget`) and raises `PanelWindowClosed`, which the controller treats like Destroying (`OnSettingsWindowGone`, `OnHistoryWindowGone`); verified on a Mac (draft gone, `panel window: closed by the system`, focus back to the previous app) |
+| Linux SUB-35 | Typing in a subscription's rename box hung the settings window at 100 % CPU with memory growing. | Every row of the table had the (hidden) rename box bound to the one shared name, and GTK's boxes traded its text without end; now only the row being renamed holds the editor (`SubscriptionRow.Editor`); verified in the VM |
+| Linux CARD-17, SUB-04, CFG-* (L10) | A menu's last row stayed blank until hovered (the arrow menu, the view menu's `Tile settings…` in 1 to 3 of 5 openings), and a variable row added on Agents › Configurations was drawn over the first row. | A view added to a laid-out layout was arranged by MAUI before it became the backend panel's child, so the panel never got its bounds and GTK allocated it 1×1 (measured in the VM). `AddedChildLayout` (Linux head) follows MAUI's DescendantAdded on the card and the panel windows and hands the parent panel the view's frame again (`GtkLayoutPanel.ArrangeChild`), then asks for an allocation and a redraw, on the next turn and 100 ms later; verified: the view menu 12 of 12, the arrow menu and its submenu, stacked variable rows |
+| Windows SES-18 (W4) | **Stop** ended the agent but left a shell command it had started running (powershell, its conhost, ping). | The tree is taken from one process snapshot before anything ends (`ProcessTree.KillOrder`: parent ids, a child started no earlier than its parent, the tray itself spared), then each process is ended; verified: `stop: terminated pid … and 4 of 4 processes it started` |
+| Linux CFG-* (L7) | The settings window hung at 100 % CPU when a variable's value was typed on Agents › Configurations in a settings window opened a second time. | A closed panel window's page stayed alive with its bindings, and its text box traded the text with the new window's box on the same property without end. Closing a panel window now detaches its page from the view model (`TrayController.ReleasePanelPage`); reproduced and verified in the VM. When the layout guard trips, the log also names the busiest invalidating views |
+| Linux INS-24 | An app started with `--show` had the window class "--show", so the dock showed a generic icon. | GTK gets no arguments (`Program.Main`): GLib took the first one as the program name; now the program is named after the application id, as the desktop entry expects |
+| Windows CARD-09, CARD-20 (W1), CARD-34 | The launch line, the folder menu and every other label meant to cut a path in the middle cut it at its end (`C:\Users\user\projects…`), so the folder's own name never showed. | WinUI has no middle ellipsis: the Windows head fits such a label's TextBlock text to the label's width with "…" in the middle (`MiddleEllipsisLabels`, `MiddleEllipsis` in Core, keeping two thirds from the end) |
+| Linux CARD-34, HIS-06 | After coming back from a submenu, or in a menu shown a second time in one history window, the menu's last row was blank and took no click. | The menu's list gets its exact height (`MenuLayer`): the scroll view kept the previous content's size on GTK |
+| macOS HIS-01, HIS-09, CARD-27 (F1) | From the second time on, opening the history or the settings window left the card on screen beside it, also after the window closed. | A window brought forward again hides the card too (`TrayController`), and macOS orders the card out again when it comes back while hidden (`MacShell.KeepCardHidden`, logged) |
+| Linux INS-24 | `--show` on an app that was not running logged the card's place but showed no card. | The start shows the card half a second later, after the new window's own activation and deactivation (`StartupShowDelay`); a hide by focus loss is logged |
+| macOS CARD-01 (M1) | An empty band of about 30 pt above the card's title strip; every show logged `card: height off by 40 after resizing, correction now 40`. | The card's page takes no safe-area padding (`SafeAreaEdges="None"` on `CardPage`): Catalyst counted the hidden title bar's strip as unsafe; the correction is now about 1 (checked on a Mac) |
 | Linux TRAY-11/12/15 (L1) | On GNOME a tray submenu closed about 28 ms after it opened, and after the menu had changed it showed items in the wrong places (a separator as "Language ›", a check mark on "Add subscription…"). | The menu is rebuilt only when its root is about to show, not for a submenu, and an item's id stands for one item with one set of properties (the host merges updates by id and keeps old properties) |
 | Linux settings window | A page that was hidden when the window opened showed every label at the top left, a word per line; a breadcrumb added to the row covered the first; one-line labels wrapped their last word and none ended in "…"; agent marks showed their top left corner; colour swatches were squares. | The window's content is laid out again after changes inside it; the breadcrumbs are two fixed places; LineBreakMode is mapped to GTK; paths are fitted to their box in code; circles are half-size rounded squares |
 | Linux CARD-01, CARD-27 | The card opened in the middle of the screen on GNOME, the settings inside the card; the clock, cog and magnifier icons lost their circles and the Codex mark was a black square. | GNOME: the app runs on X11 (XWayland) and the card asks for its place under the icon; the settings in a window of their own; arcs turned into curves before drawing, Codex's holes wound against its square |

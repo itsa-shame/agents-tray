@@ -70,6 +70,48 @@ public class LinuxPlacementTests
     }
 
     [Fact]
+    public void Under_a_top_panel_the_card_opens_downward()
+    {
+        Assert.Equal(CardDirection.Downward, LinuxPlacement.Direction(WorkArea, click: (1712, 16)));
+    }
+
+    [Fact]
+    public void Above_a_bottom_panel_the_card_opens_upward()
+    {
+        Assert.Equal(CardDirection.Upward, LinuxPlacement.Direction(new PixelRect(0, 0, 1920, 1040), click: (300, 1060)));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    public void Without_a_click_the_card_opens_downward_from_the_top_right(int? at)
+    {
+        (double, double)? click = at is { } value ? (value, value) : null;
+
+        Assert.Equal(CardDirection.Downward, LinuxPlacement.Direction(WorkArea, click));
+    }
+
+    [Fact]
+    public void Without_a_work_area_the_card_opens_downward()
+    {
+        Assert.Equal(CardDirection.Downward, LinuxPlacement.Direction(workArea: null, click: (300, 1060)));
+    }
+
+    [Theory]
+    [InlineData(16)]
+    [InlineData(1060)]
+    public void The_direction_matches_the_side_the_card_is_placed_on(double clickY)
+    {
+        var area = new PixelRect(0, 32, 1920, 1008);
+        var click = (300d, clickY);
+
+        var (_, y) = LinuxPlacement.TopLeft(area, click, width: 380, height: 570, Gap, Margin);
+        var direction = LinuxPlacement.Direction(area, click);
+
+        Assert.Equal(direction == CardDirection.Downward ? 32 + Gap : 1040 - Gap - 570, y);
+    }
+
+    [Fact]
     public void A_card_taller_than_the_work_area_starts_at_its_top()
     {
         var (_, y) = LinuxPlacement.TopLeft(new PixelRect(0, 0, 1920, 1040), click: (300, 1060), width: 380, height: 2000, Gap, Margin);

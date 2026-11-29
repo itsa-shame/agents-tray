@@ -31,7 +31,7 @@ public class AppDelegate : MauiUIApplicationDelegate
         (IPlatformApplication.Current?.Services.GetService(typeof(IPlatformShell)) as MacShell)?.OnEscape();
 
     /// <summary>
-    /// The app supports several scenes (the settings window), so Catalyst's menu offers File › New Window (Cmd+N), which
+    /// The app supports several scenes (the settings and history windows), so Catalyst's menu offers File › New Window (Cmd+N), which
     /// would ask for another card; it is taken out (its identifier is NewItem since Mac Catalyst 26, NewScene before).
     /// </summary>
     public override void BuildMenu(IUIMenuBuilder builder)

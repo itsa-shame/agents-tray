@@ -14,10 +14,11 @@ public static class MauiProgram
         GtkGestureBridge.Register();
         LinuxQuit.Register();
         LabelLineBreaks.Register();
-        return MauiApp.CreateBuilder()
+        var app = MauiApp.CreateBuilder()
             .UseMauiAppLinuxGtk4<AgentsTrayApp>()
             .UseAgentsTray(log => new LinuxShell(log))
             .ConfigureMauiHandlers(handlers => handlers.AddHandler<Border, SizedBorderHandler>())
             .Build();
+        return app;
     }
 }

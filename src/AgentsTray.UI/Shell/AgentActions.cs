@@ -10,6 +10,7 @@ using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Sessions;
+using AgentsTray.Core.Sessions.Processes;
 using AgentsTray.Core.Settings;
 using AgentsTray.Core.Text;
 using AgentsTray.Core.Versions;
@@ -210,11 +211,12 @@ public sealed partial class AgentActions(AppState state, IPlatformShell shell, I
             return;
         }
 
+        // The whole tree from one snapshot, before anything ends (ProcessTree; W4), on a background thread.
+        var order = await Task.Run(() => ProcessTree.KillOrder(row.Pid, ProcessSnapshot(), spare: Environment.ProcessId));
         try
         {
             using var process = Process.GetProcessById(row.Pid);
-            process.Kill(entireProcessTree: true);
-            log.Info($"stop: terminated pid {row.Pid} ({row.SessionId})");
+            process.Kill();
         }
         catch (ArgumentException)
         {
@@ -224,6 +226,58 @@ public sealed partial class AgentActions(AppState state, IPlatformShell shell, I
         {
             log.Error($"stop: pid {row.Pid}", error);
             await InfoAsync(T.ActionError, error.Message);
+            return;
+        }
+
+        var ended = order.Skip(1).Count(EndProcess);
+        log.Info($"stop: terminated pid {row.Pid} ({row.SessionId}) and {ended} of {order.Count - 1} processes it started");
+    }
+
+    /// <summary>Every process with its parent and start, for <see cref="ProcessTree"/>.</summary>
+    private IReadOnlyList<ProcessNode> ProcessSnapshot()
+    {
+        var inspector = ProcessInspectors.For(shell.Os);
+        var nodes = new List<ProcessNode>();
+        foreach (var process in Process.GetProcesses())
+        {
+            using (process)
+            {
+                nodes.Add(new ProcessNode(process.Id, inspector.ParentId(process.Id), StartOf(process)));
+            }
+        }
+
+        return nodes;
+    }
+
+    private static DateTime? StartOf(Process process)
+    {
+        try
+        {
+            return process.StartTime.ToUniversalTime();
+        }
+        catch (Exception error) when (error is Win32Exception or InvalidOperationException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Ends one process of a stopped session's tree; false when it was gone already or could not be ended.</summary>
+    private bool EndProcess(int pid)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            process.Kill();
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+        catch (Exception error) when (error is Win32Exception or InvalidOperationException or NotSupportedException)
+        {
+            log.Error($"stop: pid {pid} (started by the session)", error);
+            return false;
         }
     }
 

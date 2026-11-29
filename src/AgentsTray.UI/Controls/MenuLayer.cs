@@ -156,6 +156,10 @@ public sealed class MenuLayer : Grid
             _list.Add(row);
         }
 
+        // The rows' height is known exactly; given to the list, the scroll view's content can never keep a stale size
+        // (on GTK a list refilled in place kept the previous one: the last row was cut off, blank and dead).
+        _list.HeightRequest = built.Height;
+
         var chrome = 2 * (ListPadding + Stroke);
         var frame = MenuPlacement.Place(_area.Width, _area.Height, _anchor.X, _anchor.Y, MenuRows.Width(built), built.Height, chrome, Edge);
         _scroll.HeightRequest = frame.ListHeight;

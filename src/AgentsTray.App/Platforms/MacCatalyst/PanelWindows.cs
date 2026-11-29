@@ -6,7 +6,7 @@ using static AgentsTray.App.Mac.ObjC;
 namespace AgentsTray.App.Mac;
 
 /// <summary>
-/// The settings window on macOS: a second Catalyst scene (Info.plist allows several), a normal titled window that closes
+/// The panel windows on macOS (settings, history): each a second Catalyst scene (Info.plist allows several), a normal titled window that closes
 /// (its close button, Cmd+W, Esc) but does not minimize or zoom (the app has no Dock icon to come back from), at least as
 /// large as its page, centred on the screen when it opens and brought in front of other apps. Catalyst makes the scene's
 /// NSWindow only after the scene connects, so the window is looked for every 100 ms before it is styled and ordered in.
@@ -21,7 +21,7 @@ internal sealed class PanelWindows(FileLog log)
 
     private readonly HashSet<Window> _open = [];
 
-    /// <summary>A settings window is open: hiding the card must not hide the app (it would take that window along).</summary>
+    /// <summary>A panel window is open: hiding the card must not hide the app (it would take that window along).</summary>
     public bool AnyOpen => _open.Count > 0;
 
     /// <summary>Remembers <paramref name="window"/> until it is destroyed; called again on theme changes, which change nothing here.</summary>
@@ -33,6 +33,12 @@ internal sealed class PanelWindows(FileLog log)
         }
     }
 
+    /// <summary>
+    /// Forgets a window the system closed: Catalyst raises no Destroying for it, and an open window that is not there kept
+    /// the app from hiding with the card (the focus did not go back).
+    /// </summary>
+    public void Forget(Window window) => _open.Remove(window);
+
     /// <summary>The open panel window whose NSWindow is <paramref name="nsWindow"/> (the key window, for Esc), if any.</summary>
     public Window? Owning(IntPtr nsWindow) =>
         nsWindow == IntPtr.Zero ? null : _open.FirstOrDefault(window => NSWindowOf(window) == nsWindow);
@@ -42,7 +48,7 @@ internal sealed class PanelWindows(FileLog log)
     /// screen through a geometry request (scene coordinates: the screen's own points), unhides and activates the app and
     /// orders the window in front once its NSWindow exists.
     /// </summary>
-    public void Show(Window window, Size size)
+    public void Show(Window window, Size size, Action? shown = null)
     {
         if ((window.Handler?.PlatformView as UIWindow)?.WindowScene is not { } scene)
         {
@@ -58,14 +64,14 @@ internal sealed class PanelWindows(FileLog log)
         var screen = scene.Screen.Bounds;
         var frame = new CGRect(Math.Max(0, (screen.Width - wanted.Width) / 2), Math.Max(0, (screen.Height - wanted.Height) / 2), wanted.Width, wanted.Height);
         scene.RequestGeometryUpdate(new UIWindowSceneGeometryPreferencesMac(frame), error =>
-            log.Error("settings window: geometry update refused: " + error.LocalizedDescription));
+            log.Error("panel window: geometry update refused: " + error.LocalizedDescription));
         if (IsTrue(SharedApp, "isHidden"))
         {
             Send(SharedApp, Sel("unhide:"), IntPtr.Zero);
         }
 
         ActivateApp();
-        OrderFront(window);
+        OrderFront(window, shown);
     }
 
     /// <summary>
@@ -112,7 +118,8 @@ internal sealed class PanelWindows(FileLog log)
         return true;
     }
 
-    private void OrderFront(Window window)
+    /// <summary>Orders the window in front once its NSWindow exists, then calls <paramref name="shown"/>.</summary>
+    private void OrderFront(Window window, Action? shown)
     {
         var attempts = 0;
         window.Dispatcher.StartTimer(SearchInterval, () =>
@@ -125,13 +132,14 @@ internal sealed class PanelWindows(FileLog log)
                     return true;
                 }
 
-                log.Error($"settings window: no NSWindow after {attempts * SearchInterval.TotalMilliseconds:0} ms");
+                log.Error($"panel window: no NSWindow after {attempts * SearchInterval.TotalMilliseconds:0} ms");
                 return false;
             }
 
             Style(nsWindow);
             Send(nsWindow, Sel("makeKeyAndOrderFront:"), IntPtr.Zero);
-            log.Info($"settings window: shown, {ScreenRectOf(nsWindow, "frame")} (AppKit)");
+            log.Info($"panel window: shown, {ScreenRectOf(nsWindow, "frame")} (AppKit)");
+            shown?.Invoke();
             return false;
         });
     }

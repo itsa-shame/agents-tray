@@ -14,7 +14,8 @@ namespace AgentsTray.App.Linux.Handlers;
 /// A content that keeps invalidating itself would be laid out forever, each pass feeding the next (two query boxes bound to
 /// one Query did that until the app hung): more than <see cref="BurstLimit"/> passes within <see cref="BurstWindow"/> stop
 /// the passes until the content has been quiet that long, the log says so, and one pass follows, so the layout is not left
-/// stale.
+/// stale. The log then names the elements that invalidated their measure most often in that burst (an ancestor counts each
+/// change below it too, so the deepest busy one is the source).
 /// </para>
 /// </summary>
 internal sealed class PanelSurfaceLayout(FileLog log)
@@ -41,6 +42,11 @@ internal sealed class PanelSurfaceLayout(FileLog log)
         private readonly View _surface;
         private readonly string _name;
         private readonly FileLog _log;
+        private const int BusiestLogged = 8;
+        private const int TextShown = 24;
+
+        private readonly ConditionalWeakTable<VisualElement, string> _tracked = [];
+        private readonly Dictionary<string, int> _invalidations = [];
         private readonly Stopwatch _burst = new();
         private readonly Stopwatch _sinceHalt = new();
         private bool _queued;
@@ -55,6 +61,13 @@ internal sealed class PanelSurfaceLayout(FileLog log)
             _surface = surface;
             _name = name;
             _log = log;
+            foreach (var element in surface.GetVisualTreeDescendants())
+            {
+                Track(element, Depth(element));
+            }
+
+            surface.DescendantAdded += (_, e) => Track(e.Element, Depth(e.Element));
+            AddedChildLayout.Watch(surface);
             surface.MeasureInvalidated += (_, _) =>
             {
                 if (_running)
@@ -78,6 +91,45 @@ internal sealed class PanelSurfaceLayout(FileLog log)
                 _passesInARow = 0;
                 Queue();
             };
+        }
+
+        /// <summary>Counts <paramref name="element"/>'s measure invalidations by a short description (type, depth, text).</summary>
+        private void Track(object element, int depth)
+        {
+            if (element is not VisualElement visual || _tracked.TryGetValue(visual, out _))
+            {
+                return;
+            }
+
+            _tracked.Add(visual, "");
+            visual.MeasureInvalidated += (_, _) =>
+            {
+                var key = Describe(visual, depth);
+                _invalidations[key] = _invalidations.GetValueOrDefault(key) + 1;
+            };
+        }
+
+        private static int Depth(object element)
+        {
+            var depth = 0;
+            for (var parent = (element as Element)?.Parent; parent is not null; parent = parent.Parent)
+            {
+                depth++;
+            }
+
+            return depth;
+        }
+
+        private static string Describe(VisualElement visual, int depth)
+        {
+            var text = visual switch
+            {
+                Label label => label.Text,
+                Entry entry => entry.Text,
+                _ => null,
+            };
+            var shown = text is null ? "" : $" \"{(text.Length > TextShown ? text[..TextShown] + "…" : text)}\"";
+            return $"{visual.GetType().Name}@{depth}{shown}";
         }
 
         private void Queue()
@@ -129,6 +181,7 @@ internal sealed class PanelSurfaceLayout(FileLog log)
             {
                 _burst.Restart();
                 _burstPasses = 0;
+                _invalidations.Clear();
             }
 
             if (++_burstPasses <= BurstLimit)
@@ -139,6 +192,8 @@ internal sealed class PanelSurfaceLayout(FileLog log)
             _halted = true;
             _sinceHalt.Restart();
             _log.Info($"panel layout: \"{_name}\" asked for {_burstPasses} passes within {_burst.Elapsed.TotalMilliseconds:0} ms; stopped until it is quiet");
+            var busiest = _invalidations.OrderByDescending(pair => pair.Value).Take(BusiestLogged).Select(pair => $"{pair.Key} ×{pair.Value}");
+            _log.Info($"panel layout: invalidated most: {string.Join("; ", busiest)}");
             _surface.Dispatcher.DispatchDelayed(BurstWindow, ResumeWhenQuiet);
             return false;
         }

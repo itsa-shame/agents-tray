@@ -26,6 +26,7 @@ public sealed partial class TrayController
         if (_viewModel.SettingsOpen && _settingsWindow is not null)
         {
             _shell.ShowPanelWindow(_settingsWindow, SettingsPage.WindowSize);
+            HideCardForPanel();
             return;
         }
 
@@ -53,6 +54,7 @@ public sealed partial class TrayController
         if (_settingsWindow is not null)
         {
             _shell.ShowPanelWindow(_settingsWindow, SettingsPage.WindowSize);
+            HideCardForPanel();
             return;
         }
 
@@ -77,24 +79,38 @@ public sealed partial class TrayController
             _settingsActive = false;
             _shell.CancelHotkeyRecording();
         };
-        window.Destroying += (_, _) =>
-        {
-            if (ReferenceEquals(_settingsWindow, window))
-            {
-                _settingsWindow = null;
-                _settingsPage = null;
-                _settingsActive = false;
-            }
-
-            _viewModel.CloseSettings();
-        };
+        window.Destroying += (_, _) => OnSettingsWindowGone(window, page);
         _settingsWindow = window;
         _settingsPage = page;
         _shell.PreparePanelWindow(window, SettingsPage.WindowSize);
         Application.Current?.OpenWindow(window);
-        if (!_options.IsScreenshotRun)
+        HideCardForPanel();
+    }
+
+    /// <summary>The settings window is gone (Destroying, or the system closed it): its page lets go, the draft is dropped.</summary>
+    private void OnSettingsWindowGone(Window window, Page page)
+    {
+        ReleasePanelPage(page);
+        if (ReferenceEquals(_settingsWindow, window))
         {
-            HideCard();
+            _settingsWindow = null;
+            _settingsPage = null;
+            _settingsActive = false;
+        }
+
+        _viewModel.CloseSettings();
+    }
+
+    /// <summary>A panel window the system closed without Destroying (Mac Catalyst): the same as when it is destroyed.</summary>
+    private void OnPanelWindowClosed(Window window)
+    {
+        if (ReferenceEquals(window, _settingsWindow) && _settingsPage is { } settings)
+        {
+            OnSettingsWindowGone(window, settings);
+        }
+        else if (ReferenceEquals(window, _historyWindow) && _historyPage is { } history)
+        {
+            OnHistoryWindowGone(window, history);
         }
     }
 
@@ -105,6 +121,7 @@ public sealed partial class TrayController
             return;
         }
 
+        ReleasePanelPage(_settingsPage);
         _settingsWindow = null;
         _settingsPage = null;
         _settingsActive = false;

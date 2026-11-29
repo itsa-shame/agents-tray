@@ -27,6 +27,8 @@ public sealed partial class TrayController
             _last = _data.Load(detailed: true);
             _viewModel.Apply(_last, _state);
             _cardVisible = true;
+            // The card in the order it opens here (a macOS run shows the sections reversed, from the menu bar).
+            _viewModel.Direction = _shell.CardDirectionFor(_window!);
             foreach (var (name, light) in new[] { ("dark", false), ("light", true) })
             {
                 ApplyColors(new ThemeInfo(light, Transparency: false, ScreenshotAccent, light));

@@ -3,7 +3,7 @@
 A version is released per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`); its notes here cover all three, and
 each GitHub release shows its version's section.
 
-## Unreleased
+## 0.8.0 — 2026-11-29
 
 ### Linux (first run on a desktop: Ubuntu 26.04, GNOME on Wayland)
 
@@ -37,6 +37,9 @@ each GitHub release shows its version's section.
 - The installer puts `Agents Tray.app` into `/Applications` (asking for your password only when that folder is not
   writable for you) and removes the copy an earlier version put into `~/Applications`; `install.sh --uninstall`
   removes the app.
+- An update copies the new app next to the installed one and swaps them, so a failed copy or an interrupted install
+  leaves the earlier app in place; another app at the same path (a different bundle identifier) is never replaced or
+  removed.
 - Right after installing, macOS asks whether Agents Tray may control Terminal, instead of at the first "New agent".
   The installer signs the app with a code-signing identity of its own, made once in your login keychain (a password
   dialog the first time), so updates keep that answer; `install.sh --remove-signing-identity` removes it. It shows
@@ -45,8 +48,12 @@ each GitHub release shows its version's section.
   sign-in or a version switch says so and where to allow it, instead of doing nothing.
 - The settings open in a window of their own, centred on the screen, like on Windows (Esc, Cmd+W or its close button
   close it).
+- The session history opens in a window of its own too, centred on the screen, as on Windows and Linux, instead of in
+  place of the card.
 - After a click on the desktop hid the card ("Click wallpaper to reveal desktop"), it opens under its icon again
   instead of above the menu bar.
+- The empty band above the card's title strip is gone, and the card no longer adjusts its height several times a
+  second after it opens.
 - The Terminal window of an install, an uninstall or a version switch closes after Enter, as it says, instead of
   staying behind as "[Process completed]".
 
@@ -72,6 +79,19 @@ each GitHub release shows its version's section.
 
 ### Card (all systems)
 
+- Under a tray at the top of the screen (macOS's menu bar, GNOME's top bar, a Windows taskbar moved to the top) the
+  card opens downward, mirrored: the gear first, next to the tray, "New agent" last and the title strip at the bottom,
+  its mark at the right end (on Windows the title strip stays on top). Under a tray at the bottom it stays as it was.
+- Windows: paths are cut in the middle, so the folder's own name stays readable (the launch line, the folder menu, the
+  settings), instead of at their end.
+- Stop ends everything the session started, also a shell command it ran (Windows left those running).
+- Linux: a menu's last row no longer turns blank after coming back from a submenu or when a history tab's menu opens
+  a second time; `agents-tray --show` starting the app shows the card, with the app's icon in the dock; typing in a
+  launch configuration's variable no longer hangs the settings window after it was opened a second time, nor does
+  renaming a subscription in the settings; rows added to the configuration editor appear under the others, and a menu's
+  last row is drawn at once instead of after the pointer passed over it.
+- macOS: opening the history or the settings window again hides the card, as the first time; closing the settings with
+  their close button or Cmd+W drops unsaved changes, like Cancel, and the focus goes back to the app you came from.
 - The card's menus ("+", the arrow next to "New agent", the view button, a tile's menu, a history tab's) are the app's
   own: at the pointer, inside the card and in its style on every system; submenus open in place with a way back, Esc
   goes back or closes, long lists scroll. On macOS they used to run across the screen as one row of buttons, on Linux

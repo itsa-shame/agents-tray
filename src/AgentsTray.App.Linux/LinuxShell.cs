@@ -143,6 +143,16 @@ public sealed class LinuxShell : IPlatformShell
         return display > 0 ? display - 96 : 900;
     }
 
+    /// <summary>X11: the side <see cref="PlaceCard"/> puts the card on (the clicked icon's half of the work area); else downward.</summary>
+    public CardDirection CardDirectionFor(Window window)
+    {
+        var area = Native(window) is { } native && X11Windows.IsX11(native) ? X11Windows.WorkArea(native, _lastClick) : null;
+        return LinuxPlacement.Direction(area, _lastClick);
+    }
+
+    /// <summary>The undecorated GTK window takes clicks over its whole surface.</summary>
+    public bool CaptionFixedOnTop => false;
+
     public void ShowCard(Window window, Size size)
     {
         ResizeCard(window, size);

@@ -33,11 +33,11 @@ Shell for the steps: zsh in Terminal.app. Quote paths with spaces (`"$HOME/Libra
   any session works and a ring when all wait. No Dock icon.
 - The card is a panel under the status item: no window buttons, not in the Dock or Command-Tab; it cannot be moved,
   closed (Cmd+W) or minimised (Cmd+M); it hides when the app loses the focus, on Esc and on a second click on the
-  icon. The session history opens **inside the card**, 560 high (or the screen's height); Esc closes an open form or
-  panel first, then hides the card.
-- The settings open in a **window of their own** (as on Windows): 800 × 560, centred on the screen, a normal macOS
-  title bar reading "Settings" with only the close button; Cmd+W, Esc or the close button closes it; the card hides
-  when it opens (SET-54).
+  icon. Esc closes an open form first, then hides the card. The menu bar is at the top, so the card opens downward:
+  the gear first, **New agent** last (CARD-38).
+- The settings and the session history open in **windows of their own** (as on Windows): 800 × 560 and 720 × 600,
+  centred on the screen, a normal macOS title bar ("Settings", "Search sessions") with only the close button; Cmd+W,
+  Esc or the close button closes them; the card hides when one opens (SET-54, HIS-01).
 - The menu-bar icon's menu is a native NSMenu. The card's menus ("+", the folder arrow, tiles, view, the configuration
   button in a tile's details, history tabs) are drawn by the app inside the card, the same on every OS (CARD-34).
 - There is no Terminal page and no Keyboard shortcuts page in the settings.

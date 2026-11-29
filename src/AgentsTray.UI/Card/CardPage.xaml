@@ -7,6 +7,12 @@
   the settings. Every text starts and every button ends on one line 16 from the card's edges (Styles: the card's
   grid). The add-subscription panel takes the content's place, and so do the history and the settings where they do
   not open in windows of their own.
+  Opened downward from a tray at the top of the screen (OpensDownward, see CardDirection), the card is mirrored: the
+  footer with the gear first, the launch line last, and the title strip at the bottom (TitleStripAtBottom; not on
+  Windows, where the top 32 px are the window caption and keep it). The rows move (triggers on Grid.Row) and the sections
+  are ReversibleStacks, each with its divider on the far side; nothing inside a section moves.
+  The page takes no safe-area padding (SafeAreaEdges None, like every layout in Styles): Mac Catalyst counts the hidden
+  title bar's strip as unsafe, and the page then left an empty band above the card (KNOWN-ISSUES M1).
 -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
@@ -17,29 +23,56 @@
              x:Class="AgentsTray.UI.Card.CardPage"
              x:DataType="card:CardViewModel"
              BackgroundColor="Transparent"
+             SafeAreaEdges="None"
              Padding="0">
 
     <Border x:Name="SurfaceBorder" StrokeThickness="0" StrokeShape="RoundRectangle 8"
             Background="{DynamicResource SurfaceFillBrush}" Padding="0">
-        <Grid x:Name="SurfaceContent" RowDefinitions="Auto,*">
+        <Grid x:Name="SurfaceContent" RowDefinitions="Auto,*,Auto">
             <!--
               Title strip, drawn like a Windows 11 title bar: mark, title, session summary. On Windows the top
-              32 px stay the window caption, so nothing clickable lives there.
+              32 px stay the window caption, so nothing clickable lives there. A card that opens downward has it at
+              the bottom (row 2) with a little room under it and the mark at its right end (title, summary, mark),
+              except on Windows, where it keeps that top (TitleStripAtBottom).
             -->
-            <Grid ColumnDefinitions="Auto,*" HeightRequest="{StaticResource CaptionHeight}" Padding="{StaticResource CaptionPadding}" ColumnSpacing="10">
-                <HorizontalStackLayout Spacing="10">
-                    <controls:MarkView VerticalOptions="Center" />
-                    <Label Text="{Binding T.AppTitle}" Style="{StaticResource TitleBarText}" VerticalOptions="Center" />
-                </HorizontalStackLayout>
-                <Label Grid.Column="1" Text="{Binding SessionSummary}" Style="{StaticResource TypeCaptionTertiary}"
-                       HorizontalOptions="End" VerticalOptions="Center" />
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto" HeightRequest="{StaticResource CaptionHeight}" Padding="{StaticResource CaptionPadding}">
+                <Grid.Triggers>
+                    <DataTrigger TargetType="Grid" Binding="{Binding TitleStripAtBottom}" Value="True">
+                        <Setter Property="Grid.Row" Value="2" />
+                        <Setter Property="Margin" Value="{StaticResource CaptionMarginDownward}" />
+                    </DataTrigger>
+                </Grid.Triggers>
+                <controls:MarkView VerticalOptions="Center" Margin="{StaticResource CaptionMarkMargin}">
+                    <controls:MarkView.Triggers>
+                        <DataTrigger TargetType="controls:MarkView" Binding="{Binding TitleStripAtBottom}" Value="True">
+                            <Setter Property="Grid.Column" Value="3" />
+                            <Setter Property="Margin" Value="{StaticResource CaptionMarkMarginEnd}" />
+                        </DataTrigger>
+                    </controls:MarkView.Triggers>
+                </controls:MarkView>
+                <Label Grid.Column="1" Text="{Binding T.AppTitle}" Style="{StaticResource TitleBarText}" VerticalOptions="Center" />
+                <Label Grid.Column="2" Text="{Binding SessionSummary}" Style="{StaticResource TypeCaptionTertiary}"
+                       HorizontalOptions="End" VerticalOptions="Center" Margin="{StaticResource CaptionSummaryMargin}" />
             </Grid>
 
             <Grid Grid.Row="1" Padding="{StaticResource CardContentPadding}">
-                <!-- The card. -->
-                <Grid x:Name="MainPanel" RowDefinitions="Auto,Auto,*,Auto" IsVisible="{Binding ShowMain}">
+                <Grid.Triggers>
+                    <DataTrigger TargetType="Grid" Binding="{Binding TitleStripAtBottom}" Value="True">
+                        <Setter Property="Padding" Value="{StaticResource CardContentPaddingDownward}" />
+                    </DataTrigger>
+                </Grid.Triggers>
+                <!--
+                  The card. Upward: launch line (row 0), error (1), sections (2), footer (3). Downward: footer (1),
+                  sections (2), error (3), launch line (4). The unused end row stays empty, 0 high.
+                -->
+                <Grid x:Name="MainPanel" RowDefinitions="Auto,Auto,*,Auto,Auto" IsVisible="{Binding ShowMain}">
                     <!-- No agent installed: neither the launch line nor the tiles, only the way to Installations. -->
                     <VerticalStackLayout IsVisible="{Binding NoAgents}" Padding="{StaticResource SectionInset}" Spacing="{StaticResource NoAgentsSpacing}">
+                        <VerticalStackLayout.Triggers>
+                            <DataTrigger TargetType="VerticalStackLayout" Binding="{Binding OpensDownward}" Value="True">
+                                <Setter Property="Grid.Row" Value="4" />
+                            </DataTrigger>
+                        </VerticalStackLayout.Triggers>
                         <Label Text="{Binding T.NoAgentsTitle}" Style="{StaticResource SectionTitle}" />
                         <Label Text="{Binding T.NoAgentsText}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap" MaxLines="-1" />
                         <controls:CardButton Kind="Accent" Text="{Binding T.OpenInstallations}" Command="{Binding OpenInstallationsCommand}"
@@ -49,6 +82,11 @@
                     <!-- Launch line: what "New agent" starts and where (a pin when the folder is pinned), then the buttons. -->
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource LaunchLineSpacing}" Padding="{StaticResource SectionInset}"
                           IsVisible="{Binding HasAgents}">
+                        <Grid.Triggers>
+                            <DataTrigger TargetType="Grid" Binding="{Binding OpensDownward}" Value="True">
+                                <Setter Property="Grid.Row" Value="4" />
+                            </DataTrigger>
+                        </Grid.Triggers>
                         <VerticalStackLayout VerticalOptions="Center" ToolTipProperties.Text="{Binding DefaultFolder}">
                             <Label Text="{Binding LaunchName}" IsVisible="{Binding HasLaunchName}" Style="{StaticResource TypeBody}" />
                             <Grid ColumnDefinitions="Auto,*">
@@ -65,127 +103,148 @@
                     </Grid>
 
                     <Label Grid.Row="1" Text="{Binding Error}" IsVisible="{Binding HasError}" Style="{StaticResource TypeCaption}"
-                           TextColor="{DynamicResource CriticalColor}" Margin="{StaticResource CardErrorMargin}" />
+                           TextColor="{DynamicResource CriticalColor}" Margin="{StaticResource CardErrorMargin}">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding OpensDownward}" Value="True">
+                                <Setter Property="Grid.Row" Value="3" />
+                                <Setter Property="Margin" Value="{StaticResource CardErrorMarginDownward}" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
 
                     <ScrollView x:Name="MainScroll" Grid.Row="2" Orientation="Vertical">
-                        <VerticalStackLayout>
-                            <BoxView Style="{StaticResource SectionDivider}" IsVisible="{Binding HasAgents}" />
-                            <card:SubscriptionsView IsVisible="{Binding HasAgents}" />
+                        <!-- The sections, each a divider on the launch line's side and its content; reversed together. -->
+                        <controls:ReversibleStack Reversed="{Binding OpensDownward}">
+                            <controls:ReversibleStack Reversed="{Binding OpensDownward}" IsVisible="{Binding HasAgents}">
+                                <BoxView Style="{StaticResource SectionDivider}" />
+                                <card:SubscriptionsView />
+                            </controls:ReversibleStack>
 
                             <!-- Active sessions: their number in the header. -->
-                            <BoxView Style="{StaticResource SectionDivider}" />
-                            <Grid Style="{StaticResource SectionHeader}" ColumnDefinitions="*,Auto">
-                                <Label Text="{Binding T.ActiveSessions}" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
-                                <Label Grid.Column="1" Text="{Binding SessionCount}" Style="{StaticResource TypeCaptionTertiary}" VerticalOptions="Center" />
-                            </Grid>
-                            <Label Text="{Binding T.NoSessions}" IsVisible="{Binding HasNoSessions}" Style="{StaticResource TypeCaptionTertiary}"
-                                   Margin="{StaticResource SectionNoteMargin}" />
-                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sessions}">
-                                <BindableLayout.ItemTemplate>
-                                    <DataTemplate x:DataType="card:SessionItem">
-                                        <!-- A running session: status dot, title, details, context gauge; actions on hover. -->
-                                        <Border Style="{StaticResource Row}" card:HoverTip.Tip="{Binding Row.Tip}">
-                                            <Border.Behaviors>
-                                                <controls:HoverBehavior />
-                                            </Border.Behaviors>
-                                            <VisualStateManager.VisualStateGroups>
-                                                <VisualStateGroupList>
-                                                    <VisualStateGroup x:Name="CommonStates">
-                                                        <VisualState x:Name="Normal" />
-                                                        <VisualState x:Name="PointerOver">
-                                                            <VisualState.Setters>
-                                                                <Setter Property="Background" Value="{DynamicResource SubtleFillHoverBrush}" />
-                                                                <Setter TargetName="Gauge" Property="IsVisible" Value="False" />
-                                                                <Setter TargetName="Actions" Property="IsVisible" Value="True" />
-                                                            </VisualState.Setters>
-                                                        </VisualState>
-                                                    </VisualStateGroup>
-                                                </VisualStateGroupList>
-                                            </VisualStateManager.VisualStateGroups>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="{StaticResource RowLeadColumn}" />
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="{StaticResource SessionAsideColumn}" />
-                                                </Grid.ColumnDefinitions>
-                                                <!-- A click on the text goes to the session's window; the buttons stay separate. -->
-                                                <Grid Grid.ColumnSpan="2" BackgroundColor="Transparent">
-                                                    <Grid.GestureRecognizers>
-                                                        <TapGestureRecognizer Command="{Binding Commands.Focus}" CommandParameter="{Binding Row}" />
-                                                    </Grid.GestureRecognizers>
-                                                </Grid>
-                                                <Ellipse WidthRequest="8" HeightRequest="8" HorizontalOptions="Start" VerticalOptions="Start" Margin="0,6,0,0"
-                                                         Fill="{DynamicResource TextTertiaryBrush}" InputTransparent="True">
-                                                    <Ellipse.Triggers>
-                                                        <DataTrigger TargetType="Ellipse" Binding="{Binding Row.Working}" Value="True">
-                                                            <Setter Property="Fill" Value="{DynamicResource AccentFillBrush}" />
-                                                        </DataTrigger>
-                                                        <DataTrigger TargetType="Ellipse" Binding="{Binding Row.Waiting}" Value="True">
-                                                            <Setter Property="Fill" Value="{DynamicResource CautionBrush}" />
-                                                        </DataTrigger>
-                                                    </Ellipse.Triggers>
-                                                </Ellipse>
-                                                <VerticalStackLayout Grid.Column="1" Margin="0,0,8,0" InputTransparent="True">
-                                                    <Label Text="{Binding Row.Title}" Style="{StaticResource TypeBody}" />
-                                                    <Label Text="{Binding Row.Details}" Style="{StaticResource TypeCaption}" Margin="0,2,0,0" />
-                                                </VerticalStackLayout>
-                                                <VerticalStackLayout x:Name="Gauge" Grid.Column="2" WidthRequest="{StaticResource SessionGaugeWidth}" HorizontalOptions="End" VerticalOptions="Center">
-                                                    <Label Text="{Binding Row.PercentText}" Style="{StaticResource TypeBody}" HorizontalTextAlignment="End">
-                                                        <Label.Triggers>
-                                                            <DataTrigger TargetType="Label" Binding="{Binding Row.Warn}" Value="True">
-                                                                <Setter Property="TextColor" Value="{DynamicResource CriticalColor}" />
-                                                            </DataTrigger>
-                                                        </Label.Triggers>
-                                                    </Label>
-                                                    <controls:Meter Percent="{Binding Row.Percent}" IsVisible="{Binding Row.HasPercent}" Margin="0,4,0,0">
-                                                        <controls:Meter.Triggers>
-                                                            <DataTrigger TargetType="controls:Meter" Binding="{Binding Row.Warn}" Value="True">
-                                                                <Setter Property="Fill" Value="{DynamicResource CriticalColor}" />
-                                                            </DataTrigger>
-                                                        </controls:Meter.Triggers>
-                                                    </controls:Meter>
-                                                </VerticalStackLayout>
-                                                <HorizontalStackLayout x:Name="Actions" Grid.Column="2" HorizontalOptions="End" VerticalOptions="Center" IsVisible="False">
-                                                    <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Window}" Command="{Binding Commands.Focus}"
-                                                                         CommandParameter="{Binding Row}" ToolTipProperties.Text="{Binding T.GoToWindow}" />
-                                                    <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Folder}" Command="{Binding Commands.OpenFolder}"
-                                                                         CommandParameter="{Binding Row.Cwd}" ToolTipProperties.Text="{Binding T.OpenFolder}" />
-                                                    <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Stop}" Command="{Binding Commands.Stop}"
-                                                                         CommandParameter="{Binding Row}" ToolTipProperties.Text="{Binding T.StopSession}" />
-                                                </HorizontalStackLayout>
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </BindableLayout.ItemTemplate>
-                            </VerticalStackLayout>
+                            <controls:ReversibleStack Reversed="{Binding OpensDownward}">
+                                <BoxView Style="{StaticResource SectionDivider}" />
+                                <VerticalStackLayout>
+                                    <Grid Style="{StaticResource SectionHeader}" ColumnDefinitions="*,Auto">
+                                        <Label Text="{Binding T.ActiveSessions}" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                                        <Label Grid.Column="1" Text="{Binding SessionCount}" Style="{StaticResource TypeCaptionTertiary}" VerticalOptions="Center" />
+                                    </Grid>
+                                    <Label Text="{Binding T.NoSessions}" IsVisible="{Binding HasNoSessions}" Style="{StaticResource TypeCaptionTertiary}"
+                                           Margin="{StaticResource SectionNoteMargin}" />
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sessions}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="card:SessionItem">
+                                                <!-- A running session: status dot, title, details, context gauge; actions on hover. -->
+                                                <Border Style="{StaticResource Row}" card:HoverTip.Tip="{Binding Row.Tip}">
+                                                    <Border.Behaviors>
+                                                        <controls:HoverBehavior />
+                                                    </Border.Behaviors>
+                                                    <VisualStateManager.VisualStateGroups>
+                                                        <VisualStateGroupList>
+                                                            <VisualStateGroup x:Name="CommonStates">
+                                                                <VisualState x:Name="Normal" />
+                                                                <VisualState x:Name="PointerOver">
+                                                                    <VisualState.Setters>
+                                                                        <Setter Property="Background" Value="{DynamicResource SubtleFillHoverBrush}" />
+                                                                        <Setter TargetName="Gauge" Property="IsVisible" Value="False" />
+                                                                        <Setter TargetName="Actions" Property="IsVisible" Value="True" />
+                                                                    </VisualState.Setters>
+                                                                </VisualState>
+                                                            </VisualStateGroup>
+                                                        </VisualStateGroupList>
+                                                    </VisualStateManager.VisualStateGroups>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="{StaticResource RowLeadColumn}" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="{StaticResource SessionAsideColumn}" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <!-- A click on the text goes to the session's window; the buttons stay separate. -->
+                                                        <Grid Grid.ColumnSpan="2" BackgroundColor="Transparent">
+                                                            <Grid.GestureRecognizers>
+                                                                <TapGestureRecognizer Command="{Binding Commands.Focus}" CommandParameter="{Binding Row}" />
+                                                            </Grid.GestureRecognizers>
+                                                        </Grid>
+                                                        <Ellipse WidthRequest="8" HeightRequest="8" HorizontalOptions="Start" VerticalOptions="Start" Margin="0,6,0,0"
+                                                                 Fill="{DynamicResource TextTertiaryBrush}" InputTransparent="True">
+                                                            <Ellipse.Triggers>
+                                                                <DataTrigger TargetType="Ellipse" Binding="{Binding Row.Working}" Value="True">
+                                                                    <Setter Property="Fill" Value="{DynamicResource AccentFillBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger TargetType="Ellipse" Binding="{Binding Row.Waiting}" Value="True">
+                                                                    <Setter Property="Fill" Value="{DynamicResource CautionBrush}" />
+                                                                </DataTrigger>
+                                                            </Ellipse.Triggers>
+                                                        </Ellipse>
+                                                        <VerticalStackLayout Grid.Column="1" Margin="0,0,8,0" InputTransparent="True">
+                                                            <Label Text="{Binding Row.Title}" Style="{StaticResource TypeBody}" />
+                                                            <Label Text="{Binding Row.Details}" Style="{StaticResource TypeCaption}" Margin="0,2,0,0" />
+                                                        </VerticalStackLayout>
+                                                        <VerticalStackLayout x:Name="Gauge" Grid.Column="2" WidthRequest="{StaticResource SessionGaugeWidth}" HorizontalOptions="End" VerticalOptions="Center">
+                                                            <Label Text="{Binding Row.PercentText}" Style="{StaticResource TypeBody}" HorizontalTextAlignment="End">
+                                                                <Label.Triggers>
+                                                                    <DataTrigger TargetType="Label" Binding="{Binding Row.Warn}" Value="True">
+                                                                        <Setter Property="TextColor" Value="{DynamicResource CriticalColor}" />
+                                                                    </DataTrigger>
+                                                                </Label.Triggers>
+                                                            </Label>
+                                                            <controls:Meter Percent="{Binding Row.Percent}" IsVisible="{Binding Row.HasPercent}" Margin="0,4,0,0">
+                                                                <controls:Meter.Triggers>
+                                                                    <DataTrigger TargetType="controls:Meter" Binding="{Binding Row.Warn}" Value="True">
+                                                                        <Setter Property="Fill" Value="{DynamicResource CriticalColor}" />
+                                                                    </DataTrigger>
+                                                                </controls:Meter.Triggers>
+                                                            </controls:Meter>
+                                                        </VerticalStackLayout>
+                                                        <HorizontalStackLayout x:Name="Actions" Grid.Column="2" HorizontalOptions="End" VerticalOptions="Center" IsVisible="False">
+                                                            <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Window}" Command="{Binding Commands.Focus}"
+                                                                                 CommandParameter="{Binding Row}" ToolTipProperties.Text="{Binding T.GoToWindow}" />
+                                                            <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Folder}" Command="{Binding Commands.OpenFolder}"
+                                                                                 CommandParameter="{Binding Row.Cwd}" ToolTipProperties.Text="{Binding T.OpenFolder}" />
+                                                            <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Stop}" Command="{Binding Commands.Stop}"
+                                                                                 CommandParameter="{Binding Row}" ToolTipProperties.Text="{Binding T.StopSession}" />
+                                                        </HorizontalStackLayout>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+                                </VerticalStackLayout>
+                            </controls:ReversibleStack>
 
                             <!-- Recent sessions: "History" in the header opens every finished session. -->
-                            <VerticalStackLayout IsVisible="{Binding HasRecent}">
+                            <controls:ReversibleStack Reversed="{Binding OpensDownward}" IsVisible="{Binding HasRecent}">
                                 <BoxView Style="{StaticResource SectionDivider}" />
-                                <Grid Style="{StaticResource SectionHeader}" ColumnDefinitions="*,Auto">
-                                    <Label Text="{Binding T.RecentSessions}" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
-                                    <controls:CardButton Grid.Column="1" Kind="Text" Text="{Binding T.HistoryButton}" Icon="{x:Static design:Icons.History}"
-                                                         Command="{Binding OpenSearchCommand}" ToolTipProperties.Text="{Binding T.SearchSessions}" VerticalOptions="Center" />
-                                </Grid>
-                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Recent}">
-                                    <BindableLayout.ItemTemplate>
-                                        <DataTemplate x:DataType="card:RecentItem">
-                                            <card:RecentRowView />
-                                        </DataTemplate>
-                                    </BindableLayout.ItemTemplate>
+                                <VerticalStackLayout>
+                                    <Grid Style="{StaticResource SectionHeader}" ColumnDefinitions="*,Auto">
+                                        <Label Text="{Binding T.RecentSessions}" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                                        <controls:CardButton Grid.Column="1" Kind="Text" Text="{Binding T.HistoryButton}" Icon="{x:Static design:Icons.History}"
+                                                             Command="{Binding OpenSearchCommand}" ToolTipProperties.Text="{Binding T.SearchSessions}" VerticalOptions="Center" />
+                                    </Grid>
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Recent}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="card:RecentItem">
+                                                <card:RecentRowView />
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
                                 </VerticalStackLayout>
-                            </VerticalStackLayout>
-                        </VerticalStackLayout>
+                            </controls:ReversibleStack>
+                        </controls:ReversibleStack>
                     </ScrollView>
 
-                    <!-- Footer, outside the scrolling, under its own divider: the gear opens the settings. -->
-                    <VerticalStackLayout Grid.Row="3">
+                    <!-- Footer, outside the scrolling, its divider toward the sections: the gear opens the settings. -->
+                    <controls:ReversibleStack Grid.Row="3" Reversed="{Binding OpensDownward}">
+                        <controls:ReversibleStack.Triggers>
+                            <DataTrigger TargetType="controls:ReversibleStack" Binding="{Binding OpensDownward}" Value="True">
+                                <Setter Property="Grid.Row" Value="1" />
+                            </DataTrigger>
+                        </controls:ReversibleStack.Triggers>
                         <BoxView Style="{StaticResource SectionDivider}" />
                         <Grid ColumnDefinitions="*,Auto" Padding="{StaticResource SectionInset}">
                             <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Static design:Icons.Settings}" IconSize="{StaticResource FooterIconSize}"
                                                  Command="{Binding OpenSettingsCommand}" ToolTipProperties.Text="{Binding T.Settings}" />
                         </Grid>
-                    </VerticalStackLayout>
+                    </controls:ReversibleStack>
                 </Grid>
 
                 <!-- The session history, where it does not open in a window of its own (else emptied by CardPage). -->
@@ -219,8 +278,8 @@
             </Grid>
 
             <!-- Over everything: a session row's tip, then the card's menus (both ask for no room, so the card keeps its height). -->
-            <card:TipLayer x:Name="TipOverlay" Grid.RowSpan="2" />
-            <controls:MenuLayer x:Name="MenuOverlay" Grid.RowSpan="2" />
+            <card:TipLayer x:Name="TipOverlay" Grid.RowSpan="3" />
+            <controls:MenuLayer x:Name="MenuOverlay" Grid.RowSpan="3" />
         </Grid>
     </Border>
 </ContentPage>

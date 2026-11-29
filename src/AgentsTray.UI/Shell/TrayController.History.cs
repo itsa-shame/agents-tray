@@ -44,6 +44,7 @@ public sealed partial class TrayController
         if (_historyWindow is not null)
         {
             _shell.ShowPanelWindow(_historyWindow, HistoryPage.WindowSize);
+            HideCardForPanel();
             return;
         }
 
@@ -61,20 +62,30 @@ public sealed partial class TrayController
             _shell.ShowPanelWindow(window, HistoryPage.WindowSize);
             window.Dispatcher.Dispatch(page.FocusQuery);
         };
-        window.Destroying += (_, _) =>
-        {
-            if (ReferenceEquals(_historyWindow, window))
-            {
-                _historyWindow = null;
-                _historyPage = null;
-            }
-
-            _viewModel.CloseSearch();
-        };
+        window.Destroying += (_, _) => OnHistoryWindowGone(window, page);
         _historyWindow = window;
         _historyPage = page;
         _shell.PreparePanelWindow(window, HistoryPage.WindowSize);
         Application.Current?.OpenWindow(window);
+        HideCardForPanel();
+    }
+
+    /// <summary>The history window is gone (Destroying, or the system closed it): its page lets go, the search closes.</summary>
+    private void OnHistoryWindowGone(Window window, Page page)
+    {
+        ReleasePanelPage(page);
+        if (ReferenceEquals(_historyWindow, window))
+        {
+            _historyWindow = null;
+            _historyPage = null;
+        }
+
+        _viewModel.CloseSearch();
+    }
+
+    /// <summary>A panel window that opens, or comes forward again, lets the card go (not while taking screenshots).</summary>
+    private void HideCardForPanel()
+    {
         if (!_options.IsScreenshotRun)
         {
             HideCard();
@@ -88,9 +99,23 @@ public sealed partial class TrayController
             return;
         }
 
+        ReleasePanelPage(_historyPage);
         _historyWindow = null;
         _historyPage = null;
         _shell.CloseWindow(window);
+    }
+
+    /// <summary>
+    /// Detaches a closed panel window's page from the shared view model. On GTK a closed window's page stayed alive with
+    /// its bindings, and the next window's text box on the same property traded the text with the old one forever: typing
+    /// in a configuration's variable hung the app at 100 % CPU (KNOWN-ISSUES L7), as the history once did.
+    /// </summary>
+    private static void ReleasePanelPage(Page? page)
+    {
+        if (page is not null)
+        {
+            page.BindingContext = null;
+        }
     }
 
     /// <summary>

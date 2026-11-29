@@ -27,6 +27,7 @@ public sealed partial class TrayController : ICardHost
     private static readonly TimeSpan OpenRefresh = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan ClosedRefresh = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan ReopenGuard = TimeSpan.FromMilliseconds(400);
+    private static readonly TimeSpan StartupShowDelay = TimeSpan.FromMilliseconds(500);
 
     private readonly IPlatformShell _shell;
     private readonly FileLog _log;
@@ -60,7 +61,10 @@ public sealed partial class TrayController : ICardHost
             _actions.UseDemoVersions(DemoVersions.Snapshot(shell.Os, demo.Home), agent => DemoVersions.Feed(agent, DateTimeOffset.UtcNow));
         }
         _viewModel = new CardViewModel(_actions, _state.Texts, searchInCard: !shell.HistoryInWindow, settingsInCard: !shell.SettingsInWindow,
-            windowsTerminal: shell.Os == HostOs.Windows, showHotkeys: shell.SupportsHotkeys);
+            windowsTerminal: shell.Os == HostOs.Windows, showHotkeys: shell.SupportsHotkeys)
+        {
+            CaptionFixedOnTop = shell.CaptionFixedOnTop,
+        };
         _theme = shell.ReadTheme();
         _colors = Palette.For(_theme.LightApps, _theme.Transparency, _theme.Accent);
     }
@@ -122,6 +126,8 @@ public sealed partial class TrayController : ICardHost
         }
 
         _cardVisible = true;
+        // Before the size: the order of the sections follows the tray's side of the screen, which may have changed.
+        _viewModel.Direction = _shell.CardDirectionFor(_window);
         _shell.ShowCard(_window, CardSize());
         if (_timer is not null)
         {
@@ -234,6 +240,7 @@ public sealed partial class TrayController : ICardHost
         _shell.TrayActivated += (_, _) => ToggleCard();
         _shell.CardDeactivated += (_, _) => OnDeactivated();
         _shell.PanelWindowDismissed += (_, window) => OnPanelWindowDismissed(window);
+        _shell.PanelWindowClosed += (_, window) => OnPanelWindowClosed(window);
         _shell.HotkeyPressed += (_, action) => OnHotkey(action);
         _shell.TrayMenuRequested += (_, _) => ShowTrayMenu();
         _shell.ThemeChanged += (_, _) =>
@@ -307,7 +314,9 @@ public sealed partial class TrayController : ICardHost
         _log.Info($"started on {_shell.Os}");
         if (_options.ShowCard)
         {
-            ShowCard();
+            // After the new window's first activation and deactivation have passed: shown at once, the card was hidden
+            // again by the start's own Deactivated on Linux (a start with --show logged its place and showed nothing).
+            dispatcher.DispatchDelayed(StartupShowDelay, ShowCard);
         }
     }
 
@@ -324,6 +333,7 @@ public sealed partial class TrayController : ICardHost
     {
         if (_cardVisible && _holds == 0 && !_viewModel.Adding && !_options.IsScreenshotRun)
         {
+            _log.Info("card: hidden, it lost the focus");
             HideCard();
         }
     }

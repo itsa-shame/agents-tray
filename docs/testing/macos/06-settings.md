@@ -44,7 +44,7 @@ card. There is no Terminal page and no Keyboard shortcuts page.
 
 **Expect:**
 - Step 1: the card hides and a window opens, centred on the screen, 800 × 560 in the app's own points (Catalyst
-  scales it like the card, CARD-01); `app.log` has `settings window: shown, <frame> (AppKit)`.
+  scales it like the card, CARD-01); `app.log` has `panel window: shown, <frame> (AppKit)`.
 - A normal macOS title bar reading **Settings**, with only the close button: no minimise and no zoom button. The app
   draws no header of its own inside the window (no second **Settings** title, no ×).
 - No Dock icon appears; the card stays hidden.
@@ -147,7 +147,7 @@ card. There is no Terminal page and no Keyboard shortcuts page.
 ### SET-13 · Back and Forward walk the pages shown
 `P2` · `safe`
 
-1. Open the settings. Visit **Language**, then **Tiles**, then **System**.
+1. Open the settings. Visit **Language**, then **Tiles**, then **System Settings**.
 2. Click **Back** (←) twice, then **Forward** (→) once.
 3. Click **Folders**.
 
@@ -175,7 +175,7 @@ card. There is no Terminal page and no Keyboard shortcuts page.
 1. Type `заморозить`. Clear it. Type `папка данных`.
 
 **Expect:**
-- `заморозить` leaves **Installations** (Installations and Updates marked); `папка данных` leaves **System** with **Data folder** marked.
+- `заморозить` leaves **Installations** (Installations and Updates marked); `папка данных` leaves **System Settings** with **Data folder** marked.
 
 ### SET-16 · Case and ё / е do not matter
 `P3` · `safe`
@@ -220,7 +220,7 @@ card. There is no Terminal page and no Keyboard shortcuts page.
 
 **Expect:**
 - `look` (a word of Appearance & Behavior) leaves Language, Tiles and System under their section.
-- `general` leaves **System** only.
+- `general` leaves **System Settings** only.
 
 ### SET-21 · Subscription names are searched
 `P3` · `safe`
@@ -360,7 +360,7 @@ card. There is no Terminal page and no Keyboard shortcuts page.
 ### SET-33 · The data folder
 `P2` · `safe`
 
-1. Open **System**. Read **Data folder**. Click **Open**.
+1. Open **System Settings**. Read **Data folder**. Click **Open**.
 
 **Expect:**
 - The help reads "Settings, subscriptions, status-line records and logs." and the path equals `<data>`.

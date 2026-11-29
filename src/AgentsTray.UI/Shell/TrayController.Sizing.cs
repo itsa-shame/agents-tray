@@ -1,3 +1,4 @@
+using AgentsTray.Core.Platform;
 using AgentsTray.UI.Card;
 
 namespace AgentsTray.UI.Shell;
@@ -13,6 +14,12 @@ public sealed partial class TrayController
 {
     private const double MinCardHeight = 160;
     private const double MaxHeightCorrection = 64;
+
+    /// <summary>
+    /// A height error the card leaves alone. Catalyst lays a resized window out with a point of rounding either way, so a
+    /// tolerance of one point swung the correction between two values several times a second (KNOWN-ISSUES M11).
+    /// </summary>
+    private double HeightTolerance => _shell.Os == HostOs.MacOS ? 1.5 : 1;
     private static readonly TimeSpan HeightSettleDelay = TimeSpan.FromMilliseconds(150);
 
     private double _heightCorrection;
@@ -65,7 +72,7 @@ public sealed partial class TrayController
         }
 
         var error = _wantedSurfaceHeight - _page.Surface.Height;
-        if (Math.Abs(error) < 1 || Math.Abs(_heightCorrection + error) > MaxHeightCorrection)
+        if (Math.Abs(error) < HeightTolerance || Math.Abs(_heightCorrection + error) > MaxHeightCorrection)
         {
             return;
         }

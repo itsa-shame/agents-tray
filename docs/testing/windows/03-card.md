@@ -391,6 +391,25 @@ them; their data folders may stay). Restart the app after renaming.
 - Step 4: within a minute the block is gone and the launch line and the **Subscriptions** section are back (the tiles of the
   agents now installed, a main tile signed in or not, SUB-22).
 
+### CARD-38 · Under a taskbar at the top the card opens downward
+`P2` · `system`
+
+**Needs:** the **live sessions** and **finished sessions** fixtures; a taskbar at the top of the screen: Windows 10
+(taskbar settings → **Taskbar location on screen** → **Top**). Windows 11 cannot move its taskbar: record the case as
+not runnable there, and note that the usual order (CARD-26) holds with the taskbar at the bottom.
+
+1. With the taskbar at the top, open the card from the tray icon.
+2. Move the taskbar to the left (or right); open the card. Move it back to the bottom; open the card.
+
+**Expect:**
+- Step 1: the card opens in the top-right corner (CARD-01) with its sections in reverse order: the gear first, right
+  under the title strip and next to the taskbar; then **Recent**, **Active sessions**, **Subscriptions**; the launch
+  line with **New agent** and the arrow last, at the bottom. Each section keeps its header above its rows, and the
+  dividers sit between the sections. The title strip stays on top (it still drags the card, CARD-07).
+- The card is as tall as with the usual order (nothing cut off, no gap), and its tiles, menus, tips and buttons work.
+- Step 2: with a left or right taskbar, and back at the bottom, the card has the usual order (CARD-26): the tray of a
+  side taskbar is at its bottom. The order changes on the next opening, without restarting the app.
+
 ### CARD-27 · The gear opens the settings
 `P2` · `safe`
 

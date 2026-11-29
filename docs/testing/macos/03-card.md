@@ -362,9 +362,10 @@ configuration of its own.
    or record that bullet as not applicable.
 
 **Expect:**
-- From the top: the title strip; the launch line (subscription, folder, **New agent**, the arrow); a divider;
-  **Subscriptions** with the view button and "+"; the tiles; a divider; **Active sessions** with their number; the
-  rows; a divider; **Recent** with **History**; the finished sessions; a divider; the footer with the gear.
+- From the top (the card opens downward from the menu bar, CARD-38): the footer with the gear; a
+  divider; **Recent** with **History**; the finished sessions; a divider; **Active sessions** with their number; the
+  rows; a divider; **Subscriptions** with the view button and "+"; the tiles; a divider; the launch line
+  (subscription, folder, **New agent**, the arrow); the title strip at the very bottom.
 - Texts start on one left line, header buttons end on one right line.
 - Step 2: no number and `No active sessions`; no **Recent** section (and no **History**) while no agent has a
   finished session.
@@ -383,7 +384,7 @@ data folders may stay). Restart the app after moving them.
 4. Install one agent (VER-38) or move the executables back. Reopen the card now and then for up to a minute.
 
 **Expect:**
-- Step 1: under the title strip, in place of the launch line and the **Subscriptions** section, the title
+- Step 1: at the bottom of the card, in place of the launch line and the **Subscriptions** section, the title
   **No coding agents installed**, the line "Install Claude Code, Codex or the Antigravity CLI to start agents from
   here." and an accent button **Open Installations**. No **New agent**, no arrow, no tiles, no view button and no "+".
 - **Active sessions** (with `No active sessions`) and **Recent** (while the agents' folders hold finished sessions)
@@ -395,6 +396,23 @@ data folders may stay). Restart the app after moving them.
   запускать агентов отсюда." and **Открыть «Установки»**; the page it opens is **Установки**.
 - Step 4: within a minute the block is gone and the launch line and the **Subscriptions** section are back (the tiles of the
   agents now installed, a main tile signed in or not, SUB-22).
+
+### CARD-38 · From the menu bar the card opens downward
+`P2` · `safe`
+
+**Needs:** the **live sessions** and **finished sessions** fixtures.
+
+1. Open the card from the menu-bar icon.
+2. Open the card with `agents-tray --show` from Terminal.
+
+**Expect:**
+- Step 1: the card is mirrored against a card under a bottom taskbar: the gear first, at the top, next to the menu bar,
+  with no empty band above it; then **Recent**, **Active sessions**, **Subscriptions**; the launch line with **New
+  agent** and the arrow; the title strip last, at the very bottom: "Agents" on the left, the session summary and the
+  mark at its right end, a little room under it. Each section keeps its header above its rows, and the dividers sit
+  between the sections.
+- The card is as tall as with the usual order (nothing cut off, no gap), and its tiles, menus, tips and buttons work.
+- Step 2: the same order (the menu bar is always at the top).
 
 ### CARD-27 · The gear opens the settings
 `P2` · `safe`

@@ -47,16 +47,41 @@ data="$HOME/Library/Application Support/AgentsTray"
 app="$apps/Agents Tray.app"
 legacy_app="$HOME/Applications/Agents Tray.app" # where 0.7.0 installed
 cli="$data/bin/agents-tray-cli"
-launch_agent="$HOME/Library/LaunchAgents/app.agentstray.tray.plist"
+bundle_id="app.agentstray.tray" # CFBundleIdentifier: only a bundle carrying it is replaced or removed
+launch_agent="$HOME/Library/LaunchAgents/$bundle_id.plist"
 admin="" # "sudo" once a step in $apps needs it
 identity="Agents Tray Local Signing"
 keychain="$HOME/Library/Keychains/login.keychain-db"
 signing_hash="" # SHA-1 of the local identity once it is valid
 
-# The staged bundle and the identity's key files; removed however the script ends.
+# The staged bundle and the identity's key files; removed however the script ends. A replacement interrupted half way
+# (swap_in) puts the earlier app back first.
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+swap=""          # the folder in $apps the new copy is swapped in through
+previous_aside=0 # 1 while the earlier app sits in $swap/previous.app
+cleanup() {
+  if [[ -n "$swap" ]]; then
+    if [[ $previous_aside -eq 1 && ! -e "$app" ]]; then in_apps mv "$swap/previous.app" "$app" || true; fi
+    in_apps rm -rf "$swap" || true
+  fi
+  rm -rf "$work"
+}
+trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
+
+# A value from a bundle's Info.plist; empty when there is none.
+bundle_value() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Contents/Info.plist" 2>/dev/null || true; }
+
+# Whether $1 is nothing, or a copy of this app (by its bundle identifier): anything else there is never replaced or
+# removed.
+ours_or_free() { [[ ! -e "$1" || "$(bundle_value "$1" CFBundleIdentifier)" == "$bundle_id" ]]; }
+
+refuse_foreign() {
+  if ! ours_or_free "$1"; then
+    echo "$1 is another app (not $bundle_id), so it was left alone: move or rename it, or pass --apps <folder>." >&2
+    exit 1
+  fi
+}
 
 # The bundle's executable, as its Info.plist names it.
 executable() { echo "$1/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$1/Contents/Info.plist" 2>/dev/null)"; }
@@ -330,7 +355,7 @@ start_app() {
 
 # The copy 0.7.0 put into ~/Applications: one copy only, the one in $apps.
 remove_legacy() {
-  if [[ -d "$legacy_app" && "$legacy_app" != "$app" ]]; then
+  if [[ -d "$legacy_app" && "$legacy_app" != "$app" ]] && ours_or_free "$legacy_app"; then
     if rm -rf "$legacy_app"; then
       echo "Removed the older copy $legacy_app"
     else
@@ -339,20 +364,39 @@ remove_legacy() {
   fi
 }
 
+# The app's path goes in through plutil, which escapes it: a folder named with & or < would break a hand-written plist.
 write_launch_agent() {
   mkdir -p "$(dirname "$launch_agent")"
-  cat > "$launch_agent" <<PLIST
+  cat > "$work/launch.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key><string>app.agentstray.tray</string>
-  <key>ProgramArguments</key><array><string>/usr/bin/open</string><string>-a</string><string>$app</string></array>
+  <key>Label</key><string>$bundle_id</string>
+  <key>ProgramArguments</key><array><string>/usr/bin/open</string><string>-a</string><string></string></array>
   <key>RunAtLoad</key><true/>
 </dict>
 </plist>
 PLIST
+  plutil -replace ProgramArguments.2 -string "$app" "$work/launch.plist"
+  mv -f "$work/launch.plist" "$launch_agent"
   echo "Autostart: $launch_agent"
+}
+
+# Puts the staged bundle at $app: a copy next to it first, then two renames in the same folder; the earlier app is
+# moved aside and brought back when the second rename fails or the script is interrupted (cleanup). So a failed copy
+# never leaves the folder without an app, as removing the old copy before copying the new one could.
+swap_in() {
+  swap="$(in_apps mktemp -d "$apps/.agents-tray-install.XXXXXX")"
+  in_apps ditto "$staged" "$swap/Agents Tray.app"
+  if [[ -e "$app" ]]; then
+    in_apps mv "$app" "$swap/previous.app"
+    previous_aside=1
+  fi
+  in_apps mv "$swap/Agents Tray.app" "$app"
+  previous_aside=0
+  in_apps rm -rf "$swap"
+  swap=""
 }
 
 if [[ $uninstall -eq 0 && $remove_identity -eq 1 ]]; then
@@ -366,6 +410,7 @@ if [[ $uninstall -eq 1 ]]; then
     "$cli" uninstall-statusline || echo "The status line was not removed (exit code $?)." >&2
     "$cli" uninstall-statusline --agent antigravity || echo "The Antigravity status line was not removed (exit code $?)." >&2
   fi
+  refuse_foreign "$app"
   if [[ -d "$app" ]]; then
     need_admin_for "$app" "Removing the app from"
     in_apps rm -rf "$app"
@@ -391,16 +436,17 @@ fi
 # The bundle is made ready in a folder of yours first: a downloaded archive marks what it holds as quarantined and the
 # app carries no Developer ID, so Gatekeeper would refuse to open it (files never quarantined have nothing to drop);
 # then it is signed as you, which also works when only sudo may write $apps (copies keep their signature).
+refuse_foreign "$app"
+
 staged="$work/Agents Tray.app"
-cp -R "$source_dir/Agents Tray.app" "$staged"
+ditto "$source_dir/Agents Tray.app" "$staged"
 xattr -dr com.apple.quarantine "$staged" 2>/dev/null || true
 sign_bundle "$staged"
 
 quit_running
 mkdir -p "$apps" 2>/dev/null || true
 need_admin_for "$app" "Installing into"
-in_apps rm -rf "$app"
-in_apps cp -R "$staged" "$app"
+swap_in
 if ! quietly codesign --verify --deep "$app"; then
   echo "Warning: the installed copy's signature does not verify (above); signing it ad hoc where it lives." >&2
   in_apps codesign --force --deep --sign - "$app"
@@ -410,10 +456,11 @@ remove_legacy
 # The CLI runs under Claude Code (status line) and in Terminal (agents). Running agents keep the old
 # file open; replacing it by rename leaves them undisturbed.
 mkdir -p "$data/bin"
-cp "$source_dir/agents-tray-cli" "$cli.new"
-chmod +x "$cli.new"
-xattr -d com.apple.quarantine "$cli.new" 2>/dev/null || true
-mv -f "$cli.new" "$cli"
+new_cli="$(mktemp "$data/bin/.agents-tray-cli.XXXXXX")"
+cp "$source_dir/agents-tray-cli" "$new_cli"
+chmod 755 "$new_cli"
+xattr -d com.apple.quarantine "$new_cli" 2>/dev/null || true
+mv -f "$new_cli" "$cli"
 
 if [[ $statusline -eq 1 ]]; then
   "$cli" install-statusline || echo "The status line was not installed (exit code $?)." >&2

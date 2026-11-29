@@ -23,7 +23,10 @@ comes from Simple Icons (CC0); the Codex and Antigravity marks are drawn for thi
 ## What it does
 
 **Click** the icon to open a card next to it (click elsewhere to close it, or press Esc on Windows). The card is cut
-into sections, each with its actions in its header:
+into sections, each with its actions in its header. They are listed here as they come under a tray at the bottom of
+the screen; under a tray at the top (macOS's menu bar, GNOME's top bar, a taskbar moved to the top) the card opens
+downward and is mirrored: the gear first, "New agent" last and the title strip at the very bottom (on Windows the title
+strip stays on top, where the window's caption is).
 
 - The title strip shows how many sessions are working and idle.
 - **New agent** opens a terminal with the selected tile's agent (`claude` or `codex` on that
@@ -60,13 +63,13 @@ into sections, each with its actions in its header:
   `codex resume` on the Codex subscription the session ran on, `agy --conversation`, in the folder the
   session started in; the button is a bar and a play triangle). Resting the pointer on it shows the full title, the
   context it ended with, the first and last prompts and when it was last active. The pin on a row (on hover) keeps a session at the top of Recent. "History" in the section's
-  header opens the session history in a window centred on the screen (on macOS, for now, in place of the card): every finished session of every agent, filtered as you type by title, folder, prompts
+  header opens the session history in a window centred on the screen: every finished session of every agent, filtered as you type by title, folder, prompts
   (Claude's first and last, Codex's first) and agent, in pages of 30, with a tab per project folder (the pinned
   folders right after "All", then the others newest first, with the number of matches); a click on a session
   resumes it in a terminal. A right click on a tab pins
   it or hides its folder from the history; the settings' "Session history" page brings hidden folders back. Esc
   closes it.
-- The **gear** at the bottom opens the settings (below).
+- The **gear** at the end next to the tray opens the settings (below).
 
 **Right click** opens a menu: new agent (one entry per installed agent), new agent in a folder, add
 subscription, settings, language (English / Русский), data folder, exit.
@@ -87,7 +90,7 @@ them wait (on macOS, where menu-bar icons are monochrome: a filled disc or a rin
 | Terminal | Windows Terminal | Terminal.app | `xdg-terminal-exec`, `$TERMINAL` or a known terminal |
 | Go to a session's window | Windows Terminal tab (UI Automation) | Terminal.app or iTerm2 tab (AppleScript) | Hyprland (`hyprctl`) |
 | Subscription tokens | DPAPI | AES-GCM, key in the Keychain | AES-GCM, key in the Secret Service |
-| Status | tested | builds and installs in CI; first run on a Mac with 0.7.0, the card's fixes since then not yet re-tested | run on Ubuntu 26.04 (GNOME on Wayland); builds and installs in CI |
+| Status | tested | run on macOS 26 (Apple silicon); builds and installs in CI | run on Ubuntu 26.04 (GNOME on Wayland); builds and installs in CI |
 
 ## Install
 
@@ -552,9 +555,9 @@ test), then attaches the archive with its `.sha256` to the release of the tag, "
 version in the tag must equal `<Version>` in `Directory.Build.props`:
 
 ```powershell
-# after setting <Version>0.7.0</Version>, adding "## 0.7.0" to CHANGELOG.md and committing
-git tag -a win/0.7.0 -m "Agents tray 0.7.0 (Windows)"          # or linux/0.7.0, mac/0.7.0
-git push origin win/0.7.0
+# after setting <Version>0.8.0</Version>, adding "## 0.8.0" to CHANGELOG.md and committing
+git tag -a win/0.8.0 -m "Agents tray 0.8.0 (Windows)"          # or linux/0.8.0, mac/0.8.0
+git push origin win/0.8.0
 ```
 
 ## License

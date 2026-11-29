@@ -49,6 +49,16 @@ public interface IPlatformShell : IDisposable
     /// <summary>Esc in a panel window (history, settings); the argument is that window.</summary>
     event EventHandler<Window>? PanelWindowDismissed;
 
+    /// <summary>
+    /// A panel window was closed by the system (its close button, Cmd+W) where MAUI raises no Destroying for it (Mac
+    /// Catalyst); the controller treats it like Destroying. Not raised where Destroying suffices.
+    /// </summary>
+    event EventHandler<Window>? PanelWindowClosed
+    {
+        add { }
+        remove { }
+    }
+
     /// <summary>A global shortcut from <see cref="RegisterHotkeys"/> was pressed.</summary>
     event EventHandler<HotkeyAction>? HotkeyPressed;
 
@@ -82,6 +92,18 @@ public interface IPlatformShell : IDisposable
 
     /// <summary>The tallest card that fits next to the tray, in device-independent units.</summary>
     double MaxCardHeight(Window window);
+
+    /// <summary>
+    /// Which way the card opens from the tray icon now: upward from a tray at the bottom of the screen, downward from one at
+    /// the top. Asked before every show, since a taskbar or panel may have moved since the last one.
+    /// </summary>
+    CardDirection CardDirectionFor(Window window);
+
+    /// <summary>
+    /// Whether the card's top 32 px are the window's caption, which takes no clicks (Windows: Windows App SDK's non-client
+    /// input sink): the title strip then stays on top in either direction, and nothing clickable goes there.
+    /// </summary>
+    bool CaptionFixedOnTop { get; }
 
     /// <summary>Sizes the card, puts it next to the tray icon and brings it forward.</summary>
     void ShowCard(Window window, Size size);

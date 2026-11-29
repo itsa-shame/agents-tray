@@ -31,6 +31,9 @@ public sealed class Program : GtkMauiApplication
             X11Windows.UseX11Backend();
         }
 
-        new Program().Run(args);
+        // GTK gets no arguments: Startup has read the app's own, and GLib takes the first one as the program name, so a
+        // start with --show named the window's WM_CLASS "--show" and the dock showed no icon. With none, GApplication
+        // names the program after the application id, which the desktop entry's StartupWMClass is.
+        new Program().Run([]);
     }
 }

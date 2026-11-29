@@ -17,7 +17,7 @@ public partial class AgentsTrayApp : Application
     }
 
     /// <summary>
-    /// The card, once. Windows the app opens itself (the settings window) come through OpenWindow, not here; a scene the
+    /// The card, once. Windows the app opens itself (the settings and history windows) come through OpenWindow, not here; a scene the
     /// system opens on its own after that (Mac Catalyst restoring a window from the last run) gets an empty window that
     /// closes again at once, so the card is never made twice.
     /// </summary>

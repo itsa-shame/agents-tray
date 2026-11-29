@@ -36,6 +36,7 @@ internal sealed class CardSurfaceLayout
         }
 
         _surface = surface;
+        AddedChildLayout.Watch(surface);
         surface.MeasureInvalidated += (_, _) =>
         {
             if (_running || _queued)

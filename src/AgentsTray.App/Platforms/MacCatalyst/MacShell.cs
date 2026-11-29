@@ -37,6 +37,9 @@ public sealed class MacShell(FileLog log) : IPlatformShell
     private Window? _card;
     private NSObject? _resignObserver;
     private NSObject? _resizeObserver;
+    private NSObject? _activeObserver;
+    private NSObject? _keyObserver;
+    private NSObject? _closeObserver;
 
     public event EventHandler? TrayActivated;
     public event EventHandler? TrayMenuRequested;
@@ -48,8 +51,11 @@ public sealed class MacShell(FileLog log) : IPlatformShell
     /// <summary>Another app became active while the card was shown (NSApplicationDidResignActiveNotification).</summary>
     public event EventHandler? CardDeactivated;
 
-    /// <summary>Esc while the settings window is the key window (<see cref="OnEscape"/>).</summary>
+    /// <summary>Esc while a panel window (settings, history) is the key window (<see cref="OnEscape"/>).</summary>
     public event EventHandler<Window>? PanelWindowDismissed;
+
+    /// <summary>A panel window's NSWindow is closing (close button, Cmd+W, performClose:): Catalyst gives MAUI no Destroying.</summary>
+    public event EventHandler<Window>? PanelWindowClosed;
 
     /// <summary>Not raised: no global shortcuts here (Carbon hot keys are untested).</summary>
     public event EventHandler<HotkeyAction>? HotkeyPressed
@@ -58,8 +64,8 @@ public sealed class MacShell(FileLog log) : IPlatformShell
         remove { }
     }
 
-    /// <summary>The history stays inside the card (a history window is not set up here yet).</summary>
-    public bool HistoryInWindow => false;
+    /// <summary>The history opens in a window of its own, a Catalyst scene like the settings (<see cref="PanelWindows"/>).</summary>
+    public bool HistoryInWindow => true;
 
     /// <summary>The settings open in a window of their own, a second Catalyst scene (<see cref="PanelWindows"/>).</summary>
     public bool SettingsInWindow => true;
@@ -126,6 +132,12 @@ public sealed class MacShell(FileLog log) : IPlatformShell
         return MenuBarPlacement.MaxHeight(visible, _status?.IconFrame(), Gap, ScreenMargin, AppKitPerPoint(window));
     }
 
+    /// <summary>The menu bar is always at the top of its screen, and the card hangs under the status item.</summary>
+    public CardDirection CardDirectionFor(Window window) => CardDirection.Downward;
+
+    /// <summary>The panel has no title bar and its top takes clicks like the rest.</summary>
+    public bool CaptionFixedOnTop => false;
+
     public void ShowCard(Window window, Size size)
     {
         _cardShown = true;
@@ -188,7 +200,7 @@ public sealed class MacShell(FileLog log) : IPlatformShell
             CardPanel.Hide(panel);
         }
 
-        // Hiding the app would take an open settings window along; the focus stays with that window instead.
+        // Hiding the app would take an open panel window (settings, history) along; the focus stays with that window instead.
         if (!_panels.AnyOpen && (panel == IntPtr.Zero || IsTrue(SharedApp, "isActive")))
         {
             Send(SharedApp, Sel("hide:"), IntPtr.Zero);
@@ -220,7 +232,8 @@ public sealed class MacShell(FileLog log) : IPlatformShell
 
     public void StylePanelWindow(Window window, ThemeColors colors) => _panels.Track(window);
 
-    public void ShowPanelWindow(Window window, Size size) => _panels.Show(window, size);
+    /// <summary>Shows the panel window, and keeps the card out of sight once it is in front (<see cref="KeepCardHidden"/>).</summary>
+    public void ShowPanelWindow(Window window, Size size) => _panels.Show(window, size, () => KeepCardHidden("panel window shown"));
 
     /// <summary>The same as <see cref="ShowPanelWindow"/>: Catalyst has no off-screen window to capture (like the card).</summary>
     public void ShowPanelWindowForCapture(Window window, Size size) => _panels.Show(window, size);
@@ -241,8 +254,9 @@ public sealed class MacShell(FileLog log) : IPlatformShell
     }
 
     /// <summary>
-    /// Esc reached the app delegate: in the settings window (the key window) it goes to that window (a select's list, an
-    /// edit, then the window closes); in the card it closes its innermost panel or hides it (the controller decides).
+    /// Esc reached the app delegate: in a panel window (the key window) it goes to that window (settings: a select's list,
+    /// an edit, then the window closes; history: an open menu, then the window closes); in the card it closes its innermost
+    /// panel or hides it (the controller decides).
     /// </summary>
     internal void OnEscape()
     {
@@ -258,7 +272,7 @@ public sealed class MacShell(FileLog log) : IPlatformShell
 
     public void Dispose()
     {
-        foreach (var observer in new[] { _resignObserver, _resizeObserver })
+        foreach (var observer in new[] { _resignObserver, _resizeObserver, _activeObserver, _keyObserver, _closeObserver })
         {
             if (observer is not null)
             {
@@ -268,6 +282,9 @@ public sealed class MacShell(FileLog log) : IPlatformShell
 
         _resignObserver = null;
         _resizeObserver = null;
+        _activeObserver = null;
+        _keyObserver = null;
+        _closeObserver = null;
         _status?.Dispose();
         _status = null;
     }
@@ -364,10 +381,31 @@ public sealed class MacShell(FileLog log) : IPlatformShell
         }
     }
 
-    /// <summary>Hides the card when another app becomes active, and keeps it under the icon whenever it resizes.</summary>
+    /// <summary>
+    /// Hides the card when another app becomes active, keeps it under the icon whenever it resizes, and keeps a hidden card
+    /// hidden when the app becomes active or the card's window key on its own (<see cref="KeepCardHidden"/>).
+    /// </summary>
     private void Observe()
     {
         var center = NSNotificationCenter.DefaultCenter;
+        _activeObserver ??= center.AddObserver(new NSString("NSApplicationDidBecomeActiveNotification"), _ => KeepCardHidden("app became active"));
+        // The settings window closed by its close button or Cmd+W kept its draft and its MAUI window: no Destroying came.
+        _closeObserver ??= center.AddObserver(new NSString("NSWindowWillCloseNotification"), notification =>
+        {
+            if (notification.Object is { } closing && _panels.Owning(closing.Handle) is { } panelWindow)
+            {
+                log.Info("panel window: closed by the system");
+                _panels.Forget(panelWindow);
+                PanelWindowClosed?.Invoke(this, panelWindow);
+            }
+        });
+        _keyObserver ??= center.AddObserver(new NSString("NSWindowDidBecomeKeyNotification"), notification =>
+        {
+            if (_card is { } card && notification.Object is { } window && window.Handle == Panel(card))
+            {
+                KeepCardHidden("card became key");
+            }
+        });
         _resignObserver ??= center.AddObserver(new NSString("NSApplicationDidResignActiveNotification"), _ =>
         {
             if (_cardShown)
@@ -380,6 +418,29 @@ public sealed class MacShell(FileLog log) : IPlatformShell
             if (_cardShown && _card is { } card && notification.Object is { } resized && resized.Handle == Panel(card))
             {
                 Pin(resized.Handle);
+            }
+        });
+    }
+
+    /// <summary>
+    /// Catalyst brings the card's window back by itself while the card should be hidden: a panel window opened again
+    /// left the card beside it (activating the app for that window, a scene restored). On the next turn of the UI loop, a
+    /// card that is on screen although not shown is ordered out again, and the reason logged.
+    /// </summary>
+    private void KeepCardHidden(string reason)
+    {
+        if (_cardShown || _card is not { } card)
+        {
+            return;
+        }
+
+        card.Dispatcher.Dispatch(() =>
+        {
+            var panel = Panel(card);
+            if (!_cardShown && panel != IntPtr.Zero && IsTrue(panel, "isVisible"))
+            {
+                CardPanel.Hide(panel);
+                log.Info($"card: on screen while hidden ({reason}); ordered out again");
             }
         });
     }

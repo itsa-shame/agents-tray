@@ -6,8 +6,9 @@ subscription a session runs on, the session actions, tips, pins, resume) and the
 **Session history** in [06-settings.md](06-settings.md), resuming with a launch configuration in
 [08-launch-configurations.md](08-launch-configurations.md).
 
-New agents and resumes open in Terminal.app. The history opens inside the card (height 560, or the screen's) with a
-**Back** button; menus are the app's own, drawn at the pointer inside the card ([03-card.md](03-card.md), CARD-34).
+New agents and resumes open in Terminal.app. The history opens in its own window, centred on the screen; Esc, Cmd+W
+or its close button closes it. Menus are the app's own, drawn at the pointer inside the card or the history window
+([03-card.md](03-card.md), CARD-34).
 "Go to window" drives Terminal.app or iTerm2 through AppleScript.
 Every case that starts an agent or a sign-in from the app opens Terminal through AppleScript and needs the README's
 **Terminal control** (the first start raises macOS's consent "“Agents Tray” wants access to control “Terminal”").
@@ -373,8 +374,8 @@ children and grandchildren; note their process ids.
 1. Click **History** in the **Recent** header.
 
 **Expect:**
-- The card's content becomes the history: a header "Search sessions" with a **Back** button, the search box with
-  the focus, at a fixed height (560, or the screen's).
+- A window "Search sessions" (about 720 × 600) opens centred on the screen, with a normal macOS title bar that has
+  only the close button; the card hides, and the search box has the focus.
 - "Reading sessions…" shows briefly, then the tabs and rows; rows have no resume button.
 
 ### HIS-02 · Search
@@ -424,7 +425,7 @@ children and grandchildren; note their process ids.
 1. Click a Claude row's title.
 
 **Expect:**
-- The session resumes as in SES-23 and the history closes (the card shows its usual content).
+- The session resumes as in SES-23 and the history closes (its window goes away).
 - The pin button on a row does not resume; it pins (HIS-10).
 
 ### HIS-06 · A tab's menu
@@ -432,13 +433,13 @@ children and grandchildren; note their process ids.
 
 **Needs:** HIS-01.
 
-1. Right-click (or Control-click) the `site-a` tab: a menu opens at the pointer, inside the card. Press Esc.
-   Right-click **All**.
+1. Right-click (or Control-click) the `site-a` tab: a menu opens at the pointer, inside the history window. Press
+   Esc. Right-click **All**.
 
 **Expect:**
 - Entries: **Pin tab** (or **Unpin tab** when pinned), **Hide folder**, **History settings…**; the menu stays inside
-  the card and is drawn like its other menus (CARD-34).
-- Esc closes only the menu; the history stays open.
+  the window and is drawn like the card's (CARD-34).
+- Esc closes only the menu; the history window stays open.
 - **All** has no menu.
 - **History settings…** opens the settings on **Session history** in the settings window.
 
@@ -472,12 +473,12 @@ children and grandchildren; note their process ids.
 
 **Needs:** HIS-01.
 
-1. Click **Back**. Open the history again and press Esc. Open it again, then click outside the card so it hides;
-   reopen the card.
+1. Press Esc. Open the history again and press Cmd+W. Open it again and close its window with the title bar's close
+   button.
 
 **Expect:**
-- **Back** returns to the card's usual content; so does Esc (a second Esc hides the card). Hiding the card closes the
-  history too: reopened, the card shows its usual content.
+- Esc closes the window; so do Cmd+W and the close button, and the window does not come back as a blank one. The
+  card stays hidden until opened again; opened, it shows its usual content.
 
 ### HIS-10 · Pins and tips in the history
 `P2` · `config`

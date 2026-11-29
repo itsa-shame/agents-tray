@@ -144,6 +144,12 @@ public sealed class WindowsShell(FileLog log) : IPlatformShell
         return area.Work.Height / area.Scale - 2 * MarginDip;
     }
 
+    /// <summary>The same edge <see cref="ScreenGeometry.CardOrigin"/> puts the card at: a taskbar on the left or right keeps its tray at the bottom.</summary>
+    public CardDirection CardDirectionFor(Window window) => Area().Edge == TaskbarEdge.Top ? CardDirection.Downward : CardDirection.Upward;
+
+    /// <summary>Windows App SDK keeps its non-client input sink over the top 32 px of the client (AGENTS.md, Traps).</summary>
+    public bool CaptionFixedOnTop => true;
+
     public void ShowCard(Window window, Size size)
     {
         if (Native(window) is not { } native)

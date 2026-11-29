@@ -343,9 +343,10 @@ Signing"); the person at the Mac (screen unlocked) for the trust dialog.
 
 **Expect:**
 - The folder gets `tray-icons.png`, `card-dark.png`, `card-light.png`, `card-tip-*.png`, `card-antigravity-*.png`,
-  `history-*.png` (the history inside the card), `settings-*.png`, `add-subscription-*.png` and `card-ru.png`, or, if
+  `history-*.png` (the history window), `settings-*.png`, `add-subscription-*.png` and `card-ru.png`, or, if
   the capture fails, `app.log` says `screenshots failed` with the reason (record it).
 - The images show made-up data only; the process quits by itself; `<data>/config.json` is unchanged.
+- The card images show it as it opens from the menu bar: the gear at the top, **New agent** at the bottom (CARD-38).
 
 ### INS-28 · The startup log names the OS and every agent install
 `P2` · `safe`

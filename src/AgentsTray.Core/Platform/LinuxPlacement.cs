@@ -38,11 +38,21 @@ public static class LinuxPlacement
     public static (double X, double Y) TopLeft(PixelRect workArea, (double X, double Y)? click, double width, double height, double gap,
         double margin)
     {
-        var known = click is { } point && (point.X != 0 || point.Y != 0) ? point : ((double X, double Y)?)null;
-        var anchor = known?.X ?? workArea.Right - margin - width / 2;
+        var anchor = Known(click)?.X ?? workArea.Right - margin - width / 2;
         var x = Math.Max(workArea.X + margin, Math.Min(anchor - width / 2, workArea.Right - margin - width));
-        var belowTopPanel = known is not { } at || at.Y < workArea.Y + workArea.Height / 2;
-        var y = belowTopPanel ? workArea.Y + gap : workArea.Bottom - gap - height;
+        var y = Direction(workArea, click) == CardDirection.Downward ? workArea.Y + gap : workArea.Bottom - gap - height;
         return (x, Math.Max(workArea.Y + margin, y));
     }
+
+    /// <summary>
+    /// Which way the card opens: upward from a click in the lower half of the work area (a bottom panel), else downward.
+    /// Without a click or a work area (Wayland: the compositor places the card) it opens downward, from the top panel
+    /// where GNOME keeps its tray.
+    /// </summary>
+    public static CardDirection Direction(PixelRect? workArea, (double X, double Y)? click) =>
+        workArea is { } area && Known(click) is { } at && at.Y >= area.Y + area.Height / 2 ? CardDirection.Upward : CardDirection.Downward;
+
+    /// <summary>The click, unless the panel left it out or sent (0, 0) for "unknown".</summary>
+    private static (double X, double Y)? Known((double X, double Y)? click) =>
+        click is { } point && (point.X != 0 || point.Y != 0) ? point : null;
 }

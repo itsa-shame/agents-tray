@@ -20,22 +20,33 @@
     <!-- The card's title strip: Windows keeps the top 32 px of the card as the window caption (AGENTS.md, Traps). -->
     <x:Double x:Key="CaptionHeight">32</x:Double>
     <Thickness x:Key="CaptionPadding">16,0,16,0</Thickness>
+    <!-- Between the strip's mark and title, and before the session summary: 10 each. -->
+    <Thickness x:Key="CaptionMarkMargin">0,0,10,0</Thickness>
+    <Thickness x:Key="CaptionSummaryMargin">10,0,0,0</Thickness>
+    <!-- A card that opens downward: the strip at the bottom, 6 above the card's edge, its mark at the right end. -->
+    <Thickness x:Key="CaptionMarginDownward">0,0,0,6</Thickness>
+    <Thickness x:Key="CaptionMarkMarginEnd">10,0,0,0</Thickness>
     <!--
       The card's grid, on a golden scale: spacings are 4 · 6 · 10 · 16 · 26 (twice the Fibonacci numbers, each about φ
       times the one before). The card is cut into sections by dividers across its whole width: the launch line,
-      subscriptions, active sessions, recent sessions, the footer. Every section header carries its section's actions
+      subscriptions, active sessions, recent sessions, the footer (in reverse order when the card opens downward from a
+      tray at the top). Every section header carries its section's actions
       on the right. Rows (hover fills) sit 6 in from the card's edge and keep their content 10 further in; section
       headers, the launch line, the tiles and the details take the same 10, so all text starts and every button ends
       on one line 16 from each edge: a content width of 348. Within it, splits follow φ: 215 : 133 (348 / φ²), and
       133 again 82 : 51 for a limit's label and percentage.
     -->
     <Thickness x:Key="CardContentPadding">6,6,6,10</Thickness>
+    <!-- Mirrored for a card that opens downward with its title strip at the bottom: 10 above the gear, 6 above the strip. -->
+    <Thickness x:Key="CardContentPaddingDownward">6,10,6,6</Thickness>
     <Thickness x:Key="SectionInset">10,0,10,0</Thickness>
     <x:Double x:Key="SectionHeaderHeight">28</x:Double>
     <x:Double x:Key="SectionActionSpacing">4</x:Double>
     <x:Double x:Key="LaunchLineSpacing">10</x:Double>
     <Thickness x:Key="SectionNoteMargin">10,0,10,6</Thickness>
     <Thickness x:Key="CardErrorMargin">10,6,10,0</Thickness>
+    <!-- A card opened downward (CardDirection) has the error above the launch line, 6 from it again. -->
+    <Thickness x:Key="CardErrorMarginDownward">10,0,10,6</Thickness>
     <!-- A card without agents: its title, a line of help and the button to Installations, 4 apart, the button 6 lower still. -->
     <x:Double x:Key="NoAgentsSpacing">4</x:Double>
     <Thickness x:Key="NoAgentsButtonMargin">0,6,0,0</Thickness>
