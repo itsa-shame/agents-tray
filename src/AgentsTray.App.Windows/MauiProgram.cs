@@ -1,3 +1,5 @@
+using AgentsTray.App.WinUI.Fixes;
+using AgentsTray.App.WinUI.Shell;
 using AgentsTray.UI;
 using AgentsTray.UI.Hosting;
 using Microsoft.Extensions.Logging;

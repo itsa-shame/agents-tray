@@ -1,3 +1,4 @@
+using AgentsTray.App.Linux.Interop;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.UI.Hosting;

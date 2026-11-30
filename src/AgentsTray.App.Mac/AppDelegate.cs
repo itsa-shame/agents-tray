@@ -1,3 +1,4 @@
+using AgentsTray.App.Mac.Shell;
 using AgentsTray.UI.Platform;
 using Foundation;
 using ObjCRuntime;

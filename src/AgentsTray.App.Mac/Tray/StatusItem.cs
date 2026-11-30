@@ -3,7 +3,7 @@ using AgentsTray.Core.Platform;
 using AgentsTray.UI.Platform;
 using CoreGraphics;
 using Foundation;
-using static AgentsTray.App.Mac.ObjC;
+using static AgentsTray.App.Mac.Interop.ObjC;
 
 namespace AgentsTray.App.Mac.Tray;
 

@@ -1,3 +1,4 @@
+using AgentsTray.App.Mac.Shell;
 using AgentsTray.UI;
 using AgentsTray.UI.Hosting;
 using Microsoft.Extensions.Logging;

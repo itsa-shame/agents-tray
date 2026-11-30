@@ -1,5 +1,5 @@
 using AgentsTray.UI.Platform;
-using static AgentsTray.App.WinUI.NativeMethods;
+using static AgentsTray.App.WinUI.Interop.NativeMethods;
 
 namespace AgentsTray.App.WinUI.Tray;
 

@@ -1,5 +1,5 @@
-using AgentsTray.App.Linux.Gestures;
-using AgentsTray.App.Linux.Handlers;
+using AgentsTray.App.Linux.Fixes;
+using AgentsTray.App.Linux.Shell;
 using AgentsTray.UI;
 using AgentsTray.UI.Hosting;
 using Microsoft.Extensions.Logging;

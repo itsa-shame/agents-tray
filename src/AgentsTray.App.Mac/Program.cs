@@ -1,3 +1,4 @@
+using AgentsTray.App.Mac.Setup;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Paths;
 using AgentsTray.UI.Hosting;
