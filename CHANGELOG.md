@@ -1,7 +1,7 @@
 # Changelog
 
-A version is released per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`); its notes here cover all three, and
-each GitHub release shows its version's section.
+A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and published as one GitHub release,
+`vX.Y.Z`, with the three archives; its notes here cover all three, and the release shows its version's section.
 
 ## 0.8.0 — 2026-11-29
 

@@ -1,16 +1,17 @@
 # Agents tray CI/CD on GitHub-hosted runners: only for tags (and manual runs), one OS per tag:
 #   win/X.Y.Z  Windows    linux/X.Y.Z  Linux    mac/X.Y.Z  macOS
 # (a manual run picks the OS from a list). select checks the tag (its version must equal <Version> in
-# Directory.Build.props) and turns that OS's chain on: build -> tests -> package; publish then
-# attaches the archive to the release of that tag ("Agents tray X.Y.Z (Windows)" and so on).
+# Directory.Build.props) and turns that OS's chain on: build -> tests -> package; publish then puts
+# the archive into the version's one release vX.Y.Z ("Agents tray X.Y.Z"), created by the first OS.
 # - build: compiles the platform's app head and the CLI in Release.
 # - tests: the Core unit tests on that OS.
 # - package: the release archive (package-<os> script: app + install script; on macOS only the app,
 #   its helper inside), a smoke install into a scratch home (macOS: a check of the bundle, its
 #   signature and its helper), and the archive as the run artifact release-<os>. The repository keeps
 #   only the newest artifact of each name (prune-artifacts.ps1).
-# - publish (tags): every archive with a .sha256 goes to the release of the tag (publish-release.ps1);
-#   after a failed job, "Re-run failed jobs" finishes that chain and attaches the missing archive.
+# - publish (tags): every archive with a .sha256 goes to the release vX.Y.Z (publish-release.ps1: it
+#   creates the release on this run's commit when the version has none, else adds to it, replacing an
+#   archive of the same name); after a failed job, "Re-run failed jobs" finishes that chain.
 # The tag must equal <Version> in Directory.Build.props (the package scripts check it).
 # macOS uses the xcode-27 preview image: the maui-maccatalyst workload of SDK 10.0.404 needs Xcode
 # 27.2, which no GA image carries yet.

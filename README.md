@@ -576,9 +576,13 @@ Architecture, decisions and the traps found so far are in `AGENTS.md`.
 GitHub Actions (`.github/workflows/ci.yml`, GitHub-hosted runners) runs only for tags, one OS per tag:
 `win/X.Y.Z`, `linux/X.Y.Z` or `mac/X.Y.Z` (and on demand, with the OS picked from a list). For that OS
 it runs build → Core tests → package (the release archive, installed into a scratch home as a smoke
-test), then attaches the archive with its `.sha256` to the release of the tag, "Agents tray X.Y.Z
-(Windows)" and so on; a new release's text is the version's section of [CHANGELOG.md](CHANGELOG.md). The
-version in the tag must equal `<Version>` in `Directory.Build.props`:
+test; on macOS the bundle, its signature and helper are checked), then puts the archive with its `.sha256`
+into the version's one release, `vX.Y.Z` ("Agents tray X.Y.Z"). The first OS of a version creates that
+release, which tags its run's commit `vX.Y.Z`; the others add their archives, and an archive of the same
+name is replaced (a tag moved to a new build). The release's text is the version's section of
+[CHANGELOG.md](CHANGELOG.md) and a table of the three archives, written again at every publish
+(`scripts/publish-release.ps1 -NotesFor X.Y.Z` shows it). The version in the tag must equal `<Version>` in
+`Directory.Build.props`:
 
 ```powershell
 # after setting <Version>0.8.0</Version>, adding "## 0.8.0" to CHANGELOG.md and committing
