@@ -4,14 +4,18 @@ namespace AgentsTray.Core.Presentation;
 /// <param name="ListHeight">The height the list gets inside the frame; less than its content when the menu scrolls.</param>
 public readonly record struct MenuFrame(double Left, double Top, double Width, double Height, double ListHeight)
 {
-    public bool Scrolls(double contentHeight) => ListHeight < contentHeight;
+    public bool Scrolls(double contentHeight)
+    {
+        return ListHeight < contentHeight;
+    }
 }
 
 /// <summary>
-/// The app draws its menus itself, the same on every system (native ones fit neither the card nor its style), so it
-/// places them the way native menus are placed: the top-left corner at the pointer; to the pointer's left when there is
-/// no room to its right; above the pointer when there is no room below; and, too tall for either, moved up until it
-/// fits, as tall as the page allows, its list scrolling. Always at least <c>edge</c> inside the page.
+///     The app draws its menus itself, the same on every system (native ones fit neither the card nor its style), so it
+///     places them the way native menus are placed: the top-left corner at the pointer; to the pointer's left when there
+///     is
+///     no room to its right; above the pointer when there is no room below; and, too tall for either, moved up until it
+///     fits, as tall as the page allows, its list scrolling. Always at least <c>edge</c> inside the page.
 /// </summary>
 public static class MenuPlacement
 {
@@ -23,7 +27,8 @@ public static class MenuPlacement
     /// <param name="contentHeight">All entries' heights together.</param>
     /// <param name="chrome">The padding and border around the list, on both sides together.</param>
     /// <param name="edge">The least distance from the page's edges.</param>
-    public static MenuFrame Place(double hostWidth, double hostHeight, double pointerX, double pointerY, double contentWidth, double contentHeight,
+    public static MenuFrame Place(double hostWidth, double hostHeight, double pointerX, double pointerY,
+        double contentWidth, double contentHeight,
         double chrome, double edge)
     {
         var maxWidth = Math.Max(0, hostWidth - 2 * edge);

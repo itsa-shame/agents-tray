@@ -19,14 +19,18 @@ public sealed class DpapiTokenProtector : ITokenProtector
 {
     private static readonly byte[] Entropy = "AgentsTray/token/v1"u8.ToArray();
 
-    public string Protect(string token) =>
-        Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(token), Entropy, DataProtectionScope.CurrentUser));
+    public string Protect(string token)
+    {
+        return Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(token), Entropy,
+            DataProtectionScope.CurrentUser));
+    }
 
     public string Unprotect(string protectedToken)
     {
         try
         {
-            var bytes = ProtectedData.Unprotect(Convert.FromBase64String(protectedToken), Entropy, DataProtectionScope.CurrentUser);
+            var bytes = ProtectedData.Unprotect(Convert.FromBase64String(protectedToken), Entropy,
+                DataProtectionScope.CurrentUser);
             return Encoding.UTF8.GetString(bytes);
         }
         catch (FormatException error)
@@ -41,8 +45,8 @@ public sealed class DpapiTokenProtector : ITokenProtector
 }
 
 /// <summary>
-/// AES-256-GCM with a key the operating system keeps for the user (macOS Keychain, Linux Secret
-/// Service). The stored form is "v1:" + base64(nonce | tag | ciphertext); the key never touches disk.
+///     AES-256-GCM with a key the operating system keeps for the user (macOS Keychain, Linux Secret
+///     Service). The stored form is "v1:" + base64(nonce | tag | ciphertext); the key never touches disk.
 /// </summary>
 public sealed class AesGcmTokenProtector(IKeySource keys) : ITokenProtector
 {
@@ -58,7 +62,8 @@ public sealed class AesGcmTokenProtector(IKeySource keys) : ITokenProtector
         var sealedBytes = new byte[NonceSize + TagSize + plain.Length];
         using (var aes = new AesGcm(keys.GetOrCreateKey(), TagSize))
         {
-            aes.Encrypt(nonce, plain, sealedBytes.AsSpan(NonceSize + TagSize), sealedBytes.AsSpan(NonceSize, TagSize), AssociatedData);
+            aes.Encrypt(nonce, plain, sealedBytes.AsSpan(NonceSize + TagSize), sealedBytes.AsSpan(NonceSize, TagSize),
+                AssociatedData);
         }
 
         nonce.CopyTo(sealedBytes, 0);
@@ -68,9 +73,8 @@ public sealed class AesGcmTokenProtector(IKeySource keys) : ITokenProtector
     public string Unprotect(string protectedToken)
     {
         if (!protectedToken.StartsWith(Prefix, StringComparison.Ordinal))
-        {
-            throw new TokenProtectionException("The stored token was protected another way (another operating system?).");
-        }
+            throw new TokenProtectionException(
+                "The stored token was protected another way (another operating system?).");
 
         byte[] sealedBytes;
         try
@@ -83,9 +87,7 @@ public sealed class AesGcmTokenProtector(IKeySource keys) : ITokenProtector
         }
 
         if (sealedBytes.Length < NonceSize + TagSize)
-        {
             throw new TokenProtectionException("The stored token is too short.");
-        }
 
         var plain = new byte[sealedBytes.Length - NonceSize - TagSize];
         try

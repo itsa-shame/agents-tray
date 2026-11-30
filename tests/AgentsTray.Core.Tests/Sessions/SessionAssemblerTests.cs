@@ -7,11 +7,17 @@ public class SessionAssemblerTests
 {
     private static readonly DateTimeOffset Started = DateTimeOffset.FromUnixTimeSeconds(1_794_900_000);
 
-    private static SessionFile File(string name = "site-9f", bool custom = false, SessionStatus status = SessionStatus.Idle) =>
-        new(4242, "abc", @"D:\Projects\site", Started, null, name, custom, status, "interactive", "cli");
+    private static SessionFile File(string name = "site-9f", bool custom = false,
+        SessionStatus status = SessionStatus.Idle)
+    {
+        return new SessionFile(4242, "abc", @"D:\Projects\site", Started, null, name, custom, status, "interactive",
+            "cli");
+    }
 
-    private static TranscriptFacts Facts(string aiTitle = "", string? lastPrompt = null, long? used = 100_000) =>
-        new(used, "claude-opus-5-5", aiTitle, @"D:\Projects\site", null, lastPrompt);
+    private static TranscriptFacts Facts(string aiTitle = "", string? lastPrompt = null, long? used = 100_000)
+    {
+        return new TranscriptFacts(used, "claude-opus-5-5", aiTitle, @"D:\Projects\site", null, lastPrompt);
+    }
 
     [Trait("Paths", "Windows")]
     [Fact]
@@ -31,7 +37,7 @@ public class SessionAssemblerTests
     [Fact]
     public void A_name_the_user_chose_wins_over_the_ai_title()
     {
-        var session = SessionAssembler.Build(File("release prep", custom: true), Facts("Something else"), null, null);
+        var session = SessionAssembler.Build(File("release prep", true), Facts("Something else"), null, null);
         Assert.Equal("release prep", session.Title);
     }
 
@@ -41,15 +47,17 @@ public class SessionAssemblerTests
     {
         var longPrompt = "please look at the tray icon\nand also the card " + new string('x', 200);
 
-        Assert.Equal("please look at the tray icon", SessionAssembler.Build(File(), Facts(lastPrompt: longPrompt), null, null).Title);
+        Assert.Equal("please look at the tray icon",
+            SessionAssembler.Build(File(), Facts(lastPrompt: longPrompt), null, null).Title);
         Assert.Equal("site-9f", SessionAssembler.Build(File(), Facts(), null, null).Title);
-        Assert.Equal("site", SessionAssembler.Build(File(name: ""), null, null, null).Title);
+        Assert.Equal("site", SessionAssembler.Build(File(""), null, null, null).Title);
     }
 
     [Fact]
     public void Status_line_data_beats_the_transcript_estimate()
     {
-        var status = new StatusRecord("abc", "work", "claude-opus-5-5", 41.6, 1_000_000, 416_000, null, null, Started, null);
+        var status = new StatusRecord("abc", "work", "claude-opus-5-5", 41.6, 1_000_000, 416_000, null, null, Started,
+            null);
 
         var session = SessionAssembler.Build(File(), Facts(used: 5), status, null);
 

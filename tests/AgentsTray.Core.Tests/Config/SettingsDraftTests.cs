@@ -8,7 +8,9 @@ namespace AgentsTray.Core.Tests.Config;
 
 public class SettingsDraftTests
 {
-    private static readonly AppConfig Saved = new(Language.En, @"C:\Users\user", TerminalTarget.NewWindow, PinnedFolder: @"D:\Projects\site");
+    private static readonly AppConfig Saved = new(Language.En, @"C:\Users\user", TerminalTarget.NewWindow,
+        PinnedFolder: @"D:\Projects\site");
+
     private static readonly Hotkeys Keys = Hotkeys.None.With(HotkeyAction.ToggleCard, Hotkey.Parse("Win+Alt+A"));
 
     [Fact]
@@ -22,17 +24,19 @@ public class SettingsDraftTests
     public void A_change_back_to_the_saved_value_is_no_change()
     {
         var draft = new SettingsDraft(
-            Language.En, new DefaultChoice("main", AgentKind.Claude), new FolderPin(@"D:\Projects\site"), TerminalTarget.NewWindow, Hotkeys.None);
+            Language.En, new DefaultChoice("main", AgentKind.Claude), new FolderPin(@"D:\Projects\site"),
+            TerminalTarget.NewWindow, Hotkeys.None);
 
-        Assert.True(draft.Against(Saved, savedDefault: "main").IsEmpty);
+        Assert.True(draft.Against(Saved, "main").IsEmpty);
     }
 
     [Fact]
     public void Real_changes_stay()
     {
-        var draft = new SettingsDraft(Language.Ru, new DefaultChoice("codex", AgentKind.Codex), Terminal: TerminalTarget.NewTab, Hotkeys: Keys);
+        var draft = new SettingsDraft(Language.Ru, new DefaultChoice("codex", AgentKind.Codex),
+            Terminal: TerminalTarget.NewTab, Hotkeys: Keys);
 
-        Assert.Equal(draft, draft.Against(Saved, savedDefault: "main"));
+        Assert.Equal(draft, draft.Against(Saved, "main"));
         Assert.False(draft.IsEmpty);
     }
 
@@ -41,7 +45,7 @@ public class SettingsDraftTests
     {
         var lastUsed = new SettingsDraft(Folder: new FolderPin(null));
 
-        Assert.Equal(lastUsed, lastUsed.Against(Saved, savedDefault: "main"));
+        Assert.Equal(lastUsed, lastUsed.Against(Saved, "main"));
         Assert.Null(lastUsed.ApplyTo(Saved).PinnedFolder);
         Assert.Equal(@"D:\Projects\site", SettingsDraft.None.ApplyTo(Saved).PinnedFolder);
     }
@@ -52,32 +56,37 @@ public class SettingsDraftTests
         var saved = Saved with { SubscriptionView = TileMode.TwoRows };
         var byNumber = new SettingsDraft(View: new ViewChoice(null));
 
-        Assert.Equal(byNumber, byNumber.Against(saved, savedDefault: "main"));
+        Assert.Equal(byNumber, byNumber.Against(saved, "main"));
         Assert.Null(byNumber.ApplyTo(saved).SubscriptionView);
-        Assert.True(new SettingsDraft(View: new ViewChoice(TileMode.TwoRows)).Against(saved, savedDefault: "main").IsEmpty);
-        Assert.Equal(TileMode.List, new SettingsDraft(View: new ViewChoice(TileMode.List)).ApplyTo(saved).SubscriptionView);
+        Assert.True(new SettingsDraft(View: new ViewChoice(TileMode.TwoRows)).Against(saved, "main").IsEmpty);
+        Assert.Equal(TileMode.List,
+            new SettingsDraft(View: new ViewChoice(TileMode.List)).ApplyTo(saved).SubscriptionView);
     }
 
     [Fact]
     public void Tile_looks_equal_to_the_saved_ones_leave_the_draft()
     {
-        var saved = Saved with { Tiles = TileLooks.None.With("work", new TileLook(Hidden: true)) };
+        var saved = Saved with { Tiles = TileLooks.None.With("work", new TileLook(true)) };
         var draft = new SettingsDraft(Tiles: TileLooks.None
-            .With("work", new TileLook(Hidden: true))
+            .With("work", new TileLook(true))
             .With("main", TileLook.Default)
             .With("codex", new TileLook(Color: TileColor.Green)));
 
-        var left = draft.Against(saved, savedDefault: "main");
+        var left = draft.Against(saved, "main");
 
         Assert.Equal(TileLooks.None.With("codex", new TileLook(Color: TileColor.Green)), left.Tiles);
-        Assert.True(new SettingsDraft(Tiles: TileLooks.None.With("main", TileLook.Default)).Against(saved, savedDefault: "main").IsEmpty);
+        Assert.True(new SettingsDraft(Tiles: TileLooks.None.With("main", TileLook.Default)).Against(saved, "main")
+            .IsEmpty);
     }
 
     [Fact]
     public void Showing_a_hidden_tile_again_is_saved_over_the_saved_looks()
     {
-        var saved = Saved with { Tiles = TileLooks.None.With("work", new TileLook(Hidden: true)).With("main", new TileLook(Color: TileColor.Red)) };
-        var draft = new SettingsDraft(Tiles: TileLooks.None.With("work", TileLook.Default)).Against(saved, savedDefault: "main");
+        var saved = Saved with
+        {
+            Tiles = TileLooks.None.With("work", new TileLook(true)).With("main", new TileLook(Color: TileColor.Red))
+        };
+        var draft = new SettingsDraft(Tiles: TileLooks.None.With("work", TileLook.Default)).Against(saved, "main");
 
         var config = draft.ApplyTo(saved);
 
@@ -92,15 +101,16 @@ public class SettingsDraftTests
         var same = new SettingsDraft(History: HistoryFolders.None.Pin(@"d:\projects\site\"));
         var hidden = new SettingsDraft(History: HistoryFolders.None.Hide(@"D:\Temp"));
 
-        Assert.True(same.Against(saved, savedDefault: "main").IsEmpty);
-        Assert.Equal(hidden, hidden.Against(saved, savedDefault: "main"));
+        Assert.True(same.Against(saved, "main").IsEmpty);
+        Assert.Equal(hidden, hidden.Against(saved, "main"));
         Assert.Equal(HistoryFolders.None.Hide(@"D:\Temp"), hidden.ApplyTo(saved).History);
     }
 
     [Fact]
     public void Saving_puts_every_change_into_the_config_at_once()
     {
-        var draft = new SettingsDraft(Language.Ru, new DefaultChoice("antigravity", AgentKind.Antigravity), new FolderPin(@"D:\Projects\other"),
+        var draft = new SettingsDraft(Language.Ru, new DefaultChoice("antigravity", AgentKind.Antigravity),
+            new FolderPin(@"D:\Projects\other"),
             TerminalTarget.NewTab, Keys);
 
         var config = draft.ApplyTo(Saved);

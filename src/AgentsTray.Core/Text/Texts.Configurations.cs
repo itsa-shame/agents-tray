@@ -45,9 +45,6 @@ public sealed partial class Texts
     public string AgentDefaultChoice => Get();
     public string AgentDefaultNone => Get();
 
-    /// <summary>"Agent default (Plan)", or "Agent default (none)" while the agent has no default.</summary>
-    public string AgentDefault(string? configName) =>
-        configName is null ? AgentDefaultNone : string.Format(CultureInfo.InvariantCulture, AgentDefaultChoice, configName);
     public string NewConfiguration => Get();
     public string EmptyConfiguration => Get();
     public string SubscriptionsConfigHelp => Get();
@@ -59,32 +56,52 @@ public sealed partial class Texts
     public string TrayVariableWhenFrozen => Get();
     public string ConfigurationTip => Get();
 
-    /// <summary>What a variable the tray sets is for, and when it sets it.</summary>
-    public string TrayVariableHelp(TrayVariable variable) => $"{Get(variable.HelpKey)} ({variable.When switch
+    /// <summary>"Agent default (Plan)", or "Agent default (none)" while the agent has no default.</summary>
+    public string AgentDefault(string? configName)
     {
-        TrayVariableWhen.OtherSubscription => TrayVariableWhenOtherSubscription,
-        TrayVariableWhen.Frozen => TrayVariableWhenFrozen,
-        _ => TrayVariableWhenAlways,
-    }})";
+        return configName is null
+            ? AgentDefaultNone
+            : string.Format(CultureInfo.InvariantCulture, AgentDefaultChoice, configName);
+    }
+
+    /// <summary>What a variable the tray sets is for, and when it sets it.</summary>
+    public string TrayVariableHelp(TrayVariable variable)
+    {
+        return $"{Get(variable.HelpKey)} ({variable.When switch
+        {
+            TrayVariableWhen.OtherSubscription => TrayVariableWhenOtherSubscription,
+            TrayVariableWhen.Frozen => TrayVariableWhenFrozen,
+            _ => TrayVariableWhenAlways
+        }})";
+    }
 
     /// <summary>What a known flag does, from the agent's own help.</summary>
-    public string FlagHelp(AgentKind agent, FlagSpec flag) => Get(flag.HelpKey(agent));
+    public string FlagHelp(AgentKind agent, FlagSpec flag)
+    {
+        return Get(flag.HelpKey(agent));
+    }
 
-    public string EnvHelp(EnvSpec variable) => Get(variable.HelpKey);
+    public string EnvHelp(EnvSpec variable)
+    {
+        return Get(variable.HelpKey);
+    }
 
     /// <summary>A problem of a configuration, naming the flag or variable it is about.</summary>
-    public string ProblemText(LaunchProblem problem) => string.Format(CultureInfo.InvariantCulture, problem.Kind switch
+    public string ProblemText(LaunchProblem problem)
     {
-        LaunchProblemKind.NameEmpty => ProblemNameEmpty,
-        LaunchProblemKind.NameTaken => ProblemNameTaken,
-        LaunchProblemKind.FlagInvalid => ProblemFlagInvalid,
-        LaunchProblemKind.FlagReserved => ProblemFlagReserved,
-        LaunchProblemKind.ValueMissing => ProblemValueMissing,
-        LaunchProblemKind.ValueNotTaken => ProblemValueNotTaken,
-        LaunchProblemKind.ValueNotAChoice => ProblemValueNotAChoice,
-        LaunchProblemKind.ValueUnsafe => ProblemValueUnsafe,
-        LaunchProblemKind.VariableInvalid => ProblemVariableInvalid,
-        LaunchProblemKind.VariableReserved => ProblemVariableReserved,
-        _ => ProblemVariableUnsafe,
-    }, problem.Subject);
+        return string.Format(CultureInfo.InvariantCulture, problem.Kind switch
+        {
+            LaunchProblemKind.NameEmpty => ProblemNameEmpty,
+            LaunchProblemKind.NameTaken => ProblemNameTaken,
+            LaunchProblemKind.FlagInvalid => ProblemFlagInvalid,
+            LaunchProblemKind.FlagReserved => ProblemFlagReserved,
+            LaunchProblemKind.ValueMissing => ProblemValueMissing,
+            LaunchProblemKind.ValueNotTaken => ProblemValueNotTaken,
+            LaunchProblemKind.ValueNotAChoice => ProblemValueNotAChoice,
+            LaunchProblemKind.ValueUnsafe => ProblemValueUnsafe,
+            LaunchProblemKind.VariableInvalid => ProblemVariableInvalid,
+            LaunchProblemKind.VariableReserved => ProblemVariableReserved,
+            _ => ProblemVariableUnsafe
+        }, problem.Subject);
+    }
 }

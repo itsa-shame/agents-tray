@@ -11,11 +11,17 @@ public enum LimitLevel
 {
     Normal,
     Caution,
-    Critical,
+    Critical
 }
 
 /// <param name="Group">The model pool the limit belongs to (Antigravity); shown above its first window.</param>
-public sealed record LimitRow(string Label, double Percent, string PercentText, string ResetText, LimitLevel Level, string? Group = null)
+public sealed record LimitRow(
+    string Label,
+    double Percent,
+    string PercentText,
+    string ResetText,
+    LimitLevel Level,
+    string? Group = null)
 {
     public LimitWindow Window { get; init; }
 
@@ -30,7 +36,10 @@ public sealed record LimitRow(string Label, double Percent, string PercentText, 
     public bool IsCritical => Level == LimitLevel.Critical;
 }
 
-/// <summary>A model pool's windows (its name null when the agent has one pool) and its cell in the details' two-column grid.</summary>
+/// <summary>
+///     A model pool's windows (its name null when the agent has one pool) and its cell in the details' two-column
+///     grid.
+/// </summary>
 public sealed record LimitGroup(string? Name, ValueList<LimitRow> Rows)
 {
     public int Column { get; init; }
@@ -39,10 +48,13 @@ public sealed record LimitGroup(string? Name, ValueList<LimitRow> Rows)
 }
 
 /// <summary>
-/// A subscription of Claude, Codex or Antigravity: a tile of the card. "New agent"
-/// starts the selected tile's agent (<see cref="NewAgentRequest"/>).
+///     A subscription of Claude, Codex or Antigravity: a tile of the card. "New agent"
+///     starts the selected tile's agent (<see cref="NewAgentRequest" />).
 /// </summary>
-/// <param name="IsDefault">The default: its agent is the default agent (the tray menu's "New agent") and its subscription that agent's default one (for Claude also "Resume").</param>
+/// <param name="IsDefault">
+///     The default: its agent is the default agent (the tray menu's "New agent") and its subscription
+///     that agent's default one (for Claude also "Resume").
+/// </param>
 public sealed record AccountRow(
     string Id,
     string Name,
@@ -57,10 +69,13 @@ public sealed record AccountRow(
 
     public AgentKind Agent { get; init; } = AgentKind.Claude;
 
-    /// <summary>The plan alone ("Max 5x", "token", "Plus"), without the agent <see cref="Plan"/> may carry.</summary>
+    /// <summary>The plan alone ("Max 5x", "token", "Plus"), without the agent <see cref="Plan" /> may carry.</summary>
     public string PlanName { get; init; } = "";
 
-    /// <summary>The launch configuration a launch on this subscription uses ("" = none): its own choice, else the agent's default.</summary>
+    /// <summary>
+    ///     The launch configuration a launch on this subscription uses ("" = none): its own choice, else the agent's
+    ///     default.
+    /// </summary>
     public string ConfigName { get; init; } = "";
 
     /// <summary>The tooltip's line naming the configuration ("Configuration: Plan"); "" without one.</summary>
@@ -69,25 +84,26 @@ public sealed record AccountRow(
     public bool HasConfig => ConfigName.Length > 0;
 
     /// <summary>
-    /// What "New agent" starts with this tile selected: "Claude · Work", "Codex · Main", with the configuration after it
-    /// when there is one ("Claude · Work · Plan").
+    ///     What "New agent" starts with this tile selected: "Claude · Work", "Codex · Main", with the configuration after it
+    ///     when there is one ("Claude · Work · Plan").
     /// </summary>
-    public string LaunchName => AgentKinds.DisplayName(Agent) + Separator + Name + (HasConfig ? Separator + ConfigName : "");
+    public string LaunchName =>
+        AgentKinds.DisplayName(Agent) + Separator + Name + (HasConfig ? Separator + ConfigName : "");
 
-    /// <summary>"New agent" with this tile selected: its agent, on this subscription.</summary>
-    public LaunchRequest NewAgentRequest(string folder) => new(folder, Id, null, Agent);
+    public LimitRow? FiveHour =>
+        Limits.FirstOrDefault(limit => limit.Group is null && limit.Window == LimitWindow.FiveHour);
 
-    public LimitRow? FiveHour => Limits.FirstOrDefault(limit => limit.Group is null && limit.Window == LimitWindow.FiveHour);
-
-    public LimitRow? Weekly => Limits.FirstOrDefault(limit => limit.Group is null && limit.Window == LimitWindow.Weekly);
+    public LimitRow? Weekly =>
+        Limits.FirstOrDefault(limit => limit.Group is null && limit.Window == LimitWindow.Weekly);
 
     /// <summary>
-    /// The windows by model pool, in order, each with its place in a two-column grid (Antigravity's pools sit side by
-    /// side, so its details are about as tall as one pool's and the card wastes no height on the others).
+    ///     The windows by model pool, in order, each with its place in a two-column grid (Antigravity's pools sit side by
+    ///     side, so its details are about as tall as one pool's and the card wastes no height on the others).
     /// </summary>
     public IReadOnlyList<LimitGroup> LimitGroups => Limits
         .GroupBy(limit => limit.Group)
-        .Select((group, index) => new LimitGroup(group.Key, new ValueList<LimitRow>(group.ToList())) { Column = index % 2, GridRow = index / 2 })
+        .Select((group, index) => new LimitGroup(group.Key, new ValueList<LimitRow>(group.ToList()))
+            { Column = index % 2, GridRow = index / 2 })
         .ToList();
 
     /// <summary>More than one named pool: the details show them as columns.</summary>
@@ -108,7 +124,10 @@ public sealed record AccountRow(
         {
             var title = HasPlan ? Name + Separator + Plan : Name;
             var rings = string.Join(Separator, new[] { FiveHourRing, LongRing }.OfType<LimitRow>()
-                .Select(ring => ring.Group is null ? $"{ring.Label} {ring.PercentText}" : $"{ring.Label} {ring.PercentText} ({ring.Group})"));
+                .Select(ring =>
+                    ring.Group is null
+                        ? $"{ring.Label} {ring.PercentText}"
+                        : $"{ring.Label} {ring.PercentText} ({ring.Group})"));
             var tip = rings.Length > 0 ? title + "\n" + rings : title;
             return ConfigTip.Length > 0 ? tip + "\n" + ConfigTip : tip;
         }
@@ -120,7 +139,16 @@ public sealed record AccountRow(
 
     public bool HasPlan => Plan.Length > 0;
 
-    private LimitRow? Busiest(LimitWindow window) => Limits.Where(limit => limit.Window == window).MaxBy(limit => limit.Percent);
+    /// <summary>"New agent" with this tile selected: its agent, on this subscription.</summary>
+    public LaunchRequest NewAgentRequest(string folder)
+    {
+        return new LaunchRequest(folder, Id, null, Agent);
+    }
+
+    private LimitRow? Busiest(LimitWindow window)
+    {
+        return Limits.Where(limit => limit.Window == window).MaxBy(limit => limit.Percent);
+    }
 }
 
 public sealed record SessionRow(
@@ -142,7 +170,10 @@ public sealed record SessionRow(
     /// <summary>The agent waits for a tool call to be approved.</summary>
     public bool Waiting { get; init; }
 
-    /// <summary>The hover tip: full title, agent · subscription · state, context, model, start, folder (<see cref="SessionTooltips"/>).</summary>
+    /// <summary>
+    ///     The hover tip: full title, agent · subscription · state, context, model, start, folder (
+    ///     <see cref="SessionTooltips" />).
+    /// </summary>
     public SessionTip Tip { get; init; } = SessionTip.Empty;
 }
 
@@ -156,7 +187,10 @@ public sealed record RecentRow(string SessionId, string Title, string Details, s
     /// <summary>When the session was last active: a pin remembers it.</summary>
     public DateTimeOffset LastActivity { get; init; }
 
-    /// <summary>The hover tip: full title, agent, context, prompts, model, last activity, folder (<see cref="SessionTooltips"/>).</summary>
+    /// <summary>
+    ///     The hover tip: full title, agent, context, prompts, model, last activity, folder (
+    ///     <see cref="SessionTooltips" />).
+    /// </summary>
     public SessionTip Tip { get; init; } = SessionTip.Empty;
 
     /// <summary>Pinned to the top of Recent (config <c>pinnedSessions</c>): a pin replaces the history glyph.</summary>
@@ -165,7 +199,10 @@ public sealed record RecentRow(string SessionId, string Title, string Details, s
     public bool IsNotPinned => !IsPinned;
 
     /// <summary>The session back from the row, for a pin.</summary>
-    public RecentSession ToSession() => new(SessionId, Title, Cwd, LastActivity) { Agent = Agent, AccountId = AccountId };
+    public RecentSession ToSession()
+    {
+        return new RecentSession(SessionId, Title, Cwd, LastActivity) { Agent = Agent, AccountId = AccountId };
+    }
 }
 
 /// <summary>Turns sessions, subscriptions and usage into the texts and values the card shows.</summary>
@@ -178,13 +215,11 @@ public static class CardRows
 
     /// <param name="showAgent">Whether to name the agent (more than one is installed).</param>
     /// <param name="now">The moment the tooltip's "started … ago" counts from; null = now.</param>
-    public static SessionRow Session(ActiveSession session, Texts texts, AccountsState accounts, bool showAgent = false, DateTimeOffset? now = null)
+    public static SessionRow Session(ActiveSession session, Texts texts, AccountsState accounts, bool showAgent = false,
+        DateTimeOffset? now = null)
     {
         var parts = new List<string>();
-        if (showAgent)
-        {
-            parts.Add(AgentKinds.DisplayName(session.Agent));
-        }
+        if (showAgent) parts.Add(AgentKinds.DisplayName(session.Agent));
 
         parts.Add(session.UsedTokens is { } used && session.WindowTokens is { } window
             ? string.Format(texts.TokensOf, Formatting.Tokens(used), Formatting.Tokens(window))
@@ -194,14 +229,13 @@ public static class CardRows
             SessionStatus.Busy => texts.Working,
             SessionStatus.Waiting => texts.Waiting,
             SessionStatus.Unknown when session.Agent != AgentKind.Claude => texts.Running,
-            _ => texts.Idle,
+            _ => texts.Idle
         });
         parts.Add(session.FolderName);
         if (AgentKinds.HasSubscriptions(session.Agent) && accounts.Of(session.Agent).Count > 1
-            && accounts.Find(session.AccountId) is { } account && account.Agent == session.Agent)
-        {
+                                                       && accounts.Find(session.AccountId) is { } account &&
+                                                       account.Agent == session.Agent)
             parts.Add(texts.AccountName(account));
-        }
 
         var percent = session.ContextPercent;
         return new SessionRow(
@@ -220,14 +254,18 @@ public static class CardRows
         {
             Agent = session.Agent,
             Waiting = session.Status == SessionStatus.Waiting,
-            Tip = SessionTooltips.Active(session, texts, accounts, now ?? DateTimeOffset.UtcNow),
+            Tip = SessionTooltips.Active(session, texts, accounts, now ?? DateTimeOffset.UtcNow)
         };
     }
 
     /// <summary>A subscription of any agent.</summary>
-    /// <param name="planLabel">The plan: Claude's main one from its credentials, a Codex or Antigravity one as the agent reports it.</param>
+    /// <param name="planLabel">
+    ///     The plan: Claude's main one from its credentials, a Codex or Antigravity one as the agent
+    ///     reports it.
+    /// </param>
     /// <param name="showAgent">Whether to put the agent before the plan (other agents are listed too).</param>
-    public static AccountRow Account(Account account, string? planLabel, AccountUsage? usage, bool isDefault, Texts texts, DateTimeOffset now,
+    public static AccountRow Account(Account account, string? planLabel, AccountUsage? usage, bool isDefault,
+        Texts texts, DateTimeOffset now,
         bool showAgent = false)
     {
         var plan = planLabel ?? (account.IsMain || account.Agent != AgentKind.Claude ? "" : texts.TokenBadge);
@@ -235,7 +273,9 @@ public static class CardRows
         return new AccountRow(
             account.Id,
             texts.AccountName(account),
-            showAgent ? string.Join(Separator, new[] { AgentKinds.DisplayName(account.Agent), plan }.Where(p => p.Length > 0)) : plan,
+            showAgent
+                ? string.Join(Separator, new[] { AgentKinds.DisplayName(account.Agent), plan }.Where(p => p.Length > 0))
+                : plan,
             isDefault,
             !account.IsMain,
             limits,
@@ -243,21 +283,19 @@ public static class CardRows
             UpdatedText(usage, texts, now))
         {
             Agent = account.Agent,
-            PlanName = plan,
+            PlanName = plan
         };
     }
 
     /// <param name="showAgent">Whether to name the agent (more than one is installed).</param>
     /// <param name="pinned">Pinned to the top of Recent.</param>
     /// <param name="accounts">The subscriptions, so the tip can name a Codex or Antigravity session's.</param>
-    public static RecentRow Recent(RecentSession recent, Texts texts, DateTimeOffset now, bool showAgent = false, bool pinned = false,
+    public static RecentRow Recent(RecentSession recent, Texts texts, DateTimeOffset now, bool showAgent = false,
+        bool pinned = false,
         AccountsState? accounts = null)
     {
         var parts = new List<string>();
-        if (showAgent)
-        {
-            parts.Add(AgentKinds.DisplayName(recent.Agent));
-        }
+        if (showAgent) parts.Add(AgentKinds.DisplayName(recent.Agent));
 
         parts.Add(recent.FolderName);
         parts.Add(string.Format(texts.Ago, Formatting.Duration(now - recent.LastActivity, texts.Language)));
@@ -267,16 +305,13 @@ public static class CardRows
             AccountId = recent.AccountId,
             LastActivity = recent.LastActivity,
             IsPinned = pinned,
-            Tip = SessionTooltips.Recent(recent, texts, now, accounts),
+            Tip = SessionTooltips.Recent(recent, texts, now, accounts)
         };
     }
 
     private static ValueList<LimitRow> Limits(AccountUsage? usage, Texts texts, DateTimeOffset now)
     {
-        if (usage is null)
-        {
-            return ValueList<LimitRow>.Empty;
-        }
+        if (usage is null) return ValueList<LimitRow>.Empty;
 
         string? previousGroup = null;
         var rows = new List<LimitRow>();
@@ -286,13 +321,13 @@ public static class CardRows
             {
                 LimitWindow.FiveHour => texts.FiveHourLimit,
                 LimitWindow.Monthly => texts.MonthlyLimit,
-                _ => texts.WeeklyLimit,
+                _ => texts.WeeklyLimit
             };
             rows.Add(Limit(label, window.State, texts, now) with
             {
                 Group = window.Group,
                 Window = window.Window,
-                ShowGroup = window.Group is not null && window.Group != previousGroup,
+                ShowGroup = window.Group is not null && window.Group != previousGroup
             });
             previousGroup = window.Group;
         }
@@ -300,8 +335,12 @@ public static class CardRows
         return new ValueList<LimitRow>(rows);
     }
 
-    private static string UpdatedText(AccountUsage? usage, Texts texts, DateTimeOffset now) =>
-        usage is null ? "" : string.Format(texts.UpdatedAgo, Formatting.Duration(now - usage.ObservedAt, texts.Language));
+    private static string UpdatedText(AccountUsage? usage, Texts texts, DateTimeOffset now)
+    {
+        return usage is null
+            ? ""
+            : string.Format(texts.UpdatedAgo, Formatting.Duration(now - usage.ObservedAt, texts.Language));
+    }
 
     private static LimitRow Limit(string label, WindowState window, Texts texts, DateTimeOffset now)
     {
@@ -312,7 +351,7 @@ public static class CardRows
             : LimitLevel.Normal;
         return new LimitRow(label, Math.Clamp(window.Percent, 0, 100), Formatting.Percent(window.Percent), reset, level)
         {
-            ResetShort = window.IsReset ? texts.WindowReset : left ?? "",
+            ResetShort = window.IsReset ? texts.WindowReset : left ?? ""
         };
     }
 }

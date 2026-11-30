@@ -17,14 +17,22 @@ public sealed partial record ClaudePaths(string ConfigDir)
     public string SettingsFile => Path.Combine(ConfigDir, "settings.json");
 
     /// <summary>Claude Code names a project folder after its path with every other character as '-'.</summary>
-    public string ProjectDirFor(string cwd) => Path.Combine(ProjectsDir, NonAlphanumeric().Replace(cwd, "-"));
+    public string ProjectDirFor(string cwd)
+    {
+        return Path.Combine(ProjectsDir, NonAlphanumeric().Replace(cwd, "-"));
+    }
 
-    public static ClaudePaths Resolve(string? configDirVariable, string userHome) =>
-        !string.IsNullOrWhiteSpace(configDirVariable) && Path.IsPathFullyQualified(configDirVariable)
+    public static ClaudePaths Resolve(string? configDirVariable, string userHome)
+    {
+        return !string.IsNullOrWhiteSpace(configDirVariable) && Path.IsPathFullyQualified(configDirVariable)
             ? new ClaudePaths(configDirVariable)
             : new ClaudePaths(Path.Combine(userHome, ".claude"));
+    }
 
-    public static ClaudePaths Default() => Resolve(Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR"), Host.HomeDirectory());
+    public static ClaudePaths Default()
+    {
+        return Resolve(Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR"), Host.HomeDirectory());
+    }
 
     [GeneratedRegex("[^A-Za-z0-9]")]
     private static partial Regex NonAlphanumeric();

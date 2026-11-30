@@ -4,8 +4,11 @@ namespace AgentsTray.Core.Tests.Sessions;
 
 public class RecentFoldersTests
 {
-    private static string Line(string project) =>
-        $$"""{"display":"hi","pastedContents":{},"timestamp":1,"project":"{{project.Replace("\\", "\\\\")}}","sessionId":"x"}""";
+    private static string Line(string project)
+    {
+        return
+            $$"""{"display":"hi","pastedContents":{},"timestamp":1,"project":"{{project.Replace("\\", "\\\\")}}","sessionId":"x"}""";
+    }
 
     [Trait("Paths", "Windows")]
     [Fact]
@@ -18,9 +21,10 @@ public class RecentFoldersTests
             "broken",
             Line(@"D:\Projects\gone"),
             Line(@"d:\projects\OLD"),
-            Line(@"D:\Projects\site"),
+            Line(@"D:\Projects\site")
         };
-        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { @"D:\Projects\old", @"C:\Users\user", @"D:\Projects\site" };
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { @"D:\Projects\old", @"C:\Users\user", @"D:\Projects\site" };
 
         var folders = RecentFolders.FromHistory(lines, 10, existing.Contains);
 
@@ -40,9 +44,10 @@ public class RecentFoldersTests
     public void Reads_the_tail_of_a_history_file()
     {
         using var dir = new TempDir();
-        var path = dir.Write("history.jsonl", string.Join("\n", Enumerable.Range(0, 2000).Select(i => Line($@"D:\Projects\p{i % 7}"))));
+        var path = dir.Write("history.jsonl",
+            string.Join("\n", Enumerable.Range(0, 2000).Select(i => Line($@"D:\Projects\p{i % 7}"))));
 
-        var folders = RecentFolders.Read(path, 3, _ => true, tailBytes: 4096);
+        var folders = RecentFolders.Read(path, 3, _ => true, 4096);
 
         // The last line is i = 1999, and 1999 % 7 == 4.
         Assert.Equal([@"D:\Projects\p4", @"D:\Projects\p3", @"D:\Projects\p2"], folders);

@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using AgentsTray.Core.IO;
 
@@ -25,11 +26,13 @@ public sealed record TranscriptHead(string? StartCwd, string? FirstPrompt);
 /// <summary>Reads the facts the card needs from the end of a Claude Code transcript (.jsonl).</summary>
 public static class TranscriptReader
 {
+    private const int DefaultHeadBytes = 2 * 1024 * 1024;
+
+    private const int PromptLength = 1000;
+
     // A transcript's tail can be mostly large request blobs, so it is read in
     // growing slices until the last reply and the title turn up.
     private static readonly int[] DefaultTailLimits = [512 * 1024, 4 * 1024 * 1024, 16 * 1024 * 1024];
-    private const int DefaultHeadBytes = 2 * 1024 * 1024;
-    private const int PromptLength = 1000;
 
     private static readonly HashSet<char> StatusGlyphs = [.. "◐◑◒◓✳✻✽✶✢·*"];
 
@@ -50,10 +53,7 @@ public static class TranscriptReader
             }
 
             facts = FromLines(lines);
-            if ((facts.UsedTokens is not null && facts.AiTitle.Length > 0) || size <= limit)
-            {
-                break;
-            }
+            if ((facts.UsedTokens is not null && facts.AiTitle.Length > 0) || size <= limit) break;
         }
 
         var head = ReadHead(path);
@@ -61,41 +61,39 @@ public static class TranscriptReader
     }
 
     /// <summary>
-    /// The first folder recorded in the transcript. A session can move elsewhere later (its shell
-    /// changes directory), but it belongs to, and is resumed in, the folder it started in.
+    ///     The first folder recorded in the transcript. A session can move elsewhere later (its shell
+    ///     changes directory), but it belongs to, and is resumed in, the folder it started in.
     /// </summary>
-    public static string? ReadStartCwd(string path, int maxBytes = DefaultHeadBytes) => ReadHead(path, maxBytes).StartCwd;
+    public static string? ReadStartCwd(string path, int maxBytes = DefaultHeadBytes)
+    {
+        return ReadHead(path, maxBytes).StartCwd;
+    }
 
-    /// <summary>The starting folder and the first typed prompt, from the first <paramref name="maxBytes"/> of the transcript.</summary>
+    /// <summary>The starting folder and the first typed prompt, from the first <paramref name="maxBytes" /> of the transcript.</summary>
     public static TranscriptHead ReadHead(string path, int maxBytes = DefaultHeadBytes)
     {
         string? cwd = null;
         string? prompt = null;
         try
         {
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream, Encoding.UTF8);
             long consumed = 0;
             while ((cwd is null || prompt is null) && reader.ReadLine() is { } line)
             {
                 consumed += line.Length + 1;
-                if (consumed > maxBytes)
-                {
-                    break;
-                }
+                if (consumed > maxBytes) break;
 
-                if (!line.Contains("\"cwd\"", StringComparison.Ordinal) && !line.Contains("\"user\"", StringComparison.Ordinal))
-                {
-                    continue;
-                }
+                if (!line.Contains("\"cwd\"", StringComparison.Ordinal) &&
+                    !line.Contains("\"user\"", StringComparison.Ordinal)) continue;
 
                 using var document = JsonRead.TryParse(line);
-                if (document is null || !document.RootElement.IsObject())
-                {
-                    continue;
-                }
+                if (document is null || !document.RootElement.IsObject()) continue;
 
-                cwd ??= SessionFileParser.CleanPath(document.RootElement.Str("cwd")) is { Length: > 0 } found ? found : null;
+                cwd ??= SessionFileParser.CleanPath(document.RootElement.Str("cwd")) is { Length: > 0 } found
+                    ? found
+                    : null;
                 prompt ??= TypedPrompt(document.RootElement);
             }
         }
@@ -108,23 +106,23 @@ public static class TranscriptReader
     }
 
     /// <summary>
-    /// The text of a prompt the user typed: a main-thread user line that is not Claude Code's own
-    /// (meta, compaction summary), a tool's result or a command's markup (<c>&lt;command-name&gt;</c>…).
+    ///     The text of a prompt the user typed: a main-thread user line that is not Claude Code's own
+    ///     (meta, compaction summary), a tool's result or a command's markup (<c>&lt;command-name&gt;</c>…).
     /// </summary>
     private static string? TypedPrompt(JsonElement entry)
     {
         if (entry.Str("type") != "user" || entry.Bool("isMeta") == true || entry.Bool("isSidechain") == true
             || entry.Bool("isCompactSummary") == true || entry.Obj("message") is not { } message)
-        {
             return null;
-        }
 
-        var text = message.TryGetProperty("content", out var content) ? content.ValueKind switch
-        {
-            JsonValueKind.String => content.GetString(),
-            JsonValueKind.Array => FirstText(content),
-            _ => null,
-        } : null;
+        var text = message.TryGetProperty("content", out var content)
+            ? content.ValueKind switch
+            {
+                JsonValueKind.String => content.GetString(),
+                JsonValueKind.Array => FirstText(content),
+                _ => null
+            }
+            : null;
         text = text?.Trim();
         return string.IsNullOrEmpty(text) || text.StartsWith('<') ? null : Cap(text);
     }
@@ -136,10 +134,7 @@ public static class TranscriptReader
         foreach (var part in content.EnumerateArray())
         {
             var type = part.Str("type");
-            if (type == "tool_result")
-            {
-                return null;
-            }
+            if (type == "tool_result") return null;
 
             text ??= type == "text" ? part.Str("text") : null;
         }
@@ -147,7 +142,10 @@ public static class TranscriptReader
         return text;
     }
 
-    private static string Cap(string prompt) => prompt.Length > PromptLength ? prompt[..PromptLength] : prompt;
+    private static string Cap(string prompt)
+    {
+        return prompt.Length > PromptLength ? prompt[..PromptLength] : prompt;
+    }
 
     public static TranscriptFacts FromLines(IReadOnlyList<string> lines)
     {
@@ -155,28 +153,26 @@ public static class TranscriptReader
         for (var i = lines.Count - 1; i >= 0 && !state.Complete; i--)
         {
             using var document = JsonRead.TryParse(lines[i]);
-            if (document is not null && document.RootElement.IsObject())
-            {
-                state.Take(document.RootElement);
-            }
+            if (document is not null && document.RootElement.IsObject()) state.Take(document.RootElement);
         }
 
-        return new TranscriptFacts(state.Used, state.Model, state.Title ?? "", state.Cwd, state.Timestamp, state.Prompt);
+        return new TranscriptFacts(state.Used, state.Model, state.Title ?? "", state.Cwd, state.Timestamp,
+            state.Prompt);
     }
 
     /// <summary>A title without Claude Code's leading status glyph (spinner frame or star).</summary>
     public static string CleanTitle(string? title)
     {
         var text = (title ?? "").Trim();
-        while (text.Length > 0 && (StatusGlyphs.Contains(text[0]) || IsBraille(text[0])))
-        {
-            text = text[1..].TrimStart();
-        }
+        while (text.Length > 0 && (StatusGlyphs.Contains(text[0]) || IsBraille(text[0]))) text = text[1..].TrimStart();
 
         return SessionFileParser.Cap(text);
     }
 
-    private static bool IsBraille(char c) => c is >= '⠀' and <= '⣿';
+    private static bool IsBraille(char c)
+    {
+        return c is >= '⠀' and <= '⣿';
+    }
 
     /// <summary>Collects the newest value of each fact while the lines are walked backwards.</summary>
     private sealed class Accumulator
@@ -190,43 +186,27 @@ public static class TranscriptReader
         public string? Cwd { get; private set; }
         public DateTimeOffset? Timestamp { get; private set; }
 
-        public bool Complete => _hasUsage && Title is not null && Prompt is not null && Cwd is not null && Timestamp is not null;
+        public bool Complete => _hasUsage && Title is not null && Prompt is not null && Cwd is not null &&
+                                Timestamp is not null;
 
         public void Take(JsonElement entry)
         {
             var type = entry.Str("type");
-            if (!_hasUsage && type == "assistant" && entry.Bool("isSidechain") != true)
-            {
-                TakeUsage(entry);
-            }
+            if (!_hasUsage && type == "assistant" && entry.Bool("isSidechain") != true) TakeUsage(entry);
 
-            if (Title is null && type == "ai-title" && entry.Str("aiTitle") is { } title)
-            {
-                Title = CleanTitle(title);
-            }
+            if (Title is null && type == "ai-title" && entry.Str("aiTitle") is { } title) Title = CleanTitle(title);
 
-            if (Prompt is null && type == "last-prompt" && entry.Str("lastPrompt") is { } prompt)
-            {
-                Prompt = Cap(prompt);
-            }
+            if (Prompt is null && type == "last-prompt" && entry.Str("lastPrompt") is { } prompt) Prompt = Cap(prompt);
 
-            if (Cwd is null && SessionFileParser.CleanPath(entry.Str("cwd")) is { Length: > 0 } cwd)
-            {
-                Cwd = cwd;
-            }
+            if (Cwd is null && SessionFileParser.CleanPath(entry.Str("cwd")) is { Length: > 0 } cwd) Cwd = cwd;
 
             if (Timestamp is null && DateTimeOffset.TryParse(entry.Str("timestamp"), out var timestamp))
-            {
                 Timestamp = timestamp;
-            }
         }
 
         private void TakeUsage(JsonElement entry)
         {
-            if (entry.Obj("message") is not { } message || message.Obj("usage") is not { } usage)
-            {
-                return;
-            }
+            if (entry.Obj("message") is not { } message || message.Obj("usage") is not { } usage) return;
 
             _hasUsage = true;
             Used = ContextMath.UsedTokens(usage);

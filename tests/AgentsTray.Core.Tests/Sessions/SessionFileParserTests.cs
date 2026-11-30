@@ -5,10 +5,10 @@ namespace AgentsTray.Core.Tests.Sessions;
 public class SessionFileParserTests
 {
     private const string Sample = """
-        {"pid":24120,"sessionId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","cwd":"C:\\Users\\user",
-         "startedAt":1794916856594,"procStart":"134393904532833804","version":"2.1.326","kind":"interactive",
-         "entrypoint":"cli","name":"user-e6","nameSource":"derived","status":"busy","updatedAt":1794916871412}
-        """;
+                                  {"pid":24120,"sessionId":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","cwd":"C:\\Users\\user",
+                                   "startedAt":1794916856594,"procStart":"134393904532833804","version":"2.1.326","kind":"interactive",
+                                   "entrypoint":"cli","name":"user-e6","nameSource":"derived","status":"busy","updatedAt":1794916871412}
+                                  """;
 
     [Trait("Paths", "Windows")]
     [Fact]

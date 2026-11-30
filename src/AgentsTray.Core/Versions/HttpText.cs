@@ -3,8 +3,8 @@ using System.Net.Http.Headers;
 namespace AgentsTray.Core.Versions;
 
 /// <summary>
-/// Plain GETs of the public feeds and downloads: a generic User-Agent (GitHub's API requires one; nothing about the
-/// user is sent), a timeout, and a cap on what a feed may weigh.
+///     Plain GETs of the public feeds and downloads: a generic User-Agent (GitHub's API requires one; nothing about the
+///     user is sent), a timeout, and a cap on what a feed may weigh.
 /// </summary>
 public sealed class HttpText : IHttpText, IDisposable
 {
@@ -16,17 +16,20 @@ public sealed class HttpText : IHttpText, IDisposable
 
     public HttpText(TimeSpan? timeout = null)
     {
-        _client = new HttpClient { Timeout = timeout ?? TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = MaxFeedBytes };
+        _client = new HttpClient
+            { Timeout = timeout ?? TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = MaxFeedBytes };
         _client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue(UserAgent, null));
+    }
+
+    public void Dispose()
+    {
+        _client.Dispose();
     }
 
     public async Task<string> GetAsync(Uri uri, IReadOnlyDictionary<string, string> headers, CancellationToken cancel)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-        foreach (var (name, value) in headers)
-        {
-            request.Headers.TryAddWithoutValidation(name, value);
-        }
+        foreach (var (name, value) in headers) request.Headers.TryAddWithoutValidation(name, value);
 
         using var response = await _client.SendAsync(request, cancel);
         response.EnsureSuccessStatusCode();
@@ -53,6 +56,4 @@ public sealed class HttpText : IHttpText, IDisposable
             progress(done, total);
         }
     }
-
-    public void Dispose() => _client.Dispose();
 }

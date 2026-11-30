@@ -14,12 +14,16 @@ public class UninstallPlansTests
 
     private static readonly Func<string, string?> Tools = tool => Path.Combine(Home, "tools", tool);
 
-    private static string Under(params string[] parts) => Path.Combine([Home, .. parts]);
+    private static string Under(params string[] parts)
+    {
+        return Path.Combine([Home, .. parts]);
+    }
 
     [Fact]
     public void Claude_s_native_install_goes_with_its_versions_folder()
     {
-        var install = new AgentInstall(AgentKind.Claude, InstallMethod.Native, Under(".local", "bin", "claude"), "2.1.332");
+        var install = new AgentInstall(AgentKind.Claude, InstallMethod.Native, Under(".local", "bin", "claude"),
+            "2.1.332");
 
         var plan = Assert.IsType<SwitchPlan.RemoveFiles>(UninstallPlans.For(install, Unix, Tools));
 
@@ -29,7 +33,8 @@ public class UninstallPlansTests
     [Fact]
     public void Codex_s_standalone_install_goes_with_its_link()
     {
-        var install = new AgentInstall(AgentKind.Codex, InstallMethod.Standalone, Under(".local", "bin", "codex"), "0.172.0");
+        var install = new AgentInstall(AgentKind.Codex, InstallMethod.Standalone, Under(".local", "bin", "codex"),
+            "0.172.0");
 
         var plan = Assert.IsType<SwitchPlan.RemoveFiles>(UninstallPlans.For(install, Unix, Tools));
 
@@ -41,30 +46,38 @@ public class UninstallPlansTests
     {
         var codex = new AgentInstall(AgentKind.Codex, InstallMethod.Standalone,
             Path.Combine(LocalAppData, "Programs", "OpenAI", "Codex", "bin", "codex.exe"), "0.172.0");
-        var agy = new AgentInstall(AgentKind.Antigravity, InstallMethod.Script, Path.Combine(LocalAppData, "agy", "bin", "agy.exe"), "1.5.19");
+        var agy = new AgentInstall(AgentKind.Antigravity, InstallMethod.Script,
+            Path.Combine(LocalAppData, "agy", "bin", "agy.exe"), "1.5.19");
 
         var codexPlan = Assert.IsType<SwitchPlan.RemoveFiles>(UninstallPlans.For(codex, Windows, Tools));
         var agyPlan = Assert.IsType<SwitchPlan.RemoveFiles>(UninstallPlans.For(agy, Windows, Tools));
 
-        Assert.Equal([Under(".codex", "packages", "standalone"), Path.Combine(LocalAppData, "Programs", "OpenAI", "Codex")], codexPlan.Paths);
+        Assert.Equal(
+            [Under(".codex", "packages", "standalone"), Path.Combine(LocalAppData, "Programs", "OpenAI", "Codex")],
+            codexPlan.Paths);
         Assert.Equal([Path.Combine(LocalAppData, "agy")], agyPlan.Paths);
     }
 
     [Fact]
     public void Package_managers_remove_their_own_package()
     {
-        var npm = new AgentInstall(AgentKind.Codex, InstallMethod.Npm, Under(".npm-global", "bin", "codex"), "0.172.0") { PackageId = "@openai/codex" };
-        var brew = new AgentInstall(AgentKind.Claude, InstallMethod.Homebrew, "/opt/homebrew/bin/claude", "2.1.326") { PackageId = "claude-code" };
-        var winget = new AgentInstall(AgentKind.Antigravity, InstallMethod.WinGet, Path.Combine(LocalAppData, "agy.exe"), "1.5.19")
+        var npm = new AgentInstall(AgentKind.Codex, InstallMethod.Npm, Under(".npm-global", "bin", "codex"), "0.172.0")
+            { PackageId = "@openai/codex" };
+        var brew = new AgentInstall(AgentKind.Claude, InstallMethod.Homebrew, "/opt/homebrew/bin/claude", "2.1.326")
+            { PackageId = "claude-code" };
+        var winget = new AgentInstall(AgentKind.Antigravity, InstallMethod.WinGet,
+            Path.Combine(LocalAppData, "agy.exe"), "1.5.19")
         {
-            PackageId = "Google.AntigravityCLI",
+            PackageId = "Google.AntigravityCLI"
         };
 
         var npmPlan = Assert.IsType<SwitchPlan.Run>(UninstallPlans.For(npm, Unix, Tools));
         var brewPlan = Assert.IsType<SwitchPlan.Run>(UninstallPlans.For(brew, Unix, Tools));
         var wingetPlan = Assert.IsType<SwitchPlan.Run>(UninstallPlans.For(winget, Windows, Tools));
 
-        Assert.Equal(["uninstall", "--global", "--prefix", SwitchPlans.NpmPrefix(npm.Executable, HostOs.MacOS), "@openai/codex"], npmPlan.Spec.Arguments);
+        Assert.Equal(
+            ["uninstall", "--global", "--prefix", SwitchPlans.NpmPrefix(npm.Executable, HostOs.MacOS), "@openai/codex"],
+            npmPlan.Spec.Arguments);
         Assert.Equal(["uninstall", "--cask", "claude-code"], brewPlan.Spec.Arguments);
         Assert.Equal(["uninstall", "--id", "Google.AntigravityCLI", "--exact"], wingetPlan.Spec.Arguments);
     }
@@ -72,7 +85,8 @@ public class UninstallPlansTests
     [Fact]
     public void A_missing_package_manager_says_which()
     {
-        var brew = new AgentInstall(AgentKind.Claude, InstallMethod.Homebrew, "/opt/homebrew/bin/claude", "2.1.326") { PackageId = "claude-code" };
+        var brew = new AgentInstall(AgentKind.Claude, InstallMethod.Homebrew, "/opt/homebrew/bin/claude", "2.1.326")
+            { PackageId = "claude-code" };
 
         var plan = Assert.IsType<SwitchPlan.Unsupported>(UninstallPlans.For(brew, Unix, _ => null));
 
@@ -83,7 +97,8 @@ public class UninstallPlansTests
     [Theory]
     [InlineData(InstallMethod.SystemPackage, SwitchBlock.SystemPackage)]
     [InlineData(InstallMethod.Other, SwitchBlock.UnknownInstall)]
-    public void Distribution_packages_and_unknown_installs_are_left_to_the_user(InstallMethod method, SwitchBlock reason)
+    public void Distribution_packages_and_unknown_installs_are_left_to_the_user(InstallMethod method,
+        SwitchBlock reason)
     {
         var install = new AgentInstall(AgentKind.Claude, method, "/usr/bin/claude", "2.1.300");
 

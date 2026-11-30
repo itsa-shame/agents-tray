@@ -3,8 +3,8 @@ using System.Globalization;
 namespace AgentsTray.Core.Design;
 
 /// <summary>
-/// The filled part of a limit ring: an arc clockwise from the top of a circle, as absolute path data
-/// (its arcs already turned into cubic curves by <see cref="SvgPathData.Simplify"/>).
+///     The filled part of a limit ring: an arc clockwise from the top of a circle, as absolute path data
+///     (its arcs already turned into cubic curves by <see cref="SvgPathData.Simplify" />).
 /// </summary>
 public static class RingArc
 {
@@ -12,10 +12,7 @@ public static class RingArc
     /// <param name="fraction">The share used, 0 to 1; nothing below or at 0, the whole circle from 1.</param>
     public static string PathData(double center, double radius, double fraction)
     {
-        if (!(fraction > 0))
-        {
-            return "";
-        }
+        if (!(fraction > 0)) return "";
 
         var r = Number(radius);
         var top = Point(center, center - radius);
@@ -31,7 +28,13 @@ public static class RingArc
         return SvgPathData.Simplify($"M {top} A {r} {r} 0 {largeArc} 1 {end}");
     }
 
-    private static string Point(double x, double y) => Number(x) + " " + Number(y);
+    private static string Point(double x, double y)
+    {
+        return Number(x) + " " + Number(y);
+    }
 
-    private static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+    private static string Number(double value)
+    {
+        return value.ToString("R", CultureInfo.InvariantCulture);
+    }
 }

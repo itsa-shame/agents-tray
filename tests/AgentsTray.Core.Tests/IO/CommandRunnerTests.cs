@@ -7,7 +7,8 @@ namespace AgentsTray.Core.Tests.IO;
 
 public class CommandRunnerTests
 {
-    private static ProcessStartSpec Echo => OperatingSystem.IsWindows() ? ProcessStartSpec.Of("findstr", ".") : ProcessStartSpec.Of("cat");
+    private static ProcessStartSpec Echo =>
+        OperatingSystem.IsWindows() ? ProcessStartSpec.Of("findstr", ".") : ProcessStartSpec.Of("cat");
 
     private static ProcessStartSpec Slow => OperatingSystem.IsWindows()
         ? ProcessStartSpec.Of("ping", "-n", "6", "127.0.0.1")

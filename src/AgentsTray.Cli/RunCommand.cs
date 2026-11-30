@@ -6,78 +6,78 @@ using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Launch;
-using AgentsTray.Core.Logging;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Versions;
+using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli;
 
 /// <summary>
-/// Runs inside the new terminal tab: starts the agent in the folder and waits for it. For Claude it
-/// also puts the subscription's token into claude's environment (never on a command line) and
-/// writes a launch marker; a Codex or Antigravity subscription besides the main one runs on its own
-/// folder (CODEX_HOME; --gemini_dir with the login in a file there).
+///     Runs inside the new terminal tab: starts the agent in the folder and waits for it. For Claude it
+///     also puts the subscription's token into claude's environment (never on a command line) and
+///     writes a launch marker; a Codex or Antigravity subscription besides the main one runs on its own
+///     folder (CODEX_HOME; --gemini_dir with the login in a file there).
 /// </summary>
 internal static class RunCommand
 {
-    public static int Run(string[] args, AppPaths paths, FileLog log)
+    public static int Run(string[] args, AppPaths paths, ILogger logger)
     {
-        if (!TryParse(args, out var options, out var parseError))
-        {
-            return Fail(parseError, log);
-        }
+        if (!TryParse(args, out var options, out var parseError)) return Fail(parseError, logger);
 
         var config = new AppConfigStore(paths.ConfigFile).Load(AppConfig.Defaults(Host.HomeDirectory()));
         var executable = LaunchChoice.Executable(options.Agent, config, AgentLocator.FindDefault);
         if (executable is null)
-        {
-            return Fail($"{AgentKinds.DisplayName(options.Agent)} ({AgentLocator.CommandName(options.Agent)}) was not found in its install folder or on PATH.", log);
-        }
+            return Fail(
+                $"{AgentKinds.DisplayName(options.Agent)} ({AgentLocator.CommandName(options.Agent)}) was not found in its install folder or on PATH.",
+                logger);
 
         string? token;
         string? accountFolder;
         try
         {
             token = options.Agent == AgentKind.Claude ? TokenFor(options.AccountId, paths) : null;
-            accountFolder = AgentKinds.HasFolders(options.Agent) ? FolderFor(options.Agent, options.AccountId, paths) : null;
+            accountFolder = AgentKinds.HasFolders(options.Agent)
+                ? FolderFor(options.Agent, options.AccountId, paths)
+                : null;
         }
-        catch (Exception error) when (error is InvalidOperationException or TokenProtectionException or IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error is InvalidOperationException or TokenProtectionException or IOException
+                                          or UnauthorizedAccessException)
         {
-            return Fail(error.Message, log);
+            return Fail(error.Message, logger);
         }
 
-        var launch = LaunchConfigFor(options, config, log);
+        var launch = LaunchConfigFor(options, config, logger);
         var spec = LaunchChoice.WithFreeze(
-            AgentCommand.For(options.Agent, executable, options.Folder ?? Environment.CurrentDirectory, options.AccountId, token, options.ResumeId,
+            AgentCommand.For(options.Agent, executable, options.Folder ?? Environment.CurrentDirectory,
+                options.AccountId, token, options.ResumeId,
                 options.SignIn, accountFolder, launch),
             options.Agent, UserEnvironments.For(Host.Current, Host.HomeDirectory()));
         var markers = options.Agent == AgentKind.Claude ? new LaunchMarkerStore(paths.LaunchDir) : null;
-        return StartAndWait(spec, options.AccountId, markers, log);
+        return StartAndWait(spec, options.AccountId, markers, logger);
     }
 
     /// <summary>The configuration asked for, checked again here; one that is gone or broken is reported and left out.</summary>
-    private static LaunchConfig? LaunchConfigFor(RunOptions options, AppConfig config, FileLog log)
+    private static LaunchConfig? LaunchConfigFor(RunOptions options, AppConfig config, ILogger logger)
     {
-        if (options.ConfigId is not { } id)
-        {
-            return null;
-        }
+        if (options.ConfigId is not { } id) return null;
 
         var configs = config.LaunchConfigs.For(options.Agent);
         if (configs.Find(id) is not { } launch)
         {
             Console.Error.WriteLine($"agents-tray: the configuration '{id}' no longer exists; starting without it.");
-            log.Error($"run: configuration {id} of {AgentKinds.Code(options.Agent)} not found");
+            logger.LogError("run: configuration {Id} of {Agent} not found", id, AgentKinds.Code(options.Agent));
             return null;
         }
 
         var problems = LaunchConfigRules.Check(options.Agent, launch, configs.Items);
         if (problems.Count > 0)
         {
-            Console.Error.WriteLine($"agents-tray: the configuration '{launch.Name}' has problems ({string.Join(", ", problems.Select(p => $"{p.Kind} {p.Subject}"))}); starting without it.");
-            log.Error($"run: configuration {id} of {AgentKinds.Code(options.Agent)} has {problems.Count} problems");
+            Console.Error.WriteLine(
+                $"agents-tray: the configuration '{launch.Name}' has problems ({string.Join(", ", problems.Select(p => $"{p.Kind} {p.Subject}"))}); starting without it.");
+            logger.LogError("run: configuration {Id} of {Agent} has {ProblemCount} problems", id,
+                AgentKinds.Code(options.Agent), problems.Count);
             return null;
         }
 
@@ -86,33 +86,28 @@ internal static class RunCommand
 
     private static string? TokenFor(string accountId, AppPaths paths)
     {
-        if (accountId == AccountsState.MainId)
-        {
-            return null;
-        }
+        if (accountId == AccountsState.MainId) return null;
 
         var account = new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Find(accountId);
         if (account is not { Agent: AgentKind.Claude, ProtectedToken: { } protectedToken })
-        {
-            throw new InvalidOperationException($"The Claude subscription '{accountId}' is not set up in the tray app.");
-        }
+            throw new InvalidOperationException(
+                $"The Claude subscription '{accountId}' is not set up in the tray app.");
 
         return TokenProtectors.ForCurrentHost().Unprotect(protectedToken);
     }
 
-    /// <summary>The folder of a Codex or Antigravity subscription (created if missing); null for the main one, which is the agent's own.</summary>
+    /// <summary>
+    ///     The folder of a Codex or Antigravity subscription (created if missing); null for the main one, which is the
+    ///     agent's own.
+    /// </summary>
     private static string? FolderFor(AgentKind agent, string accountId, AppPaths paths)
     {
-        if (TerminalCommands.IsMainAccount(agent, accountId))
-        {
-            return null;
-        }
+        if (TerminalCommands.IsMainAccount(agent, accountId)) return null;
 
         var account = new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Find(accountId);
         if (account is null || account.Agent != agent)
-        {
-            throw new InvalidOperationException($"The {AgentKinds.DisplayName(agent)} subscription '{accountId}' is not set up in the tray app.");
-        }
+            throw new InvalidOperationException(
+                $"The {AgentKinds.DisplayName(agent)} subscription '{accountId}' is not set up in the tray app.");
 
         var folder = paths.FolderFor(agent, accountId);
         Directory.CreateDirectory(folder);
@@ -120,13 +115,11 @@ internal static class RunCommand
     }
 
     /// <param name="markers">Where to note the claude process's subscription; null for other agents.</param>
-    private static int StartAndWait(ProcessStartSpec spec, string accountId, LaunchMarkerStore? markers, FileLog log)
+    private static int StartAndWait(ProcessStartSpec spec, string accountId, LaunchMarkerStore? markers, ILogger logger)
     {
-        var info = new ProcessStartInfo(spec.FileName) { UseShellExecute = false, WorkingDirectory = spec.WorkingDirectory };
-        foreach (var argument in spec.Arguments)
-        {
-            info.ArgumentList.Add(argument);
-        }
+        var info = new ProcessStartInfo(spec.FileName)
+            { UseShellExecute = false, WorkingDirectory = spec.WorkingDirectory };
+        foreach (var argument in spec.Arguments) info.ArgumentList.Add(argument);
 
         ProcessEnvironment.Remove(info, ClaudeCommand.VariablesToDrop(Host.Current, info.Environment.Keys.ToList()));
         ProcessEnvironment.Apply(info, spec.Environment);
@@ -140,20 +133,15 @@ internal static class RunCommand
         }
         catch (Win32Exception error)
         {
-            return Fail($"Could not start {Path.GetFileName(spec.FileName)}: {error.Message}", log);
+            return Fail($"Could not start {Path.GetFileName(spec.FileName)}: {error.Message}", logger);
         }
 
-        if (process is null)
-        {
-            return Fail($"Could not start {Path.GetFileName(spec.FileName)}.", log);
-        }
+        if (process is null) return Fail($"Could not start {Path.GetFileName(spec.FileName)}.", logger);
 
         using (process)
         {
             if (markers is not null)
-            {
-                TryWriteMarker(markers, new LaunchMarker(process.Id, accountId, DateTimeOffset.UtcNow), log);
-            }
+                TryWriteMarker(markers, new LaunchMarker(process.Id, accountId, DateTimeOffset.UtcNow), logger);
 
             try
             {
@@ -167,7 +155,7 @@ internal static class RunCommand
         }
     }
 
-    private static void TryWriteMarker(LaunchMarkerStore markers, LaunchMarker marker, FileLog log)
+    private static void TryWriteMarker(LaunchMarkerStore markers, LaunchMarker marker, ILogger logger)
     {
         try
         {
@@ -175,12 +163,9 @@ internal static class RunCommand
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            log.Error($"run: could not write the launch marker for pid {marker.Pid}", error);
+            logger.LogError(error, "run: could not write the launch marker for pid {Pid}", marker.Pid);
         }
     }
-
-    private sealed record RunOptions(
-        string AccountId, string? ResumeId, string? Folder, AgentKind Agent = AgentKind.Claude, bool SignIn = false, string? ConfigId = null);
 
     private static bool TryParse(string[] args, out RunOptions options, out string error)
     {
@@ -223,12 +208,20 @@ internal static class RunCommand
         return true;
     }
 
-    private static int Fail(string message, FileLog log)
+    private static int Fail(string message, ILogger logger)
     {
-        log.Error("run: " + message);
+        logger.LogError("run: {Problem}", message);
         Console.Error.WriteLine("agents-tray: " + message);
         Console.Error.WriteLine("Press Enter to close this window.");
         Console.ReadLine();
         return 1;
     }
+
+    private sealed record RunOptions(
+        string AccountId,
+        string? ResumeId,
+        string? Folder,
+        AgentKind Agent = AgentKind.Claude,
+        bool SignIn = false,
+        string? ConfigId = null);
 }

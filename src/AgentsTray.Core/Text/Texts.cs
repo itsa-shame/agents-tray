@@ -3,13 +3,17 @@ using System.Globalization;
 using System.Resources;
 using System.Runtime.CompilerServices;
 using AgentsTray.Core.Accounts;
+using AgentsTray.Core.Agents;
+using AgentsTray.Core.Config;
+using AgentsTray.Core.Design;
+using AgentsTray.Core.Presentation;
 
 namespace AgentsTray.Core.Text;
 
 /// <summary>
-/// Every text the app shows. English is the default; Russian is the alternative. The texts live in the
-/// resources Strings.resx (English) and Strings.ru.resx (Russian), each under its property's name; both are
-/// embedded in this assembly (no satellite assemblies and no cultures: the CLI runs with invariant globalization).
+///     Every text the app shows. English is the default; Russian is the alternative. The texts live in the
+///     resources Strings.resx (English) and Strings.ru.resx (Russian), each under its property's name; both are
+///     embedded in this assembly (no satellite assemblies and no cultures: the CLI runs with invariant globalization).
 /// </summary>
 public sealed partial class Texts
 {
@@ -25,8 +29,6 @@ public sealed partial class Texts
         Language = language;
         _resources = new ResourceManager(resourcesName, typeof(Texts).Assembly);
     }
-
-    public static Texts For(Language language) => language == Language.Ru ? Russian : English;
 
     public Language Language { get; }
 
@@ -135,6 +137,7 @@ public sealed partial class Texts
 
     /// <summary>"Already used for “{0}”": {0} is the other action.</summary>
     public string HotkeyUsedFor => Get();
+
     public string Subscriptions => Get();
     public string AddSubscription => Get();
     public string MainAccountName => Get();
@@ -210,10 +213,6 @@ public sealed partial class Texts
     public string PreviousPage => Get();
     public string NextPage => Get();
 
-    /// <summary>"31–60 of 245": the results of the page shown, 1-based, and every match.</summary>
-    public string SearchRangeText(int first, int last, int total) =>
-        string.Format(CultureInfo.InvariantCulture, SearchRange, first, last, total);
-
     /// <summary>The placeholder of the search over the subscription list (more than sixteen subscriptions, or chosen).</summary>
     public string SearchSubscriptions => Get();
 
@@ -222,13 +221,6 @@ public sealed partial class Texts
     public string ViewTiles => Get();
     public string ViewIcons => Get();
     public string ViewList => Get();
-
-    public string ViewName(Presentation.TileMode view) => view switch
-    {
-        Presentation.TileMode.TwoRows => ViewIcons,
-        Presentation.TileMode.List => ViewList,
-        _ => ViewTiles,
-    };
 
     // Tiles: hidden ones, backgrounds; the tile's menu, the view menu's extras and the settings' tiles page.
     public string HideTile => Get();
@@ -260,25 +252,6 @@ public sealed partial class Texts
     public string TileColorPink => Get();
     public string TileColorGray => Get();
 
-    /// <summary>"Show hidden tiles (2)": the view menu under "+", while some are hidden.</summary>
-    public string ShowHiddenTilesCount(int count) => string.Format(CultureInfo.InvariantCulture, ShowHiddenTiles, count);
-
-    /// <summary>The label over the colours of the selected row on the tiles page: "Background of “Work”:".</summary>
-    public string TileBackgroundFor(string name) => string.Format(CultureInfo.InvariantCulture, TileBackgroundField, name);
-
-    public string TileColorName(Design.TileColor color) => color switch
-    {
-        Design.TileColor.Red => TileColorRed,
-        Design.TileColor.Orange => TileColorOrange,
-        Design.TileColor.Yellow => TileColorYellow,
-        Design.TileColor.Green => TileColorGreen,
-        Design.TileColor.Teal => TileColorTeal,
-        Design.TileColor.Blue => TileColorBlue,
-        Design.TileColor.Purple => TileColorPurple,
-        Design.TileColor.Pink => TileColorPink,
-        Design.TileColor.Gray => TileColorGray,
-        _ => TileColorNone,
-    };
     public string SearchPlaceholder => Get();
     public string SearchAll => Get();
     public string SearchLoading => Get();
@@ -288,6 +261,7 @@ public sealed partial class Texts
 
     /// <summary>The tray menu's first entry where a click on the icon opens the menu (GNOME).</summary>
     public string OpenCard => Get();
+
     public string Exit => Get();
 
     // Add-subscription dialog.
@@ -336,14 +310,64 @@ public sealed partial class Texts
     public string SearchWordsTerminal => Get();
     public string SearchWordsShortcuts => Get();
 
-    public string SessionCount(long n) => $"{n} {Plural.Pick(Language, n, SessionsOne, SessionsFew, SessionsMany)}";
+    public static Texts For(Language language)
+    {
+        return language == Language.Ru ? Russian : English;
+    }
+
+    /// <summary>"31–60 of 245": the results of the page shown, 1-based, and every match.</summary>
+    public string SearchRangeText(int first, int last, int total)
+    {
+        return string.Format(CultureInfo.InvariantCulture, SearchRange, first, last, total);
+    }
+
+    public string ViewName(TileMode view)
+    {
+        return view switch
+        {
+            TileMode.TwoRows => ViewIcons,
+            TileMode.List => ViewList,
+            _ => ViewTiles
+        };
+    }
+
+    /// <summary>"Show hidden tiles (2)": the view menu under "+", while some are hidden.</summary>
+    public string ShowHiddenTilesCount(int count)
+    {
+        return string.Format(CultureInfo.InvariantCulture, ShowHiddenTiles, count);
+    }
+
+    /// <summary>The label over the colours of the selected row on the tiles page: "Background of “Work”:".</summary>
+    public string TileBackgroundFor(string name)
+    {
+        return string.Format(CultureInfo.InvariantCulture, TileBackgroundField, name);
+    }
+
+    public string TileColorName(TileColor color)
+    {
+        return color switch
+        {
+            TileColor.Red => TileColorRed,
+            TileColor.Orange => TileColorOrange,
+            TileColor.Yellow => TileColorYellow,
+            TileColor.Green => TileColorGreen,
+            TileColor.Teal => TileColorTeal,
+            TileColor.Blue => TileColorBlue,
+            TileColor.Purple => TileColorPurple,
+            TileColor.Pink => TileColorPink,
+            TileColor.Gray => TileColorGray,
+            _ => TileColorNone
+        };
+    }
+
+    public string SessionCount(long n)
+    {
+        return $"{n} {Plural.Pick(Language, n, SessionsOne, SessionsFew, SessionsMany)}";
+    }
 
     public string Tooltip(int sessions, int working)
     {
-        if (sessions == 0)
-        {
-            return $"{AppTitle} · {NoSessionsShort}";
-        }
+        if (sessions == 0) return $"{AppTitle} · {NoSessionsShort}";
 
         var head = $"{AppTitle} · {SessionCount(sessions)}";
         return working > 0 ? $"{head} · {working} {Working}" : head;
@@ -353,69 +377,86 @@ public sealed partial class Texts
     public string SessionSummary(int working, int idle)
     {
         var parts = new List<string>(2);
-        if (working > 0)
-        {
-            parts.Add($"{working} {Plural.Pick(Language, working, WorkingOne, WorkingFew, WorkingMany)}");
-        }
+        if (working > 0) parts.Add($"{working} {Plural.Pick(Language, working, WorkingOne, WorkingFew, WorkingMany)}");
 
-        if (idle > 0)
-        {
-            parts.Add($"{idle} {Plural.Pick(Language, idle, IdleOne, IdleFew, IdleMany)}");
-        }
+        if (idle > 0) parts.Add($"{idle} {Plural.Pick(Language, idle, IdleOne, IdleFew, IdleMany)}");
 
         return string.Join(" · ", parts);
     }
 
-    public string HotkeyActionName(Config.HotkeyAction action) => action switch
+    public string HotkeyActionName(HotkeyAction action)
     {
-        Config.HotkeyAction.ToggleCard => HotkeyToggleCard,
-        Config.HotkeyAction.NewAgent => NewAgent,
-        _ => HotkeyHistory,
-    };
+        return action switch
+        {
+            HotkeyAction.ToggleCard => HotkeyToggleCard,
+            HotkeyAction.NewAgent => NewAgent,
+            _ => HotkeyHistory
+        };
+    }
 
-    public string ErrorText(AccountError error) => error switch
+    public string ErrorText(AccountError error)
     {
-        AccountError.NameRequired => ErrNameRequired,
-        AccountError.NameTooLong => ErrNameTooLong,
-        AccountError.NameTaken => ErrNameTaken,
-        AccountError.TokenInvalid => ErrTokenInvalid,
-        AccountError.NotFound => ErrNotFound,
-        AccountError.MainImmutable => ErrMainImmutable,
-        _ => ActionError,
-    };
+        return error switch
+        {
+            AccountError.NameRequired => ErrNameRequired,
+            AccountError.NameTooLong => ErrNameTooLong,
+            AccountError.NameTaken => ErrNameTaken,
+            AccountError.TokenInvalid => ErrTokenInvalid,
+            AccountError.NotFound => ErrNotFound,
+            AccountError.MainImmutable => ErrMainImmutable,
+            _ => ActionError
+        };
+    }
 
-    public string AccountName(Account account) =>
-        account.IsMain && account.Name == Account.DefaultMainName ? MainAccountName : account.Name;
+    public string AccountName(Account account)
+    {
+        return account.IsMain && account.Name == Account.DefaultMainName ? MainAccountName : account.Name;
+    }
 
     /// <summary>A check box of a new subscription's form: what is copied from the agent's main folder.</summary>
-    public string SeedName(SeedItem item) => item.Key switch
+    public string SeedName(SeedItem item)
     {
-        "codex-config" => CodexSeedConfig,
-        "codex-instructions" => CodexSeedInstructions,
-        "codex-skills" => CodexSeedSkills,
-        "codex-prompts" => CodexSeedPrompts,
-        "codex-rules" => CodexSeedRules,
-        "agy-settings" => AgySeedSettings,
-        "agy-mcp" => AgySeedMcp,
-        _ => item.RelativePath,
-    };
+        return item.Key switch
+        {
+            "codex-config" => CodexSeedConfig,
+            "codex-instructions" => CodexSeedInstructions,
+            "codex-skills" => CodexSeedSkills,
+            "codex-prompts" => CodexSeedPrompts,
+            "codex-rules" => CodexSeedRules,
+            "agy-settings" => AgySeedSettings,
+            "agy-mcp" => AgySeedMcp,
+            _ => item.RelativePath
+        };
+    }
 
-    /// <summary>The texts of the form for a new subscription with a folder: title, help, the risk (empty for none), the copy label and "nothing to copy".</summary>
-    public (string Title, string Help, string Warning, string CopyField, string Nothing) FolderForm(Agents.AgentKind agent) => agent switch
+    /// <summary>
+    ///     The texts of the form for a new subscription with a folder: title, help, the risk (empty for none), the copy
+    ///     label and "nothing to copy".
+    /// </summary>
+    public (string Title, string Help, string Warning, string CopyField, string Nothing) FolderForm(AgentKind agent)
     {
-        Agents.AgentKind.Antigravity => (AgyAddTitle, AgyAddHelp, AgyAddWarning, AgyCopyField, AgySeedNothing),
-        _ => (CodexAddTitle, CodexAddHelp, "", CodexCopyField, CodexSeedNothing),
-    };
+        return agent switch
+        {
+            AgentKind.Antigravity => (AgyAddTitle, AgyAddHelp, AgyAddWarning, AgyCopyField, AgySeedNothing),
+            _ => (CodexAddTitle, CodexAddHelp, "", CodexCopyField, CodexSeedNothing)
+        };
+    }
 
     /// <summary>Every key in a language's resources (the tests compare them with the properties).</summary>
-    internal static IReadOnlyList<string> ResourceKeys(Language language) =>
-        For(language)._resources.GetResourceSet(CultureInfo.InvariantCulture, createIfNotExists: true, tryParents: false)?
+    internal static IReadOnlyList<string> ResourceKeys(Language language)
+    {
+        return For(language)._resources
+            .GetResourceSet(CultureInfo.InvariantCulture, true, false)?
             .Cast<DictionaryEntry>()
             .Select(entry => (string)entry.Key)
             .ToList() ?? [];
+    }
 
     /// <summary>The text named like the calling property. A missing one is a mistake in the resources, not data, so it throws.</summary>
-    private string Get([CallerMemberName] string name = "") =>
-        _resources.GetString(name, CultureInfo.InvariantCulture)
-        ?? throw new MissingManifestResourceException($"The text '{name}' is missing from the {LanguageCodes.Code(Language)} resources.");
+    private string Get([CallerMemberName] string name = "")
+    {
+        return _resources.GetString(name, CultureInfo.InvariantCulture)
+               ?? throw new MissingManifestResourceException(
+                   $"The text '{name}' is missing from the {LanguageCodes.Code(Language)} resources.");
+    }
 }

@@ -14,14 +14,17 @@ public partial class HistoryPage : ContentPage, ITipHost, IMenuHost
         SearchPanel.ShowHeader = false;
     }
 
-    /// <summary>The layer session tips are drawn on.</summary>
-    public TipLayer Tips => TipOverlay;
+    /// <summary>The element screenshots capture.</summary>
+    public VisualElement Surface => SurfaceBorder;
 
     /// <summary>The layer a folder tab's menu is drawn on.</summary>
     public MenuLayer Menus => MenuOverlay;
 
-    /// <summary>The element screenshots capture.</summary>
-    public VisualElement Surface => SurfaceBorder;
+    /// <summary>The layer session tips are drawn on.</summary>
+    public TipLayer Tips => TipOverlay;
 
-    public void FocusQuery() => SearchPanel.FocusQuery();
+    public void FocusQuery()
+    {
+        SearchPanel.FocusQuery();
+    }
 }

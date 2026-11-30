@@ -7,7 +7,10 @@ public sealed record RecentSession(string SessionId, string Title, string Cwd, D
 {
     public AgentKind Agent { get; init; } = AgentKind.Claude;
 
-    /// <summary>The subscription whose Codex folder holds the thread (Codex: resuming needs that folder); null for other agents.</summary>
+    /// <summary>
+    ///     The subscription whose Codex folder holds the thread (Codex: resuming needs that folder); null for other
+    ///     agents.
+    /// </summary>
     public string? AccountId { get; init; }
 
     /// <summary>The prompts known for the session (first and last, one per line), for search.</summary>
@@ -26,8 +29,11 @@ public sealed record RecentSession(string SessionId, string Title, string Cwd, D
     public string FolderName => ActiveSession.FolderNameOf(Cwd);
 
     /// <summary>The distinct non-empty prompts, one per line.</summary>
-    public static string JoinPrompts(params string?[] prompts) =>
-        string.Join('\n', prompts.Select(p => p?.Trim()).Where(p => !string.IsNullOrEmpty(p)).Distinct(StringComparer.Ordinal));
+    public static string JoinPrompts(params string?[] prompts)
+    {
+        return string.Join('\n',
+            prompts.Select(p => p?.Trim()).Where(p => !string.IsNullOrEmpty(p)).Distinct(StringComparer.Ordinal));
+    }
 }
 
 public static class RecentSessionFinder
@@ -41,16 +47,10 @@ public static class RecentSessionFinder
         var results = new List<RecentSession>();
         foreach (var file in Candidates(projectsDir).Take(max * CandidatesPerResult))
         {
-            if (results.Count >= max)
-            {
-                break;
-            }
+            if (results.Count >= max) break;
 
             var sessionId = Path.GetFileNameWithoutExtension(file.Name);
-            if (!Ids.IsSessionId(sessionId) || excludeIds.Contains(sessionId))
-            {
-                continue;
-            }
+            if (!Ids.IsSessionId(sessionId) || excludeIds.Contains(sessionId)) continue;
 
             var facts = cache.Get(file.FullName);
             var title = TitleOf(facts);
@@ -64,7 +64,7 @@ public static class RecentSessionFinder
                     ContextPercent = ContextMath.Percent(facts.UsedTokens, window),
                     UsedTokens = window is null ? null : facts.UsedTokens,
                     WindowTokens = window,
-                    Model = facts.Model,
+                    Model = facts.Model
                 });
             }
         }
@@ -74,13 +74,11 @@ public static class RecentSessionFinder
 
     private static string? TitleOf(TranscriptFacts facts)
     {
-        if (facts.AiTitle.Length > 0)
-        {
-            return facts.AiTitle;
-        }
+        if (facts.AiTitle.Length > 0) return facts.AiTitle;
 
         var line = facts.LastPrompt?.Split('\n', 2)[0].Trim();
-        return string.IsNullOrEmpty(line) ? null : line.Length > PromptTitleLength ? line[..PromptTitleLength] + "…" : line;
+        return string.IsNullOrEmpty(line) ? null :
+            line.Length > PromptTitleLength ? line[..PromptTitleLength] + "…" : line;
     }
 
     /// <summary>Top-level transcripts of every project, newest first (sub-agent transcripts live deeper).</summary>
@@ -88,10 +86,7 @@ public static class RecentSessionFinder
     {
         try
         {
-            if (!Directory.Exists(projectsDir))
-            {
-                return [];
-            }
+            if (!Directory.Exists(projectsDir)) return [];
 
             return new DirectoryInfo(projectsDir)
                 .EnumerateDirectories()

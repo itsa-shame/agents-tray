@@ -5,7 +5,7 @@ public enum AgentKind
 {
     Claude,
     Codex,
-    Antigravity,
+    Antigravity
 }
 
 public static class AgentKinds
@@ -13,42 +13,68 @@ public static class AgentKinds
     public static readonly IReadOnlyList<AgentKind> All = [AgentKind.Claude, AgentKind.Codex, AgentKind.Antigravity];
 
     /// <summary>The code used in config.json and on the CLI's command line.</summary>
-    public static string Code(AgentKind kind) => kind switch
+    public static string Code(AgentKind kind)
     {
-        AgentKind.Codex => "codex",
-        AgentKind.Antigravity => "antigravity",
-        _ => "claude",
-    };
+        return kind switch
+        {
+            AgentKind.Codex => "codex",
+            AgentKind.Antigravity => "antigravity",
+            _ => "claude"
+        };
+    }
 
-    public static AgentKind? Parse(string? code) => code?.Trim().ToLowerInvariant() switch
+    public static AgentKind? Parse(string? code)
     {
-        "claude" => AgentKind.Claude,
-        "codex" => AgentKind.Codex,
-        "antigravity" or "agy" => AgentKind.Antigravity,
-        _ => null,
-    };
+        return code?.Trim().ToLowerInvariant() switch
+        {
+            "claude" => AgentKind.Claude,
+            "codex" => AgentKind.Codex,
+            "antigravity" or "agy" => AgentKind.Antigravity,
+            _ => null
+        };
+    }
 
     /// <summary>The product name the card shows; not translated.</summary>
-    public static string DisplayName(AgentKind kind) => kind switch
+    public static string DisplayName(AgentKind kind)
     {
-        AgentKind.Codex => "Codex",
-        AgentKind.Antigravity => "Antigravity",
-        _ => "Claude",
-    };
-
-    /// <summary>The id of an agent's own login: the main Codex and Antigravity accounts (<see cref="Accounts.AccountsState.MainIdOf"/>).</summary>
-    public static string LoginId(AgentKind kind) => Code(kind);
-
-    /// <summary>Whether the agent can run on more than one subscription: every agent the tray knows.</summary>
-    public static bool HasSubscriptions(AgentKind kind) => kind is AgentKind.Claude or AgentKind.Codex or AgentKind.Antigravity;
-
-    /// <summary>Whether a subscription besides the main one lives in a folder of its own (Codex, Antigravity), not in a token (Claude).</summary>
-    public static bool HasFolders(AgentKind kind) => kind is AgentKind.Codex or AgentKind.Antigravity;
+        return kind switch
+        {
+            AgentKind.Codex => "Codex",
+            AgentKind.Antigravity => "Antigravity",
+            _ => "Claude"
+        };
+    }
 
     /// <summary>
-    /// The agent "New agent" starts without a tile: the chosen default while it is installed, else the first installed
-    /// agent; with nothing installed the chosen one (the launch then says it is not found).
+    ///     The id of an agent's own login: the main Codex and Antigravity accounts (
+    ///     <see cref="Accounts.AccountsState.MainIdOf" />).
     /// </summary>
-    public static AgentKind LaunchDefault(AgentKind chosen, IReadOnlyList<AgentKind> installed) =>
-        installed.Count == 0 || installed.Contains(chosen) ? chosen : installed[0];
+    public static string LoginId(AgentKind kind)
+    {
+        return Code(kind);
+    }
+
+    /// <summary>Whether the agent can run on more than one subscription: every agent the tray knows.</summary>
+    public static bool HasSubscriptions(AgentKind kind)
+    {
+        return kind is AgentKind.Claude or AgentKind.Codex or AgentKind.Antigravity;
+    }
+
+    /// <summary>
+    ///     Whether a subscription besides the main one lives in a folder of its own (Codex, Antigravity), not in a token
+    ///     (Claude).
+    /// </summary>
+    public static bool HasFolders(AgentKind kind)
+    {
+        return kind is AgentKind.Codex or AgentKind.Antigravity;
+    }
+
+    /// <summary>
+    ///     The agent "New agent" starts without a tile: the chosen default while it is installed, else the first installed
+    ///     agent; with nothing installed the chosen one (the launch then says it is not found).
+    /// </summary>
+    public static AgentKind LaunchDefault(AgentKind chosen, IReadOnlyList<AgentKind> installed)
+    {
+        return installed.Count == 0 || installed.Contains(chosen) ? chosen : installed[0];
+    }
 }

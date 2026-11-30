@@ -9,10 +9,7 @@ public class DpapiTokenProtectorTests
     [Fact]
     public void Round_trips_and_hides_the_token()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
+        if (!OperatingSystem.IsWindows()) return;
 
         var protector = new DpapiTokenProtector();
         const string token = "sk-ant-oat01-secret-value-0123456789";
@@ -27,10 +24,7 @@ public class DpapiTokenProtectorTests
     [SupportedOSPlatform("windows")] // the lambdas below hide the guard from the analyzer
     public void Garbage_fails_with_a_clear_exception()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
+        if (!OperatingSystem.IsWindows()) return;
 
         var protector = new DpapiTokenProtector();
         Assert.Throws<TokenProtectionException>(() => protector.Unprotect("AAAA"));

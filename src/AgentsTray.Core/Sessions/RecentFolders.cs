@@ -7,7 +7,8 @@ public static class RecentFolders
 {
     private const int DefaultTailBytes = 256 * 1024;
 
-    public static IReadOnlyList<string> FromHistory(IEnumerable<string> historyLines, int max, Func<string, bool> exists)
+    public static IReadOnlyList<string> FromHistory(IEnumerable<string> historyLines, int max,
+        Func<string, bool> exists)
     {
         var lines = historyLines.ToList();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -26,7 +27,8 @@ public static class RecentFolders
         return folders;
     }
 
-    public static IReadOnlyList<string> Read(string historyPath, int max, Func<string, bool> exists, int tailBytes = DefaultTailBytes)
+    public static IReadOnlyList<string> Read(string historyPath, int max, Func<string, bool> exists,
+        int tailBytes = DefaultTailBytes)
     {
         try
         {

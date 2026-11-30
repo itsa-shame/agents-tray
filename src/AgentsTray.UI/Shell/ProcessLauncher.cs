@@ -2,13 +2,13 @@ using System.ComponentModel;
 using System.Diagnostics;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Launch;
-using AgentsTray.Core.Logging;
 using AgentsTray.Core.Platform;
+using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.UI.Shell;
 
 /// <summary>Starts terminals and file managers without waiting for them.</summary>
-public sealed class ProcessLauncher(HostOs os, FileLog log)
+public sealed class ProcessLauncher(HostOs os, ILogger<ProcessLauncher> logger)
 {
     /// <summary>Returns the error message, or null when the process started.</summary>
     public string? Start(ProcessStartSpec spec)
@@ -16,21 +16,23 @@ public sealed class ProcessLauncher(HostOs os, FileLog log)
         try
         {
             Process.Start(Info(spec))?.Dispose();
-            log.Info($"started {Path.GetFileName(spec.FileName)} with {spec.Arguments.Count} arguments");
+            logger.LogInformation("started {Program} with {ArgumentCount} arguments", Path.GetFileName(spec.FileName),
+                spec.Arguments.Count);
             return null;
         }
-        catch (Exception error) when (error is Win32Exception or InvalidOperationException or PlatformNotSupportedException)
+        catch (Exception error) when (error is Win32Exception or InvalidOperationException
+                                          or PlatformNotSupportedException)
         {
-            log.Error($"start: {spec.FileName}", error);
+            logger.LogError(error, "start: {Program}", spec.FileName);
             return error.Message;
         }
     }
 
     /// <summary>
-    /// Starts a helper that ends on its own once it has handed the work on (macOS's osascript, which asks Terminal to run
-    /// the command) and, off the UI thread, passes its exit code and output to <paramref name="failed"/> when it ends
-    /// with an error. Never for a terminal itself: it would hold the pipes for the agent's whole life. Returns the error
-    /// message, or null when the process started.
+    ///     Starts a helper that ends on its own once it has handed the work on (macOS's osascript, which asks Terminal to run
+    ///     the command) and, off the UI thread, passes its exit code and output to <paramref name="failed" /> when it ends
+    ///     with an error. Never for a terminal itself: it would hold the pipes for the agent's whole life. Returns the error
+    ///     message, or null when the process started.
     /// </summary>
     public string? StartWatched(ProcessStartSpec spec, Action<CommandResult> failed)
     {
@@ -42,19 +44,18 @@ public sealed class ProcessLauncher(HostOs os, FileLog log)
         {
             process = Process.Start(info);
         }
-        catch (Exception error) when (error is Win32Exception or InvalidOperationException or PlatformNotSupportedException)
+        catch (Exception error) when (error is Win32Exception or InvalidOperationException
+                                          or PlatformNotSupportedException)
         {
-            log.Error($"start: {spec.FileName}", error);
+            logger.LogError(error, "start: {Program}", spec.FileName);
             return error.Message;
         }
 
-        if (process is null)
-        {
-            return $"{spec.FileName} did not start";
-        }
+        if (process is null) return $"{spec.FileName} did not start";
 
         var name = Path.GetFileName(spec.FileName);
-        log.Info($"started {name} with {spec.Arguments.Count} arguments, watching its end");
+        logger.LogInformation("started {Program} with {ArgumentCount} arguments, watching its end", name,
+            spec.Arguments.Count);
         _ = Task.Run(() => WatchAsync(process, name, failed));
         return null;
     }
@@ -69,31 +70,27 @@ public sealed class ProcessLauncher(HostOs os, FileLog log)
                 var output = process.StandardOutput.ReadToEndAsync();
                 var error = process.StandardError.ReadToEndAsync();
                 await process.WaitForExitAsync().ConfigureAwait(false);
-                result = new CommandResult(process.ExitCode, await output.ConfigureAwait(false), await error.ConfigureAwait(false));
+                result = new CommandResult(process.ExitCode, await output.ConfigureAwait(false),
+                    await error.ConfigureAwait(false));
             }
             catch (Exception error) when (error is InvalidOperationException or IOException)
             {
-                log.Error($"{name}: could not follow it to its end", error);
+                logger.LogError(error, "{Program}: could not follow it to its end", name);
                 return;
             }
 
-            if (result.Succeeded)
-            {
-                return;
-            }
+            if (result.Succeeded) return;
 
-            log.Error($"{name} ended with {result.ExitCode}: {result.Error.Trim()}");
+            logger.LogError("{Program} ended with {ExitCode}: {Error}", name, result.ExitCode, result.Error.Trim());
             failed(result);
         }
     }
 
     private ProcessStartInfo Info(ProcessStartSpec spec)
     {
-        var info = new ProcessStartInfo(spec.FileName) { UseShellExecute = false, WorkingDirectory = spec.WorkingDirectory ?? "" };
-        foreach (var argument in spec.Arguments)
-        {
-            info.ArgumentList.Add(argument);
-        }
+        var info = new ProcessStartInfo(spec.FileName)
+            { UseShellExecute = false, WorkingDirectory = spec.WorkingDirectory ?? "" };
+        foreach (var argument in spec.Arguments) info.ArgumentList.Add(argument);
 
         // Windows Terminal hands this environment to the new tab; a parent Claude session's markers must not travel along.
         ProcessEnvironment.Remove(info, ClaudeCommand.VariablesToDrop(os, info.Environment.Keys.ToList()));

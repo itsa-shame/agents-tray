@@ -33,9 +33,12 @@ public class AgentLaunchTests
     [Fact]
     public void Codex_resumes_by_thread_id_and_antigravity_by_conversation()
     {
-        var codex = AgentCommand.For(AgentKind.Codex, @"C:\Users\user\AppData\Roaming\npm\codex.cmd", @"D:\Projects\site", "main", null, ThreadId);
-        var agy = AgentCommand.For(AgentKind.Antigravity, @"C:\Users\user\AppData\Local\agy\bin\agy.exe", @"D:\Projects\site", "main", null, ThreadId);
-        var fresh = AgentCommand.For(AgentKind.Codex, "/usr/local/bin/codex", "/home/user/Projects/site", "main", null, null);
+        var codex = AgentCommand.For(AgentKind.Codex, @"C:\Users\user\AppData\Roaming\npm\codex.cmd",
+            @"D:\Projects\site", "main", null, ThreadId);
+        var agy = AgentCommand.For(AgentKind.Antigravity, @"C:\Users\user\AppData\Local\agy\bin\agy.exe",
+            @"D:\Projects\site", "main", null, ThreadId);
+        var fresh = AgentCommand.For(AgentKind.Codex, "/usr/local/bin/codex", "/home/user/Projects/site", "main", null,
+            null);
 
         Assert.Equal(["resume", ThreadId], codex.Arguments);
         Assert.Equal(@"D:\Projects\site", codex.WorkingDirectory);
@@ -47,28 +50,35 @@ public class AgentLaunchTests
     [Fact]
     public void Claude_keeps_its_own_command_and_bad_ids_are_refused()
     {
-        var claude = AgentCommand.For(AgentKind.Claude, @"C:\Users\user\.local\bin\claude.exe", @"D:\Projects", "main", null, ThreadId);
+        var claude = AgentCommand.For(AgentKind.Claude, @"C:\Users\user\.local\bin\claude.exe", @"D:\Projects", "main",
+            null, ThreadId);
 
         Assert.Equal(["--resume", ThreadId], claude.Arguments);
         Assert.Equal("main", claude.Environment[ClaudeCommand.AccountVariable]);
-        Assert.Throws<ArgumentException>(() => AgentCommand.For(AgentKind.Codex, "codex", @"D:\Projects", "main", null, "x & calc"));
+        Assert.Throws<ArgumentException>(() =>
+            AgentCommand.For(AgentKind.Codex, "codex", @"D:\Projects", "main", null, "x & calc"));
     }
 
     [Fact]
     public void Signing_in_runs_codex_login_and_plain_agy()
     {
-        var codex = AgentCommand.For(AgentKind.Codex, "/usr/local/bin/codex", "/home/user", "codex", null, null, signIn: true);
-        var agy = AgentCommand.For(AgentKind.Antigravity, "/usr/local/bin/agy", "/home/user", "antigravity", null, null, signIn: true);
+        var codex = AgentCommand.For(AgentKind.Codex, "/usr/local/bin/codex", "/home/user", "codex", null, null, true);
+        var agy = AgentCommand.For(AgentKind.Antigravity, "/usr/local/bin/agy", "/home/user", "antigravity", null, null,
+            true);
         var terminals = new WindowsTerminalCommands();
-        var spec = terminals.ForAgent(new LaunchRequest(@"C:\Users\user", "main", null, AgentKind.Codex, SignIn: true), Cli, TerminalTarget.NewWindow);
+        var spec = terminals.ForAgent(new LaunchRequest(@"C:\Users\user", "main", null, AgentKind.Codex, true), Cli,
+            TerminalTarget.NewWindow);
 
         Assert.Equal(["login"], codex.Arguments);
         Assert.Empty(agy.Arguments);
-        Assert.Equal(["-w", "new", "new-tab", "-d", @"C:\Users\user", Cli, "run", "--agent", "codex", "--sign-in"], spec.Arguments);
+        Assert.Equal(["-w", "new", "new-tab", "-d", @"C:\Users\user", Cli, "run", "--agent", "codex", "--sign-in"],
+            spec.Arguments);
         Assert.Throws<ArgumentException>(() =>
-            terminals.ForAgent(new LaunchRequest(@"C:\Users\user", "main", null, AgentKind.Claude, SignIn: true), Cli, TerminalTarget.NewWindow));
+            terminals.ForAgent(new LaunchRequest(@"C:\Users\user", "main", null, AgentKind.Claude, true), Cli,
+                TerminalTarget.NewWindow));
         Assert.Throws<ArgumentException>(() =>
-            terminals.ForAgent(new LaunchRequest(@"C:\Users\user", "main", ThreadId, AgentKind.Codex, SignIn: true), Cli, TerminalTarget.NewWindow));
+            terminals.ForAgent(new LaunchRequest(@"C:\Users\user", "main", ThreadId, AgentKind.Codex, true), Cli,
+                TerminalTarget.NewWindow));
     }
 
     [Fact]
@@ -76,13 +86,22 @@ public class AgentLaunchTests
     {
         var terminals = new WindowsTerminalCommands();
 
-        var work = terminals.ForAgent(new LaunchRequest(@"D:\Projects", "work", ThreadId, AgentKind.Codex), Cli, TerminalTarget.NewWindow);
-        var main = terminals.ForAgent(new LaunchRequest(@"D:\Projects", "codex", null, AgentKind.Codex), Cli, TerminalTarget.NewWindow);
-        var signIn = terminals.ForAgent(new LaunchRequest(@"D:\Projects", "work", null, AgentKind.Codex, SignIn: true), Cli, TerminalTarget.NewWindow);
-        var agy = terminals.ForAgent(new LaunchRequest(@"D:\Projects", "second", null, AgentKind.Antigravity), Cli, TerminalTarget.NewWindow);
-        var agyMain = terminals.ForAgent(new LaunchRequest(@"D:\Projects", "antigravity", null, AgentKind.Antigravity), Cli, TerminalTarget.NewWindow);
+        var work = terminals.ForAgent(new LaunchRequest(@"D:\Projects", "work", ThreadId, AgentKind.Codex), Cli,
+            TerminalTarget.NewWindow);
+        var main = terminals.ForAgent(new LaunchRequest(@"D:\Projects", "codex", null, AgentKind.Codex), Cli,
+            TerminalTarget.NewWindow);
+        var signIn = terminals.ForAgent(new LaunchRequest(@"D:\Projects", "work", null, AgentKind.Codex, true), Cli,
+            TerminalTarget.NewWindow);
+        var agy = terminals.ForAgent(new LaunchRequest(@"D:\Projects", "second", null, AgentKind.Antigravity), Cli,
+            TerminalTarget.NewWindow);
+        var agyMain = terminals.ForAgent(new LaunchRequest(@"D:\Projects", "antigravity", null, AgentKind.Antigravity),
+            Cli, TerminalTarget.NewWindow);
 
-        Assert.Equal(["-w", "new", "new-tab", "-d", @"D:\Projects", Cli, "run", "--agent", "codex", "--account", "work", "--resume", ThreadId], work.Arguments);
+        Assert.Equal(
+        [
+            "-w", "new", "new-tab", "-d", @"D:\Projects", Cli, "run", "--agent", "codex", "--account", "work",
+            "--resume", ThreadId
+        ], work.Arguments);
         Assert.Equal(["-w", "new", "new-tab", "-d", @"D:\Projects", Cli, "run", "--agent", "codex"], main.Arguments);
         Assert.Equal(["run", "--agent", "codex", "--account", "work", "--sign-in"], signIn.Arguments.Skip(6));
         Assert.Equal(["run", "--agent", "antigravity", "--account", "second"], agy.Arguments.Skip(6));
@@ -94,12 +113,15 @@ public class AgentLaunchTests
     {
         var home = Path.Combine(Path.GetTempPath(), "AgentsTray", "agy", "second");
 
-        var second = AgentCommand.For(AgentKind.Antigravity, "agy", "/home/user/site", "second", null, ThreadId, accountFolder: home);
-        var signIn = AgentCommand.For(AgentKind.Antigravity, "agy", "/home/user/site", "second", null, null, signIn: true, accountFolder: home);
+        var second = AgentCommand.For(AgentKind.Antigravity, "agy", "/home/user/site", "second", null, ThreadId,
+            accountFolder: home);
+        var signIn = AgentCommand.For(AgentKind.Antigravity, "agy", "/home/user/site", "second", null, null, true,
+            home);
         var main = AgentCommand.For(AgentKind.Antigravity, "agy", "/home/user/site", "antigravity", null, null);
 
         Assert.Equal([$"--gemini_dir={home}", "--conversation", ThreadId], second.Arguments);
-        Assert.Equal(new Dictionary<string, string?> { ["SSH_CONNECTION"] = "127.0.0.1 0 127.0.0.1 22" }, second.Environment);
+        Assert.Equal(new Dictionary<string, string?> { ["SSH_CONNECTION"] = "127.0.0.1 0 127.0.0.1 22" },
+            second.Environment);
         Assert.Equal([$"--gemini_dir={home}"], signIn.Arguments);
         Assert.Empty(main.Arguments);
         Assert.Empty(main.Environment);
@@ -109,12 +131,14 @@ public class AgentLaunchTests
     public void A_codex_subscription_runs_with_its_folder_as_codex_home()
     {
         var home = Path.Combine(Path.GetTempPath(), "AgentsTray", "codex", "work");
-        var work = AgentCommand.For(AgentKind.Codex, "/usr/local/bin/codex", "/home/user/site", "work", null, null, accountFolder: home);
+        var work = AgentCommand.For(AgentKind.Codex, "/usr/local/bin/codex", "/home/user/site", "work", null, null,
+            accountFolder: home);
         var main = AgentCommand.For(AgentKind.Codex, "/usr/local/bin/codex", "/home/user/site", "codex", null, null);
 
         Assert.Equal(new Dictionary<string, string?> { ["CODEX_HOME"] = home }, work.Environment);
         Assert.Empty(main.Environment);
-        Assert.Throws<ArgumentException>(() => AgentCommand.For(AgentKind.Codex, "codex", "/home/user", "work", null, null, accountFolder: "relative"));
+        Assert.Throws<ArgumentException>(() =>
+            AgentCommand.For(AgentKind.Codex, "codex", "/home/user", "work", null, null, accountFolder: "relative"));
     }
 
     [Fact]
@@ -123,7 +147,7 @@ public class AgentLaunchTests
         string[] names =
         [
             "CODEX_THREAD_ID", "CODEX_SANDBOX", "CODEX_MANAGED_BY_NPM", "CODEX_HOME", "ANTIGRAVITY_CSRF_TOKEN",
-            "ANTIGRAVITY_DISABLE_EMBEDDED_RIPGREP", "PLUGIN_ROOT", "GEMINI_API_KEY",
+            "ANTIGRAVITY_DISABLE_EMBEDDED_RIPGREP", "PLUGIN_ROOT", "GEMINI_API_KEY"
         ];
 
         var dropped = ClaudeCommand.InheritedSessionVariables(names, name => name == "PLUGIN_ROOT");

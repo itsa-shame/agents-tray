@@ -8,13 +8,13 @@ public class ClaudeSettingsEditorTests
     private const string Command = "C:/Users/user/AppData/Local/Programs/AgentsTray/agents-tray-cli.exe statusline";
 
     private const string Existing = """
-        {
-          "theme": "dark",
-          "attribution": {
-            "commit": ""
-          }
-        }
-        """;
+                                    {
+                                      "theme": "dark",
+                                      "attribution": {
+                                        "commit": ""
+                                      }
+                                    }
+                                    """;
 
     [Fact]
     public void Adds_the_status_line_and_keeps_everything_else_in_order()

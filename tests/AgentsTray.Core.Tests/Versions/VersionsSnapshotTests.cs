@@ -11,12 +11,14 @@ public class VersionsSnapshotTests
         var snapshot = new VersionsSnapshot([], new Dictionary<AgentKind, FreezeState>
         {
             [AgentKind.Claude] = new(true, ["settings.json"]),
-            [AgentKind.Antigravity] = new(false, [@"HKCU\Environment"]),
+            [AgentKind.Antigravity] = new(false, [@"HKCU\Environment"])
         });
 
-        var applied = snapshot.WithFreezes(new Dictionary<AgentKind, bool> { [AgentKind.Antigravity] = true, [AgentKind.Codex] = true });
+        var applied = snapshot.WithFreezes(new Dictionary<AgentKind, bool>
+            { [AgentKind.Antigravity] = true, [AgentKind.Codex] = true });
 
-        Assert.Equal(new FreezeState(true, [@"HKCU\Environment"]).IsFrozen, applied.FreezeOf(AgentKind.Antigravity).IsFrozen);
+        Assert.Equal(new FreezeState(true, [@"HKCU\Environment"]).IsFrozen,
+            applied.FreezeOf(AgentKind.Antigravity).IsFrozen);
         Assert.Equal([@"HKCU\Environment"], applied.FreezeOf(AgentKind.Antigravity).Places);
         Assert.True(applied.FreezeOf(AgentKind.Claude).IsFrozen);
         Assert.True(applied.FreezeOf(AgentKind.Codex).IsFrozen);
@@ -28,7 +30,8 @@ public class VersionsSnapshotTests
     {
         var install = new AgentInstall(AgentKind.Codex, InstallMethod.Npm, "/usr/local/bin/codex", "0.172.0");
         var snapshot = new VersionsSnapshot(
-            [new AgentInstalls(AgentKind.Codex, [install], null), AgentInstalls.None(AgentKind.Antigravity)], new Dictionary<AgentKind, FreezeState>());
+            [new AgentInstalls(AgentKind.Codex, [install], null), AgentInstalls.None(AgentKind.Antigravity)],
+            new Dictionary<AgentKind, FreezeState>());
 
         Assert.Equal(["codex: Npm 0.172.0 /usr/local/bin/codex", "antigravity: not installed"], snapshot.LogLines());
     }

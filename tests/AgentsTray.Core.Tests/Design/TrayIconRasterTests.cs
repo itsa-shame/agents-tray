@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Text;
 using AgentsTray.Core.Design;
 
 namespace AgentsTray.Core.Tests.Design;
@@ -7,20 +8,23 @@ public class TrayIconRasterTests
 {
     private static readonly Rgba Accent = new(0x00, 0x5F, 0xB8);
 
-    private static int InkInDisc(IconBitmap icon, double center, double radius) =>
-        Enumerable.Range(0, icon.Width).SelectMany(x => Enumerable.Range(0, icon.Height).Select(y => (x, y)))
-            .Count(p => Math.Pow(p.x + 0.5 - center, 2) + Math.Pow(p.y + 0.5 - (icon.Width - center), 2) <= radius * radius
-                && icon.Pixel(p.x, p.y).A > 128);
+    private static int InkInDisc(IconBitmap icon, double center, double radius)
+    {
+        return Enumerable.Range(0, icon.Width).SelectMany(x => Enumerable.Range(0, icon.Height).Select(y => (x, y)))
+            .Count(p => Math.Pow(p.x + 0.5 - center, 2) + Math.Pow(p.y + 0.5 - (icon.Width - center), 2) <=
+                        radius * radius
+                        && icon.Pixel(p.x, p.y).A > 128);
+    }
 
     [Fact]
     public void The_mark_has_eye_holes_inside_a_solid_head_and_antenna_balls()
     {
-        Assert.True(RobotMark.Contains(8, 13));      // head, below the eyes
+        Assert.True(RobotMark.Contains(8, 13)); // head, below the eyes
         Assert.False(RobotMark.Contains(5.5, 10.75)); // left eye
         Assert.False(RobotMark.Contains(10.5, 10.75)); // right eye
-        Assert.True(RobotMark.Contains(2.8, 2.4));   // left ball
-        Assert.True(RobotMark.Contains(4.2, 5.5));   // left stem
-        Assert.False(RobotMark.Contains(8, 4));      // between the antennas
+        Assert.True(RobotMark.Contains(2.8, 2.4)); // left ball
+        Assert.True(RobotMark.Contains(4.2, 5.5)); // left stem
+        Assert.False(RobotMark.Contains(8, 4)); // between the antennas
         Assert.False(RobotMark.Contains(0.5, 15.5)); // outside the rounded corner
         Assert.StartsWith("F1 ", RobotMark.PathData);
     }
@@ -28,11 +32,11 @@ public class TrayIconRasterTests
     [Fact]
     public void Without_sessions_the_icon_is_the_mark_in_the_panel_contrast_colour()
     {
-        var dark = TrayIconRaster.Render(new TrayIconState(32, 0, 0, LightPanel: false, Accent));
-        var light = TrayIconRaster.Render(new TrayIconState(32, 0, 0, LightPanel: true, Accent));
+        var dark = TrayIconRaster.Render(new TrayIconState(32, 0, 0, false, Accent));
+        var light = TrayIconRaster.Render(new TrayIconState(32, 0, 0, true, Accent));
 
-        Assert.Equal(new Rgba(255, 255, 255, 255), dark.Pixel(16, 26));
-        Assert.Equal(new Rgba(0x1B, 0x1B, 0x1B, 255), light.Pixel(16, 26));
+        Assert.Equal(new Rgba(255, 255, 255), dark.Pixel(16, 26));
+        Assert.Equal(new Rgba(0x1B, 0x1B, 0x1B), light.Pixel(16, 26));
         Assert.Equal(0, dark.Pixel(11, 21).A); // the left eye stays a hole
         Assert.Equal(0, dark.Pixel(16, 8).A);
         Assert.Equal(255, dark.Pixel(26, 4).A); // the right ball
@@ -43,7 +47,7 @@ public class TrayIconRasterTests
     {
         var mark = new Rgba(0x4C, 0xC2, 0xFF);
 
-        var icon = TrayIconRaster.Render(new TrayIconState(32, 0, 0, LightPanel: true, Accent, Mark: mark));
+        var icon = TrayIconRaster.Render(new TrayIconState(32, 0, 0, true, Accent, Mark: mark));
 
         Assert.Equal(mark, icon.Pixel(16, 26));
         Assert.Equal(0, icon.Pixel(11, 21).A);
@@ -52,20 +56,21 @@ public class TrayIconRasterTests
     [Fact]
     public void A_working_session_gives_an_accent_badge_with_a_transparent_ring_around_it()
     {
-        var icon = TrayIconRaster.Render(new TrayIconState(32, 3, 1, LightPanel: false, Accent));
+        var icon = TrayIconRaster.Render(new TrayIconState(32, 3, 1, false, Accent));
         var diameter = Math.Round(32 * TrayIconRaster.BadgeScale);
         var center = 32 - diameter / 2;
 
         var fill = icon.Pixel((int)center, 2); // above the digit, well inside the disc
         Assert.Equal(Accent, fill);
         Assert.Equal(0, icon.Pixel((int)center, (int)(diameter + 0.5)).A); // the ring just below the badge
-        Assert.Contains(Enumerable.Range(0, 32), x => icon.Pixel(x, (int)(diameter / 2)) == new Rgba(255, 255, 255)); // the digit
+        Assert.Contains(Enumerable.Range(0, 32),
+            x => icon.Pixel(x, (int)(diameter / 2)) == new Rgba(255, 255, 255)); // the digit
     }
 
     [Fact]
     public void Waiting_sessions_give_a_grey_badge_and_more_than_nine_read_9_plus()
     {
-        var icon = TrayIconRaster.Render(new TrayIconState(24, 12, 0, LightPanel: true, Accent));
+        var icon = TrayIconRaster.Render(new TrayIconState(24, 12, 0, true, Accent));
         var diameter = Math.Round(24 * TrayIconRaster.BadgeScale);
 
         Assert.Equal(new Rgba(0x6B, 0x6B, 0x6B), icon.Pixel((int)(24 - diameter / 2), (int)(diameter * 0.12)));
@@ -76,8 +81,8 @@ public class TrayIconRasterTests
     [Fact]
     public void A_template_icon_is_black_with_a_hollow_badge_while_sessions_wait()
     {
-        var waiting = TrayIconRaster.Render(new TrayIconState(36, 2, 0, LightPanel: false, Accent, Template: true));
-        var working = TrayIconRaster.Render(new TrayIconState(36, 2, 1, LightPanel: false, Accent, Template: true));
+        var waiting = TrayIconRaster.Render(new TrayIconState(36, 2, 0, false, Accent, true));
+        var working = TrayIconRaster.Render(new TrayIconState(36, 2, 1, false, Accent, true));
         var diameter = Math.Round(36 * TrayIconRaster.BadgeScale);
         var center = 36 - diameter / 2;
 
@@ -115,10 +120,10 @@ public class TrayIconRasterTests
         var png = PngEncoder.Encode(TrayIconRaster.Render(new TrayIconState(20, 1, 1, false, Accent)));
 
         Assert.Equal([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], png[..8]);
-        Assert.Equal("IHDR", System.Text.Encoding.ASCII.GetString(png, 12, 4));
+        Assert.Equal("IHDR", Encoding.ASCII.GetString(png, 12, 4));
         Assert.Equal(20, BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16)));
         Assert.Equal(20, BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20)));
-        Assert.Equal("IEND", System.Text.Encoding.ASCII.GetString(png, png.Length - 8, 4));
+        Assert.Equal("IEND", Encoding.ASCII.GetString(png, png.Length - 8, 4));
         // The CRC of IEND with no data is a known constant.
         Assert.Equal(0xAE426082u, BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan(png.Length - 4)));
     }

@@ -7,23 +7,25 @@ using ShapePath = Microsoft.Maui.Controls.Shapes.Path;
 namespace AgentsTray.UI.Controls;
 
 /// <summary>
-/// An agent's mark (<see cref="AgentMarks"/>) in a square of <see cref="Size"/>: Claude in its own
-/// colour, the others in the theme's text colour (both resources from <see cref="ThemeResources"/>).
+///     An agent's mark (<see cref="AgentMarks" />) in a square of <see cref="Size" />: Claude in its own
+///     colour, the others in the theme's text colour (both resources from <see cref="ThemeResources" />).
 /// </summary>
 public sealed class AgentMarkView : ContentView
 {
     public static readonly BindableProperty AgentProperty = BindableProperty.Create(
-        nameof(Agent), typeof(AgentKind), typeof(AgentMarkView), AgentKind.Claude, propertyChanged: (b, _, _) => ((AgentMarkView)b).Redraw());
+        nameof(Agent), typeof(AgentKind), typeof(AgentMarkView), AgentKind.Claude,
+        propertyChanged: (b, _, _) => ((AgentMarkView)b).Redraw());
 
     public static readonly BindableProperty SizeProperty = BindableProperty.Create(
-        nameof(Size), typeof(double), typeof(AgentMarkView), 40.0, propertyChanged: (b, _, _) => ((AgentMarkView)b).Resize());
+        nameof(Size), typeof(double), typeof(AgentMarkView), 40.0,
+        propertyChanged: (b, _, _) => ((AgentMarkView)b).Resize());
 
     private readonly ShapePath _path = new()
     {
         Aspect = Icons.FillAspect,
         StrokeThickness = 0,
         HorizontalOptions = LayoutOptions.Center,
-        VerticalOptions = LayoutOptions.Center,
+        VerticalOptions = LayoutOptions.Center
     };
 
     public AgentMarkView()

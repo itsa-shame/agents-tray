@@ -8,14 +8,16 @@ using AgentsTray.Core.Sessions.Processes;
 namespace AgentsTray.Core.Sessions.Codex;
 
 /// <param name="RateLimits">The newest limits of each Codex subscription that has any, by account id.</param>
-public sealed record CodexScan(IReadOnlyList<ActiveSession> Sessions, IReadOnlyDictionary<string, CodexRateLimits> RateLimits);
+public sealed record CodexScan(
+    IReadOnlyList<ActiveSession> Sessions,
+    IReadOnlyDictionary<string, CodexRateLimits> RateLimits);
 
 /// <summary>
-/// Codex sessions without touching Codex's configuration: every interactive <c>codex</c> process is
-/// a session, matched to the rollout it writes by folder and time (or by the id on a
-/// <c>codex resume &lt;id&gt;</c> command line), within the Codex folder (CODEX_HOME) of its
-/// subscription: the one in its environment. Title, context, model and the rate limits come from
-/// the rollouts; Codex writes no record of a pending approval, so a session is working or idle.
+///     Codex sessions without touching Codex's configuration: every interactive <c>codex</c> process is
+///     a session, matched to the rollout it writes by folder and time (or by the id on a
+///     <c>codex resume &lt;id&gt;</c> command line), within the Codex folder (CODEX_HOME) of its
+///     subscription: the one in its environment. Title, context, model and the rate limits come from
+///     the rollouts; Codex writes no record of a pending approval, so a session is working or idle.
 /// </summary>
 public sealed class CodexSessionScanner
 {
@@ -32,24 +34,28 @@ public sealed class CodexSessionScanner
     private static readonly TimeSpan StartTolerance = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan RecentWrite = TimeSpan.FromSeconds(30);
     private static readonly string[] HomeVariables = [HomeVariable];
+    private readonly string _defaultHome;
 
     private readonly Func<IReadOnlyList<CodexHome>> _homes;
-    private readonly IProcessLister _processes;
     private readonly HostOs _os;
-    private readonly string _defaultHome;
-    private ImmutableDictionary<string, CodexSessionIndex> _indexes = ImmutableDictionary<string, CodexSessionIndex>.Empty;
+    private readonly IProcessLister _processes;
     private ImmutableDictionary<string, Head> _heads = ImmutableDictionary<string, Head>.Empty;
+
+    private ImmutableDictionary<string, CodexSessionIndex> _indexes =
+        ImmutableDictionary<string, CodexSessionIndex>.Empty;
+
     private ImmutableDictionary<string, Tail> _tails = ImmutableDictionary<string, Tail>.Empty;
 
     /// <summary>Codex's own folder only (one subscription).</summary>
     public CodexSessionScanner(CodexPaths paths, IProcessLister processes, HostOs os)
-        : this(() => [new CodexHome(AccountsState.CodexMainId, paths)], processes, os, defaultHome: paths.Home)
+        : this(() => [new CodexHome(AccountsState.CodexMainId, paths)], processes, os, paths.Home)
     {
     }
 
     /// <param name="homes">The subscriptions' Codex folders, the main one first; asked on every scan, so added ones show up.</param>
     /// <param name="defaultHome">The folder a codex process without CODEX_HOME uses (~/.codex).</param>
-    public CodexSessionScanner(Func<IReadOnlyList<CodexHome>> homes, IProcessLister processes, HostOs os, string? defaultHome = null)
+    public CodexSessionScanner(Func<IReadOnlyList<CodexHome>> homes, IProcessLister processes, HostOs os,
+        string? defaultHome = null)
     {
         _homes = homes;
         _processes = processes;
@@ -60,13 +66,15 @@ public sealed class CodexSessionScanner
     public CodexScan Scan(DateTimeOffset now)
     {
         var homes = _homes();
-        var files = homes.ToDictionary(home => home.AccountId, home => CodexRolloutFiles.Recent(home.Paths.SessionsDir, LiveDays));
+        var files = homes.ToDictionary(home => home.AccountId,
+            home => CodexRolloutFiles.Recent(home.Paths.SessionsDir, LiveDays));
         var processes = _processes.List(AgentProcessFilter.ProcessNames(AgentKind.Codex), HomeVariables)
             .Where(process => AgentProcessFilter.IsInteractive(AgentKind.Codex, process.Arguments))
             .ToList();
         var sessions = processes
             .GroupBy(process => HomeOf(process, homes, _defaultHome))
-            .SelectMany(group => Sessions(group.Key, group.ToList(), group.Key is null ? [] : files[group.Key.AccountId], now))
+            .SelectMany(group =>
+                Sessions(group.Key, group.ToList(), group.Key is null ? [] : files[group.Key.AccountId], now))
             .OrderByDescending(session => session.StartedAt)
             .ToList();
         var limits = homes
@@ -76,31 +84,44 @@ public sealed class CodexSessionScanner
         return new CodexScan(sessions, limits);
     }
 
-    /// <summary>Finished sessions of every subscription, newest first, that can be resumed with <c>codex resume &lt;id&gt;</c>.</summary>
-    public IReadOnlyList<RecentSession> Recent(IReadOnlySet<string> excludeIds, int max) => Finished(excludeIds, max, RecentDays);
+    /// <summary>
+    ///     Finished sessions of every subscription, newest first, that can be resumed with <c>codex resume &lt;id&gt;</c>
+    ///     .
+    /// </summary>
+    public IReadOnlyList<RecentSession> Recent(IReadOnlySet<string> excludeIds, int max)
+    {
+        return Finished(excludeIds, max, RecentDays);
+    }
 
     /// <summary>Finished sessions of every day folder of every subscription, newest first, for the session search.</summary>
-    public IReadOnlyList<RecentSession> History(IReadOnlySet<string> excludeIds, int max) => Finished(excludeIds, max, int.MaxValue);
+    public IReadOnlyList<RecentSession> History(IReadOnlySet<string> excludeIds, int max)
+    {
+        return Finished(excludeIds, max, int.MaxValue);
+    }
 
     /// <summary>
-    /// The Codex folder a process runs in: its CODEX_HOME, else the default folder; a process whose
-    /// environment cannot be read is taken to run in the main one. Null for a folder of no subscription.
+    ///     The Codex folder a process runs in: its CODEX_HOME, else the default folder; a process whose
+    ///     environment cannot be read is taken to run in the main one. Null for a folder of no subscription.
     /// </summary>
     internal static CodexHome? HomeOf(AgentProcess process, IReadOnlyList<CodexHome> homes, string defaultHome)
     {
-        if (process.Variables is not { } variables)
-        {
-            return homes.FirstOrDefault();
-        }
+        if (process.Variables is not { } variables) return homes.FirstOrDefault();
 
-        var folder = variables.TryGetValue(HomeVariable, out var value) && !string.IsNullOrWhiteSpace(value) ? value : defaultHome;
-        return Path.IsPathFullyQualified(folder) ? homes.FirstOrDefault(home => SameFolder(home.Paths.Home, folder)) : null;
+        var folder = variables.TryGetValue(HomeVariable, out var value) && !string.IsNullOrWhiteSpace(value)
+            ? value
+            : defaultHome;
+        return Path.IsPathFullyQualified(folder)
+            ? homes.FirstOrDefault(home => SameFolder(home.Paths.Home, folder))
+            : null;
     }
 
-    private IEnumerable<ActiveSession> Sessions(CodexHome? home, IReadOnlyList<AgentProcess> processes, IReadOnlyList<CodexRolloutFile> files, DateTimeOffset now)
+    private IEnumerable<ActiveSession> Sessions(CodexHome? home, IReadOnlyList<AgentProcess> processes,
+        IReadOnlyList<CodexRolloutFile> files, DateTimeOffset now)
     {
         var accountId = home?.AccountId ?? UnknownAccount;
-        var names = home is not null && files.Count > 0 ? IndexOf(home).Names() : ImmutableDictionary<string, string>.Empty;
+        var names = home is not null && files.Count > 0
+            ? IndexOf(home).Names()
+            : ImmutableDictionary<string, string>.Empty;
         var threads = files.Count == 0 ? [] : Candidates(files, processes);
         return Match(processes, threads).Select(pair => Describe(pair.Process, pair.Thread, accountId, names, now));
     }
@@ -110,27 +131,19 @@ public sealed class CodexSessionScanner
         var homes = _homes();
         var names = homes.ToDictionary(home => home.AccountId, home => IndexOf(home).Names());
         var files = homes
-            .SelectMany(home => CodexRolloutFiles.Recent(home.Paths.SessionsDir, days).Select(file => (home.AccountId, File: file)))
+            .SelectMany(home =>
+                CodexRolloutFiles.Recent(home.Paths.SessionsDir, days).Select(file => (home.AccountId, File: file)))
             .OrderByDescending(item => item.File.LastWriteUtc);
         var results = new List<RecentSession>();
         foreach (var (accountId, file) in files)
         {
-            if (results.Count >= max)
-            {
-                break;
-            }
+            if (results.Count >= max) break;
 
-            if (excludeIds.Contains(file.ThreadId) || results.Any(r => r.SessionId == file.ThreadId))
-            {
-                continue;
-            }
+            if (excludeIds.Contains(file.ThreadId) || results.Any(r => r.SessionId == file.ThreadId)) continue;
 
             var head = HeadOf(file);
             var title = TitleOf(file.ThreadId, head, names[accountId]);
-            if (head.Meta is not { IsUserThread: true } meta || title is null)
-            {
-                continue;
-            }
+            if (head.Meta is not { IsUserThread: true } meta || title is null) continue;
 
             var tail = TailOf(file);
             var last = tail.LastTimestamp ?? new DateTimeOffset(file.LastWriteUtc, TimeSpan.Zero);
@@ -142,7 +155,7 @@ public sealed class CodexSessionScanner
                 ContextPercent = ContextMath.Percent(tail.UsedTokens, tail.WindowTokens),
                 UsedTokens = tail.WindowTokens is null ? null : tail.UsedTokens,
                 WindowTokens = tail.WindowTokens,
-                Model = tail.Model,
+                Model = tail.Model
             });
         }
 
@@ -152,7 +165,8 @@ public sealed class CodexSessionScanner
     private List<RolloutThread> Candidates(IReadOnlyList<CodexRolloutFile> files, IReadOnlyList<AgentProcess> processes)
     {
         var earliest = processes.Select(p => p.StartTime ?? DateTime.MinValue).Min().ToUniversalTime() - StartTolerance;
-        var resumed = processes.Select(p => AgentProcessFilter.ResumedSessionId(AgentKind.Codex, p.Arguments)).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var resumed = processes.Select(p => AgentProcessFilter.ResumedSessionId(AgentKind.Codex, p.Arguments))
+            .OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
         return files
             .Where(file => file.LastWriteUtc >= earliest || resumed.Contains(file.ThreadId))
             .Select(file => new RolloutThread(file, HeadOf(file).Meta))
@@ -161,30 +175,32 @@ public sealed class CodexSessionScanner
     }
 
     /// <summary>
-    /// Pairs processes with threads: a resumed id wins; a new thread belongs to the newest process of
-    /// its folder that started before it; a process left without one takes the newest thread of its
-    /// folder written since it started (a session resumed from the picker).
+    ///     Pairs processes with threads: a resumed id wins; a new thread belongs to the newest process of
+    ///     its folder that started before it; a process left without one takes the newest thread of its
+    ///     folder written since it started (a session resumed from the picker).
     /// </summary>
-    internal static IReadOnlyList<(AgentProcess Process, RolloutThread? Thread)> Match(IReadOnlyList<AgentProcess> processes, IReadOnlyList<RolloutThread> threads)
+    internal static IReadOnlyList<(AgentProcess Process, RolloutThread? Thread)> Match(
+        IReadOnlyList<AgentProcess> processes, IReadOnlyList<RolloutThread> threads)
     {
         var owned = processes.ToDictionary(p => p.Pid, _ => new List<RolloutThread>());
         var taken = new HashSet<string>(StringComparer.Ordinal);
         foreach (var process in processes)
-        {
             if (AgentProcessFilter.ResumedSessionId(AgentKind.Codex, process.Arguments) is { } id
-                && threads.Where(t => string.Equals(t.File.ThreadId, id, StringComparison.OrdinalIgnoreCase)).MaxBy(t => t.File.LastWriteUtc) is { } thread)
+                && threads.Where(t => string.Equals(t.File.ThreadId, id, StringComparison.OrdinalIgnoreCase))
+                    .MaxBy(t => t.File.LastWriteUtc) is { } thread)
             {
                 owned[process.Pid].Add(thread);
                 taken.Add(thread.File.Path);
             }
-        }
 
         var resumedPids = owned.Where(pair => pair.Value.Count > 0).Select(pair => pair.Key).ToHashSet();
         foreach (var thread in threads.Where(t => !taken.Contains(t.File.Path)))
         {
             var owner = processes
                 .Where(p => !resumedPids.Contains(p.Pid) && SameFolder(p.Cwd, thread.Meta!.Cwd)
-                    && p.StartTime is { } start && start.ToUniversalTime() <= thread.Meta.StartedAt.UtcDateTime + StartTolerance)
+                                                         && p.StartTime is { } start &&
+                                                         start.ToUniversalTime() <= thread.Meta.StartedAt.UtcDateTime +
+                                                         StartTolerance)
                 .MaxBy(p => p.StartTime);
             if (owner is not null)
             {
@@ -197,7 +213,8 @@ public sealed class CodexSessionScanner
         {
             var start = (process.StartTime ?? DateTime.MinValue).ToUniversalTime();
             var thread = threads
-                .Where(t => !taken.Contains(t.File.Path) && SameFolder(process.Cwd, t.Meta!.Cwd) && t.File.LastWriteUtc >= start - StartTolerance)
+                .Where(t => !taken.Contains(t.File.Path) && SameFolder(process.Cwd, t.Meta!.Cwd) &&
+                            t.File.LastWriteUtc >= start - StartTolerance)
                 .MaxBy(t => t.File.LastWriteUtc);
             if (thread is not null)
             {
@@ -209,17 +226,17 @@ public sealed class CodexSessionScanner
         return processes.Select(p => (p, owned[p.Pid].MaxBy(t => t.File.LastWriteUtc))).ToList();
     }
 
-    private ActiveSession Describe(AgentProcess process, RolloutThread? thread, string accountId, IReadOnlyDictionary<string, string> names, DateTimeOffset now)
+    private ActiveSession Describe(AgentProcess process, RolloutThread? thread, string accountId,
+        IReadOnlyDictionary<string, string> names, DateTimeOffset now)
     {
         var start = process.StartTime is { } local ? new DateTimeOffset(local.ToUniversalTime(), TimeSpan.Zero) : now;
         var procStart = _os == HostOs.Windows && process.StartTime is { } time ? time.ToFileTimeUtc() : (long?)null;
         var cwd = thread?.Meta?.Cwd ?? process.Cwd ?? "";
         if (thread is null)
-        {
             // A session shows its rollout only after the first prompt.
-            return new ActiveSession(process.Pid, "codex-" + process.Pid, ActiveSession.FolderNameOf(cwd), SessionStatus.Idle, cwd,
+            return new ActiveSession(process.Pid, "codex-" + process.Pid, ActiveSession.FolderNameOf(cwd),
+                SessionStatus.Idle, cwd,
                 accountId, null, null, null, null, start, procStart) { Agent = AgentKind.Codex };
-        }
 
         var tail = TailOf(thread.File);
         var busy = tail.Busy ?? now - new DateTimeOffset(thread.File.LastWriteUtc, TimeSpan.Zero) < RecentWrite;
@@ -240,57 +257,55 @@ public sealed class CodexSessionScanner
     }
 
     /// <summary>The newest limits any recent rollout of one Codex folder recorded.</summary>
-    private CodexRateLimits? LatestLimits(IReadOnlyList<CodexRolloutFile> files) =>
-        files.Take(LimitFiles)
+    private CodexRateLimits? LatestLimits(IReadOnlyList<CodexRolloutFile> files)
+    {
+        return files.Take(LimitFiles)
             .Select(file => TailOf(file).RateLimits)
             .OfType<CodexRateLimits>()
             .MaxBy(limits => limits.ObservedAt);
+    }
 
-    private CodexSessionIndex IndexOf(CodexHome home) =>
-        ImmutableInterlocked.GetOrAdd(ref _indexes, home.Paths.SessionIndexFile, path => new CodexSessionIndex(path));
+    private CodexSessionIndex IndexOf(CodexHome home)
+    {
+        return ImmutableInterlocked.GetOrAdd(ref _indexes, home.Paths.SessionIndexFile,
+            path => new CodexSessionIndex(path));
+    }
 
     private static string? TitleOf(string threadId, Head head, IReadOnlyDictionary<string, string> names)
     {
-        if (names.TryGetValue(threadId, out var name))
-        {
-            return name;
-        }
+        if (names.TryGetValue(threadId, out var name)) return name;
 
         var line = head.Prompt?.Split('\n', 2)[0].Trim();
-        return string.IsNullOrEmpty(line) ? null : line.Length > PromptTitleLength ? line[..PromptTitleLength] + "…" : line;
+        return string.IsNullOrEmpty(line) ? null :
+            line.Length > PromptTitleLength ? line[..PromptTitleLength] + "…" : line;
     }
 
     /// <summary>The head never changes once the first prompt is in; until then it is read again as the file grows.</summary>
     private Head HeadOf(CodexRolloutFile file)
     {
-        if (_heads.TryGetValue(file.Path, out var cached) && (cached.Prompt is not null || cached.Length == file.Length))
-        {
-            return cached;
-        }
+        if (_heads.TryGetValue(file.Path, out var cached) &&
+            (cached.Prompt is not null || cached.Length == file.Length)) return cached;
 
-        var head = new Head(CodexRolloutReader.ReadMeta(file.Path), CodexRolloutReader.ReadFirstPrompt(file.Path), file.Length);
+        var head = new Head(CodexRolloutReader.ReadMeta(file.Path), CodexRolloutReader.ReadFirstPrompt(file.Path),
+            file.Length);
         ImmutableInterlocked.Update(ref _heads, map => map.SetItem(file.Path, head));
         return head;
     }
 
     private CodexTailFacts TailOf(CodexRolloutFile file)
     {
-        if (_tails.TryGetValue(file.Path, out var cached) && cached.Length == file.Length && cached.WriteUtc == file.LastWriteUtc)
-        {
-            return cached.Facts;
-        }
+        if (_tails.TryGetValue(file.Path, out var cached) && cached.Length == file.Length &&
+            cached.WriteUtc == file.LastWriteUtc) return cached.Facts;
 
         var facts = CodexRolloutReader.ReadTail(file.Path);
-        ImmutableInterlocked.Update(ref _tails, map => map.SetItem(file.Path, new Tail(file.Length, file.LastWriteUtc, facts)));
+        ImmutableInterlocked.Update(ref _tails,
+            map => map.SetItem(file.Path, new Tail(file.Length, file.LastWriteUtc, facts)));
         return facts;
     }
 
     internal static bool SameFolder(string? a, string? b)
     {
-        if (a is null || b is null)
-        {
-            return a is null;
-        }
+        if (a is null || b is null) return a is null;
 
         var comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         return string.Equals(a.TrimEnd('\\', '/'), b.TrimEnd('\\', '/'), comparison);

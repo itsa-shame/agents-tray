@@ -52,7 +52,7 @@ public sealed class LinuxProcessInspector(string procRoot = "/proc") : IProcessI
         try
         {
             var bytes = File.ReadAllBytes(Path.Combine(procRoot, Pid(pid), "environ"));
-            return EnvironmentBlock.Parse(Encoding.UTF8.GetString(bytes), names, ignoreCase: false);
+            return EnvironmentBlock.Parse(Encoding.UTF8.GetString(bytes), names, false);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -64,22 +64,25 @@ public sealed class LinuxProcessInspector(string procRoot = "/proc") : IProcessI
     internal static int? ParseParent(string stat)
     {
         var end = stat.LastIndexOf(')');
-        if (end < 0)
-        {
-            return null;
-        }
+        if (end < 0) return null;
 
         var fields = stat[(end + 1)..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return fields.Length > 1 && int.TryParse(fields[1], NumberStyles.None, CultureInfo.InvariantCulture, out var parent) ? parent : null;
+        return fields.Length > 1 &&
+               int.TryParse(fields[1], NumberStyles.None, CultureInfo.InvariantCulture, out var parent)
+            ? parent
+            : null;
     }
 
-    private static string Pid(int pid) => pid.ToString(CultureInfo.InvariantCulture);
+    private static string Pid(int pid)
+    {
+        return pid.ToString(CultureInfo.InvariantCulture);
+    }
 }
 
 /// <summary>
-/// macOS: libproc's proc_pidinfo for the working folder (PROC_PIDVNODEPATHINFO) and the parent
-/// (PROC_PIDTBSDINFO), sysctl KERN_PROCARGS2 for the arguments. Works on the user's own processes
-/// without extra entitlements; the app is not sandboxed.
+///     macOS: libproc's proc_pidinfo for the working folder (PROC_PIDVNODEPATHINFO) and the parent
+///     (PROC_PIDTBSDINFO), sysctl KERN_PROCARGS2 for the arguments. Works on the user's own processes
+///     without extra entitlements; the app is not sandboxed.
 /// </summary>
 public sealed class MacProcessInspector : IProcessInspector
 {
@@ -98,10 +101,7 @@ public sealed class MacProcessInspector : IProcessInspector
     public string? WorkingDirectory(int pid)
     {
         var buffer = new byte[VnodePathInfoSize];
-        if (!TryPidInfo(pid, ProcPidVnodePathInfo, buffer))
-        {
-            return null;
-        }
+        if (!TryPidInfo(pid, ProcPidVnodePathInfo, buffer)) return null;
 
         var path = buffer.AsSpan(VnodeInfoSize, MaxPathLength);
         var end = path.IndexOf((byte)0);
@@ -109,10 +109,24 @@ public sealed class MacProcessInspector : IProcessInspector
         return text.Length > 0 ? text : null;
     }
 
-    public IReadOnlyList<string>? Arguments(int pid) => ProcArgs(pid) is { } data ? ParseProcArgs(data) : null;
+    public IReadOnlyList<string>? Arguments(int pid)
+    {
+        return ProcArgs(pid) is { } data ? ParseProcArgs(data) : null;
+    }
 
-    public IReadOnlyDictionary<string, string>? Variables(int pid, IReadOnlyCollection<string> names) =>
-        ProcArgs(pid) is { } data ? ParseProcArgsEnvironment(data, names) : null;
+    public IReadOnlyDictionary<string, string>? Variables(int pid, IReadOnlyCollection<string> names)
+    {
+        return ProcArgs(pid) is { } data ? ParseProcArgsEnvironment(data, names) : null;
+    }
+
+    public int? ParentId(int pid)
+    {
+        var buffer = new byte[ProcPidTbsdInfoSize];
+        if (!TryPidInfo(pid, ProcPidTbsdInfo, buffer)) return null;
+
+        var parent = BitConverter.ToUInt32(buffer, ParentOffset);
+        return parent is > 0 and <= int.MaxValue ? (int)parent : null;
+    }
 
     private static byte[]? ProcArgs(int pid)
     {
@@ -122,7 +136,7 @@ public sealed class MacProcessInspector : IProcessInspector
             var buffer = new byte[MaxArgumentBytes];
             int[] name = [CtlKern, KernProcArgs2, pid];
             return Sysctl(name, (uint)name.Length, buffer, ref size, IntPtr.Zero, 0) == 0
-                ? buffer[..(int)Math.Min(size, (nuint)MaxArgumentBytes)]
+                ? buffer[..(int)Math.Min(size, MaxArgumentBytes)]
                 : null;
         }
         catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException)
@@ -131,44 +145,28 @@ public sealed class MacProcessInspector : IProcessInspector
         }
     }
 
-    public int? ParentId(int pid)
+    /// <summary>KERN_PROCARGS2: int argc, the executable path, NUL padding, then argc NUL-terminated arguments.</summary>
+    internal static IReadOnlyList<string>? ParseProcArgs(ReadOnlySpan<byte> data)
     {
-        var buffer = new byte[ProcPidTbsdInfoSize];
-        if (!TryPidInfo(pid, ProcPidTbsdInfo, buffer))
-        {
-            return null;
-        }
-
-        var parent = BitConverter.ToUInt32(buffer, ParentOffset);
-        return parent is > 0 and <= int.MaxValue ? (int)parent : null;
+        return SplitProcArgs(data) is { Arguments.Count: > 0 } parts ? parts.Arguments.Skip(1).ToList() : null;
     }
 
-    /// <summary>KERN_PROCARGS2: int argc, the executable path, NUL padding, then argc NUL-terminated arguments.</summary>
-    internal static IReadOnlyList<string>? ParseProcArgs(ReadOnlySpan<byte> data) =>
-        SplitProcArgs(data) is { Arguments.Count: > 0 } parts ? parts.Arguments.Skip(1).ToList() : null;
-
     /// <summary>The environment strings follow the arguments, up to an empty one (Apple's own strings come after it).</summary>
-    internal static IReadOnlyDictionary<string, string>? ParseProcArgsEnvironment(ReadOnlySpan<byte> data, IReadOnlyCollection<string> names) =>
-        SplitProcArgs(data) is { } parts ? EnvironmentBlock.Parse(parts.Environment, names, ignoreCase: false) : null;
+    internal static IReadOnlyDictionary<string, string>? ParseProcArgsEnvironment(ReadOnlySpan<byte> data,
+        IReadOnlyCollection<string> names)
+    {
+        return SplitProcArgs(data) is { } parts ? EnvironmentBlock.Parse(parts.Environment, names, false) : null;
+    }
 
     private static (List<string> Arguments, string Environment)? SplitProcArgs(ReadOnlySpan<byte> data)
     {
-        if (data.Length < sizeof(int))
-        {
-            return null;
-        }
+        if (data.Length < sizeof(int)) return null;
 
         var argc = BitConverter.ToInt32(data[..sizeof(int)]);
         var position = sizeof(int);
-        while (position < data.Length && data[position] != 0)
-        {
-            position++;
-        }
+        while (position < data.Length && data[position] != 0) position++;
 
-        while (position < data.Length && data[position] == 0)
-        {
-            position++;
-        }
+        while (position < data.Length && data[position] == 0) position++;
 
         var arguments = new List<string>();
         for (var i = 0; i < argc && position < data.Length; i++)
@@ -199,5 +197,6 @@ public sealed class MacProcessInspector : IProcessInspector
     private static extern int ProcPidInfo(int pid, int flavor, ulong arg, byte[] buffer, int bufferSize);
 
     [DllImport(LibSystem, EntryPoint = "sysctl")]
-    private static extern int Sysctl(int[] name, uint nameLength, byte[] oldValue, ref nuint oldLength, IntPtr newValue, nuint newLength);
+    private static extern int Sysctl(int[] name, uint nameLength, byte[] oldValue, ref nuint oldLength, IntPtr newValue,
+        nuint newLength);
 }

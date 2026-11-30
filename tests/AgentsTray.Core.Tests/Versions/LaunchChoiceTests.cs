@@ -1,7 +1,6 @@
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.Launch;
-using AgentsTray.Core.Text;
 using AgentsTray.Core.Versions;
 
 namespace AgentsTray.Core.Tests.Versions;
@@ -15,7 +14,7 @@ public class LaunchChoiceTests
         var chosen = dir.Write("codex.cmd", "");
         var config = AppConfig.Defaults(dir.Path) with
         {
-            Versions = AgentVersionPrefs.None.With(AgentKind.Codex, new AgentVersionPref(chosen, null)),
+            Versions = AgentVersionPrefs.None.With(AgentKind.Codex, new AgentVersionPref(chosen, null))
         };
 
         Assert.Equal(chosen, LaunchChoice.Executable(AgentKind.Codex, config, _ => "located"));
@@ -42,8 +41,14 @@ public class LaunchChoiceTests
     {
         public string Where => "test";
 
-        public string? Get(string asked) => asked == name ? value : null;
+        public string? Get(string asked)
+        {
+            return asked == name ? value : null;
+        }
 
-        public void Set(string asked, string? newValue) => throw new NotSupportedException();
+        public void Set(string asked, string? newValue)
+        {
+            throw new NotSupportedException();
+        }
     }
 }

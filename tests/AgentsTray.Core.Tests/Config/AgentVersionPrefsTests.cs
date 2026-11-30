@@ -36,13 +36,13 @@ public class AgentVersionPrefsTests
         using var dir = new TempDir();
         var path = dir.Combine("config.json");
         File.WriteAllText(path, """
-            {"versions": {
-              "claude": {"install": "relative\\claude.exe", "pinned": "2.1.330"},
-              "codex": {"install": "C:\\tools\\codex.exe", "pinned": "latest"},
-              "gemini": {"pinned": "1.0.0"},
-              "antigravity": "not an object"
-            }}
-            """);
+                                {"versions": {
+                                  "claude": {"install": "relative\\claude.exe", "pinned": "2.1.330"},
+                                  "codex": {"install": "C:\\tools\\codex.exe", "pinned": "latest"},
+                                  "gemini": {"pinned": "1.0.0"},
+                                  "antigravity": "not an object"
+                                }}
+                                """);
 
         var versions = new AppConfigStore(path).Load(Defaults).Versions;
 

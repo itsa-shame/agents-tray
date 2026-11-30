@@ -9,24 +9,6 @@ public class KeyStoreTokenProtectorTests
 {
     private const string Token = "sk-ant-oat01-secret-value-0123456789";
 
-    /// <summary>A key store that keeps one hex key, like the Keychain or the Secret Service would.</summary>
-    private sealed class FakeStore
-    {
-        public string? Hex { get; set; }
-
-        public CommandResult Answer(ProcessStartSpec spec, string? input)
-        {
-            var isWrite = spec.Arguments.Contains("-i") || spec.Arguments.Contains("store");
-            if (isWrite)
-            {
-                Hex = input!.Contains("-w ", StringComparison.Ordinal) ? input.Split("-w ")[1].Trim() : input.Trim();
-                return FakeRunner.Ok();
-            }
-
-            return Hex is null ? FakeRunner.Fail(44, "The specified item could not be found in the keychain.") : FakeRunner.Ok(Hex + "\n");
-        }
-    }
-
     [Fact]
     public void Keychain_creates_the_key_once_and_round_trips_tokens()
     {
@@ -72,7 +54,8 @@ public class KeyStoreTokenProtectorTests
         Assert.Equal(Token, protector.Unprotect(protector.Protect(Token)));
         var write = Assert.Single(runner.Calls, call => call.Input is not null);
         Assert.Equal("secret-tool", write.Spec.FileName);
-        Assert.Equal(["store", "--label=Agents tray", "service", "AgentsTray", "account", "token-key"], write.Spec.Arguments);
+        Assert.Equal(["store", "--label=Agents tray", "service", "AgentsTray", "account", "token-key"],
+            write.Spec.Arguments);
         Assert.Equal(store.Hex, write.Input);
     }
 
@@ -80,8 +63,11 @@ public class KeyStoreTokenProtectorTests
     public void A_store_that_refuses_or_forgets_the_key_is_reported()
     {
         var refusing = new AesGcmTokenProtector(new KeychainKeySource(new FakeRunner((spec, _) =>
-            spec.Arguments.Contains("-i") ? FakeRunner.Fail(1, "User interaction is not allowed.\nmore") : FakeRunner.Fail(44))));
-        var forgetting = new AesGcmTokenProtector(new SecretServiceKeySource(new FakeRunner((_, _) => FakeRunner.Ok("not-a-key"))));
+            spec.Arguments.Contains("-i")
+                ? FakeRunner.Fail(1, "User interaction is not allowed.\nmore")
+                : FakeRunner.Fail(44))));
+        var forgetting =
+            new AesGcmTokenProtector(new SecretServiceKeySource(new FakeRunner((_, _) => FakeRunner.Ok("not-a-key"))));
 
         var refused = Assert.Throws<TokenProtectionException>(() => refusing.Protect(Token));
         Assert.Contains("User interaction is not allowed.", refused.Message);
@@ -122,8 +108,26 @@ public class KeyStoreTokenProtectorTests
         Assert.IsType<AesGcmTokenProtector>(TokenProtectors.For(HostOs.MacOS, runner));
         Assert.IsType<AesGcmTokenProtector>(TokenProtectors.For(HostOs.Linux, runner));
         if (OperatingSystem.IsWindows())
-        {
             Assert.IsType<DpapiTokenProtector>(TokenProtectors.For(HostOs.Windows, runner));
+    }
+
+    /// <summary>A key store that keeps one hex key, like the Keychain or the Secret Service would.</summary>
+    private sealed class FakeStore
+    {
+        public string? Hex { get; set; }
+
+        public CommandResult Answer(ProcessStartSpec spec, string? input)
+        {
+            var isWrite = spec.Arguments.Contains("-i") || spec.Arguments.Contains("store");
+            if (isWrite)
+            {
+                Hex = input!.Contains("-w ", StringComparison.Ordinal) ? input.Split("-w ")[1].Trim() : input.Trim();
+                return FakeRunner.Ok();
+            }
+
+            return Hex is null
+                ? FakeRunner.Fail(44, "The specified item could not be found in the keychain.")
+                : FakeRunner.Ok(Hex + "\n");
         }
     }
 }

@@ -11,8 +11,10 @@ public class TileLayoutTests
     [InlineData(5, TileMode.TwoRows)]
     [InlineData(16, TileMode.TwoRows)]
     [InlineData(17, TileMode.List)]
-    public void Until_one_is_chosen_the_view_follows_the_number(int count, TileMode expected) =>
+    public void Until_one_is_chosen_the_view_follows_the_number(int count, TileMode expected)
+    {
         Assert.Equal(expected, TileLayout.DefaultView(count));
+    }
 
     [Fact]
     public void Tiles_past_four_turn_pages_of_four_instead_of_scrolling()
@@ -73,8 +75,11 @@ public class TileLayoutTests
     [InlineData(4, 17, TileMode.Row, TileMode.List)]
     [InlineData(16, 17, TileMode.Row, TileMode.List)]
     [InlineData(16, 17, TileMode.TwoRows, TileMode.List)]
-    public void Reaching_a_limit_switches_to_the_next_view_once(int previous, int count, TileMode view, TileMode expected) =>
+    public void Reaching_a_limit_switches_to_the_next_view_once(int previous, int count, TileMode view,
+        TileMode expected)
+    {
         Assert.Equal(expected, TileLayout.AutoSwitch(previous, count, view));
+    }
 
     [Theory]
     [InlineData(5, 6, TileMode.Row)]
@@ -83,13 +88,16 @@ public class TileLayoutTests
     [InlineData(17, 18, TileMode.TwoRows)]
     [InlineData(6, 5, TileMode.Row)]
     [InlineData(5, 5, TileMode.Row)]
-    public void A_chosen_view_stays_when_no_limit_is_crossed_upward(int previous, int count, TileMode view) =>
+    public void A_chosen_view_stays_when_no_limit_is_crossed_upward(int previous, int count, TileMode view)
+    {
         Assert.Null(TileLayout.AutoSwitch(previous, count, view));
+    }
 
     [Fact]
     public void Splits_items_by_the_rows()
     {
-        Assert.Equal([[1, 2, 3, 4], [5, 6, 7]], TileLayout.For(7, TileMode.TwoRows).Split(Enumerable.Range(1, 7).ToList()));
+        Assert.Equal([[1, 2, 3, 4], [5, 6, 7]],
+            TileLayout.For(7, TileMode.TwoRows).Split(Enumerable.Range(1, 7).ToList()));
     }
 
     [Theory]
@@ -105,7 +113,7 @@ public class TileLayoutTests
         var row = new AccountRow("work", "Work", "Codex · Plus", false, true, ValueList<LimitRow>.Empty, null, "")
         {
             Agent = AgentKind.Codex,
-            PlanName = "Plus",
+            PlanName = "Plus"
         };
 
         Assert.Equal(expected, TileLayout.Matches(row, query));

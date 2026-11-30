@@ -25,7 +25,7 @@ public class AccountStoreTests
         var state = AccountsState.Initial(Now) with
         {
             Accounts = [Account.Main(Now), new Account("work", "Work", false, "cipher", Now)],
-            DefaultAccountId = "work",
+            DefaultAccountId = "work"
         };
 
         store.Save(state);
@@ -54,12 +54,12 @@ public class AccountStoreTests
     {
         using var dir = new TempDir();
         var path = dir.Write("accounts.json", """
-            {"defaultAccountId":"ghost","accounts":[
-              {"id":"work","name":"Work","isMain":false,"protectedToken":"c","createdAt":"2026-11-17T10:00:00+00:00"},
-              {"id":"BAD ID","name":"x","isMain":false,"protectedToken":"c"},
-              {"id":"notoken","name":"No token","isMain":false}
-            ]}
-            """);
+                                              {"defaultAccountId":"ghost","accounts":[
+                                                {"id":"work","name":"Work","isMain":false,"protectedToken":"c","createdAt":"2026-11-17T10:00:00+00:00"},
+                                                {"id":"BAD ID","name":"x","isMain":false,"protectedToken":"c"},
+                                                {"id":"notoken","name":"No token","isMain":false}
+                                              ]}
+                                              """);
 
         var state = new AccountStore(path).Load(Now);
 

@@ -24,7 +24,10 @@ public class SemanticVersionTests
     [InlineData("2.1")]
     [InlineData("2.1.x")]
     [InlineData("0.171.0-win32-x64-")]
-    public void Rejects_what_is_not_a_version(string text) => Assert.Null(SemanticVersion.Parse(text));
+    public void Rejects_what_is_not_a_version(string text)
+    {
+        Assert.Null(SemanticVersion.Parse(text));
+    }
 
     [Fact]
     public void Orders_by_numbers_and_puts_a_prerelease_before_its_release()
@@ -44,11 +47,16 @@ public class SemanticVersionTests
     [InlineData("1.5.18\n", "1.5.18")]
     [InlineData("agy version 1.5.19-rc.1 (abc)", "1.5.19-rc.1")]
     [InlineData("2.1.332.0", "2.1.332")]
-    public void Finds_the_version_in_a_tool_s_output(string output, string expected) =>
+    public void Finds_the_version_in_a_tool_s_output(string output, string expected)
+    {
         Assert.Equal(expected, SemanticVersion.Find(output)?.ToString());
+    }
 
     [Fact]
-    public void Nothing_in_the_output_is_null() => Assert.Null(SemanticVersion.Find("command not found"));
+    public void Nothing_in_the_output_is_null()
+    {
+        Assert.Null(SemanticVersion.Find("command not found"));
+    }
 
     [Fact]
     public void A_release_has_no_prerelease_part()

@@ -5,21 +5,21 @@ using AgentsTray.Core.IO;
 namespace AgentsTray.Core.Versions;
 
 /// <summary>
-/// Reads an install's version from the files its installer leaves, without running the agent: an npm package's
-/// package.json, Codex's codex-package.json, a Homebrew Caskroom or release folder's name, the dpkg / apk databases,
-/// a Windows executable's file version.
+///     Reads an install's version from the files its installer leaves, without running the agent: an npm package's
+///     package.json, Codex's codex-package.json, a Homebrew Caskroom or release folder's name, the dpkg / apk databases,
+///     a Windows executable's file version.
 /// </summary>
 public static partial class VersionFiles
 {
-    /// <summary>The <c>version</c> of a package.json (npm) or codex-package.json (Codex standalone); null when missing or not a version.</summary>
+    /// <summary>
+    ///     The <c>version</c> of a package.json (npm) or codex-package.json (Codex standalone); null when missing or not
+    ///     a version.
+    /// </summary>
     public static string? PackageJsonVersion(string path)
     {
         try
         {
-            if (!File.Exists(path))
-            {
-                return null;
-            }
+            if (!File.Exists(path)) return null;
 
             using var document = JsonRead.TryParse(SharedFile.ReadAllText(path));
             return document is not null && document.RootElement.IsObject()
@@ -33,13 +33,16 @@ public static partial class VersionFiles
     }
 
     /// <summary>
-    /// The version a folder is named after: a Caskroom version (<c>1.5.18,6386224290725888</c>: the build after the comma),
-    /// a Codex release (<c>0.172.0-x86_64-pc-windows-msvc</c>: the target after the version) or a plain one.
+    ///     The version a folder is named after: a Caskroom version (<c>1.5.18,6386224290725888</c>: the build after the
+    ///     comma),
+    ///     a Codex release (<c>0.172.0-x86_64-pc-windows-msvc</c>: the target after the version) or a plain one.
     /// </summary>
     public static SemanticVersion? FolderVersion(string name)
     {
         var head = name.Split(',')[0];
-        return SemanticVersion.Parse(head) ?? (ReleaseFolder().Match(head) is { Success: true } match ? SemanticVersion.Parse(match.Groups[1].Value) : null);
+        return SemanticVersion.Parse(head) ?? (ReleaseFolder().Match(head) is { Success: true } match
+            ? SemanticVersion.Parse(match.Groups[1].Value)
+            : null);
     }
 
     /// <summary>The upstream version of an installed package in dpkg's status file (<c>2.1.330-1</c> gives 2.1.330).</summary>
@@ -49,10 +52,9 @@ public static partial class VersionFiles
         {
             var fields = Fields(block, ':');
             if (fields.GetValueOrDefault("Package") == package
-                && fields.GetValueOrDefault("Status") is { } state && state.EndsWith(" installed", StringComparison.Ordinal))
-            {
+                && fields.GetValueOrDefault("Status") is { } state &&
+                state.EndsWith(" installed", StringComparison.Ordinal))
                 return Upstream(fields.GetValueOrDefault("Version"));
-            }
         }
 
         return null;
@@ -77,15 +79,13 @@ public static partial class VersionFiles
     /// <summary>A Windows executable's file version (<c>2.1.332.0</c> gives 2.1.332); null elsewhere or without one.</summary>
     public static string? ExecutableFileVersion(string path)
     {
-        if (!OperatingSystem.IsWindows() || !File.Exists(path))
-        {
-            return null;
-        }
+        if (!OperatingSystem.IsWindows() || !File.Exists(path)) return null;
 
         try
         {
             var info = FileVersionInfo.GetVersionInfo(path);
-            return SemanticVersion.Find(info.ProductVersion)?.ToString() ?? SemanticVersion.Find(info.FileVersion)?.ToString();
+            return SemanticVersion.Find(info.ProductVersion)?.ToString() ??
+                   SemanticVersion.Find(info.FileVersion)?.ToString();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or FileNotFoundException)
         {
@@ -93,7 +93,7 @@ public static partial class VersionFiles
         }
     }
 
-    /// <summary>The text file at <paramref name="path"/>, or null when it cannot be read.</summary>
+    /// <summary>The text file at <paramref name="path" />, or null when it cannot be read.</summary>
     public static string? TryRead(string path)
     {
         try
@@ -109,10 +109,7 @@ public static partial class VersionFiles
     /// <summary>A distribution package's version without its epoch (<c>1:</c>) and packaging revision (<c>-1</c>, <c>-r0</c>).</summary>
     private static string? Upstream(string? packageVersion)
     {
-        if (packageVersion is null)
-        {
-            return null;
-        }
+        if (packageVersion is null) return null;
 
         var text = packageVersion.Trim();
         var epoch = text.IndexOf(':');
@@ -128,10 +125,7 @@ public static partial class VersionFiles
         foreach (var line in block.Split('\n'))
         {
             var at = line.IndexOf(separator);
-            if (at > 0 && !char.IsWhiteSpace(line[0]))
-            {
-                fields[line[..at]] = line[(at + 1)..].Trim();
-            }
+            if (at > 0 && !char.IsWhiteSpace(line[0])) fields[line[..at]] = line[(at + 1)..].Trim();
         }
 
         return fields;

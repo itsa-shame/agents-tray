@@ -7,15 +7,18 @@ namespace AgentsTray.Core.IO;
 /// <summary>Serializer settings for the app's own files.</summary>
 internal static class JsonOptions
 {
-    public static readonly JsonSerializerOptions Compact = Create(indented: false);
+    public static readonly JsonSerializerOptions Compact = Create(false);
 
-    public static readonly JsonSerializerOptions Indented = Create(indented: true);
+    public static readonly JsonSerializerOptions Indented = Create(true);
 
-    private static JsonSerializerOptions Create(bool indented) => new()
+    private static JsonSerializerOptions Create(bool indented)
     {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        WriteIndented = indented,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
-    };
+        return new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            WriteIndented = indented,
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+        };
+    }
 }

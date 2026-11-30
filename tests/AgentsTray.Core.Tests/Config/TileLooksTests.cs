@@ -5,7 +5,7 @@ namespace AgentsTray.Core.Tests.Config;
 
 public class TileLooksTests
 {
-    private static readonly TileLook Hidden = new(Hidden: true);
+    private static readonly TileLook Hidden = new(true);
     private static readonly TileLook Blue = new(Color: TileColor.Blue);
 
     [Fact]
@@ -44,7 +44,8 @@ public class TileLooksTests
     [Fact]
     public void Showing_all_brings_every_hidden_tile_back_and_keeps_the_colours()
     {
-        var looks = TileLooks.None.With("work", Hidden).With("main", new TileLook(true, TileColor.Teal)).With("codex", Blue);
+        var looks = TileLooks.None.With("work", Hidden).With("main", new TileLook(true, TileColor.Teal))
+            .With("codex", Blue);
 
         var shown = looks.ShowingAll();
 
@@ -90,8 +91,8 @@ public class TileLooksTests
     {
         foreach (var color in TileColors.All)
         {
-            var light = TileColors.Tint(color, light: true);
-            var dark = TileColors.Tint(color, light: false);
+            var light = TileColors.Tint(color, true);
+            var dark = TileColors.Tint(color, false);
             Assert.Equal(color == TileColor.None, light is null);
             Assert.Equal(color == TileColor.None, dark is null);
         }
@@ -100,10 +101,7 @@ public class TileLooksTests
     [Fact]
     public void Colour_codes_read_back_and_unknown_ones_are_none()
     {
-        foreach (var color in TileColors.All)
-        {
-            Assert.Equal(color, TileColors.Parse(TileColors.Code(color)));
-        }
+        foreach (var color in TileColors.All) Assert.Equal(color, TileColors.Parse(TileColors.Code(color)));
 
         Assert.Equal("blue", TileColors.Code(TileColor.Blue));
         Assert.Equal(TileColor.Blue, TileColors.Parse(" Blue "));

@@ -62,9 +62,9 @@ public class ContextMathTests
     public void Used_tokens_count_the_prompt_cached_or_not_but_not_the_output()
     {
         using var doc = JsonDocument.Parse("""
-            {"input_tokens": 10, "cache_creation_input_tokens": 200, "cache_read_input_tokens": 3000,
-             "output_tokens": 99999}
-            """);
+                                           {"input_tokens": 10, "cache_creation_input_tokens": 200, "cache_read_input_tokens": 3000,
+                                            "output_tokens": 99999}
+                                           """);
         Assert.Equal(3210, ContextMath.UsedTokens(doc.RootElement));
     }
 

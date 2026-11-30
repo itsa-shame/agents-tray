@@ -2,7 +2,6 @@ using System.ComponentModel;
 using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.Launch;
-using AgentsTray.Core.Logging;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Sessions;
@@ -10,6 +9,7 @@ using AgentsTray.Core.Sessions.Antigravity;
 using AgentsTray.Core.Sessions.Codex;
 using AgentsTray.Core.Sessions.Processes;
 using AgentsTray.Core.Usage;
+using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Core.Presentation;
 
@@ -23,15 +23,21 @@ public sealed record CardSnapshot(
     bool Detailed,
     DateTimeOffset Now)
 {
-    /// <summary>The agents installed on this machine: their executable is found, the way "New agent" looks for it. Each one's subscriptions get tiles.</summary>
+    /// <summary>
+    ///     The agents installed on this machine: their executable is found, the way "New agent" looks for it. Each one's
+    ///     subscriptions get tiles.
+    /// </summary>
     public IReadOnlyList<AgentKind> Agents { get; init; } = [AgentKind.Claude];
 
-    /// <summary>The installed agents whose CLI is signed in (a login on disk, or limit data seen): "+" adds subscriptions for them, else signs in.</summary>
+    /// <summary>
+    ///     The installed agents whose CLI is signed in (a login on disk, or limit data seen): "+" adds subscriptions for
+    ///     them, else signs in.
+    /// </summary>
     public IReadOnlyList<AgentKind> SignedIn { get; init; } = [AgentKind.Claude];
 
     /// <summary>
-    /// Some agent is installed. False: the card shows no tiles and no launch line, only the way to Installations, where
-    /// agents can be installed.
+    ///     Some agent is installed. False: the card shows no tiles and no launch line, only the way to Installations, where
+    ///     agents can be installed.
     /// </summary>
     public bool AnyAgent => Agents.Count > 0;
 }
@@ -42,7 +48,10 @@ public interface ICardDataSource
     /// <summary>Detailed snapshots (card open) also list recent sessions and folders. Runs on a background thread.</summary>
     CardSnapshot Load(bool detailed);
 
-    /// <summary>Every finished session of every agent (newest first, without <paramref name="excludeIds"/>), for the session search. Runs on a background thread.</summary>
+    /// <summary>
+    ///     Every finished session of every agent (newest first, without <paramref name="excludeIds" />), for the session
+    ///     search. Runs on a background thread.
+    /// </summary>
     IReadOnlyList<RecentSession> History(IReadOnlySet<string> excludeIds);
 
     /// <summary>Drops stale records; runs once at startup on a background thread.</summary>
@@ -51,27 +60,36 @@ public interface ICardDataSource
 
 /// <summary>Where Codex and Antigravity keep their files and how their processes are found.</summary>
 /// <param name="Codex">Codex's own folder: the main Codex subscription's.</param>
-public sealed record OtherAgentSources(CodexPaths Codex, AntigravityPaths Antigravity, IProcessLister Processes, HostOs Os, Func<AgentKind, bool> IsInstalled)
+public sealed record OtherAgentSources(
+    CodexPaths Codex,
+    AntigravityPaths Antigravity,
+    IProcessLister Processes,
+    HostOs Os,
+    Func<AgentKind, bool> IsInstalled)
 {
     /// <summary>The Codex folders of every Codex subscription, the main one first; null = the main one only.</summary>
     public Func<IReadOnlyList<CodexHome>>? CodexHomes { get; init; }
 
-    /// <summary>The folder a codex process without CODEX_HOME uses (~/.codex); null = <see cref="Codex"/>.</summary>
+    /// <summary>The folder a codex process without CODEX_HOME uses (~/.codex); null = <see cref="Codex" />.</summary>
     public string? DefaultCodexHome { get; init; }
 
     /// <summary>The folders of every Antigravity subscription, the main one first; null = the main one only.</summary>
     public Func<IReadOnlyList<AntigravityHome>>? AntigravityHomes { get; init; }
 
     /// <summary>
-    /// An agent counts as installed when its executable is found the way "New agent" looks for it
-    /// (<see cref="AgentLocator.FindDefault"/>); a data folder left behind by an uninstalled agent does not count.
+    ///     An agent counts as installed when its executable is found the way "New agent" looks for it
+    ///     (<see cref="AgentLocator.FindDefault" />); a data folder left behind by an uninstalled agent does not count.
     /// </summary>
-    public static OtherAgentSources Default(HostOs os) =>
-        new(CodexPaths.Default(), AntigravityPaths.Default(), new SystemProcessLister(ProcessInspectors.For(os)), os,
+    public static OtherAgentSources Default(HostOs os)
+    {
+        return new OtherAgentSources(CodexPaths.Default(), AntigravityPaths.Default(),
+            new SystemProcessLister(ProcessInspectors.For(os)),
+            os,
             kind => AgentLocator.FindDefault(kind) is not null)
         {
-            DefaultCodexHome = CodexPaths.Resolve(null, Host.HomeDirectory()).Home,
+            DefaultCodexHome = CodexPaths.Resolve(null, Host.HomeDirectory()).Home
         };
+    }
 }
 
 /// <summary>Reads sessions, status-line records and history from the agents' and the app's folders.</summary>
@@ -82,31 +100,33 @@ public sealed class CardDataLoader : ICardDataSource
 
     /// <summary>The most sessions per agent the search reads.</summary>
     public const int HistoryCount = 500;
+
     private static readonly TimeSpan StatusRetention = TimeSpan.FromDays(14);
     private static readonly TimeSpan InstalledCheckInterval = TimeSpan.FromMinutes(1);
+    private readonly AgySessionScanner? _agy;
+    private readonly AgyStatusStore _agyStore;
+    private readonly TranscriptCache _cache = new();
 
     private readonly ClaudePaths _claude;
-    private readonly StatusStore _status;
-    private readonly LaunchMarkerStore _markers;
-    private readonly AgyStatusStore _agyStore;
-    private readonly IProcessProbe _probe;
-    private readonly TranscriptCache _cache = new();
-    private readonly SessionScanner _scanner;
-    private readonly OtherAgentSources? _others;
-    private readonly CodexSessionScanner? _codex;
-    private readonly AgySessionScanner? _agy;
-    private readonly FileLog _log;
     private readonly Func<DateTimeOffset> _clock;
+    private readonly CodexSessionScanner? _codex;
+    private readonly ILogger<CardDataLoader> _logger;
+    private readonly LaunchMarkerStore _markers;
+    private readonly OtherAgentSources? _others;
+    private readonly IProcessProbe _probe;
+    private readonly SessionScanner _scanner;
+    private readonly StatusStore _status;
     private IReadOnlyList<AgentKind> _installed = [AgentKind.Claude];
     private DateTimeOffset _installedCheckedAt = DateTimeOffset.MinValue;
 
     /// <param name="others">Codex and Antigravity; null reads Claude only.</param>
-    public CardDataLoader(ClaudePaths claude, AppPaths app, IProcessProbe probe, FileLog log, Func<DateTimeOffset>? clock = null,
+    public CardDataLoader(ClaudePaths claude, AppPaths app, IProcessProbe probe, ILogger<CardDataLoader> logger,
+        Func<DateTimeOffset>? clock = null,
         OtherAgentSources? others = null)
     {
         _claude = claude;
         _probe = probe;
-        _log = log;
+        _logger = logger;
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
         _status = new StatusStore(app.StatusDir);
         _markers = new LaunchMarkerStore(app.LaunchDir);
@@ -121,7 +141,8 @@ public sealed class CardDataLoader : ICardDataSource
                 others.Os,
                 others.DefaultCodexHome ?? others.Codex.Home);
             _agy = new AgySessionScanner(
-                others.AntigravityHomes ?? (() => [new AntigravityHome(AccountsState.AntigravityMainId, others.Antigravity)]),
+                others.AntigravityHomes ?? (() =>
+                    [new AntigravityHome(AccountsState.AntigravityMainId, others.Antigravity)]),
                 _agyStore,
                 others.Processes,
                 probe,
@@ -134,29 +155,18 @@ public sealed class CardDataLoader : ICardDataSource
         var now = _clock();
         var agents = Installed(now);
         var scan = _scanner.Scan();
-        if (scan.Error is not null)
-        {
-            _log.Error("scan: " + scan.Error);
-        }
+        if (scan.Error is not null) _logger.LogError("scan: {Error}", scan.Error);
 
         var usage = new Dictionary<string, AccountUsage>(UsageAggregator.Latest(scan.StatusRecords, now));
         var codex = agents.Contains(AgentKind.Codex) ? Guard("codex", () => _codex!.Scan(now)) : null;
         var agy = agents.Contains(AgentKind.Antigravity) ? Guard("antigravity", () => _agy!.Scan(now)) : null;
         foreach (var (accountId, limits) in codex?.RateLimits ?? new Dictionary<string, CodexRateLimits>())
-        {
             if (UsageAggregator.Codex(accountId, limits, now) is { } codexUsage)
-            {
                 usage[accountId] = codexUsage;
-            }
-        }
 
         foreach (var (accountId, record) in agy?.LatestQuota ?? new Dictionary<string, AgyStatusRecord>())
-        {
             if (UsageAggregator.Antigravity(accountId, record, now) is { } agyUsage)
-            {
                 usage[accountId] = agyUsage;
-            }
-        }
 
         var sessions = scan.Sessions
             .Concat(codex?.Sessions ?? [])
@@ -168,9 +178,7 @@ public sealed class CardDataLoader : ICardDataSource
         var plan = PlanLabel.FromCredentialsFile(_claude.CredentialsFile);
         var signedIn = SignedIn(agents, usage);
         if (!detailed)
-        {
             return new CardSnapshot(merged, usage, plan, [], [], false, now) { Agents = agents, SignedIn = signedIn };
-        }
 
         var active = sessions.Select(s => s.SessionId).ToHashSet();
         var recent = RecentSessionFinder.Find(_claude.ProjectsDir, active, RecentSessionCount, _cache)
@@ -184,14 +192,17 @@ public sealed class CardDataLoader : ICardDataSource
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Take(RecentFolderCount)
             .ToList();
-        return new CardSnapshot(merged, usage, plan, recent, folders, true, now) { Agents = agents, SignedIn = signedIn };
+        return new CardSnapshot(merged, usage, plan, recent, folders, true, now)
+            { Agents = agents, SignedIn = signedIn };
     }
 
     public IReadOnlyList<RecentSession> History(IReadOnlySet<string> excludeIds)
     {
         var agents = Installed(_clock());
         var claude = RecentSessionFinder.Find(_claude.ProjectsDir, excludeIds, HistoryCount, _cache);
-        var codex = agents.Contains(AgentKind.Codex) ? Guard("codex history", () => _codex!.History(excludeIds, HistoryCount)) : null;
+        var codex = agents.Contains(AgentKind.Codex)
+            ? Guard("codex history", () => _codex!.History(excludeIds, HistoryCount))
+            : null;
         var agy = agents.Contains(AgentKind.Antigravity)
             ? Guard("antigravity history", () => _agy!.Recent(_agy.Records(), excludeIds, HistoryCount))
             : null;
@@ -211,26 +222,23 @@ public sealed class CardDataLoader : ICardDataSource
             var pruned = _status.Prune(StatusRetention, now) + _agyStore.Prune(StatusRetention, now);
             var markers = _markers.RemoveWhere(pid => !_probe.IsAlive(pid, null, null));
             if (pruned + markers > 0)
-            {
-                _log.Info($"housekeeping: removed {pruned} status records and {markers} launch markers");
-            }
+                _logger.LogInformation("housekeeping: removed {Records} status records and {Markers} launch markers",
+                    pruned, markers);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            _log.Error("housekeeping failed", error);
+            _logger.LogError(error, "housekeeping failed");
         }
     }
 
     /// <summary>
-    /// The agents whose executable is found. Looking touches every PATH folder, so the answer is kept for a minute; without
-    /// Codex and Antigravity sources (Claude only) Claude counts as installed.
+    ///     The agents whose executable is found. Looking touches every PATH folder, so the answer is kept for a minute;
+    ///     without
+    ///     Codex and Antigravity sources (Claude only) Claude counts as installed.
     /// </summary>
     private IReadOnlyList<AgentKind> Installed(DateTimeOffset now)
     {
-        if (_others is null || now - _installedCheckedAt < InstalledCheckInterval)
-        {
-            return _installed;
-        }
+        if (_others is null || now - _installedCheckedAt < InstalledCheckInterval) return _installed;
 
         _installed = AgentKinds.All.Where(_others.IsInstalled).ToList();
         _installedCheckedAt = now;
@@ -238,11 +246,14 @@ public sealed class CardDataLoader : ICardDataSource
     }
 
     /// <summary>Checked on every load (a few file probes), so a fresh sign-in shows up at the next refresh.</summary>
-    private List<AgentKind> SignedIn(IReadOnlyList<AgentKind> agents, IReadOnlyDictionary<string, AccountUsage> usage) =>
-        agents.Where(agent => agent == AgentKind.Claude
-                || usage.ContainsKey(AgentKinds.LoginId(agent))
-                || (_others is not null && AgentLogins.IsSignedIn(agent, _others.Codex, _others.Antigravity)))
+    private List<AgentKind> SignedIn(IReadOnlyList<AgentKind> agents, IReadOnlyDictionary<string, AccountUsage> usage)
+    {
+        return agents.Where(agent => agent == AgentKind.Claude
+                                     || usage.ContainsKey(AgentKinds.LoginId(agent))
+                                     || (_others is not null &&
+                                         AgentLogins.IsSignedIn(agent, _others.Codex, _others.Antigravity)))
             .ToList();
+    }
 
     /// <summary>A failure reading one agent must not hide the others.</summary>
     private T? Guard<T>(string what, Func<T> read) where T : class
@@ -251,9 +262,10 @@ public sealed class CardDataLoader : ICardDataSource
         {
             return read();
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException
+                                          or Win32Exception)
         {
-            _log.Error($"scan {what} failed", error);
+            _logger.LogError(error, "scan {What} failed", what);
             return null;
         }
     }

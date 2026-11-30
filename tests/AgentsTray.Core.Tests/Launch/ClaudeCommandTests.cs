@@ -9,7 +9,7 @@ public class ClaudeCommandTests
     [Fact]
     public void The_main_account_clears_any_inherited_token()
     {
-        var spec = ClaudeCommand.For(Claude, @"D:\Projects", "main", token: null, resumeSessionId: null);
+        var spec = ClaudeCommand.For(Claude, @"D:\Projects", "main", null, null);
 
         Assert.Equal(Claude, spec.FileName);
         Assert.Empty(spec.Arguments);
@@ -34,15 +34,19 @@ public class ClaudeCommandTests
     {
         var current = new[]
         {
-            "CLAUDECODE", "CLAUDE_PID", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_MESSAGING_TOKEN",
-            "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CONFIG_DIR", "PATH", "AGENTS_TRAY_ACCOUNT",
+            "CLAUDECODE", "CLAUDE_PID", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID",
+            "CLAUDE_CODE_MESSAGING_TOKEN",
+            "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CONFIG_DIR", "PATH", "AGENTS_TRAY_ACCOUNT"
         };
         var persistent = new HashSet<string> { "CLAUDE_CODE_USE_BEDROCK", "PATH" };
 
         var dropped = ClaudeCommand.InheritedSessionVariables(current, persistent.Contains);
 
         Assert.Equal(
-            ["CLAUDECODE", "CLAUDE_PID", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_MESSAGING_TOKEN"],
+            [
+                "CLAUDECODE", "CLAUDE_PID", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID",
+                "CLAUDE_CODE_MESSAGING_TOKEN"
+            ],
             dropped);
     }
 

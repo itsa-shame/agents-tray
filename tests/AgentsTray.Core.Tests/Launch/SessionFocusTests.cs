@@ -20,7 +20,9 @@ public class SessionFocusTests
     {
         var runner = new FakeRunner((spec, _) => spec.FileName == "/bin/ps"
             ? FakeRunner.Ok("ttys004\n")
-            : FakeRunner.Ok(spec.Arguments.Any(a => a.Contains("iTerm2", StringComparison.Ordinal)) ? "ok\n" : "missing\n"));
+            : FakeRunner.Ok(spec.Arguments.Any(a => a.Contains("iTerm2", StringComparison.Ordinal))
+                ? "ok\n"
+                : "missing\n"));
 
         Assert.True(MacSessionFocus.Focus(4242, runner, _ => true));
         Assert.Equal(["-o", "tty=", "-p", "4242"], runner.Calls[0].Spec.Arguments);
@@ -50,7 +52,8 @@ public class SessionFocusTests
     [Fact]
     public void Lists_window_pids_from_hyprctl()
     {
-        var pids = LinuxSessionFocus.WindowPids("""[{"pid":100,"class":"Alacritty"},{"pid":-1},{"class":"x"},{"pid":200}]""");
+        var pids = LinuxSessionFocus.WindowPids(
+            """[{"pid":100,"class":"Alacritty"},{"pid":-1},{"class":"x"},{"pid":200}]""");
 
         Assert.Equal([100, 200], pids.Order());
         Assert.Empty(LinuxSessionFocus.WindowPids("not json"));
@@ -61,7 +64,8 @@ public class SessionFocusTests
     {
         var parents = new Dictionary<int, int> { [4242] = 4000, [4000] = 3000, [3000] = 1 };
 
-        Assert.Equal(3000, LinuxSessionFocus.WindowOwner(4242, new HashSet<int> { 3000 }, pid => parents.GetValueOrDefault(pid)));
+        Assert.Equal(3000,
+            LinuxSessionFocus.WindowOwner(4242, new HashSet<int> { 3000 }, pid => parents.GetValueOrDefault(pid)));
         Assert.Equal(4242, LinuxSessionFocus.WindowOwner(4242, new HashSet<int> { 4242 }, _ => null));
         Assert.Null(LinuxSessionFocus.WindowOwner(4242, new HashSet<int> { 9 }, pid => parents.GetValueOrDefault(pid)));
         Assert.Null(LinuxSessionFocus.WindowOwner(5, new HashSet<int> { 9 }, pid => pid)); // a loop ends
@@ -70,7 +74,8 @@ public class SessionFocusTests
     [Fact]
     public void Linux_focuses_the_owner_through_hyprctl()
     {
-        var runner = new FakeRunner((spec, _) => spec.Arguments[0] == "clients" ? FakeRunner.Ok("""[{"pid":3000}]""") : FakeRunner.Ok("ok"));
+        var runner = new FakeRunner((spec, _) =>
+            spec.Arguments[0] == "clients" ? FakeRunner.Ok("""[{"pid":3000}]""") : FakeRunner.Ok("ok"));
 
         Assert.True(LinuxSessionFocus.Focus(4242, runner, pid => pid == 4242 ? 3000 : null));
         Assert.Equal(["dispatch", "focuswindow", "pid:3000"], runner.Calls[1].Spec.Arguments);

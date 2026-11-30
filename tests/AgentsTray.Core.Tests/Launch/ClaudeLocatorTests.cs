@@ -19,10 +19,7 @@ public class ClaudeLocatorTests
     [Fact]
     public void Falls_back_to_path_entries_and_skips_junk()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            return; // The PATH below uses Windows separators.
-        }
+        if (!OperatingSystem.IsWindows()) return; // The PATH below uses Windows separators.
 
         using var home = new TempDir();
         using var bin = new TempDir();

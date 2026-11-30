@@ -1,6 +1,6 @@
 using AgentsTray.Core.Agents;
-using AgentsTray.Core.Launch;
 using AgentsTray.Core.Config;
+using AgentsTray.Core.Launch;
 using AgentsTray.Core.Text;
 
 namespace AgentsTray.Core.Tests.Text;
@@ -69,9 +69,7 @@ public class TextsTests
             .Concat(flags).Distinct().Order().ToList();
 
         foreach (var language in LanguageCodes.All)
-        {
             Assert.Equal(properties, Texts.ResourceKeys(language).Order().ToList());
-        }
     }
 
     [Fact]

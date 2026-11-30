@@ -52,7 +52,8 @@ public class StatusLineFileTests
     public void Replaces_the_helper_at_an_older_path()
     {
         using var dir = new TempDir();
-        const string existing = """{ "statusLine": { "type": "command", "command": "/opt/old/agents-tray-cli statusline" } }""";
+        const string existing =
+            """{ "statusLine": { "type": "command", "command": "/opt/old/agents-tray-cli statusline" } }""";
         var file = StatusLineFile.Claude(dir.Write(Path.Combine(".claude", "settings.json"), existing), Helper);
 
         Assert.Equal(StatusLineOutcome.Added, file.Install());
@@ -66,8 +67,10 @@ public class StatusLineFileTests
         using var dir = new TempDir();
         var missing = StatusLineFile.Claude(dir.Combine("none", "settings.json"), Helper);
         var foreign = StatusLineFile.Claude(
-            dir.Write(Path.Combine("foreign", "settings.json"), """{ "statusLine": { "type": "command", "command": "my-line" } }"""), Helper);
-        var own = StatusLineFile.Claude(dir.Write(Path.Combine("own", "settings.json"), """{ "theme": "dark" }"""), Helper);
+            dir.Write(Path.Combine("foreign", "settings.json"),
+                """{ "statusLine": { "type": "command", "command": "my-line" } }"""), Helper);
+        var own = StatusLineFile.Claude(dir.Write(Path.Combine("own", "settings.json"), """{ "theme": "dark" }"""),
+            Helper);
         own.Install();
 
         Assert.Equal(StatusLineRemoval.NoFile, missing.Uninstall());
@@ -83,7 +86,8 @@ public class StatusLineFileTests
     public void Antigravity_keeps_its_own_status_line_below_and_quotes_for_sh()
     {
         using var dir = new TempDir();
-        var file = StatusLineFile.Antigravity(dir.Combine(".gemini", "antigravity-cli", "settings.json"), HostOs.MacOS, Helper);
+        var file = StatusLineFile.Antigravity(dir.Combine(".gemini", "antigravity-cli", "settings.json"), HostOs.MacOS,
+            Helper);
 
         Assert.Equal(StatusLineOutcome.Added, file.Install());
 
@@ -104,9 +108,15 @@ public class StatusLineFileTests
         Assert.Empty(Backups(dir, ".claude"));
     }
 
-    private static string? CommandIn(string settingsPath) =>
-        (string?)JsonNode.Parse(File.ReadAllText(settingsPath))!["statusLine"]!["command"];
+    private static string? CommandIn(string settingsPath)
+    {
+        return (string?)JsonNode.Parse(File.ReadAllText(settingsPath))!["statusLine"]!["command"];
+    }
 
-    private static string[] Backups(TempDir dir, string folder) =>
-        Directory.Exists(dir.Combine(folder)) ? Directory.GetFiles(dir.Combine(folder), "settings.json.bak-agents-tray-*") : [];
+    private static string[] Backups(TempDir dir, string folder)
+    {
+        return Directory.Exists(dir.Combine(folder))
+            ? Directory.GetFiles(dir.Combine(folder), "settings.json.bak-agents-tray-*")
+            : [];
+    }
 }

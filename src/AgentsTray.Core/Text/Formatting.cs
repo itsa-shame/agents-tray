@@ -25,28 +25,31 @@ public static class Formatting
     {
         var totalMinutes = Math.Max(0L, (long)Math.Floor(span.TotalMinutes));
         var t = Texts.For(language);
-        if (totalMinutes < 1)
-        {
-            return t.DurationUnderMinute;
-        }
+        if (totalMinutes < 1) return t.DurationUnderMinute;
 
         var days = totalMinutes / MinutesPerDay;
         var hours = totalMinutes % MinutesPerDay / 60;
         var minutes = totalMinutes % 60;
-        if (days > 0)
-        {
-            return Join(Unit(t.DurationDays, days), hours > 0 ? Unit(t.DurationHours, hours) : null);
-        }
+        if (days > 0) return Join(Unit(t.DurationDays, days), hours > 0 ? Unit(t.DurationHours, hours) : null);
 
         return hours > 0
             ? Join(Unit(t.DurationHours, hours), minutes > 0 ? Unit(t.DurationMinutes, minutes) : null)
             : Unit(t.DurationMinutes, minutes);
     }
 
-    public static string Percent(double value) =>
-        Math.Round(Math.Clamp(value, 0, 100), MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture) + "%";
+    public static string Percent(double value)
+    {
+        return Math.Round(Math.Clamp(value, 0, 100), MidpointRounding.AwayFromZero)
+            .ToString(CultureInfo.InvariantCulture) + "%";
+    }
 
-    private static string Join(string first, string? second) => second is null ? first : first + " " + second;
+    private static string Join(string first, string? second)
+    {
+        return second is null ? first : first + " " + second;
+    }
 
-    private static string Unit(string format, long value) => string.Format(CultureInfo.InvariantCulture, format, value);
+    private static string Unit(string format, long value)
+    {
+        return string.Format(CultureInfo.InvariantCulture, format, value);
+    }
 }

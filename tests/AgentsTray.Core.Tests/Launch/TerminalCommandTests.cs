@@ -38,7 +38,8 @@ public class TerminalCommandTests
     [InlineData(@"D:\Projects", "main", "../evil")]
     public void Refuses_requests_wt_would_misread(string folder, string account, string? resume)
     {
-        Assert.Throws<ArgumentException>(() => Wt.ForAgent(new LaunchRequest(folder, account, resume), Cli, TerminalTarget.NewWindow));
+        Assert.Throws<ArgumentException>(() =>
+            Wt.ForAgent(new LaunchRequest(folder, account, resume), Cli, TerminalTarget.NewWindow));
     }
 
     [Fact]
@@ -46,7 +47,9 @@ public class TerminalCommandTests
     {
         var spec = Wt.ForSetupToken(@"C:\Users\user\.local\bin\claude.exe", @"C:\Users\user");
 
-        Assert.Equal(["-w", "new", "new-tab", "-d", @"C:\Users\user", @"C:\Users\user\.local\bin\claude.exe", "setup-token"], spec.Arguments);
+        Assert.Equal(
+            ["-w", "new", "new-tab", "-d", @"C:\Users\user", @"C:\Users\user\.local\bin\claude.exe", "setup-token"],
+            spec.Arguments);
     }
 
     [Fact]
@@ -69,21 +72,28 @@ public class TerminalCommandTests
     {
         var mac = new MacTerminalCommands();
 
-        Assert.Equal("cd '/Users/user' && 'claude' setup-token", mac.ForSetupToken(MacTerminalCommands.BareClaude, "/Users/user").Arguments[^1]);
-        Assert.Equal("cd '/Users/user' && '/opt/homebrew/bin/claude' setup-token", mac.ForSetupToken("/opt/homebrew/bin/claude", "/Users/user").Arguments[^1]);
+        Assert.Equal("cd '/Users/user' && 'claude' setup-token",
+            mac.ForSetupToken(MacTerminalCommands.BareClaude, "/Users/user").Arguments[^1]);
+        Assert.Equal("cd '/Users/user' && '/opt/homebrew/bin/claude' setup-token",
+            mac.ForSetupToken("/opt/homebrew/bin/claude", "/Users/user").Arguments[^1]);
         Assert.Throws<ArgumentException>(() => mac.ForSetupToken("relative/claude", "/Users/user"));
-        Assert.Throws<ArgumentException>(() => mac.ForAgent(new LaunchRequest(@"D:\Projects", "main", null), "/x/cli", TerminalTarget.NewWindow));
+        Assert.Throws<ArgumentException>(() =>
+            mac.ForAgent(new LaunchRequest(@"D:\Projects", "main", null), "/x/cli", TerminalTarget.NewWindow));
     }
 
     [Fact]
     public void Linux_starts_the_cli_directly_with_the_folder_as_an_argument()
     {
         var spec = new LinuxTerminalCommands("alacritty").ForAgent(
-            new LaunchRequest("/home/user/Projects/site", "main", null), "/home/user/.local/lib/agents-tray/agents-tray-cli", TerminalTarget.NewWindow);
+            new LaunchRequest("/home/user/Projects/site", "main", null),
+            "/home/user/.local/lib/agents-tray/agents-tray-cli", TerminalTarget.NewWindow);
 
         Assert.Equal("alacritty", spec.FileName);
         Assert.Equal(
-            ["-e", "/home/user/.local/lib/agents-tray/agents-tray-cli", "run", "--cwd", "/home/user/Projects/site", "--account", "main"],
+            [
+                "-e", "/home/user/.local/lib/agents-tray/agents-tray-cli", "run", "--cwd", "/home/user/Projects/site",
+                "--account", "main"
+            ],
             spec.Arguments);
         Assert.Equal("/home/user/Projects/site", spec.WorkingDirectory);
 
@@ -116,10 +126,7 @@ public class TerminalCommandTests
     [Fact]
     public void Path_lookup_finds_programs_by_name_or_full_path()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return; // Linux-only: PATH entries are split at ':'.
-        }
+        if (OperatingSystem.IsWindows()) return; // Linux-only: PATH entries are split at ':'.
 
         using var bin = new TempDir();
         var program = bin.Write("foot", "");
@@ -136,7 +143,8 @@ public class TerminalCommandTests
         Assert.IsType<WindowsTerminalCommands>(TerminalCommands.For(HostOs.Windows));
         Assert.IsType<MacTerminalCommands>(TerminalCommands.For(HostOs.MacOS));
         Assert.Equal("foot", Assert.IsType<LinuxTerminalCommands>(TerminalCommands.For(HostOs.Linux, "foot")).Terminal);
-        Assert.Equal(LinuxTerminals.Fallback, Assert.IsType<LinuxTerminalCommands>(TerminalCommands.For(HostOs.Linux)).Terminal);
+        Assert.Equal(LinuxTerminals.Fallback,
+            Assert.IsType<LinuxTerminalCommands>(TerminalCommands.For(HostOs.Linux)).Terminal);
 
         Assert.Equal("explorer.exe", FolderCommand.For(HostOs.Windows, @"D:\x").FileName);
         Assert.Equal(["/Users/user"], FolderCommand.For(HostOs.MacOS, "/Users/user").Arguments);

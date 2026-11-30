@@ -8,12 +8,13 @@ using ShapePath = Microsoft.Maui.Controls.Shapes.Path;
 namespace AgentsTray.UI.Controls;
 
 /// <summary>
-/// An agent's mark inside two limit rings, filled clockwise from the top: the outer one is the 5-hour
-/// window, the inner one the weekly window (accent, caution from 80 %, critical from 95 %). Tracks and
-/// fills are paths from <see cref="RingArc"/>: cubic curves only, the same pixels on every platform.
-/// <see cref="Box"/> sizes the square (56 on a regular tile, smaller on a compact one); the rings keep
-/// their stroke and the mark scales with the box. <see cref="Tint"/> fills a disc up to the outer ring, behind the inner
-/// ring and the mark (the tile's colour, config <c>tiles</c>).
+///     An agent's mark inside two limit rings, filled clockwise from the top: the outer one is the 5-hour
+///     window, the inner one the weekly window (accent, caution from 80 %, critical from 95 %). Tracks and
+///     fills are paths from <see cref="RingArc" />: cubic curves only, the same pixels on every platform.
+///     <see cref="Box" /> sizes the square (56 on a regular tile, smaller on a compact one); the rings keep
+///     their stroke and the mark scales with the box. <see cref="Tint" /> fills a disc up to the outer ring, behind the
+///     inner
+///     ring and the mark (the tile's colour, config <c>tiles</c>).
 /// </summary>
 public sealed class LimitRings : ContentView
 {
@@ -24,10 +25,12 @@ public sealed class LimitRings : ContentView
     private const double SmallBox = 40;
 
     public static readonly BindableProperty BoxProperty = BindableProperty.Create(
-        nameof(Box), typeof(double), typeof(LimitRings), DefaultBox, propertyChanged: (b, _, _) => ((LimitRings)b).Resize());
+        nameof(Box), typeof(double), typeof(LimitRings), DefaultBox,
+        propertyChanged: (b, _, _) => ((LimitRings)b).Resize());
 
     public static readonly BindableProperty AgentProperty = BindableProperty.Create(
-        nameof(Agent), typeof(AgentKind), typeof(LimitRings), AgentKind.Claude, propertyChanged: (b, _, value) => ((LimitRings)b)._mark.Agent = (AgentKind)value);
+        nameof(Agent), typeof(AgentKind), typeof(LimitRings), AgentKind.Claude,
+        propertyChanged: (b, _, value) => ((LimitRings)b)._mark.Agent = (AgentKind)value);
 
     public static readonly BindableProperty OuterProperty = BindableProperty.Create(
         nameof(Outer), typeof(LimitRow), typeof(LimitRings), propertyChanged: (b, _, _) => ((LimitRings)b).FillRings());
@@ -37,14 +40,21 @@ public sealed class LimitRings : ContentView
 
     public static readonly BindableProperty TintProperty = BindableProperty.Create(
         nameof(Tint), typeof(TileColor), typeof(LimitRings), TileColor.None,
-        propertyChanged: (b, _, value) => ((LimitRings)b)._disc.SetDynamicResource(Shape.FillProperty, ThemeResources.TileTintKey((TileColor)value)));
+        propertyChanged: (b, _, value) =>
+            ((LimitRings)b)._disc.SetDynamicResource(Shape.FillProperty, ThemeResources.TileTintKey((TileColor)value)));
 
-    private readonly ShapePath _outerTrack = Ring(flat: true);
-    private readonly ShapePath _outer = Ring(flat: false);
-    private readonly ShapePath _innerTrack = Ring(flat: true);
-    private readonly ShapePath _inner = Ring(flat: false);
-    private readonly AgentMarkView _mark = new() { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
-    private readonly Ellipse _disc = new() { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, StrokeThickness = 0 };
+    private readonly Ellipse _disc = new()
+        { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, StrokeThickness = 0 };
+
+    private readonly ShapePath _inner = Ring(false);
+    private readonly ShapePath _innerTrack = Ring(true);
+
+    private readonly AgentMarkView _mark = new()
+        { HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+
+    private readonly ShapePath _outer = Ring(false);
+
+    private readonly ShapePath _outerTrack = Ring(true);
 
     public LimitRings()
     {
@@ -101,12 +111,15 @@ public sealed class LimitRings : ContentView
     /// <summary>Everything inside the outer ring's stroke: the inner ring lies on the disc.</summary>
     private double DiscDiameter => 2 * (OuterRadius - Stroke / 2);
 
-    private static ShapePath Ring(bool flat) => new()
+    private static ShapePath Ring(bool flat)
     {
-        Aspect = Stretch.None,
-        StrokeLineCap = flat ? PenLineCap.Flat : PenLineCap.Round,
-        Fill = Brush.Transparent,
-    };
+        return new ShapePath
+        {
+            Aspect = Stretch.None,
+            StrokeLineCap = flat ? PenLineCap.Flat : PenLineCap.Round,
+            Fill = Brush.Transparent
+        };
+    }
 
     /// <summary>Sizes the square and its paths, draws the tracks and fills the rings again.</summary>
     private void Resize()
@@ -140,7 +153,7 @@ public sealed class LimitRings : ContentView
         {
             LimitLevel.Critical => "CriticalBrush",
             LimitLevel.Caution => "CautionBrush",
-            _ => "AccentFillBrush",
+            _ => "AccentFillBrush"
         });
     }
 }

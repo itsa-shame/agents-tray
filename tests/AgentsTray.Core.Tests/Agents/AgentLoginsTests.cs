@@ -10,7 +10,8 @@ public class AgentLoginsTests
     {
         using var dir = new TempDir();
 
-        Assert.True(AgentLogins.IsSignedIn(AgentKind.Claude, new CodexPaths(dir.Combine("codex")), AntigravityPaths.For(dir.Path)));
+        Assert.True(AgentLogins.IsSignedIn(AgentKind.Claude, new CodexPaths(dir.Combine("codex")),
+            AntigravityPaths.For(dir.Path)));
     }
 
     [Fact]

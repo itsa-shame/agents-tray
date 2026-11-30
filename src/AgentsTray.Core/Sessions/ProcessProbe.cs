@@ -7,9 +7,9 @@ namespace AgentsTray.Core.Sessions;
 public interface IProcessProbe
 {
     /// <summary>
-    /// Whether the process still runs and, when its start is known, is the same process (not a later
-    /// one that got the pid). <paramref name="procStart"/> is Claude Code's own start stamp (a
-    /// FILETIME on Windows); <paramref name="startedAt"/> is when the session started.
+    ///     Whether the process still runs and, when its start is known, is the same process (not a later
+    ///     one that got the pid). <paramref name="procStart" /> is Claude Code's own start stamp (a
+    ///     FILETIME on Windows); <paramref name="startedAt" /> is when the session started.
     /// </summary>
     bool IsAlive(int pid, long? procStart, DateTimeOffset? startedAt);
 }
@@ -23,13 +23,14 @@ public sealed class WindowsProcessProbe : IProcessProbe
     {
         var (running, start) = ProcessStart.Read(pid);
         return running && (start is null || procStart is null
-            || Math.Abs(start.Value.ToFileTimeUtc() - procStart.Value) <= StartToleranceTicks);
+                                         || Math.Abs(start.Value.ToFileTimeUtc() - procStart.Value) <=
+                                         StartToleranceTicks);
     }
 }
 
 /// <summary>
-/// macOS and Linux, where the format of procStart is not documented: the process must have started
-/// no later than the session did. A process that took over the pid afterwards started later.
+///     macOS and Linux, where the format of procStart is not documented: the process must have started
+///     no later than the session did. A process that took over the pid afterwards started later.
 /// </summary>
 public sealed class PortableProcessProbe : IProcessProbe
 {
@@ -39,9 +40,7 @@ public sealed class PortableProcessProbe : IProcessProbe
     {
         var (running, start) = ProcessStart.Read(pid);
         if (!running || start is null || startedAt is not { } session || session == DateTimeOffset.UnixEpoch)
-        {
             return running;
-        }
 
         return new DateTimeOffset(start.Value.ToUniversalTime()) <= session + StartTolerance;
     }
@@ -49,7 +48,10 @@ public sealed class PortableProcessProbe : IProcessProbe
 
 public static class ProcessProbes
 {
-    public static IProcessProbe For(HostOs os) => os == HostOs.Windows ? new WindowsProcessProbe() : new PortableProcessProbe();
+    public static IProcessProbe For(HostOs os)
+    {
+        return os == HostOs.Windows ? new WindowsProcessProbe() : new PortableProcessProbe();
+    }
 }
 
 internal static class ProcessStart

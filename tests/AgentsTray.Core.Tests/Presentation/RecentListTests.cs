@@ -1,4 +1,3 @@
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Sessions;
@@ -10,11 +9,16 @@ public class RecentListTests
     private const string Site = @"D:\Projects\site";
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_794_917_000);
 
-    private static RecentSession Session(string id, int hoursAgo, string title = "") =>
-        new(id, title.Length > 0 ? title : "Session " + id, Site, Now.AddHours(-hoursAgo));
+    private static RecentSession Session(string id, int hoursAgo, string title = "")
+    {
+        return new RecentSession(id, title.Length > 0 ? title : "Session " + id, Site, Now.AddHours(-hoursAgo));
+    }
 
-    private static PinnedSessions Pins(params RecentSession[] sessions) =>
-        sessions.Reverse().Aggregate(PinnedSessions.None, (pins, session) => pins.Pin(PinnedSession.From(session)));
+    private static PinnedSessions Pins(params RecentSession[] sessions)
+    {
+        return sessions.Reverse()
+            .Aggregate(PinnedSessions.None, (pins, session) => pins.Pin(PinnedSession.From(session)));
+    }
 
     [Fact]
     public void Pinned_sessions_come_first_in_pin_order_and_take_the_places_of_the_others()
@@ -22,7 +26,7 @@ public class RecentListTests
         var recent = new[] { Session("a", 1), Session("b", 2), Session("c", 3), Session("d", 4), Session("e", 5) };
         var pins = Pins(Session("old", 300), Session("c", 3));
 
-        var list = RecentList.Compose(recent, pins, new HashSet<string>(), count: 5);
+        var list = RecentList.Compose(recent, pins, new HashSet<string>(), 5);
 
         Assert.Equal(["old", "c", "a", "b", "d"], list.Select(item => item.Session.SessionId));
         Assert.Equal([true, true, false, false, false], list.Select(item => item.IsPinned));
@@ -33,7 +37,7 @@ public class RecentListTests
     {
         var pins = Pins(Session("a", 9, "Old title"));
 
-        var list = RecentList.Compose([Session("a", 1, "New title")], pins, new HashSet<string>(), count: 5);
+        var list = RecentList.Compose([Session("a", 1, "New title")], pins, new HashSet<string>(), 5);
 
         Assert.Equal("New title", Assert.Single(list).Session.Title);
     }
@@ -43,7 +47,7 @@ public class RecentListTests
     {
         var pins = Pins(Session("live", 1), Session("x", 2));
 
-        var list = RecentList.Compose([Session("y", 3)], pins, new HashSet<string> { "live" }, count: 5);
+        var list = RecentList.Compose([Session("y", 3)], pins, new HashSet<string> { "live" }, 5);
 
         Assert.Equal(["x", "y"], list.Select(item => item.Session.SessionId));
     }
@@ -53,7 +57,7 @@ public class RecentListTests
     {
         var pins = Pins(Session("p1", 10), Session("p2", 11), Session("p3", 12));
 
-        var list = RecentList.Compose([Session("a", 1)], pins, new HashSet<string>(), count: 2);
+        var list = RecentList.Compose([Session("a", 1)], pins, new HashSet<string>(), 2);
 
         Assert.Equal(["p1", "p2", "p3"], list.Select(item => item.Session.SessionId));
     }
@@ -61,7 +65,8 @@ public class RecentListTests
     [Fact]
     public void Without_pins_the_newest_sessions_are_kept_in_order()
     {
-        var list = RecentList.Compose([Session("a", 1), Session("b", 2), Session("c", 3)], PinnedSessions.None, new HashSet<string>(), count: 2);
+        var list = RecentList.Compose([Session("a", 1), Session("b", 2), Session("c", 3)], PinnedSessions.None,
+            new HashSet<string>(), 2);
 
         Assert.Equal(["a", "b"], list.Select(item => item.Session.SessionId));
         Assert.DoesNotContain(list, item => item.IsPinned);
@@ -75,6 +80,9 @@ public class RecentListTests
     [InlineData(2, 12, new[] { 0, 1, 2, 3, -1, 11 })]
     [InlineData(11, 12, new[] { 0, -1, 10, 11 })]
     [InlineData(3, 7, new[] { 0, 1, 2, 3, 4, 5, 6 })]
-    public void The_pager_shows_the_ends_the_current_page_and_its_neighbours_with_gaps(int current, int count, int[] expected) =>
+    public void The_pager_shows_the_ends_the_current_page_and_its_neighbours_with_gaps(int current, int count,
+        int[] expected)
+    {
         Assert.Equal(expected.Select(page => page < 0 ? (int?)null : page), Pager.Pages(current, count));
+    }
 }

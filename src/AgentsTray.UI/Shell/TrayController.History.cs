@@ -1,30 +1,27 @@
 using AgentsTray.UI.Card;
+using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.UI.Shell;
 
 /// <summary>
-/// The session history: in a window of its own, centred on the screen (where the platform has one,
-/// see <c>IPlatformShell.HistoryInWindow</c>), else in place of the card's content. The sessions are
-/// read once per opening on a background thread.
+///     The session history: in a window of its own, centred on the screen (where the platform has one,
+///     see <c>IPlatformShell.HistoryInWindow</c>), else in place of the card's content. The sessions are
+///     read once per opening on a background thread.
 /// </summary>
 public sealed partial class TrayController
 {
-    private Window? _historyWindow;
     private HistoryPage? _historyPage;
     private int _historyRequest;
+    private Window? _historyWindow;
 
     private void OnSearchingChanged()
     {
         if (_viewModel.Searching)
         {
             if (_viewModel.SearchInCard)
-            {
                 ResizeLater();
-            }
             else
-            {
                 OpenHistoryWindow();
-            }
 
             _ = LoadHistoryAsync();
         }
@@ -49,10 +46,14 @@ public sealed partial class TrayController
         }
 
         var page = new HistoryPage(_viewModel.Search);
-        var window = new Window(page) { Title = _state.Texts.SearchSessions, TitleBar = PanelTitleBars.For(_shell.Os, _state.Texts.SearchSessions, _colors) };
+        var window = new Window(page)
+        {
+            Title = _state.Texts.SearchSessions,
+            TitleBar = PanelTitleBars.For(_shell.Os, _state.Texts.SearchSessions, Colors)
+        };
         window.Created += (_, _) =>
         {
-            _shell.StylePanelWindow(window, _colors);
+            _shell.StylePanelWindow(window, Colors);
             if (_options.IsScreenshotRun)
             {
                 _shell.ShowPanelWindowForCapture(window, HistoryPage.WindowSize);
@@ -86,18 +87,12 @@ public sealed partial class TrayController
     /// <summary>A panel window that opens, or comes forward again, lets the card go (not while taking screenshots).</summary>
     private void HideCardForPanel()
     {
-        if (!_options.IsScreenshotRun)
-        {
-            HideCard();
-        }
+        if (!_options.IsScreenshotRun) HideCard();
     }
 
     private void CloseHistoryWindow()
     {
-        if (_historyWindow is not { } window)
-        {
-            return;
-        }
+        if (_historyWindow is not { } window) return;
 
         ReleasePanelPage(_historyPage);
         _historyWindow = null;
@@ -106,21 +101,18 @@ public sealed partial class TrayController
     }
 
     /// <summary>
-    /// Detaches a closed panel window's page from the shared view model. On GTK a closed window's page stayed alive with
-    /// its bindings, and the next window's text box on the same property traded the text with the old one forever: typing
-    /// in a configuration's variable hung the app at 100 % CPU (KNOWN-ISSUES L7), as the history once did.
+    ///     Detaches a closed panel window's page from the shared view model. On GTK a closed window's page stayed alive with
+    ///     its bindings, and the next window's text box on the same property traded the text with the old one forever: typing
+    ///     in a configuration's variable hung the app at 100 % CPU (KNOWN-ISSUES L7), as the history once did.
     /// </summary>
     private static void ReleasePanelPage(Page? page)
     {
-        if (page is not null)
-        {
-            page.BindingContext = null;
-        }
+        if (page is not null) page.BindingContext = null;
     }
 
     /// <summary>
-    /// Reads every finished session for the search on a background thread. A result that arrives after
-    /// the search was closed or opened again is dropped.
+    ///     Reads every finished session for the search on a background thread. A result that arrives after
+    ///     the search was closed or opened again is dropped.
     /// </summary>
     private async Task LoadHistoryAsync()
     {
@@ -132,17 +124,12 @@ public sealed partial class TrayController
             var data = _data;
             var history = await Task.Run(() => data.History(exclude));
             if (request == _historyRequest && _viewModel.Searching)
-            {
                 _viewModel.Search.Load(history, _state.Texts, DateTimeOffset.UtcNow, showAgent);
-            }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            _log.Error("session history failed", error);
-            if (request == _historyRequest)
-            {
-                _viewModel.Search.Fail(_state.Texts.ReadError);
-            }
+            _logger.LogError(error, "session history failed");
+            if (request == _historyRequest) _viewModel.Search.Fail(_state.Texts.ReadError);
         }
     }
 }

@@ -14,9 +14,9 @@ public class UpdateFreezeTests
         var settings = dir.Write(Path.Combine(".claude", "settings.json"), """{"model":"opus"}""");
         var freeze = Freeze(dir, settings, []);
 
-        freeze.Set(AgentKind.Claude, frozen: true);
-        freeze.Set(AgentKind.Claude, frozen: false);
-        freeze.Set(AgentKind.Claude, frozen: true);
+        freeze.Set(AgentKind.Claude, true);
+        freeze.Set(AgentKind.Claude, false);
+        freeze.Set(AgentKind.Claude, true);
 
         Assert.True(freeze.State(AgentKind.Claude).IsFrozen);
         Assert.Equal([settings], freeze.State(AgentKind.Claude).Places);
@@ -30,7 +30,7 @@ public class UpdateFreezeTests
         var settings = dir.Combine(".claude", "settings.json");
         var freeze = Freeze(dir, settings, []);
 
-        freeze.Set(AgentKind.Claude, frozen: true);
+        freeze.Set(AgentKind.Claude, true);
 
         Assert.True(File.Exists(settings));
         Assert.True(freeze.State(AgentKind.Claude).IsFrozen);
@@ -48,16 +48,19 @@ public class UpdateFreezeTests
         var freeze = Freeze(dir, dir.Combine("settings.json"), [main, work, dir.Combine("gone")]);
 
         Assert.False(freeze.State(AgentKind.Codex).IsFrozen);
-        freeze.Set(AgentKind.Codex, frozen: true);
+        freeze.Set(AgentKind.Codex, true);
 
         var state = freeze.State(AgentKind.Codex);
         Assert.True(state.IsFrozen);
         Assert.Equal(
-            [Path.Combine(main, "config.toml"), Path.Combine(main, "app-server-daemon", "settings.json"), Path.Combine(work, "config.toml")],
+            [
+                Path.Combine(main, "config.toml"), Path.Combine(main, "app-server-daemon", "settings.json"),
+                Path.Combine(work, "config.toml")
+            ],
             state.Places);
         Assert.StartsWith("model = \"o3\"\n", File.ReadAllText(Path.Combine(main, "config.toml")));
 
-        freeze.Set(AgentKind.Codex, frozen: false);
+        freeze.Set(AgentKind.Codex, false);
         Assert.False(freeze.State(AgentKind.Codex).IsFrozen);
         Assert.Equal("model = \"o3\"\n", File.ReadAllText(Path.Combine(main, "config.toml")));
     }
@@ -77,12 +80,12 @@ public class UpdateFreezeTests
         var environment = new FakeEnvironment();
         var freeze = new UpdateFreeze(dir.Combine("settings.json"), () => [], environment, () => Noon);
 
-        freeze.Set(AgentKind.Antigravity, frozen: true);
+        freeze.Set(AgentKind.Antigravity, true);
         Assert.Equal("true", environment.Values[UpdateFreeze.AgyVariable]);
         Assert.True(freeze.State(AgentKind.Antigravity).IsFrozen);
         Assert.Equal(["fake"], freeze.State(AgentKind.Antigravity).Places);
 
-        freeze.Set(AgentKind.Antigravity, frozen: false);
+        freeze.Set(AgentKind.Antigravity, false);
         Assert.False(environment.Values.ContainsKey(UpdateFreeze.AgyVariable));
     }
 
@@ -104,8 +107,10 @@ public class UpdateFreezeTests
         Assert.Equal("export PATH=/x:$PATH\n", File.ReadAllText(profile.Where));
     }
 
-    private static UpdateFreeze Freeze(TempDir dir, string settings, IReadOnlyList<string> codexHomes) =>
-        new(settings, () => codexHomes, new FakeEnvironment(), () => Noon);
+    private static UpdateFreeze Freeze(TempDir dir, string settings, IReadOnlyList<string> codexHomes)
+    {
+        return new UpdateFreeze(settings, () => codexHomes, new FakeEnvironment(), () => Noon);
+    }
 
     private sealed class FakeEnvironment : IUserEnvironment
     {
@@ -113,18 +118,17 @@ public class UpdateFreezeTests
 
         public string Where => "fake";
 
-        public string? Get(string name) => Values.GetValueOrDefault(name);
+        public string? Get(string name)
+        {
+            return Values.GetValueOrDefault(name);
+        }
 
         public void Set(string name, string? value)
         {
             if (value is null)
-            {
                 Values.Remove(name);
-            }
             else
-            {
                 Values[name] = value;
-            }
         }
     }
 }

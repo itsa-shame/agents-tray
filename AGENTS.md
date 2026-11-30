@@ -41,7 +41,8 @@ src\AgentsTray.Core       net10.0, pure logic + file access, fully unit-tested
                           swap), UpdateFreeze (+ FreezeEditors, UserEnvironment), LaunchChoice, AgentVersions (wiring)
   Presentation\           CardRows (texts/values the card shows), CardDataLoader (+ History for the search),
                           SessionSearch (query terms, folder tabs, results), SettingsSearch (settings pages, index,
-                          matches), MenuPlacement (where the app's own menus open), DemoData (screenshots)
+                          matches), MenuPlacement (where the app's own menus open), StableMenuIds + MenuLayout (the
+                          tray menu's ids for dbusmenu: one id per item and set of properties), DemoData (screenshots)
   Design\                 Palette (theme + accent -> tokens), RobotMark, AgentMarks + SvgPathData/SvgPathSimplifier, RingArc (tiles),
                           RowFit (widths of a row that must not grow past its space: ShrinkRow),
                           TrayIconRaster, PngEncoder, IconPreview
@@ -68,12 +69,18 @@ src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) sh
                           TrayController (+ .History, .Settings, .Sizing, .Screenshots), AgentActions,
                           IPlatformShell (what each head implements), Startup (switches --show, --exit, --screenshots,
                           --render-icons, --request-automation; single instance)
-src\AgentsTray.App        MAUI head: net10.0-windows10.0.19041.0 (Platforms\Windows) + net10.0-maccatalyst (Platforms\MacCatalyst;
-                          AutomationRequest: --request-automation through AEDeterminePermissionToAutomateTarget;
+src\AgentsTray.App.props  what the three heads share: executable name (agents-tray), application id and title, the XAML
+                          source generator, the UI and Core references, the app icon (assets\appicon.svg)
+src\AgentsTray.App.Windows  MAUI head for Windows (net10.0-windows10.0.19041.0, WinUI 3; root namespace
+                          AgentsTray.App.WinUI, see Traps): Windows shell, Shell_NotifyIcon tray + Win32 menu, terminal
+                          focus (UI Automation), global shortcuts; a Debug build copies the CLI beside the app
+src\AgentsTray.App.Mac    MAUI head for macOS (net10.0-maccatalyst): Mac shell, NSStatusItem + NSMenu, card panel, panel
+                          windows; AutomationRequest: --request-automation through AEDeterminePermissionToAutomateTarget;
                           MacHelperSetup: at every start the bundle's Contents/Helpers/agents-tray-cli -> <data>/bin,
-                          and the status lines when it copied)
+                          and the status lines when it copied
 src\AgentsTray.App.Linux  MAUI head on the GTK4 backend (net10.0): GTK shell, StatusNotifierItem + DBusMenu over D-Bus,
                           workarounds for the backend's gaps (gesture bridge, Border sizes, card surface layout, Quit)
+assets\appicon.svg        the app icon of every head (MauiIcon on Windows and macOS, the icon theme's file on Linux)
 tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return early elsewhere)
 scripts\install.ps1 | install-macos.sh | install-linux.sh   build from this clone, then deploy
 scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI into one folder (Linux publishes inline;
@@ -341,6 +348,8 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 |---|---|
 | .NET MAUI, three heads over one UI library | One XAML card for every OS. MAUI targets Windows and Mac Catalyst; Linux runs on the GTK4 backend from dotnet/maui-labs (experimental, own head on plain net10.0). |
 | UI library without UseMaui (Controls package only) | The Linux head consumes it and it builds without the MAUI workload. |
+| One project per head (`AgentsTray.App.Windows`, `.Mac`, `.Linux`), each with its files in its root | One target framework per project: a publish for a RID restores only that system, the installers pass nothing to pick a target, and no system's files reach another's build (the Mac Catalyst target used to carry Windows' App.xaml and manifest). The three look alike: `WindowsProjectFolder` / `MacCatalystProjectFolder` point at the project's root instead of MAUI's `Platforms\<system>`, and the SDK's globs that then reach `obj\` are corrected in the csproj (see Traps). What they share is in `src\AgentsTray.App.props`. |
+| Windows keeps the Main the XAML compiler generates from App.xaml; the single instance is settled in `App.OnLaunched` | A `Program.cs` of its own (as on macOS and Linux) needs `DISABLE_XAML_GENERATED_MAIN`, and Rider's code analysis ignores that symbol: it reported two entry points until `StartupObject` named the class as well. Two workarounds for one file's symmetry; the cost of the generated one is small: a second start (`agents-tray --show`) brings up WinUI before it hands over the message and leaves with `Environment.Exit` (measured: under 0.2 s). |
 | Platform code behind `IPlatformShell`; pure parts in Core | MAUI has no tray API and no window placement on Linux; the command builders and parsers stay unit-testable on any OS. |
 | Tray icon rasterized in Core (4×4 supersampling, stroke digits) | Same pixels everywhere: HICON on Windows, PNG template on macOS, ARGB32 IconPixmap for StatusNotifierItem. No graphics stack per platform. |
 | Single instance via lock file + Unix domain socket | One mechanism on all three OSes (named events do not exist on Unix); `--show` and `--exit` travel over it. |
@@ -463,8 +472,8 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **Semibold:** WinUI does not resolve "Segoe UI Variable Text Semibold" and MAUI has no 600 weight;
   strong text uses the Segoe UI Semibold family.
 - **Name clashes in WinUI code:** MAUI's global usings bring `Border`, `Brush`, `Visibility`,
-  `PropertyCondition`…; use aliases. A namespace `…Platforms.Windows` would hide WinRT's `Windows.*`,
-  hence `AgentsTray.App.WinUI` / `.Mac`.
+  `PropertyCondition`…; use aliases. A namespace `AgentsTray.App.Windows` (the project's name) would
+  hide WinRT's `Windows.*`, hence the root namespace `AgentsTray.App.WinUI`.
 - **Shapes.Path is sealed**; Glyph, MarkView and AgentMarkView wrap one in a ContentView.
 - **Arcs on Windows:** MAUI flattens an SVG arc whose radius is a hair too small for its end point
   (the spec says to scale it up) into NaN; Direct2D then fails with `D2DERR_BAD_NUMBER` (0x88990011)
@@ -473,9 +482,12 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **A value set from code outranks a DynamicResource** (MAUI's setter specificity): after
   `Fill = brush`, a later `SetDynamicResource(Fill…)` changes nothing. AgentMarkView fills from
   resources only (`ThemeResources.MarkFillKey`).
-- **Multi-targeted publish with a RID** restores every target (Mac Catalyst wants a win-x64 Mono
-  runtime); installers pass `-p:AgentsTrayTargets=<one TFM>`, which only the app project reads
-  (a global `TargetFrameworks` would leak into Core and UI).
+- **A MAUI head's files in its root** (`WindowsProjectFolder` / `MacCatalystProjectFolder` = `.\`): the
+  SDK's globs start there and reach `obj\`. WinUI's Page glob took the XAML compiler's copy of App.xaml
+  under `obj\`, and the asset-catalog glob the icon's catalog that Resizetizer writes there (and adds
+  itself); both are removed in the csproj. The SDK also takes App.xaml out of the MAUI XAML items as
+  `.\App.xaml`, which misses the default item `App.xaml`: the XAML source generator then made a second
+  `InitializeComponent` (CS0111), so the Windows csproj removes `App.xaml` itself.
 - **GTK backend:** no `Window.X/Y` (Wayland), no `CaptureAsync`, no Essentials unless its package is
   added — use the window's dispatcher, not `MainThread`.
 - **GTK4 backend gaps (maui-labs 0.1.0-preview.14), worked around in the Linux head:**
@@ -521,8 +533,9 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   It merges an updated menu layout into the items it has by id and keeps properties the new item lacks: with ids numbered
   afresh on every rebuild a separator became "Language ›" and "Add subscription…" got the language's check mark. It also
   sends `AboutToShow` for a submenu as it opens, and a rebuild then recreated the items and closed the submenu. `DBusMenu`
-  keeps one id per item and set of properties (its key), sends `LayoutUpdated` only when the layout changed, and rebuilds
-  only for the root.
+  keeps one id per item and set of properties (its key; the ids from `StableMenuIds` in Core, tested), sends
+  `LayoutUpdated` only when the layout changed, and rebuilds only for the root. The path of keys joins levels and counts
+  repeats with control characters: with "/" and "#1", an item named "proj#1" took the id of a second "proj".
 - **GTK remote activation.** A start that finds the app's GTK application id (`app.agentstray.tray`) still owned on the
   session bus hands itself to that process (`org.gtk.Application.Activate`), which runs the backend's startup there again,
   and exits. The installer waits until the old process has gone before it starts the new one.
@@ -549,7 +562,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **Running from bin\Debug.** The app starts agents through `agents-tray-cli` next to it, which the
   app project never built: a copy left there from an older build answered "Unexpected argument:
   --agent". A Debug build of the Windows head now builds the CLI and copies it beside the app
-  (`CopyCliNextToApp` in AgentsTray.App.csproj); releases get both from `publish-windows.ps1`.
+  (`CopyCliNextToApp` in AgentsTray.App.Windows.csproj); releases get both from `publish-windows.ps1`.
 - **`$PSScriptRoot` is empty in parameter defaults** under Windows PowerShell 5.1 (`deploy.ps1`
   `-Source` defaulted to a broken path); set such defaults in the script body.
 - **`dotnet publish -o` for Mac Catalyst** (with `CreatePackage=false`) splits the bundle: the publish
@@ -713,8 +726,8 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 
 ```powershell
 dotnet test tests\AgentsTray.Core.Tests --collect:"XPlat Code Coverage"
-dotnet build src\AgentsTray.App -f net10.0-windows10.0.19041.0
-dotnet build src\AgentsTray.App -f net10.0-maccatalyst      # type-checks the macOS shell on Windows
+dotnet build src\AgentsTray.App.Windows
+dotnet build src\AgentsTray.App.Mac                          # type-checks the macOS shell on Windows
 dotnet build src\AgentsTray.App.Linux
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1 -Target <scratch> -NoStatusLine -NoStart
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Uninstall -Target <scratch>
@@ -752,4 +765,10 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
 - Commit only when asked; no AI attribution lines.
 - Ask before changing system or Claude Code settings beyond the status line (autostart, tray promotion).
 - Keep `README.md` and this file in step with the code.
+- One top-level type per file, named after it (a private nested type stays in its owner); the namespace follows the
+  folder (`AgentsTray.App.Linux.Tray.DBus` for `src\AgentsTray.App.Linux\Tray\DBus\`, the Windows head's root namespace
+  being `AgentsTray.App.WinUI`).
+- Member order in a type: properties first, then the fields (constants and static fields with them), then the
+  constructors, the finalizer / `Dispose`, then the methods and the rest; within a group the written order stays. Files
+  are brought to this order when they are touched.
 - Before a release tag, add the version's section to `CHANGELOG.md` (what changed, for users); the release shows it.

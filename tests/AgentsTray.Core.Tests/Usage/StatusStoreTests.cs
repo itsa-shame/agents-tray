@@ -4,9 +4,11 @@ namespace AgentsTray.Core.Tests.Usage;
 
 public class StatusStoreTests
 {
-    private static StatusRecord Record(string sessionId, DateTimeOffset observedAt, string account = "main") =>
-        new(sessionId, account, "claude-opus-5-5", 12.5, 1_000_000, 125_000,
+    private static StatusRecord Record(string sessionId, DateTimeOffset observedAt, string account = "main")
+    {
+        return new StatusRecord(sessionId, account, "claude-opus-5-5", 12.5, 1_000_000, 125_000,
             new RateWindow(20, observedAt.AddHours(2)), null, observedAt, @"D:\Projects");
+    }
 
     [Fact]
     public void Writes_and_reads_back_records()

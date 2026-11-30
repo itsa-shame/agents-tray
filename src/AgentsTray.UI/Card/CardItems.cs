@@ -6,35 +6,46 @@ using AgentsTray.Core.Text;
 namespace AgentsTray.UI.Card;
 
 /// <summary>
-/// The commands rows bind to. One shared instance, so row items compare equal across refreshes
-/// (and are not rebuilt) while their data stays the same.
+///     The commands rows bind to. One shared instance, so row items compare equal across refreshes
+///     (and are not rebuilt) while their data stays the same.
 /// </summary>
 public sealed class RowCommands(
-    ICommand removeAccount, ICommand focus, ICommand openFolder, ICommand stop, ICommand resume, ICommand selectAccount, ICommand tileMenu,
-    ICommand configMenu, ICommand togglePin)
+    ICommand removeAccount,
+    ICommand focus,
+    ICommand openFolder,
+    ICommand stop,
+    ICommand resume,
+    ICommand selectAccount,
+    ICommand tileMenu,
+    ICommand configMenu,
+    ICommand togglePin)
 {
     public ICommand RemoveAccount { get; } = removeAccount;
     public ICommand Focus { get; } = focus;
     public ICommand OpenFolder { get; } = openFolder;
     public ICommand Stop { get; } = stop;
     public ICommand Resume { get; } = resume;
+
     /// <summary>Shows a subscription's details under the tiles (its id as the parameter).</summary>
     public ICommand SelectAccount { get; } = selectAccount;
+
     /// <summary>A right click on a tile: its menu (hide, background, tile settings), its id as the parameter.</summary>
     public ICommand TileMenu { get; } = tileMenu;
+
     /// <summary>The configuration in a tile's details: the menu to change it, the tile's id as the parameter.</summary>
     public ICommand ConfigMenu { get; } = configMenu;
+
     /// <summary>Pins a finished session to the top of Recent, or unpins it (its row as the parameter).</summary>
     public ICommand TogglePin { get; } = togglePin;
 }
 
 /// <summary>
-/// A subscription tile with the texts its buttons need (they follow the language). The selected tile's
-/// details show under the tiles; "New agent" starts the selected tile. The default is chosen in the settings.
+///     A subscription tile with the texts its buttons need (they follow the language). The selected tile's
+///     details show under the tiles; "New agent" starts the selected tile. The default is chosen in the settings.
 /// </summary>
 public sealed record AccountItem(AccountRow Row, bool IsSelected, RowCommands Commands, Texts T)
 {
-    /// <summary>Drawn as an icon (<see cref="TileMode.TwoRows"/>): smaller rings, no name, the default's dot in the corner.</summary>
+    /// <summary>Drawn as an icon (<see cref="TileMode.TwoRows" />): smaller rings, no name, the default's dot in the corner.</summary>
     public bool Icon { get; init; }
 
     /// <summary>The background behind the tile, its icon and its list line (config <c>tiles</c>).</summary>
@@ -80,8 +91,18 @@ public sealed record RecentItem(RecentRow Row, RowCommands Commands, Texts T)
     public string PinTip => Row.IsPinned ? T.UnpinSession : T.PinSession;
 }
 
-/// <summary>A tab of the session search: every folder (<see cref="Folder"/> null) or one project folder; a pinned one shows a pin.</summary>
-public sealed record SearchTabItem(string? Folder, string Label, string CountText, bool IsSelected, bool IsPinned, ICommand Select, ICommand Menu);
+/// <summary>
+///     A tab of the session search: every folder (<see cref="Folder" /> null) or one project folder; a pinned one
+///     shows a pin.
+/// </summary>
+public sealed record SearchTabItem(
+    string? Folder,
+    string Label,
+    string CountText,
+    bool IsSelected,
+    bool IsPinned,
+    ICommand Select,
+    ICommand Menu);
 
 /// <summary>A page number under the history's results (or a gap, "…"); the current one in the accent.</summary>
 public sealed record PagerItem(int Page, string Label, bool IsCurrent, bool IsGap, ICommand Go)

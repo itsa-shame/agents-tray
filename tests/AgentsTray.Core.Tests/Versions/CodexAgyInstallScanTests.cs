@@ -6,7 +6,8 @@ namespace AgentsTray.Core.Tests.Versions;
 
 public class CodexAgyInstallScanTests
 {
-    private const string CodexPackage = """{"layoutVersion":1,"version":"0.172.0","target":"x86_64-pc-windows-msvc","entrypoint":"bin/codex.exe"}""";
+    private const string CodexPackage =
+        """{"layoutVersion":1,"version":"0.172.0","target":"x86_64-pc-windows-msvc","entrypoint":"bin/codex.exe"}""";
 
     [Fact]
     public void Codex_standalone_on_windows_runs_through_its_bin_folder_and_lists_the_releases_on_disk()
@@ -14,8 +15,10 @@ public class CodexAgyInstallScanTests
         using var machine = new ScannerFixture(HostOs.Windows);
         machine.File(CodexPackage, "home", ".codex", "packages", "standalone", "current", "codex-package.json");
         machine.File("", "home", ".codex", "packages", "standalone", "current", "bin", "codex.exe");
-        machine.File("", "home", ".codex", "packages", "standalone", "releases", "0.171.0-x86_64-pc-windows-msvc", "bin", "codex.exe");
-        machine.File("", "home", ".codex", "packages", "standalone", "releases", "0.172.0-x86_64-pc-windows-msvc", "bin", "codex.exe");
+        machine.File("", "home", ".codex", "packages", "standalone", "releases", "0.171.0-x86_64-pc-windows-msvc",
+            "bin", "codex.exe");
+        machine.File("", "home", ".codex", "packages", "standalone", "releases", "0.172.0-x86_64-pc-windows-msvc",
+            "bin", "codex.exe");
         var bin = machine.File("", "local", "Programs", "OpenAI", "Codex", "bin", "codex.exe");
 
         var install = Assert.Single(machine.Scan(AgentKind.Codex).Installs);
@@ -64,15 +67,18 @@ public class CodexAgyInstallScanTests
         var npm = Assert.Single(windows.Scan(AgentKind.Codex).Installs);
         var brew = Assert.Single(mac.Scan(AgentKind.Codex).Installs);
 
-        Assert.Equal((InstallMethod.Npm, shim, "0.171.0", "@openai/codex"), (npm.Method, npm.Executable, npm.Version, npm.PackageId));
-        Assert.Equal((InstallMethod.Homebrew, bin, "0.170.0", "codex"), (brew.Method, brew.Executable, brew.Version, brew.PackageId));
+        Assert.Equal((InstallMethod.Npm, shim, "0.171.0", "@openai/codex"),
+            (npm.Method, npm.Executable, npm.Version, npm.PackageId));
+        Assert.Equal((InstallMethod.Homebrew, bin, "0.170.0", "codex"),
+            (brew.Method, brew.Executable, brew.Version, brew.PackageId));
     }
 
     [Fact]
     public void Codex_winget_package_exe_is_used_when_there_is_no_link()
     {
         using var machine = new ScannerFixture(HostOs.Windows);
-        var exe = machine.File("", "local", "Microsoft", "WinGet", "Packages", "OpenAI.Codex_Microsoft.Winget.Source_8wekyb3d8bbwe",
+        var exe = machine.File("", "local", "Microsoft", "WinGet", "Packages",
+            "OpenAI.Codex_Microsoft.Winget.Source_8wekyb3d8bbwe",
             "codex-x86_64-pc-windows-msvc.exe");
         machine.UninstallVersions["OpenAI.Codex_Microsoft.Winget.Source_8wekyb3d8bbwe"] = "0.169.0";
 
@@ -86,7 +92,8 @@ public class CodexAgyInstallScanTests
     {
         using var machine = new ScannerFixture(HostOs.Linux);
         var bin = machine.File("", "home", ".bun", "bin", "codex");
-        machine.File("""{"version":"0.168.0"}""", "home", ".bun", "install", "global", "node_modules", "@openai", "codex", "package.json");
+        machine.File("""{"version":"0.168.0"}""", "home", ".bun", "install", "global", "node_modules", "@openai",
+            "codex", "package.json");
 
         var install = Assert.Single(machine.Scan(AgentKind.Codex).Installs);
 
@@ -127,7 +134,8 @@ public class CodexAgyInstallScanTests
 
         var install = Assert.Single(machine.Scan(AgentKind.Antigravity).Installs);
 
-        Assert.Equal((InstallMethod.Homebrew, wrapper, "1.5.18", "antigravity-cli"), (install.Method, install.Executable, install.Version, install.PackageId));
+        Assert.Equal((InstallMethod.Homebrew, wrapper, "1.5.18", "antigravity-cli"),
+            (install.Method, install.Executable, install.Version, install.PackageId));
         Assert.Empty(machine.Probed);
     }
 
@@ -135,7 +143,8 @@ public class CodexAgyInstallScanTests
     public void Agy_winget_asks_the_binary_because_its_updater_moves_on_without_winget()
     {
         using var machine = new ScannerFixture(HostOs.Windows);
-        machine.File("", "local", "Microsoft", "WinGet", "Packages", "Google.AntigravityCLI_Microsoft.Winget.Source_8wekyb3d8bbwe", "agy.exe");
+        machine.File("", "local", "Microsoft", "WinGet", "Packages",
+            "Google.AntigravityCLI_Microsoft.Winget.Source_8wekyb3d8bbwe", "agy.exe");
         var link = machine.File("", "local", "Microsoft", "WinGet", "Links", "agy.exe");
         machine.UninstallVersions["Google.AntigravityCLI_Microsoft.Winget.Source_8wekyb3d8bbwe"] = "1.5.17";
         machine.ProbedVersions[link] = "1.5.19";

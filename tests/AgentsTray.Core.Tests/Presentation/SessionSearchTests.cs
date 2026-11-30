@@ -20,14 +20,19 @@ public class SessionSearchTests
         Session("b", "Add dark mode", Site, 2, AgentKind.Codex),
         Session("c", "Write release notes", Docs, 3),
         Session("d", "Миграция базы", Site, 5, prompts: "Перенеси схему на Postgres"),
-        Session("e", "Old landing page", OldSite, 30),
+        Session("e", "Old landing page", OldSite, 30)
     ];
 
-    private static RecentSession Session(string id, string title, string cwd, int hoursAgo, AgentKind agent = AgentKind.Claude, string prompts = "") =>
-        new(id, title, cwd, Now.AddHours(-hoursAgo)) { Agent = agent, PromptText = prompts };
+    private static RecentSession Session(string id, string title, string cwd, int hoursAgo,
+        AgentKind agent = AgentKind.Claude, string prompts = "")
+    {
+        return new RecentSession(id, title, cwd, Now.AddHours(-hoursAgo)) { Agent = agent, PromptText = prompts };
+    }
 
-    private static SearchView View(string? query, string? folder = null, int max = 50) =>
-        SessionSearch.View(Sessions, query, folder, max, All);
+    private static SearchView View(string? query, string? folder = null, int max = 50)
+    {
+        return SessionSearch.View(Sessions, query, folder, max, All);
+    }
 
     [Trait("Paths", "Windows")]
     [Fact]
@@ -50,8 +55,10 @@ public class SessionSearchTests
     [InlineData("СХЕМУ postgres", "d")]
     [InlineData("archive", "e")]
     [InlineData("release   notes", "c")]
-    public void Every_term_must_match_the_title_folder_prompts_or_agent_ignoring_case(string query, string expected) =>
+    public void Every_term_must_match_the_title_folder_prompts_or_agent_ignoring_case(string query, string expected)
+    {
         Assert.Equal([expected], View(query).Results.Select(s => s.SessionId));
+    }
 
     [Fact]
     public void A_query_nothing_matches_leaves_only_the_all_tab()
@@ -101,8 +108,8 @@ public class SessionSearchTests
     [Fact]
     public void Results_turn_pages_and_a_page_past_the_end_shows_the_last()
     {
-        var second = SessionSearch.View(Sessions, "", null, 2, All, page: 1);
-        var past = SessionSearch.View(Sessions, "", null, 2, All, page: 9);
+        var second = SessionSearch.View(Sessions, "", null, 2, All, 1);
+        var past = SessionSearch.View(Sessions, "", null, 2, All, 9);
 
         Assert.Equal(["c", "d"], second.Results.Select(s => s.SessionId));
         Assert.Equal(1, second.Page);
@@ -150,7 +157,7 @@ public class SessionSearchTests
         [
             Session("x", "One", "/home/user/a/site", 1),
             Session("y", "Two", "/home/user/b/site/", 2),
-            Session("z", "Three", "/home/user/tools", 3),
+            Session("z", "Three", "/home/user/tools", 3)
         ];
 
         var view = SessionSearch.View(sessions, "", null, 50, All);

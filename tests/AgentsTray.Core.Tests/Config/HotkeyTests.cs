@@ -73,11 +73,14 @@ public class HotkeyTests
 
         Assert.Equal(new HotkeyCheck(new Hotkey(HotkeyModifiers.Win, "H"), HotkeyProblem.None),
             hotkeys.Check(HotkeyAction.History, new KeyChord(HotkeyModifiers.Win, "h")));
-        Assert.Equal(HotkeyProblem.NeedsModifier, hotkeys.Check(HotkeyAction.History, new KeyChord(HotkeyModifiers.Shift, "H")).Problem);
-        Assert.Equal(HotkeyProblem.NeedsModifier, hotkeys.Check(HotkeyAction.History, new KeyChord(HotkeyModifiers.Ctrl, null)).Problem);
+        Assert.Equal(HotkeyProblem.NeedsModifier,
+            hotkeys.Check(HotkeyAction.History, new KeyChord(HotkeyModifiers.Shift, "H")).Problem);
+        Assert.Equal(HotkeyProblem.NeedsModifier,
+            hotkeys.Check(HotkeyAction.History, new KeyChord(HotkeyModifiers.Ctrl, null)).Problem);
         Assert.Equal(new HotkeyCheck(CtrlAltA, HotkeyProblem.UsedElsewhere, HotkeyAction.ToggleCard),
             hotkeys.Check(HotkeyAction.History, new KeyChord(CtrlAltA.Modifiers, "A")));
-        Assert.Equal(HotkeyProblem.None, hotkeys.Check(HotkeyAction.ToggleCard, new KeyChord(CtrlAltA.Modifiers, "A")).Problem);
+        Assert.Equal(HotkeyProblem.None,
+            hotkeys.Check(HotkeyAction.ToggleCard, new KeyChord(CtrlAltA.Modifiers, "A")).Problem);
     }
 
     [Fact]
@@ -87,8 +90,8 @@ public class HotkeyTests
 
         Assert.Equal(CtrlAltA, hotkeys.For(HotkeyAction.ToggleCard));
         Assert.Null(hotkeys.For(HotkeyAction.History));
-        Assert.Equal(HotkeyAction.ToggleCard, hotkeys.UsedBy(CtrlAltA, except: HotkeyAction.NewAgent));
-        Assert.Null(hotkeys.UsedBy(CtrlAltA, except: HotkeyAction.ToggleCard));
+        Assert.Equal(HotkeyAction.ToggleCard, hotkeys.UsedBy(CtrlAltA, HotkeyAction.NewAgent));
+        Assert.Null(hotkeys.UsedBy(CtrlAltA, HotkeyAction.ToggleCard));
         Assert.Equal([(HotkeyAction.ToggleCard, CtrlAltA)], hotkeys.Assigned());
         Assert.Empty(hotkeys.With(HotkeyAction.ToggleCard, null).Assigned());
     }

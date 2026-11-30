@@ -9,7 +9,7 @@ public enum SessionStatus
     Idle,
 
     /// <summary>The agent waits for the user to approve a tool call.</summary>
-    Waiting,
+    Waiting
 }
 
 /// <summary>What Claude Code writes to ~/.claude/sessions/&lt;pid&gt;.json while a session runs.</summary>
@@ -33,18 +33,12 @@ public static class SessionFileParser
     public static SessionFile? Parse(string json)
     {
         using var document = JsonRead.TryParse(json);
-        if (document is null || !document.RootElement.IsObject())
-        {
-            return null;
-        }
+        if (document is null || !document.RootElement.IsObject()) return null;
 
         var root = document.RootElement;
         var pid = root.Long("pid");
         var sessionId = root.Str("sessionId");
-        if (pid is not (> 0 and <= int.MaxValue) || !Ids.IsSessionId(sessionId))
-        {
-            return null;
-        }
+        if (pid is not (> 0 and <= int.MaxValue) || !Ids.IsSessionId(sessionId)) return null;
 
         var nameSource = root.Str("nameSource");
         return new SessionFile(
@@ -59,20 +53,26 @@ public static class SessionFileParser
             {
                 "busy" => SessionStatus.Busy,
                 "idle" => SessionStatus.Idle,
-                _ => SessionStatus.Unknown,
+                _ => SessionStatus.Unknown
             },
             Cap(root.Str("kind")),
             Cap(root.Str("entrypoint")));
     }
 
-    internal static string CleanPath(string? path) =>
-        path is { Length: > 0 and <= MaxPathLength } && Path.IsPathFullyQualified(path) ? path : "";
+    internal static string CleanPath(string? path)
+    {
+        return path is { Length: > 0 and <= MaxPathLength } && Path.IsPathFullyQualified(path) ? path : "";
+    }
 
-    internal static string Cap(string? text) =>
-        text is null ? "" : text.Length > MaxTextLength ? text[..MaxTextLength] : text;
+    internal static string Cap(string? text)
+    {
+        return text is null ? "" : text.Length > MaxTextLength ? text[..MaxTextLength] : text;
+    }
 
-    private static DateTimeOffset FromUnixMilliseconds(long? milliseconds) =>
-        milliseconds is >= 0 and <= 253_402_300_799_999
+    private static DateTimeOffset FromUnixMilliseconds(long? milliseconds)
+    {
+        return milliseconds is >= 0 and <= 253_402_300_799_999
             ? DateTimeOffset.FromUnixTimeMilliseconds(milliseconds.Value)
             : DateTimeOffset.UnixEpoch;
+    }
 }

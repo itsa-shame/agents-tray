@@ -6,20 +6,33 @@ public class CodexRolloutTests
 {
     internal const string ThreadId = "019a8f3c-1d2e-7a10-9b3c-0123456789ab";
 
-    internal static string Meta(string cwd, string id = ThreadId, string time = "2026-11-17T09:12:03.512Z", string extra = "\"source\":\"cli\",\"thread_source\":\"user\"") =>
-        $$$"""{"timestamp":"{{{time}}}","type":"session_meta","payload":{"id":"{{{id}}}","session_id":"{{{id}}}","timestamp":"{{{time}}}","cwd":"{{{cwd.Replace("\\", "\\\\")}}}","originator":"codex_cli_rs","cli_version":"0.169.0",{{{extra}}},"history_mode":"paginated"}}""";
+    internal const string TurnContext =
+        """{"timestamp":"2026-11-17T09:12:10.000Z","type":"turn_context","payload":{"cwd":"D:\\Projects\\site","model":"gpt-5-codex"}}""";
 
-    internal const string TurnContext = """{"timestamp":"2026-11-17T09:12:10.000Z","type":"turn_context","payload":{"cwd":"D:\\Projects\\site","model":"gpt-5-codex"}}""";
+    internal const string TaskStarted =
+        """{"timestamp":"2026-11-17T09:12:10.100Z","type":"event_msg","payload":{"type":"task_started","turn_id":"t1"}}""";
 
-    internal static string UserMessage(string text) =>
-        $$$$"""{"timestamp":"2026-11-17T09:12:09.000Z","type":"event_msg","payload":{"type":"item_completed","thread_id":"{{{{ThreadId}}}}","turn_id":"t1","item":{"type":"UserMessage","id":"u1","content":[{"type":"text","text":"{{{{text}}}}","text_elements":[]}]}}}""";
+    internal const string TaskComplete =
+        """{"timestamp":"2026-11-17T09:13:20.000Z","type":"event_msg","payload":{"type":"task_complete","turn_id":"t1","last_agent_message":"Done."}}""";
 
-    internal const string TaskStarted = """{"timestamp":"2026-11-17T09:12:10.100Z","type":"event_msg","payload":{"type":"task_started","turn_id":"t1"}}""";
+    internal static string Meta(string cwd, string id = ThreadId, string time = "2026-11-17T09:12:03.512Z",
+        string extra = "\"source\":\"cli\",\"thread_source\":\"user\"")
+    {
+        return
+            $$$"""{"timestamp":"{{{time}}}","type":"session_meta","payload":{"id":"{{{id}}}","session_id":"{{{id}}}","timestamp":"{{{time}}}","cwd":"{{{cwd.Replace("\\", "\\\\")}}}","originator":"codex_cli_rs","cli_version":"0.169.0",{{{extra}}},"history_mode":"paginated"}}""";
+    }
 
-    internal const string TaskComplete = """{"timestamp":"2026-11-17T09:13:20.000Z","type":"event_msg","payload":{"type":"task_complete","turn_id":"t1","last_agent_message":"Done."}}""";
+    internal static string UserMessage(string text)
+    {
+        return
+            $$$$"""{"timestamp":"2026-11-17T09:12:09.000Z","type":"event_msg","payload":{"type":"item_completed","thread_id":"{{{{ThreadId}}}}","turn_id":"t1","item":{"type":"UserMessage","id":"u1","content":[{"type":"text","text":"{{{{text}}}}","text_elements":[]}]}}}""";
+    }
 
-    internal static string TokenCount(string limitId = "codex", double primary = 12, double secondary = 3) =>
-        $$$$"""{"timestamp":"2026-11-17T09:13:10.004Z","ordinal":41,"type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":48213,"total_tokens":49745},"last_token_usage":{"input_tokens":20110,"cached_input_tokens":19840,"output_tokens":410,"total_tokens":20520},"model_context_window":258400},"rate_limits":{"limit_id":"{{{{limitId}}}}","primary":{"used_percent":{{{{primary}}}},"window_minutes":300,"resets_at":1763380000},"secondary":{"used_percent":{{{{secondary}}}},"window_minutes":10080,"resets_at":1763900000},"plan_type":"plus"}}}""";
+    internal static string TokenCount(string limitId = "codex", double primary = 12, double secondary = 3)
+    {
+        return
+            $$$$"""{"timestamp":"2026-11-17T09:13:10.004Z","ordinal":41,"type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":48213,"total_tokens":49745},"last_token_usage":{"input_tokens":20110,"cached_input_tokens":19840,"output_tokens":410,"total_tokens":20520},"model_context_window":258400},"rate_limits":{"limit_id":"{{{{limitId}}}}","primary":{"used_percent":{{{{primary}}}},"window_minutes":300,"resets_at":1763380000},"secondary":{"used_percent":{{{{secondary}}}},"window_minutes":10080,"resets_at":1763900000},"plan_type":"plus"}}}""";
+    }
 
     [Trait("Paths", "Windows")]
     [Fact]
@@ -37,12 +50,16 @@ public class CodexRolloutTests
     [Fact]
     public void Sub_agent_threads_and_broken_lines_are_not_user_sessions()
     {
-        var subAgent = CodexRolloutReader.ParseMeta(Meta(@"D:\Projects\site", extra: "\"source\":{\"subagent\":\"review\"},\"thread_source\":\"subagent\""))!;
+        var subAgent = CodexRolloutReader.ParseMeta(Meta(@"D:\Projects\site",
+            extra: "\"source\":{\"subagent\":\"review\"},\"thread_source\":\"subagent\""))!;
 
         Assert.False(subAgent.IsUserThread);
-        Assert.True(CodexRolloutReader.ParseMeta(Meta(@"D:\Projects\site", extra: "\"model_provider\":\"openai\""))!.IsUserThread);
-        Assert.False(CodexRolloutReader.ParseMeta(Meta(@"D:\Projects\site", extra: $"\"source\":\"cli\",\"parent_thread_id\":\"{ThreadId}\""))!.IsUserThread);
-        Assert.Null(CodexRolloutReader.ParseMeta("""{"type":"session_meta","payload":{"id":"x y","cwd":"relative"}}"""));
+        Assert.True(CodexRolloutReader.ParseMeta(Meta(@"D:\Projects\site", extra: "\"model_provider\":\"openai\""))!
+            .IsUserThread);
+        Assert.False(CodexRolloutReader.ParseMeta(Meta(@"D:\Projects\site",
+            extra: $"\"source\":\"cli\",\"parent_thread_id\":\"{ThreadId}\""))!.IsUserThread);
+        Assert.Null(
+            CodexRolloutReader.ParseMeta("""{"type":"session_meta","payload":{"id":"x y","cwd":"relative"}}"""));
         Assert.Null(CodexRolloutReader.ParseMeta(TurnContext));
         Assert.Null(CodexRolloutReader.ParseMeta("not json"));
     }
@@ -50,7 +67,9 @@ public class CodexRolloutTests
     [Fact]
     public void The_tail_tells_a_running_turn_context_model_and_limits()
     {
-        var facts = CodexRolloutReader.FromLines([Meta(@"D:\Projects\site"), TurnContext, UserMessage("Fix it"), TaskStarted, TokenCount()]);
+        var facts = CodexRolloutReader.FromLines([
+            Meta(@"D:\Projects\site"), TurnContext, UserMessage("Fix it"), TaskStarted, TokenCount()
+        ]);
 
         Assert.True(facts.Busy);
         Assert.Equal(20_520, facts.UsedTokens);
@@ -69,7 +88,8 @@ public class CodexRolloutTests
     public void A_completed_turn_is_idle_and_a_tail_without_turns_is_unknown()
     {
         Assert.False(CodexRolloutReader.FromLines([TaskStarted, TokenCount(), TaskComplete]).Busy);
-        Assert.False(CodexRolloutReader.FromLines([TaskStarted, """{"type":"event_msg","payload":{"type":"turn_aborted"}}"""]).Busy);
+        Assert.False(CodexRolloutReader
+            .FromLines([TaskStarted, """{"type":"event_msg","payload":{"type":"turn_aborted"}}"""]).Busy);
         Assert.Null(CodexRolloutReader.FromLines([TokenCount()]).Busy);
         Assert.Equal(CodexTailFacts.Empty, CodexRolloutReader.FromLines([]));
     }
@@ -77,7 +97,7 @@ public class CodexRolloutTests
     [Fact]
     public void Limits_of_another_family_are_skipped_for_the_default_one()
     {
-        var facts = CodexRolloutReader.FromLines([TokenCount("codex", primary: 40), TokenCount("codex_spark", primary: 99)]);
+        var facts = CodexRolloutReader.FromLines([TokenCount("codex", 40), TokenCount("codex_spark", 99)]);
 
         Assert.Equal(40, facts.RateLimits!.FiveHour!.UsedPercent);
         Assert.Null(CodexRolloutReader.FromLines([TokenCount("codex_spark")]).RateLimits);
@@ -86,7 +106,8 @@ public class CodexRolloutTests
     [Fact]
     public void Api_key_sessions_without_windows_have_no_limits()
     {
-        const string line = """{"timestamp":"2026-11-17T09:13:10Z","type":"event_msg","payload":{"type":"token_count","info":null,"rate_limits":{"limit_id":"codex","primary":null,"secondary":null}}}""";
+        const string line =
+            """{"timestamp":"2026-11-17T09:13:10Z","type":"event_msg","payload":{"type":"token_count","info":null,"rate_limits":{"limit_id":"codex","primary":null,"secondary":null}}}""";
 
         var facts = CodexRolloutReader.FromLines([line]);
 
@@ -99,9 +120,12 @@ public class CodexRolloutTests
     public void The_first_prompt_comes_from_paginated_or_legacy_events_without_the_files_preamble()
     {
         using var dir = new TempDir();
-        var paginated = dir.Write("a.jsonl", string.Join("\n", Meta(@"D:\Projects\site"), TurnContext, UserMessage("Fix the login test"), TaskStarted) + "\n");
+        var paginated = dir.Write("a.jsonl",
+            string.Join("\n", Meta(@"D:\Projects\site"), TurnContext, UserMessage("Fix the login test"), TaskStarted) +
+            "\n");
         var legacy = dir.Write("b.jsonl", Meta(@"D:\Projects\site") + "\n"
-            + """{"type":"event_msg","payload":{"type":"user_message","message":"# Files mentioned by the user:\n\n## a.cs\n\n## My request:\nRename the class"}}""" + "\n");
+                                                                    + """{"type":"event_msg","payload":{"type":"user_message","message":"# Files mentioned by the user:\n\n## a.cs\n\n## My request:\nRename the class"}}""" +
+                                                                    "\n");
         var empty = dir.Write("c.jsonl", Meta(@"D:\Projects\site") + "\n");
 
         Assert.Equal("Fix the login test", CodexRolloutReader.ReadFirstPrompt(paginated));
@@ -123,8 +147,8 @@ public class CodexRolloutTests
         dir.Write(Path.Combine("2026", "xx", "01", $"rollout-2026-11-01T09-12-03-{ThreadId}.jsonl"), "{}");
         File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddHours(-1));
 
-        var files = CodexRolloutFiles.Recent(dir.Path, maxDays: 7);
-        var newestDayOnly = CodexRolloutFiles.Recent(dir.Path, maxDays: 1);
+        var files = CodexRolloutFiles.Recent(dir.Path, 7);
+        var newestDayOnly = CodexRolloutFiles.Recent(dir.Path, 1);
 
         Assert.Equal([recent, old], files.Select(f => f.Path));
         Assert.Equal([ThreadId, other], files.Select(f => f.ThreadId));
@@ -140,7 +164,7 @@ public class CodexRolloutTests
             $$"""{"id":"{{ThreadId}}","thread_name":"First","updated_at":"2026-11-17T09:00:00Z"}""",
             $$"""{"id":"{{ThreadId}}","thread_name":"Login fix","updated_at":"2026-11-17T10:00:00Z"}""",
             """{"id":"bad id","thread_name":"x"}""",
-            "garbage",
+            "garbage"
         ]);
 
         Assert.Equal("Login fix", Assert.Single(names).Value);

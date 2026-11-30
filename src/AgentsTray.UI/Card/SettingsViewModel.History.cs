@@ -1,29 +1,40 @@
 using System.Windows.Input;
 using AgentsTray.Core.Config;
-using AgentsTray.Core.Presentation;
 
 namespace AgentsTray.UI.Card;
 
-/// <summary>A row of the history's project folders: pinned (its tab first), shown (unticked = hidden from the history), the folder.</summary>
-public sealed record HistoryFolderRow(string Folder, bool IsPinned, bool IsShown, ICommand TogglePin, ICommand ToggleShown);
+/// <summary>
+///     A row of the history's project folders: pinned (its tab first), shown (unticked = hidden from the history),
+///     the folder.
+/// </summary>
+public sealed record HistoryFolderRow(
+    string Folder,
+    bool IsPinned,
+    bool IsShown,
+    ICommand TogglePin,
+    ICommand ToggleShown);
 
 /// <summary>
-/// The session history page: a table of project folders (the pinned and hidden ones, the recent ones, every folder the
-/// history read, and folders added here) with a check box to pin a folder's tab and one to show it. Drafted like the
-/// other pages; a history tab's menu saves at once.
+///     The session history page: a table of project folders (the pinned and hidden ones, the recent ones, every folder the
+///     history read, and folders added here) with a check box to pin a folder's tab and one to show it. Drafted like the
+///     other pages; a history tab's menu saves at once.
 /// </summary>
 public sealed partial class SettingsViewModel
 {
     private static readonly StringComparer FolderComparer = StringComparer.OrdinalIgnoreCase;
+    private ICommand? _addHistoryFolder;
+    private IReadOnlyList<string> _addedFolders = [];
+    private IReadOnlyList<HistoryFolderRow> _historyRows = [];
+    private IReadOnlyList<string> _knownFolders = [];
 
     private ICommand? _toggleFolderPin;
     private ICommand? _toggleFolderShown;
-    private ICommand? _addHistoryFolder;
-    private IReadOnlyList<string> _knownFolders = [];
-    private IReadOnlyList<string> _addedFolders = [];
-    private IReadOnlyList<HistoryFolderRow> _historyRows = [];
 
-    public IReadOnlyList<HistoryFolderRow> HistoryRows { get => _historyRows; private set => SetList(ref _historyRows, value); }
+    public IReadOnlyList<HistoryFolderRow> HistoryRows
+    {
+        get => _historyRows;
+        private set => SetList(ref _historyRows, value);
+    }
 
     public bool HasHistoryRows => HistoryRows.Count > 0;
 
@@ -50,16 +61,16 @@ public sealed partial class SettingsViewModel
     /// <summary>The recent folders and those the history read: the table offers them besides the pinned and hidden ones.</summary>
     public void SetKnownFolders(IReadOnlyList<string> folders)
     {
-        if (folders.SequenceEqual(_knownFolders, FolderComparer))
-        {
-            return;
-        }
+        if (folders.SequenceEqual(_knownFolders, FolderComparer)) return;
 
         _knownFolders = folders;
         UpdateHistory();
     }
 
-    private void ChangeHistory(HistoryFolders history) => Change(draft => draft with { History = history });
+    private void ChangeHistory(HistoryFolders history)
+    {
+        Change(draft => draft with { History = history });
+    }
 
     private async Task AddHistoryFolderAsync()
     {
@@ -79,7 +90,8 @@ public sealed partial class SettingsViewModel
             .Concat(_knownFolders)
             .Select(HistoryFolders.Key)
             .Distinct(FolderComparer)
-            .Select(folder => new HistoryFolderRow(folder, history.IsPinned(folder), !history.IsHidden(folder), ToggleFolderPinCommand,
+            .Select(folder => new HistoryFolderRow(folder, history.IsPinned(folder), !history.IsHidden(folder),
+                ToggleFolderPinCommand,
                 ToggleFolderShownCommand))
             .ToList();
         Raise(nameof(HasHistoryRows));

@@ -4,10 +4,11 @@ using AgentsTray.UI.Platform;
 namespace AgentsTray.UI.Controls;
 
 /// <summary>
-/// The rows of a <see cref="MenuLayer"/>'s list, built from <see cref="MenuEntry"/> data like a WinUI menu: a command
-/// (the default entry in strong text, a disabled one greyed out and inert, a check mark where set), a separator, a
-/// submenu (a chevron on the right), and over a submenu's entries a row that goes back. A list with check marks or a
-/// way back gives every row the mark column, and one with submenus the chevron column, so its texts line up.
+///     The rows of a <see cref="MenuLayer" />'s list, built from <see cref="MenuEntry" /> data like a WinUI menu: a
+///     command
+///     (the default entry in strong text, a disabled one greyed out and inert, a check mark where set), a separator, a
+///     submenu (a chevron on the right), and over a submenu's entries a row that goes back. A list with check marks or a
+///     way back gives every row the mark column, and one with submenus the chevron column, so its texts line up.
 /// </summary>
 internal static class MenuRows
 {
@@ -20,27 +21,24 @@ internal static class MenuRows
     private const double FallbackCharWidth = 7.5;
     private static readonly Thickness RowPadding = new(8, 0);
 
-    /// <summary>A built list: its rows, their total height, the labels to measure and the width beside the texts.</summary>
-    public sealed record Built(IReadOnlyList<View> Rows, double Height, IReadOnlyList<Label> Texts, double FixedWidth);
-
     /// <param name="title">The submenu's title over its entries (a row that goes back); null for the menu itself.</param>
-    public static Built Build(string? title, IReadOnlyList<MenuEntry> entries, Action<MenuCommand> choose, Action<SubMenu> open, Action back)
+    public static Built Build(string? title, IReadOnlyList<MenuEntry> entries, Action<MenuCommand> choose,
+        Action<SubMenu> open, Action back)
     {
         var columns = new Columns(
-            Marks: title is not null || entries.OfType<MenuCommand>().Any(command => command.IsChecked),
-            Chevrons: entries.Any(entry => entry is SubMenu));
+            title is not null || entries.OfType<MenuCommand>().Any(command => command.IsChecked),
+            entries.Any(entry => entry is SubMenu));
         var rows = new List<View>();
         var texts = new List<Label>();
         if (title is not null)
         {
-            var header = Text(title, strong: true, enabled: true);
+            var header = Text(title, true, true);
             texts.Add(header);
             rows.Add(Row(columns, header, Mark(Icons.ChevronLeft), null, back));
             rows.Add(Separator());
         }
 
         foreach (var entry in entries)
-        {
             switch (entry)
             {
                 case MenuCommand command:
@@ -50,7 +48,7 @@ internal static class MenuRows
                         command.IsEnabled ? () => choose(command) : null));
                     break;
                 case SubMenu sub:
-                    var subText = Text(sub.Text, strong: false, enabled: true);
+                    var subText = Text(sub.Text, false, true);
                     texts.Add(subText);
                     rows.Add(Row(columns, subText, null, Mark(Icons.ChevronRight), () => open(sub)));
                     break;
@@ -58,15 +56,15 @@ internal static class MenuRows
                     rows.Add(Separator());
                     break;
             }
-        }
 
-        var fixedWidth = RowPadding.HorizontalThickness + (columns.Marks ? MarkColumn + ColumnGap : 0) + (columns.Chevrons ? ColumnGap + MarkColumn : 0);
+        var fixedWidth = RowPadding.HorizontalThickness + (columns.Marks ? MarkColumn + ColumnGap : 0) +
+                         (columns.Chevrons ? ColumnGap + MarkColumn : 0);
         return new Built(rows, rows.Sum(row => row.HeightRequest), texts, fixedWidth);
     }
 
     /// <summary>
-    /// The width the list asks for: its widest text as the platform measures it (an estimate where a label has no
-    /// handler yet), plus the columns beside the texts, at least <see cref="MinListWidth"/>.
+    ///     The width the list asks for: its widest text as the platform measures it (an estimate where a label has no
+    ///     handler yet), plus the columns beside the texts, at least <see cref="MinListWidth" />.
     /// </summary>
     public static double Width(Built built)
     {
@@ -80,17 +78,12 @@ internal static class MenuRows
         return Math.Max(MinListWidth, Math.Ceiling(widest) + built.FixedWidth);
     }
 
-    private sealed record Columns(bool Marks, bool Chevrons);
-
     private static Label Text(string text, bool strong, bool enabled)
     {
         var label = new Label { Text = text, VerticalOptions = LayoutOptions.Center };
         label.SetDynamicResource(VisualElement.StyleProperty, strong ? "TypeBodyStrong" : "TypeBody");
         label.LineBreakMode = LineBreakMode.MiddleTruncation;
-        if (!enabled)
-        {
-            label.SetDynamicResource(Label.TextColorProperty, "TextDisabledColor");
-        }
+        if (!enabled) label.SetDynamicResource(Label.TextColorProperty, "TextDisabledColor");
 
         return label;
     }
@@ -102,7 +95,10 @@ internal static class MenuRows
         return glyph;
     }
 
-    /// <summary>A row: [mark] text [chevron]; the hover fill and a tap when <paramref name="tapped"/> is set; its whole text as a tip.</summary>
+    /// <summary>
+    ///     A row: [mark] text [chevron]; the hover fill and a tap when <paramref name="tapped" /> is set; its whole text
+    ///     as a tip.
+    /// </summary>
     private static Border Row(Columns columns, Label text, View? mark, View? chevron, Action? tapped)
     {
         var grid = new Grid
@@ -111,8 +107,8 @@ internal static class MenuRows
             {
                 new ColumnDefinition(new GridLength(columns.Marks ? MarkColumn + ColumnGap : 0)),
                 new ColumnDefinition(GridLength.Star),
-                new ColumnDefinition(new GridLength(columns.Chevrons ? ColumnGap + MarkColumn : 0)),
-            },
+                new ColumnDefinition(new GridLength(columns.Chevrons ? ColumnGap + MarkColumn : 0))
+            }
         };
         if (mark is not null)
         {
@@ -143,11 +139,16 @@ internal static class MenuRows
         return row;
     }
 
-    /// <summary>A hairline across the list with room above and below, <see cref="SeparatorHeight"/> tall.</summary>
+    /// <summary>A hairline across the list with room above and below, <see cref="SeparatorHeight" /> tall.</summary>
     private static Grid Separator()
     {
         var line = new BoxView { HeightRequest = 1, VerticalOptions = LayoutOptions.Center, InputTransparent = true };
         line.SetDynamicResource(BoxView.ColorProperty, "DividerColor");
         return new Grid { HeightRequest = SeparatorHeight, InputTransparent = true, Children = { line } };
     }
+
+    /// <summary>A built list: its rows, their total height, the labels to measure and the width beside the texts.</summary>
+    public sealed record Built(IReadOnlyList<View> Rows, double Height, IReadOnlyList<Label> Texts, double FixedWidth);
+
+    private sealed record Columns(bool Marks, bool Chevrons);
 }

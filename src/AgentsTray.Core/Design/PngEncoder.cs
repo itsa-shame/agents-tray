@@ -4,7 +4,7 @@ using System.Text;
 
 namespace AgentsTray.Core.Design;
 
-/// <summary>Writes an <see cref="IconBitmap"/> as a PNG (8-bit RGBA, no filtering): menu-bar images and icon previews.</summary>
+/// <summary>Writes an <see cref="IconBitmap" /> as a PNG (8-bit RGBA, no filtering): menu-bar images and icon previews.</summary>
 public static class PngEncoder
 {
     private static readonly byte[] Signature = [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A];
@@ -30,7 +30,7 @@ public static class PngEncoder
     {
         var stride = bitmap.Width * 4;
         using var compressed = new MemoryStream();
-        using (var zlib = new ZLibStream(compressed, CompressionLevel.Optimal, leaveOpen: true))
+        using (var zlib = new ZLibStream(compressed, CompressionLevel.Optimal, true))
         {
             for (var y = 0; y < bitmap.Height; y++)
             {
@@ -57,10 +57,7 @@ public static class PngEncoder
     private static uint Crc(byte[] type, byte[] data)
     {
         var crc = 0xFFFFFFFFu;
-        foreach (var b in type.Concat(data))
-        {
-            crc = CrcTable[(crc ^ b) & 0xFF] ^ (crc >> 8);
-        }
+        foreach (var b in type.Concat(data)) crc = CrcTable[(crc ^ b) & 0xFF] ^ (crc >> 8);
 
         return crc ^ 0xFFFFFFFFu;
     }
@@ -71,10 +68,7 @@ public static class PngEncoder
         for (var n = 0u; n < 256; n++)
         {
             var c = n;
-            for (var k = 0; k < 8; k++)
-            {
-                c = (c & 1) != 0 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
-            }
+            for (var k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
 
             table[n] = c;
         }

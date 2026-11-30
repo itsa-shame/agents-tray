@@ -6,17 +6,23 @@ public class UsageAggregatorTests
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_794_917_000);
 
-    private static StatusRecord Record(string account, DateTimeOffset observed, RateWindow? fiveHour, RateWindow? sevenDay) =>
-        new("s" + observed.ToUnixTimeSeconds(), account, null, null, null, null, fiveHour, sevenDay, observed, null);
+    private static StatusRecord Record(string account, DateTimeOffset observed, RateWindow? fiveHour,
+        RateWindow? sevenDay)
+    {
+        return new StatusRecord("s" + observed.ToUnixTimeSeconds(), account, null, null, null, null, fiveHour, sevenDay,
+            observed,
+            null);
+    }
 
     [Fact]
     public void Takes_the_latest_window_per_account()
     {
         var records = new[]
         {
-            Record("main", Now.AddMinutes(-30), new RateWindow(10, Now.AddHours(1)), new RateWindow(40, Now.AddDays(2))),
+            Record("main", Now.AddMinutes(-30), new RateWindow(10, Now.AddHours(1)),
+                new RateWindow(40, Now.AddDays(2))),
             Record("main", Now.AddMinutes(-5), new RateWindow(25, Now.AddHours(1)), null),
-            Record("work", Now.AddMinutes(-1), new RateWindow(70, Now.AddHours(3)), new RateWindow(90, Now.AddDays(1))),
+            Record("work", Now.AddMinutes(-1), new RateWindow(70, Now.AddHours(3)), new RateWindow(90, Now.AddDays(1)))
         };
 
         var usage = UsageAggregator.Latest(records, Now);

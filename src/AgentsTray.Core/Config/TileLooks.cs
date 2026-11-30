@@ -12,60 +12,100 @@ public sealed record TileLook(bool Hidden = false, TileColor Color = TileColor.N
 }
 
 /// <summary>
-/// config <c>tiles</c>: the look of each subscription's tile by its id; a subscription without an entry looks as by
-/// default (shown, no background). Hiding only takes the tile out of the card: the subscription, its sessions and
-/// the settings keep it. Immutable, compared by value (a config or a draft holding the same looks is equal).
+///     config <c>tiles</c>: the look of each subscription's tile by its id; a subscription without an entry looks as by
+///     default (shown, no background). Hiding only takes the tile out of the card: the subscription, its sessions and
+///     the settings keep it. Immutable, compared by value (a config or a draft holding the same looks is equal).
 /// </summary>
 public sealed class TileLooks : IEquatable<TileLooks>
 {
     /// <summary>More entries than this in config.json are ignored (a hand-edited file cannot make the card slow).</summary>
     public const int MaxEntries = 256;
 
-    public static readonly TileLooks None = new(ImmutableSortedDictionary.Create<string, TileLook>(StringComparer.Ordinal));
+    public static readonly TileLooks None =
+        new(ImmutableSortedDictionary.Create<string, TileLook>(StringComparer.Ordinal));
 
     private readonly ImmutableSortedDictionary<string, TileLook> _byId;
 
-    private TileLooks(ImmutableSortedDictionary<string, TileLook> byId) => _byId = byId;
+    private TileLooks(ImmutableSortedDictionary<string, TileLook> byId)
+    {
+        _byId = byId;
+    }
 
     public bool IsEmpty => _byId.Count == 0;
 
     /// <summary>The entries, ordered by id.</summary>
     public IEnumerable<KeyValuePair<string, TileLook>> Entries => _byId;
 
-    public TileLook For(string id) => _byId.GetValueOrDefault(id, TileLook.Default);
+    public bool Equals(TileLooks? other)
+    {
+        return other is not null && _byId.Count == other._byId.Count
+                                 && _byId.All(entry =>
+                                     other._byId.TryGetValue(entry.Key, out var look) && look == entry.Value);
+    }
+
+    public TileLook For(string id)
+    {
+        return _byId.GetValueOrDefault(id, TileLook.Default);
+    }
 
     /// <summary>The entry itself; null when the subscription has none.</summary>
-    public TileLook? Find(string id) => _byId.TryGetValue(id, out var look) ? look : null;
+    public TileLook? Find(string id)
+    {
+        return _byId.TryGetValue(id, out var look) ? look : null;
+    }
 
-    public bool IsHidden(string id) => For(id).Hidden;
+    public bool IsHidden(string id)
+    {
+        return For(id).Hidden;
+    }
 
-    /// <summary>How many of <paramref name="ids"/> are hidden (entries of removed subscriptions do not count).</summary>
-    public int HiddenCount(IEnumerable<string> ids) => ids.Count(IsHidden);
+    /// <summary>How many of <paramref name="ids" /> are hidden (entries of removed subscriptions do not count).</summary>
+    public int HiddenCount(IEnumerable<string> ids)
+    {
+        return ids.Count(IsHidden);
+    }
 
-    /// <summary>With <paramref name="id"/> looking like <paramref name="look"/>. A default look stays as an entry: in a draft it undoes a saved one.</summary>
-    public TileLooks With(string id, TileLook look) => new(_byId.SetItem(id, look));
+    /// <summary>
+    ///     With <paramref name="id" /> looking like <paramref name="look" />. A default look stays as an entry: in a
+    ///     draft it undoes a saved one.
+    /// </summary>
+    public TileLooks With(string id, TileLook look)
+    {
+        return new TileLooks(_byId.SetItem(id, look));
+    }
 
-    /// <summary>These looks with <paramref name="overrides"/> over them, without default entries: what a draft saves.</summary>
-    public TileLooks Merge(TileLooks overrides) => new TileLooks(_byId.SetItems(overrides._byId)).Normalized();
+    /// <summary>These looks with <paramref name="overrides" /> over them, without default entries: what a draft saves.</summary>
+    public TileLooks Merge(TileLooks overrides)
+    {
+        return new TileLooks(_byId.SetItems(overrides._byId)).Normalized();
+    }
 
     /// <summary>Without default entries: how the looks are kept in the config.</summary>
-    public TileLooks Normalized() => Where((_, look) => !look.IsDefault);
+    public TileLooks Normalized()
+    {
+        return Where((_, look) => !look.IsDefault);
+    }
 
-    /// <summary>The entries <paramref name="keep"/> is true for.</summary>
-    public TileLooks Where(Func<string, TileLook, bool> keep) =>
-        new(_byId.RemoveRange(_byId.Where(entry => !keep(entry.Key, entry.Value)).Select(entry => entry.Key).ToList()));
+    /// <summary>The entries <paramref name="keep" /> is true for.</summary>
+    public TileLooks Where(Func<string, TileLook, bool> keep)
+    {
+        return new TileLooks(_byId.RemoveRange(_byId.Where(entry => !keep(entry.Key, entry.Value))
+            .Select(entry => entry.Key)
+            .ToList()));
+    }
 
     /// <summary>Every hidden tile shown again, the colours kept.</summary>
-    public TileLooks ShowingAll() =>
-        new TileLooks(_byId.SetItems(_byId.Where(entry => entry.Value.Hidden)
+    public TileLooks ShowingAll()
+    {
+        return new TileLooks(_byId.SetItems(_byId.Where(entry => entry.Value.Hidden)
             .Select(entry => KeyValuePair.Create(entry.Key, entry.Value with { Hidden = false }))
             .ToList())).Normalized();
+    }
 
-    public bool Equals(TileLooks? other) =>
-        other is not null && _byId.Count == other._byId.Count
-        && _byId.All(entry => other._byId.TryGetValue(entry.Key, out var look) && look == entry.Value);
-
-    public override bool Equals(object? obj) => Equals(obj as TileLooks);
+    public override bool Equals(object? obj)
+    {
+        return Equals(obj as TileLooks);
+    }
 
     public override int GetHashCode()
     {
@@ -79,7 +119,13 @@ public sealed class TileLooks : IEquatable<TileLooks>
         return hash.ToHashCode();
     }
 
-    public static bool operator ==(TileLooks? left, TileLooks? right) => left is null ? right is null : left.Equals(right);
+    public static bool operator ==(TileLooks? left, TileLooks? right)
+    {
+        return left is null ? right is null : left.Equals(right);
+    }
 
-    public static bool operator !=(TileLooks? left, TileLooks? right) => !(left == right);
+    public static bool operator !=(TileLooks? left, TileLooks? right)
+    {
+        return !(left == right);
+    }
 }

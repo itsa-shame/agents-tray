@@ -5,12 +5,23 @@ using AgentsTray.Core.Presentation;
 namespace AgentsTray.UI.Card;
 
 /// <summary>
-/// A row of the keymap tree: a folder (chevron, folder icon, name) or an action (its name, its keys as a key
-/// cap, "Not set", or "Press keys…" while recording, and a problem under it when there is one).
+///     A row of the keymap tree: a folder (chevron, folder icon, name) or an action (its name, its keys as a key
+///     cap, "Not set", or "Press keys…" while recording, and a problem under it when there is one).
 /// </summary>
 public sealed record ShortcutRow(
-    ShortcutGroup Group, HotkeyAction? Action, string Title, string Keys, bool IsSet, bool IsRecording, string? Problem,
-    bool IsMatch, bool IsSelected, bool IsExpanded, ICommand Toggle, ICommand Select, ICommand Record)
+    ShortcutGroup Group,
+    HotkeyAction? Action,
+    string Title,
+    string Keys,
+    bool IsSet,
+    bool IsRecording,
+    string? Problem,
+    bool IsMatch,
+    bool IsSelected,
+    bool IsExpanded,
+    ICommand Toggle,
+    ICommand Select,
+    ICommand Record)
 {
     public bool IsGroup => Action is null;
     public bool IsAction => Action is not null;
@@ -20,28 +31,31 @@ public sealed record ShortcutRow(
 }
 
 /// <summary>
-/// The keyboard shortcuts page as an IDE's keymap: a toolbar (expand all, collapse all, record the selected
-/// action's shortcut, remove it; a filter and "find by shortcut" on the right), the actions in folders. A
-/// click selects an action, a double click or ✎ records its next key combination (the shell keeps it from
-/// other apps meanwhile) into the draft; a chord without Ctrl, Alt or Win, or one another action has, is
-/// refused with a reason; a saved one another app holds is marked (known after Apply registers it).
+///     The keyboard shortcuts page as an IDE's keymap: a toolbar (expand all, collapse all, record the selected
+///     action's shortcut, remove it; a filter and "find by shortcut" on the right), the actions in folders. A
+///     click selects an action, a double click or ✎ records its next key combination (the shell keeps it from
+///     other apps meanwhile) into the draft; a chord without Ctrl, Alt or Win, or one another action has, is
+///     refused with a reason; a saved one another app holds is marked (known after Apply registers it).
 /// </summary>
 public sealed partial class SettingsViewModel
 {
     private readonly ICommand _record;
-    private readonly ICommand _toggleShortcutGroup;
     private readonly ICommand _selectShortcut;
-    private IReadOnlyList<HotkeyAction> _taken = [];
+    private readonly ICommand _toggleShortcutGroup;
+    private IReadOnlySet<ShortcutGroup> _closedShortcutGroups = new HashSet<ShortcutGroup>();
+    private Hotkey? _foundShortcut;
     private IReadOnlyDictionary<HotkeyAction, string> _problems = new Dictionary<HotkeyAction, string>();
     private HotkeyAction? _recording;
     private HotkeyAction? _selectedShortcut;
-    private bool _findingShortcut;
-    private Hotkey? _foundShortcut;
     private string _shortcutFilter = "";
-    private IReadOnlySet<ShortcutGroup> _closedShortcutGroups = new HashSet<ShortcutGroup>();
     private IReadOnlyList<ShortcutRow> _shortcutRows = [];
+    private IReadOnlyList<HotkeyAction> _taken = [];
 
-    public IReadOnlyList<ShortcutRow> ShortcutRows { get => _shortcutRows; private set => SetList(ref _shortcutRows, value); }
+    public IReadOnlyList<ShortcutRow> ShortcutRows
+    {
+        get => _shortcutRows;
+        private set => SetList(ref _shortcutRows, value);
+    }
 
     public bool HasNoShortcutRows => ShortcutRows.Count == 0;
 
@@ -60,7 +74,7 @@ public sealed partial class SettingsViewModel
     }
 
     /// <summary>"Find by shortcut" is waiting for keys (its button is accent meanwhile).</summary>
-    public bool IsFindingShortcut => _findingShortcut;
+    public bool IsFindingShortcut { get; private set; }
 
     public bool CanEditShortcut => _selectedShortcut is not null;
 
@@ -82,11 +96,11 @@ public sealed partial class SettingsViewModel
     /// <summary>A recording (an action's or "find by shortcut") in progress stops.</summary>
     private void StopRecording()
     {
-        if (_recording is not null || _findingShortcut)
+        if (_recording is not null || IsFindingShortcut)
         {
             _actions.CancelHotkeyRecording();
             _recording = null;
-            _findingShortcut = false;
+            IsFindingShortcut = false;
         }
     }
 
@@ -106,10 +120,7 @@ public sealed partial class SettingsViewModel
         _problems = Without(action);
         UpdateHotkeys();
         var chord = await _actions.RecordHotkeyAsync();
-        if (_recording != action)
-        {
-            return;
-        }
+        if (_recording != action) return;
 
         _recording = null;
         if (chord is not null)
@@ -117,15 +128,11 @@ public sealed partial class SettingsViewModel
             var shown = ShownHotkeys;
             var check = shown.Check(action, chord);
             if (check.Problem == HotkeyProblem.None)
-            {
                 Change(draft => draft with { Hotkeys = shown.With(action, check.Hotkey) });
-            }
             else
-            {
                 _problems = With(action, check.Problem == HotkeyProblem.UsedElsewhere && check.Other is { } other
                     ? string.Format(T.HotkeyUsedFor, T.HotkeyActionName(other))
                     : T.HotkeyNeedsModifier);
-            }
         }
 
         UpdateHotkeys();
@@ -134,7 +141,7 @@ public sealed partial class SettingsViewModel
     /// <summary>"Find by shortcut": the next key combination filters the tree to the actions that have exactly it.</summary>
     private async Task FindShortcutAsync()
     {
-        var again = _findingShortcut;
+        var again = IsFindingShortcut;
         StopRecording();
         if (again)
         {
@@ -142,15 +149,12 @@ public sealed partial class SettingsViewModel
             return;
         }
 
-        _findingShortcut = true;
+        IsFindingShortcut = true;
         UpdateHotkeys();
         var chord = await _actions.RecordHotkeyAsync();
-        if (!_findingShortcut)
-        {
-            return;
-        }
+        if (!IsFindingShortcut) return;
 
-        _findingShortcut = false;
+        IsFindingShortcut = false;
         if (chord is not null && Hotkey.FromChord(chord) is { } shortcut)
         {
             // Shown in the filter box without counting as typing, which would drop it again.
@@ -164,10 +168,7 @@ public sealed partial class SettingsViewModel
 
     private void RemoveShortcut()
     {
-        if (_selectedShortcut is not { } action)
-        {
-            return;
-        }
+        if (_selectedShortcut is not { } action) return;
 
         StopRecording();
         _problems = Without(action);
@@ -199,32 +200,26 @@ public sealed partial class SettingsViewModel
     private void UpdateHotkeys()
     {
         var hotkeys = ShownHotkeys;
-        var saved = _config?.Hotkeys ?? Core.Config.Hotkeys.None;
-        var kept = (_foundShortcut is { } found ? ShortcutTree.FilterByShortcut(hotkeys, found) : ShortcutTree.Filter(hotkeys, ShortcutFilter)).ToHashSet();
+        var saved = _config?.Hotkeys ?? Hotkeys.None;
+        var kept = (_foundShortcut is { } found
+            ? ShortcutTree.FilterByShortcut(hotkeys, found)
+            : ShortcutTree.Filter(hotkeys, ShortcutFilter)).ToHashSet();
         var filtering = _foundShortcut is not null || ShortcutFilter.Trim().Length > 0;
         var rows = new List<ShortcutRow>();
         foreach (var group in ShortcutTree.Groups)
         {
             var actions = ShortcutTree.ActionsOf(group).Where(kept.Contains).ToList();
-            if (actions.Count == 0)
-            {
-                continue;
-            }
+            if (actions.Count == 0) continue;
 
             var open = filtering || !_closedShortcutGroups.Contains(group);
-            rows.Add(new ShortcutRow(group, null, ShortcutTree.GroupName(T, group), "", false, false, null, false, false, open,
+            rows.Add(new ShortcutRow(group, null, ShortcutTree.GroupName(T, group), "", false, false, null, false,
+                false, open,
                 _toggleShortcutGroup, _selectShortcut, _record));
-            if (open)
-            {
-                rows.AddRange(actions.Select(action => ActionRow(group, action, hotkeys, saved)));
-            }
+            if (open) rows.AddRange(actions.Select(action => ActionRow(group, action, hotkeys, saved)));
         }
 
         // The toolbar acts on the selected action only while it can be seen.
-        if (_selectedShortcut is { } selected && !rows.Any(row => row.Action == selected))
-        {
-            _selectedShortcut = null;
-        }
+        if (_selectedShortcut is { } selected && !rows.Any(row => row.Action == selected)) _selectedShortcut = null;
 
         ShortcutRows = rows;
         Raise(nameof(HasNoShortcutRows));
@@ -240,14 +235,21 @@ public sealed partial class SettingsViewModel
         // "Taken" is the registration's answer for the saved shortcut; a drafted one is not registered yet.
         var taken = hotkey is not null && hotkey == saved.For(action) && _taken.Contains(action);
         var problem = _problems.GetValueOrDefault(action) ?? (taken ? T.HotkeyTaken : null);
-        var isMatch = _match.Keys.Contains(SettingsKeys.Shortcut(action)) || ShortcutTree.NameMatches(action, ShortcutFilter);
-        return new ShortcutRow(group, action, T.HotkeyActionName(action), recording ? T.HotkeyRecording : hotkey?.Text ?? T.HotkeyNotSet,
-            hotkey is not null, recording, problem, isMatch, _selectedShortcut == action, true, _toggleShortcutGroup, _selectShortcut, _record);
+        var isMatch = _match.Keys.Contains(SettingsKeys.Shortcut(action)) ||
+                      ShortcutTree.NameMatches(action, ShortcutFilter);
+        return new ShortcutRow(group, action, T.HotkeyActionName(action),
+            recording ? T.HotkeyRecording : hotkey?.Text ?? T.HotkeyNotSet,
+            hotkey is not null, recording, problem, isMatch, _selectedShortcut == action, true, _toggleShortcutGroup,
+            _selectShortcut, _record);
     }
 
-    private Dictionary<HotkeyAction, string> With(HotkeyAction action, string problem) =>
-        new(_problems) { [action] = problem };
+    private Dictionary<HotkeyAction, string> With(HotkeyAction action, string problem)
+    {
+        return new Dictionary<HotkeyAction, string>(_problems) { [action] = problem };
+    }
 
-    private Dictionary<HotkeyAction, string> Without(HotkeyAction action) =>
-        _problems.Where(pair => pair.Key != action).ToDictionary(pair => pair.Key, pair => pair.Value);
+    private Dictionary<HotkeyAction, string> Without(HotkeyAction action)
+    {
+        return _problems.Where(pair => pair.Key != action).ToDictionary(pair => pair.Key, pair => pair.Value);
+    }
 }

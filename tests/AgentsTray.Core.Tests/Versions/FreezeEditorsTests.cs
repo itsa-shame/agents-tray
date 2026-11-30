@@ -9,7 +9,7 @@ public class FreezeEditorsTests
     {
         const string json = """{"statusLine":{"type":"command","command":"x"},"env":{"FOO":"bar"}}""";
 
-        var frozen = ClaudeUpdateSettings.With(json, frozen: true);
+        var frozen = ClaudeUpdateSettings.With(json, true);
 
         Assert.True(ClaudeUpdateSettings.IsFrozen(frozen));
         Assert.Contains("\"FOO\": \"bar\"", frozen);
@@ -20,9 +20,9 @@ public class FreezeEditorsTests
     [Fact]
     public void Claude_unfreeze_removes_only_its_key_and_an_env_left_empty()
     {
-        var frozen = ClaudeUpdateSettings.With("""{"model":"opus"}""", frozen: true);
+        var frozen = ClaudeUpdateSettings.With("""{"model":"opus"}""", true);
 
-        var thawed = ClaudeUpdateSettings.With(frozen, frozen: false);
+        var thawed = ClaudeUpdateSettings.With(frozen, false);
 
         Assert.False(ClaudeUpdateSettings.IsFrozen(thawed));
         Assert.DoesNotContain("env", thawed);
@@ -36,22 +36,28 @@ public class FreezeEditorsTests
     [InlineData("""{"env":{"DISABLE_AUTOUPDATER":"0"}}""", false)]
     [InlineData("""{"env":{"DISABLE_AUTOUPDATER":""}}""", false)]
     [InlineData("", false)]
-    public void Claude_frozen_means_an_updater_switch_set_in_env(string json, bool expected) =>
+    public void Claude_frozen_means_an_updater_switch_set_in_env(string json, bool expected)
+    {
         Assert.Equal(expected, ClaudeUpdateSettings.IsFrozen(json));
+    }
 
     [Fact]
-    public void Claude_settings_that_are_not_an_object_are_refused() =>
-        Assert.Throws<FormatException>(() => ClaudeUpdateSettings.With("[1,2]", frozen: true));
+    public void Claude_settings_that_are_not_an_object_are_refused()
+    {
+        Assert.Throws<FormatException>(() => ClaudeUpdateSettings.With("[1,2]", true));
+    }
 
     [Fact]
     public void Codex_freeze_sets_the_top_level_key_before_the_first_table()
     {
         const string toml = "model = \"gpt-5\"\n\n[projects.'D:\\Projects\\site']\ntrust_level = \"trusted\"\n";
 
-        var frozen = CodexUpdateConfig.With(toml, frozen: true);
+        var frozen = CodexUpdateConfig.With(toml, true);
 
         Assert.True(CodexUpdateConfig.IsFrozen(frozen));
-        Assert.Equal("model = \"gpt-5\"\n\ncheck_for_update_on_startup = false\n[projects.'D:\\Projects\\site']\ntrust_level = \"trusted\"\n", frozen);
+        Assert.Equal(
+            "model = \"gpt-5\"\n\ncheck_for_update_on_startup = false\n[projects.'D:\\Projects\\site']\ntrust_level = \"trusted\"\n",
+            frozen);
     }
 
     [Fact]
@@ -59,8 +65,8 @@ public class FreezeEditorsTests
     {
         const string toml = "check_for_update_on_startup = true # mine\nmodel = \"o3\"\r\n";
 
-        var frozen = CodexUpdateConfig.With(toml, frozen: true);
-        var thawed = CodexUpdateConfig.With(frozen, frozen: false);
+        var frozen = CodexUpdateConfig.With(toml, true);
+        var thawed = CodexUpdateConfig.With(frozen, false);
 
         Assert.Equal("check_for_update_on_startup = false\nmodel = \"o3\"\r\n", frozen);
         Assert.Equal("model = \"o3\"\r\n", thawed);
@@ -72,19 +78,19 @@ public class FreezeEditorsTests
         const string toml = "[profiles.work]\ncheck_for_update_on_startup = false\n";
 
         Assert.False(CodexUpdateConfig.IsFrozen(toml));
-        Assert.True(CodexUpdateConfig.IsFrozen(CodexUpdateConfig.With(toml, frozen: true)));
-        Assert.True(CodexUpdateConfig.IsFrozen(CodexUpdateConfig.With("", frozen: true)));
+        Assert.True(CodexUpdateConfig.IsFrozen(CodexUpdateConfig.With(toml, true)));
+        Assert.True(CodexUpdateConfig.IsFrozen(CodexUpdateConfig.With("", true)));
     }
 
     [Fact]
     public void Codex_daemon_settings_turn_its_updater_off_and_on()
     {
-        var off = CodexDaemonSettings.With("""{"other":1}""", frozen: true);
+        var off = CodexDaemonSettings.With("""{"other":1}""", true);
 
         Assert.True(CodexDaemonSettings.IsFrozen(off));
         Assert.Contains("\"other\": 1", off);
-        Assert.False(CodexDaemonSettings.IsFrozen(CodexDaemonSettings.With(off, frozen: false)));
-        Assert.DoesNotContain("updater", CodexDaemonSettings.With(off, frozen: false));
+        Assert.False(CodexDaemonSettings.IsFrozen(CodexDaemonSettings.With(off, false)));
+        Assert.DoesNotContain("updater", CodexDaemonSettings.With(off, false));
         Assert.False(CodexDaemonSettings.IsFrozen(null));
     }
 

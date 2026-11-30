@@ -12,7 +12,22 @@ public sealed class TempDir : IDisposable
 
     public string Path { get; }
 
-    public string Combine(params string[] parts) => System.IO.Path.Combine([Path, .. parts]);
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(Path, true);
+        }
+        catch (IOException)
+        {
+            // A file still open by a failed test; the OS temp cleanup will take it.
+        }
+    }
+
+    public string Combine(params string[] parts)
+    {
+        return System.IO.Path.Combine([Path, .. parts]);
+    }
 
     public string Write(string relativePath, string content)
     {
@@ -20,17 +35,5 @@ public sealed class TempDir : IDisposable
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(full)!);
         File.WriteAllText(full, content);
         return full;
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(Path, recursive: true);
-        }
-        catch (IOException)
-        {
-            // A file still open by a failed test; the OS temp cleanup will take it.
-        }
     }
 }

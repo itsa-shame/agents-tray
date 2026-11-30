@@ -4,11 +4,18 @@ using AgentsTray.Core.Presentation;
 namespace AgentsTray.UI.Card;
 
 /// <summary>
-/// A node of the settings' tree, a tab (card) or a link on a section's page: its title and place in the tree.
-/// A tap on the title selects it; a tap on the chevron cell opens or closes a section (selects a page).
+///     A node of the settings' tree, a tab (card) or a link on a section's page: its title and place in the tree.
+///     A tap on the title selects it; a tap on the chevron cell opens or closes a section (selects a page).
 /// </summary>
 public sealed record SettingsNavItem(
-    SettingsPageId Page, string Title, int Depth, bool IsGroup, bool IsExpanded, bool IsSelected, ICommand Select, ICommand ChevronTap)
+    SettingsPageId Page,
+    string Title,
+    int Depth,
+    bool IsGroup,
+    bool IsExpanded,
+    bool IsSelected,
+    ICommand Select,
+    ICommand ChevronTap)
 {
     public bool IsTopLevel => Depth == 0;
 }
@@ -17,51 +24,65 @@ public sealed record SettingsNavItem(
 public sealed record SettingsCrumb(SettingsPageId Page, string Title, ICommand Select);
 
 /// <summary>
-/// The settings' navigation, like an IDE's: the tree (sections open or closed; a search opens them all),
-/// the tabs of the card (its pages without the sections), the breadcrumbs of the selected page, the links a
-/// section's page lists, and back / forward through the pages shown since the settings opened.
+///     The settings' navigation, like an IDE's: the tree (sections open or closed; a search opens them all),
+///     the tabs of the card (its pages without the sections), the breadcrumbs of the selected page, the links a
+///     section's page lists, and back / forward through the pages shown since the settings opened.
 /// </summary>
 public sealed partial class SettingsViewModel
 {
     private readonly IReadOnlyList<SettingsNode> _nodes;
     private readonly ICommand _select;
     private readonly ICommand _toggleSection;
-    private SettingsPageId _selectedPage;
-    private IReadOnlySet<SettingsPageId> _closedSections = new HashSet<SettingsPageId>();
-    private IReadOnlyList<SettingsNavItem> _nav = [];
-    private IReadOnlyList<SettingsNavItem> _tabs = [];
-    private IReadOnlyList<SettingsNavItem> _links = [];
-    private SettingsCrumb? _sectionCrumb;
-    private SettingsCrumb? _pageCrumb;
     private IReadOnlyList<SettingsPageId> _back = [];
+    private IReadOnlySet<SettingsPageId> _closedSections = new HashSet<SettingsPageId>();
     private IReadOnlyList<SettingsPageId> _forward = [];
+    private IReadOnlyList<SettingsNavItem> _links = [];
+    private IReadOnlyList<SettingsNavItem> _nav = [];
+    private SettingsCrumb? _pageCrumb;
+    private SettingsCrumb? _sectionCrumb;
+    private SettingsPageId _selectedPage;
+    private IReadOnlyList<SettingsNavItem> _tabs = [];
 
     /// <summary>The tree's rows (window): the pages the search left, under open sections.</summary>
-    public IReadOnlyList<SettingsNavItem> Nav { get => _nav; private set => SetList(ref _nav, value); }
+    public IReadOnlyList<SettingsNavItem> Nav
+    {
+        get => _nav;
+        private set => SetList(ref _nav, value);
+    }
 
     /// <summary>The pages as tabs (card): the ones the search left, sections aside.</summary>
-    public IReadOnlyList<SettingsNavItem> Tabs { get => _tabs; private set => SetList(ref _tabs, value); }
+    public IReadOnlyList<SettingsNavItem> Tabs
+    {
+        get => _tabs;
+        private set => SetList(ref _tabs, value);
+    }
 
     /// <summary>A section's page: links to the pages under it that the search left.</summary>
-    public IReadOnlyList<SettingsNavItem> Links { get => _links; private set => SetList(ref _links, value); }
+    public IReadOnlyList<SettingsNavItem> Links
+    {
+        get => _links;
+        private set => SetList(ref _links, value);
+    }
 
     /// <summary>
-    /// The breadcrumbs as two fixed places, the section above the page (null at the top level) and the page: the tree is two
-    /// levels deep, and in a row built from a list the GTK backend left a crumb added later unplaced, over the first one.
+    ///     The breadcrumbs as two fixed places, the section above the page (null at the top level) and the page: the tree is
+    ///     two
+    ///     levels deep, and in a row built from a list the GTK backend left a crumb added later unplaced, over the first one.
     /// </summary>
     public SettingsCrumb? SectionCrumb
     {
         get => _sectionCrumb;
         private set
         {
-            if (Set(ref _sectionCrumb, value))
-            {
-                Raise(nameof(HasSectionCrumb));
-            }
+            if (Set(ref _sectionCrumb, value)) Raise(nameof(HasSectionCrumb));
         }
     }
 
-    public SettingsCrumb? PageCrumb { get => _pageCrumb; private set => Set(ref _pageCrumb, value); }
+    public SettingsCrumb? PageCrumb
+    {
+        get => _pageCrumb;
+        private set => Set(ref _pageCrumb, value);
+    }
 
     public bool HasSectionCrumb => SectionCrumb is not null;
 
@@ -82,10 +103,7 @@ public sealed partial class SettingsViewModel
             {
                 RaisePages();
                 UpdateNav();
-                if (value == SettingsPageId.Versions)
-                {
-                    RefreshVersions(force: false);
-                }
+                if (value == SettingsPageId.Versions) RefreshVersions(false);
             }
         }
     }
@@ -102,16 +120,16 @@ public sealed partial class SettingsViewModel
     public bool IsHistoryPage => IsShown(SelectedPage == SettingsPageId.History);
     public bool IsShortcutsPage => IsShown(SelectedPage == SettingsPageId.Shortcuts);
 
-    private bool IsShown(bool isPage) => HasResults && isPage;
+    private bool IsShown(bool isPage)
+    {
+        return HasResults && isPage;
+    }
 
     /// <summary>A tap on a row, a tab, a link or a breadcrumb: the page shows, and its sections open.</summary>
     private void SelectPage(SettingsPageId page)
     {
         var ancestors = SettingsTree.Ancestors(_nodes, page);
-        if (ancestors.Any(_closedSections.Contains))
-        {
-            _closedSections = _closedSections.Except(ancestors).ToHashSet();
-        }
+        if (ancestors.Any(_closedSections.Contains)) _closedSections = _closedSections.Except(ancestors).ToHashSet();
 
         Navigate(page);
         UpdateNav();
@@ -120,10 +138,7 @@ public sealed partial class SettingsViewModel
     /// <summary>Shows another page and remembers the one left for "back"; "forward" starts over.</summary>
     private void Navigate(SettingsPageId page)
     {
-        if (page == SelectedPage)
-        {
-            return;
-        }
+        if (page == SelectedPage) return;
 
         _back = [.. _back, SelectedPage];
         _forward = [];
@@ -133,10 +148,7 @@ public sealed partial class SettingsViewModel
 
     private void GoBack()
     {
-        if (_back.Count == 0)
-        {
-            return;
-        }
+        if (_back.Count == 0) return;
 
         var page = _back[^1];
         _back = _back.Take(_back.Count - 1).ToList();
@@ -147,10 +159,7 @@ public sealed partial class SettingsViewModel
 
     private void GoForward()
     {
-        if (_forward.Count == 0)
-        {
-            return;
-        }
+        if (_forward.Count == 0) return;
 
         var page = _forward[0];
         _forward = _forward.Skip(1).ToList();
@@ -203,18 +212,27 @@ public sealed partial class SettingsViewModel
         var nodes = _nodes.Where(node => kept.Contains(node.Page)).ToList();
         Nav = nodes
             .Where(node => searching || !SettingsTree.Ancestors(_nodes, node.Page).Any(_closedSections.Contains))
-            .Select(node => Item(node, isExpanded: searching || !_closedSections.Contains(node.Page)))
+            .Select(node => Item(node, searching || !_closedSections.Contains(node.Page)))
             .ToList();
-        Tabs = nodes.Where(node => !node.IsGroup).Select(node => Item(node, isExpanded: true)).ToList();
-        Links = nodes.Where(node => node.Parent == SelectedPage).Select(node => Item(node, isExpanded: true)).ToList();
+        Tabs = nodes.Where(node => !node.IsGroup).Select(node => Item(node, true)).ToList();
+        Links = nodes.Where(node => node.Parent == SelectedPage).Select(node => Item(node, true)).ToList();
 
         var path = SettingsTree.Path(_nodes, SelectedPage);
-        SettingsCrumb Crumb(SettingsPageId page) => new(page, SettingsSearch.Title(T, page), _select);
+
+        SettingsCrumb Crumb(SettingsPageId page)
+        {
+            return new SettingsCrumb(page, SettingsSearch.Title(T, page), _select);
+        }
+
         SectionCrumb = path.Count > 1 ? Crumb(path[^2]) : null;
         PageCrumb = path.Count > 0 ? Crumb(path[^1]) : null;
     }
 
-    private SettingsNavItem Item(SettingsNode node, bool isExpanded) => new(
-        node.Page, SettingsSearch.Title(T, node.Page), node.Depth, node.IsGroup, isExpanded, node.Page == SelectedPage,
-        _select, node.IsGroup ? _toggleSection : _select);
+    private SettingsNavItem Item(SettingsNode node, bool isExpanded)
+    {
+        return new SettingsNavItem(
+            node.Page, SettingsSearch.Title(T, node.Page), node.Depth, node.IsGroup, isExpanded,
+            node.Page == SelectedPage,
+            _select, node.IsGroup ? _toggleSection : _select);
+    }
 }

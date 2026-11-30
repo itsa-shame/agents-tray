@@ -1,12 +1,14 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/AgentsTray.App/AgentsTray.App.csproj" />
-    <Project Path="src/AgentsTray.App.Linux/AgentsTray.App.Linux.csproj" />
-    <Project Path="src/AgentsTray.Cli/AgentsTray.Cli.csproj" />
-    <Project Path="src/AgentsTray.Core/AgentsTray.Core.csproj" />
-    <Project Path="src/AgentsTray.UI/AgentsTray.UI.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/AgentsTray.Core.Tests/AgentsTray.Core.Tests.csproj" />
-  </Folder>
+    <Folder Name="/src/">
+        <Project Path="src/AgentsTray.App.Linux/AgentsTray.App.Linux.csproj"/>
+        <Project Path="src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj"/>
+        <Project Path="src/AgentsTray.App.Windows/AgentsTray.App.Windows.csproj"/>
+        <Project Path="src/AgentsTray.Cli/AgentsTray.Cli.csproj"/>
+        <Project Path="src/AgentsTray.Core/AgentsTray.Core.csproj"/>
+        <Project Path="src/AgentsTray.UI/AgentsTray.UI.csproj"/>
+    </Folder>
+    <Folder Name="/tests/">
+        <Project Path="tests/AgentsTray.App.Linux.Tests/AgentsTray.App.Linux.Tests.csproj"/>
+        <Project Path="tests/AgentsTray.Core.Tests/AgentsTray.Core.Tests.csproj"/>
+    </Folder>
 </Solution>

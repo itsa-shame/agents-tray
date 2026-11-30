@@ -5,7 +5,7 @@ using AgentsTray.Core.Sessions;
 
 namespace AgentsTray.Core.Usage;
 
-/// <summary>Turns the JSON Claude Code passes to a status-line command into a <see cref="StatusRecord"/>.</summary>
+/// <summary>Turns the JSON Claude Code passes to a status-line command into a <see cref="StatusRecord" />.</summary>
 public static class StatusLineParser
 {
     private const long MaxEpochSeconds = 253_402_300_799;
@@ -13,17 +13,11 @@ public static class StatusLineParser
     public static StatusRecord? Parse(string json, string accountId, DateTimeOffset now)
     {
         using var document = JsonRead.TryParse(json);
-        if (document is null || !document.RootElement.IsObject())
-        {
-            return null;
-        }
+        if (document is null || !document.RootElement.IsObject()) return null;
 
         var root = document.RootElement;
         var sessionId = root.Str("session_id");
-        if (!Ids.IsSessionId(sessionId))
-        {
-            return null;
-        }
+        if (!Ids.IsSessionId(sessionId)) return null;
 
         var context = root.Obj("context_window");
         var limits = root.Obj("rate_limits");
@@ -42,23 +36,21 @@ public static class StatusLineParser
     }
 
     /// <summary>The subscription a session runs on, as the launcher put it in the environment.</summary>
-    public static string AccountFromEnvironment(string? value) => Ids.IsAccountId(value) ? value! : AccountsState.MainId;
+    public static string AccountFromEnvironment(string? value)
+    {
+        return Ids.IsAccountId(value) ? value! : AccountsState.MainId;
+    }
 
     private static RateWindow? Window(JsonElement? limits, string name)
     {
-        if (limits?.Obj(name) is not { } window)
-        {
-            return null;
-        }
+        if (limits?.Obj(name) is not { } window) return null;
 
         var used = window.Num("used_percentage");
         var resets = window.Num("resets_at");
-        if (used is null || resets is not (> 0 and <= MaxEpochSeconds))
-        {
-            return null;
-        }
+        if (used is null || resets is not (> 0 and <= MaxEpochSeconds)) return null;
 
-        return new RateWindow(Math.Clamp(used.Value, 0, 100), DateTimeOffset.FromUnixTimeSeconds((long)Math.Floor(resets.Value)));
+        return new RateWindow(Math.Clamp(used.Value, 0, 100),
+            DateTimeOffset.FromUnixTimeSeconds((long)Math.Floor(resets.Value)));
     }
 
     private static string? Cwd(JsonElement root)

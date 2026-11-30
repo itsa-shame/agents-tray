@@ -1,8 +1,8 @@
 namespace AgentsTray.Core.Design;
 
 /// <summary>
-/// Development aid (<c>--render-icons &lt;folder&gt;</c>, also part of <c>--screenshots</c>): every tray
-/// icon state at the usual tray sizes on light and dark panels, enlarged, in one PNG.
+///     Development aid (<c>--render-icons &lt;folder&gt;</c>, also part of <c>--screenshots</c>): every tray
+///     icon state at the usual tray sizes on light and dark panels, enlarged, in one PNG.
 /// </summary>
 public static class IconPreview
 {
@@ -10,6 +10,7 @@ public static class IconPreview
     private const int Zoom = 8;
     private const int Gap = 4;
     private static readonly int[] Sizes = [16, 24, 32];
+
     private static readonly (int Sessions, int Working, bool Template)[] States =
         [(0, 0, false), (3, 0, false), (3, 1, false), (12, 2, false), (2, 0, true), (2, 1, true)];
 
@@ -28,14 +29,12 @@ public static class IconPreview
             var background = light ? (byte)0xEE : (byte)0x1C;
             Fill(pixels, width, theme * height / 2, height / 2, background);
             for (var row = 0; row < Sizes.Length; row++)
+            for (var column = 0; column < States.Length; column++)
             {
-                for (var column = 0; column < States.Length; column++)
-                {
-                    var (sessions, working, template) = States[column];
-                    var icon = TrayIconRaster.Render(new TrayIconState(Sizes[row], sessions, working, light,
-                        light ? AccentOnLight : AccentOnDark, template && light));
-                    Blit(pixels, width, icon, column * cell + Gap, (theme * Sizes.Length + row) * cell + Gap);
-                }
+                var (sessions, working, template) = States[column];
+                var icon = TrayIconRaster.Render(new TrayIconState(Sizes[row], sessions, working, light,
+                    light ? AccentOnLight : AccentOnDark, template && light));
+                Blit(pixels, width, icon, column * cell + Gap, (theme * Sizes.Length + row) * cell + Gap);
             }
         }
 
@@ -63,18 +62,19 @@ public static class IconPreview
     private static void Blit(byte[] pixels, int width, IconBitmap icon, int left, int top)
     {
         for (var y = 0; y < icon.Height * Zoom; y++)
+        for (var x = 0; x < icon.Width * Zoom; x++)
         {
-            for (var x = 0; x < icon.Width * Zoom; x++)
-            {
-                var color = icon.Pixel(x / Zoom, y / Zoom);
-                var alpha = color.A / 255.0;
-                var offset = ((top + y) * width + left + x) * 4;
-                pixels[offset] = Blend(color.R, pixels[offset], alpha);
-                pixels[offset + 1] = Blend(color.G, pixels[offset + 1], alpha);
-                pixels[offset + 2] = Blend(color.B, pixels[offset + 2], alpha);
-            }
+            var color = icon.Pixel(x / Zoom, y / Zoom);
+            var alpha = color.A / 255.0;
+            var offset = ((top + y) * width + left + x) * 4;
+            pixels[offset] = Blend(color.R, pixels[offset], alpha);
+            pixels[offset + 1] = Blend(color.G, pixels[offset + 1], alpha);
+            pixels[offset + 2] = Blend(color.B, pixels[offset + 2], alpha);
         }
     }
 
-    private static byte Blend(byte top, byte bottom, double alpha) => (byte)Math.Round(top * alpha + bottom * (1 - alpha));
+    private static byte Blend(byte top, byte bottom, double alpha)
+    {
+        return (byte)Math.Round(top * alpha + bottom * (1 - alpha));
+    }
 }

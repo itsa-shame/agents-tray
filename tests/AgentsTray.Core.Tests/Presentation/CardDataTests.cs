@@ -1,26 +1,22 @@
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Accounts;
+using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
-using AgentsTray.Core.Logging;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Sessions.Antigravity;
 using AgentsTray.Core.Sessions.Processes;
+using AgentsTray.Core.Tests.Sessions;
 using AgentsTray.Core.Text;
 using AgentsTray.Core.Usage;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AgentsTray.Core.Tests.Presentation;
 
 public class CardDataTests
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_794_917_000);
-
-    private sealed class FakeProbe(params int[] alive) : IProcessProbe
-    {
-        public bool IsAlive(int pid, long? procStart, DateTimeOffset? startedAt) => alive.Contains(pid);
-    }
 
     [Fact]
     public void Loads_sessions_usage_and_plan_and_lists_recent_ones_only_when_detailed()
@@ -31,16 +27,18 @@ public class CardDataTests
         claude.Write(Path.Combine("sessions", "100.json"),
             $$"""{"pid":100,"sessionId":"live","cwd":"{{cwd.Replace("\\", "\\\\")}}","startedAt":1000,"status":"busy"}""");
         claude.Write(Path.Combine("projects", "p", "old.jsonl"),
-            $$"""{"type":"ai-title","aiTitle":"Old work"}""" + "\n" + $$"""{"cwd":"{{cwd.Replace("\\", "\\\\")}}","timestamp":"2026-11-01T10:00:00Z"}""" + "\n");
+            """{"type":"ai-title","aiTitle":"Old work"}""" + "\n" +
+            $$"""{"cwd":"{{cwd.Replace("\\", "\\\\")}}","timestamp":"2026-11-01T10:00:00Z"}""" + "\n");
         claude.Write(".credentials.json", """{"claudeAiOauth":{"subscriptionType":"pro"}}""");
         claude.Write("history.jsonl", $$"""{"project":"{{cwd.Replace("\\", "\\\\")}}"}""" + "\n");
         var appPaths = new AppPaths(app.Path);
         new StatusStore(appPaths.StatusDir).Write(new StatusRecord("live", "main", null, 10, null, null,
             new RateWindow(20, Now.AddHours(1)), null, Now, null));
-        var loader = new CardDataLoader(new ClaudePaths(claude.Path), appPaths, new FakeProbe(100), new FileLog(app.Combine("log.txt")), () => Now);
+        var loader = new CardDataLoader(new ClaudePaths(claude.Path), appPaths, new FakeProbe(100),
+            NullLogger<CardDataLoader>.Instance, () => Now);
 
-        var brief = loader.Load(detailed: false);
-        var full = loader.Load(detailed: true);
+        var brief = loader.Load(false);
+        var full = loader.Load(true);
 
         Assert.Equal("live", Assert.Single(brief.Scan.Sessions).SessionId);
         Assert.Equal("Pro", brief.MainPlan);
@@ -61,26 +59,32 @@ public class CardDataTests
         using var gemini = new TempDir();
         var now = DateTimeOffset.UtcNow;
         var cwd = codexHome.Path;
-        var day = Path.Combine("sessions", DateTime.Now.ToString("yyyy"), DateTime.Now.ToString("MM"), DateTime.Now.ToString("dd"));
-        codexHome.Write(Path.Combine(day, $"rollout-2026-11-17T09-12-03-{Sessions.CodexRolloutTests.ThreadId}.jsonl"), string.Join("\n",
-            Sessions.CodexRolloutTests.Meta(cwd, time: now.AddMinutes(-10).ToString("O")),
-            Sessions.CodexRolloutTests.UserMessage("Port the importer"),
-            Sessions.CodexRolloutTests.TaskStarted,
-            Sessions.CodexRolloutTests.TaskComplete,
-            Sessions.CodexRolloutTests.TokenCount()) + "\n");
+        var day = Path.Combine("sessions", DateTime.Now.ToString("yyyy"), DateTime.Now.ToString("MM"),
+            DateTime.Now.ToString("dd"));
+        codexHome.Write(Path.Combine(day, $"rollout-2026-11-17T09-12-03-{CodexRolloutTests.ThreadId}.jsonl"),
+            string.Join("\n",
+                CodexRolloutTests.Meta(cwd, time: now.AddMinutes(-10).ToString("O")),
+                CodexRolloutTests.UserMessage("Port the importer"),
+                CodexRolloutTests.TaskStarted,
+                CodexRolloutTests.TaskComplete,
+                CodexRolloutTests.TokenCount()) + "\n");
         var appPaths = new AppPaths(app.Path);
         new AgyStatusStore(appPaths.AntigravityDir).Write(
-            AgyStatusParser.Parse(Sessions.AntigravityTests.Payload(gemini.Path, "working"), now, 300, null, now.AddMinutes(-5))!);
-        var processes = new Sessions.CodexSessionScannerTests.FakeLister("codex", new AgentProcess(200, now.AddMinutes(-11).LocalDateTime, cwd, []));
+            AgyStatusParser.Parse(AntigravityTests.Payload(gemini.Path, "working"), now, 300, null,
+                now.AddMinutes(-5))!);
+        var processes = new CodexSessionScannerTests.FakeLister("codex",
+            new AgentProcess(200, now.AddMinutes(-11).LocalDateTime, cwd, []));
         var installed = new List<AgentKind>();
-        var others = new OtherAgentSources(new CodexPaths(codexHome.Path), new AntigravityPaths(gemini.Combine(".gemini")), processes, HostOs.Linux,
+        var others = new OtherAgentSources(new CodexPaths(codexHome.Path),
+            new AntigravityPaths(gemini.Combine(".gemini")), processes, HostOs.Linux,
             kind => installed.Contains(kind));
-        var loader = new CardDataLoader(new ClaudePaths(claude.Path), appPaths, new FakeProbe(300), new FileLog(app.Combine("log.txt")), () => now, others);
+        var loader = new CardDataLoader(new ClaudePaths(claude.Path), appPaths, new FakeProbe(300),
+            NullLogger<CardDataLoader>.Instance, () => now, others);
 
         installed.Add(AgentKind.Claude);
         installed.Add(AgentKind.Codex);
         installed.Add(AgentKind.Antigravity);
-        var full = loader.Load(detailed: true);
+        var full = loader.Load(true);
 
         Assert.Equal(AgentKinds.All, full.Agents);
         Assert.Equal([AgentKind.Antigravity, AgentKind.Codex], full.Scan.Sessions.Select(s => s.Agent));
@@ -103,21 +107,29 @@ public class CardDataTests
         var main = new AntigravityPaths(gemini.Combine(".gemini"));
         var second = new AntigravityPaths(appPaths.FolderFor(AgentKind.Antigravity, "second"));
         var store = new AgyStatusStore(appPaths.AntigravityDir);
-        store.Write(AgyStatusParser.Parse(Sessions.AntigravityTests.Payload(gemini.Path), now.AddMinutes(-3), 300, null, null)!);
-        store.Write(AgyStatusParser.Parse(Sessions.AntigravityTests.Payload(gemini.Path, conversation: "dddddddd-abcd-ef01-2345-6789abcdef01")
-            .Replace("\"remaining_fraction\": 0.5", "\"remaining_fraction\": 0.1"), now.AddMinutes(-1), 400, null, null, second.GeminiDir)!);
-        var others = new OtherAgentSources(new CodexPaths(gemini.Combine(".codex")), main, new Sessions.CodexSessionScannerTests.FakeLister("agy"),
+        store.Write(AgyStatusParser.Parse(AntigravityTests.Payload(gemini.Path), now.AddMinutes(-3), 300, null, null)!);
+        store.Write(AgyStatusParser.Parse(AntigravityTests
+                .Payload(gemini.Path, conversation: "dddddddd-abcd-ef01-2345-6789abcdef01")
+                .Replace("\"remaining_fraction\": 0.5", "\"remaining_fraction\": 0.1"), now.AddMinutes(-1), 400, null,
+            null,
+            second.GeminiDir)!);
+        var others = new OtherAgentSources(new CodexPaths(gemini.Combine(".codex")), main,
+            new CodexSessionScannerTests.FakeLister("agy"),
             HostOs.Linux, _ => true)
         {
-            AntigravityHomes = () => [new AntigravityHome("antigravity", main), new AntigravityHome("second", second)],
+            AntigravityHomes = () => [new AntigravityHome("antigravity", main), new AntigravityHome("second", second)]
         };
-        var loader = new CardDataLoader(new ClaudePaths(claude.Path), appPaths, new FakeProbe(), new FileLog(app.Combine("log.txt")), () => now, others);
+        var loader = new CardDataLoader(new ClaudePaths(claude.Path), appPaths, new FakeProbe(),
+            NullLogger<CardDataLoader>.Instance, () => now, others);
 
-        var snapshot = loader.Load(detailed: true);
+        var snapshot = loader.Load(true);
 
-        Assert.Equal(50, snapshot.Usage["antigravity"].Windows.Single(w => w.Window == LimitWindow.FiveHour).State.Percent, precision: 6);
-        Assert.Equal(90, snapshot.Usage["second"].Windows.Single(w => w.Window == LimitWindow.FiveHour).State.Percent, precision: 6);
-        Assert.Equal("second", snapshot.Recent.Single(r => r.SessionId == "dddddddd-abcd-ef01-2345-6789abcdef01").AccountId);
+        Assert.Equal(50,
+            snapshot.Usage["antigravity"].Windows.Single(w => w.Window == LimitWindow.FiveHour).State.Percent, 6);
+        Assert.Equal(90, snapshot.Usage["second"].Windows.Single(w => w.Window == LimitWindow.FiveHour).State.Percent,
+            6);
+        Assert.Equal("second",
+            snapshot.Recent.Single(r => r.SessionId == "dddddddd-abcd-ef01-2345-6789abcdef01").AccountId);
     }
 
     [Fact]
@@ -127,19 +139,21 @@ public class CardDataTests
         using var app = new TempDir();
         using var codexHome = new TempDir();
         using var gemini = new TempDir();
-        var others = new OtherAgentSources(new CodexPaths(codexHome.Path), new AntigravityPaths(gemini.Combine(".gemini")),
-            new Sessions.CodexSessionScannerTests.FakeLister("codex"), HostOs.Linux, _ => true);
-        var loader = new CardDataLoader(new ClaudePaths(claude.Path), new AppPaths(app.Path), new FakeProbe(), new FileLog(app.Combine("log.txt")),
+        var others = new OtherAgentSources(new CodexPaths(codexHome.Path),
+            new AntigravityPaths(gemini.Combine(".gemini")),
+            new CodexSessionScannerTests.FakeLister("codex"), HostOs.Linux, _ => true);
+        var loader = new CardDataLoader(new ClaudePaths(claude.Path), new AppPaths(app.Path), new FakeProbe(),
+            NullLogger<CardDataLoader>.Instance,
             () => Now, others);
 
-        var before = loader.Load(detailed: false);
+        var before = loader.Load(false);
         codexHome.Write("auth.json", "{}");
-        var after = loader.Load(detailed: false);
+        var after = loader.Load(false);
 
         Assert.Equal(AgentKinds.All, before.Agents);
         Assert.Equal([AgentKind.Claude], before.SignedIn);
         Assert.Equal([AgentKind.Claude, AgentKind.Codex], after.SignedIn);
-        Assert.Equal(AgentKinds.All, new DemoData(HostOs.Windows, Now).Load(detailed: false).SignedIn);
+        Assert.Equal(AgentKinds.All, new DemoData(HostOs.Windows, Now).Load(false).SignedIn);
     }
 
     [Fact]
@@ -154,14 +168,16 @@ public class CardDataTests
         var markers = new LaunchMarkerStore(appPaths.LaunchDir);
         markers.Write(new LaunchMarker(100, "main", Now));
         markers.Write(new LaunchMarker(200, "main", Now));
-        var log = new FileLog(app.Combine("log.txt"));
+        var logger = new ListLogger<CardDataLoader>();
 
-        new CardDataLoader(new ClaudePaths(claude.Path), appPaths, new FakeProbe(100), log, () => Now).Housekeeping();
+        new CardDataLoader(new ClaudePaths(claude.Path), appPaths, new FakeProbe(100), logger, () => Now)
+            .Housekeeping();
 
         Assert.Equal(["new"], status.ReadAll().Select(r => r.SessionId));
         Assert.NotNull(markers.Read(100));
         Assert.Null(markers.Read(200));
-        Assert.Contains("removed 1 status records and 1 launch markers", File.ReadAllText(log.Path));
+        Assert.Contains(logger.Lines,
+            line => line.Text.Contains("removed 1 status records and 1 launch markers", StringComparison.Ordinal));
     }
 
     [Trait("Paths", "Windows")]
@@ -170,11 +186,12 @@ public class CardDataTests
     {
         var demo = new DemoData(HostOs.MacOS, Now);
         var state = demo.State(Language.En);
-        var snapshot = demo.Load(detailed: true);
+        var snapshot = demo.Load(true);
 
         Assert.Equal("/Users/user/Projects/site", state.Config.DefaultFolder);
         Assert.StartsWith("/Users/user", state.Paths.DataDir, StringComparison.Ordinal);
-        Assert.Equal(@"C:\Users\user\AppData\Local\AgentsTray", new DemoData(HostOs.Windows, Now).State(Language.En).Paths.DataDir);
+        Assert.Equal(@"C:\Users\user\AppData\Local\AgentsTray",
+            new DemoData(HostOs.Windows, Now).State(Language.En).Paths.DataDir);
         Assert.Equal(4, snapshot.Scan.Sessions.Count);
         Assert.Equal(3, snapshot.Recent.Count);
         Assert.Equal(AgentKinds.All, snapshot.Agents);
@@ -184,7 +201,7 @@ public class CardDataTests
         Assert.All(snapshot.Scan.Sessions, s => Assert.StartsWith("/Users/user/Projects/", s.Cwd));
         Assert.Equal(@"D:\Projects\site", new DemoData(HostOs.Windows, Now).Folder("site"));
         Assert.Equal("/home/user", new DemoData(HostOs.Linux, Now).Home);
-        Assert.Empty(demo.Load(detailed: false).Recent);
+        Assert.Empty(demo.Load(false).Recent);
         demo.Housekeeping();
 
         state.UpdateAccounts(AccountsState.Initial(Now));
@@ -198,12 +215,12 @@ public class CardDataTests
         using var app = new TempDir();
         var cwd = claude.Path.Replace("\\", "\\\\");
         for (var i = 0; i < CardDataLoader.RecentSessionCount + 3; i++)
-        {
             claude.Write(Path.Combine("projects", "p", $"s{i}.jsonl"),
-                $$"""{"type":"ai-title","aiTitle":"Work {{i}}"}""" + "\n" + $$"""{"cwd":"{{cwd}}","timestamp":"2026-11-01T10:00:00Z"}""" + "\n");
-        }
+                $$"""{"type":"ai-title","aiTitle":"Work {{i}}"}""" + "\n" +
+                $$"""{"cwd":"{{cwd}}","timestamp":"2026-11-01T10:00:00Z"}""" + "\n");
 
-        var loader = new CardDataLoader(new ClaudePaths(claude.Path), new AppPaths(app.Path), new FakeProbe(), new FileLog(app.Combine("log.txt")), () => Now);
+        var loader = new CardDataLoader(new ClaudePaths(claude.Path), new AppPaths(app.Path), new FakeProbe(),
+            NullLogger<CardDataLoader>.Instance, () => Now);
 
         var history = loader.History(new HashSet<string> { "s0" });
 
@@ -233,16 +250,18 @@ public class CardDataTests
         using var app = new TempDir();
         using var codexHome = new TempDir();
         using var gemini = new TempDir();
-        var others = new OtherAgentSources(new CodexPaths(codexHome.Path), new AntigravityPaths(gemini.Combine(".gemini")),
-            new Sessions.CodexSessionScannerTests.FakeLister("codex"), HostOs.Linux, found.Contains);
-        var loader = new CardDataLoader(new ClaudePaths(claude.Path), new AppPaths(app.Path), new FakeProbe(), new FileLog(app.Combine("log.txt")),
+        var others = new OtherAgentSources(new CodexPaths(codexHome.Path),
+            new AntigravityPaths(gemini.Combine(".gemini")),
+            new CodexSessionScannerTests.FakeLister("codex"), HostOs.Linux, found.Contains);
+        var loader = new CardDataLoader(new ClaudePaths(claude.Path), new AppPaths(app.Path), new FakeProbe(),
+            NullLogger<CardDataLoader>.Instance,
             () => Now, others);
 
-        var brief = loader.Load(detailed: false);
+        var brief = loader.Load(false);
 
         Assert.Equal(found, brief.Agents);
         Assert.Equal(anyAgent, brief.AnyAgent);
-        Assert.Equal(anyAgent, loader.Load(detailed: true).AnyAgent);
+        Assert.Equal(anyAgent, loader.Load(true).AnyAgent);
     }
 
     [Fact]
@@ -261,5 +280,13 @@ public class CardDataTests
         Assert.Equal(Language.Ru, new AppConfigStore(paths.ConfigFile).Load(AppConfig.Defaults(dir.Path)).Language);
         Assert.True(File.Exists(paths.AccountsFile));
         Assert.Equal("Агенты", state.Texts.AppTitle);
+    }
+
+    private sealed class FakeProbe(params int[] alive) : IProcessProbe
+    {
+        public bool IsAlive(int pid, long? procStart, DateTimeOffset? startedAt)
+        {
+            return alive.Contains(pid);
+        }
     }
 }

@@ -4,23 +4,24 @@ using Microsoft.Maui.Controls.Shapes;
 namespace AgentsTray.UI.Controls;
 
 /// <summary>
-/// A check box's mark drawn like WinUI's: a rounded square, filled with the accent and holding a check
-/// when checked. Colours come from resources only (a value set from code would outrank them).
+///     A check box's mark drawn like WinUI's: a rounded square, filled with the accent and holding a check
+///     when checked. Colours come from resources only (a value set from code would outrank them).
 /// </summary>
 public sealed class CheckMark : ContentView
 {
-    public static readonly BindableProperty IsCheckedProperty = BindableProperty.Create(
-        nameof(IsChecked), typeof(bool), typeof(CheckMark), false, propertyChanged: (b, _, _) => ((CheckMark)b).Restyle());
-
     private const double BoxSize = 18;
     private const double Corner = 4;
+
+    public static readonly BindableProperty IsCheckedProperty = BindableProperty.Create(
+        nameof(IsChecked), typeof(bool), typeof(CheckMark), false,
+        propertyChanged: (b, _, _) => ((CheckMark)b).Restyle());
 
     private readonly Border _box = new()
     {
         WidthRequest = BoxSize,
         HeightRequest = BoxSize,
         StrokeThickness = 1,
-        StrokeShape = new RoundRectangle { CornerRadius = Corner },
+        StrokeShape = new RoundRectangle { CornerRadius = Corner }
     };
 
     private readonly Glyph _check = new() { Icon = Icons.Check };

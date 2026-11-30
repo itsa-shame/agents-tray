@@ -14,7 +14,13 @@ public sealed class FakeRunner(Func<ProcessStartSpec, string?, CommandResult> an
         return answer(spec, input);
     }
 
-    public static CommandResult Ok(string output = "") => new(0, output, "");
+    public static CommandResult Ok(string output = "")
+    {
+        return new CommandResult(0, output, "");
+    }
 
-    public static CommandResult Fail(int code = 1, string error = "failed") => new(code, "", error);
+    public static CommandResult Fail(int code = 1, string error = "failed")
+    {
+        return new CommandResult(code, "", error);
+    }
 }

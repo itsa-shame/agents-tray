@@ -8,8 +8,8 @@ namespace AgentsTray.Core.Tests.Versions;
 public class VersionFeedsTests
 {
     private const string Manifest = """
-        {"version":"1.5.19","url":"https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.19-48/windows-x64/cli_windows_x64.exe","sha512":"aa"}
-        """;
+                                    {"version":"1.5.19","url":"https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.19-48/windows-x64/cli_windows_x64.exe","sha512":"aa"}
+                                    """;
 
     private static readonly DateTimeOffset Start = new(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
 
@@ -17,15 +17,18 @@ public class VersionFeedsTests
     public async Task A_fetched_list_is_kept_an_hour_then_fetched_again()
     {
         using var dir = new TempDir();
-        var http = new FakeHttp { ["registry.npmjs.org"] = """{"dist-tags":{"latest":"2.1.332"},"versions":{"2.1.332":{},"2.1.330":{}}}""" };
+        var http = new FakeHttp
+        {
+            ["registry.npmjs.org"] = """{"dist-tags":{"latest":"2.1.332"},"versions":{"2.1.332":{},"2.1.330":{}}}"""
+        };
         var now = Start;
         var feeds = Feeds(dir, http, HostOs.Windows, () => now);
 
-        var first = await feeds.GetAsync(AgentKind.Claude, refresh: false, CancellationToken.None);
+        var first = await feeds.GetAsync(AgentKind.Claude, false, CancellationToken.None);
         now = Start.AddMinutes(59);
-        var cached = await feeds.GetAsync(AgentKind.Claude, refresh: false, CancellationToken.None);
+        var cached = await feeds.GetAsync(AgentKind.Claude, false, CancellationToken.None);
         now = Start.AddMinutes(61);
-        await feeds.GetAsync(AgentKind.Claude, refresh: false, CancellationToken.None);
+        await feeds.GetAsync(AgentKind.Claude, false, CancellationToken.None);
 
         Assert.Equal(["2.1.332", "2.1.330"], first.List.Versions);
         Assert.Equal(first, cached);
@@ -37,11 +40,12 @@ public class VersionFeedsTests
     public async Task Refresh_fetches_at_once_and_the_cache_survives_a_new_instance()
     {
         using var dir = new TempDir();
-        var http = new FakeHttp { ["api.github.com"] = """[{"ref":"refs/tags/rust-v0.172.0"},{"ref":"refs/tags/rust-v0.171.0"}]""" };
+        var http = new FakeHttp
+            { ["api.github.com"] = """[{"ref":"refs/tags/rust-v0.172.0"},{"ref":"refs/tags/rust-v0.171.0"}]""" };
         var feeds = Feeds(dir, http, HostOs.Linux, () => Start);
 
-        await feeds.GetAsync(AgentKind.Codex, refresh: false, CancellationToken.None);
-        await feeds.GetAsync(AgentKind.Codex, refresh: true, CancellationToken.None);
+        await feeds.GetAsync(AgentKind.Codex, false, CancellationToken.None);
+        await feeds.GetAsync(AgentKind.Codex, true, CancellationToken.None);
         var reopened = Feeds(dir, new FakeHttp(), HostOs.Linux, () => Start).Cached(AgentKind.Codex);
 
         Assert.Equal(2, http.Asked.Count);
@@ -56,11 +60,11 @@ public class VersionFeedsTests
         var http = new FakeHttp
         {
             ["us-central1.run.app"] = Manifest,
-            ["api.github.com"] = """[{"name":"1.5.17","type":"dir"},{"name":"1.5.18","type":"dir"}]""",
+            ["api.github.com"] = """[{"name":"1.5.17","type":"dir"},{"name":"1.5.18","type":"dir"}]"""
         };
         var feeds = Feeds(dir, http, HostOs.Windows, () => Start);
 
-        var feed = await feeds.GetAsync(AgentKind.Antigravity, refresh: false, CancellationToken.None);
+        var feed = await feeds.GetAsync(AgentKind.Antigravity, false, CancellationToken.None);
         var latest = await feeds.AgyBuildAsync("1.5.19", CancellationToken.None);
 
         Assert.Equal(["1.5.19", "1.5.18", "1.5.17"], feed.List.Versions);
@@ -77,18 +81,19 @@ public class VersionFeedsTests
         var http = new FakeHttp
         {
             ["raw.githubusercontent.com"] = """
-                Installers:
-                - Architecture: x64
-                  InstallerUrl: https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.18-63/windows-x64/cli_windows_x64.exe
-                  InstallerSha256: A3C1
-                """,
+                                            Installers:
+                                            - Architecture: x64
+                                              InstallerUrl: https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.18-63/windows-x64/cli_windows_x64.exe
+                                              InstallerSha256: A3C1
+                                            """
         };
         var feeds = Feeds(dir, http, HostOs.Windows, () => Start);
 
         var build = await feeds.AgyBuildAsync("1.5.18", CancellationToken.None);
         var again = await feeds.AgyBuildAsync("1.5.18", CancellationToken.None);
 
-        Assert.Equal(new AgyBuild("1.5.18", "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.18-63/windows-x64/cli_windows_x64.exe",
+        Assert.Equal(new AgyBuild("1.5.18",
+            "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.18-63/windows-x64/cli_windows_x64.exe",
             "a3c1", HashKind.Sha256), build);
         Assert.Equal(build, again);
         Assert.Single(http.Asked);
@@ -99,10 +104,15 @@ public class VersionFeedsTests
     public async Task Antigravity_elsewhere_knows_only_builds_it_has_seen()
     {
         using var dir = new TempDir();
-        var http = new FakeHttp { ["us-central1.run.app"] = Manifest.Replace("windows-x64/cli_windows_x64.exe", "darwin-arm64/cli_darwin_arm64.tar.gz") };
-        var feeds = new VersionFeeds(http, dir.Combine("feeds.json"), HostOs.MacOS, Architecture.Arm64, musl: false, () => Start);
+        var http = new FakeHttp
+        {
+            ["us-central1.run.app"] =
+                Manifest.Replace("windows-x64/cli_windows_x64.exe", "darwin-arm64/cli_darwin_arm64.tar.gz")
+        };
+        var feeds = new VersionFeeds(http, dir.Combine("feeds.json"), HostOs.MacOS, Architecture.Arm64, false,
+            () => Start);
 
-        var feed = await feeds.GetAsync(AgentKind.Antigravity, refresh: false, CancellationToken.None);
+        var feed = await feeds.GetAsync(AgentKind.Antigravity, false, CancellationToken.None);
 
         Assert.Equal(["1.5.19"], feed.List.Versions);
         Assert.Null(await feeds.AgyBuildAsync("1.5.18", CancellationToken.None));
@@ -115,12 +125,15 @@ public class VersionFeedsTests
         using var dir = new TempDir();
         var feeds = Feeds(dir, new FakeHttp(), HostOs.Windows, () => Start);
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => feeds.GetAsync(AgentKind.Claude, refresh: true, CancellationToken.None));
+        await Assert.ThrowsAsync<HttpRequestException>(() =>
+            feeds.GetAsync(AgentKind.Claude, true, CancellationToken.None));
         Assert.Null(feeds.Cached(AgentKind.Claude));
     }
 
-    private static VersionFeeds Feeds(TempDir dir, FakeHttp http, HostOs os, Func<DateTimeOffset> clock) =>
-        new(http, dir.Combine("feeds.json"), os, Architecture.X64, musl: false, clock);
+    private static VersionFeeds Feeds(TempDir dir, FakeHttp http, HostOs os, Func<DateTimeOffset> clock)
+    {
+        return new VersionFeeds(http, dir.Combine("feeds.json"), os, Architecture.X64, false, clock);
+    }
 
     private sealed class FakeHttp : Dictionary<string, string>, IHttpText
     {

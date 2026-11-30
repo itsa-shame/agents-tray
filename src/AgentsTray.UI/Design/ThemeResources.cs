@@ -5,8 +5,8 @@ using AgentsTray.Core.Platform;
 namespace AgentsTray.UI.Design;
 
 /// <summary>
-/// Publishes the design code's colours (Core Palette) as &lt;Token&gt;Color and &lt;Token&gt;Brush
-/// resources, and the platform's fonts. XAML uses DynamicResource only, so a theme change repaints.
+///     Publishes the design code's colours (Core Palette) as &lt;Token&gt;Color and &lt;Token&gt;Brush
+///     resources, and the platform's fonts. XAML uses DynamicResource only, so a theme change repaints.
 /// </summary>
 public static class ThemeResources
 {
@@ -33,17 +33,25 @@ public static class ThemeResources
         ("AccentFillHover", c => c.AccentFillHover),
         ("AccentText", c => c.AccentText),
         ("AccentArea", c => c.AccentArea),
-        ("SelectionFill", c => c.SelectionFill),
+        ("SelectionFill", c => c.SelectionFill)
     ];
 
-    public static Color ToColor(Rgba c) => Color.FromRgba(c.R, c.G, c.B, c.A);
+    public static Color ToColor(Rgba c)
+    {
+        return Color.FromRgba(c.R, c.G, c.B, c.A);
+    }
 
     /// <summary>The brush resource an agent's mark is filled with: its own colour's, else the text colour's.</summary>
-    public static string MarkFillKey(AgentKind agent) =>
-        AgentMarks.For(agent).Brand is null ? "TextPrimaryBrush" : $"Mark{AgentKinds.Code(agent)}Brush";
+    public static string MarkFillKey(AgentKind agent)
+    {
+        return AgentMarks.For(agent).Brand is null ? "TextPrimaryBrush" : $"Mark{AgentKinds.Code(agent)}Brush";
+    }
 
     /// <summary>The brush resource behind a tile of that background colour (transparent for none).</summary>
-    public static string TileTintKey(TileColor color) => $"TileTint{color}Brush";
+    public static string TileTintKey(TileColor color)
+    {
+        return $"TileTint{color}Brush";
+    }
 
     public static void Apply(ResourceDictionary resources, ThemeColors colors)
     {
@@ -56,18 +64,14 @@ public static class ThemeResources
 
         // An agent mark with a colour of its own keeps it in every theme; the others use the text colour.
         foreach (var agent in AgentKinds.All)
-        {
             if (AgentMarks.For(agent).Brand is { } brand)
-            {
                 resources[MarkFillKey(agent)] = new SolidColorBrush(ToColor(brand));
-            }
-        }
 
         // Tile backgrounds (TileColors): the theme's tint per colour, none transparent.
         foreach (var color in TileColors.All)
-        {
-            resources[TileTintKey(color)] = new SolidColorBrush(TileColors.Tint(color, colors.IsLight) is { } tint ? ToColor(tint) : Colors.Transparent);
-        }
+            resources[TileTintKey(color)] = new SolidColorBrush(TileColors.Tint(color, colors.IsLight) is { } tint
+                ? ToColor(tint)
+                : Colors.Transparent);
 
         // Invisible but not empty: an element filled with it still takes the pointer everywhere (a fully
         // transparent fill may not), so "no fill" buttons can be hit on their whole box.
@@ -83,9 +87,9 @@ public static class ThemeResources
     }
 
     /// <summary>
-    /// Segoe UI Variable on Windows; semibold comes from the Segoe UI Semibold family, because WinUI
-    /// does not resolve the variable font's named instances and MAUI has no semibold weight. The
-    /// system font elsewhere, with bold for strong text.
+    ///     Segoe UI Variable on Windows; semibold comes from the Segoe UI Semibold family, because WinUI
+    ///     does not resolve the variable font's named instances and MAUI has no semibold weight. The
+    ///     system font elsewhere, with bold for strong text.
     /// </summary>
     public static void ApplyFonts(ResourceDictionary resources, HostOs os)
     {

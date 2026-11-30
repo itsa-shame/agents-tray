@@ -7,71 +7,114 @@ using AgentsTray.UI.Controls;
 
 namespace AgentsTray.UI.Card;
 
-/// <summary>A row of the versions table, with its commands: the radio picks the tray's install, a tap selects it for a switch.</summary>
+/// <summary>
+///     A row of the versions table, with its commands: the radio picks the tray's install, a tap selects it for a
+///     switch.
+/// </summary>
 public sealed record InstallRow(
-    string Executable, string Method, string Version, bool IsTray, bool IsOnPath, bool IsSelected, string OnPathText, ICommand Choose, ICommand Select);
+    string Executable,
+    string Method,
+    string Version,
+    bool IsTray,
+    bool IsOnPath,
+    bool IsSelected,
+    string OnPathText,
+    ICommand Choose,
+    ICommand Select);
 
 /// <summary>
-/// The agent versions page: a select picks the agent, the table lists its installs found by the scan (the radio drafts
-/// the one the tray runs), the select under it picks a version for the selected install and "Switch…" opens a terminal
-/// doing it; "Freeze updates" is drafted like every choice and written by OK / Apply. The scan runs when the page shows
-/// and again while it stays open (a switch in a terminal shows up by itself); the version list comes from the feeds,
-/// an hour old at most.
+///     The agent versions page: a select picks the agent, the table lists its installs found by the scan (the radio drafts
+///     the one the tray runs), the select under it picks a version for the selected install and "Switch…" opens a terminal
+///     doing it; "Freeze updates" is drafted like every choice and written by OK / Apply. The scan runs when the page
+///     shows
+///     and again while it stays open (a switch in a terminal shows up by itself); the version list comes from the feeds,
+///     an hour old at most.
 /// </summary>
 public sealed partial class SettingsViewModel
 {
     private static readonly TimeSpan RescanEvery = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan RetryFeedAfter = TimeSpan.FromMinutes(1);
-
-    private VersionsSnapshot _snapshot = VersionsSnapshot.Empty;
-    private DateTime _scannedAtUtc = DateTime.MinValue;
-    private bool _scanning;
-    private bool _rescanPending;
-    private IReadOnlyDictionary<AgentKind, bool>? _freezesInFlight;
-    private AgentKind? _versionAgent;
-    private string? _switchInstall;
-    private string? _targetVersion;
-    private IReadOnlyDictionary<AgentKind, (FeedView View, DateTime AtUtc)> _feeds = new Dictionary<AgentKind, (FeedView, DateTime)>();
-    private VersionsPageModel? _versionsModel;
-    private IReadOnlyList<SelectOption> _versionAgents = [];
-    private IReadOnlyList<InstallRow> _installRows = [];
-    private IReadOnlyList<SelectOption> _targetOptions = [];
-    private VersionsPageView _versionsView = VersionsPageView.Empty;
-    private object? _selectedTarget;
-    private ICommand? _chooseVersionAgent;
     private ICommand? _chooseInstall;
-    private ICommand? _selectInstall;
-    private ICommand? _rescan;
+    private ICommand? _chooseInstallMethod;
     private ICommand? _chooseTarget;
-    private ICommand? _switchVersion;
-    private ICommand? _toggleFreeze;
-    private ICommand? _switchBack;
-    private ICommand? _keepVersion;
+    private ICommand? _chooseVersionAgent;
+
+    private IReadOnlyDictionary<AgentKind, (FeedView View, DateTime AtUtc)> _feeds =
+        new Dictionary<AgentKind, (FeedView, DateTime)>();
+
+    private IReadOnlyDictionary<AgentKind, bool>? _freezesInFlight;
+    private ICommand? _installAgent;
     private InstallMethod? _installMethod;
     private IReadOnlyList<SelectOption> _installMethodOptions = [];
+    private IReadOnlyList<InstallRow> _installRows = [];
+    private ICommand? _keepVersion;
+    private ICommand? _rescan;
+    private bool _rescanPending;
+    private DateTime _scannedAtUtc = DateTime.MinValue;
+    private bool _scanning;
+    private ICommand? _selectInstall;
     private object? _selectedInstallMethod;
-    private ICommand? _chooseInstallMethod;
-    private ICommand? _installAgent;
-    private ICommand? _uninstallAgent;
+    private object? _selectedTarget;
 
-    public IReadOnlyList<SelectOption> VersionAgentOptions { get => _versionAgents; private set => SetList(ref _versionAgents, value); }
+    private VersionsSnapshot _snapshot = VersionsSnapshot.Empty;
+    private ICommand? _switchBack;
+    private string? _switchInstall;
+    private ICommand? _switchVersion;
+    private IReadOnlyList<SelectOption> _targetOptions = [];
+    private string? _targetVersion;
+    private ICommand? _toggleFreeze;
+    private ICommand? _uninstallAgent;
+    private AgentKind? _versionAgent;
+    private IReadOnlyList<SelectOption> _versionAgents = [];
+    private VersionsPageModel? _versionsModel;
+    private VersionsPageView _versionsView = VersionsPageView.Empty;
+
+    public IReadOnlyList<SelectOption> VersionAgentOptions
+    {
+        get => _versionAgents;
+        private set => SetList(ref _versionAgents, value);
+    }
 
     public object SelectedVersionAgent => ShownVersionAgent;
 
-    public IReadOnlyList<InstallRow> InstallRows { get => _installRows; private set => SetList(ref _installRows, value); }
+    public IReadOnlyList<InstallRow> InstallRows
+    {
+        get => _installRows;
+        private set => SetList(ref _installRows, value);
+    }
 
-    public IReadOnlyList<SelectOption> TargetVersionOptions { get => _targetOptions; private set => SetList(ref _targetOptions, value); }
+    public IReadOnlyList<SelectOption> TargetVersionOptions
+    {
+        get => _targetOptions;
+        private set => SetList(ref _targetOptions, value);
+    }
 
-    public object? SelectedTargetVersion { get => _selectedTarget; private set => Set(ref _selectedTarget, value); }
+    public object? SelectedTargetVersion
+    {
+        get => _selectedTarget;
+        private set => Set(ref _selectedTarget, value);
+    }
 
-    public VersionsPageView VersionsView { get => _versionsView; private set => Set(ref _versionsView, value); }
+    public VersionsPageView VersionsView
+    {
+        get => _versionsView;
+        private set => Set(ref _versionsView, value);
+    }
 
     public bool HasNoInstallRows => InstallRows.Count == 0;
 
     /// <summary>The methods an agent without installs can be installed with (empty while it has one).</summary>
-    public IReadOnlyList<SelectOption> InstallMethodOptions { get => _installMethodOptions; private set => SetList(ref _installMethodOptions, value); }
+    public IReadOnlyList<SelectOption> InstallMethodOptions
+    {
+        get => _installMethodOptions;
+        private set => SetList(ref _installMethodOptions, value);
+    }
 
-    public object? SelectedInstallMethod { get => _selectedInstallMethod; private set => Set(ref _selectedInstallMethod, value); }
+    public object? SelectedInstallMethod
+    {
+        get => _selectedInstallMethod;
+        private set => Set(ref _selectedInstallMethod, value);
+    }
 
     public ICommand ChooseVersionAgentCommand => _chooseVersionAgent ??= new Command<AgentKind>(agent =>
     {
@@ -80,7 +123,7 @@ public sealed partial class SettingsViewModel
         _targetVersion = null;
         _installMethod = null;
         UpdateVersions();
-        EnsureFeed(agent, refresh: false);
+        EnsureFeed(agent, false);
     });
 
     public ICommand ChooseInstallMethodCommand => _chooseInstallMethod ??= new Command<InstallMethod>(method =>
@@ -89,25 +132,24 @@ public sealed partial class SettingsViewModel
         UpdateVersions();
     });
 
-    /// <summary>"Uninstall…": after a question, a terminal removes the selected install; the scan every few seconds shows the result.</summary>
+    /// <summary>
+    ///     "Uninstall…": after a question, a terminal removes the selected install; the scan every few seconds shows the
+    ///     result.
+    /// </summary>
     public ICommand UninstallAgentCommand => _uninstallAgent ??= new Command(async () =>
     {
         if (_versionsModel is { Selected: { } install, View.CanUninstall: true })
-        {
             await _actions.UninstallAsync(install);
-        }
     });
 
     /// <summary>"Install…": a terminal installs the agent with the picked method; the scan every few seconds shows the result.</summary>
     public ICommand InstallAgentCommand => _installAgent ??= new Command(() =>
     {
         if (_versionsModel is { InstallMethod: { } method, View.CanInstall: true })
-        {
             _actions.InstallAgent(ShownVersionAgent, method);
-        }
     });
 
-    public ICommand RescanCommand => _rescan ??= new Command(() => RefreshVersions(force: true));
+    public ICommand RescanCommand => _rescan ??= new Command(() => RefreshVersions(true));
 
     public ICommand ChooseTargetVersionCommand => _chooseTarget ??= new Command<string>(version =>
     {
@@ -118,24 +160,21 @@ public sealed partial class SettingsViewModel
     public ICommand SwitchVersionCommand => _switchVersion ??= new Command(() =>
     {
         if (_versionsModel is { Selected: { } install, Target: { } target, View.CanSwitch: true })
-        {
             _actions.SwitchVersion(install, target);
-        }
     });
 
     public ICommand ToggleFreezeCommand => _toggleFreeze ??= new Command(() =>
     {
         var agent = ShownVersionAgent;
-        if (!VersionsView.CanFreeze)
-        {
-            return;
-        }
+        if (!VersionsView.CanFreeze) return;
 
         var next = !VersionsView.FreezeChecked;
         Change(draft =>
         {
             var choices = draft.Versions ?? VersionChoices.None;
-            choices = next == _snapshot.FreezeOf(agent).IsFrozen ? choices.WithoutFreeze(agent) : choices.WithFreeze(agent, next);
+            choices = next == _snapshot.FreezeOf(agent).IsFrozen
+                ? choices.WithoutFreeze(agent)
+                : choices.WithFreeze(agent, next);
             return draft with { Versions = choices.IsEmpty ? null : choices };
         });
     });
@@ -143,18 +182,13 @@ public sealed partial class SettingsViewModel
     public ICommand SwitchBackCommand => _switchBack ??= new Command(() =>
     {
         var agent = ShownVersionAgent;
-        if (_versionsModel?.Tray is { } tray && _config?.Versions.For(agent).Pinned is { } pinned && VersionsView.CanSwitchBack)
-        {
-            _actions.SwitchVersion(tray, pinned);
-        }
+        if (_versionsModel?.Tray is { } tray && _config?.Versions.For(agent).Pinned is { } pinned &&
+            VersionsView.CanSwitchBack) _actions.SwitchVersion(tray, pinned);
     });
 
     public ICommand KeepVersionCommand => _keepVersion ??= new Command(() =>
     {
-        if (_versionsModel?.Tray?.Version is { } version)
-        {
-            _actions.PinVersion(ShownVersionAgent, version);
-        }
+        if (_versionsModel?.Tray?.Version is { } version) _actions.PinVersion(ShownVersionAgent, version);
     });
 
     private ICommand ChooseInstallCommand => _chooseInstall ??= new Command<string>(executable =>
@@ -180,30 +214,29 @@ public sealed partial class SettingsViewModel
         UpdateVersions();
     });
 
-    /// <summary>The agent the page shows: the chosen one, else the default agent while it is found, else the first one found, else Claude.</summary>
+    /// <summary>
+    ///     The agent the page shows: the chosen one, else the default agent while it is found, else the first one found,
+    ///     else Claude.
+    /// </summary>
     private AgentKind ShownVersionAgent
     {
         get
         {
-            if (_versionAgent is { } chosen)
-            {
-                return chosen;
-            }
+            if (_versionAgent is { } chosen) return chosen;
 
             var found = FoundVersionAgents();
-            return _config is { } config && found.Contains(config.DefaultAgent) ? config.DefaultAgent : found.FirstOrDefault(AgentKind.Claude);
+            return _config is { } config && found.Contains(config.DefaultAgent)
+                ? config.DefaultAgent
+                : found.FirstOrDefault(AgentKind.Claude);
         }
     }
 
     /// <summary>The page shows or stays open: scan again (at most every few seconds unless forced) and load the version list.</summary>
     private void RefreshVersions(bool force)
     {
-        if (!_scanning && (force || DateTime.UtcNow - _scannedAtUtc > RescanEvery))
-        {
-            _ = ScanVersionsAsync(force);
-        }
+        if (!_scanning && (force || DateTime.UtcNow - _scannedAtUtc > RescanEvery)) _ = ScanVersionsAsync(force);
 
-        EnsureFeed(ShownVersionAgent, refresh: force);
+        EnsureFeed(ShownVersionAgent, force);
     }
 
     private async Task ScanVersionsAsync(bool force)
@@ -216,10 +249,7 @@ public sealed partial class SettingsViewModel
             _snapshot = _freezesInFlight is { } writing ? scanned.WithFreezes(writing) : scanned;
             _scannedAtUtc = DateTime.UtcNow;
             UpdateVersions();
-            if (force)
-            {
-                Raise(nameof(SelectedVersionAgent));
-            }
+            if (force) Raise(nameof(SelectedVersionAgent));
         }
         finally
         {
@@ -227,7 +257,7 @@ public sealed partial class SettingsViewModel
             if (_rescanPending)
             {
                 _rescanPending = false;
-                _ = ScanVersionsAsync(force: false);
+                _ = ScanVersionsAsync(false);
             }
         }
     }
@@ -258,17 +288,14 @@ public sealed partial class SettingsViewModel
             return;
         }
 
-        _ = ScanVersionsAsync(force: false);
+        _ = ScanVersionsAsync(false);
     }
 
     /// <summary>The cached list at once, then a fetch when it is missing or old (a failure is tried again after a minute).</summary>
     private void EnsureFeed(AgentKind agent, bool refresh)
     {
         var known = _feeds.GetValueOrDefault(agent);
-        if (known.View is { Loading: true })
-        {
-            return;
-        }
+        if (known.View is { Loading: true }) return;
 
         if (known.View is null && _actions.CachedVersionFeed(agent) is { } cached)
         {
@@ -278,10 +305,7 @@ public sealed partial class SettingsViewModel
 
         var fresh = known.View?.Feed is { } feed && DateTimeOffset.UtcNow - feed.FetchedAt < VersionFeeds.Fresh;
         var failedLately = known.View?.Error is not null && DateTime.UtcNow - known.AtUtc < RetryFeedAfter;
-        if (refresh || (!fresh && !failedLately))
-        {
-            _ = LoadFeedAsync(agent, refresh, known.View?.Feed);
-        }
+        if (refresh || (!fresh && !failedLately)) _ = LoadFeedAsync(agent, refresh, known.View?.Feed);
     }
 
     private async Task LoadFeedAsync(AgentKind agent, bool refresh, AgentFeed? previous)
@@ -292,7 +316,8 @@ public sealed partial class SettingsViewModel
             var feed = await _actions.VersionFeedAsync(agent, refresh);
             SetFeed(agent, new FeedView(feed, false, null), DateTime.UtcNow);
         }
-        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or FormatException or IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or FormatException
+                                          or IOException or UnauthorizedAccessException)
         {
             SetFeed(agent, new FeedView(previous, false, error.Message), DateTime.UtcNow);
         }
@@ -305,8 +330,10 @@ public sealed partial class SettingsViewModel
     }
 
     /// <summary>The agents with an install the scan found, or counted as installed by the card.</summary>
-    private List<AgentKind> FoundVersionAgents() =>
-        AgentOrder.Where(agent => !_snapshot.For(agent).IsEmpty || _installed.Contains(agent)).ToList();
+    private List<AgentKind> FoundVersionAgents()
+    {
+        return AgentOrder.Where(agent => !_snapshot.For(agent).IsEmpty || _installed.Contains(agent)).ToList();
+    }
 
     /// <summary>The agents found, else every agent (the configurations page offers these).</summary>
     private IReadOnlyList<AgentKind> FoundOrAllAgents()
@@ -316,11 +343,14 @@ public sealed partial class SettingsViewModel
     }
 
     /// <summary>Every agent: one without installs is offered too, to be installed from here; its name says so.</summary>
-    private IReadOnlyList<SelectOption> VersionAgentChoices() => AgentOrder
-        .Select(kind => new SelectOption(kind, _snapshot.For(kind).IsEmpty
-            ? $"{AgentKinds.DisplayName(kind)} ({T.NotInstalledMark})"
-            : AgentKinds.DisplayName(kind)))
-        .ToList();
+    private IReadOnlyList<SelectOption> VersionAgentChoices()
+    {
+        return AgentOrder
+            .Select(kind => new SelectOption(kind, _snapshot.For(kind).IsEmpty
+                ? $"{AgentKinds.DisplayName(kind)} ({T.NotInstalledMark})"
+                : AgentKinds.DisplayName(kind)))
+            .ToList();
+    }
 
     /// <summary>Rebuilds the page from the scan, the feeds, the draft and the picks.</summary>
     private void UpdateVersions()
@@ -328,15 +358,19 @@ public sealed partial class SettingsViewModel
         var agent = ShownVersionAgent;
         VersionAgentOptions = VersionAgentChoices();
         var model = VersionsPage.Build(new VersionsPageInput(
-            agent, _snapshot.For(agent), _snapshot.FreezeOf(agent), _config?.Versions.For(agent) ?? AgentVersionPref.None,
+            agent, _snapshot.For(agent), _snapshot.FreezeOf(agent),
+            _config?.Versions.For(agent) ?? AgentVersionPref.None,
             _draft.Versions?.InstallOf(agent), _draft.Versions?.FreezeOf(agent), _switchInstall, _targetVersion,
             _feeds.GetValueOrDefault(agent).View ?? FeedView.None, PlanSafely, T,
-            _actions.InstallMethods(agent), _installMethod, method => PlanInstallSafely(agent, method), PlanUninstallSafely));
+            _actions.InstallMethods(agent), _installMethod, method => PlanInstallSafely(agent, method),
+            PlanUninstallSafely));
         _versionsModel = model;
-        InstallMethodOptions = model.InstallOptions.Select(option => new SelectOption(option.Method, option.Text)).ToList();
+        InstallMethodOptions =
+            model.InstallOptions.Select(option => new SelectOption(option.Method, option.Text)).ToList();
         SelectedInstallMethod = model.InstallMethod;
         InstallRows = model.Lines
-            .Select(line => new InstallRow(line.Executable, line.Method, line.Version, line.IsTray, line.IsOnPath, line.IsSelected, T.OnPathMark,
+            .Select(line => new InstallRow(line.Executable, line.Method, line.Version, line.IsTray, line.IsOnPath,
+                line.IsSelected, T.OnPathMark,
                 ChooseInstallCommand, SelectInstallCommand))
             .ToList();
         TargetVersionOptions = model.Choices.Select(choice => new SelectOption(choice.Version, choice.Text)).ToList();

@@ -33,7 +33,7 @@ public enum InstallMethod
     Script,
 
     /// <summary>Something else on PATH: a downloaded binary, a manager the app does not know.</summary>
-    Other,
+    Other
 }
 
 /// <summary>Who replaces an install with a newer version.</summary>
@@ -46,13 +46,14 @@ public enum UpdateOwner
     PackageManager,
 
     /// <summary>Only the user, by hand (Codex: it offers an update, the user starts it).</summary>
-    User,
+    User
 }
 
 /// <summary>
-/// One install of an agent: how it was installed, the file the tray would run, its version (null when unknown), the
-/// versions kept on disk next to it (Claude's versions folder, Codex's releases, the app's Antigravity backups) and its
-/// package id (npm package, Homebrew cask or WinGet id).
+///     One install of an agent: how it was installed, the file the tray would run, its version (null when unknown), the
+///     versions kept on disk next to it (Claude's versions folder, Codex's releases, the app's Antigravity backups) and
+///     its
+///     package id (npm package, Homebrew cask or WinGet id).
 /// </summary>
 public sealed record AgentInstall(AgentKind Agent, InstallMethod Method, string Executable, string? Version)
 {
@@ -63,10 +64,11 @@ public sealed record AgentInstall(AgentKind Agent, InstallMethod Method, string 
     /// <summary>Who updates it: Codex never replaces itself; Claude and agy do unless they came from a package manager.</summary>
     public UpdateOwner Updates => (Agent, Method) switch
     {
-        (_, InstallMethod.Homebrew or InstallMethod.WinGet or InstallMethod.SystemPackage) => UpdateOwner.PackageManager,
+        (_, InstallMethod.Homebrew or InstallMethod.WinGet or InstallMethod.SystemPackage) =>
+            UpdateOwner.PackageManager,
         (AgentKind.Codex, _) => UpdateOwner.User,
         (_, InstallMethod.Other) => UpdateOwner.User,
-        _ => UpdateOwner.Agent,
+        _ => UpdateOwner.Agent
     };
 }
 
@@ -80,24 +82,36 @@ public sealed record AgentInstalls(AgentKind Agent, IReadOnlyList<AgentInstall> 
     public bool IsEmpty => Installs.Count == 0;
 
     /// <summary>
-    /// The install the tray runs while none is chosen, as the locator picks it: the agent's own installer's place
-    /// (Claude native, Codex standalone, the agy script), else what PATH runs, else the first one found.
+    ///     The install the tray runs while none is chosen, as the locator picks it: the agent's own installer's place
+    ///     (Claude native, Codex standalone, the agy script), else what PATH runs, else the first one found.
     /// </summary>
     public AgentInstall? Default =>
-        Installs.FirstOrDefault(install => install.Method is InstallMethod.Native or InstallMethod.Standalone or InstallMethod.Script)
+        Installs.FirstOrDefault(install =>
+            install.Method is InstallMethod.Native or InstallMethod.Standalone or InstallMethod.Script)
         ?? Installs.FirstOrDefault(install => OnPath is not null && SamePath(install.Executable, OnPath))
         ?? Installs.FirstOrDefault();
 
-    public AgentInstall? Find(string? executable) =>
-        executable is null ? null : Installs.FirstOrDefault(install => SamePath(install.Executable, executable));
+    public AgentInstall? Find(string? executable)
+    {
+        return executable is null ? null : Installs.FirstOrDefault(install => SamePath(install.Executable, executable));
+    }
 
-    public static AgentInstalls None(AgentKind agent) => new(agent, [], null);
+    public static AgentInstalls None(AgentKind agent)
+    {
+        return new AgentInstalls(agent, [], null);
+    }
 
     /// <summary>Paths compare without case on Windows and macOS (their usual file systems), with it on Linux.</summary>
-    public static bool SamePath(string first, string second) =>
-        string.Equals(Normalize(first), Normalize(second), OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+    public static bool SamePath(string first, string second)
+    {
+        return string.Equals(Normalize(first), Normalize(second),
+            OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+    }
 
-    internal static string Normalize(string path) => path.TrimEnd('\\', '/');
+    internal static string Normalize(string path)
+    {
+        return path.TrimEnd('\\', '/');
+    }
 }
 
 /// <summary>Asks an executable for its version (<c>--version</c>) when its files do not tell it.</summary>

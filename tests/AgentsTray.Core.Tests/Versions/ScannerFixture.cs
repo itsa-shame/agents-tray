@@ -41,7 +41,15 @@ public sealed class ScannerFixture : IDisposable
 
     public string? XdgDataHome { get; set; }
 
-    public string Combine(params string[] parts) => _dir.Combine(parts);
+    public void Dispose()
+    {
+        _dir.Dispose();
+    }
+
+    public string Combine(params string[] parts)
+    {
+        return _dir.Combine(parts);
+    }
 
     /// <summary>Writes a file under the fixture (path parts relative to its root folder).</summary>
     public string File(string content, params string[] parts)
@@ -52,20 +60,27 @@ public sealed class ScannerFixture : IDisposable
         return path;
     }
 
-    public InstallScanner Scanner() => new(Environment(), new FakeProbe(this), new FakeRegistry(this));
-
-    public AgentInstalls Scan(AgentKind agent) => Scanner().Scan(agent);
-
-    public InstallEnvironment Environment() => new(Os, Home, LocalAppData, AppData, ProgramFiles, PathEntries)
+    public InstallScanner Scanner()
     {
-        CodexHome = CodexHome,
-        XdgDataHome = XdgDataHome,
-        SystemRoot = Root,
-        HomebrewPrefixes = [Combine("brew")],
-        AgyBackups = Backups,
-    };
+        return new InstallScanner(Environment(), new FakeProbe(this), new FakeRegistry(this));
+    }
 
-    public void Dispose() => _dir.Dispose();
+    public AgentInstalls Scan(AgentKind agent)
+    {
+        return Scanner().Scan(agent);
+    }
+
+    public InstallEnvironment Environment()
+    {
+        return new InstallEnvironment(Os, Home, LocalAppData, AppData, ProgramFiles, PathEntries)
+        {
+            CodexHome = CodexHome,
+            XdgDataHome = XdgDataHome,
+            SystemRoot = Root,
+            HomebrewPrefixes = [Combine("brew")],
+            AgyBackups = Backups
+        };
+    }
 
     private sealed class FakeProbe(ScannerFixture fixture) : IVersionProbe
     {
@@ -78,6 +93,9 @@ public sealed class ScannerFixture : IDisposable
 
     private sealed class FakeRegistry(ScannerFixture fixture) : IUninstallRegistry
     {
-        public string? DisplayVersion(string keyName) => fixture.UninstallVersions.GetValueOrDefault(keyName);
+        public string? DisplayVersion(string keyName)
+        {
+            return fixture.UninstallVersions.GetValueOrDefault(keyName);
+        }
     }
 }

@@ -12,10 +12,7 @@ public static partial class PlanLabel
         using var document = JsonRead.TryParse(json);
         var oauth = document?.RootElement.Obj("claudeAiOauth");
         var subscription = oauth?.Str("subscriptionType");
-        if (string.IsNullOrWhiteSpace(subscription) || subscription.Length > 32)
-        {
-            return null;
-        }
+        if (string.IsNullOrWhiteSpace(subscription) || subscription.Length > 32) return null;
 
         var name = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(subscription.ToLowerInvariant());
         var multiplier = oauth?.Str("rateLimitTier") is { } tier ? Multiplier().Match(tier) : Match.Empty;

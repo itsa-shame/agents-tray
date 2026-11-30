@@ -4,8 +4,12 @@ namespace AgentsTray.Core.Tests.Sessions;
 
 public class TranscriptReaderTests
 {
-    private static string Assistant(int input, int cacheRead, string model = "claude-opus-5-5", bool sidechain = false) =>
-        $$$"""{"type":"assistant","isSidechain":{{{(sidechain ? "true" : "false")}}},"cwd":"D:\\Projects\\site","timestamp":"2026-11-17T12:00:00.000Z","message":{"model":"{{{model}}}","usage":{"input_tokens":{{{input}}},"cache_read_input_tokens":{{{cacheRead}}},"output_tokens":5}}""" + "}";
+    private static string Assistant(int input, int cacheRead, string model = "claude-opus-5-5", bool sidechain = false)
+    {
+        return
+            $$$"""{"type":"assistant","isSidechain":{{{(sidechain ? "true" : "false")}}},"cwd":"D:\\Projects\\site","timestamp":"2026-11-17T12:00:00.000Z","message":{"model":"{{{model}}}","usage":{"input_tokens":{{{input}}},"cache_read_input_tokens":{{{cacheRead}}},"output_tokens":5}}""" +
+            "}";
+    }
 
     [Trait("Paths", "Windows")]
     [Fact]
@@ -19,7 +23,7 @@ public class TranscriptReaderTests
             """{"type":"last-prompt","lastPrompt":"make the icon bigger"}""",
             Assistant(200, 400_000),
             Assistant(1, 1, sidechain: true),
-            "garbage line",
+            "garbage line"
         };
 
         var facts = TranscriptReader.FromLines(lines);
@@ -47,10 +51,12 @@ public class TranscriptReaderTests
     public void Reads_a_file_and_skips_the_cut_line_of_a_tail()
     {
         using var dir = new TempDir();
-        var filler = string.Join("\n", Enumerable.Range(0, 3000).Select(i => $$"""{"type":"api-request-blob","n":{{i}}}"""));
-        var path = dir.Write("t.jsonl", filler + "\n" + """{"type":"ai-title","aiTitle":"Title at the end"}""" + "\n" + Assistant(5, 10) + "\n");
+        var filler = string.Join("\n",
+            Enumerable.Range(0, 3000).Select(i => $$"""{"type":"api-request-blob","n":{{i}}}"""));
+        var path = dir.Write("t.jsonl",
+            filler + "\n" + """{"type":"ai-title","aiTitle":"Title at the end"}""" + "\n" + Assistant(5, 10) + "\n");
 
-        var facts = TranscriptReader.Read(path, tailLimits: [1024, 1 << 20]);
+        var facts = TranscriptReader.Read(path, [1024, 1 << 20]);
 
         Assert.Equal("Title at the end", facts.AiTitle);
         Assert.Equal(15, facts.UsedTokens);
@@ -60,10 +66,13 @@ public class TranscriptReaderTests
     public void Grows_the_tail_until_the_title_turns_up()
     {
         using var dir = new TempDir();
-        var blobs = string.Join("\n", Enumerable.Range(0, 200).Select(i => $$"""{"type":"api-request-blob","blob":"{{new string('b', 100)}}"}"""));
-        var path = dir.Write("t.jsonl", """{"type":"ai-title","aiTitle":"Early title"}""" + "\n" + Assistant(1, 2) + "\n" + blobs + "\n");
+        var blobs = string.Join("\n",
+            Enumerable.Range(0, 200)
+                .Select(i => $$"""{"type":"api-request-blob","blob":"{{new string('b', 100)}}"}"""));
+        var path = dir.Write("t.jsonl",
+            """{"type":"ai-title","aiTitle":"Early title"}""" + "\n" + Assistant(1, 2) + "\n" + blobs + "\n");
 
-        var facts = TranscriptReader.Read(path, tailLimits: [512, 1 << 20]);
+        var facts = TranscriptReader.Read(path, [512, 1 << 20]);
 
         Assert.Equal("Early title", facts.AiTitle);
         Assert.Equal(3, facts.UsedTokens);
@@ -90,10 +99,11 @@ public class TranscriptReaderTests
     public void The_start_folder_is_looked_for_only_near_the_top()
     {
         using var dir = new TempDir();
-        var filler = string.Join("\n", Enumerable.Range(0, 200).Select(i => $$"""{"type":"api-request-blob","n":{{i}}}"""));
+        var filler = string.Join("\n",
+            Enumerable.Range(0, 200).Select(i => $$"""{"type":"api-request-blob","n":{{i}}}"""));
         var path = dir.Write("t.jsonl", filler + "\n" + """{"type":"user","cwd":"C:\\Users\\user"}""" + "\n");
 
-        Assert.Null(TranscriptReader.ReadStartCwd(path, maxBytes: 1024));
+        Assert.Null(TranscriptReader.ReadStartCwd(path, 1024));
         Assert.Equal(@"C:\Users\user", TranscriptReader.ReadStartCwd(path));
         Assert.Null(TranscriptReader.ReadStartCwd(@"Z:\missing.jsonl"));
     }

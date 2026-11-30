@@ -554,8 +554,8 @@ rm -rf ~/.local/lib/agents-tray ~/.local/share/applications/agents-tray.desktop 
 
 ```powershell
 dotnet test tests\AgentsTray.Core.Tests                                    # Core: logic, files, commands per OS
-dotnet build src\AgentsTray.App -f net10.0-windows10.0.19041.0             # Windows head
-dotnet build src\AgentsTray.App -f net10.0-maccatalyst                     # macOS head (compiles on Windows too)
+dotnet build src\AgentsTray.App.Windows                                    # Windows head
+dotnet build src\AgentsTray.App.Mac                                        # macOS head (compiles on Windows too)
 dotnet build src\AgentsTray.App.Linux                                      # Linux head (no workload)
 agents-tray --screenshots docs\screenshots                                 # the README images, made-up data
 agents-tray --render-icons <folder>                                        # every tray icon state

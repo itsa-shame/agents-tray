@@ -1,42 +1,39 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!--
-    The Linux head: .NET MAUI on the experimental GTK4 backend (dotnet/maui-labs, not officially
-    supported by Microsoft). Plain net10.0, no MAUI workload. The tray icon is a StatusNotifierItem
-    over D-Bus (Waybar, KDE Plasma, GNOME with the AppIndicator extension).
-  -->
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <OutputType>Exe</OutputType>
-    <RootNamespace>AgentsTray.App.Linux</RootNamespace>
-    <AssemblyName>agents-tray</AssemblyName>
-    <ApplicationId>app.agentstray.tray</ApplicationId>
-    <ApplicationTitle>Agents Tray</ApplicationTitle>
-    <MauiXamlInflator>SourceGen</MauiXamlInflator>
-  </PropertyGroup>
+    <!--
+      The Linux head: .NET MAUI on the experimental GTK4 backend (dotnet/maui-labs, not officially
+      supported by Microsoft). Plain net10.0, no MAUI workload. The tray icon is a StatusNotifierItem
+      over D-Bus (Waybar, KDE Plasma, GNOME with the AppIndicator extension). The other heads are
+      AgentsTray.App.Windows and AgentsTray.App.Mac; what all three share is in ..\AgentsTray.App.props.
+    -->
+    <Import Project="..\AgentsTray.App.props"/>
 
-  <ItemGroup>
-    <PackageReference Include="Microsoft.Maui.Platforms.Linux.Gtk4" Version="0.1.0-preview.14.26555.2" />
-    <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiControlsVersion)" />
-    <!-- D-Bus for the StatusNotifierItem tray icon and its DBusMenu. -->
-    <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
-  </ItemGroup>
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>AgentsTray.App.Linux</RootNamespace>
+    </PropertyGroup>
 
-  <!--
-    The app icon (the same SVG as the Windows/macOS head) where the backend looks for one: the window takes it
-    by name, and the installer's desktop entry points at it (Icon=). Named after the app, not "appicon".
-  -->
-  <ItemGroup>
-    <ContentWithTargetPath Include="..\AgentsTray.App\Resources\AppIcon\appicon.svg">
-      <TargetPath>hicolor/scalable/apps/agents-tray.svg</TargetPath>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </ContentWithTargetPath>
-  </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Maui.Platforms.Linux.Gtk4" Version="0.1.0-preview.14.26555.2"/>
+        <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiControlsVersion)"/>
+        <!-- D-Bus for the StatusNotifierItem tray icon and its DBusMenu. -->
+        <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2"/>
+    </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\AgentsTray.UI\AgentsTray.UI.csproj" />
-    <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj" />
-  </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="AgentsTray.App.Linux.Tests"/>
+    </ItemGroup>
+
+    <!--
+      The app icon (the same SVG as the Windows and macOS heads) where the backend looks for one: the window takes it
+      by name, and the installer's desktop entry points at it (Icon=). Named after the app, not "appicon".
+    -->
+    <ItemGroup>
+        <ContentWithTargetPath Include="$(AgentsTrayAppIcon)">
+            <TargetPath>hicolor/scalable/apps/agents-tray.svg</TargetPath>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        </ContentWithTargetPath>
+    </ItemGroup>
 
 </Project>

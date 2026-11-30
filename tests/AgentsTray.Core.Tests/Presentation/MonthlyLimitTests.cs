@@ -1,5 +1,4 @@
 using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Sessions.Antigravity;
@@ -12,12 +11,12 @@ namespace AgentsTray.Core.Tests.Presentation;
 /// <summary>Codex's free plan meters one 30-day window; Antigravity reports long plan tier names.</summary>
 public class MonthlyLimitTests
 {
+    private const string FreePlanLine =
+        """{"timestamp":"2026-11-22T13:56:10Z","type":"event_msg","payload":{"type":"token_count","info":null,"rate_limits":{"limit_id":"codex","primary":{"used_percent":7.0,"window_minutes":43200,"resets_at":1797947767},"secondary":null,"plan_type":"free"}}}""";
+
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_794_917_000);
     private static readonly Texts En = Texts.For(Language.En);
     private static readonly Texts Ru = Texts.For(Language.Ru);
-
-    private const string FreePlanLine =
-        """{"timestamp":"2026-11-22T13:56:10Z","type":"event_msg","payload":{"type":"token_count","info":null,"rate_limits":{"limit_id":"codex","primary":{"used_percent":7.0,"window_minutes":43200,"resets_at":1797947767},"secondary":null,"plan_type":"free"}}}""";
 
     [Fact]
     public void A_thirty_day_window_is_monthly_not_weekly()
@@ -36,8 +35,8 @@ public class MonthlyLimitTests
         var limits = CodexRolloutReader.FromLines([FreePlanLine]).RateLimits!;
         var usage = UsageAggregator.Codex("codex", limits, Now)!;
 
-        var row = CardRows.Account(Account.CodexMain(Now), usage.Plan, usage, isDefault: false, En, Now);
-        var ru = CardRows.Account(Account.CodexMain(Now), usage.Plan, usage, isDefault: false, Ru, Now);
+        var row = CardRows.Account(Account.CodexMain(Now), usage.Plan, usage, false, En, Now);
+        var ru = CardRows.Account(Account.CodexMain(Now), usage.Plan, usage, false, Ru, Now);
 
         Assert.Equal([LimitWindow.Monthly], usage.Windows.Select(w => w.Window));
         Assert.Equal("Free", usage.Plan);
@@ -54,10 +53,10 @@ public class MonthlyLimitTests
         var usage = new AccountUsage("x",
         [
             new UsageWindow(LimitWindow.Weekly, null, new WindowState(20, Now.AddDays(3), false)),
-            new UsageWindow(LimitWindow.Monthly, null, new WindowState(90, Now.AddDays(20), false)),
+            new UsageWindow(LimitWindow.Monthly, null, new WindowState(90, Now.AddDays(20), false))
         ], Now);
 
-        var row = CardRows.Account(Account.CodexMain(Now), usage.Plan, usage, isDefault: false, En, Now);
+        var row = CardRows.Account(Account.CodexMain(Now), usage.Plan, usage, false, En, Now);
 
         Assert.Equal(LimitWindow.Weekly, row.LongRing!.Window);
     }
@@ -69,7 +68,8 @@ public class MonthlyLimitTests
     [InlineData("Antigravity Quota", "Antigravity Quota")]
     public void Antigravity_plan_names_drop_the_product_and_quota_words(string tier, string expected)
     {
-        var record = new AgyStatusRecord("c1", "c1", "Title", @"D:\Projects\site", SessionStatus.Idle, null, null, null, null,
+        var record = new AgyStatusRecord("c1", "c1", "Title", @"D:\Projects\site", SessionStatus.Idle, null, null, null,
+            null,
             [new AgyQuotaBucket("gemini-weekly", 0.9, Now.AddDays(4), false)], tier, 1, null, null, Now);
 
         Assert.Equal(expected, UsageAggregator.Antigravity("antigravity", record, Now)!.Plan);

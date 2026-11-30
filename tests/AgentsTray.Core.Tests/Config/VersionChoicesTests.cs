@@ -10,10 +10,11 @@ public class VersionChoicesTests
     private const string Native = @"C:\Users\user\.local\bin\claude.exe";
     private const string Npm = @"C:\Users\user\AppData\Roaming\npm\claude.cmd";
 
-    private static readonly AppConfig Saved = new AppConfig(Language.En, @"C:\Users\user", TerminalTarget.NewWindow) with
-    {
-        Versions = AgentVersionPrefs.None.With(AgentKind.Claude, new AgentVersionPref(Native, "2.1.330")),
-    };
+    private static readonly AppConfig Saved =
+        new AppConfig(Language.En, @"C:\Users\user", TerminalTarget.NewWindow) with
+        {
+            Versions = AgentVersionPrefs.None.With(AgentKind.Claude, new AgentVersionPref(Native, "2.1.330"))
+        };
 
     [Fact]
     public void A_chosen_install_is_saved_with_the_pinned_version_kept()
@@ -30,13 +31,14 @@ public class VersionChoicesTests
     {
         var draft = SettingsDraft.None with
         {
-            Versions = VersionChoices.None.WithInstall(AgentKind.Claude, Native).WithFreeze(AgentKind.Codex, true),
+            Versions = VersionChoices.None.WithInstall(AgentKind.Claude, Native).WithFreeze(AgentKind.Codex, true)
         };
 
         var against = draft.Against(Saved, null);
 
         Assert.Equal(VersionChoices.None.WithFreeze(AgentKind.Codex, true), against.Versions);
-        Assert.True((draft with { Versions = VersionChoices.None.WithInstall(AgentKind.Claude, Native) }).Against(Saved, null).IsEmpty);
+        Assert.True((draft with { Versions = VersionChoices.None.WithInstall(AgentKind.Claude, Native) })
+            .Against(Saved, null).IsEmpty);
     }
 
     [Fact]

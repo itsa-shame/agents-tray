@@ -45,9 +45,7 @@ public class AgyBinarySwapTests
         using var dir = new TempDir();
         var exe = dir.Write(Path.Combine("bin", "agy"), "current");
         foreach (var version in new[] { "1.5.10", "1.5.11", "1.5.12", "1.5.13", "1.5.14" })
-        {
             dir.Write(Path.Combine("backups", version, "agy"), version);
-        }
 
         var swap = new AgyBinarySwap(dir.Combine("backups"), HostOs.Linux);
         swap.Install(exe, null, dir.Write("staged", "next"));
@@ -67,8 +65,10 @@ public class AgyBinarySwapTests
         var bytes = Encoding.UTF8.GetBytes("payload");
         var hash = Convert.ToHexStringLower(kind == HashKind.Sha256 ? SHA256.HashData(bytes) : SHA512.HashData(bytes));
 
-        Assert.True(AgyBinarySwap.HashMatches(file, new AgyBuild("1.5.18", "https://storage.googleapis.com/x", hash, kind)));
-        Assert.False(AgyBinarySwap.HashMatches(file, new AgyBuild("1.5.18", "https://storage.googleapis.com/x", "00" + hash[2..], kind)));
+        Assert.True(AgyBinarySwap.HashMatches(file,
+            new AgyBuild("1.5.18", "https://storage.googleapis.com/x", hash, kind)));
+        Assert.False(AgyBinarySwap.HashMatches(file,
+            new AgyBuild("1.5.18", "https://storage.googleapis.com/x", "00" + hash[2..], kind)));
     }
 
     [Fact]
@@ -80,8 +80,10 @@ public class AgyBinarySwapTests
         using (var gzip = new GZipStream(output, CompressionLevel.Fastest))
         using (var tar = new TarWriter(gzip))
         {
-            tar.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, "README") { DataStream = new MemoryStream("readme"u8.ToArray()) });
-            tar.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, "antigravity") { DataStream = new MemoryStream("binary"u8.ToArray()) });
+            tar.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, "README")
+                { DataStream = new MemoryStream("readme"u8.ToArray()) });
+            tar.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, "antigravity")
+                { DataStream = new MemoryStream("binary"u8.ToArray()) });
         }
 
         var extracted = AgyBinarySwap.Extract(archive, "antigravity", dir.Combine("out"));

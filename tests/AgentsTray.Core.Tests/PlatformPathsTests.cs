@@ -15,7 +15,8 @@ public class PlatformPathsTests
             AppPaths.For(HostOs.MacOS, "/Users/user", "/somewhere/else", null).DataDir);
         Assert.Equal(Path.Combine("/home/user", ".local", "share", "AgentsTray"),
             AppPaths.For(HostOs.Linux, "/home/user", null, null).DataDir);
-        Assert.Equal(Path.Combine("/data", "AgentsTray"), AppPaths.For(HostOs.Linux, "/home/user", null, "/data").DataDir);
+        Assert.Equal(Path.Combine("/data", "AgentsTray"),
+            AppPaths.For(HostOs.Linux, "/home/user", null, "/data").DataDir);
         Assert.Equal(Path.Combine("/home/user", ".local", "share", "AgentsTray"),
             AppPaths.For(HostOs.Linux, "/home/user", null, "relative").DataDir);
 

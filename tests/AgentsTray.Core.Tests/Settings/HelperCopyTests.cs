@@ -71,15 +71,14 @@ public class HelperCopyTests
     [Fact]
     public void Keeps_the_old_file_open_for_a_process_that_still_runs_it()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return; // Windows cannot rename over an open file; the copy is used on macOS only.
-        }
+        if (OperatingSystem
+            .IsWindows()) return; // Windows cannot rename over an open file; the copy is used on macOS only.
 
         using var dir = new TempDir();
         var source = Bundled(dir, "new build");
         var target = Installed(dir, "old build", BuiltAt.AddDays(-1));
-        using var running = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var running =
+            new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 
         HelperCopy.Refresh(source, target);
 
@@ -91,10 +90,7 @@ public class HelperCopyTests
     [Fact]
     public void Makes_the_copy_executable_for_everyone_and_writable_for_its_owner()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            return;
-        }
+        if (OperatingSystem.IsWindows()) return;
 
         using var dir = new TempDir();
         var source = Bundled(dir, "new build");
@@ -104,7 +100,8 @@ public class HelperCopyTests
         HelperCopy.Refresh(source, target);
 
         Assert.Equal(
-            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
+            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead |
+            UnixFileMode.GroupExecute |
             UnixFileMode.OtherRead | UnixFileMode.OtherExecute,
             File.GetUnixFileMode(target));
     }

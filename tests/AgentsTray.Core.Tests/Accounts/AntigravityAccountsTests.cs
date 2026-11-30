@@ -90,7 +90,8 @@ public class AntigravityAccountsTests
         var settings = JsonNode.Parse(File.ReadAllText(Path.Combine(home, "antigravity-cli", "settings.json")))!;
         Assert.Equal(Command, (string?)settings["statusLine"]!["command"]);
         Assert.Equal(@"D:\Projects", (string?)settings["trustedWorkspaces"]![0]);
-        Assert.Equal("{\"mcpServers\":{\"docs\":{}}}", File.ReadAllText(Path.Combine(home, "config", "mcp_config.json")));
+        Assert.Equal("{\"mcpServers\":{\"docs\":{}}}",
+            File.ReadAllText(Path.Combine(home, "config", "mcp_config.json")));
     }
 
     [Fact]
@@ -100,7 +101,8 @@ public class AntigravityAccountsTests
         var main = new AntigravityPaths(dir.Combine("missing"));
         var fresh = dir.Combine("data", "agy", "fresh");
         var kept = dir.Combine("data", "agy", "kept");
-        dir.Write(Path.Combine("data", "agy", "kept", "antigravity-cli", "settings.json"), """{"trustedWorkspaces":["D:\\Site"]}""");
+        dir.Write(Path.Combine("data", "agy", "kept", "antigravity-cli", "settings.json"),
+            """{"trustedWorkspaces":["D:\\Site"]}""");
         dir.Write(Path.Combine("data", "agy", "kept", "config", "mcp_config.json"), "");
 
         AgyHomeSeed.Create(main, fresh, [AgyHomeSeed.Settings], Command);

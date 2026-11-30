@@ -29,7 +29,8 @@ public class CachedVersionProbeTests
         using var dir = new TempDir();
         var exe = dir.Write("codex.exe", "old");
         var answers = new Queue<string>(["codex-cli 0.171.0", "codex-cli 0.172.0"]);
-        var probe = new CachedVersionProbe(new FakeRunner((_, _) => FakeRunner.Ok(answers.Dequeue())), dir.Combine("probes.json"));
+        var probe = new CachedVersionProbe(new FakeRunner((_, _) => FakeRunner.Ok(answers.Dequeue())),
+            dir.Combine("probes.json"));
 
         var before = probe.Version(AgentKind.Codex, exe);
         File.WriteAllText(exe, "newer binary");

@@ -7,8 +7,10 @@ namespace AgentsTray.Core.Tests.Launch;
 
 public class LaunchPresetsTests
 {
-    private static readonly LaunchConfig Plan = new("plan", "Plan", [new("--permission-mode", "plan")], []);
-    private static readonly LaunchConfig Review = new("review", "Review", [new("--effort", "high")], []);
+    private static readonly LaunchConfig Plan = new("plan", "Plan", [new LaunchArgument("--permission-mode", "plan")],
+        []);
+
+    private static readonly LaunchConfig Review = new("review", "Review", [new LaunchArgument("--effort", "high")], []);
 
     [Fact]
     public void Every_preset_passes_the_checks_and_has_a_unique_id_and_name()
@@ -33,14 +35,16 @@ public class LaunchPresetsTests
         Assert.Equal(Plan, configs.ForSubscription("work"));
         Assert.Equal(Review, configs.WithSubscription("work", "review").ForSubscription("work"));
         Assert.Null(configs.WithSubscription("work", AgentLaunchConfigs.NoneChoice).ForSubscription("work"));
-        Assert.Equal(Plan, configs.WithSubscription("work", "review").WithSubscription("work", null).ForSubscription("work"));
+        Assert.Equal(Plan,
+            configs.WithSubscription("work", "review").WithSubscription("work", null).ForSubscription("work"));
         Assert.Null(configs.WithSubscription("work", "gone").ChoiceOf("work"));
     }
 
     [Fact]
     public void Removing_a_configuration_sends_its_subscriptions_back_to_the_default()
     {
-        var configs = AgentLaunchConfigs.None.Add(Plan).Add(Review).WithDefault("plan").WithSubscription("work", "review");
+        var configs = AgentLaunchConfigs.None.Add(Plan).Add(Review).WithDefault("plan")
+            .WithSubscription("work", "review");
 
         var removed = configs.Remove("review");
 
@@ -73,7 +77,8 @@ public class LaunchPresetsTests
         var path = dir.Combine("config.json");
         var store = new AppConfigStore(path);
         var defaults = AppConfig.Defaults(dir.Path);
-        var claude = AgentLaunchConfigs.None.Add(Plan).Add(Review).WithSubscription("work", "review").WithSubscription("main", AgentLaunchConfigs.NoneChoice);
+        var claude = AgentLaunchConfigs.None.Add(Plan).Add(Review).WithSubscription("work", "review")
+            .WithSubscription("main", AgentLaunchConfigs.NoneChoice);
 
         store.Save(defaults with { LaunchConfigs = defaults.LaunchConfigs.With(AgentKind.Claude, claude) });
 
@@ -81,8 +86,8 @@ public class LaunchPresetsTests
         Assert.Contains("\"subscriptions\"", File.ReadAllText(path));
 
         File.WriteAllText(path, """
-            {"launchConfigs": {"claude": {"items": [{"id": "plan", "name": "Plan"}], "subscriptions": {"work": "gone", "bad id": "plan", "x": 1, "main": "plan"}}}}
-            """);
+                                {"launchConfigs": {"claude": {"items": [{"id": "plan", "name": "Plan"}], "subscriptions": {"work": "gone", "bad id": "plan", "x": 1, "main": "plan"}}}}
+                                """);
         var choices = store.Load(defaults).LaunchConfigs.For(AgentKind.Claude).Subscriptions;
         Assert.Equal(new Dictionary<string, string> { ["main"] = "plan" }, choices);
     }
@@ -91,15 +96,16 @@ public class LaunchPresetsTests
     public void Tray_variables_are_reserved_and_explained_in_both_languages()
     {
         foreach (var agent in AgentKinds.All)
+        foreach (var variable in TrayVariables.For(agent, "/data/codex/work"))
         {
-            foreach (var variable in TrayVariables.For(agent, "/data/codex/work"))
-            {
-                Assert.True(KnownFlags.IsReservedVariable(variable.Name), variable.Name);
-                Assert.All(LanguageCodes.All, language => Assert.False(string.IsNullOrWhiteSpace(Texts.For(language).TrayVariableHelp(variable))));
-            }
+            Assert.True(KnownFlags.IsReservedVariable(variable.Name), variable.Name);
+            Assert.All(LanguageCodes.All,
+                language => Assert.False(string.IsNullOrWhiteSpace(Texts.For(language).TrayVariableHelp(variable))));
         }
 
-        Assert.Contains(TrayVariables.For(AgentKind.Antigravity, ""), variable => variable.Name == "SSH_CONNECTION" && variable.Value == AgentCommand.SshValue);
-        Assert.True(TrayVariables.For(AgentKind.Claude, "").Single(variable => variable.Name == ClaudeCommand.TokenVariable).IsSecret);
+        Assert.Contains(TrayVariables.For(AgentKind.Antigravity, ""),
+            variable => variable.Name == "SSH_CONNECTION" && variable.Value == AgentCommand.SshValue);
+        Assert.True(TrayVariables.For(AgentKind.Claude, "")
+            .Single(variable => variable.Name == ClaudeCommand.TokenVariable).IsSecret);
     }
 }

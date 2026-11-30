@@ -3,11 +3,13 @@ using Microsoft.Maui.Controls.Shapes;
 namespace AgentsTray.UI.Controls;
 
 /// <summary>
-/// The list of a <see cref="SelectBox"/>'s options, drawn over its host: a layer as large as the host with an
-/// invisible catcher (a tap beside the list closes it, and nothing under it takes the pointer meanwhile) and
-/// the list as wide as the box (or its <see cref="SelectBox.PopupWidth"/>, kept inside the host), under it or, with more
-/// room there, above it; a list longer than the room scrolls. The chosen option has the selection fill, the others a hover
-/// fill, and every row shows its whole text as a tip. The host puts the layer last, over everything.
+///     The list of a <see cref="SelectBox" />'s options, drawn over its host: a layer as large as the host with an
+///     invisible catcher (a tap beside the list closes it, and nothing under it takes the pointer meanwhile) and
+///     the list as wide as the box (or its <see cref="SelectBox.PopupWidth" />, kept inside the host), under it or, with
+///     more
+///     room there, above it; a list longer than the room scrolls. The chosen option has the selection fill, the others a
+///     hover
+///     fill, and every row shows its whole text as a tip. The host puts the layer last, over everything.
 /// </summary>
 public sealed class SelectPopupLayer : Grid
 {
@@ -24,7 +26,7 @@ public sealed class SelectPopupLayer : Grid
         StrokeShape = new RoundRectangle { CornerRadius = 4 },
         Padding = new Thickness(ListPadding),
         HorizontalOptions = LayoutOptions.Start,
-        VerticalOptions = LayoutOptions.Start,
+        VerticalOptions = LayoutOptions.Start
     };
 
     // One scroll view and one stack of rows for the layer's life: a new list swaps the rows only.
@@ -37,11 +39,11 @@ public sealed class SelectPopupLayer : Grid
     {
         IsVisible = false;
         var catcher = new Border { StrokeThickness = 0 };
-        catcher.SetDynamicResource(Border.BackgroundProperty, "HitFillBrush");
+        catcher.SetDynamicResource(BackgroundProperty, "HitFillBrush");
         var tap = new TapGestureRecognizer();
         tap.Tapped += (_, _) => Later(_owner, () => Dismiss());
         catcher.GestureRecognizers.Add(tap);
-        _list.SetDynamicResource(Border.BackgroundProperty, "SurfaceSolidBrush");
+        _list.SetDynamicResource(BackgroundProperty, "SurfaceSolidBrush");
         _list.SetDynamicResource(Border.StrokeProperty, "SurfaceStrokeBrush");
         _scroll.Content = _rows;
         _list.Content = _scroll;
@@ -51,7 +53,10 @@ public sealed class SelectPopupLayer : Grid
 
     public bool IsOpen => _owner is not null;
 
-    /// <summary>Lists <paramref name="owner"/>'s options at its place inside <paramref name="host"/>, which this layer covers.</summary>
+    /// <summary>
+    ///     Lists <paramref name="owner" />'s options at its place inside <paramref name="host" />, which this layer
+    ///     covers.
+    /// </summary>
     public void Show(SelectBox owner, VisualElement host)
     {
         Dismiss();
@@ -73,25 +78,19 @@ public sealed class SelectPopupLayer : Grid
         var width = Math.Min(Math.Max(owner.Width - 2 * SelectBox.RingWidth, owner.PopupWidth), host.Width - 2 * Edge);
         var left = Math.Max(Edge, Math.Min(origin.X + SelectBox.RingWidth, host.Width - Edge - width));
         _rows.Clear();
-        foreach (var option in owner.Options)
-        {
-            _rows.Add(Row(owner, option));
-        }
+        foreach (var option in owner.Options) _rows.Add(Row(owner, option));
 
         _scroll.HeightRequest = shown;
         _list.WidthRequest = Math.Max(0, width);
         _list.Margin = new Thickness(left, top, 0, 0);
         IsVisible = true;
-        _ = _scroll.ScrollToAsync(0, 0, animated: false);
+        _ = _scroll.ScrollToAsync(0, 0, false);
     }
 
     /// <summary>Closes the list; true when one was open (Esc closes it before anything else).</summary>
     public bool Dismiss()
     {
-        if (_owner is not { } owner)
-        {
-            return false;
-        }
+        if (_owner is not { } owner) return false;
 
         _owner = null;
         owner.IsOpen = false;
@@ -101,17 +100,18 @@ public sealed class SelectPopupLayer : Grid
     }
 
     /// <summary>
-    /// Runs <paramref name="action"/> on the next turn of the UI loop, while <paramref name="owner"/>'s list is still the one
-    /// open: a tap's handler must not remove the row it came from (Mac Catalyst's gestures stuck then, and the next list
-    /// took no click).
+    ///     Runs <paramref name="action" /> on the next turn of the UI loop, while <paramref name="owner" />'s list is still
+    ///     the one
+    ///     open: a tap's handler must not remove the row it came from (Mac Catalyst's gestures stuck then, and the next list
+    ///     took no click).
     /// </summary>
-    private void Later(SelectBox? owner, Action action) => Dispatcher.Dispatch(() =>
+    private void Later(SelectBox? owner, Action action)
     {
-        if (owner is not null && ReferenceEquals(_owner, owner))
+        Dispatcher.Dispatch(() =>
         {
-            action();
-        }
-    });
+            if (owner is not null && ReferenceEquals(_owner, owner)) action();
+        });
+    }
 
     private Grid Row(SelectBox owner, SelectOption option)
     {
@@ -135,8 +135,9 @@ public sealed class SelectPopupLayer : Grid
         var row = new Grid { Children = { hover } };
         if (Equals(option.Value, owner.SelectedValue))
         {
-            var selection = new Border { StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = 4 }, InputTransparent = true };
-            selection.SetDynamicResource(Border.BackgroundProperty, "SelectionFillBrush");
+            var selection = new Border
+                { StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = 4 }, InputTransparent = true };
+            selection.SetDynamicResource(BackgroundProperty, "SelectionFillBrush");
             row.Children.Insert(0, selection);
         }
 

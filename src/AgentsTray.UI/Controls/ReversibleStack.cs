@@ -3,14 +3,15 @@ using Microsoft.Maui.Layouts;
 namespace AgentsTray.UI.Controls;
 
 /// <summary>
-/// Children one under another like a VerticalStackLayout (no spacing), or bottom-up while <see cref="Reversed"/>: the
-/// last child on top. Only the arrangement changes: the children, their order in the tree and their sizes stay, so the
-/// card turned around for a tray at the top (CardDirection.Downward) rebuilds no views and keeps its height.
+///     Children one under another like a VerticalStackLayout (no spacing), or bottom-up while <see cref="Reversed" />: the
+///     last child on top. Only the arrangement changes: the children, their order in the tree and their sizes stay, so the
+///     card turned around for a tray at the top (CardDirection.Downward) rebuilds no views and keeps its height.
 /// </summary>
 public sealed class ReversibleStack : Layout
 {
     public static readonly BindableProperty ReversedProperty = BindableProperty.Create(
-        nameof(Reversed), typeof(bool), typeof(ReversibleStack), false, propertyChanged: (stack, _, _) => ((ReversibleStack)stack).InvalidateMeasure());
+        nameof(Reversed), typeof(bool), typeof(ReversibleStack), false,
+        propertyChanged: (stack, _, _) => ((ReversibleStack)stack).InvalidateMeasure());
 
     public bool Reversed
     {
@@ -18,7 +19,10 @@ public sealed class ReversibleStack : Layout
         set => SetValue(ReversedProperty, value);
     }
 
-    protected override ILayoutManager CreateLayoutManager() => new Manager(this);
+    protected override ILayoutManager CreateLayoutManager()
+    {
+        return new Manager(this);
+    }
 
     private sealed class Manager(ReversibleStack stack) : LayoutManager(stack)
     {
@@ -51,6 +55,9 @@ public sealed class ReversibleStack : Layout
             return bounds.Size;
         }
 
-        private IView[] Visible() => [.. stack.Where(child => child.Visibility != Visibility.Collapsed)];
+        private IView[] Visible()
+        {
+            return [.. stack.Where(child => child.Visibility != Visibility.Collapsed)];
+        }
     }
 }

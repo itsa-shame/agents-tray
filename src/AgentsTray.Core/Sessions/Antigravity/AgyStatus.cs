@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text.Json;
 using AgentsTray.Core.IO;
+using AgentsTray.Core.Sessions.Processes;
 
 namespace AgentsTray.Core.Sessions.Antigravity;
 
@@ -7,10 +9,10 @@ namespace AgentsTray.Core.Sessions.Antigravity;
 public sealed record AgyQuotaBucket(string Id, double RemainingFraction, DateTimeOffset? ResetsAt, bool Disabled);
 
 /// <summary>
-/// What the status-line helper saves each time the Antigravity CLI runs it: one record per
-/// conversation (or per process before its first conversation), with the agent process that ran it and
-/// the folder it runs on (<paramref name="GeminiDir"/>: its --gemini_dir, null for ~/.gemini), which tells
-/// the subscription.
+///     What the status-line helper saves each time the Antigravity CLI runs it: one record per
+///     conversation (or per process before its first conversation), with the agent process that ran it and
+///     the folder it runs on (<paramref name="GeminiDir" />: its --gemini_dir, null for ~/.gemini), which tells
+///     the subscription.
 /// </summary>
 public sealed record AgyStatusRecord(
     string Key,
@@ -31,10 +33,10 @@ public sealed record AgyStatusRecord(
     string? GeminiDir = null);
 
 /// <summary>
-/// Reads the JSON the Antigravity CLI pipes to a <c>statusLine</c> command (documented at
-/// antigravity.google/docs/cli/statusline): <c>conversation_id</c>, <c>conversation_title</c>,
-/// <c>cwd</c>, <c>workspace</c>, <c>agent_state</c>, <c>tool_confirmation_pending</c>,
-/// <c>context_window</c>, <c>model</c>, <c>quota</c>, <c>plan_tier</c>.
+///     Reads the JSON the Antigravity CLI pipes to a <c>statusLine</c> command (documented at
+///     antigravity.google/docs/cli/statusline): <c>conversation_id</c>, <c>conversation_title</c>,
+///     <c>cwd</c>, <c>workspace</c>, <c>agent_state</c>, <c>tool_confirmation_pending</c>,
+///     <c>context_window</c>, <c>model</c>, <c>quota</c>, <c>plan_tier</c>.
 /// </summary>
 public static class AgyStatusParser
 {
@@ -42,13 +44,11 @@ public static class AgyStatusParser
     private const int MaxBuckets = 32;
 
     /// <param name="geminiDir">The agent process's --gemini_dir (a subscription's folder); null for its own folder.</param>
-    public static AgyStatusRecord? Parse(string json, DateTimeOffset now, int? pid, long? procStart, DateTimeOffset? startedAt, string? geminiDir = null)
+    public static AgyStatusRecord? Parse(string json, DateTimeOffset now, int? pid, long? procStart,
+        DateTimeOffset? startedAt, string? geminiDir = null)
     {
         using var document = JsonRead.TryParse(json);
-        if (document is null || !document.RootElement.IsObject())
-        {
-            return null;
-        }
+        if (document is null || !document.RootElement.IsObject()) return null;
 
         var root = document.RootElement;
         var conversation = root.Str("conversation_id") ?? root.Str("session_id");
@@ -57,10 +57,7 @@ public static class AgyStatusParser
         var cwd = SessionFileParser.CleanPath(root.Obj("workspace")?.Str("project_dir")) is { Length: > 0 } project
             ? project
             : SessionFileParser.CleanPath(root.Str("cwd"));
-        if (key is null || cwd.Length == 0)
-        {
-            return null;
-        }
+        if (key is null || cwd.Length == 0) return null;
 
         var context = root.Obj("context_window");
         long? window = context?.Long("context_window_size") is > 0 and var size ? size : null;
@@ -80,43 +77,50 @@ public static class AgyStatusParser
             procStart,
             startedAt,
             now,
-            geminiDir is not null && Path.IsPathFullyQualified(geminiDir) ? Processes.SystemProcessLister.Normalize(geminiDir) : null);
+            geminiDir is not null && Path.IsPathFullyQualified(geminiDir)
+                ? SystemProcessLister.Normalize(geminiDir)
+                : null);
     }
 
-    public static string KeyForProcess(int pid) => "pid-" + pid.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public static string KeyForProcess(int pid)
+    {
+        return "pid-" + pid.ToString(CultureInfo.InvariantCulture);
+    }
 
-    internal static SessionStatus StatusOf(string? state, bool confirmationPending) =>
-        confirmationPending ? SessionStatus.Waiting : state switch
-        {
-            "working" or "tool_use" or "reviewing" => SessionStatus.Busy,
-            "idle" or "error" or "initializing" or "authenticating" => SessionStatus.Idle,
-            _ => SessionStatus.Unknown,
-        };
+    internal static SessionStatus StatusOf(string? state, bool confirmationPending)
+    {
+        return confirmationPending
+            ? SessionStatus.Waiting
+            : state switch
+            {
+                "working" or "tool_use" or "reviewing" => SessionStatus.Busy,
+                "idle" or "error" or "initializing" or "authenticating" => SessionStatus.Idle,
+                _ => SessionStatus.Unknown
+            };
+    }
 
     internal static IReadOnlyList<AgyQuotaBucket> Quota(JsonElement? quota, DateTimeOffset now)
     {
-        if (quota is not { } map)
-        {
-            return [];
-        }
+        if (quota is not { } map) return [];
 
         var buckets = new List<AgyQuotaBucket>();
         foreach (var property in map.EnumerateObject().Take(MaxBuckets))
         {
             var bucket = property.Value;
-            if (!Ids.IsSessionId(property.Name) || bucket.Num("remaining_fraction") is not { } fraction)
-            {
-                continue;
-            }
+            if (!Ids.IsSessionId(property.Name) || bucket.Num("remaining_fraction") is not { } fraction) continue;
 
             DateTimeOffset? resets = DateTimeOffset.TryParse(bucket.Str("reset_time"), out var time) ? time
-                : bucket.Num("reset_in_seconds") is >= 0 and < 400 * 86_400 and var seconds ? now.AddSeconds(seconds) : null;
-            buckets.Add(new AgyQuotaBucket(property.Name, Math.Clamp(fraction, 0, 1), resets, bucket.Bool("disabled") == true));
+                : bucket.Num("reset_in_seconds") is >= 0 and < 400 * 86_400 and var seconds ? now.AddSeconds(seconds)
+                : null;
+            buckets.Add(new AgyQuotaBucket(property.Name, Math.Clamp(fraction, 0, 1), resets,
+                bucket.Bool("disabled") == true));
         }
 
         return buckets;
     }
 
-    private static string? Cap(string? text) =>
-        string.IsNullOrEmpty(text) ? null : text.Length > MaxTextLength ? text[..MaxTextLength] : text;
+    private static string? Cap(string? text)
+    {
+        return string.IsNullOrEmpty(text) ? null : text.Length > MaxTextLength ? text[..MaxTextLength] : text;
+    }
 }

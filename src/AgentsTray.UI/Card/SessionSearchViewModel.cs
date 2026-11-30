@@ -9,35 +9,36 @@ using AgentsTray.Core.Text;
 namespace AgentsTray.UI.Card;
 
 /// <summary>
-/// The session search panel: a query, a tab per project folder (pinned ones first, hidden ones left out) and the
-/// matching finished sessions in pages (<see cref="SessionSearch"/>). The sessions are read once when the panel
-/// opens; typing, switching tabs and turning pages only filter them.
+///     The session search panel: a query, a tab per project folder (pinned ones first, hidden ones left out) and the
+///     matching finished sessions in pages (<see cref="SessionSearch" />). The sessions are read once when the panel
+///     opens; typing, switching tabs and turning pages only filter them.
 /// </summary>
 public sealed class SessionSearchViewModel : ObservableObject
 {
     /// <summary>Rows a page lists.</summary>
     public const int PageSize = 30;
 
-    private readonly RowCommands _rows;
     private readonly ICommand _goToPage;
+
+    private readonly RowCommands _rows;
     private readonly ICommand _tabMenu;
-    private IReadOnlyList<RecentSession> _sessions = [];
-    private Texts _texts;
-    private DateTimeOffset _now;
-    private bool _showAgent;
+    private AccountsState? _accounts;
+    private string? _error;
     private string? _folder;
-    private string _query = "";
+    private HistoryFolders _folders = HistoryFolders.None;
+    private bool _loading;
+    private DateTimeOffset _now;
     private int _page;
     private int _pageCount = 1;
-    private HistoryFolders _folders = HistoryFolders.None;
-    private PinnedSessions _pins = PinnedSessions.None;
-    private AccountsState? _accounts;
-    private IReadOnlyList<SearchTabItem> _tabs = [];
-    private IReadOnlyList<RecentItem> _results = [];
     private IReadOnlyList<PagerItem> _pages = [];
+    private PinnedSessions _pins = PinnedSessions.None;
+    private string _query = "";
     private string _rangeText = "";
-    private string? _error;
-    private bool _loading;
+    private IReadOnlyList<RecentItem> _results = [];
+    private IReadOnlyList<RecentSession> _sessions = [];
+    private bool _showAgent;
+    private IReadOnlyList<SearchTabItem> _tabs = [];
+    private Texts _texts;
 
     public SessionSearchViewModel(RowCommands rows, Texts texts, Action close)
     {
@@ -52,17 +53,18 @@ public sealed class SessionSearchViewModel : ObservableObject
         _goToPage = new Command<int>(GoToPage);
         _tabMenu = new Command<string?>(folder =>
         {
-            if (folder is not null)
-            {
-                TabMenuRequested?.Invoke(this, folder);
-            }
+            if (folder is not null) TabMenuRequested?.Invoke(this, folder);
         });
         PreviousPageCommand = new Command(() => GoToPage(_page - 1));
         NextPageCommand = new Command(() => GoToPage(_page + 1));
         CloseCommand = new Command(close);
     }
 
-    public Texts T { get => _texts; private set => Set(ref _texts, value); }
+    public Texts T
+    {
+        get => _texts;
+        private set => Set(ref _texts, value);
+    }
 
     /// <summary>Filters on every change, from the first page; the terms are matched as the user types.</summary>
     public string Query
@@ -78,17 +80,18 @@ public sealed class SessionSearchViewModel : ObservableObject
         }
     }
 
-    public IReadOnlyList<SearchTabItem> Tabs { get => _tabs; private set => SetList(ref _tabs, value); }
+    public IReadOnlyList<SearchTabItem> Tabs
+    {
+        get => _tabs;
+        private set => SetList(ref _tabs, value);
+    }
 
     public IReadOnlyList<RecentItem> Results
     {
         get => _results;
         private set
         {
-            if (SetList(ref _results, value))
-            {
-                Raise(nameof(HasNoResults));
-            }
+            if (SetList(ref _results, value)) Raise(nameof(HasNoResults));
         }
     }
 
@@ -98,10 +101,7 @@ public sealed class SessionSearchViewModel : ObservableObject
         get => _pages;
         private set
         {
-            if (SetList(ref _pages, value))
-            {
-                Raise(nameof(HasPages));
-            }
+            if (SetList(ref _pages, value)) Raise(nameof(HasPages));
         }
     }
 
@@ -112,17 +112,18 @@ public sealed class SessionSearchViewModel : ObservableObject
     public bool CanGoToNextPage => _page < _pageCount - 1;
 
     /// <summary>"31–60 of 245" under the results; empty without results.</summary>
-    public string RangeText { get => _rangeText; private set => Set(ref _rangeText, value); }
+    public string RangeText
+    {
+        get => _rangeText;
+        private set => Set(ref _rangeText, value);
+    }
 
     public bool IsLoading
     {
         get => _loading;
         private set
         {
-            if (Set(ref _loading, value))
-            {
-                Raise(nameof(HasNoResults));
-            }
+            if (Set(ref _loading, value)) Raise(nameof(HasNoResults));
         }
     }
 
@@ -164,7 +165,10 @@ public sealed class SessionSearchViewModel : ObservableObject
     public event EventHandler? FoldersRead;
 
     /// <summary>Whether a folder is pinned now (the tab menu offers pin or unpin).</summary>
-    public bool IsPinned(string folder) => _folders.IsPinned(folder);
+    public bool IsPinned(string folder)
+    {
+        return _folders.IsPinned(folder);
+    }
 
     /// <summary>Starts over: an empty query on every folder, the first page, while the sessions are read.</summary>
     public void Begin(Texts texts)
@@ -187,7 +191,8 @@ public sealed class SessionSearchViewModel : ObservableObject
         _now = now;
         _showAgent = showAgent;
         IsLoading = false;
-        Folders = sessions.Select(session => HistoryFolders.Key(session.Cwd)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        Folders = sessions.Select(session => HistoryFolders.Key(session.Cwd)).Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
         FoldersRead?.Invoke(this, EventArgs.Empty);
         Update();
     }
@@ -198,13 +203,13 @@ public sealed class SessionSearchViewModel : ObservableObject
         Error = error;
     }
 
-    /// <summary>The pinned and hidden folders, the pinned sessions and the subscriptions (tips name them) changed: the tabs and rows follow.</summary>
+    /// <summary>
+    ///     The pinned and hidden folders, the pinned sessions and the subscriptions (tips name them) changed: the tabs
+    ///     and rows follow.
+    /// </summary>
     public void ApplyConfig(HistoryFolders folders, PinnedSessions pins, AccountsState accounts)
     {
-        if (folders == _folders && pins == _pins && ReferenceEquals(accounts, _accounts))
-        {
-            return;
-        }
+        if (folders == _folders && pins == _pins && ReferenceEquals(accounts, _accounts)) return;
 
         _folders = folders;
         _pins = pins;
@@ -214,10 +219,7 @@ public sealed class SessionSearchViewModel : ObservableObject
 
     private void GoToPage(int page)
     {
-        if (page < 0 || page >= _pageCount || page == _page)
-        {
-            return;
-        }
+        if (page < 0 || page >= _pageCount || page == _page) return;
 
         _page = page;
         Update();
@@ -231,18 +233,23 @@ public sealed class SessionSearchViewModel : ObservableObject
         _pageCount = view.PageCount;
         Tabs = IsLoading
             ? []
-            : view.Tabs.Select(tab => new SearchTabItem(tab.Folder, tab.Label, tab.Count.ToString(CultureInfo.InvariantCulture), tab.IsSelected,
+            : view.Tabs.Select(tab => new SearchTabItem(tab.Folder, tab.Label,
+                tab.Count.ToString(CultureInfo.InvariantCulture), tab.IsSelected,
                 tab.IsPinned, SelectTabCommand, _tabMenu)).ToList();
         Results = view.Results
-            .Select(session => new RecentItem(CardRows.Recent(session, T, _now, _showAgent, _pins.Contains(session.SessionId), _accounts), _rows, T)
-            {
-                InHistory = true,
-            })
+            .Select(session =>
+                new RecentItem(
+                    CardRows.Recent(session, T, _now, _showAgent, _pins.Contains(session.SessionId), _accounts), _rows,
+                    T)
+                {
+                    InHistory = true
+                })
             .ToList();
         Pages = view.PageCount > 1
             ? Pager.Pages(view.Page, view.PageCount)
                 .Select(page => page is { } number
-                    ? new PagerItem(number, (number + 1).ToString(CultureInfo.InvariantCulture), number == view.Page, false, _goToPage)
+                    ? new PagerItem(number, (number + 1).ToString(CultureInfo.InvariantCulture), number == view.Page,
+                        false, _goToPage)
                     : new PagerItem(-1, "…", false, true, _goToPage))
                 .ToList()
             : [];

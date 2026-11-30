@@ -5,7 +5,10 @@ using AgentsTray.Core.Usage;
 
 namespace AgentsTray.Core.Sessions;
 
-public sealed record ScanResult(IReadOnlyList<ActiveSession> Sessions, IReadOnlyList<StatusRecord> StatusRecords, string? Error);
+public sealed record ScanResult(
+    IReadOnlyList<ActiveSession> Sessions,
+    IReadOnlyList<StatusRecord> StatusRecords,
+    string? Error);
 
 /// <summary>Lists the running Claude Code sessions with their transcript and status-line facts.</summary>
 public sealed partial class SessionScanner(
@@ -46,10 +49,7 @@ public sealed partial class SessionScanner(
 
     private IEnumerable<SessionFile> ReadSessionFiles()
     {
-        if (!Directory.Exists(claude.SessionsDir))
-        {
-            return [];
-        }
+        if (!Directory.Exists(claude.SessionsDir)) return [];
 
         return Directory.EnumerateFiles(claude.SessionsDir, "*.json")
             .Where(path => SessionFileName().IsMatch(Path.GetFileName(path)))

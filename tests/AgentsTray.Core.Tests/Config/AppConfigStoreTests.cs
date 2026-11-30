@@ -1,3 +1,4 @@
+using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.Design;
 using AgentsTray.Core.Presentation;
@@ -57,7 +58,7 @@ public class AppConfigStoreTests
         var path = dir.Combine("config.json");
         var store = new AppConfigStore(path);
         var tiles = TileLooks.None
-            .With("work-2", new TileLook(Hidden: true))
+            .With("work-2", new TileLook(true))
             .With("main", new TileLook(Color: TileColor.Blue))
             .With("codex", TileLook.Default);
 
@@ -81,18 +82,19 @@ public class AppConfigStoreTests
         using var dir = new TempDir();
         var path = dir.Combine("config.json");
         File.WriteAllText(path, """
-            {"tiles": {
-              "work": {"hidden": true, "color": "magenta"},
-              "../evil": {"hidden": true},
-              "main": {"color": "teal"},
-              "codex": "blue",
-              "antigravity": {"hidden": false, "color": "none"}
-            }}
-            """);
+                                {"tiles": {
+                                  "work": {"hidden": true, "color": "magenta"},
+                                  "../evil": {"hidden": true},
+                                  "main": {"color": "teal"},
+                                  "codex": "blue",
+                                  "antigravity": {"hidden": false, "color": "none"}
+                                }}
+                                """);
 
         var tiles = new AppConfigStore(path).Load(Defaults).Tiles;
 
-        Assert.Equal(TileLooks.None.With("work", new TileLook(Hidden: true)).With("main", new TileLook(Color: TileColor.Teal)), tiles);
+        Assert.Equal(TileLooks.None.With("work", new TileLook(true)).With("main", new TileLook(Color: TileColor.Teal)),
+            tiles);
     }
 
     [Trait("Paths", "Windows")]
@@ -104,9 +106,11 @@ public class AppConfigStoreTests
         var store = new AppConfigStore(path);
         var folders = HistoryFolders.None.Pin(@"D:\Projects\site").Hide(@"D:\Temp");
         var pins = PinnedSessions.None
-            .Pin(new PinnedSession("11111111-2222-4333-8444-555555555555", AgentsTray.Core.Agents.AgentKind.Claude, null, "Release notes", @"D:\Projects\site",
+            .Pin(new PinnedSession("11111111-2222-4333-8444-555555555555", AgentKind.Claude, null, "Release notes",
+                @"D:\Projects\site",
                 DateTimeOffset.FromUnixTimeSeconds(1_794_917_000)))
-            .Pin(new PinnedSession("thread-1", AgentsTray.Core.Agents.AgentKind.Codex, "work", "Fix tests", @"D:\Projects\api", DateTimeOffset.FromUnixTimeSeconds(1_794_910_000)));
+            .Pin(new PinnedSession("thread-1", AgentKind.Codex, "work", "Fix tests", @"D:\Projects\api",
+                DateTimeOffset.FromUnixTimeSeconds(1_794_910_000)));
 
         store.Save(Defaults with { History = folders, PinnedSessions = pins });
 
@@ -128,16 +132,16 @@ public class AppConfigStoreTests
         using var dir = new TempDir();
         var path = dir.Combine("config.json");
         File.WriteAllText(path, """
-            {
-              "history": {"pinned": ["D:\\Projects\\site", "relative\\path", 5], "hidden": ["D:\\Temp"]},
-              "pinnedSessions": [
-                {"id": "good-1", "agent": "codex", "account": "work", "title": "Fix", "folder": "D:\\Projects\\api", "lastActivity": "2026-11-20T10:00:00Z"},
-                {"id": "../evil", "agent": "claude", "title": "x", "folder": "D:\\x", "lastActivity": "2026-11-20T10:00:00Z"},
-                {"id": "no-folder", "agent": "claude", "title": "x", "folder": "rel", "lastActivity": "2026-11-20T10:00:00Z"},
-                {"id": "bad-account", "agent": "claude", "account": "Not An Id", "title": "y", "folder": "D:\\y", "lastActivity": "2026-11-20T10:00:00Z"}
-              ]
-            }
-            """);
+                                {
+                                  "history": {"pinned": ["D:\\Projects\\site", "relative\\path", 5], "hidden": ["D:\\Temp"]},
+                                  "pinnedSessions": [
+                                    {"id": "good-1", "agent": "codex", "account": "work", "title": "Fix", "folder": "D:\\Projects\\api", "lastActivity": "2026-11-20T10:00:00Z"},
+                                    {"id": "../evil", "agent": "claude", "title": "x", "folder": "D:\\x", "lastActivity": "2026-11-20T10:00:00Z"},
+                                    {"id": "no-folder", "agent": "claude", "title": "x", "folder": "rel", "lastActivity": "2026-11-20T10:00:00Z"},
+                                    {"id": "bad-account", "agent": "claude", "account": "Not An Id", "title": "y", "folder": "D:\\y", "lastActivity": "2026-11-20T10:00:00Z"}
+                                  ]
+                                }
+                                """);
 
         var config = new AppConfigStore(path).Load(Defaults);
 
@@ -192,7 +196,8 @@ public class AppConfigStoreTests
     public void Bad_values_fall_back_one_by_one()
     {
         using var dir = new TempDir();
-        var path = dir.Write("config.json", """{"language":"ru","defaultFolder":"relative","lastFolder":"also/relative","terminal":"teletype"}""");
+        var path = dir.Write("config.json",
+            """{"language":"ru","defaultFolder":"relative","lastFolder":"also/relative","terminal":"teletype"}""");
 
         var config = new AppConfigStore(path).Load(Defaults);
 
@@ -240,7 +245,8 @@ public class AppConfigStoreTests
     public void Bad_and_repeated_hotkeys_are_dropped()
     {
         using var dir = new TempDir();
-        var path = dir.Write("config.json", """{"hotkeys":{"toggleCard":"Ctrl+Alt+A","newAgent":"Shift+N","history":"ctrl+alt+a"}}""");
+        var path = dir.Write("config.json",
+            """{"hotkeys":{"toggleCard":"Ctrl+Alt+A","newAgent":"Shift+N","history":"ctrl+alt+a"}}""");
 
         var hotkeys = new AppConfigStore(path).Load(Defaults).Hotkeys;
 
@@ -257,5 +263,8 @@ public class AppConfigStoreTests
         Assert.Equal(Defaults, new AppConfigStore(path).Load(Defaults));
     }
 
-    private static string Json(string path) => path.Replace("\\", "\\\\", StringComparison.Ordinal);
+    private static string Json(string path)
+    {
+        return path.Replace("\\", "\\\\", StringComparison.Ordinal);
+    }
 }

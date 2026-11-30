@@ -1,25 +1,31 @@
 using AgentsTray.Core.Agents;
-using AgentsTray.Core.Logging;
 using AgentsTray.Core.Settings;
+using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli;
 
 /// <summary>
-/// Adds or removes this helper as the status-line command of Claude Code (~/.claude/settings.json)
-/// or of the Antigravity CLI (~/.gemini/antigravity-cli/settings.json), with a backup of the file
-/// (<see cref="StatusLineFile"/>).
+///     Adds or removes this helper as the status-line command of Claude Code (~/.claude/settings.json)
+///     or of the Antigravity CLI (~/.gemini/antigravity-cli/settings.json), with a backup of the file
+///     (<see cref="StatusLineFile" />).
 /// </summary>
 internal static class SettingsCommands
 {
-    public static int Install(string[] args, FileLog log) => Edit(args, log, install: true);
+    public static int Install(string[] args, ILogger logger)
+    {
+        return Edit(args, logger, true);
+    }
 
-    public static int Uninstall(string[] args, FileLog log) => Edit(args, log, install: false);
+    public static int Uninstall(string[] args, ILogger logger)
+    {
+        return Edit(args, logger, false);
+    }
 
     /// <summary>
-    /// --command-path names the CLI the way the status line should reach it: the Linux installer
-    /// passes the stable "current" symlink, while the process itself only knows the resolved folder.
+    ///     --command-path names the CLI the way the status line should reach it: the Linux installer
+    ///     passes the stable "current" symlink, while the process itself only knows the resolved folder.
     /// </summary>
-    private static int Edit(string[] args, FileLog log, bool install)
+    private static int Edit(string[] args, ILogger logger, bool install)
     {
         if (!TryParse(args, out var agent, out var exe))
         {
@@ -36,11 +42,11 @@ internal static class SettingsCommands
         var file = StatusLineFile.For(agent, exe);
         try
         {
-            return install ? Install(file, log) : Uninstall(file, log);
+            return install ? Install(file, logger) : Uninstall(file, logger);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException)
         {
-            log.Error("settings: could not update " + file.SettingsPath, error);
+            logger.LogError(error, "settings: could not update {Settings}", file.SettingsPath);
             Console.Error.WriteLine($"Could not update {file.SettingsPath}: {error.Message}");
             return 1;
         }
@@ -71,7 +77,7 @@ internal static class SettingsCommands
         return true;
     }
 
-    private static int Install(StatusLineFile file, FileLog log)
+    private static int Install(StatusLineFile file, ILogger logger)
     {
         switch (file.Install())
         {
@@ -82,13 +88,14 @@ internal static class SettingsCommands
                 Console.Error.WriteLine($"{file.SettingsPath} already has another statusLine; left it unchanged.");
                 return 3;
             default:
-                log.Info($"settings: status line set to '{file.Command}' in {file.SettingsPath}");
+                logger.LogInformation("settings: status line set to '{Command}' in {Settings}", file.Command,
+                    file.SettingsPath);
                 Console.WriteLine($"Status line added to {file.SettingsPath}: {file.Command}");
                 return 0;
         }
     }
 
-    private static int Uninstall(StatusLineFile file, FileLog log)
+    private static int Uninstall(StatusLineFile file, ILogger logger)
     {
         switch (file.Uninstall())
         {
@@ -99,7 +106,7 @@ internal static class SettingsCommands
                 Console.WriteLine("The status line is not this helper's; nothing removed.");
                 return 0;
             default:
-                log.Info($"settings: status line removed from {file.SettingsPath}");
+                logger.LogInformation("settings: status line removed from {Settings}", file.SettingsPath);
                 Console.WriteLine($"Status line removed from {file.SettingsPath}");
                 return 0;
         }

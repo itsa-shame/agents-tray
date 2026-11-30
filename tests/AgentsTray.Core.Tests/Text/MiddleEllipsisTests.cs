@@ -25,8 +25,10 @@ public class MiddleEllipsisTests
     [Theory]
     [InlineData(0)]
     [InlineData(-3)]
-    public void Nothing_kept_leaves_the_ellipsis(int keep) =>
+    public void Nothing_kept_leaves_the_ellipsis(int keep)
+    {
         Assert.Equal("…", MiddleEllipsis.Shorten(Path, keep));
+    }
 
     [Fact]
     public void One_kept_character_is_the_last()
@@ -44,7 +46,10 @@ public class MiddleEllipsisTests
     public void Longest_fit_finds_the_most_characters_that_fit()
     {
         // A made-up measure: every character is 10 wide, the ellipsis too.
-        static double Width(string text) => text.Length * 10;
+        static double Width(string text)
+        {
+            return text.Length * 10;
+        }
 
         var fitted = MiddleEllipsis.Fit(Path, 205, Width);
 

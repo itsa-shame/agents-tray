@@ -1,4 +1,5 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8"?>
+
 <!-- The session history in a window of its own (centred on the screen): the search view without its
      header row, since the window's title bar names it and closes it. -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -10,7 +11,8 @@
              Title="{Binding T.SearchSessions}"
              BackgroundColor="{DynamicResource SurfaceSolidColor}"
              Padding="0">
-    <Border x:Name="SurfaceBorder" StrokeThickness="0" Background="{DynamicResource SurfaceSolidBrush}" Padding="{StaticResource CardPadding}">
+    <Border x:Name="SurfaceBorder" StrokeThickness="0" Background="{DynamicResource SurfaceSolidBrush}"
+            Padding="{StaticResource CardPadding}">
         <Grid>
             <card:SearchView x:Name="SearchPanel" />
             <!-- Over the history: a session's tip; over everything, a folder tab's menu. -->

@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using Microsoft.Maui.Controls.Shapes;
 
 namespace AgentsTray.UI.Controls;
 
@@ -20,16 +21,16 @@ public enum ButtonKind
     Text,
 
     /// <summary>Critical fill: confirms something destructive.</summary>
-    Danger,
+    Danger
 }
 
 /// <summary>
-/// The card's button, drawn the same on every platform: a rounded border with an optional glyph and
-/// text, colours from the theme tokens, a hover fill. A button held narrower than its text (a
-/// MaximumWidthRequest) cuts the text with "…". Taps run <see cref="Command"/>; a disabled
-/// button is greyed out and ignores the pointer. Every colour is a resource, the "no fill" ones
-/// included (HitFill: invisible, yet the whole box takes the pointer), because a value set from
-/// code would outrank the hover fill's resource.
+///     The card's button, drawn the same on every platform: a rounded border with an optional glyph and
+///     text, colours from the theme tokens, a hover fill. A button held narrower than its text (a
+///     MaximumWidthRequest) cuts the text with "…". Taps run <see cref="Command" />; a disabled
+///     button is greyed out and ignores the pointer. Every colour is a resource, the "no fill" ones
+///     included (HitFill: invisible, yet the whole box takes the pointer), because a value set from
+///     code would outrank the hover fill's resource.
 /// </summary>
 public sealed class CardButton : ContentView
 {
@@ -41,20 +42,30 @@ public sealed class CardButton : ContentView
 
     /// <summary>The icon's box; 12 (the icons' grid) unless a button needs a bigger one, such as the card's gear.</summary>
     public static readonly BindableProperty IconSizeProperty = BindableProperty.Create(
-        nameof(IconSize), typeof(double), typeof(CardButton), Glyph.DesignSize, propertyChanged: (b, _, value) => ((CardButton)b)._glyph.Size = (double)value);
+        nameof(IconSize), typeof(double), typeof(CardButton), Glyph.DesignSize,
+        propertyChanged: (b, _, value) => ((CardButton)b)._glyph.Size = (double)value);
 
     public static readonly BindableProperty KindProperty = BindableProperty.Create(
-        nameof(Kind), typeof(ButtonKind), typeof(CardButton), ButtonKind.Standard, propertyChanged: (b, _, _) => ((CardButton)b).Restyle());
+        nameof(Kind), typeof(ButtonKind), typeof(CardButton), ButtonKind.Standard,
+        propertyChanged: (b, _, _) => ((CardButton)b).Restyle());
 
-    public static readonly BindableProperty CommandProperty = BindableProperty.Create(nameof(Command), typeof(ICommand), typeof(CardButton));
+    public static readonly BindableProperty CommandProperty =
+        BindableProperty.Create(nameof(Command), typeof(ICommand), typeof(CardButton));
 
-    public static readonly BindableProperty CommandParameterProperty = BindableProperty.Create(nameof(CommandParameter), typeof(object), typeof(CardButton));
+    public static readonly BindableProperty CommandParameterProperty =
+        BindableProperty.Create(nameof(CommandParameter), typeof(object), typeof(CardButton));
 
-    private readonly Border _chrome = new() { StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 4 } };
-    private readonly Glyph _glyph = new();
-    private readonly Label _label = new() { VerticalTextAlignment = TextAlignment.Center, MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation };
+    private readonly Border _chrome = new() { StrokeShape = new RoundRectangle { CornerRadius = 4 } };
+
     // The text gives way when the button is held narrower than it (MaximumWidthRequest, a tight cell): it ends in "…".
-    private readonly ShrinkRow _content = new() { Spacing = 8, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+    private readonly ShrinkRow _content = new()
+        { Spacing = 8, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+
+    private readonly Glyph _glyph = new();
+
+    private readonly Label _label = new()
+        { VerticalTextAlignment = TextAlignment.Center, MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation };
+
     private bool _hovered;
 
     public CardButton()
@@ -71,10 +82,7 @@ public sealed class CardButton : ContentView
         var tap = new TapGestureRecognizer();
         tap.Tapped += (_, _) =>
         {
-            if (IsEnabled && Command?.CanExecute(CommandParameter) == true)
-            {
-                Command.Execute(CommandParameter);
-            }
+            if (IsEnabled && Command?.CanExecute(CommandParameter) == true) Command.Execute(CommandParameter);
         };
         _chrome.GestureRecognizers.Add(pointer);
         _chrome.GestureRecognizers.Add(tap);
@@ -120,10 +128,7 @@ public sealed class CardButton : ContentView
     protected override void OnPropertyChanged(string? propertyName = null)
     {
         base.OnPropertyChanged(propertyName);
-        if (propertyName == nameof(IsEnabled))
-        {
-            Restyle();
-        }
+        if (propertyName == nameof(IsEnabled)) Restyle();
     }
 
     private void Refresh()
@@ -144,27 +149,26 @@ public sealed class CardButton : ContentView
     {
         var (fill, hoverFill, foreground, hoverForeground, stroke) = Kind switch
         {
-            ButtonKind.Accent => ("AccentFillBrush", "AccentFillHoverBrush", "TextOnAccentColor", "TextOnAccentColor", null),
+            ButtonKind.Accent => ("AccentFillBrush", "AccentFillHoverBrush", "TextOnAccentColor", "TextOnAccentColor",
+                null),
             ButtonKind.Danger => ("CriticalBrush", "CriticalBrush", "TextOnAccentColor", "TextOnAccentColor", null),
-            ButtonKind.Standard => ("ControlFillBrush", "ControlFillHoverBrush", "TextPrimaryColor", "TextPrimaryColor", "ControlStrokeBrush"),
-            ButtonKind.Icon => ((string?)null, "SubtleFillHoverBrush", "TextSecondaryColor", "TextPrimaryColor", null),
-            ButtonKind.IconAccent => ("AccentFillBrush", "AccentFillHoverBrush", "TextOnAccentColor", "TextOnAccentColor", null),
-            _ => (null, "SubtleFillHoverBrush", "AccentTextColor", "AccentTextColor", (string?)null),
+            ButtonKind.Standard => ("ControlFillBrush", "ControlFillHoverBrush", "TextPrimaryColor", "TextPrimaryColor",
+                "ControlStrokeBrush"),
+            ButtonKind.Icon => (null, "SubtleFillHoverBrush", "TextSecondaryColor", "TextPrimaryColor", null),
+            ButtonKind.IconAccent => ("AccentFillBrush", "AccentFillHoverBrush", "TextOnAccentColor",
+                "TextOnAccentColor", null),
+            _ => (null, "SubtleFillHoverBrush", "AccentTextColor", "AccentTextColor", null)
         };
 
         if (!IsEnabled)
-        {
-            (fill, foreground, hoverForeground) = (fill is null ? null : "ControlFillBrush", "TextDisabledColor", "TextDisabledColor");
-        }
+            (fill, foreground, hoverForeground) = (fill is null ? null : "ControlFillBrush", "TextDisabledColor",
+                "TextDisabledColor");
 
         var background = (_hovered && IsEnabled ? hoverFill : fill) ?? "HitFillBrush";
-        _chrome.SetDynamicResource(Border.BackgroundProperty, background);
+        _chrome.SetDynamicResource(BackgroundProperty, background);
 
         _chrome.StrokeThickness = stroke is null ? 0 : 1;
-        if (stroke is not null)
-        {
-            _chrome.SetDynamicResource(Border.StrokeProperty, stroke);
-        }
+        if (stroke is not null) _chrome.SetDynamicResource(Border.StrokeProperty, stroke);
 
         var text = _hovered && IsEnabled ? hoverForeground : foreground;
         _label.SetDynamicResource(Label.TextColorProperty, text);

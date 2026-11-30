@@ -6,13 +6,17 @@ public class ProcessTreeTests
 {
     private static readonly DateTime T0 = new(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
 
-    private static ProcessNode Node(int pid, int? parent, int minute) => new(pid, parent, T0.AddMinutes(minute));
+    private static ProcessNode Node(int pid, int? parent, int minute)
+    {
+        return new ProcessNode(pid, parent, T0.AddMinutes(minute));
+    }
 
     [Fact]
     public void The_root_comes_first_then_every_descendant()
     {
         // claude (100) -> powershell (200) -> ping (300), conhost (301); an unrelated process (900).
-        var processes = new[] { Node(100, 1, 0), Node(200, 100, 1), Node(300, 200, 2), Node(301, 200, 2), Node(900, 1, 0) };
+        var processes = new[]
+            { Node(100, 1, 0), Node(200, 100, 1), Node(300, 200, 2), Node(301, 200, 2), Node(900, 1, 0) };
 
         var order = ProcessTree.KillOrder(100, processes);
 
@@ -57,9 +61,10 @@ public class ProcessTreeTests
     public void The_spared_process_and_what_it_started_are_left_running()
     {
         // The tray (400) was started from a terminal inside the session (100); it started a terminal of its own (401).
-        var processes = new[] { Node(100, 1, 0), Node(200, 100, 1), Node(400, 200, 2), Node(401, 400, 3), Node(300, 200, 2) };
+        var processes = new[]
+            { Node(100, 1, 0), Node(200, 100, 1), Node(400, 200, 2), Node(401, 400, 3), Node(300, 200, 2) };
 
-        Assert.Equal([100, 200, 300], ProcessTree.KillOrder(100, processes, spare: 400).Order());
+        Assert.Equal([100, 200, 300], ProcessTree.KillOrder(100, processes, 400).Order());
     }
 
     [Fact]

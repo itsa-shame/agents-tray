@@ -4,19 +4,21 @@ using Microsoft.Maui.Layouts;
 namespace AgentsTray.UI.Controls;
 
 /// <summary>
-/// Children side by side like a HorizontalStackLayout, except that the row never grows past the width it is
-/// given: children marked <c>ShrinkRow.Shrinks="True"</c> give up the excess, the last one first (RowFit), and
-/// are measured again at the width left, so a label among them ends in "…" (TailTruncation) instead of running
-/// under its neighbours. A HorizontalStackLayout measures every child with unlimited width, so its labels never
-/// truncate. Unbounded (an Auto column), the row is as wide as its children.
+///     Children side by side like a HorizontalStackLayout, except that the row never grows past the width it is
+///     given: children marked <c>ShrinkRow.Shrinks="True"</c> give up the excess, the last one first (RowFit), and
+///     are measured again at the width left, so a label among them ends in "…" (TailTruncation) instead of running
+///     under its neighbours. A HorizontalStackLayout measures every child with unlimited width, so its labels never
+///     truncate. Unbounded (an Auto column), the row is as wide as its children.
 /// </summary>
 public sealed class ShrinkRow : Layout
 {
     public static readonly BindableProperty SpacingProperty = BindableProperty.Create(
-        nameof(Spacing), typeof(double), typeof(ShrinkRow), 0d, propertyChanged: (row, _, _) => ((ShrinkRow)row).InvalidateMeasure());
+        nameof(Spacing), typeof(double), typeof(ShrinkRow), 0d,
+        propertyChanged: (row, _, _) => ((ShrinkRow)row).InvalidateMeasure());
 
     public static readonly BindableProperty ShrinksProperty = BindableProperty.CreateAttached(
-        "Shrinks", typeof(bool), typeof(ShrinkRow), false, propertyChanged: (child, _, _) => ((child as Element)?.Parent as ShrinkRow)?.InvalidateMeasure());
+        "Shrinks", typeof(bool), typeof(ShrinkRow), false,
+        propertyChanged: (child, _, _) => ((child as Element)?.Parent as ShrinkRow)?.InvalidateMeasure());
 
     public double Spacing
     {
@@ -24,18 +26,27 @@ public sealed class ShrinkRow : Layout
         set => SetValue(SpacingProperty, value);
     }
 
-    public static bool GetShrinks(BindableObject view) => (bool)view.GetValue(ShrinksProperty);
+    public static bool GetShrinks(BindableObject view)
+    {
+        return (bool)view.GetValue(ShrinksProperty);
+    }
 
-    public static void SetShrinks(BindableObject view, bool value) => view.SetValue(ShrinksProperty, value);
+    public static void SetShrinks(BindableObject view, bool value)
+    {
+        view.SetValue(ShrinksProperty, value);
+    }
 
-    protected override ILayoutManager CreateLayoutManager() => new Manager(this);
+    protected override ILayoutManager CreateLayoutManager()
+    {
+        return new Manager(this);
+    }
 
     private sealed class Manager(ShrinkRow row) : LayoutManager(row)
     {
         private IView[] _children = [];
+        private double[] _measuredAt = [];
         private double[] _natural = [];
         private bool[] _shrinks = [];
-        private double[] _measuredAt = [];
 
         public override Size Measure(double widthConstraint, double heightConstraint)
         {
@@ -52,7 +63,8 @@ public sealed class ShrinkRow : Layout
             IView view = row;
             return new Size(
                 ResolveConstraints(widthConstraint, view.Width, width, view.MinimumWidth, view.MaximumWidth),
-                ResolveConstraints(heightConstraint, view.Height, tallest + padding.VerticalThickness, view.MinimumHeight, view.MaximumHeight));
+                ResolveConstraints(heightConstraint, view.Height, tallest + padding.VerticalThickness,
+                    view.MinimumHeight, view.MaximumHeight));
         }
 
         public override Size ArrangeChildren(Rect bounds)
@@ -72,8 +84,8 @@ public sealed class ShrinkRow : Layout
         }
 
         /// <summary>
-        /// The children's widths within <paramref name="available"/>. A child is measured again whenever its width
-        /// changes: at the narrower width when it has to shrink, unbounded again when it has room after all.
+        ///     The children's widths within <paramref name="available" />. A child is measured again whenever its width
+        ///     changes: at the narrower width when it has to shrink, unbounded again when it has room after all.
         /// </summary>
         private double[] Fit(double available, double height)
         {

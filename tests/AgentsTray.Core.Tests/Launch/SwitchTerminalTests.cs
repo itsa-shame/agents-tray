@@ -8,14 +8,17 @@ public class SwitchTerminalTests
     [Fact]
     public void Windows_opens_a_new_window_running_the_cli_switch()
     {
-        var request = new SwitchRequest(AgentKind.Claude, @"C:\Users\user\.local\bin\claude.exe", "2.1.330", @"C:\Users\user");
+        var request = new SwitchRequest(AgentKind.Claude, @"C:\Users\user\.local\bin\claude.exe", "2.1.330",
+            @"C:\Users\user");
 
         var spec = new WindowsTerminalCommands().ForSwitch(request, @"C:\Programs\AgentsTray\agents-tray-cli.exe");
 
         Assert.Equal("wt.exe", spec.FileName);
         Assert.Equal(
-            ["-w", "new", "new-tab", "-d", @"C:\Users\user", @"C:\Programs\AgentsTray\agents-tray-cli.exe",
-                "switch", "--agent", "claude", "--install", @"C:\Users\user\.local\bin\claude.exe", "--to", "2.1.330"],
+            [
+                "-w", "new", "new-tab", "-d", @"C:\Users\user", @"C:\Programs\AgentsTray\agents-tray-cli.exe",
+                "switch", "--agent", "claude", "--install", @"C:\Users\user\.local\bin\claude.exe", "--to", "2.1.330"
+            ],
             spec.Arguments);
     }
 
@@ -24,8 +27,10 @@ public class SwitchTerminalTests
     {
         var request = new SwitchRequest(AgentKind.Antigravity, "/Users/user/.local/bin/agy", "1.5.18", "/Users/user");
 
-        var mac = new MacTerminalCommands().ForSwitch(request, "/Users/user/Library/Application Support/AgentsTray/bin/agents-tray-cli");
-        var linux = new LinuxTerminalCommands("foot").ForSwitch(request with { Install = "/home/user/.local/bin/agy", Folder = "/home/user" },
+        var mac = new MacTerminalCommands().ForSwitch(request,
+            "/Users/user/Library/Application Support/AgentsTray/bin/agents-tray-cli");
+        var linux = new LinuxTerminalCommands("foot").ForSwitch(
+            request with { Install = "/home/user/.local/bin/agy", Folder = "/home/user" },
             "/home/user/.local/lib/agents-tray/agents-tray-cli");
 
         Assert.Equal(
@@ -33,7 +38,10 @@ public class SwitchTerminalTests
             + "'--install' '/Users/user/.local/bin/agy' '--to' '1.5.18'",
             mac.Arguments[^1]);
         Assert.Equal(
-            ["/home/user/.local/lib/agents-tray/agents-tray-cli", "switch", "--agent", "antigravity", "--install", "/home/user/.local/bin/agy", "--to", "1.5.18"],
+            [
+                "/home/user/.local/lib/agents-tray/agents-tray-cli", "switch", "--agent", "antigravity", "--install",
+                "/home/user/.local/bin/agy", "--to", "1.5.18"
+            ],
             linux.Arguments);
     }
 

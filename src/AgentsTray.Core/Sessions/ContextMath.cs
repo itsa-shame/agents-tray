@@ -15,15 +15,9 @@ public static partial class ContextMath
     /// <summary>The context window size for a Claude model, or null for other models.</summary>
     public static long? WindowFor(string? model, long? used)
     {
-        if (model is null || !model.StartsWith("claude-", StringComparison.Ordinal))
-        {
-            return null;
-        }
+        if (model is null || !model.StartsWith("claude-", StringComparison.Ordinal)) return null;
 
-        if (LargeContextModel().IsMatch(model) || model.Contains("[1m]", StringComparison.Ordinal))
-        {
-            return LargeWindow;
-        }
+        if (LargeContextModel().IsMatch(model) || model.Contains("[1m]", StringComparison.Ordinal)) return LargeWindow;
 
         // A session already past the small window must be running on the large one.
         return used > SmallWindow ? LargeWindow : SmallWindow;
@@ -31,10 +25,7 @@ public static partial class ContextMath
 
     public static int? Percent(long? used, long? window)
     {
-        if (used is null || window is not > 0)
-        {
-            return null;
-        }
+        if (used is null || window is not > 0) return null;
 
         var percent = (int)Math.Round(used.Value * 100.0 / window.Value, MidpointRounding.AwayFromZero);
         return Math.Clamp(percent, 0, 100);
@@ -43,20 +34,13 @@ public static partial class ContextMath
     /// <summary>Tokens in the context: the prompt as sent, cached or not. Output is not counted.</summary>
     public static long UsedTokens(JsonElement usage)
     {
-        if (usage.ValueKind != JsonValueKind.Object)
-        {
-            return 0;
-        }
+        if (usage.ValueKind != JsonValueKind.Object) return 0;
 
         long total = 0;
         foreach (var field in PromptFields)
-        {
             if (usage.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.Number
-                && value.TryGetInt64(out var count) && count > 0)
-            {
+                                                           && value.TryGetInt64(out var count) && count > 0)
                 total += count;
-            }
-        }
 
         return total;
     }

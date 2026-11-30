@@ -8,12 +8,6 @@ public class CodexAccountsTests
     private const string Token = "sk-ant-oat01-abcdefghijklmnopqrstuvwxyz0123456789";
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_794_917_000);
 
-    private sealed class PlainProtector : ITokenProtector
-    {
-        public string Protect(string token) => token;
-        public string Unprotect(string protectedToken) => protectedToken;
-    }
-
     [Fact]
     public void The_initial_state_has_a_main_account_per_agent_with_subscriptions()
     {
@@ -61,7 +55,13 @@ public class CodexAccountsTests
     [InlineData("Claude", "claude-2")]
     public void Reserved_ids_are_never_given_to_a_claude_subscription(string name, string expectedId)
     {
-        var state = AccountsState.Initial(Now) with { Accounts = [Account.Main(Now) with { Name = "Personal" }, Account.CodexMain(Now) with { Name = "Personal" }] };
+        var state = AccountsState.Initial(Now) with
+        {
+            Accounts =
+            [
+                Account.Main(Now) with { Name = "Personal" }, Account.CodexMain(Now) with { Name = "Personal" }
+            ]
+        };
 
         var added = AccountOps.Add(state, name, Token, new PlainProtector(), Now).Value!;
 
@@ -137,11 +137,11 @@ public class CodexAccountsTests
     {
         using var dir = new TempDir();
         var path = dir.Write("accounts.json", """
-            {"defaultAccountId":"work","accounts":[
-              {"id":"main","name":"Main","isMain":true,"createdAt":"2026-11-17T10:00:00+00:00"},
-              {"id":"work","name":"Work","isMain":false,"protectedToken":"c","createdAt":"2026-11-17T10:00:00+00:00"}
-            ]}
-            """);
+                                              {"defaultAccountId":"work","accounts":[
+                                                {"id":"main","name":"Main","isMain":true,"createdAt":"2026-11-17T10:00:00+00:00"},
+                                                {"id":"work","name":"Work","isMain":false,"protectedToken":"c","createdAt":"2026-11-17T10:00:00+00:00"}
+                                              ]}
+                                              """);
 
         var state = new AccountStore(path).Load(Now);
 
@@ -156,10 +156,10 @@ public class CodexAccountsTests
     {
         using var dir = new TempDir();
         var path = dir.Write("accounts.json", """
-            {"defaultAccountId":"codex","accounts":[
-              {"id":"codex","name":"Codex","isMain":false,"protectedToken":"c"}
-            ]}
-            """);
+                                              {"defaultAccountId":"codex","accounts":[
+                                                {"id":"codex","name":"Codex","isMain":false,"protectedToken":"c"}
+                                              ]}
+                                              """);
 
         var state = new AccountStore(path).Load(Now);
 
@@ -175,18 +175,31 @@ public class CodexAccountsTests
     {
         using var dir = new TempDir();
         var path = dir.Write("accounts.json", """
-            {"accounts":[
-              {"id":"work","name":"Work","isMain":false,"agent":"codex"},
-              {"id":"BAD ID","name":"x","isMain":false,"agent":"codex"},
-              {"id":"noname","name":" ","isMain":false,"agent":"codex"},
-              {"id":"gemini","name":"Gemini","isMain":false,"agent":"antigravity"},
-              {"id":"other","name":"Other","isMain":false,"agent":"unknown-agent"}
-            ]}
-            """);
+                                              {"accounts":[
+                                                {"id":"work","name":"Work","isMain":false,"agent":"codex"},
+                                                {"id":"BAD ID","name":"x","isMain":false,"agent":"codex"},
+                                                {"id":"noname","name":" ","isMain":false,"agent":"codex"},
+                                                {"id":"gemini","name":"Gemini","isMain":false,"agent":"antigravity"},
+                                                {"id":"other","name":"Other","isMain":false,"agent":"unknown-agent"}
+                                              ]}
+                                              """);
 
         var state = new AccountStore(path).Load(Now);
 
         Assert.Equal(["main", "work", "gemini", "codex", "antigravity"], state.Accounts.Select(a => a.Id));
         Assert.Equal(AgentKind.Antigravity, state.Find("gemini")!.Agent);
+    }
+
+    private sealed class PlainProtector : ITokenProtector
+    {
+        public string Protect(string token)
+        {
+            return token;
+        }
+
+        public string Unprotect(string protectedToken)
+        {
+            return protectedToken;
+        }
     }
 }

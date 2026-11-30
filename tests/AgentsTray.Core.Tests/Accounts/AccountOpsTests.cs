@@ -8,12 +8,6 @@ public class AccountOpsTests
     private const string Token = "sk-ant-oat01-abcdefghijklmnopqrstuvwxyz0123456789";
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_794_917_000);
 
-    private sealed class ReversingProtector : ITokenProtector
-    {
-        public string Protect(string token) => new(token.Reverse().ToArray());
-        public string Unprotect(string protectedToken) => new(protectedToken.Reverse().ToArray());
-    }
-
     private static readonly ITokenProtector Protector = new ReversingProtector();
 
     [Fact]
@@ -102,5 +96,18 @@ public class AccountOpsTests
 
         Assert.Equal("Office", renamed.Find("work")!.Name);
         Assert.Equal(AccountError.NameTaken, AccountOps.Rename(renamed, "work", "main").Error);
+    }
+
+    private sealed class ReversingProtector : ITokenProtector
+    {
+        public string Protect(string token)
+        {
+            return new string(token.Reverse().ToArray());
+        }
+
+        public string Unprotect(string protectedToken)
+        {
+            return new string(protectedToken.Reverse().ToArray());
+        }
     }
 }

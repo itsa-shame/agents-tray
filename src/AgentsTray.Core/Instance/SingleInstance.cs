@@ -6,22 +6,22 @@ namespace AgentsTray.Core.Instance;
 public enum InstanceMessage
 {
     Show,
-    Exit,
+    Exit
 }
 
 /// <summary>
-/// One tray app per user. The first instance holds an exclusive lock file and listens on a Unix
-/// domain socket next to it (AF_UNIX works on Windows 10 1803+, macOS and Linux); a later start
-/// sends "show" (open the card) or "exit" (the installers use it) and quits.
+///     One tray app per user. The first instance holds an exclusive lock file and listens on a Unix
+///     domain socket next to it (AF_UNIX works on Windows 10 1803+, macOS and Linux); a later start
+///     sends "show" (open the card) or "exit" (the installers use it) and quits.
 /// </summary>
 public sealed class SingleInstance : IDisposable
 {
     private const string LockName = "app.lock";
     private const string SocketName = "app.sock";
     private const int MaxMessageBytes = 16;
+    private readonly Socket _listener;
 
     private readonly FileStream _lock;
-    private readonly Socket _listener;
     private readonly string _socketPath;
     private readonly CancellationTokenSource _stop = new();
 
@@ -33,14 +33,32 @@ public sealed class SingleInstance : IDisposable
         _ = Task.Run(() => AcceptLoop(onMessage));
     }
 
-    /// <summary>Null when another instance runs. <paramref name="onMessage"/> is called on a thread-pool thread.</summary>
+    public void Dispose()
+    {
+        _stop.Cancel();
+        _listener.Dispose();
+        try
+        {
+            File.Delete(_socketPath);
+        }
+        catch (IOException)
+        {
+            // The next instance deletes it.
+        }
+
+        _lock.Dispose();
+        _stop.Dispose();
+    }
+
+    /// <summary>Null when another instance runs. <paramref name="onMessage" /> is called on a thread-pool thread.</summary>
     public static SingleInstance? TryAcquire(string directory, Action<InstanceMessage> onMessage)
     {
         Directory.CreateDirectory(directory);
         FileStream fileLock;
         try
         {
-            fileLock = new FileStream(Path.Combine(directory, LockName), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            fileLock = new FileStream(Path.Combine(directory, LockName), FileMode.OpenOrCreate, FileAccess.ReadWrite,
+                FileShare.None);
         }
         catch (IOException)
         {
@@ -68,10 +86,7 @@ public sealed class SingleInstance : IDisposable
     public static bool Signal(string directory, InstanceMessage message)
     {
         var socketPath = Path.Combine(directory, SocketName);
-        if (!File.Exists(socketPath))
-        {
-            return false;
-        }
+        if (!File.Exists(socketPath)) return false;
 
         try
         {
@@ -87,45 +102,30 @@ public sealed class SingleInstance : IDisposable
         }
     }
 
-    public void Dispose()
+    internal static string Encode(InstanceMessage message)
     {
-        _stop.Cancel();
-        _listener.Dispose();
-        try
-        {
-            File.Delete(_socketPath);
-        }
-        catch (IOException)
-        {
-            // The next instance deletes it.
-        }
-
-        _lock.Dispose();
-        _stop.Dispose();
+        return message == InstanceMessage.Exit ? "exit" : "show";
     }
 
-    internal static string Encode(InstanceMessage message) => message == InstanceMessage.Exit ? "exit" : "show";
-
-    internal static InstanceMessage? Decode(string text) => text.Trim() switch
+    internal static InstanceMessage? Decode(string text)
     {
-        "show" => InstanceMessage.Show,
-        "exit" => InstanceMessage.Exit,
-        _ => null,
-    };
+        return text.Trim() switch
+        {
+            "show" => InstanceMessage.Show,
+            "exit" => InstanceMessage.Exit,
+            _ => null
+        };
+    }
 
     private async Task AcceptLoop(Action<InstanceMessage> onMessage)
     {
         var buffer = new byte[MaxMessageBytes];
         while (!_stop.IsCancellationRequested)
-        {
             try
             {
                 using var client = await _listener.AcceptAsync(_stop.Token);
                 var read = await client.ReceiveAsync(buffer, SocketFlags.None, _stop.Token);
-                if (Decode(Encoding.ASCII.GetString(buffer, 0, read)) is { } message)
-                {
-                    onMessage(message);
-                }
+                if (Decode(Encoding.ASCII.GetString(buffer, 0, read)) is { } message) onMessage(message);
             }
             catch (OperationCanceledException)
             {
@@ -139,6 +139,5 @@ public sealed class SingleInstance : IDisposable
             {
                 // A client that hung up early; keep listening.
             }
-        }
     }
 }

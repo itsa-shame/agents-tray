@@ -11,25 +11,31 @@ public sealed record VersionList(IReadOnlyList<string> Versions, string? Latest,
 {
     public static readonly VersionList Empty = new([], null, null);
 
-    public bool Equals(VersionList? other) =>
-        other is not null && Versions.SequenceEqual(other.Versions) && Latest == other.Latest && Stable == other.Stable;
+    public bool Equals(VersionList? other)
+    {
+        return other is not null && Versions.SequenceEqual(other.Versions) && Latest == other.Latest &&
+               Stable == other.Stable;
+    }
 
-    public override int GetHashCode() => HashCode.Combine(Versions.Count, Latest, Stable);
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(Versions.Count, Latest, Stable);
+    }
 }
 
 public enum HashKind
 {
     Sha256,
-    Sha512,
+    Sha512
 }
 
 /// <summary>A downloadable Antigravity CLI binary: its version, where it is and its hash (lower-case hex).</summary>
 public sealed record AgyBuild(string Version, string Url, string Hash, HashKind HashKind);
 
 /// <summary>
-/// Reads the public feeds the versions page uses: the npm registry (Claude Code), GitHub tag refs (Codex), the
-/// Antigravity CLI's update manifest and the winget-pkgs manifests of it (its older builds). Every value is checked:
-/// versions must be versions, downloads must be https on Google's storage host, hashes hex.
+///     Reads the public feeds the versions page uses: the npm registry (Claude Code), GitHub tag refs (Codex), the
+///     Antigravity CLI's update manifest and the winget-pkgs manifests of it (its older builds). Every value is checked:
+///     versions must be versions, downloads must be https on Google's storage host, hashes hex.
 /// </summary>
 public static partial class FeedParsers
 {
@@ -42,9 +48,7 @@ public static partial class FeedParsers
         using var document = Parse(json);
         var root = document.RootElement;
         if (!root.TryGetProperty("versions", out var versions) || versions.ValueKind != JsonValueKind.Object)
-        {
             throw new FormatException("The npm registry answered without a version list.");
-        }
 
         var tags = root.Obj("dist-tags");
         return new VersionList(
@@ -58,14 +62,14 @@ public static partial class FeedParsers
     {
         using var document = Parse(json);
         if (document.RootElement.ValueKind != JsonValueKind.Array)
-        {
             throw new FormatException("GitHub answered without a tag list.");
-        }
 
         var names = document.RootElement.EnumerateArray()
             .Select(item => item.Str("ref"))
             .OfType<string>()
-            .Select(reference => reference.StartsWith("refs/tags/" + prefix, StringComparison.Ordinal) ? reference[("refs/tags/" + prefix).Length..] : null)
+            .Select(reference => reference.StartsWith("refs/tags/" + prefix, StringComparison.Ordinal)
+                ? reference[("refs/tags/" + prefix).Length..]
+                : null)
             .OfType<string>()
             .Where(name => PlainRelease().IsMatch(name));
         var releases = Releases(names);
@@ -78,7 +82,7 @@ public static partial class FeedParsers
         using var document = Parse(json);
         var root = document.RootElement;
         return Build(root.Str("version"), root.Str("url"), root.Str("sha512"), HashKind.Sha512)
-            ?? throw new FormatException("The Antigravity CLI's manifest is not one this app understands.");
+               ?? throw new FormatException("The Antigravity CLI's manifest is not one this app understands.");
     }
 
     /// <summary>A GitHub contents listing of winget-pkgs' <c>manifests/g/Google/AntigravityCLI</c>: one folder per version.</summary>
@@ -86,9 +90,7 @@ public static partial class FeedParsers
     {
         using var document = Parse(json);
         if (document.RootElement.ValueKind != JsonValueKind.Array)
-        {
             throw new FormatException("GitHub answered without a folder listing.");
-        }
 
         var releases = Releases(document.RootElement.EnumerateArray()
             .Where(item => item.Str("type") == "dir")
@@ -130,58 +132,68 @@ public static partial class FeedParsers
         {
             Architecture.X64 => "amd64",
             Architecture.Arm64 => "arm64",
-            _ => null,
+            _ => null
         };
-        if (arch is null)
-        {
-            return null;
-        }
+        if (arch is null) return null;
 
         return os switch
         {
             HostOs.Windows => "windows_" + arch,
             HostOs.MacOS => "darwin_" + arch,
-            _ => musl ? $"linux_{arch}_musl" : "linux_" + arch,
+            _ => musl ? $"linux_{arch}_musl" : "linux_" + arch
         };
     }
 
     /// <summary>The architecture names winget manifests use.</summary>
-    public static string? WinGetArchitecture(Architecture architecture) => architecture switch
+    public static string? WinGetArchitecture(Architecture architecture)
     {
-        Architecture.X64 => "x64",
-        Architecture.Arm64 => "arm64",
-        _ => null,
-    };
+        return architecture switch
+        {
+            Architecture.X64 => "x64",
+            Architecture.Arm64 => "arm64",
+            _ => null
+        };
+    }
 
     /// <summary>A build whose version, https URL on Google's storage host and hex hash all check out; else null.</summary>
     internal static AgyBuild? Build(string? version, string? url, string? hash, HashKind kind)
     {
         var release = Release(version);
         if (release is null || hash is null || !Hex().IsMatch(hash)
-            || !Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || uri.Host != AgyDownloadHost)
-        {
+            || !Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
+            uri.Host != AgyDownloadHost)
             return null;
-        }
 
         return new AgyBuild(release, uri.AbsoluteUri, hash.ToLowerInvariant(), kind);
     }
 
-    private static string? Field(string line, string name) =>
-        line.StartsWith(name + ":", StringComparison.Ordinal) ? line[(name.Length + 1)..].Trim().Trim('"', '\'') : null;
+    private static string? Field(string line, string name)
+    {
+        return line.StartsWith(name + ":", StringComparison.Ordinal)
+            ? line[(name.Length + 1)..].Trim().Trim('"', '\'')
+            : null;
+    }
 
-    private static IReadOnlyList<string> Releases(IEnumerable<string> names) =>
-        names.Select(SemanticVersion.Parse)
+    private static IReadOnlyList<string> Releases(IEnumerable<string> names)
+    {
+        return names.Select(SemanticVersion.Parse)
             .OfType<SemanticVersion>()
             .Where(version => version.IsRelease)
             .Distinct()
             .OrderDescending()
             .Select(version => version.ToString())
             .ToList();
+    }
 
-    private static string? Release(string? text) => SemanticVersion.Parse(text) is { IsRelease: true } version ? version.ToString() : null;
+    private static string? Release(string? text)
+    {
+        return SemanticVersion.Parse(text) is { IsRelease: true } version ? version.ToString() : null;
+    }
 
-    private static JsonDocument Parse(string json) =>
-        JsonRead.TryParse(json) ?? throw new FormatException("The answer is not JSON.");
+    private static JsonDocument Parse(string json)
+    {
+        return JsonRead.TryParse(json) ?? throw new FormatException("The answer is not JSON.");
+    }
 
     [GeneratedRegex(@"^\d+\.\d+\.\d+$")]
     private static partial Regex PlainRelease();

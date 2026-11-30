@@ -10,16 +10,22 @@ public class RingArcTests
     [InlineData(0)]
     [InlineData(-0.2)]
     [InlineData(double.NaN)]
-    public void Nothing_used_draws_nothing(double fraction) =>
+    public void Nothing_used_draws_nothing(double fraction)
+    {
         Assert.Equal("", RingArc.PathData(10, 5, fraction));
+    }
 
     [Fact]
-    public void A_quarter_runs_clockwise_from_the_top() =>
+    public void A_quarter_runs_clockwise_from_the_top()
+    {
         Assert.Equal("M 10 5 C 12.7614 5 15 7.2386 15 10", RingArc.PathData(10, 5, 0.25));
+    }
 
     [Fact]
-    public void Half_ends_at_the_bottom() =>
+    public void Half_ends_at_the_bottom()
+    {
         Assert.Equal(FirstHalf, RingArc.PathData(10, 5, 0.5));
+    }
 
     [Fact]
     public void Three_quarters_take_the_large_arc_and_end_on_the_left()
@@ -34,8 +40,11 @@ public class RingArcTests
     [Theory]
     [InlineData(1)]
     [InlineData(1.6)]
-    public void Full_or_more_closes_the_circle(double fraction) =>
-        Assert.Equal(FirstHalf + " C 7.2386 15 5 12.7614 5 10 C 5 7.2386 7.2386 5 10 5", RingArc.PathData(10, 5, fraction));
+    public void Full_or_more_closes_the_circle(double fraction)
+    {
+        Assert.Equal(FirstHalf + " C 7.2386 15 5 12.7614 5 10 C 5 7.2386 7.2386 5 10 5",
+            RingArc.PathData(10, 5, fraction));
+    }
 
     [Fact]
     public void A_small_share_is_one_short_curve()

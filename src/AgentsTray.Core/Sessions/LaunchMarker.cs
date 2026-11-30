@@ -12,9 +12,7 @@ public sealed class LaunchMarkerStore(string directory)
     public void Write(LaunchMarker marker)
     {
         if (marker.Pid <= 0 || !Ids.IsAccountId(marker.AccountId))
-        {
             throw new ArgumentException("A launch marker needs a pid and a valid account id.", nameof(marker));
-        }
 
         SharedFile.WriteAllTextAtomic(PathFor(marker.Pid), JsonSerializer.Serialize(marker, JsonOptions.Compact));
     }
@@ -22,10 +20,7 @@ public sealed class LaunchMarkerStore(string directory)
     public LaunchMarker? Read(int pid)
     {
         var path = PathFor(pid);
-        if (!File.Exists(path))
-        {
-            return null;
-        }
+        if (!File.Exists(path)) return null;
 
         try
         {
@@ -38,28 +33,28 @@ public sealed class LaunchMarkerStore(string directory)
         }
     }
 
-    public void Delete(int pid) => SharedFile.TryDelete(PathFor(pid));
+    public void Delete(int pid)
+    {
+        SharedFile.TryDelete(PathFor(pid));
+    }
 
     /// <summary>Deletes the markers whose pid matches; returns how many went.</summary>
     public int RemoveWhere(Func<int, bool> shouldRemove)
     {
-        if (!Directory.Exists(directory))
-        {
-            return 0;
-        }
+        if (!Directory.Exists(directory)) return 0;
 
         var removed = 0;
         foreach (var file in Directory.EnumerateFiles(directory, "*.json"))
-        {
-            if (int.TryParse(Path.GetFileNameWithoutExtension(file), NumberStyles.None, CultureInfo.InvariantCulture, out var pid)
+            if (int.TryParse(Path.GetFileNameWithoutExtension(file), NumberStyles.None, CultureInfo.InvariantCulture,
+                    out var pid)
                 && shouldRemove(pid) && SharedFile.TryDelete(file))
-            {
                 removed++;
-            }
-        }
 
         return removed;
     }
 
-    private string PathFor(int pid) => Path.Combine(directory, pid.ToString(CultureInfo.InvariantCulture) + ".json");
+    private string PathFor(int pid)
+    {
+        return Path.Combine(directory, pid.ToString(CultureInfo.InvariantCulture) + ".json");
+    }
 }

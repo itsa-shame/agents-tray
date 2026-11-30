@@ -10,9 +10,9 @@ public interface ITipHost
 }
 
 /// <summary>
-/// The layer a session row's tip is drawn on: over the whole page, taking no input, and asking for no room (its
-/// measure is zero, so a tip never makes the card taller). The tip goes under the row at the pointer, or above the
-/// row without room under it, always inside the layer.
+///     The layer a session row's tip is drawn on: over the whole page, taking no input, and asking for no room (its
+///     measure is zero, so a tip never makes the card taller). The tip goes under the row at the pointer, or above the
+///     row without room under it, always inside the layer.
 /// </summary>
 public sealed class TipLayer : Grid
 {
@@ -24,16 +24,16 @@ public sealed class TipLayer : Grid
     {
         HorizontalOptions = LayoutOptions.Start,
         VerticalOptions = LayoutOptions.Start,
-        IsVisible = false,
+        IsVisible = false
     };
 
     private View? _owner;
     private double _pointerX;
 
     /// <summary>
-    /// The layer itself stays visible (a hidden element is not laid out, so it would have no size to place a tip in);
-    /// the tip comes and goes. It is placed from its real laid-out size, not a measure taken as it turns visible (MAUI
-    /// measures a view that has just been made visible again wrongly).
+    ///     The layer itself stays visible (a hidden element is not laid out, so it would have no size to place a tip in);
+    ///     the tip comes and goes. It is placed from its real laid-out size, not a measure taken as it turns visible (MAUI
+    ///     measures a view that has just been made visible again wrongly).
     /// </summary>
     public TipLayer()
     {
@@ -43,7 +43,10 @@ public sealed class TipLayer : Grid
         Add(_view);
     }
 
-    /// <summary>Shows <paramref name="tip"/> for <paramref name="owner"/> (a row somewhere under this layer's parent), the pointer at <paramref name="pointerX"/> on it.</summary>
+    /// <summary>
+    ///     Shows <paramref name="tip" /> for <paramref name="owner" /> (a row somewhere under this layer's parent), the
+    ///     pointer at <paramref name="pointerX" /> on it.
+    /// </summary>
     public void Show(SessionTip tip, View owner, double pointerX)
     {
         _owner = owner;
@@ -56,15 +59,13 @@ public sealed class TipLayer : Grid
     }
 
     /// <summary>
-    /// Under the row at the pointer, or above it without room under it, inside the layer; shown once laid out. A new
-    /// tip of another size places itself again when its size changes.
+    ///     Under the row at the pointer, or above it without room under it, inside the layer; shown once laid out. A new
+    ///     tip of another size places itself again when its size changes.
     /// </summary>
     private void Place()
     {
-        if (_owner is not { } owner || Parent is not VisualElement root || Width <= 0 || Height <= 0 || _view.Width <= 0 || _view.Height <= 0)
-        {
-            return;
-        }
+        if (_owner is not { } owner || Parent is not VisualElement root || Width <= 0 || Height <= 0 ||
+            _view.Width <= 0 || _view.Height <= 0) return;
 
         var origin = ViewGeometry.PositionIn(owner, root);
         var rowLeft = origin.X - X;
@@ -76,7 +77,7 @@ public sealed class TipLayer : Grid
         _view.Opacity = 1;
     }
 
-    /// <summary>Hides the tip if <paramref name="owner"/>'s is the one shown.</summary>
+    /// <summary>Hides the tip if <paramref name="owner" />'s is the one shown.</summary>
     public void Hide(View owner)
     {
         if (ReferenceEquals(owner, _owner))
@@ -95,8 +96,8 @@ public sealed class TipLayer : Grid
 }
 
 /// <summary>
-/// <c>card:HoverTip.Tip</c>: a row shows its session's tip after the pointer rests on it for a moment (on the page's
-/// <see cref="TipLayer"/>), and hides it when the pointer leaves or presses.
+///     <c>card:HoverTip.Tip</c>: a row shows its session's tip after the pointer rests on it for a moment (on the page's
+///     <see cref="TipLayer" />), and hides it when the pointer leaves or presses.
 /// </summary>
 public static class HoverTip
 {
@@ -108,28 +109,28 @@ public static class HoverTip
     private static readonly BindableProperty WatcherProperty = BindableProperty.CreateAttached(
         "Watcher", typeof(Watcher), typeof(HoverTip), null);
 
-    public static SessionTip? GetTip(BindableObject view) => (SessionTip?)view.GetValue(TipProperty);
+    public static SessionTip? GetTip(BindableObject view)
+    {
+        return (SessionTip?)view.GetValue(TipProperty);
+    }
 
-    public static void SetTip(BindableObject view, SessionTip? value) => view.SetValue(TipProperty, value);
+    public static void SetTip(BindableObject view, SessionTip? value)
+    {
+        view.SetValue(TipProperty, value);
+    }
 
     private static void Attach(BindableObject bindable)
     {
         if (bindable is View view && view.GetValue(WatcherProperty) is null)
-        {
             view.SetValue(WatcherProperty, new Watcher(view));
-        }
     }
 
-    /// <summary>The page's tip layer: the first <see cref="ITipHost"/> above the row.</summary>
+    /// <summary>The page's tip layer: the first <see cref="ITipHost" /> above the row.</summary>
     private static TipLayer? LayerOf(Element element)
     {
         for (var current = element.Parent; current is not null; current = current.Parent)
-        {
             if (current is ITipHost host)
-            {
                 return host.Tips;
-            }
-        }
 
         return null;
     }
@@ -137,8 +138,8 @@ public static class HoverTip
     private sealed class Watcher
     {
         private readonly View _view;
-        private IDispatcherTimer? _timer;
         private double _pointerX;
+        private IDispatcherTimer? _timer;
 
         public Watcher(View view)
         {
@@ -161,19 +162,13 @@ public static class HoverTip
 
         private IDispatcherTimer? CreateTimer()
         {
-            if (_view.Dispatcher.CreateTimer() is not { } timer)
-            {
-                return null;
-            }
+            if (_view.Dispatcher.CreateTimer() is not { } timer) return null;
 
             timer.Interval = Delay;
             timer.IsRepeating = false;
             timer.Tick += (_, _) =>
             {
-                if (GetTip(_view) is { } tip && LayerOf(_view) is { } layer)
-                {
-                    layer.Show(tip, _view, _pointerX);
-                }
+                if (GetTip(_view) is { } tip && LayerOf(_view) is { } layer) layer.Show(tip, _view, _pointerX);
             };
             return timer;
         }

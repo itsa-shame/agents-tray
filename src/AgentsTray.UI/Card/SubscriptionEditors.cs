@@ -6,25 +6,26 @@ using AgentsTray.Core.Text;
 namespace AgentsTray.UI.Card;
 
 /// <summary>
-/// The rename in progress: the edited row's text box binds to it through its item, so typing never
-/// rebuilds the tree. The settings run its commands.
+///     The rename in progress: the edited row's text box binds to it through its item, so typing never
+///     rebuilds the tree. The settings run its commands.
 /// </summary>
 public sealed class RenameEditor(Action save, Action cancel) : ObservableObject
 {
-    private string _name = "";
     private string? _error;
+    private string _name = "";
 
-    public string Name { get => _name; set => Set(ref _name, value ?? ""); }
+    public string Name
+    {
+        get => _name;
+        set => Set(ref _name, value ?? "");
+    }
 
     public string? Error
     {
         get => _error;
         set
         {
-            if (Set(ref _error, value))
-            {
-                Raise(nameof(HasError));
-            }
+            if (Set(ref _error, value)) Raise(nameof(HasError));
         }
     }
 
@@ -38,10 +39,10 @@ public sealed class RenameEditor(Action save, Action cancel) : ObservableObject
 /// <summary>A new Claude subscription's form, under the Claude group: name and setup token, as in the card.</summary>
 public sealed class AddSubscriptionEditor : ObservableObject
 {
+    private bool _busy;
+    private string? _error;
     private string _name = "";
     private string _token = "";
-    private string? _error;
-    private bool _busy;
 
     public AddSubscriptionEditor(Func<Task> confirm, Action cancel, Action getToken)
     {
@@ -50,20 +51,25 @@ public sealed class AddSubscriptionEditor : ObservableObject
         GetTokenCommand = new Command(getToken);
     }
 
-    public string Name { get => _name; set => Set(ref _name, value ?? ""); }
+    public string Name
+    {
+        get => _name;
+        set => Set(ref _name, value ?? "");
+    }
 
     /// <summary>The token being typed; cleared whenever the form closes or the subscription was added.</summary>
-    public string Token { get => _token; set => Set(ref _token, value ?? ""); }
+    public string Token
+    {
+        get => _token;
+        set => Set(ref _token, value ?? "");
+    }
 
     public string? Error
     {
         get => _error;
         set
         {
-            if (Set(ref _error, value))
-            {
-                Raise(nameof(HasError));
-            }
+            if (Set(ref _error, value)) Raise(nameof(HasError));
         }
     }
 
@@ -74,10 +80,7 @@ public sealed class AddSubscriptionEditor : ObservableObject
         get => _busy;
         set
         {
-            if (Set(ref _busy, value))
-            {
-                ((Command)ConfirmCommand).ChangeCanExecute();
-            }
+            if (Set(ref _busy, value)) ((Command)ConfirmCommand).ChangeCanExecute();
         }
     }
 
@@ -111,24 +114,27 @@ public sealed class SeedChoice : ObservableObject
 
     public string Text { get; }
 
-    public bool IsChecked { get => _isChecked; set => Set(ref _isChecked, value); }
+    public bool IsChecked
+    {
+        get => _isChecked;
+        set => Set(ref _isChecked, value);
+    }
 
     public ICommand ToggleCommand { get; }
 }
 
 /// <summary>
-/// A new Codex or Antigravity subscription's form, under the agent's table: its name, what its folder starts
-/// with (copied from the main one; only the items that folder has are offered), and the agent's texts:
-/// title, help and, for Antigravity, the risk to the account.
+///     A new Codex or Antigravity subscription's form, under the agent's table: its name, what its folder starts
+///     with (copied from the main one; only the items that folder has are offered), and the agent's texts:
+///     title, help and, for Antigravity, the risk to the account.
 /// </summary>
 public sealed class AddFolderEditor : ObservableObject
 {
-    private string _name = "";
-    private string? _error;
     private bool _busy;
-    private AgentKind _agent = AgentKind.Codex;
-    private (string Title, string Help, string Warning, string CopyField, string Nothing) _texts = ("", "", "", "", "");
     private IReadOnlyList<SeedChoice> _choices = [];
+    private string? _error;
+    private string _name = "";
+    private (string Title, string Help, string Warning, string CopyField, string Nothing) _texts = ("", "", "", "", "");
 
     public AddFolderEditor(Func<Task> confirm, Action cancel)
     {
@@ -137,7 +143,7 @@ public sealed class AddFolderEditor : ObservableObject
     }
 
     /// <summary>The agent the form adds a subscription for.</summary>
-    public AgentKind Agent => _agent;
+    public AgentKind Agent { get; private set; } = AgentKind.Codex;
 
     public string Title => _texts.Title;
 
@@ -152,7 +158,11 @@ public sealed class AddFolderEditor : ObservableObject
 
     public string NothingText => _texts.Nothing;
 
-    public string Name { get => _name; set => Set(ref _name, value ?? ""); }
+    public string Name
+    {
+        get => _name;
+        set => Set(ref _name, value ?? "");
+    }
 
     public IReadOnlyList<SeedChoice> Choices
     {
@@ -172,17 +182,15 @@ public sealed class AddFolderEditor : ObservableObject
     public bool HasNoChoices => !HasChoices;
 
     /// <summary>The checked items, in the order offered.</summary>
-    public IReadOnlyList<SeedItem> Chosen => Choices.Where(choice => choice.IsChecked).Select(choice => choice.Item).ToList();
+    public IReadOnlyList<SeedItem> Chosen =>
+        Choices.Where(choice => choice.IsChecked).Select(choice => choice.Item).ToList();
 
     public string? Error
     {
         get => _error;
         set
         {
-            if (Set(ref _error, value))
-            {
-                Raise(nameof(HasError));
-            }
+            if (Set(ref _error, value)) Raise(nameof(HasError));
         }
     }
 
@@ -193,10 +201,7 @@ public sealed class AddFolderEditor : ObservableObject
         get => _busy;
         set
         {
-            if (Set(ref _busy, value))
-            {
-                ((Command)ConfirmCommand).ChangeCanExecute();
-            }
+            if (Set(ref _busy, value)) ((Command)ConfirmCommand).ChangeCanExecute();
         }
     }
 
@@ -204,10 +209,10 @@ public sealed class AddFolderEditor : ObservableObject
 
     public ICommand CancelCommand { get; }
 
-    /// <summary>An empty form for <paramref name="agent"/> offering <paramref name="choices"/>.</summary>
+    /// <summary>An empty form for <paramref name="agent" /> offering <paramref name="choices" />.</summary>
     public void Reset(AgentKind agent, Texts texts, IReadOnlyList<SeedChoice> choices)
     {
-        _agent = agent;
+        Agent = agent;
         _texts = texts.FolderForm(agent);
         Name = "";
         Error = null;

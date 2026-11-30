@@ -1,4 +1,5 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8"?>
+
 <!-- One rate-limit window in the selected tile's details: its pool's name above the first window of a
      pool (Antigravity), label, percent (yellow from 80 %, red from 95 %), reset countdown. The rings
      around the tile's mark show the same windows filled. -->
@@ -8,7 +9,8 @@
              x:Class="AgentsTray.UI.Card.LimitView"
              x:DataType="p:LimitRow">
     <VerticalStackLayout>
-        <Label Text="{Binding Group}" IsVisible="{Binding ShowGroup}" Style="{StaticResource TypeCaptionTertiary}" Margin="0,8,0,0" />
+        <Label Text="{Binding Group}" IsVisible="{Binding ShowGroup}" Style="{StaticResource TypeCaptionTertiary}"
+               Margin="0,8,0,0" />
         <!-- Label and percentage take 133 of the 348 (348 / φ²), 82 : 51 between them (φ again); the reset the rest. -->
         <Grid Margin="0,4,0,0">
             <Grid.ColumnDefinitions>
@@ -28,7 +30,8 @@
                     </DataTrigger>
                 </Label.Triggers>
             </Label>
-            <Label Grid.Column="2" Text="{Binding ResetText}" Style="{StaticResource TypeCaptionTertiary}" HorizontalTextAlignment="End" />
+            <Label Grid.Column="2" Text="{Binding ResetText}" Style="{StaticResource TypeCaptionTertiary}"
+                   HorizontalTextAlignment="End" />
         </Grid>
     </VerticalStackLayout>
 </ContentView>

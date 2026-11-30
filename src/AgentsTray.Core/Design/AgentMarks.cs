@@ -2,29 +2,18 @@ using AgentsTray.Core.Agents;
 
 namespace AgentsTray.Core.Design;
 
-/// <summary>An agent's mark: absolute M L C Z path data (<see cref="SvgPathData.Simplify"/>) and its own colour, if any.</summary>
+/// <summary>An agent's mark: absolute M L C Z path data (<see cref="SvgPathData.Simplify" />) and its own colour, if any.</summary>
 /// <param name="Brand">The mark's colour; null draws it in the theme's text colour (white on dark, black on light).</param>
 public sealed record AgentMark(string PathData, Rgba? Brand);
 
 /// <summary>
-/// The agents' marks, each a single path in a 24×24 box. Claude's is the Simple Icons mark (CC0,
-/// <c>icons/claude.svg</c>, taken from claude.ai); Codex's (a rounded square with a <c>&gt;_</c> prompt
-/// cut out) and Antigravity's (a rising arch) are drawn for this project. The names are their owners'
-/// trademarks; a mark only names the agent it belongs to.
+///     The agents' marks, each a single path in a 24×24 box. Claude's is the Simple Icons mark (CC0,
+///     <c>icons/claude.svg</c>, taken from claude.ai); Codex's (a rounded square with a <c>&gt;_</c> prompt
+///     cut out) and Antigravity's (a rising arch) are drawn for this project. The names are their owners'
+///     trademarks; a mark only names the agent it belongs to.
 /// </summary>
 public static class AgentMarks
 {
-    private static readonly AgentMark Claude = new(SvgPathData.Simplify(ClaudePath), new Rgba(0xD9, 0x77, 0x57));
-    private static readonly AgentMark Codex = new(SvgPathData.Simplify(CodexPath), null);
-    private static readonly AgentMark Antigravity = new(SvgPathData.Simplify(AntigravityPath), null);
-
-    public static AgentMark For(AgentKind agent) => agent switch
-    {
-        AgentKind.Codex => Codex,
-        AgentKind.Antigravity => Antigravity,
-        _ => Claude,
-    };
-
     // Simple Icons "Claude" (hex D97757), path data as the SVG file carries it.
     private const string ClaudePath =
         "m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-." +
@@ -59,4 +48,18 @@ public static class AgentMarks
     // An arch rising to a point, its feet flaring out.
     private const string AntigravityPath =
         "M1.5 21C6 19.5 7.2 2.5 12 2.5C16.8 2.5 18 19.5 22.5 21H17.4C15.6 17 14.6 9.6 12 9.6C9.4 9.6 8.4 17 6.6 21Z";
+
+    private static readonly AgentMark Claude = new(SvgPathData.Simplify(ClaudePath), new Rgba(0xD9, 0x77, 0x57));
+    private static readonly AgentMark Codex = new(SvgPathData.Simplify(CodexPath), null);
+    private static readonly AgentMark Antigravity = new(SvgPathData.Simplify(AntigravityPath), null);
+
+    public static AgentMark For(AgentKind agent)
+    {
+        return agent switch
+        {
+            AgentKind.Codex => Codex,
+            AgentKind.Antigravity => Antigravity,
+            _ => Claude
+        };
+    }
 }

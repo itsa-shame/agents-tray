@@ -12,13 +12,13 @@ public enum TileMode
     TwoRows,
 
     /// <summary>A search box over a scrolling list: mark, name, plan and the two rings' percentages per line.</summary>
-    List,
+    List
 }
 
 /// <summary>
-/// The subscriptions' layout in the chosen view (config <c>subscriptionView</c>), or by their number until one is
-/// chosen: up to <see cref="RowMax"/> tiles, up to <see cref="TwoRowsMax"/> icons, more the list. Tiles past
-/// <see cref="RowMax"/> turn pages of <see cref="RowMax"/>; icons past <see cref="TwoRowsMax"/> scroll sideways.
+///     The subscriptions' layout in the chosen view (config <c>subscriptionView</c>), or by their number until one is
+///     chosen: up to <see cref="RowMax" /> tiles, up to <see cref="TwoRowsMax" /> icons, more the list. Tiles past
+///     <see cref="RowMax" /> turn pages of <see cref="RowMax" />; icons past <see cref="TwoRowsMax" /> scroll sideways.
 /// </summary>
 /// <param name="Rows">How many tiles or icons each row holds, top to bottom; empty for the list.</param>
 public sealed record TileLayout(TileMode Mode, IReadOnlyList<int> Rows)
@@ -31,53 +31,82 @@ public sealed record TileLayout(TileMode Mode, IReadOnlyList<int> Rows)
 
     public const int TwoRowsMax = 2 * IconsPerRow;
 
-    /// <summary>The view while none is chosen: the one the number of subscriptions fits without scrolling.</summary>
-    public static TileMode DefaultView(int count) => count switch
-    {
-        <= RowMax => TileMode.Row,
-        <= TwoRowsMax => TileMode.TwoRows,
-        _ => TileMode.List,
-    };
-
-    public static TileLayout For(int count, TileMode view) => view switch
-    {
-        _ when count <= 0 => new TileLayout(view, []),
-        TileMode.Row => new TileLayout(TileMode.Row, [count]),
-        TileMode.TwoRows => new TileLayout(TileMode.TwoRows, new[] { (count + 1) / 2, count / 2 }.Where(length => length > 0).ToList()),
-        _ => new TileLayout(TileMode.List, []),
-    };
-
-    /// <summary>
-    /// The view to switch to once, when the number just grew past a limit of the current one: tiles past
-    /// <see cref="RowMax"/> become icons, tiles or icons past <see cref="TwoRowsMax"/> the list. Null otherwise, so a view
-    /// chosen afterwards stays until a limit is crossed again.
-    /// </summary>
-    public static TileMode? AutoSwitch(int previous, int count, TileMode view) => view switch
-    {
-        TileMode.List => null,
-        _ when previous <= TwoRowsMax && count > TwoRowsMax => TileMode.List,
-        TileMode.Row when previous <= RowMax && count > RowMax => TileMode.TwoRows,
-        _ => null,
-    };
-
     /// <summary>The icons are wider than the tile area, so they scroll sideways under a scroll bar (tiles turn pages instead).</summary>
     public bool Scrolls => Mode == TileMode.TwoRows && Rows.Sum() > TwoRowsMax;
 
-    /// <summary>Tiles: pages of <see cref="RowMax"/>; icons and the list: one page.</summary>
+    /// <summary>Tiles: pages of <see cref="RowMax" />; icons and the list: one page.</summary>
     public int PageCount => Mode == TileMode.Row && Rows.Sum() > RowMax ? (Rows.Sum() + RowMax - 1) / RowMax : 1;
 
-    /// <summary>The page the item at <paramref name="index"/> is on.</summary>
-    public int PageOf(int index) => Mode == TileMode.Row ? ClampPage(index / RowMax) : 0;
-
-    public int ClampPage(int page) => Math.Clamp(page, 0, PageCount - 1);
-
-    /// <summary>The rows <paramref name="page"/> shows: tiles a row of that page's items, icons all their rows, the list none.</summary>
-    public IReadOnlyList<IReadOnlyList<T>> PageRows<T>(IReadOnlyList<T> items, int page) => Mode switch
+    // Records compare lists by reference; layouts with the same rows are equal.
+    public bool Equals(TileLayout? other)
     {
-        TileMode.Row when Rows.Count > 0 => [items.Skip(ClampPage(page) * RowMax).Take(RowMax).ToList()],
-        TileMode.TwoRows => Split(items),
-        _ => [],
-    };
+        return other is not null && Mode == other.Mode && Rows.SequenceEqual(other.Rows);
+    }
+
+    /// <summary>The view while none is chosen: the one the number of subscriptions fits without scrolling.</summary>
+    public static TileMode DefaultView(int count)
+    {
+        return count switch
+        {
+            <= RowMax => TileMode.Row,
+            <= TwoRowsMax => TileMode.TwoRows,
+            _ => TileMode.List
+        };
+    }
+
+    public static TileLayout For(int count, TileMode view)
+    {
+        return view switch
+        {
+            _ when count <= 0 => new TileLayout(view, []),
+            TileMode.Row => new TileLayout(TileMode.Row, [count]),
+            TileMode.TwoRows => new TileLayout(TileMode.TwoRows,
+                new[] { (count + 1) / 2, count / 2 }.Where(length => length > 0).ToList()),
+            _ => new TileLayout(TileMode.List, [])
+        };
+    }
+
+    /// <summary>
+    ///     The view to switch to once, when the number just grew past a limit of the current one: tiles past
+    ///     <see cref="RowMax" /> become icons, tiles or icons past <see cref="TwoRowsMax" /> the list. Null otherwise, so a
+    ///     view
+    ///     chosen afterwards stays until a limit is crossed again.
+    /// </summary>
+    public static TileMode? AutoSwitch(int previous, int count, TileMode view)
+    {
+        return view switch
+        {
+            TileMode.List => null,
+            _ when previous <= TwoRowsMax && count > TwoRowsMax => TileMode.List,
+            TileMode.Row when previous <= RowMax && count > RowMax => TileMode.TwoRows,
+            _ => null
+        };
+    }
+
+    /// <summary>The page the item at <paramref name="index" /> is on.</summary>
+    public int PageOf(int index)
+    {
+        return Mode == TileMode.Row ? ClampPage(index / RowMax) : 0;
+    }
+
+    public int ClampPage(int page)
+    {
+        return Math.Clamp(page, 0, PageCount - 1);
+    }
+
+    /// <summary>
+    ///     The rows <paramref name="page" /> shows: tiles a row of that page's items, icons all their rows, the list
+    ///     none.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<T>> PageRows<T>(IReadOnlyList<T> items, int page)
+    {
+        return Mode switch
+        {
+            TileMode.Row when Rows.Count > 0 => [items.Skip(ClampPage(page) * RowMax).Take(RowMax).ToList()],
+            TileMode.TwoRows => Split(items),
+            _ => []
+        };
+    }
 
     /// <summary>The items cut into the rows, in order.</summary>
     public IReadOnlyList<IReadOnlyList<T>> Split<T>(IReadOnlyList<T> items)
@@ -101,8 +130,8 @@ public sealed record TileLayout(TileMode Mode, IReadOnlyList<int> Rows)
             .All(term => text.Contains(term, StringComparison.OrdinalIgnoreCase));
     }
 
-    // Records compare lists by reference; layouts with the same rows are equal.
-    public bool Equals(TileLayout? other) => other is not null && Mode == other.Mode && Rows.SequenceEqual(other.Rows);
-
-    public override int GetHashCode() => HashCode.Combine(Mode, Rows.Count);
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(Mode, Rows.Count);
+    }
 }

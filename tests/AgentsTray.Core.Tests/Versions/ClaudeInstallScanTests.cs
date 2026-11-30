@@ -41,9 +41,11 @@ public class ClaudeInstallScanTests
     {
         using var machine = new ScannerFixture(HostOs.Windows);
         var shim = machine.File("", "roaming", "npm", "claude.cmd");
-        machine.File("""{"version":"2.1.300"}""", "roaming", "npm", "node_modules", "@anthropic-ai", "claude-code", "package.json");
+        machine.File("""{"version":"2.1.300"}""", "roaming", "npm", "node_modules", "@anthropic-ai", "claude-code",
+            "package.json");
         var customShim = machine.File("", "nvm", "claude.cmd");
-        machine.File("""{"version":"2.1.250"}""", "nvm", "node_modules", "@anthropic-ai", "claude-code", "package.json");
+        machine.File("""{"version":"2.1.250"}""", "nvm", "node_modules", "@anthropic-ai", "claude-code",
+            "package.json");
         machine.PathEntries.Add(machine.Combine("nvm"));
 
         var installs = machine.Scan(AgentKind.Claude).Installs;
@@ -59,7 +61,8 @@ public class ClaudeInstallScanTests
     {
         using var machine = new ScannerFixture(HostOs.Linux);
         var bin = machine.File("", "prefix", "bin", "claude");
-        machine.File("""{"version":"2.1.320"}""", "prefix", "lib", "node_modules", "@anthropic-ai", "claude-code", "package.json");
+        machine.File("""{"version":"2.1.320"}""", "prefix", "lib", "node_modules", "@anthropic-ai", "claude-code",
+            "package.json");
         machine.PathEntries.Add(machine.Combine("prefix", "bin"));
 
         var install = Assert.Single(machine.Scan(AgentKind.Claude).Installs);
@@ -77,7 +80,8 @@ public class ClaudeInstallScanTests
 
         var install = Assert.Single(machine.Scan(AgentKind.Claude).Installs);
 
-        Assert.Equal((InstallMethod.Homebrew, bin, "2.1.326", "claude-code"), (install.Method, install.Executable, install.Version, install.PackageId));
+        Assert.Equal((InstallMethod.Homebrew, bin, "2.1.326", "claude-code"),
+            (install.Method, install.Executable, install.Version, install.PackageId));
     }
 
     [Fact]
@@ -95,13 +99,15 @@ public class ClaudeInstallScanTests
     public void Winget_takes_the_link_on_path_and_the_version_winget_recorded()
     {
         using var machine = new ScannerFixture(HostOs.Windows);
-        machine.File("", "local", "Microsoft", "WinGet", "Packages", "Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe", "claude.exe");
+        machine.File("", "local", "Microsoft", "WinGet", "Packages",
+            "Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe", "claude.exe");
         var link = machine.File("", "local", "Microsoft", "WinGet", "Links", "claude.exe");
         machine.UninstallVersions["Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe"] = "2.1.331";
 
         var install = Assert.Single(machine.Scan(AgentKind.Claude).Installs);
 
-        Assert.Equal((InstallMethod.WinGet, link, "2.1.331", "Anthropic.ClaudeCode"), (install.Method, install.Executable, install.Version, install.PackageId));
+        Assert.Equal((InstallMethod.WinGet, link, "2.1.331", "Anthropic.ClaudeCode"),
+            (install.Method, install.Executable, install.Version, install.PackageId));
     }
 
     [Fact]
@@ -109,11 +115,13 @@ public class ClaudeInstallScanTests
     {
         using var machine = new ScannerFixture(HostOs.Linux);
         var bin = machine.File("", "root", "usr", "bin", "claude");
-        machine.File("Package: claude-code\nStatus: install ok installed\nVersion: 2.1.330-1\n", "root", "var", "lib", "dpkg", "status");
+        machine.File("Package: claude-code\nStatus: install ok installed\nVersion: 2.1.330-1\n", "root", "var", "lib",
+            "dpkg", "status");
 
         var install = Assert.Single(machine.Scan(AgentKind.Claude).Installs);
 
-        Assert.Equal((InstallMethod.SystemPackage, bin, "2.1.330"), (install.Method, install.Executable, install.Version));
+        Assert.Equal((InstallMethod.SystemPackage, bin, "2.1.330"),
+            (install.Method, install.Executable, install.Version));
     }
 
     [Fact]
@@ -121,11 +129,13 @@ public class ClaudeInstallScanTests
     {
         using var machine = new ScannerFixture(HostOs.MacOS);
         var local = machine.File("", "home", ".claude", "local", "claude");
-        machine.File("""{"version":"1.0.90"}""", "home", ".claude", "local", "node_modules", "@anthropic-ai", "claude-code", "package.json");
+        machine.File("""{"version":"1.0.90"}""", "home", ".claude", "local", "node_modules", "@anthropic-ai",
+            "claude-code", "package.json");
 
         var install = Assert.Single(machine.Scan(AgentKind.Claude).Installs);
 
-        Assert.Equal((InstallMethod.LegacyLocal, local, "1.0.90"), (install.Method, install.Executable, install.Version));
+        Assert.Equal((InstallMethod.LegacyLocal, local, "1.0.90"),
+            (install.Method, install.Executable, install.Version));
     }
 
     [Fact]
@@ -174,7 +184,8 @@ public class ClaudeInstallScanTests
         using var machine = new ScannerFixture(HostOs.Windows);
         var native = machine.File("A", "home", ".local", "bin", "claude.exe");
         var shim = machine.File("", "roaming", "npm", "claude.cmd");
-        machine.File("""{"version":"2.1.300"}""", "roaming", "npm", "node_modules", "@anthropic-ai", "claude-code", "package.json");
+        machine.File("""{"version":"2.1.300"}""", "roaming", "npm", "node_modules", "@anthropic-ai", "claude-code",
+            "package.json");
         machine.PathEntries.Add(machine.Combine("roaming", "npm"));
 
         var installs = machine.Scan(AgentKind.Claude);

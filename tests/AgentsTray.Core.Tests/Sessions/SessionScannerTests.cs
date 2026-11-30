@@ -6,13 +6,11 @@ namespace AgentsTray.Core.Tests.Sessions;
 
 public class SessionScannerTests
 {
-    private sealed class FakeProbe(params int[] alive) : IProcessProbe
+    private static string SessionJson(int pid, string id, string cwd, long startedAt, string status = "idle")
     {
-        public bool IsAlive(int pid, long? procStart, DateTimeOffset? startedAt) => alive.Contains(pid);
+        return
+            $$"""{"pid":{{pid}},"sessionId":"{{id}}","cwd":"{{cwd.Replace("\\", "\\\\")}}","startedAt":{{startedAt}},"name":"n{{pid}}","nameSource":"derived","status":"{{status}}"}""";
     }
-
-    private static string SessionJson(int pid, string id, string cwd, long startedAt, string status = "idle") =>
-        $$"""{"pid":{{pid}},"sessionId":"{{id}}","cwd":"{{cwd.Replace("\\", "\\\\")}}","startedAt":{{startedAt}},"name":"n{{pid}}","nameSource":"derived","status":"{{status}}"}""";
 
     private static (SessionScanner Scanner, TempDir Claude, TempDir App) Setup(params int[] alive)
     {
@@ -32,7 +30,7 @@ public class SessionScannerTests
     [Fact]
     public void Lists_live_sessions_newest_first_with_transcript_facts()
     {
-        var (scanner, claude, app) = Setup(alive: [100, 200]);
+        var (scanner, claude, app) = Setup([100, 200]);
         using (claude)
         using (app)
         {
@@ -40,7 +38,8 @@ public class SessionScannerTests
             claude.Write(@"sessions\200.json", SessionJson(200, "bbb", @"C:\Users\user", 2_000));
             claude.Write(@"sessions\300.json", SessionJson(300, "ccc", @"C:\Users\user", 3_000));
             claude.Write(@"sessions\100.abc.key", "not a session");
-            claude.Write(@"projects\D--Projects-site\aaa.jsonl", """{"type":"ai-title","aiTitle":"Site work"}""" + "\n");
+            claude.Write(@"projects\D--Projects-site\aaa.jsonl",
+                """{"type":"ai-title","aiTitle":"Site work"}""" + "\n");
 
             var result = scanner.Scan();
 
@@ -55,7 +54,7 @@ public class SessionScannerTests
     [Fact]
     public void Finds_transcripts_outside_the_expected_project_folder()
     {
-        var (scanner, claude, app) = Setup(alive: [100]);
+        var (scanner, claude, app) = Setup([100]);
         using (claude)
         using (app)
         {
@@ -70,14 +69,15 @@ public class SessionScannerTests
     [Fact]
     public void Joins_status_records_and_launch_markers()
     {
-        var (scanner, claude, app) = Setup(alive: [100]);
+        var (scanner, claude, app) = Setup([100]);
         using (claude)
         using (app)
         {
             var appPaths = new AppPaths(app.Path);
             claude.Write(@"sessions\100.json", SessionJson(100, "aaa", @"D:\Projects\site", 1_000));
             new StatusStore(appPaths.StatusDir).Write(
-                new StatusRecord("aaa", "main", "claude-opus-5-5", 50, 1_000_000, 500_000, new RateWindow(10, DateTimeOffset.UnixEpoch.AddDays(1)), null, DateTimeOffset.UnixEpoch, null));
+                new StatusRecord("aaa", "main", "claude-opus-5-5", 50, 1_000_000, 500_000,
+                    new RateWindow(10, DateTimeOffset.UnixEpoch.AddDays(1)), null, DateTimeOffset.UnixEpoch, null));
             new LaunchMarkerStore(appPaths.LaunchDir).Write(new LaunchMarker(100, "work", DateTimeOffset.UnixEpoch));
 
             var result = scanner.Scan();
@@ -99,6 +99,14 @@ public class SessionScannerTests
             var result = scanner.Scan();
             Assert.Empty(result.Sessions);
             Assert.Null(result.Error);
+        }
+    }
+
+    private sealed class FakeProbe(params int[] alive) : IProcessProbe
+    {
+        public bool IsAlive(int pid, long? procStart, DateTimeOffset? startedAt)
+        {
+            return alive.Contains(pid);
         }
     }
 }

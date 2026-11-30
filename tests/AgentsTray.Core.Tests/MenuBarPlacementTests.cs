@@ -11,7 +11,7 @@ public class MenuBarPlacementTests
     [Fact]
     public void The_panel_is_centred_under_the_icon_a_gap_below_the_menu_bar()
     {
-        var (x, top) = MenuBarPlacement.TopLeft(Visible, Icon, width: 293, gap: 6, margin: 8);
+        var (x, top) = MenuBarPlacement.TopLeft(Visible, Icon, 293, 6, 8);
 
         Assert.Equal(1215 - 146.5, x);
         Assert.Equal(945 - 6, top);
@@ -22,7 +22,7 @@ public class MenuBarPlacementTests
     {
         var icon = Icon with { X = 1490 };
 
-        var (x, _) = MenuBarPlacement.TopLeft(Visible, icon, width: 293, gap: 6, margin: 8);
+        var (x, _) = MenuBarPlacement.TopLeft(Visible, icon, 293, 6, 8);
 
         Assert.Equal(1512 - 8 - 293, x);
     }
@@ -32,7 +32,7 @@ public class MenuBarPlacementTests
     {
         var icon = Icon with { X = 20 };
 
-        var (x, _) = MenuBarPlacement.TopLeft(Visible, icon, width: 293, gap: 6, margin: 8);
+        var (x, _) = MenuBarPlacement.TopLeft(Visible, icon, 293, 6, 8);
 
         Assert.Equal(8, x);
     }
@@ -43,7 +43,7 @@ public class MenuBarPlacementTests
         var visible = new ScreenRect(-1920, 0, 1920, 1055);
         var icon = new ScreenRect(-300, 1055, 24, 25);
 
-        var (x, top) = MenuBarPlacement.TopLeft(visible, icon, width: 293, gap: 6, margin: 8);
+        var (x, top) = MenuBarPlacement.TopLeft(visible, icon, 293, 6, 8);
 
         Assert.Equal(-288 - 146.5, x);
         Assert.Equal(1049, top);
@@ -52,7 +52,7 @@ public class MenuBarPlacementTests
     [Fact]
     public void Without_the_icon_the_panel_goes_to_the_right_end_under_the_menu_bar()
     {
-        var (x, top) = MenuBarPlacement.TopLeft(Visible, icon: null, width: 293, gap: 6, margin: 8);
+        var (x, top) = MenuBarPlacement.TopLeft(Visible, null, 293, 6, 8);
 
         Assert.Equal(1512 - 8 - 293, x);
         Assert.Equal(945 - 6, top);
@@ -63,7 +63,7 @@ public class MenuBarPlacementTests
     {
         var icon = Icon with { Y = 930 };
 
-        var (_, top) = MenuBarPlacement.TopLeft(Visible, icon, width: 293, gap: 6, margin: 8);
+        var (_, top) = MenuBarPlacement.TopLeft(Visible, icon, 293, 6, 8);
 
         Assert.Equal(924, top);
     }
@@ -71,7 +71,7 @@ public class MenuBarPlacementTests
     [Fact]
     public void A_panel_wider_than_the_screen_starts_at_the_left_margin()
     {
-        var (x, _) = MenuBarPlacement.TopLeft(new ScreenRect(0, 0, 200, 800), Icon, width: 293, gap: 6, margin: 8);
+        var (x, _) = MenuBarPlacement.TopLeft(new ScreenRect(0, 0, 200, 800), Icon, 293, 6, 8);
 
         Assert.Equal(8, x);
     }
@@ -80,23 +80,23 @@ public class MenuBarPlacementTests
     public void The_tallest_panel_fits_between_the_menu_bar_and_the_dock_in_the_apps_own_points()
     {
         // 945 - 6 - (80 + 8) = 851 AppKit points; the iPad idiom draws 0.77 of a point per app point.
-        Assert.Equal(851, MenuBarPlacement.MaxHeight(Visible, Icon, gap: 6, margin: 8, appKitPerPoint: 1));
-        Assert.Equal(851 / 0.77, MenuBarPlacement.MaxHeight(Visible, Icon, gap: 6, margin: 8, appKitPerPoint: 0.77), 6);
+        Assert.Equal(851, MenuBarPlacement.MaxHeight(Visible, Icon, 6, 8, 1));
+        Assert.Equal(851 / 0.77, MenuBarPlacement.MaxHeight(Visible, Icon, 6, 8, 0.77), 6);
     }
 
     [Fact]
     public void The_scale_is_measured_from_the_window_when_it_makes_sense()
     {
-        Assert.Equal(292.6 / 380, MenuBarPlacement.AppKitPerPoint(appKitWidth: 292.6, appWidth: 380, macIdiom: false), 6);
-        Assert.Equal(1, MenuBarPlacement.AppKitPerPoint(appKitWidth: 380, appWidth: 380, macIdiom: false));
+        Assert.Equal(292.6 / 380, MenuBarPlacement.AppKitPerPoint(292.6, 380, false), 6);
+        Assert.Equal(1, MenuBarPlacement.AppKitPerPoint(380, 380, false));
     }
 
     [Fact]
     public void Without_a_sensible_measurement_the_scale_is_the_idioms()
     {
-        Assert.Equal(MenuBarPlacement.PadIdiomScale, MenuBarPlacement.AppKitPerPoint(appKitWidth: 0, appWidth: 380, macIdiom: false));
-        Assert.Equal(1, MenuBarPlacement.AppKitPerPoint(appKitWidth: 0, appWidth: 0, macIdiom: true));
-        Assert.Equal(MenuBarPlacement.PadIdiomScale, MenuBarPlacement.AppKitPerPoint(appKitWidth: 5000, appWidth: 380, macIdiom: false));
-        Assert.Equal(MenuBarPlacement.PadIdiomScale, MenuBarPlacement.AppKitPerPoint(appKitWidth: double.NaN, appWidth: 380, macIdiom: false));
+        Assert.Equal(MenuBarPlacement.PadIdiomScale, MenuBarPlacement.AppKitPerPoint(0, 380, false));
+        Assert.Equal(1, MenuBarPlacement.AppKitPerPoint(0, 0, true));
+        Assert.Equal(MenuBarPlacement.PadIdiomScale, MenuBarPlacement.AppKitPerPoint(5000, 380, false));
+        Assert.Equal(MenuBarPlacement.PadIdiomScale, MenuBarPlacement.AppKitPerPoint(double.NaN, 380, false));
     }
 }

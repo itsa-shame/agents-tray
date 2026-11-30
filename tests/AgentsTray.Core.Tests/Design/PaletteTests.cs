@@ -15,8 +15,8 @@ public class PaletteTests
     [Fact]
     public void Light_and_dark_tokens_match_the_rainmeter_design_code()
     {
-        var light = Palette.For(light: true, transparency: true, accent: null);
-        var dark = Palette.For(light: false, transparency: false, accent: null);
+        var light = Palette.For(true, true, null);
+        var dark = Palette.For(false, false, null);
 
         Assert.True(light.IsLight);
         Assert.True(light.UseAcrylic);
@@ -36,8 +36,8 @@ public class PaletteTests
     public void Accent_shades_follow_the_windows_palette_and_soften_toward_the_surface()
     {
         var blue = new Rgba(0, 120, 212);
-        var light = Palette.For(light: true, transparency: true, accent: blue);
-        var dark = Palette.For(light: false, transparency: true, accent: blue);
+        var light = Palette.For(true, true, blue);
+        var dark = Palette.For(false, true, blue);
 
         Assert.Equal(blue, light.AccentBase);
         Assert.True(Luma(light.AccentFill) < Luma(Palette.Mix(blue, new Rgba(255, 255, 255), Palette.AccentSoftness)));
@@ -53,7 +53,7 @@ public class PaletteTests
         var blue = new Rgba(0, 120, 212);
         foreach (var light in new[] { true, false })
         {
-            var colors = Palette.For(light, transparency: false, accent: blue);
+            var colors = Palette.For(light, false, blue);
             Assert.Equal(colors.AccentFill.WithAlpha(96), colors.SelectionFill);
         }
     }
@@ -69,5 +69,8 @@ public class PaletteTests
         Assert.Equal(new Rgba(128, 128, 128), Palette.Shade(new Rgba(128, 128, 128), 0));
     }
 
-    private static double Luma(Rgba c) => 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B;
+    private static double Luma(Rgba c)
+    {
+        return 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B;
+    }
 }

@@ -14,14 +14,11 @@ public class CodexSessionScannerTests
     private const string Second = "019a8f3c-1d2e-7a10-9b3c-0123456789ad";
     private static readonly DateTime Start = new(2026, 11, 17, 9, 0, 0, DateTimeKind.Utc);
 
-    /// <summary>Answers with its processes only when asked for <paramref name="name"/>, like the system list by process name.</summary>
-    internal sealed class FakeLister(string name, params AgentProcess[] processes) : IProcessLister
+    private static CodexSessionScanner.RolloutThread Thread(string id, string cwd, DateTime started, DateTime written)
     {
-        public IReadOnlyList<AgentProcess> List(IReadOnlyList<string> names) => names.Contains(name) ? processes : [];
+        return new CodexSessionScanner.RolloutThread(new CodexRolloutFile($@"D:\codex\{id}.jsonl", id, written, 100),
+            new CodexSessionMeta(id, cwd, new DateTimeOffset(started), true));
     }
-
-    private static CodexSessionScanner.RolloutThread Thread(string id, string cwd, DateTime started, DateTime written) =>
-        new(new CodexRolloutFile($@"D:\codex\{id}.jsonl", id, written, 100), new CodexSessionMeta(id, cwd, new DateTimeOffset(started), true));
 
     [Fact]
     public void A_new_thread_belongs_to_the_newest_process_of_its_folder_that_started_before_it()
@@ -66,10 +63,12 @@ public class CodexSessionScannerTests
     {
         using var home = new TempDir();
         var cwd = home.Combine("site");
-        var day = Path.Combine("sessions", DateTime.Now.ToString("yyyy"), DateTime.Now.ToString("MM"), DateTime.Now.ToString("dd"));
+        var day = Path.Combine("sessions", DateTime.Now.ToString("yyyy"), DateTime.Now.ToString("MM"),
+            DateTime.Now.ToString("dd"));
         var started = DateTime.UtcNow.AddMinutes(-10);
         home.Write(Path.Combine(day, $"rollout-2026-11-17T09-12-03-{ThreadId}.jsonl"),
-            string.Join("\n", Meta(cwd, time: started.AddSeconds(2).ToString("O")), TurnContext, UserMessage("Port the importer"), TaskStarted, TokenCount()) + "\n");
+            string.Join("\n", Meta(cwd, time: started.AddSeconds(2).ToString("O")), TurnContext,
+                UserMessage("Port the importer"), TaskStarted, TokenCount()) + "\n");
         home.Write("session_index.jsonl", $$"""{"id":"{{ThreadId}}","thread_name":"Importer port"}""" + "\n");
         var processes = new FakeLister("codex",
             new AgentProcess(4242, started.ToLocalTime(), cwd, []),
@@ -104,13 +103,15 @@ public class CodexSessionScannerTests
         var day = Path.Combine("sessions", "2026", "11", "17");
         const string empty = "019a8f3c-1d2e-7a10-9b3c-0123456789ae";
         home.Write(Path.Combine(day, $"rollout-2026-11-17T09-12-03-{ThreadId}.jsonl"),
-            string.Join("\n", Meta(@"D:\Projects\site"), UserMessage("Port the importer"), TaskStarted, TaskComplete) + "\n");
+            string.Join("\n", Meta(@"D:\Projects\site"), UserMessage("Port the importer"), TaskStarted, TaskComplete) +
+            "\n");
         home.Write(Path.Combine(day, $"rollout-2026-11-17T10-12-03-{Second}.jsonl"),
-            string.Join("\n", Meta(@"D:\Projects\docs", id: Second), UserMessage("Write docs")) + "\n");
-        home.Write(Path.Combine(day, $"rollout-2026-11-17T11-12-03-{empty}.jsonl"), Meta(@"D:\Projects\x", id: empty) + "\n");
+            string.Join("\n", Meta(@"D:\Projects\docs", Second), UserMessage("Write docs")) + "\n");
+        home.Write(Path.Combine(day, $"rollout-2026-11-17T11-12-03-{empty}.jsonl"),
+            Meta(@"D:\Projects\x", empty) + "\n");
         var scanner = new CodexSessionScanner(new CodexPaths(home.Path), new FakeLister("codex"), HostOs.Windows);
 
-        var recent = scanner.Recent(new HashSet<string> { Second }, max: 5);
+        var recent = scanner.Recent(new HashSet<string> { Second }, 5);
 
         var only = Assert.Single(recent);
         Assert.Equal(ThreadId, only.SessionId);
@@ -130,14 +131,16 @@ public class CodexSessionScannerTests
         {
             var date = start.AddDays(i);
             var id = $"019a8f3c-1d2e-7a10-9b3c-{i:D12}";
-            home.Write(Path.Combine("sessions", date.ToString("yyyy"), date.ToString("MM"), date.ToString("dd"), $"rollout-{date:yyyy-MM-dd}T09-12-03-{id}.jsonl"),
-                string.Join("\n", Meta(@"D:\Projects\site", id: id), UserMessage($"Prompt {i}\\nwith details")) + "\n");
+            home.Write(
+                Path.Combine("sessions", date.ToString("yyyy"), date.ToString("MM"), date.ToString("dd"),
+                    $"rollout-{date:yyyy-MM-dd}T09-12-03-{id}.jsonl"),
+                string.Join("\n", Meta(@"D:\Projects\site", id), UserMessage($"Prompt {i}\\nwith details")) + "\n");
         }
 
         var scanner = new CodexSessionScanner(new CodexPaths(home.Path), new FakeLister("codex"), HostOs.Windows);
 
-        var recent = scanner.Recent(new HashSet<string>(), max: 100);
-        var history = scanner.History(new HashSet<string>(), max: 100);
+        var recent = scanner.Recent(new HashSet<string>(), 100);
+        var history = scanner.History(new HashSet<string>(), 100);
 
         Assert.Equal(30, recent.Count);
         Assert.Equal(31, history.Count);
@@ -154,9 +157,12 @@ public class CodexSessionScannerTests
 
         Assert.Equal(Path.Combine(codexHome, "sessions"), CodexPaths.Resolve(codexHome, home).SessionsDir);
         Assert.Equal(Path.Combine(home, ".codex"), CodexPaths.Resolve("relative", home).Home);
-        Assert.Equal(Path.Combine(home, ".codex", "session_index.jsonl"), CodexPaths.Resolve(null, home).SessionIndexFile);
-        Assert.Equal(Path.Combine(home, ".gemini", "antigravity-cli", "settings.json"), AntigravityPaths.For(home).SettingsFile);
-        Assert.Equal(Path.Combine(home, ".gemini", "antigravity-cli", "cache", "last_conversations.json"), AntigravityPaths.For(home).LastConversationsFile);
+        Assert.Equal(Path.Combine(home, ".codex", "session_index.jsonl"),
+            CodexPaths.Resolve(null, home).SessionIndexFile);
+        Assert.Equal(Path.Combine(home, ".gemini", "antigravity-cli", "settings.json"),
+            AntigravityPaths.For(home).SettingsFile);
+        Assert.Equal(Path.Combine(home, ".gemini", "antigravity-cli", "cache", "last_conversations.json"),
+            AntigravityPaths.For(home).LastConversationsFile);
     }
 
     [Fact]
@@ -167,18 +173,28 @@ public class CodexSessionScannerTests
         var work = new CodexPaths(dir.Combine("data", "codex", "work"));
         var cwd = dir.Combine("site");
         var now = DateTime.UtcNow;
-        var day = Path.Combine("sessions", DateTime.Now.ToString("yyyy"), DateTime.Now.ToString("MM"), DateTime.Now.ToString("dd"));
+        var day = Path.Combine("sessions", DateTime.Now.ToString("yyyy"), DateTime.Now.ToString("MM"),
+            DateTime.Now.ToString("dd"));
         // The main account's thread starts after the work account's process: by folder and time alone it would be the work one's.
         dir.Write(Path.Combine("main", day, $"rollout-2026-11-17T09-12-03-{ThreadId}.jsonl"),
-            string.Join("\n", Meta(cwd, time: now.AddMinutes(-4).ToString("O")), UserMessage("Main task"), TokenCount(primary: 12)) + "\n");
+            string.Join("\n", Meta(cwd, time: now.AddMinutes(-4).ToString("O")), UserMessage("Main task"),
+                TokenCount(primary: 12)) + "\n");
         dir.Write(Path.Combine("data", "codex", "work", day, $"rollout-2026-11-17T09-13-03-{Second}.jsonl"),
-            string.Join("\n", Meta(cwd, id: Second, time: now.AddMinutes(-3).ToString("O")), UserMessage("Work task"), TokenCount(primary: 77)) + "\n");
+            string.Join("\n", Meta(cwd, Second, now.AddMinutes(-3).ToString("O")), UserMessage("Work task"),
+                TokenCount(primary: 77)) + "\n");
         var processes = new FakeLister("codex",
-            new AgentProcess(1, now.AddMinutes(-10).ToLocalTime(), cwd, []) { Variables = new Dictionary<string, string>() },
-            new AgentProcess(2, now.AddMinutes(-5).ToLocalTime(), cwd, []) { Variables = new Dictionary<string, string> { ["CODEX_HOME"] = work.Home + Path.DirectorySeparatorChar } },
-            new AgentProcess(3, now.AddMinutes(-1).ToLocalTime(), cwd, []) { Variables = new Dictionary<string, string> { ["CODEX_HOME"] = dir.Combine("elsewhere") } });
+            new AgentProcess(1, now.AddMinutes(-10).ToLocalTime(), cwd, [])
+                { Variables = new Dictionary<string, string>() },
+            new AgentProcess(2, now.AddMinutes(-5).ToLocalTime(), cwd, [])
+            {
+                Variables = new Dictionary<string, string> { ["CODEX_HOME"] = work.Home + Path.DirectorySeparatorChar }
+            },
+            new AgentProcess(3, now.AddMinutes(-1).ToLocalTime(), cwd, [])
+            {
+                Variables = new Dictionary<string, string> { ["CODEX_HOME"] = dir.Combine("elsewhere") }
+            });
         var homes = new[] { new CodexHome(AccountsState.CodexMainId, main), new CodexHome("work", work) };
-        var scanner = new CodexSessionScanner(() => homes, processes, HostOs.Linux, defaultHome: main.Home);
+        var scanner = new CodexSessionScanner(() => homes, processes, HostOs.Linux, main.Home);
 
         var scan = scanner.Scan(DateTimeOffset.UtcNow);
 
@@ -193,16 +209,23 @@ public class CodexSessionScannerTests
     }
 
     [Fact]
-    public void A_process_without_codex_home_runs_in_the_users_codex_folder_and_one_with_an_unreadable_environment_in_the_main_one()
+    public void
+        A_process_without_codex_home_runs_in_the_users_codex_folder_and_one_with_an_unreadable_environment_in_the_main_one()
     {
         using var dir = new TempDir();
         var main = new CodexPaths(dir.Combine("main"));
         var userCodex = new CodexPaths(dir.Combine("user", ".codex"));
         var homes = new[] { new CodexHome(AccountsState.CodexMainId, main), new CodexHome("work", userCodex) };
 
-        Assert.Equal("work", CodexSessionScanner.HomeOf(new AgentProcess(1, null, null, []) { Variables = new Dictionary<string, string>() }, homes, userCodex.Home)?.AccountId);
-        Assert.Equal("codex", CodexSessionScanner.HomeOf(new AgentProcess(2, null, null, []), homes, userCodex.Home)?.AccountId);
-        Assert.Null(CodexSessionScanner.HomeOf(new AgentProcess(3, null, null, []) { Variables = new Dictionary<string, string> { ["CODEX_HOME"] = "relative" } }, homes, userCodex.Home));
+        Assert.Equal("work",
+            CodexSessionScanner
+                .HomeOf(new AgentProcess(1, null, null, []) { Variables = new Dictionary<string, string>() }, homes,
+                    userCodex.Home)?.AccountId);
+        Assert.Equal("codex",
+            CodexSessionScanner.HomeOf(new AgentProcess(2, null, null, []), homes, userCodex.Home)?.AccountId);
+        Assert.Null(CodexSessionScanner.HomeOf(
+            new AgentProcess(3, null, null, [])
+                { Variables = new Dictionary<string, string> { ["CODEX_HOME"] = "relative" } }, homes, userCodex.Home));
     }
 
     [Fact]
@@ -215,15 +238,26 @@ public class CodexSessionScannerTests
         dir.Write(Path.Combine("main", "sessions", "2026", "11", "17", $"rollout-2026-11-17T09-12-03-{ThreadId}.jsonl"),
             string.Join("\n", Meta(cwd), UserMessage("Main task"), TaskComplete) + "\n");
         dir.Write(Path.Combine("work", "sessions", "2026", "11", "18", $"rollout-2026-11-18T09-12-03-{Second}.jsonl"),
-            string.Join("\n", Meta(cwd, id: Second), UserMessage("Work task"), TaskComplete) + "\n");
-        dir.Write(Path.Combine("work", "session_index.jsonl"), $$"""{"id":"{{Second}}","thread_name":"Renamed at work"}""" + "\n");
+            string.Join("\n", Meta(cwd, Second), UserMessage("Work task"), TaskComplete) + "\n");
+        dir.Write(Path.Combine("work", "session_index.jsonl"),
+            $$"""{"id":"{{Second}}","thread_name":"Renamed at work"}""" + "\n");
         var homes = new[] { new CodexHome(AccountsState.CodexMainId, main), new CodexHome("work", work) };
         var scanner = new CodexSessionScanner(() => homes, new FakeLister("codex"), HostOs.Linux);
 
-        var recent = scanner.Recent(new HashSet<string>(), max: 5);
-        var history = scanner.History(new HashSet<string> { ThreadId }, max: 5);
+        var recent = scanner.Recent(new HashSet<string>(), 5);
+        var history = scanner.History(new HashSet<string> { ThreadId }, 5);
 
-        Assert.Equal([("Main task", "codex"), ("Renamed at work", "work")], recent.Select(r => (r.Title, r.AccountId!)).OrderBy(r => r.Item2));
+        Assert.Equal([("Main task", "codex"), ("Renamed at work", "work")],
+            recent.Select(r => (r.Title, r.AccountId!)).OrderBy(r => r.Item2));
         Assert.Equal(["work"], history.Select(h => h.AccountId!));
+    }
+
+    /// <summary>Answers with its processes only when asked for <paramref name="name" />, like the system list by process name.</summary>
+    internal sealed class FakeLister(string name, params AgentProcess[] processes) : IProcessLister
+    {
+        public IReadOnlyList<AgentProcess> List(IReadOnlyList<string> names)
+        {
+            return names.Contains(name) ? processes : [];
+        }
     }
 }

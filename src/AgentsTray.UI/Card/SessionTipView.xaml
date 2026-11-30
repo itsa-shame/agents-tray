@@ -1,4 +1,5 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8"?>
+
 <!--
   A session row's tooltip (TipLayer shows it): a fixed-width card in sections. On top the full title (strong, two
   lines at most) and agent · subscription · state; under a hairline the context (a section label in strong caption,
@@ -14,8 +15,10 @@
     <Border Style="{StaticResource TipCard}">
         <VerticalStackLayout Spacing="{StaticResource TipSectionSpacing}">
             <VerticalStackLayout Spacing="{StaticResource TipLineSpacing}">
-                <Label Text="{Binding Title}" Style="{StaticResource TypeBodyStrong}" MaxLines="2" LineBreakMode="TailTruncation" />
-                <Label Text="{Binding Subtitle}" Style="{StaticResource TypeCaption}" MaxLines="1" LineBreakMode="TailTruncation" />
+                <Label Text="{Binding Title}" Style="{StaticResource TypeBodyStrong}" MaxLines="2"
+                       LineBreakMode="TailTruncation" />
+                <Label Text="{Binding Subtitle}" Style="{StaticResource TypeCaption}" MaxLines="1"
+                       LineBreakMode="TailTruncation" />
             </VerticalStackLayout>
             <BoxView Style="{StaticResource TableLine}" />
 
@@ -23,7 +26,8 @@
             <VerticalStackLayout Spacing="{StaticResource TipBarSpacing}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource TipColumnSpacing}">
                     <Label Text="{Binding ContextLabel}" Style="{StaticResource TipSection}" />
-                    <Label Grid.Column="1" Text="{Binding ContextText}" Style="{StaticResource TypeCaption}" TextColor="{DynamicResource TextPrimaryColor}"
+                    <Label Grid.Column="1" Text="{Binding ContextText}" Style="{StaticResource TypeCaption}"
+                           TextColor="{DynamicResource TextPrimaryColor}"
                            HorizontalTextAlignment="End" MaxLines="1" LineBreakMode="TailTruncation">
                         <Label.Triggers>
                             <DataTrigger TargetType="Label" Binding="{Binding ContextWarn}" Value="True">
@@ -44,10 +48,12 @@
             <!-- Prompts (finished sessions): the first and the last. -->
             <VerticalStackLayout Spacing="{StaticResource TipLineSpacing}" IsVisible="{Binding HasPrompts}">
                 <Label Text="{Binding PromptsLabel}" Style="{StaticResource TipSection}" />
-                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Prompts}" Spacing="{StaticResource TipPromptSpacing}">
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Prompts}"
+                                     Spacing="{StaticResource TipPromptSpacing}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="x:String">
-                            <Label Text="{Binding .}" Style="{StaticResource TypeCaption}" TextColor="{DynamicResource TextPrimaryColor}"
+                            <Label Text="{Binding .}" Style="{StaticResource TypeCaption}"
+                                   TextColor="{DynamicResource TextPrimaryColor}"
                                    MaxLines="2" LineBreakMode="TailTruncation" />
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
@@ -56,7 +62,8 @@
 
             <!-- Facts: label and value; then the folder. -->
             <VerticalStackLayout Spacing="{StaticResource TipLineSpacing}">
-                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Facts}" Spacing="{StaticResource TipLineSpacing}">
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Facts}"
+                                     Spacing="{StaticResource TipLineSpacing}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="p:TipFact">
                             <Grid ColumnSpacing="{StaticResource TipColumnSpacing}">
@@ -64,14 +71,17 @@
                                     <ColumnDefinition Width="{StaticResource TipLabelColumn}" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Label Text="{Binding Label}" Style="{StaticResource TypeCaptionTertiary}" MaxLines="1" LineBreakMode="TailTruncation" />
-                                <Label Grid.Column="1" Text="{Binding Value}" Style="{StaticResource TypeCaption}" TextColor="{DynamicResource TextPrimaryColor}"
+                                <Label Text="{Binding Label}" Style="{StaticResource TypeCaptionTertiary}" MaxLines="1"
+                                       LineBreakMode="TailTruncation" />
+                                <Label Grid.Column="1" Text="{Binding Value}" Style="{StaticResource TypeCaption}"
+                                       TextColor="{DynamicResource TextPrimaryColor}"
                                        MaxLines="1" LineBreakMode="TailTruncation" />
                             </Grid>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
-                <Label Text="{Binding Folder}" Style="{StaticResource TypeCaptionTertiary}" MaxLines="1" LineBreakMode="MiddleTruncation" />
+                <Label Text="{Binding Folder}" Style="{StaticResource TypeCaptionTertiary}" MaxLines="1"
+                       LineBreakMode="MiddleTruncation" />
             </VerticalStackLayout>
         </VerticalStackLayout>
     </Border>

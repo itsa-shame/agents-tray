@@ -16,14 +16,15 @@ public class AgentMarksTests
             Assert.Equal("M", tokens[0]);
             Assert.All(tokens, token => Assert.True(
                 token is "M" or "L" or "C" or "Z"
-                || (double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value)),
+                || (double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) &&
+                    double.IsFinite(value)),
                 $"{agent}: unexpected token '{token}'"));
         }
     }
 
     /// <summary>
-    /// GTK fills every path non-zero, whatever its fill rule: the holes stay holes there only when they wind against
-    /// the shape around them.
+    ///     GTK fills every path non-zero, whatever its fill rule: the holes stay holes there only when they wind against
+    ///     the shape around them.
     /// </summary>
     [Fact]
     public void Codex_holes_wind_against_its_square_so_any_fill_rule_leaves_them_open()
@@ -31,7 +32,8 @@ public class AgentMarksTests
         var areas = SubpathAreas(AgentMarks.For(AgentKind.Codex).PathData);
 
         Assert.Equal(3, areas.Count);
-        Assert.All(areas.Skip(1), hole => Assert.True(Math.Sign(hole) == -Math.Sign(areas[0]), $"hole area {hole} vs square {areas[0]}"));
+        Assert.All(areas.Skip(1),
+            hole => Assert.True(Math.Sign(hole) == -Math.Sign(areas[0]), $"hole area {hole} vs square {areas[0]}"));
     }
 
     [Fact]
@@ -49,7 +51,6 @@ public class AgentMarksTests
         var points = new List<(double X, double Y)>();
         var tokens = data.Split(' ');
         for (var i = 0; i < tokens.Length; i++)
-        {
             switch (tokens[i])
             {
                 case "M" or "L":
@@ -61,14 +62,17 @@ public class AgentMarksTests
                     i += 6;
                     break;
                 case "Z":
-                    areas.Add(points.Select((p, k) => p.X * points[(k + 1) % points.Count].Y - points[(k + 1) % points.Count].X * p.Y).Sum() / 2);
+                    areas.Add(points.Select((p, k) =>
+                        p.X * points[(k + 1) % points.Count].Y - points[(k + 1) % points.Count].X * p.Y).Sum() / 2);
                     points.Clear();
                     break;
             }
-        }
 
         return areas;
     }
 
-    private static double Number(string token) => double.Parse(token, NumberStyles.Float, CultureInfo.InvariantCulture);
+    private static double Number(string token)
+    {
+        return double.Parse(token, NumberStyles.Float, CultureInfo.InvariantCulture);
+    }
 }

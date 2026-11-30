@@ -7,12 +7,14 @@ using AgentsTray.UI.Controls;
 namespace AgentsTray.UI.Card;
 
 /// <summary>
-/// The launch configurations page, like an IDE's run configurations: a select picks the agent, a table lists its
-/// configurations ("without configuration" first; the radio is the one "New agent" uses; + − ⧉), and the selected one is
-/// edited under it: its name, its flags (the agent's known flags from a select, "other flag…" for any other; − ↑ ↓) and
-/// its environment variables, with the command line it adds and its problems. Everything is drafted like the other
-/// pages. The row editors live across refreshes and are rebuilt only when the configuration shown differs from them
-/// (another one selected, Cancel, a change from elsewhere), so typing never loses the caret.
+///     The launch configurations page, like an IDE's run configurations: a select picks the agent, a table lists its
+///     configurations ("without configuration" first; the radio is the one "New agent" uses; + − ⧉), and the selected one
+///     is
+///     edited under it: its name, its flags (the agent's known flags from a select, "other flag…" for any other; − ↑ ↓)
+///     and
+///     its environment variables, with the command line it adds and its problems. Everything is drafted like the other
+///     pages. The row editors live across refreshes and are rebuilt only when the configuration shown differs from them
+///     (another one selected, Cancel, a change from elsewhere), so typing never loses the caret.
 /// </summary>
 public sealed partial class SettingsViewModel
 {
@@ -20,38 +22,42 @@ public sealed partial class SettingsViewModel
     private const string EmptyOption = "\u0001empty";
     private const string InheritOption = "\u0001inherit";
     private const char ChoiceSeparator = '\u0002';
-
-    private AgentKind? _launchAgent;
-    private string? _selectedConfigId;
-    private string? _editorFor;
+    private ICommand? _addConfigFrom;
+    private ICommand? _addFlag;
+    private ICommand? _addVariable;
+    private ICommand? _chooseConfig;
+    private ICommand? _chooseLaunchAgent;
+    private ICommand? _chooseSubscriptionConfig;
     private string _configName = "";
-    private IReadOnlyList<SelectOption> _launchAgents = [];
-    private IReadOnlyList<LaunchConfigRow> _configRows = [];
-    private IReadOnlyList<FlagRowEditor> _flagRows = [];
-    private IReadOnlyList<EnvRowEditor> _envRows = [];
-    private IReadOnlyList<SelectOption> _flagOptions = [];
-    private IReadOnlyList<SelectOption> _envOptions = [];
     private string _configPreview = "";
     private string _configProblems = "";
-    private ICommand? _chooseLaunchAgent;
-    private ICommand? _chooseConfig;
-    private ICommand? _selectConfig;
-    private ICommand? _removeConfig;
+    private IReadOnlyList<LaunchConfigRow> _configRows = [];
     private ICommand? _copyConfig;
-    private ICommand? _addFlag;
-    private ICommand? _removeFlag;
-    private ICommand? _moveFlagUp;
+    private string? _editorFor;
+    private IReadOnlyList<SelectOption> _envOptions = [];
+    private IReadOnlyList<EnvRowEditor> _envRows = [];
+    private IReadOnlyList<SelectOption> _flagOptions = [];
+    private IReadOnlyList<FlagRowEditor> _flagRows = [];
+
+    private AgentKind? _launchAgent;
+    private IReadOnlyList<SelectOption> _launchAgents = [];
     private ICommand? _moveFlagDown;
-    private ICommand? _addVariable;
-    private ICommand? _removeVariable;
-    private ICommand? _addConfigFrom;
-    private ICommand? _chooseSubscriptionConfig;
+    private ICommand? _moveFlagUp;
     private IReadOnlyList<SelectOption> _newConfigOptions = [];
+    private ICommand? _removeConfig;
+    private ICommand? _removeFlag;
+    private ICommand? _removeVariable;
+    private ICommand? _selectConfig;
+    private string? _selectedConfigId;
     private IReadOnlyList<SubscriptionConfigRow> _subscriptionConfigRows = [];
     private IReadOnlyList<TrayVariableRow> _trayVariableRows = [];
 
     /// <summary>The "new configuration" picker: an empty one, or a copy of one of the agent's presets.</summary>
-    public IReadOnlyList<SelectOption> NewConfigOptions { get => _newConfigOptions; private set => SetList(ref _newConfigOptions, value); }
+    public IReadOnlyList<SelectOption> NewConfigOptions
+    {
+        get => _newConfigOptions;
+        private set => SetList(ref _newConfigOptions, value);
+    }
 
     /// <summary>The agent's subscriptions, each with the configuration it starts with.</summary>
     public IReadOnlyList<SubscriptionConfigRow> SubscriptionConfigRows
@@ -63,7 +69,11 @@ public sealed partial class SettingsViewModel
     public bool HasSubscriptionConfigRows => SubscriptionConfigRows.Count > 0;
 
     /// <summary>The variables the tray itself sets for the agent, read-only.</summary>
-    public IReadOnlyList<TrayVariableRow> TrayVariableRows { get => _trayVariableRows; private set => SetList(ref _trayVariableRows, value); }
+    public IReadOnlyList<TrayVariableRow> TrayVariableRows
+    {
+        get => _trayVariableRows;
+        private set => SetList(ref _trayVariableRows, value);
+    }
 
     public ICommand AddConfigFromCommand => _addConfigFrom ??= new Command<string>(choice =>
     {
@@ -71,11 +81,11 @@ public sealed partial class SettingsViewModel
         var preset = LaunchPresets.For(ShownLaunchAgent).FirstOrDefault(item => item.Id == choice);
         var name = preset is null
             ? UniqueName(n => string.Format(CultureInfo.InvariantCulture, T.NewConfigurationName, n), configs)
-            : UniqueName(n => n == 1 ? preset.Name : $"{preset.Name} ({n})", configs, start: 1);
+            : UniqueName(n => n == 1 ? preset.Name : $"{preset.Name} ({n})", configs, 1);
         var config = (preset ?? new LaunchConfig("", name, [], [])) with
         {
             Id = LaunchConfigs.NewId(preset?.Id ?? name, configs.Items.Select(item => item.Id)),
-            Name = name,
+            Name = name
         };
         _selectedConfigId = config.Id;
         ChangeLaunch(configs.Add(config));
@@ -85,28 +95,49 @@ public sealed partial class SettingsViewModel
     private ICommand ChooseSubscriptionConfigCommand => _chooseSubscriptionConfig ??= new Command<string>(value =>
     {
         var at = value.IndexOf(ChoiceSeparator);
-        if (at <= 0)
-        {
-            return;
-        }
+        if (at <= 0) return;
 
         var choice = value[(at + 1)..];
         ChangeLaunch(ShownAgentConfigs.WithSubscription(value[..at], choice == InheritOption ? null : choice));
     });
 
-    public IReadOnlyList<SelectOption> LaunchAgentOptions { get => _launchAgents; private set => SetList(ref _launchAgents, value); }
+    public IReadOnlyList<SelectOption> LaunchAgentOptions
+    {
+        get => _launchAgents;
+        private set => SetList(ref _launchAgents, value);
+    }
 
     public object SelectedLaunchAgent => ShownLaunchAgent;
 
-    public IReadOnlyList<LaunchConfigRow> ConfigRows { get => _configRows; private set => SetList(ref _configRows, value); }
+    public IReadOnlyList<LaunchConfigRow> ConfigRows
+    {
+        get => _configRows;
+        private set => SetList(ref _configRows, value);
+    }
 
-    public IReadOnlyList<FlagRowEditor> FlagRows { get => _flagRows; private set => SetList(ref _flagRows, value); }
+    public IReadOnlyList<FlagRowEditor> FlagRows
+    {
+        get => _flagRows;
+        private set => SetList(ref _flagRows, value);
+    }
 
-    public IReadOnlyList<EnvRowEditor> EnvRows { get => _envRows; private set => SetList(ref _envRows, value); }
+    public IReadOnlyList<EnvRowEditor> EnvRows
+    {
+        get => _envRows;
+        private set => SetList(ref _envRows, value);
+    }
 
-    public IReadOnlyList<SelectOption> FlagOptions { get => _flagOptions; private set => SetList(ref _flagOptions, value); }
+    public IReadOnlyList<SelectOption> FlagOptions
+    {
+        get => _flagOptions;
+        private set => SetList(ref _flagOptions, value);
+    }
 
-    public IReadOnlyList<SelectOption> EnvOptions { get => _envOptions; private set => SetList(ref _envOptions, value); }
+    public IReadOnlyList<SelectOption> EnvOptions
+    {
+        get => _envOptions;
+        private set => SetList(ref _envOptions, value);
+    }
 
     public bool HasConfigEditor => SelectedConfig is not null;
 
@@ -120,9 +151,17 @@ public sealed partial class SettingsViewModel
 
     public bool CanRemoveVariable => EnvRows.Any(row => row.IsSelected);
 
-    public string ConfigPreview { get => _configPreview; private set => Set(ref _configPreview, value); }
+    public string ConfigPreview
+    {
+        get => _configPreview;
+        private set => Set(ref _configPreview, value);
+    }
 
-    public string ConfigProblems { get => _configProblems; private set => Set(ref _configProblems, value); }
+    public string ConfigProblems
+    {
+        get => _configProblems;
+        private set => Set(ref _configProblems, value);
+    }
 
     public bool HasConfigProblems => ConfigProblems.Length > 0;
 
@@ -132,10 +171,7 @@ public sealed partial class SettingsViewModel
         get => _configName;
         set
         {
-            if (Set(ref _configName, value ?? ""))
-            {
-                PushEditors();
-            }
+            if (Set(ref _configName, value ?? "")) PushEditors();
         }
     }
 
@@ -157,10 +193,7 @@ public sealed partial class SettingsViewModel
 
     public ICommand CopyConfigCommand => _copyConfig ??= new Command(() =>
     {
-        if (SelectedConfig is not { } config)
-        {
-            return;
-        }
+        if (SelectedConfig is not { } config) return;
 
         var configs = ShownAgentConfigs;
         var name = UniqueName(n => $"{config.Name} ({n})", configs);
@@ -172,10 +205,7 @@ public sealed partial class SettingsViewModel
     /// <summary>The "Add flag…" select: a known flag, or an empty "other" one.</summary>
     public ICommand AddFlagCommand => _addFlag ??= new Command<string>(choice =>
     {
-        if (SelectedConfig is null)
-        {
-            return;
-        }
+        if (SelectedConfig is null) return;
 
         var spec = choice == OtherOption ? null : KnownFlags.Find(ShownLaunchAgent, choice);
         var row = FlagEditor(spec, spec?.Flag ?? "--", null);
@@ -196,10 +226,7 @@ public sealed partial class SettingsViewModel
 
     public ICommand AddVariableCommand => _addVariable ??= new Command<string>(choice =>
     {
-        if (SelectedConfig is null)
-        {
-            return;
-        }
+        if (SelectedConfig is null) return;
 
         var known = choice != OtherOption;
         var row = EnvEditor(known ? choice : "", "");
@@ -233,12 +260,11 @@ public sealed partial class SettingsViewModel
         get
         {
             var agents = FoundOrAllAgents();
-            if (_launchAgent is { } chosen && agents.Contains(chosen))
-            {
-                return chosen;
-            }
+            if (_launchAgent is { } chosen && agents.Contains(chosen)) return chosen;
 
-            return _config is { } config && agents.Contains(config.DefaultAgent) ? config.DefaultAgent : agents.FirstOrDefault(AgentKind.Claude);
+            return _config is { } config && agents.Contains(config.DefaultAgent)
+                ? config.DefaultAgent
+                : agents.FirstOrDefault(AgentKind.Claude);
         }
     }
 
@@ -252,28 +278,30 @@ public sealed partial class SettingsViewModel
     private void ChangeLaunch(AgentLaunchConfigs configs)
     {
         var agent = ShownLaunchAgent;
-        Change(draft => draft with { Launch = (draft.Launch ?? _config?.LaunchConfigs ?? LaunchConfigs.None).With(agent, configs) });
+        Change(draft => draft with
+        {
+            Launch = (draft.Launch ?? _config?.LaunchConfigs ?? LaunchConfigs.None).With(agent, configs)
+        });
     }
 
     /// <summary>The editors' state drafted as the selected configuration.</summary>
     private void PushEditors()
     {
         if (SelectedConfig is { } config && FromEditors(config) is var edited && edited != config)
-        {
             ChangeLaunch(ShownAgentConfigs.Replace(edited));
-        }
         else
-        {
             UpdateConfigurations();
-        }
     }
 
-    private LaunchConfig FromEditors(LaunchConfig config) => config with
+    private LaunchConfig FromEditors(LaunchConfig config)
     {
-        Name = _configName,
-        Arguments = FlagRows.Select(row => row.ToArgument()).ToList(),
-        Environment = EnvRows.Select(row => row.ToVariable()).ToList(),
-    };
+        return config with
+        {
+            Name = _configName,
+            Arguments = FlagRows.Select(row => row.ToArgument()).ToList(),
+            Environment = EnvRows.Select(row => row.ToVariable()).ToList()
+        };
+    }
 
     /// <summary>Rebuilds the table, the pickers, the preview and the problems; the editors only when they no longer match.</summary>
     private void UpdateConfigurations()
@@ -281,12 +309,15 @@ public sealed partial class SettingsViewModel
         var agent = ShownLaunchAgent;
         var configs = ShownAgentConfigs;
         var selected = SelectedConfig;
-        LaunchAgentOptions = FoundOrAllAgents().Select(kind => new SelectOption(kind, AgentKinds.DisplayName(kind))).ToList();
+        LaunchAgentOptions = FoundOrAllAgents().Select(kind => new SelectOption(kind, AgentKinds.DisplayName(kind)))
+            .ToList();
         ConfigRows =
         [
-            new LaunchConfigRow(null, T.NoConfiguration, "", configs.DefaultId is null, _selectedConfigId is null, ChooseConfigCommand, SelectConfigCommand),
-            .. configs.Items.Select(item => new LaunchConfigRow(item.Id, item.Name, string.Join(' ', LaunchConfigRules.Arguments(agent, item)),
-                item.Id == configs.DefaultId, item.Id == _selectedConfigId, ChooseConfigCommand, SelectConfigCommand)),
+            new LaunchConfigRow(null, T.NoConfiguration, "", configs.DefaultId is null, _selectedConfigId is null,
+                ChooseConfigCommand, SelectConfigCommand),
+            .. configs.Items.Select(item => new LaunchConfigRow(item.Id, item.Name,
+                string.Join(' ', LaunchConfigRules.Arguments(agent, item)),
+                item.Id == configs.DefaultId, item.Id == _selectedConfigId, ChooseConfigCommand, SelectConfigCommand))
         ];
 
         if (selected is null)
@@ -299,12 +330,10 @@ public sealed partial class SettingsViewModel
         }
         else
         {
-            if (_editorFor != selected.Id || FromEditors(selected) != selected)
-            {
-                RebuildEditors(agent, selected);
-            }
+            if (_editorFor != selected.Id || FromEditors(selected) != selected) RebuildEditors(agent, selected);
 
-            ConfigPreview = string.Format(CultureInfo.InvariantCulture, T.ConfigPreview, LaunchConfigRules.Preview(agent, selected));
+            ConfigPreview = string.Format(CultureInfo.InvariantCulture, T.ConfigPreview,
+                LaunchConfigRules.Preview(agent, selected));
             ConfigProblems = string.Join(Environment.NewLine,
                 LaunchConfigRules.Check(agent, selected, configs.Items).Select(T.ProblemText));
         }
@@ -313,11 +342,12 @@ public sealed partial class SettingsViewModel
         [
             new SelectOption(EmptyOption, T.EmptyConfiguration),
             .. LaunchPresets.For(agent).Select(preset => new SelectOption(preset.Id,
-                $"{preset.Name}  ·  {string.Join(' ', LaunchConfigRules.Arguments(agent, preset))}")),
+                $"{preset.Name}  ·  {string.Join(' ', LaunchConfigRules.Arguments(agent, preset))}"))
         ];
         SubscriptionConfigRows = SubscriptionRows(agent, configs);
         TrayVariableRows = TrayVariables.For(agent, Path.Combine(DataFolder, "codex", "<subscription>"))
-            .Select(variable => new TrayVariableRow(variable.Name, variable.Value, T.TrayVariableHelp(variable), T.SessionOnlyTag))
+            .Select(variable =>
+                new TrayVariableRow(variable.Name, variable.Value, T.TrayVariableHelp(variable), T.SessionOnlyTag))
             .ToList();
 
         var usedFlags = FlagRows.Select(row => row.Flag).ToHashSet(StringComparer.Ordinal);
@@ -325,14 +355,14 @@ public sealed partial class SettingsViewModel
         [
             .. KnownFlags.For(agent).Where(spec => !usedFlags.Contains(spec.Flag))
                 .Select(spec => new SelectOption(spec.Flag, $"{spec.Flag}  ·  {T.FlagHelp(agent, spec)}")),
-            new SelectOption(OtherOption, T.OtherFlag),
+            new SelectOption(OtherOption, T.OtherFlag)
         ];
         var usedNames = EnvRows.Select(row => row.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         EnvOptions =
         [
             .. KnownFlags.EnvironmentFor(agent).Where(spec => !usedNames.Contains(spec.Name))
                 .Select(spec => new SelectOption(spec.Name, $"{spec.Name}  ·  {T.EnvHelp(spec)}")),
-            new SelectOption(OtherOption, T.OtherVariable),
+            new SelectOption(OtherOption, T.OtherVariable)
         ];
         RaiseConfigurations();
     }
@@ -343,14 +373,19 @@ public sealed partial class SettingsViewModel
         var defaultText = T.AgentDefault(configs.Default?.Name);
         return _tiles.Where(tile => tile.Agent == agent).Select(tile =>
         {
-            string Value(string choice) => tile.Id + ChoiceSeparator + choice;
+            string Value(string choice)
+            {
+                return tile.Id + ChoiceSeparator + choice;
+            }
+
             IReadOnlyList<SelectOption> options =
             [
-                new SelectOption(Value(InheritOption), defaultText),
-                new SelectOption(Value(AgentLaunchConfigs.NoneChoice), T.NoConfiguration),
-                .. configs.Items.Select(item => new SelectOption(Value(item.Id), item.Name)),
+                new(Value(InheritOption), defaultText),
+                new(Value(AgentLaunchConfigs.NoneChoice), T.NoConfiguration),
+                .. configs.Items.Select(item => new SelectOption(Value(item.Id), item.Name))
             ];
-            return new SubscriptionConfigRow(tile.Id, tile.Name, options, Value(configs.ChoiceOf(tile.Id) ?? InheritOption), ChooseSubscriptionConfigCommand);
+            return new SubscriptionConfigRow(tile.Id, tile.Name, options,
+                Value(configs.ChoiceOf(tile.Id) ?? InheritOption), ChooseSubscriptionConfigCommand);
         }).ToList();
     }
 
@@ -359,35 +394,35 @@ public sealed partial class SettingsViewModel
         _editorFor = config.Id;
         _configName = config.Name;
         Raise(nameof(ConfigName));
-        FlagRows = config.Arguments.Select(argument => FlagEditor(KnownFlags.Find(agent, argument.Flag), argument.Flag, argument.Value)).ToList();
+        FlagRows = config.Arguments.Select(argument =>
+            FlagEditor(KnownFlags.Find(agent, argument.Flag), argument.Flag, argument.Value)).ToList();
         EnvRows = config.Environment.Select(variable => EnvEditor(variable.Name, variable.Value)).ToList();
     }
 
-    private FlagRowEditor FlagEditor(FlagSpec? spec, string flag, string? value) =>
-        new(spec, flag, value, spec is null ? "" : T.FlagHelp(ShownLaunchAgent, spec), T.DangerousFlag, PushEditors, SelectFlagRow);
+    private FlagRowEditor FlagEditor(FlagSpec? spec, string flag, string? value)
+    {
+        return new FlagRowEditor(spec, flag, value, spec is null ? "" : T.FlagHelp(ShownLaunchAgent, spec),
+            T.DangerousFlag,
+            PushEditors, SelectFlagRow);
+    }
 
     private EnvRowEditor EnvEditor(string name, string value)
     {
         var spec = KnownFlags.EnvironmentFor(ShownLaunchAgent).FirstOrDefault(known => known.Name == name);
-        return new EnvRowEditor(spec is not null, name, value, spec is null ? "" : T.EnvHelp(spec), PushEditors, SelectEnvRow);
+        return new EnvRowEditor(spec is not null, name, value, spec is null ? "" : T.EnvHelp(spec), PushEditors,
+            SelectEnvRow);
     }
 
     private void SelectFlagRow(FlagRowEditor selected)
     {
-        foreach (var row in FlagRows)
-        {
-            row.IsSelected = ReferenceEquals(row, selected);
-        }
+        foreach (var row in FlagRows) row.IsSelected = ReferenceEquals(row, selected);
 
         RaiseConfigurations();
     }
 
     private void SelectEnvRow(EnvRowEditor selected)
     {
-        foreach (var row in EnvRows)
-        {
-            row.IsSelected = ReferenceEquals(row, selected);
-        }
+        foreach (var row in EnvRows) row.IsSelected = ReferenceEquals(row, selected);
 
         RaiseConfigurations();
     }
@@ -396,10 +431,7 @@ public sealed partial class SettingsViewModel
     {
         var rows = FlagRows.ToList();
         var at = rows.FindIndex(row => row.IsSelected);
-        if (at < 0 || at + step < 0 || at + step >= rows.Count)
-        {
-            return;
-        }
+        if (at < 0 || at + step < 0 || at + step >= rows.Count) return;
 
         (rows[at], rows[at + step]) = (rows[at + step], rows[at]);
         FlagRows = rows;
@@ -410,10 +442,7 @@ public sealed partial class SettingsViewModel
     {
         var taken = configs.Items.Select(item => item.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var n = start ?? configs.Items.Count + 1;
-        while (taken.Contains(name(n)))
-        {
-            n++;
-        }
+        while (taken.Contains(name(n))) n++;
 
         return name(n);
     }

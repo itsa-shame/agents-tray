@@ -15,7 +15,8 @@ public class PlainConsoleTests
         var first = stream.ToArray();
         writer.Write("ё");
 
-        Assert.Equal("Status line already set in /home/user/.claude/settings.json" + Environment.NewLine, Encoding.UTF8.GetString(first));
+        Assert.Equal("Status line already set in /home/user/.claude/settings.json" + Environment.NewLine,
+            Encoding.UTF8.GetString(first));
         Assert.Equal(0x53, first[0]); // no BOM, no escape sequence before the text
         Assert.Equal(new byte[] { 0xD1, 0x91 }, stream.ToArray()[first.Length..]);
     }
@@ -48,7 +49,10 @@ public class PlainConsoleTests
 
         public override long Position { get; set; }
 
-        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            Write(buffer.AsSpan(offset, count));
+        }
 
         public override void Write(ReadOnlySpan<byte> buffer)
         {
@@ -60,10 +64,19 @@ public class PlainConsoleTests
         {
         }
 
-        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            throw new NotSupportedException();
+        }
 
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin)
+        {
+            throw new NotSupportedException();
+        }
 
-        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void SetLength(long value)
+        {
+            throw new NotSupportedException();
+        }
     }
 }

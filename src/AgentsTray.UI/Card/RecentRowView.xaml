@@ -1,4 +1,5 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8"?>
+
 <!-- A finished session that can be resumed: history glyph (a pin in the accent when pinned to the top of Recent), title,
      details, the pin button (shown on hover; its place kept, so nothing shifts) and, in the card, the resume button (a
      bar and a play triangle); in the session history a click on the row resumes instead. Resting the pointer on it shows its tip
@@ -41,19 +42,25 @@
                     <TapGestureRecognizer Command="{Binding Commands.Resume}" CommandParameter="{Binding Row}" />
                 </Grid.GestureRecognizers>
             </Grid>
-            <controls:Glyph Icon="{x:Static design:Icons.History}" IsVisible="{Binding Row.IsNotPinned}" HorizontalOptions="Start" VerticalOptions="Start" Margin="0,3,0,0"
+            <controls:Glyph Icon="{x:Static design:Icons.History}" IsVisible="{Binding Row.IsNotPinned}"
+                            HorizontalOptions="Start" VerticalOptions="Start" Margin="0,3,0,0"
                             InputTransparent="True" />
-            <controls:Glyph Icon="{x:Static design:Icons.Pin}" IsVisible="{Binding Row.IsPinned}" Stroke="{DynamicResource AccentFillBrush}"
+            <controls:Glyph Icon="{x:Static design:Icons.Pin}" IsVisible="{Binding Row.IsPinned}"
+                            Stroke="{DynamicResource AccentFillBrush}"
                             HorizontalOptions="Start" VerticalOptions="Start" Margin="0,3,0,0" InputTransparent="True" />
             <VerticalStackLayout Grid.Column="1" Margin="0,0,8,0" InputTransparent="True">
                 <Label Text="{Binding Row.Title}" Style="{StaticResource TypeBody}" />
                 <Label Text="{Binding Row.Details}" Style="{StaticResource TypeCaption}" Margin="0,2,0,0" />
             </VerticalStackLayout>
-            <controls:CardButton x:Name="PinButton" Grid.Column="2" Kind="Icon" Icon="{x:Static design:Icons.Pin}" VerticalOptions="Center"
+            <controls:CardButton x:Name="PinButton" Grid.Column="2" Kind="Icon" Icon="{x:Static design:Icons.Pin}"
+                                 VerticalOptions="Center"
                                  Opacity="0" InputTransparent="True"
-                                 Command="{Binding Commands.TogglePin}" CommandParameter="{Binding Row}" ToolTipProperties.Text="{Binding PinTip}" />
-            <controls:CardButton Grid.Column="3" Kind="Icon" Icon="{x:Static design:Icons.ResumeBar}" VerticalOptions="Center" IsVisible="{Binding ShowResumeButton}"
-                                 Command="{Binding Commands.Resume}" CommandParameter="{Binding Row}" ToolTipProperties.Text="{Binding T.Resume}" />
+                                 Command="{Binding Commands.TogglePin}" CommandParameter="{Binding Row}"
+                                 ToolTipProperties.Text="{Binding PinTip}" />
+            <controls:CardButton Grid.Column="3" Kind="Icon" Icon="{x:Static design:Icons.ResumeBar}"
+                                 VerticalOptions="Center" IsVisible="{Binding ShowResumeButton}"
+                                 Command="{Binding Commands.Resume}" CommandParameter="{Binding Row}"
+                                 ToolTipProperties.Text="{Binding T.Resume}" />
         </Grid>
     </Border>
 </ContentView>

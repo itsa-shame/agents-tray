@@ -7,7 +7,10 @@ public class AutomationConsentTests
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
 
-    private static FakeRunner NoOsaScript() => new((_, _) => throw new InvalidOperationException("osascript must not run"));
+    private static FakeRunner NoOsaScript()
+    {
+        return new FakeRunner((_, _) => throw new InvalidOperationException("osascript must not run"));
+    }
 
     [Fact]
     public void Asks_about_iterm_only_when_it_is_installed()
@@ -40,7 +43,11 @@ public class AutomationConsentTests
     {
         var calls = new List<bool>();
 
-        var outcome = AutomationConsent.Request(AutomationConsent.Terminal, ask => { calls.Add(ask); return state; }, NoOsaScript(), Wait);
+        var outcome = AutomationConsent.Request(AutomationConsent.Terminal, ask =>
+        {
+            calls.Add(ask);
+            return state;
+        }, NoOsaScript(), Wait);
 
         Assert.Equal(expected, outcome.Permission);
         Assert.False(outcome.Asked);
@@ -56,7 +63,15 @@ public class AutomationConsentTests
         var calls = new List<bool>();
 
         var outcome = AutomationConsent.Request(
-            AutomationConsent.Terminal, ask => { lock (calls) { calls.Add(ask); } return ask ? answer : AutomationConsent.WouldRequireUserConsent; },
+            AutomationConsent.Terminal, ask =>
+            {
+                lock (calls)
+                {
+                    calls.Add(ask);
+                }
+
+                return ask ? answer : AutomationConsent.WouldRequireUserConsent;
+            },
             NoOsaScript(), Wait);
 
         Assert.Equal(expected, outcome.Permission);
@@ -72,7 +87,11 @@ public class AutomationConsentTests
 
         var outcome = AutomationConsent.Request(
             AutomationConsent.Terminal,
-            ask => { if (ask) { answered.Task.Wait(Wait); } return ask ? 0 : AutomationConsent.WouldRequireUserConsent; },
+            ask =>
+            {
+                if (ask) answered.Task.Wait(Wait);
+                return ask ? 0 : AutomationConsent.WouldRequireUserConsent;
+            },
             NoOsaScript(), TimeSpan.FromMilliseconds(50));
         answered.SetResult();
 
@@ -98,7 +117,8 @@ public class AutomationConsentTests
     {
         var runner = new FakeRunner((_, _) => FakeRunner.Ok("granted\n"));
 
-        var outcome = AutomationConsent.Request(AutomationConsent.Terminal, _ => throw new EntryPointNotFoundException("AEDeterminePermissionToAutomateTarget"), runner, Wait);
+        var outcome = AutomationConsent.Request(AutomationConsent.Terminal,
+            _ => throw new EntryPointNotFoundException("AEDeterminePermissionToAutomateTarget"), runner, Wait);
 
         Assert.Equal(AutomationPermission.Granted, outcome.Permission);
         Assert.Contains("osascript", outcome.Error, StringComparison.Ordinal);
@@ -110,7 +130,8 @@ public class AutomationConsentTests
     [Fact]
     public void An_unexpected_status_lets_osascript_ask()
     {
-        var runner = new FakeRunner((_, _) => FakeRunner.Fail(1, "execution error: Not authorized to send Apple events to Terminal. (-1743)"));
+        var runner = new FakeRunner((_, _) =>
+            FakeRunner.Fail(1, "execution error: Not authorized to send Apple events to Terminal. (-1743)"));
 
         var outcome = AutomationConsent.Request(AutomationConsent.Terminal, _ => -50, runner, Wait);
 
@@ -128,7 +149,8 @@ public class AutomationConsentTests
 
         Assert.Equal("com.googlecode.iterm2", spec.Arguments[^1]);
         Assert.All(spec.Arguments.SkipLast(1).Where((_, index) => index % 2 == 0), flag => Assert.Equal("-e", flag));
-        Assert.Contains("if application id targetId is not running then return \"not running\"", script, StringComparison.Ordinal);
+        Assert.Contains("if application id targetId is not running then return \"not running\"", script,
+            StringComparison.Ordinal);
         Assert.Contains("with timeout of 120 seconds", script, StringComparison.Ordinal);
         Assert.Contains("tell application id targetId to count windows", script, StringComparison.Ordinal);
         Assert.DoesNotContain("activate", script, StringComparison.Ordinal);
@@ -138,13 +160,18 @@ public class AutomationConsentTests
     [Theory]
     [InlineData(0, "granted\n", "", AutomationPermission.Granted, 0)]
     [InlineData(0, "not running\n", "", AutomationPermission.NotRunning, -600)]
-    [InlineData(1, "", "0:42: execution error: Not authorized to send Apple events to Terminal. (-1743)\n", AutomationPermission.Denied, -1743)]
-    [InlineData(1, "", "0:42: execution error: Terminal got an error: AppleEvent timed out. (-1712)\n", AutomationPermission.NoAnswer, -1712)]
-    [InlineData(1, "", "0:42: execution error: Application isn’t running. (-600)\n", AutomationPermission.NotRunning, -600)]
+    [InlineData(1, "", "0:42: execution error: Not authorized to send Apple events to Terminal. (-1743)\n",
+        AutomationPermission.Denied, -1743)]
+    [InlineData(1, "", "0:42: execution error: Terminal got an error: AppleEvent timed out. (-1712)\n",
+        AutomationPermission.NoAnswer, -1712)]
+    [InlineData(1, "", "0:42: execution error: Application isn’t running. (-600)\n", AutomationPermission.NotRunning,
+        -600)]
     [InlineData(1, "", "0:42: execution error: Something else (1). (-2700)\n", AutomationPermission.Failed, -2700)]
-    public void Reads_what_the_probe_printed(int exitCode, string output, string error, AutomationPermission expected, int status)
+    public void Reads_what_the_probe_printed(int exitCode, string output, string error, AutomationPermission expected,
+        int status)
     {
-        var outcome = AutomationConsent.FromProbe(AutomationConsent.Terminal, new CommandResult(exitCode, output, error));
+        var outcome =
+            AutomationConsent.FromProbe(AutomationConsent.Terminal, new CommandResult(exitCode, output, error));
 
         Assert.Equal(expected, outcome.Permission);
         Assert.Equal(status, outcome.Status);
@@ -153,7 +180,8 @@ public class AutomationConsentTests
     [Fact]
     public void A_probe_that_did_not_run_or_printed_nonsense_failed()
     {
-        var notStarted = AutomationConsent.FromProbe(AutomationConsent.Terminal, CommandResult.NotStarted("/usr/bin/osascript did not finish in 130 s"));
+        var notStarted = AutomationConsent.FromProbe(AutomationConsent.Terminal,
+            CommandResult.NotStarted("/usr/bin/osascript did not finish in 130 s"));
         var odd = AutomationConsent.FromProbe(AutomationConsent.Terminal, new CommandResult(0, "3", ""));
 
         Assert.Equal(AutomationPermission.Failed, notStarted.Permission);
@@ -163,8 +191,10 @@ public class AutomationConsentTests
     }
 
     [Theory]
-    [InlineData("0:91: execution error: Not authorized to send Apple events to Terminal. (-1743)\n", AutomationPermission.Denied)]
-    [InlineData("0:91: execution error: Terminal got an error: AppleEvent timed out. (-1712)\n", AutomationPermission.NoAnswer)]
+    [InlineData("0:91: execution error: Not authorized to send Apple events to Terminal. (-1743)\n",
+        AutomationPermission.Denied)]
+    [InlineData("0:91: execution error: Terminal got an error: AppleEvent timed out. (-1712)\n",
+        AutomationPermission.NoAnswer)]
     [InlineData("0:91: execution error: Application isn’t running. (-600)\n", AutomationPermission.Failed)]
     [InlineData("0:91: execution error: Something else (1). (-2700)\n", AutomationPermission.Failed)]
     [InlineData("osascript: no such file\n", AutomationPermission.Failed)]
@@ -177,7 +207,9 @@ public class AutomationConsentTests
     public void Finds_the_answers_file_of_install_sh()
     {
         Assert.Equal("/var/folders/xy/T/tmp.abc/automation.txt",
-            AutomationConsent.AnswersFile(["--request-automation", "--answers", "/var/folders/xy/T/tmp.abc/automation.txt"]));
+            AutomationConsent.AnswersFile([
+                "--request-automation", "--answers", "/var/folders/xy/T/tmp.abc/automation.txt"
+            ]));
         Assert.Null(AutomationConsent.AnswersFile(["--request-automation"]));
         Assert.Null(AutomationConsent.AnswersFile(["--request-automation", "--answers"]));
         Assert.Null(AutomationConsent.AnswersFile(["--request-automation", "--answers", "automation.txt"]));
@@ -186,25 +218,34 @@ public class AutomationConsentTests
     [Fact]
     public void Logs_the_answer_in_plain_words()
     {
-        var granted = new AutomationOutcome(AutomationConsent.Terminal, AutomationPermission.Granted, 0, Asked: true);
-        var undecided = new AutomationOutcome(AutomationConsent.ITerm, AutomationPermission.NotDetermined, -1744, Asked: false);
-        var failed = new AutomationOutcome(AutomationConsent.Terminal, AutomationPermission.Failed, null, Asked: true, "boom");
+        var granted = new AutomationOutcome(AutomationConsent.Terminal, AutomationPermission.Granted, 0, true);
+        var undecided =
+            new AutomationOutcome(AutomationConsent.ITerm, AutomationPermission.NotDetermined, -1744, false);
+        var failed = new AutomationOutcome(AutomationConsent.Terminal, AutomationPermission.Failed, null, true, "boom");
 
-        Assert.Equal("automation: Terminal (com.apple.Terminal): granted, asked, OSStatus 0", AutomationConsent.LogLine(granted));
-        Assert.Equal("automation: iTerm2 (com.googlecode.iterm2): not determined, OSStatus -1744", AutomationConsent.LogLine(undecided));
-        Assert.Equal("automation: Terminal (com.apple.Terminal): failed, asked (boom)", AutomationConsent.LogLine(failed));
+        Assert.Equal("automation: Terminal (com.apple.Terminal): granted, asked, OSStatus 0",
+            AutomationConsent.LogLine(granted));
+        Assert.Equal("automation: iTerm2 (com.googlecode.iterm2): not determined, OSStatus -1744",
+            AutomationConsent.LogLine(undecided));
+        Assert.Equal("automation: Terminal (com.apple.Terminal): failed, asked (boom)",
+            AutomationConsent.LogLine(failed));
     }
 
     [Fact]
     public void Tells_install_sh_what_happened()
     {
-        string Line(AutomationPermission permission, bool asked = true) =>
-            AutomationConsent.ReportLine(new AutomationOutcome(AutomationConsent.Terminal, permission, null, asked));
+        string Line(AutomationPermission permission, bool asked = true)
+        {
+            return AutomationConsent.ReportLine(new AutomationOutcome(AutomationConsent.Terminal, permission, null,
+                asked));
+        }
 
         Assert.Equal("Terminal: allowed", Line(AutomationPermission.Granted));
-        Assert.Equal("Terminal: already allowed", Line(AutomationPermission.Granted, asked: false));
-        Assert.Contains("Privacy & Security > Automation > Agents Tray", Line(AutomationPermission.Denied), StringComparison.Ordinal);
-        Assert.StartsWith("Terminal: not running, so not asked", Line(AutomationPermission.NotRunning, asked: false), StringComparison.Ordinal);
+        Assert.Equal("Terminal: already allowed", Line(AutomationPermission.Granted, false));
+        Assert.Contains("Privacy & Security > Automation > Agents Tray", Line(AutomationPermission.Denied),
+            StringComparison.Ordinal);
+        Assert.StartsWith("Terminal: not running, so not asked", Line(AutomationPermission.NotRunning, false),
+            StringComparison.Ordinal);
         Assert.StartsWith("Terminal: no answer in time", Line(AutomationPermission.NoAnswer), StringComparison.Ordinal);
         Assert.StartsWith("Terminal: could not ask", Line(AutomationPermission.Failed), StringComparison.Ordinal);
     }

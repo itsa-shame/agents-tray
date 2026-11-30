@@ -1,4 +1,5 @@
 using System.Globalization;
+using AgentsTray.Core.Agents;
 using AgentsTray.Core.Versions;
 
 namespace AgentsTray.Core.Text;
@@ -38,14 +39,6 @@ public sealed partial class Texts
     public string UninstallTitle => Get();
     public string UninstallText => Get();
     public string UninstallConfirm => Get();
-
-    /// <summary>Why the selected install cannot be removed from the app.</summary>
-    public string UninstallBlockText(SwitchBlock block, string? tool) => block switch
-    {
-        SwitchBlock.SystemPackage => UninstallSystemPackage,
-        SwitchBlock.ToolMissing => Format(SwitchToolMissing, tool ?? ""),
-        _ => UninstallUnknown,
-    };
 
     // The card without any agent installed: no tiles and no launch line, the way to Installations instead.
     public string NoAgentsTitle => Get();
@@ -89,48 +82,68 @@ public sealed partial class Texts
     public string MethodOther => Get();
     public string SearchWordsVersions => Get();
 
-    /// <summary>How an install got onto the machine, as the table names it.</summary>
-    public string MethodName(InstallMethod method) => method switch
+    /// <summary>Why the selected install cannot be removed from the app.</summary>
+    public string UninstallBlockText(SwitchBlock block, string? tool)
     {
-        InstallMethod.Native => MethodNative,
-        InstallMethod.Npm => MethodNpm,
-        InstallMethod.Bun => MethodBun,
-        InstallMethod.LegacyLocal => MethodLegacyLocal,
-        InstallMethod.Homebrew => MethodHomebrew,
-        InstallMethod.WinGet => MethodWinGet,
-        InstallMethod.SystemPackage => MethodSystemPackage,
-        InstallMethod.Standalone => MethodStandalone,
-        InstallMethod.Script => MethodScript,
-        _ => MethodOther,
-    };
-
-    /// <summary>Why an install cannot be switched from the app.</summary>
-    public string SwitchBlockText(SwitchBlock block, string? tool) => block switch
-    {
-        SwitchBlock.HomebrewKeepsNewest => SwitchHomebrew,
-        SwitchBlock.SystemPackage => SwitchSystemPackage,
-        SwitchBlock.ToolMissing => Format(SwitchToolMissing, tool ?? ""),
-        _ => SwitchUnknown,
-    };
-
-    /// <summary>What freezing writes for the agent, and where.</summary>
-    public string FreezeHelp(Agents.AgentKind agent, IReadOnlyList<string> places)
-    {
-        if (places.Count == 0)
+        return block switch
         {
-            return FreezeNothing;
-        }
-
-        return agent switch
-        {
-            Agents.AgentKind.Claude => Format(FreezeClaudeHelp, string.Join(", ", places)),
-            // Every Codex folder has its own files: the count here, the list in the line's tip.
-            Agents.AgentKind.Codex => Format(FreezeCodexHelp, places.Count(place => Path.GetFileName(place) == "config.toml")),
-            _ => Format(FreezeAgyHelp, string.Join(", ", places)),
+            SwitchBlock.SystemPackage => UninstallSystemPackage,
+            SwitchBlock.ToolMissing => Format(SwitchToolMissing, tool ?? ""),
+            _ => UninstallUnknown
         };
     }
 
-    private static string Format(string format, params object[] values) => string.Format(CultureInfo.InvariantCulture, format, values);
+    /// <summary>How an install got onto the machine, as the table names it.</summary>
+    public string MethodName(InstallMethod method)
+    {
+        return method switch
+        {
+            InstallMethod.Native => MethodNative,
+            InstallMethod.Npm => MethodNpm,
+            InstallMethod.Bun => MethodBun,
+            InstallMethod.LegacyLocal => MethodLegacyLocal,
+            InstallMethod.Homebrew => MethodHomebrew,
+            InstallMethod.WinGet => MethodWinGet,
+            InstallMethod.SystemPackage => MethodSystemPackage,
+            InstallMethod.Standalone => MethodStandalone,
+            InstallMethod.Script => MethodScript,
+            _ => MethodOther
+        };
+    }
 
-    public string FormatWith(string format, params object[] values) => Format(format, values);
+    /// <summary>Why an install cannot be switched from the app.</summary>
+    public string SwitchBlockText(SwitchBlock block, string? tool)
+    {
+        return block switch
+        {
+            SwitchBlock.HomebrewKeepsNewest => SwitchHomebrew,
+            SwitchBlock.SystemPackage => SwitchSystemPackage,
+            SwitchBlock.ToolMissing => Format(SwitchToolMissing, tool ?? ""),
+            _ => SwitchUnknown
+        };
+    }
+
+    /// <summary>What freezing writes for the agent, and where.</summary>
+    public string FreezeHelp(AgentKind agent, IReadOnlyList<string> places)
+    {
+        if (places.Count == 0) return FreezeNothing;
+
+        return agent switch
+        {
+            AgentKind.Claude => Format(FreezeClaudeHelp, string.Join(", ", places)),
+            // Every Codex folder has its own files: the count here, the list in the line's tip.
+            AgentKind.Codex => Format(FreezeCodexHelp, places.Count(place => Path.GetFileName(place) == "config.toml")),
+            _ => Format(FreezeAgyHelp, string.Join(", ", places))
+        };
+    }
+
+    private static string Format(string format, params object[] values)
+    {
+        return string.Format(CultureInfo.InvariantCulture, format, values);
+    }
+
+    public string FormatWith(string format, params object[] values)
+    {
+        return Format(format, values);
+    }
 }

@@ -119,7 +119,7 @@ jobs:
           key: ${{ steps.dotnet-cache.outputs.cache-primary-key }}
       - name: Build
         run: |
-          dotnet build src\AgentsTray.App -c Release -f net10.0-windows10.0.19041.0 -p:AgentsTrayTargets=net10.0-windows10.0.19041.0
+          dotnet build src\AgentsTray.App.Windows -c Release
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet build src\AgentsTray.Cli -c Release
 
@@ -254,7 +254,7 @@ jobs:
       - *save-sdk
       - name: Build
         run: |
-          dotnet build src/AgentsTray.App -c Release -f net10.0-maccatalyst -p:AgentsTrayTargets=net10.0-maccatalyst -p:RuntimeIdentifier=maccatalyst-arm64
+          dotnet build src/AgentsTray.App.Mac -c Release -p:RuntimeIdentifier=maccatalyst-arm64
           dotnet build src/AgentsTray.Cli -c Release
 
   macos-tests:

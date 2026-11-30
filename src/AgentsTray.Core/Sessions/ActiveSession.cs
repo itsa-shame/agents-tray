@@ -37,7 +37,8 @@ public static class SessionAssembler
 {
     private const int PromptTitleLength = 80;
 
-    public static ActiveSession Build(SessionFile file, TranscriptFacts? facts, StatusRecord? status, LaunchMarker? marker)
+    public static ActiveSession Build(SessionFile file, TranscriptFacts? facts, StatusRecord? status,
+        LaunchMarker? marker)
     {
         var (percent, used, window) = Context(facts, status);
         return new ActiveSession(
@@ -57,17 +58,14 @@ public static class SessionAssembler
 
     private static string Title(SessionFile file, TranscriptFacts? facts)
     {
-        if (file.NameIsCustom && file.Name.Length > 0)
-        {
-            return file.Name;
-        }
+        if (file.NameIsCustom && file.Name.Length > 0) return file.Name;
 
         var candidates = new[]
         {
             facts?.AiTitle,
             FirstLine(facts?.LastPrompt),
             file.Name,
-            ActiveSession.FolderNameOf(file.Cwd),
+            ActiveSession.FolderNameOf(file.Cwd)
         };
         return candidates.FirstOrDefault(text => !string.IsNullOrWhiteSpace(text)) ?? file.SessionId;
     }
@@ -88,10 +86,7 @@ public static class SessionAssembler
             return (percent, status.UsedTokens, status.ContextWindowSize);
         }
 
-        if (facts?.UsedTokens is not { } used)
-        {
-            return (null, null, null);
-        }
+        if (facts?.UsedTokens is not { } used) return (null, null, null);
 
         var window = ContextMath.WindowFor(facts.Model, used);
         return (ContextMath.Percent(used, window), window is null ? null : used, window);

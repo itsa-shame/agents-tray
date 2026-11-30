@@ -7,25 +7,31 @@ namespace AgentsTray.Core.Design;
 public sealed record PathSegment(char Command, IReadOnlyList<double> Args);
 
 /// <summary>
-/// Reads SVG path data and rewrites it for XAML. Exported icons use the compact SVG grammar
-/// (<c>50.357-28.257.843</c> is three numbers; the arc flags in <c>0 013.046</c> are <c>0 1</c>
-/// followed by <c>3.046</c>), and XAML path parsers neither read it alike nor draw every arc alike
-/// (MAUI on Windows turns an arc whose radius is a hair too small into NaN, which crashes Direct2D).
-/// <see cref="Simplify"/> therefore leaves only absolute <c>M L C Z</c>.
+///     Reads SVG path data and rewrites it for XAML. Exported icons use the compact SVG grammar
+///     (<c>50.357-28.257.843</c> is three numbers; the arc flags in <c>0 013.046</c> are <c>0 1</c>
+///     followed by <c>3.046</c>), and XAML path parsers neither read it alike nor draw every arc alike
+///     (MAUI on Windows turns an arc whose radius is a hair too small into NaN, which crashes Direct2D).
+///     <see cref="Simplify" /> therefore leaves only absolute <c>M L C Z</c>.
 /// </summary>
 public static class SvgPathData
 {
     private const string Commands = "MmLlHhVvCcSsQqTtAaZz";
 
-    /// <summary>The segments of <paramref name="data"/>; extra pairs after a move are lines, as SVG defines.</summary>
-    public static IReadOnlyList<PathSegment> Parse(string data) => new Parser(data).Run();
+    /// <summary>The segments of <paramref name="data" />; extra pairs after a move are lines, as SVG defines.</summary>
+    public static IReadOnlyList<PathSegment> Parse(string data)
+    {
+        return new Parser(data).Run();
+    }
 
     /// <summary>The same outline as absolute moves, lines and cubic curves, numbers rounded to 4 decimals.</summary>
-    public static string Simplify(string data) => SvgPathSimplifier.Simplify(Parse(data));
+    public static string Simplify(string data)
+    {
+        return SvgPathSimplifier.Simplify(Parse(data));
+    }
 
     /// <summary>
-    /// <see cref="Simplify"/> for XAML path data, which may start with a fill rule (<c>F0</c> even-odd, <c>F1</c>
-    /// non-zero): the rule stays in front of the simplified path.
+    ///     <see cref="Simplify" /> for XAML path data, which may start with a fill rule (<c>F0</c> even-odd, <c>F1</c>
+    ///     non-zero): the rule stays in front of the simplified path.
     /// </summary>
     public static string SimplifyXaml(string data)
     {
@@ -34,8 +40,9 @@ public static class SvgPathData
     }
 
     /// <summary>
-    /// <see cref="SimplifyXaml"/>, then the outline scaled uniformly into a <paramref name="size"/> square and centred, from
-    /// the bounds of its points and control points: what Stretch.Uniform does, for a backend that ignores Aspect (GTK).
+    ///     <see cref="SimplifyXaml" />, then the outline scaled uniformly into a <paramref name="size" /> square and centred,
+    ///     from
+    ///     the bounds of its points and control points: what Stretch.Uniform does, for a backend that ignores Aspect (GTK).
     /// </summary>
     public static string FitXaml(string data, double size)
     {
@@ -44,12 +51,10 @@ public static class SvgPathData
         var (minX, minY, maxX, maxY) = Bounds(tokens);
         var width = maxX - minX;
         var height = maxY - minY;
-        if (!(width > 0 || height > 0))
-        {
-            return rule + string.Join(' ', tokens);
-        }
+        if (!(width > 0 || height > 0)) return rule + string.Join(' ', tokens);
 
-        var scale = Math.Min(width > 0 ? size / width : double.PositiveInfinity, height > 0 ? size / height : double.PositiveInfinity);
+        var scale = Math.Min(width > 0 ? size / width : double.PositiveInfinity,
+            height > 0 ? size / height : double.PositiveInfinity);
         var offsetX = (size - width * scale) / 2 - minX * scale;
         var offsetY = (size - height * scale) / 2 - minY * scale;
         var fitted = new List<string>(tokens.Length);
@@ -80,7 +85,10 @@ public static class SvgPathData
     /// <summary>The bounds of every coordinate pair in simplified data (absolute commands, numbers in x y pairs).</summary>
     private static (double MinX, double MinY, double MaxX, double MaxY) Bounds(IEnumerable<string> tokens)
     {
-        double minX = double.PositiveInfinity, minY = double.PositiveInfinity, maxX = double.NegativeInfinity, maxY = double.NegativeInfinity;
+        double minX = double.PositiveInfinity,
+            minY = double.PositiveInfinity,
+            maxX = double.NegativeInfinity,
+            maxY = double.NegativeInfinity;
         var isY = false;
         foreach (var token in tokens)
         {
@@ -91,13 +99,9 @@ public static class SvgPathData
             }
 
             if (isY)
-            {
                 (minY, maxY) = (Math.Min(minY, value), Math.Max(maxY, value));
-            }
             else
-            {
                 (minX, maxX) = (Math.Min(minX, value), Math.Max(maxX, value));
-            }
 
             isY = !isY;
         }
@@ -105,8 +109,10 @@ public static class SvgPathData
         return (minX, minY, maxX, maxY);
     }
 
-    private static bool TryNumber(string token, out double value) =>
-        double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+    private static bool TryNumber(string token, out double value)
+    {
+        return double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+    }
 
     private static string Format(double value)
     {
@@ -115,37 +121,34 @@ public static class SvgPathData
     }
 
     /// <summary>Numbers each command takes per segment.</summary>
-    internal static int Arity(char command) => char.ToUpperInvariant(command) switch
+    internal static int Arity(char command)
     {
-        'M' or 'L' or 'T' => 2,
-        'H' or 'V' => 1,
-        'S' or 'Q' => 4,
-        'C' => 6,
-        'A' => 7,
-        _ => 0,
-    };
+        return char.ToUpperInvariant(command) switch
+        {
+            'M' or 'L' or 'T' => 2,
+            'H' or 'V' => 1,
+            'S' or 'Q' => 4,
+            'C' => 6,
+            'A' => 7,
+            _ => 0
+        };
+    }
 
     private sealed class Parser(string data)
     {
-        private readonly List<PathSegment> _segments = [];
         private readonly List<double> _pending = [];
-        private int _position;
+        private readonly List<PathSegment> _segments = [];
         private char _command;
+        private int _position;
         private int _segmentsOfCommand;
 
         public List<PathSegment> Run()
         {
             while (SkipSeparators())
-            {
                 if (char.IsAsciiLetter(data[_position]))
-                {
                     StartCommand(data[_position]);
-                }
                 else
-                {
                     ReadArgument();
-                }
-            }
 
             EndCommand();
             return _segments.Count > 0 ? _segments : throw new FormatException("The path data is empty.");
@@ -154,9 +157,7 @@ public static class SvgPathData
         private bool SkipSeparators()
         {
             while (_position < data.Length && (char.IsWhiteSpace(data[_position]) || data[_position] == ','))
-            {
                 _position++;
-            }
 
             return _position < data.Length;
         }
@@ -164,9 +165,7 @@ public static class SvgPathData
         private void StartCommand(char c)
         {
             if (!Commands.Contains(c, StringComparison.Ordinal))
-            {
                 throw new FormatException($"Unknown path command '{c}' at {_position}.");
-            }
 
             EndCommand();
             _command = c;
@@ -182,18 +181,13 @@ public static class SvgPathData
         private void EndCommand()
         {
             if (_command != default && (_pending.Count > 0 || _segmentsOfCommand == 0))
-            {
                 throw new FormatException($"Path command '{_command}' is missing numbers.");
-            }
         }
 
         private void ReadArgument()
         {
             var arity = _command == default ? 0 : Arity(_command);
-            if (arity == 0)
-            {
-                throw new FormatException($"Unexpected number at {_position}.");
-            }
+            if (arity == 0) throw new FormatException($"Unexpected number at {_position}.");
 
             var isFlag = char.ToUpperInvariant(_command) == 'A' && _pending.Count is 3 or 4;
             _pending.Add(isFlag ? ReadFlag() : ReadNumber());
@@ -206,17 +200,17 @@ public static class SvgPathData
         }
 
         /// <summary>Pairs after the first one of a move are lines (relative after a relative move).</summary>
-        private char SegmentCommand() => _segmentsOfCommand > 0 && _command is 'M' or 'm'
-            ? (_command == 'm' ? 'l' : 'L')
-            : _command;
+        private char SegmentCommand()
+        {
+            return _segmentsOfCommand > 0 && _command is 'M' or 'm'
+                ? (_command == 'm' ? 'l' : 'L')
+                : _command;
+        }
 
         private double ReadFlag()
         {
             var c = data[_position];
-            if (c is not ('0' or '1'))
-            {
-                throw new FormatException($"An arc flag must be 0 or 1 at {_position}.");
-            }
+            if (c is not ('0' or '1')) throw new FormatException($"An arc flag must be 0 or 1 at {_position}.");
 
             _position++;
             return c - '0';
@@ -226,10 +220,7 @@ public static class SvgPathData
         {
             var start = _position;
             var text = new StringBuilder();
-            if (_position < data.Length && data[_position] is '+' or '-')
-            {
-                text.Append(data[_position++]);
-            }
+            if (_position < data.Length && data[_position] is '+' or '-') text.Append(data[_position++]);
 
             var digits = ReadDigits(text);
             if (_position < data.Length && data[_position] == '.')
@@ -238,14 +229,13 @@ public static class SvgPathData
                 digits += ReadDigits(text);
             }
 
-            if (digits == 0)
-            {
-                throw new FormatException($"Expected a number at {start}.");
-            }
+            if (digits == 0) throw new FormatException($"Expected a number at {start}.");
 
             ReadExponent(text);
             var value = double.Parse(text.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture);
-            return double.IsFinite(value) ? value : throw new FormatException($"The number at {start} is out of range.");
+            return double.IsFinite(value)
+                ? value
+                : throw new FormatException($"The number at {start} is out of range.");
         }
 
         private int ReadDigits(StringBuilder text)
@@ -262,18 +252,12 @@ public static class SvgPathData
 
         private void ReadExponent(StringBuilder text)
         {
-            if (_position >= data.Length || data[_position] is not ('e' or 'E'))
-            {
-                return;
-            }
+            if (_position >= data.Length || data[_position] is not ('e' or 'E')) return;
 
             var mark = _position;
             var exponent = new StringBuilder("e");
             _position++;
-            if (_position < data.Length && data[_position] is '+' or '-')
-            {
-                exponent.Append(data[_position++]);
-            }
+            if (_position < data.Length && data[_position] is '+' or '-') exponent.Append(data[_position++]);
 
             if (ReadDigits(exponent) == 0)
             {

@@ -1,40 +1,34 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.IO;
-using AgentsTray.Core.Launch;
-using AgentsTray.Core.Logging;
 using AgentsTray.Core.Paths;
-using AgentsTray.Core.Platform;
 using AgentsTray.Core.Versions;
+using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli;
 
 /// <summary>
-/// Runs in the terminal the versions page opens: moves one install of an agent to another version with the install
-/// method's own command (shown before it runs, so its questions and progress are the user's to see), or, for the
-/// Antigravity CLI's script install, downloads the build, checks its hash and swaps the binary. The install is looked
-/// up again by a fresh scan, so only a real install of the agent can be the target. Waits for Enter at the end.
+///     Runs in the terminal the versions page opens: moves one install of an agent to another version with the install
+///     method's own command (shown before it runs, so its questions and progress are the user's to see), or, for the
+///     Antigravity CLI's script install, downloads the build, checks its hash and swaps the binary. The install is looked
+///     up again by a fresh scan, so only a real install of the agent can be the target. Waits for Enter at the end.
 /// </summary>
 internal static class SwitchCommand
 {
-    public static async Task<int> RunAsync(string[] args, AppPaths paths, FileLog log)
+    public static async Task<int> RunAsync(string[] args, AppPaths paths, ILogger logger)
     {
         if (!TryParse(args, out var agent, out var path, out var version, out var error))
-        {
-            return Finish(error, 2, log);
-        }
+            return Finish(error, 2, logger);
 
         using var http = new HttpText();
-        var versions = new AgentVersions(paths, () => new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Accounts, http);
+        var versions = new AgentVersions(paths,
+            () => new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Accounts, http);
         var install = versions.Scanner.Scan(agent).Find(path);
-        if (install is null)
-        {
-            return Finish($"{AgentKinds.DisplayName(agent)} is not installed at {path}.", 1, log);
-        }
+        if (install is null) return Finish($"{AgentKinds.DisplayName(agent)} is not installed at {path}.", 1, logger);
 
-        Console.WriteLine($"Agents tray: {AgentKinds.DisplayName(agent)} ({install.Method}) {install.Version ?? "?"} -> {version}");
+        Console.WriteLine(
+            $"Agents tray: {AgentKinds.DisplayName(agent)} ({install.Method}) {install.Version ?? "?"} -> {version}");
         Console.WriteLine(install.Executable);
         Console.WriteLine();
         Console.CancelKeyPress += (_, e) => e.Cancel = true;
@@ -42,34 +36,43 @@ internal static class SwitchCommand
         int code;
         try
         {
-            code = SwitchPlans.For(install, version, versions.Os, tool => versions.FindTool(tool, install.Executable)) switch
-            {
-                SwitchPlan.Run run => VisibleCommand.Run(run),
-                SwitchPlan.ReplaceAgy => await ReplaceAgyAsync(versions, install, version),
-                SwitchPlan.Unsupported unsupported => Report(unsupported),
-                _ => 1,
-            };
+            code =
+                SwitchPlans.For(install, version, versions.Os,
+                        tool => versions.FindTool(tool, install.Executable)) switch
+                    {
+                        SwitchPlan.Run run => VisibleCommand.Run(run),
+                        SwitchPlan.ReplaceAgy => await ReplaceAgyAsync(versions, install, version),
+                        SwitchPlan.Unsupported unsupported => Report(unsupported),
+                        _ => 1
+                    };
         }
-        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or HttpRequestException or InvalidDataException
-            or TaskCanceledException or ArgumentException or Win32Exception)
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or HttpRequestException
+                                            or InvalidDataException
+                                            or TaskCanceledException or ArgumentException or Win32Exception)
         {
-            log.Error($"switch: {AgentKinds.Code(agent)} {install.Method} -> {version}", failure);
-            return Finish(failure.Message, 1, log);
+            logger.LogError(failure, "switch: {Agent} {Method} -> {To}", AgentKinds.Code(agent), install.Method,
+                version);
+            return Finish(failure.Message, 1, logger);
         }
 
         var now = versions.Scanner.Scan(agent).Find(path)?.Version;
         Console.WriteLine();
-        Console.WriteLine(now == version ? $"Done: {AgentKinds.DisplayName(agent)} {now}." : $"The install reports {now ?? "no version"} now.");
+        Console.WriteLine(now == version
+            ? $"Done: {AgentKinds.DisplayName(agent)} {now}."
+            : $"The install reports {now ?? "no version"} now.");
         if (install.Updates == UpdateOwner.Agent && !versions.Freeze.State(agent).IsFrozen)
-        {
-            Console.WriteLine("Its updates are not frozen: it may update itself again. Freeze them on the tray's versions page.");
-        }
+            Console.WriteLine(
+                "Its updates are not frozen: it may update itself again. Freeze them on the tray's versions page.");
 
-        log.Info($"switch: {AgentKinds.Code(agent)} {install.Method} {install.Version} -> {version}: exit {code}, now {now}");
-        return Finish(null, code, log);
+        logger.LogInformation("switch: {Agent} {Method} {From} -> {To}: exit {ExitCode}, now {Now}",
+            AgentKinds.Code(agent), install.Method, install.Version, version, code, now);
+        return Finish(null, code, logger);
     }
 
-    /// <summary>A kept backup of the version, else its build (checked against its hash), in place of the script install's binary.</summary>
+    /// <summary>
+    ///     A kept backup of the version, else its build (checked against its hash), in place of the script install's
+    ///     binary.
+    /// </summary>
     private static async Task<int> ReplaceAgyAsync(AgentVersions versions, AgentInstall install, string version)
     {
         var staged = versions.Swap.Backup(version);
@@ -98,9 +101,7 @@ internal static class SwitchCommand
         finally
         {
             if (staged.StartsWith(versions.StagingDir, StringComparison.OrdinalIgnoreCase))
-            {
                 SharedFile.TryDelete(staged);
-            }
         }
     }
 
@@ -119,7 +120,8 @@ internal static class SwitchCommand
             {
                 shown = step;
                 var megabytes = done / (1024 * 1024);
-                Console.WriteLine(total is { } size ? $"  {megabytes} / {size / (1024 * 1024)} MB" : $"  {megabytes} MB");
+                Console.WriteLine(
+                    total is { } size ? $"  {megabytes} / {size / (1024 * 1024)} MB" : $"  {megabytes} MB");
             }
         }, CancellationToken.None);
         if (!AgyBinarySwap.HashMatches(file, build))
@@ -129,10 +131,7 @@ internal static class SwitchCommand
         }
 
         Console.WriteLine($"  {build.HashKind} checked.");
-        if (!name.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase))
-        {
-            return file;
-        }
+        if (!name.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase)) return file;
 
         var extracted = AgyBinarySwap.Extract(file, "antigravity", Path.Combine(staging, "extract"));
         SharedFile.TryDelete(file);
@@ -143,15 +142,18 @@ internal static class SwitchCommand
     {
         Console.WriteLine(unsupported.Reason switch
         {
-            SwitchBlock.HomebrewKeepsNewest => "Homebrew keeps only the newest version of a cask; this install cannot go to another one.",
-            SwitchBlock.SystemPackage => "This install belongs to the system's package manager; pick its version there.",
+            SwitchBlock.HomebrewKeepsNewest =>
+                "Homebrew keeps only the newest version of a cask; this install cannot go to another one.",
+            SwitchBlock.SystemPackage =>
+                "This install belongs to the system's package manager; pick its version there.",
             SwitchBlock.ToolMissing => $"{unsupported.Tool} was not found on PATH.",
-            _ => "The tray does not know how this install got here, so it cannot change its version.",
+            _ => "The tray does not know how this install got here, so it cannot change its version."
         });
         return 1;
     }
 
-    private static bool TryParse(string[] args, out AgentKind agent, out string path, out string version, out string error)
+    private static bool TryParse(string[] args, out AgentKind agent, out string path, out string version,
+        out string error)
     {
         agent = AgentKind.Claude;
         path = "";
@@ -189,11 +191,11 @@ internal static class SwitchCommand
         return true;
     }
 
-    private static int Finish(string? message, int code, FileLog log)
+    private static int Finish(string? message, int code, ILogger logger)
     {
         if (message is not null)
         {
-            log.Error("switch: " + message);
+            logger.LogError("switch: {Problem}", message);
             Console.Error.WriteLine("agents-tray: " + message);
         }
 

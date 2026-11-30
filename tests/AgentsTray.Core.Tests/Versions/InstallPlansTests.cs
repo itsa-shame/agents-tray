@@ -15,19 +15,23 @@ public class InstallPlansTests
         "sh" => "/bin/sh",
         "winget" => @"C:\Users\user\AppData\Local\Microsoft\WindowsApps\winget.exe",
         "powershell" => @"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
-        _ => null,
+        _ => null
     };
 
     private static readonly Func<string, string?> Nothing = _ => null;
 
     [Theory]
-    [InlineData(AgentKind.Claude, HostOs.MacOS, new[] { InstallMethod.Native, InstallMethod.Npm, InstallMethod.Homebrew })]
-    [InlineData(AgentKind.Claude, HostOs.Windows, new[] { InstallMethod.Native, InstallMethod.Npm, InstallMethod.WinGet })]
+    [InlineData(AgentKind.Claude, HostOs.MacOS,
+        new[] { InstallMethod.Native, InstallMethod.Npm, InstallMethod.Homebrew })]
+    [InlineData(AgentKind.Claude, HostOs.Windows,
+        new[] { InstallMethod.Native, InstallMethod.Npm, InstallMethod.WinGet })]
     [InlineData(AgentKind.Claude, HostOs.Linux, new[] { InstallMethod.Native, InstallMethod.Npm })]
-    [InlineData(AgentKind.Codex, HostOs.MacOS, new[] { InstallMethod.Standalone, InstallMethod.Npm, InstallMethod.Homebrew })]
+    [InlineData(AgentKind.Codex, HostOs.MacOS,
+        new[] { InstallMethod.Standalone, InstallMethod.Npm, InstallMethod.Homebrew })]
     [InlineData(AgentKind.Antigravity, HostOs.Windows, new[] { InstallMethod.Script, InstallMethod.WinGet })]
     [InlineData(AgentKind.Antigravity, HostOs.Linux, new[] { InstallMethod.Script })]
-    public void Offers_the_documented_methods_the_agent_s_own_installer_first(AgentKind agent, HostOs os, InstallMethod[] expected)
+    public void Offers_the_documented_methods_the_agent_s_own_installer_first(AgentKind agent, HostOs os,
+        InstallMethod[] expected)
     {
         Assert.Equal(expected, InstallPlans.Methods(agent, os));
     }
@@ -38,7 +42,8 @@ public class InstallPlansTests
     [InlineData(AgentKind.Antigravity, "curl -fsSL https://antigravity.google/cli/install.sh | bash")]
     public void The_own_installer_on_macOS_and_Linux_is_its_script_through_sh(AgentKind agent, string script)
     {
-        var plan = Assert.IsType<SwitchPlan.Run>(InstallPlans.For(agent, InstallPlans.Own(agent), HostOs.MacOS, Everything));
+        var plan = Assert.IsType<SwitchPlan.Run>(InstallPlans.For(agent, InstallPlans.Own(agent), HostOs.MacOS,
+            Everything));
 
         Assert.Equal("/bin/sh", plan.Spec.FileName);
         Assert.Equal(["-c", script], plan.Spec.Arguments);
@@ -50,7 +55,8 @@ public class InstallPlansTests
     [InlineData(AgentKind.Antigravity, "irm https://antigravity.google/cli/install.ps1 | iex")]
     public void The_own_installer_on_Windows_runs_in_powershell(AgentKind agent, string script)
     {
-        var plan = Assert.IsType<SwitchPlan.Run>(InstallPlans.For(agent, InstallPlans.Own(agent), HostOs.Windows, Everything));
+        var plan = Assert.IsType<SwitchPlan.Run>(InstallPlans.For(agent, InstallPlans.Own(agent), HostOs.Windows,
+            Everything));
 
         Assert.EndsWith("powershell.exe", plan.Spec.FileName, StringComparison.Ordinal);
         Assert.Equal(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], plan.Spec.Arguments);
@@ -59,9 +65,13 @@ public class InstallPlansTests
     [Fact]
     public void Package_managers_install_the_agent_s_package()
     {
-        var npm = Assert.IsType<SwitchPlan.Run>(InstallPlans.For(AgentKind.Codex, InstallMethod.Npm, HostOs.Linux, Everything));
-        var brew = Assert.IsType<SwitchPlan.Run>(InstallPlans.For(AgentKind.Antigravity, InstallMethod.Homebrew, HostOs.MacOS, Everything));
-        var winget = Assert.IsType<SwitchPlan.Run>(InstallPlans.For(AgentKind.Claude, InstallMethod.WinGet, HostOs.Windows, Everything));
+        var npm = Assert.IsType<SwitchPlan.Run>(InstallPlans.For(AgentKind.Codex, InstallMethod.Npm, HostOs.Linux,
+            Everything));
+        var brew = Assert.IsType<SwitchPlan.Run>(InstallPlans.For(AgentKind.Antigravity, InstallMethod.Homebrew,
+            HostOs.MacOS, Everything));
+        var winget =
+            Assert.IsType<SwitchPlan.Run>(InstallPlans.For(AgentKind.Claude, InstallMethod.WinGet, HostOs.Windows,
+                Everything));
 
         Assert.Equal(["install", "--global", "@openai/codex"], npm.Spec.Arguments);
         Assert.Equal("/usr/local/bin/npm", npm.Spec.FileName);
@@ -73,8 +83,11 @@ public class InstallPlansTests
     [Fact]
     public void A_missing_tool_says_which()
     {
-        var npm = Assert.IsType<SwitchPlan.Unsupported>(InstallPlans.For(AgentKind.Claude, InstallMethod.Npm, HostOs.MacOS, Nothing));
-        var script = Assert.IsType<SwitchPlan.Unsupported>(InstallPlans.For(AgentKind.Claude, InstallMethod.Native, HostOs.Linux, Nothing));
+        var npm = Assert.IsType<SwitchPlan.Unsupported>(InstallPlans.For(AgentKind.Claude, InstallMethod.Npm,
+            HostOs.MacOS, Nothing));
+        var script =
+            Assert.IsType<SwitchPlan.Unsupported>(InstallPlans.For(AgentKind.Claude, InstallMethod.Native, HostOs.Linux,
+                Nothing));
 
         Assert.Equal(SwitchBlock.ToolMissing, npm.Reason);
         Assert.Equal("npm", npm.Tool);
@@ -84,8 +97,11 @@ public class InstallPlansTests
     [Fact]
     public void A_method_not_offered_is_refused()
     {
-        var npm = Assert.IsType<SwitchPlan.Unsupported>(InstallPlans.For(AgentKind.Antigravity, InstallMethod.Npm, HostOs.MacOS, Everything));
-        var winget = Assert.IsType<SwitchPlan.Unsupported>(InstallPlans.For(AgentKind.Claude, InstallMethod.WinGet, HostOs.MacOS, Everything));
+        var npm = Assert.IsType<SwitchPlan.Unsupported>(InstallPlans.For(AgentKind.Antigravity, InstallMethod.Npm,
+            HostOs.MacOS, Everything));
+        var winget =
+            Assert.IsType<SwitchPlan.Unsupported>(InstallPlans.For(AgentKind.Claude, InstallMethod.WinGet, HostOs.MacOS,
+                Everything));
 
         Assert.Equal(SwitchBlock.UnknownInstall, npm.Reason);
         Assert.Equal(SwitchBlock.UnknownInstall, winget.Reason);

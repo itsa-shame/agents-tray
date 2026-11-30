@@ -6,8 +6,18 @@ namespace AgentsTray.Core.Design;
 /// <param name="Size">Pixels per side.</param>
 /// <param name="LightPanel">The taskbar or panel is light, so the mark is dark.</param>
 /// <param name="Template">macOS menu-bar template: only alpha counts (the system colours it).</param>
-/// <param name="Mark">The mark's own colour (a window's title-bar icon, like the card's accent mark); null = panel contrast.</param>
-public sealed record TrayIconState(int Size, int Sessions, int Working, bool LightPanel, Rgba Accent, bool Template = false, Rgba? Mark = null);
+/// <param name="Mark">
+///     The mark's own colour (a window's title-bar icon, like the card's accent mark); null = panel
+///     contrast.
+/// </param>
+public sealed record TrayIconState(
+    int Size,
+    int Sessions,
+    int Working,
+    bool LightPanel,
+    Rgba Accent,
+    bool Template = false,
+    Rgba? Mark = null);
 
 /// <summary>Straight (not premultiplied) RGBA pixels, rows top to bottom.</summary>
 public sealed record IconBitmap(int Width, int Height, byte[] Rgba)
@@ -19,10 +29,16 @@ public sealed record IconBitmap(int Width, int Height, byte[] Rgba)
     }
 
     /// <summary>B, G, R, A per pixel (Windows icons).</summary>
-    public byte[] ToBgra() => Swizzle(2, 1, 0, 3);
+    public byte[] ToBgra()
+    {
+        return Swizzle(2, 1, 0, 3);
+    }
 
     /// <summary>A, R, G, B per pixel, i.e. ARGB32 in network byte order (StatusNotifierItem IconPixmap).</summary>
-    public byte[] ToArgbBigEndian() => Swizzle(3, 0, 1, 2);
+    public byte[] ToArgbBigEndian()
+    {
+        return Swizzle(3, 0, 1, 2);
+    }
 
     private byte[] Swizzle(int first, int second, int third, int fourth)
     {
@@ -40,10 +56,10 @@ public sealed record IconBitmap(int Width, int Height, byte[] Rgba)
 }
 
 /// <summary>
-/// Draws the tray icon at its pixel size with 4×4 supersampling, so every platform gets the same
-/// pixels without a graphics stack. The badge takes the place of the right antenna's ball (the face
-/// stays whole); a transparent ring separates it from the head on any panel colour. It is
-/// accent-coloured while any session works and grey when all of them wait.
+///     Draws the tray icon at its pixel size with 4×4 supersampling, so every platform gets the same
+///     pixels without a graphics stack. The badge takes the place of the right antenna's ball (the face
+///     stays whole); a transparent ring separates it from the head on any panel colour. It is
+///     accent-coloured while any session works and grey when all of them wait.
 /// </summary>
 public static class TrayIconRaster
 {
@@ -57,32 +73,29 @@ public static class TrayIconRaster
         var painter = new Painter(state);
         var pixels = new byte[size * size * 4];
         for (var y = 0; y < size; y++)
-        {
-            for (var x = 0; x < size; x++)
-            {
-                WritePixel(pixels, (y * size + x) * 4, Average(painter, x, y));
-            }
-        }
+        for (var x = 0; x < size; x++)
+            WritePixel(pixels, (y * size + x) * 4, Average(painter, x, y));
 
         return new IconBitmap(size, size, pixels);
     }
 
-    public static string BadgeLabel(int sessions) => sessions > 9 ? "9+" : sessions.ToString(CultureInfo.InvariantCulture);
+    public static string BadgeLabel(int sessions)
+    {
+        return sessions > 9 ? "9+" : sessions.ToString(CultureInfo.InvariantCulture);
+    }
 
     private static (double R, double G, double B, double A) Average(Painter painter, int px, int py)
     {
         double r = 0, g = 0, b = 0, a = 0;
         for (var j = 0; j < Samples; j++)
+        for (var i = 0; i < Samples; i++)
         {
-            for (var i = 0; i < Samples; i++)
-            {
-                var color = painter.ColorAt(px + (i + 0.5) / Samples, py + (j + 0.5) / Samples);
-                var alpha = color.A / 255.0;
-                r += color.R * alpha;
-                g += color.G * alpha;
-                b += color.B * alpha;
-                a += alpha;
-            }
+            var color = painter.ColorAt(px + (i + 0.5) / Samples, py + (j + 0.5) / Samples);
+            var alpha = color.A / 255.0;
+            r += color.R * alpha;
+            g += color.G * alpha;
+            b += color.B * alpha;
+            a += alpha;
         }
 
         const double count = Samples * Samples;
@@ -92,10 +105,7 @@ public static class TrayIconRaster
     private static void WritePixel(byte[] pixels, int offset, (double R, double G, double B, double A) premultiplied)
     {
         var (r, g, b, a) = premultiplied;
-        if (a <= 0)
-        {
-            return;
-        }
+        if (a <= 0) return;
 
         pixels[offset] = ToByte(r / a);
         pixels[offset + 1] = ToByte(g / a);
@@ -103,25 +113,28 @@ public static class TrayIconRaster
         pixels[offset + 3] = ToByte(a * 255);
     }
 
-    private static byte ToByte(double value) => (byte)Math.Clamp(Math.Round(value, MidpointRounding.AwayFromZero), 0, 255);
+    private static byte ToByte(double value)
+    {
+        return (byte)Math.Clamp(Math.Round(value, MidpointRounding.AwayFromZero), 0, 255);
+    }
 
     /// <summary>The colour of one sample point, in pixel coordinates.</summary>
     private sealed class Painter
     {
         private static readonly Rgba DarkMark = new(0x1B, 0x1B, 0x1B);
         private static readonly Rgba LightMark = new(255, 255, 255);
-
-        private readonly TrayIconState _state;
-        private readonly double _scale;
-        private readonly Rgba _mark;
-        private readonly bool _hasBadge;
-        private readonly double _centerX;
-        private readonly double _centerY;
-        private readonly double _radius;
-        private readonly double _gap;
         private readonly Rgba _badgeFill;
         private readonly Rgba _badgeText;
+        private readonly double _centerX;
+        private readonly double _centerY;
+        private readonly double _gap;
+        private readonly bool _hasBadge;
         private readonly bool _hollowBadge;
+        private readonly Rgba _mark;
+        private readonly double _radius;
+        private readonly double _scale;
+
+        private readonly TrayIconState _state;
         private readonly BadgeText _text;
 
         public Painter(TrayIconState state)
@@ -140,7 +153,8 @@ public static class TrayIconRaster
             _badgeFill = state.Template ? _mark
                 : state.Working > 0 ? state.Accent.WithAlpha(255)
                 : state.LightPanel ? new Rgba(0x6B, 0x6B, 0x6B) : new Rgba(0xC2, 0xC2, 0xC2);
-            _badgeText = state.Template ? Transparent : Luma(_badgeFill) > 150 ? new Rgba(0, 0, 0) : new Rgba(255, 255, 255);
+            _badgeText = state.Template ? Transparent :
+                Luma(_badgeFill) > 150 ? new Rgba(0, 0, 0) : new Rgba(255, 255, 255);
             // A template icon cannot use colour: a waiting badge is drawn as a ring instead of a disc.
             _hollowBadge = state.Template && state.Working == 0;
             _text = new BadgeText(BadgeLabel(state.Sessions), _centerX, _centerY, diameter);
@@ -151,10 +165,7 @@ public static class TrayIconRaster
             if (_hasBadge)
             {
                 var distance = Math.Sqrt((x - _centerX) * (x - _centerX) + (y - _centerY) * (y - _centerY));
-                if (distance <= _radius + _gap / 2)
-                {
-                    return BadgeColor(x, y, distance);
-                }
+                if (distance <= _radius + _gap / 2) return BadgeColor(x, y, distance);
             }
 
             return RobotMark.Contains(x * _scale, y * _scale) ? _mark : Transparent;
@@ -163,10 +174,7 @@ public static class TrayIconRaster
         private Rgba BadgeColor(double x, double y, double distance)
         {
             var inner = _radius - _gap / 2;
-            if (distance > inner)
-            {
-                return Transparent;
-            }
+            if (distance > inner) return Transparent;
 
             if (_hollowBadge)
             {
@@ -177,6 +185,9 @@ public static class TrayIconRaster
             return _text.Contains(x, y) ? _badgeText : _badgeFill;
         }
 
-        private static double Luma(Rgba c) => 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B;
+        private static double Luma(Rgba c)
+        {
+            return 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B;
+        }
     }
 }

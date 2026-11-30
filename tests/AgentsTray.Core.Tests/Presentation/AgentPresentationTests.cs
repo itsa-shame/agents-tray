@@ -19,13 +19,18 @@ public class AgentPresentationTests
     private static readonly Texts En = Texts.For(Language.En);
     private static readonly Texts Ru = Texts.For(Language.Ru);
 
-    private static AgyStatusRecord Agy(params AgyQuotaBucket[] quota) =>
-        new("c1", "c1", "Title", @"D:\Projects\site", SessionStatus.Idle, null, null, null, null, quota, "Pro", 1, null, null, Now.AddMinutes(-2));
+    private static AgyStatusRecord Agy(params AgyQuotaBucket[] quota)
+    {
+        return new AgyStatusRecord("c1", "c1", "Title", @"D:\Projects\site", SessionStatus.Idle, null, null, null, null,
+            quota, "Pro",
+            1, null, null, Now.AddMinutes(-2));
+    }
 
     [Fact]
     public void Codex_limits_become_five_hour_and_weekly_windows_with_the_plan()
     {
-        var limits = new CodexRateLimits(new CodexRateWindow(41, 300, Now.AddHours(3)), new CodexRateWindow(104, 10080, Now.AddDays(5)), "plus", Now.AddMinutes(-4));
+        var limits = new CodexRateLimits(new CodexRateWindow(41, 300, Now.AddHours(3)),
+            new CodexRateWindow(104, 10080, Now.AddDays(5)), "plus", Now.AddMinutes(-4));
 
         var usage = UsageAggregator.Codex("codex", limits, Now)!;
 
@@ -34,7 +39,8 @@ public class AgentPresentationTests
         Assert.Equal("Plus", usage.Plan);
         Assert.Equal(Now.AddMinutes(-4), usage.ObservedAt);
         Assert.Null(UsageAggregator.Codex("codex", null, Now));
-        Assert.True(UsageAggregator.Codex("codex", limits with { FiveHour = new CodexRateWindow(90, 300, Now.AddSeconds(-1)) }, Now)!.FiveHour!.IsReset);
+        Assert.True(UsageAggregator.Codex("codex",
+            limits with { FiveHour = new CodexRateWindow(90, 300, Now.AddSeconds(-1)) }, Now)!.FiveHour!.IsReset);
     }
 
     [Fact]
@@ -52,8 +58,8 @@ public class AgentPresentationTests
         Assert.Equal(
             [("Gemini", LimitWindow.FiveHour), ("Gemini", LimitWindow.Weekly), ("Claude & GPT", LimitWindow.Weekly)],
             usage.Windows.Select(w => (w.Group!, w.Window)));
-        Assert.Equal(12, usage.Windows[0].State.Percent, precision: 6);
-        Assert.Equal(48, usage.Windows[2].State.Percent, precision: 6);
+        Assert.Equal(12, usage.Windows[0].State.Percent, 6);
+        Assert.Equal(48, usage.Windows[2].State.Percent, 6);
         Assert.Equal("Pro", usage.Plan);
         Assert.Null(usage.FiveHour);
         Assert.Null(UsageAggregator.Antigravity("antigravity", Agy(), Now));
@@ -67,8 +73,8 @@ public class AgentPresentationTests
             new AgyQuotaBucket("gemini-weekly", 0.7, null, false),
             new AgyQuotaBucket("3p-5h", 0.04, Now.AddHours(2), false)), Now);
 
-        var row = CardRows.Account(Account.AntigravityMain(Now), usage?.Plan, usage, isDefault: false, En, Now);
-        var none = CardRows.Account(Account.CodexMain(Now), null, null, isDefault: false, En, Now);
+        var row = CardRows.Account(Account.AntigravityMain(Now), usage?.Plan, usage, false, En, Now);
+        var none = CardRows.Account(Account.CodexMain(Now), null, null, false, En, Now);
 
         Assert.True(row.HasPools);
         Assert.Equal(["Gemini", "Claude & GPT"], row.LimitGroups.Select(group => group.Name));
@@ -88,7 +94,7 @@ public class AgentPresentationTests
             new AgyQuotaBucket("gemini-weekly", 0.7, null, false),
             new AgyQuotaBucket("3p-5h", 0.04, Now.AddHours(2), false)), Now);
 
-        var row = CardRows.Account(Account.AntigravityMain(Now), usage?.Plan, usage, isDefault: false, En, Now);
+        var row = CardRows.Account(Account.AntigravityMain(Now), usage?.Plan, usage, false, En, Now);
 
         Assert.Equal("antigravity", row.Id);
         Assert.Equal(AgentKind.Antigravity, row.Agent);
@@ -101,8 +107,8 @@ public class AgentPresentationTests
         Assert.Equal("", row.Limits[1].ResetText);
         Assert.Equal(LimitLevel.Critical, row.Limits[2].Level);
         Assert.Equal("updated 2m ago", row.UpdatedText);
-        Assert.Equal(row, CardRows.Account(Account.AntigravityMain(Now), usage?.Plan, usage, isDefault: false, En, Now));
-        Assert.True(CardRows.Account(Account.CodexMain(Now), null, null, isDefault: true, En, Now).IsDefault);
+        Assert.Equal(row, CardRows.Account(Account.AntigravityMain(Now), usage?.Plan, usage, false, En, Now));
+        Assert.True(CardRows.Account(Account.CodexMain(Now), null, null, true, En, Now).IsDefault);
     }
 
     [Fact]
@@ -113,27 +119,29 @@ public class AgentPresentationTests
             new AgyQuotaBucket("gemini-weekly", 0.7, null, false),
             new AgyQuotaBucket("3p-5h", 0.04, Now.AddHours(2), false)), Now);
 
-        var row = CardRows.Account(Account.AntigravityMain(Now), usage?.Plan, usage, isDefault: false, En, Now);
+        var row = CardRows.Account(Account.AntigravityMain(Now), usage?.Plan, usage, false, En, Now);
 
-        Assert.Equal(96, row.FiveHourRing!.Percent, precision: 6);
+        Assert.Equal(96, row.FiveHourRing!.Percent, 6);
         Assert.Equal("Claude & GPT", row.FiveHourRing.Group);
-        Assert.Equal(30, row.LongRing!.Percent, precision: 6);
+        Assert.Equal(30, row.LongRing!.Percent, 6);
         Assert.Equal("Main · Pro\n5-hour 96% (Claude & GPT) · Weekly 30% (Gemini)", row.Tooltip);
     }
 
     [Fact]
     public void Agent_logins_without_data_say_where_it_comes_from()
     {
-        Assert.Equal(En.NoAgyDataYet, CardRows.Account(Account.AntigravityMain(Now), null, null, isDefault: false, En, Now).NoDataText);
-        Assert.Equal(Ru.NoUsageYet, CardRows.Account(Account.CodexMain(Now), null, null, isDefault: false, Ru, Now).NoDataText);
-        Assert.Equal("Основная", CardRows.Account(Account.CodexMain(Now), null, null, isDefault: false, Ru, Now).Name);
+        Assert.Equal(En.NoAgyDataYet,
+            CardRows.Account(Account.AntigravityMain(Now), null, null, false, En, Now).NoDataText);
+        Assert.Equal(Ru.NoUsageYet, CardRows.Account(Account.CodexMain(Now), null, null, false, Ru, Now).NoDataText);
+        Assert.Equal("Основная", CardRows.Account(Account.CodexMain(Now), null, null, false, Ru, Now).Name);
     }
 
     [Fact]
     public void Claude_rows_name_the_agent_only_when_others_are_listed()
     {
-        Assert.Equal("Claude · Max 5x", CardRows.Account(Account.Main(Now), "Max 5x", null, true, En, Now, showAgent: true).Plan);
-        Assert.Equal("Claude · token", CardRows.Account(new Account("work", "Work", false, "c", Now), null, null, false, En, Now, showAgent: true).Plan);
+        Assert.Equal("Claude · Max 5x", CardRows.Account(Account.Main(Now), "Max 5x", null, true, En, Now, true).Plan);
+        Assert.Equal("Claude · token",
+            CardRows.Account(new Account("work", "Work", false, "c", Now), null, null, false, En, Now, true).Plan);
         Assert.Equal("Max 5x", CardRows.Account(Account.Main(Now), "Max 5x", null, true, En, Now).Plan);
     }
 
@@ -142,11 +150,13 @@ public class AgentPresentationTests
     public void Session_rows_name_the_agent_and_a_pending_approval()
     {
         var accounts = new AccountsState([Account.Main(Now), new Account("work", "Work", false, "c", Now)], "main");
-        var session = new ActiveSession(7, "c1", "Sketch screens", SessionStatus.Waiting, @"D:\Projects\mobile", "antigravity", 9, 94_000, 1_048_576,
+        var session = new ActiveSession(7, "c1", "Sketch screens", SessionStatus.Waiting, @"D:\Projects\mobile",
+            "antigravity", 9, 94_000, 1_048_576,
             null, Now, null) { Agent = AgentKind.Antigravity };
 
-        var row = CardRows.Session(session, En, accounts, showAgent: true);
-        var unknown = CardRows.Session(session with { Status = SessionStatus.Unknown, UsedTokens = null }, Ru, accounts, showAgent: true);
+        var row = CardRows.Session(session, En, accounts, true);
+        var unknown = CardRows.Session(session with { Status = SessionStatus.Unknown, UsedTokens = null }, Ru, accounts,
+            true);
 
         Assert.Equal("Antigravity · 94k of 1M · needs approval · mobile", row.Details);
         Assert.True(row.Waiting);
@@ -159,9 +169,10 @@ public class AgentPresentationTests
     [Fact]
     public void Recent_rows_carry_the_agent_for_resume()
     {
-        var recent = new RecentSession("t1", "Port importer", @"D:\Projects\importer", Now.AddHours(-2)) { Agent = AgentKind.Codex };
+        var recent = new RecentSession("t1", "Port importer", @"D:\Projects\importer", Now.AddHours(-2))
+            { Agent = AgentKind.Codex };
 
-        var row = CardRows.Recent(recent, En, Now, showAgent: true);
+        var row = CardRows.Recent(recent, En, Now, true);
 
         Assert.Equal("Codex · importer · 2h ago", row.Details);
         Assert.Equal(AgentKind.Codex, row.Agent);
@@ -185,7 +196,8 @@ public class AgentPresentationTests
     [Fact]
     public void Antigravity_status_line_keeps_the_built_in_one_and_refuses_a_foreign_command()
     {
-        const string command = @"C:\Users\user\AppData\Local\Programs\AgentsTray\agents-tray-cli.exe statusline --agent antigravity";
+        const string command =
+            @"C:\Users\user\AppData\Local\Programs\AgentsTray\agents-tray-cli.exe statusline --agent antigravity";
 
         var (json, outcome) = AgySettingsEditor.WithStatusLine("""{"model":"x"}""", command);
         var (_, conflict) = AgySettingsEditor.WithStatusLine("""{"statusLine":{"command":"~/my-line.sh"}}""", command);

@@ -3,9 +3,9 @@ using System.Globalization;
 namespace AgentsTray.Core.Design;
 
 /// <summary>
-/// Turns parsed SVG path segments into absolute <c>M L C Z</c>: relative coordinates are resolved,
-/// H/V become lines, S/Q/T become cubic curves, and arcs become one cubic curve per quarter turn or
-/// less, with radii scaled up when they cannot reach the end point (SVG 1.1 F.6.5 and F.6.6).
+///     Turns parsed SVG path segments into absolute <c>M L C Z</c>: relative coordinates are resolved,
+///     H/V become lines, S/Q/T become cubic curves, and arcs become one cubic curve per quarter turn or
+///     less, with radii scaled up when they cannot reach the end point (SVG 1.1 F.6.5 and F.6.6).
 /// </summary>
 internal static class SvgPathSimplifier
 {
@@ -15,10 +15,7 @@ internal static class SvgPathSimplifier
     public static string Simplify(IReadOnlyList<PathSegment> segments)
     {
         var state = new State();
-        foreach (var segment in segments)
-        {
-            state.Take(segment);
-        }
+        foreach (var segment in segments) state.Take(segment);
 
         return string.Join(' ', state.Tokens);
     }
@@ -31,22 +28,34 @@ internal static class SvgPathSimplifier
 
     private readonly record struct Point(double X, double Y)
     {
-        public static Point operator +(Point a, Point b) => new(a.X + b.X, a.Y + b.Y);
+        public static Point operator +(Point a, Point b)
+        {
+            return new Point(a.X + b.X, a.Y + b.Y);
+        }
 
-        public static Point operator -(Point a, Point b) => new(a.X - b.X, a.Y - b.Y);
+        public static Point operator -(Point a, Point b)
+        {
+            return new Point(a.X - b.X, a.Y - b.Y);
+        }
 
-        public static Point operator *(double k, Point p) => new(k * p.X, k * p.Y);
+        public static Point operator *(double k, Point p)
+        {
+            return new Point(k * p.X, k * p.Y);
+        }
 
-        /// <summary>This point mirrored through <paramref name="center"/>.</summary>
-        public Point ReflectedAbout(Point center) => center + (center - this);
+        /// <summary>This point mirrored through <paramref name="center" />.</summary>
+        public Point ReflectedAbout(Point center)
+        {
+            return center + (center - this);
+        }
     }
 
     private sealed class State
     {
         private Point _current;
-        private Point _start;
         private Point? _lastCubicControl;
         private Point? _lastQuadControl;
+        private Point _start;
 
         public List<string> Tokens { get; } = [];
 
@@ -55,7 +64,12 @@ internal static class SvgPathSimplifier
             var command = char.ToUpperInvariant(segment.Command);
             var origin = char.IsLower(segment.Command) ? _current : new Point(0, 0);
             var a = segment.Args;
-            Point At(int i) => origin + new Point(a[i], a[i + 1]);
+
+            Point At(int i)
+            {
+                return origin + new Point(a[i], a[i + 1]);
+            }
+
             Point? cubicControl = null;
             Point? quadControl = null;
             switch (command)
@@ -126,16 +140,13 @@ internal static class SvgPathSimplifier
         private Point QuadTo(Point control, Point end)
         {
             var start = _current;
-            CurveTo(start + (2.0 / 3) * (control - start), end + (2.0 / 3) * (control - end), end);
+            CurveTo(start + 2.0 / 3 * (control - start), end + 2.0 / 3 * (control - end), end);
             return control;
         }
 
         private void ArcTo(double rx, double ry, double rotationDegrees, bool largeArc, bool sweep, Point end)
         {
-            if (Math.Abs(end.X - _current.X) < Tolerance && Math.Abs(end.Y - _current.Y) < Tolerance)
-            {
-                return;
-            }
+            if (Math.Abs(end.X - _current.X) < Tolerance && Math.Abs(end.Y - _current.Y) < Tolerance) return;
 
             if (rx == 0 || ry == 0)
             {
@@ -143,7 +154,8 @@ internal static class SvgPathSimplifier
                 return;
             }
 
-            var arc = Arc.Through(_current, end, Math.Abs(rx), Math.Abs(ry), rotationDegrees * Math.PI / 180, largeArc, sweep);
+            var arc = Arc.Through(_current, end, Math.Abs(rx), Math.Abs(ry), rotationDegrees * Math.PI / 180, largeArc,
+                sweep);
             var count = Math.Max(1, (int)Math.Ceiling(Math.Abs(arc.Sweep) / QuarterTurn - Tolerance));
             var step = arc.Sweep / count;
             var handle = 4.0 / 3 * Math.Tan(step / 4);
@@ -158,9 +170,17 @@ internal static class SvgPathSimplifier
     }
 
     /// <summary>An elliptical arc in center form (SVG 1.1 F.6.5), radii already scaled to fit (F.6.6).</summary>
-    private readonly record struct Arc(Point Center, double Rx, double Ry, double Cos, double Sin, double StartAngle, double Sweep)
+    private readonly record struct Arc(
+        Point Center,
+        double Rx,
+        double Ry,
+        double Cos,
+        double Sin,
+        double StartAngle,
+        double Sweep)
     {
-        public static Arc Through(Point from, Point to, double rx, double ry, double rotation, bool largeArc, bool sweep)
+        public static Arc Through(Point from, Point to, double rx, double ry, double rotation, bool largeArc,
+            bool sweep)
         {
             var (cos, sin) = (Math.Cos(rotation), Math.Sin(rotation));
             var half = 0.5 * (from - to);
@@ -183,13 +203,8 @@ internal static class SvgPathSimplifier
             var start = Angle(new Point(1, 0), u);
             var delta = Angle(u, v);
             if (!sweep && delta > 0)
-            {
                 delta -= 2 * Math.PI;
-            }
-            else if (sweep && delta < 0)
-            {
-                delta += 2 * Math.PI;
-            }
+            else if (sweep && delta < 0) delta += 2 * Math.PI;
 
             return new Arc(center, rx, ry, cos, sin, start, delta);
         }
@@ -200,13 +215,16 @@ internal static class SvgPathSimplifier
             return Center + new Point(Cos * x - Sin * y, Sin * x + Cos * y);
         }
 
-        /// <summary>The derivative of <see cref="PointAt"/>: the curve handles point along it.</summary>
+        /// <summary>The derivative of <see cref="PointAt" />: the curve handles point along it.</summary>
         public Point TangentAt(double angle)
         {
             var (x, y) = (-Rx * Math.Sin(angle), Ry * Math.Cos(angle));
             return new Point(Cos * x - Sin * y, Sin * x + Cos * y);
         }
 
-        private static double Angle(Point u, Point v) => Math.Atan2(u.X * v.Y - u.Y * v.X, u.X * v.X + u.Y * v.Y);
+        private static double Angle(Point u, Point v)
+        {
+            return Math.Atan2(u.X * v.Y - u.Y * v.X, u.X * v.X + u.Y * v.Y);
+        }
     }
 }

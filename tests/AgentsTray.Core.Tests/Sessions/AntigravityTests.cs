@@ -13,41 +13,41 @@ public class AntigravityTests
 {
     private const string Conversation = "12345678-abcd-ef01-2345-6789abcdef01";
     private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-11-17T10:00:00Z");
-    private static readonly string Project = OperatingSystem.IsWindows() ? @"D:\Projects\my-project" : "/home/user/my-project";
+
+    private static readonly string Project =
+        OperatingSystem.IsWindows() ? @"D:\Projects\my-project" : "/home/user/my-project";
 
     /// <summary>The documented example payload (antigravity.google/docs/cli/statusline), trimmed.</summary>
-    internal static string Payload(string cwd, string state = "idle", string conversation = Conversation, string extra = "") =>
-        $$"""
-        {
-          "cwd": "{{cwd.Replace("\\", "\\\\")}}",
-          "session_id": "{{conversation}}",
-          "conversation_id": "{{conversation}}",
-          "transcript_path": "/home/user/.gemini/antigravity/brain/x/.system_generated/logs/transcript.jsonl",
-          "conversation_title": "Explain the factorial function",
-          "model": { "id": "Gemini 4 Argon (Medium)", "display_name": "Gemini 4 Argon (Medium)", "effort": "medium" },
-          "workspace": { "current_dir": "{{cwd.Replace("\\", "\\\\")}}", "project_dir": "{{cwd.Replace("\\", "\\\\")}}" },
-          "version": "1.4.5",
-          "context_window": {
-            "total_input_tokens": 88244, "total_output_tokens": 61074, "context_window_size": 1048576,
-            "used_percentage": 14.24, "remaining_percentage": 85.76,
-            "current_usage": { "input_tokens": 63382, "output_tokens": 346, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 20857 }
-          },
-          "product": "antigravity",
-          "quota": {
-            "gemini-weekly": { "remaining_fraction": 0.9378, "reset_time": "2026-11-20T07:50:32Z", "reset_in_seconds": 560580 },
-            "gemini-5h": { "remaining_fraction": 0.5, "reset_in_seconds": 3600 },
-            "3p-5h": { "remaining_amount": 12 },
-            "3p-weekly": { "remaining_fraction": 0.2, "disabled": true }
-          },
-          "agent_state": "{{state}}",
-          "plan_tier": "Pro",
-          "email": "developer@example.com"{{extra}}
-        }
-        """;
-
-    private sealed class FakeProbe(params int[] alive) : IProcessProbe
+    internal static string Payload(string cwd, string state = "idle", string conversation = Conversation,
+        string extra = "")
     {
-        public bool IsAlive(int pid, long? procStart, DateTimeOffset? startedAt) => alive.Contains(pid);
+        return $$"""
+                 {
+                   "cwd": "{{cwd.Replace("\\", "\\\\")}}",
+                   "session_id": "{{conversation}}",
+                   "conversation_id": "{{conversation}}",
+                   "transcript_path": "/home/user/.gemini/antigravity/brain/x/.system_generated/logs/transcript.jsonl",
+                   "conversation_title": "Explain the factorial function",
+                   "model": { "id": "Gemini 4 Argon (Medium)", "display_name": "Gemini 4 Argon (Medium)", "effort": "medium" },
+                   "workspace": { "current_dir": "{{cwd.Replace("\\", "\\\\")}}", "project_dir": "{{cwd.Replace("\\", "\\\\")}}" },
+                   "version": "1.4.5",
+                   "context_window": {
+                     "total_input_tokens": 88244, "total_output_tokens": 61074, "context_window_size": 1048576,
+                     "used_percentage": 14.24, "remaining_percentage": 85.76,
+                     "current_usage": { "input_tokens": 63382, "output_tokens": 346, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 20857 }
+                   },
+                   "product": "antigravity",
+                   "quota": {
+                     "gemini-weekly": { "remaining_fraction": 0.9378, "reset_time": "2026-11-20T07:50:32Z", "reset_in_seconds": 560580 },
+                     "gemini-5h": { "remaining_fraction": 0.5, "reset_in_seconds": 3600 },
+                     "3p-5h": { "remaining_amount": 12 },
+                     "3p-weekly": { "remaining_fraction": 0.2, "disabled": true }
+                   },
+                   "agent_state": "{{state}}",
+                   "plan_tier": "Pro",
+                   "email": "developer@example.com"{{extra}}
+                 }
+                 """;
     }
 
     [Fact]
@@ -83,7 +83,8 @@ public class AntigravityTests
     [InlineData("dreaming", "", SessionStatus.Unknown)]
     public void Agent_states_map_to_working_idle_and_waiting(string state, string extra, SessionStatus expected)
     {
-        Assert.Equal(expected, AgyStatusParser.Parse(Payload(Project, state, extra: extra), Now, 1, null, null)!.Status);
+        Assert.Equal(expected,
+            AgyStatusParser.Parse(Payload(Project, state, extra: extra), Now, 1, null, null)!.Status);
     }
 
     [Fact]
@@ -105,7 +106,8 @@ public class AntigravityTests
         var store = new AgyStatusStore(dir.Path);
         store.Write(AgyStatusParser.Parse(Payload(Project, conversation: ""), Now, 4100, null, null)!);
         store.Write(AgyStatusParser.Parse(Payload(Project), Now, 4100, null, null)!);
-        store.Write(AgyStatusParser.Parse(Payload(Project, conversation: "aaaaaaaa-abcd-ef01-2345-6789abcdef01"), Now.AddDays(-20), 4000, null, null)!);
+        store.Write(AgyStatusParser.Parse(Payload(Project, conversation: "aaaaaaaa-abcd-ef01-2345-6789abcdef01"),
+            Now.AddDays(-20), 4000, null, null)!);
 
         var all = store.ReadAll();
 
@@ -125,7 +127,8 @@ public class AntigravityTests
         var project = dir.Combine("p");
         var other = dir.Combine("other");
         store.Write(AgyStatusParser.Parse(Payload(project, "working"), Now, 4100, null, Now.AddMinutes(-3))!);
-        store.Write(AgyStatusParser.Parse(Payload(project, conversation: "bbbbbbbb-abcd-ef01-2345-6789abcdef01"), Now.AddMinutes(-60), 3900, null, null)!);
+        store.Write(AgyStatusParser.Parse(Payload(project, conversation: "bbbbbbbb-abcd-ef01-2345-6789abcdef01"),
+            Now.AddMinutes(-60), 3900, null, null)!);
         dir.Write(Path.Combine(".gemini", "antigravity-cli", "cache", "last_conversations.json"),
             $$"""{"{{other.Replace("\\", "\\\\")}}":"cccccccc-abcd-ef01-2345-6789abcdef01"}""");
         var processes = new FakeLister("agy",
@@ -165,7 +168,8 @@ public class AntigravityTests
         const string other = "dddddddd-abcd-ef01-2345-6789abcdef01";
         const string cached = "eeeeeeee-abcd-ef01-2345-6789abcdef01";
         store.Write(AgyStatusParser.Parse(Payload(project, "working"), Now, 4100, null, Now.AddMinutes(-3))!);
-        store.Write(AgyStatusParser.Parse(Payload(project, conversation: other), Now.AddMinutes(-1), 4200, null, Now.AddMinutes(-2),
+        store.Write(AgyStatusParser.Parse(Payload(project, conversation: other), Now.AddMinutes(-1), 4200, null,
+            Now.AddMinutes(-2),
             second.GeminiDir + Path.DirectorySeparatorChar)!);
         dir.Write(Path.Combine("data", "agy", "second", "antigravity-cli", "cache", "last_conversations.json"),
             $$"""{"{{project.Replace("\\", "\\\\")}}":"{{cached}}"}""");
@@ -186,6 +190,15 @@ public class AntigravityTests
         Assert.Equal("", scan.Sessions.Single(s => s.Pid == 4400).AccountId);
         Assert.Equal(Conversation, scan.LatestQuota["antigravity"].ConversationId);
         Assert.Equal(other, scan.LatestQuota["second"].ConversationId);
-        Assert.Equal("second", scanner.Recent(scan.Records, new HashSet<string>(), 5).Single(r => r.SessionId == other).AccountId);
+        Assert.Equal("second",
+            scanner.Recent(scan.Records, new HashSet<string>(), 5).Single(r => r.SessionId == other).AccountId);
+    }
+
+    private sealed class FakeProbe(params int[] alive) : IProcessProbe
+    {
+        public bool IsAlive(int pid, long? procStart, DateTimeOffset? startedAt)
+        {
+            return alive.Contains(pid);
+        }
     }
 }

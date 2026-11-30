@@ -1,6 +1,5 @@
 using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Config;
-using AgentsTray.Core.Logging;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Text;
@@ -64,29 +63,11 @@ public class InfrastructureTests
     }
 
     [Fact]
-    public void The_log_appends_and_rotates()
-    {
-        using var dir = new TempDir();
-        var log = new FileLog(dir.Combine(@"logs\app.log"), maxBytes: 200);
-
-        log.Info("started");
-        log.Error("failed", new InvalidOperationException("boom"));
-        Assert.Contains("ERROR failed | InvalidOperationException: boom", File.ReadAllText(log.Path));
-
-        for (var i = 0; i < 10; i++)
-        {
-            log.Info("line " + new string('x', 40));
-        }
-
-        Assert.True(File.Exists(log.Path + ".1"));
-        Assert.Contains("line", File.ReadAllText(log.Path));
-    }
-
-    [Fact]
     public void Plan_label_reads_a_credentials_file()
     {
         using var dir = new TempDir();
-        var path = dir.Write(".credentials.json", """{"claudeAiOauth":{"subscriptionType":"max","rateLimitTier":"default_claude_max_5x"}}""");
+        var path = dir.Write(".credentials.json",
+            """{"claudeAiOauth":{"subscriptionType":"max","rateLimitTier":"default_claude_max_5x"}}""");
 
         Assert.Equal("Max 5x", PlanLabel.FromCredentialsFile(path));
         Assert.Null(PlanLabel.FromCredentialsFile(dir.Combine("missing.json")));
@@ -106,9 +87,7 @@ public class InfrastructureTests
     {
         var texts = Texts.For(Language.Ru);
         foreach (var error in Enum.GetValues<AccountError>())
-        {
             Assert.False(string.IsNullOrWhiteSpace(texts.ErrorText(error)));
-        }
 
         Assert.Equal("Основная", texts.AccountName(Account.Main(DateTimeOffset.UnixEpoch)));
         Assert.Equal("Work", texts.AccountName(new Account("work", "Work", false, "c", DateTimeOffset.UnixEpoch)));

@@ -12,7 +12,8 @@ public class PlanLabelTests
     public void Names_the_plan(string subscription, string? tier, string expected)
     {
         var tierJson = tier is null ? "" : $",\"rateLimitTier\":\"{tier}\"";
-        var json = $$$"""{"claudeAiOauth":{"accessToken":"secret","subscriptionType":"{{{subscription}}}"{{{tierJson}}}}}""";
+        var json =
+            $$$"""{"claudeAiOauth":{"accessToken":"secret","subscriptionType":"{{{subscription}}}"{{{tierJson}}}}}""";
 
         Assert.Equal(expected, PlanLabel.FromCredentials(json));
     }

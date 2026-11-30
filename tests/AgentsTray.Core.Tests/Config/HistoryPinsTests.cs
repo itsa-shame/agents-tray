@@ -64,7 +64,8 @@ public class HistoryPinsTests
     [Fact]
     public void Pins_past_the_limit_drop_the_oldest()
     {
-        var pins = Enumerable.Range(0, PinnedSessions.MaxPins + 2).Aggregate(PinnedSessions.None, (all, i) => all.Pin(Pin($"s{i}")));
+        var pins = Enumerable.Range(0, PinnedSessions.MaxPins + 2)
+            .Aggregate(PinnedSessions.None, (all, i) => all.Pin(Pin($"s{i}")));
 
         Assert.Equal(PinnedSessions.MaxPins, pins.Items.Count);
         Assert.Equal($"s{PinnedSessions.MaxPins + 1}", pins.Items[0].Id);
@@ -74,7 +75,8 @@ public class HistoryPinsTests
     [Fact]
     public void A_pin_remembers_what_resuming_the_session_needs()
     {
-        var session = new RecentSession("abc", "Release notes", Site, Now) { Agent = AgentKind.Codex, AccountId = "work" };
+        var session = new RecentSession("abc", "Release notes", Site, Now)
+            { Agent = AgentKind.Codex, AccountId = "work" };
 
         var back = PinnedSession.From(session).ToRecent();
 
@@ -86,5 +88,8 @@ public class HistoryPinsTests
         Assert.Equal("work", back.AccountId);
     }
 
-    private static PinnedSession Pin(string id) => new(id, AgentKind.Claude, null, "Title " + id, Site, Now);
+    private static PinnedSession Pin(string id)
+    {
+        return new PinnedSession(id, AgentKind.Claude, null, "Title " + id, Site, Now);
+    }
 }

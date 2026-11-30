@@ -55,7 +55,8 @@ public class CodexHomesTests
         var home = dir.Combine("data", "codex", "work");
         dir.Write(Path.Combine("data", "codex", "work", "AGENTS.md"), "kept");
 
-        var copied = CodexHomeSeed.Create(main, home, [CodexHomeSeed.Config, CodexHomeSeed.Instructions, CodexHomeSeed.Skills]);
+        var copied = CodexHomeSeed.Create(main, home,
+            [CodexHomeSeed.Config, CodexHomeSeed.Instructions, CodexHomeSeed.Skills]);
 
         Assert.Equal([CodexHomeSeed.Config, CodexHomeSeed.Skills], copied);
         Assert.Equal("model = \"main\"", File.ReadAllText(Path.Combine(home, "config.toml")));

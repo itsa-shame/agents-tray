@@ -15,12 +15,11 @@ case "$arch" in arm64 | x64) ;; *) echo "Unsupported architecture: $arch" >&2; e
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 # The app bundle comes from a Release build in place: `dotnet publish -o` for Mac Catalyst splits the
-# bundle between the publish folder and bin/ and leaves neither complete. Only the Mac Catalyst
-# target is built, so restore does not look at the Windows one.
-bin="$repo/src/AgentsTray.App/bin/Release/net10.0-maccatalyst/maccatalyst-$arch"
+# bundle between the publish folder and bin/ and leaves neither complete.
+bin="$repo/src/AgentsTray.App.Mac/bin/Release/net10.0-maccatalyst/maccatalyst-$arch"
 rm -rf "$bin"
-dotnet build "$repo/src/AgentsTray.App/AgentsTray.App.csproj" -f net10.0-maccatalyst -c Release \
-  -p:AgentsTrayTargets=net10.0-maccatalyst -p:RuntimeIdentifier="maccatalyst-$arch" --nologo -v quiet
+dotnet build "$repo/src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj" -c Release \
+  -p:RuntimeIdentifier="maccatalyst-$arch" --nologo -v quiet
 # A complete bundle: its Info.plist names an executable that is there.
 complete() {
   local exe

@@ -4,9 +4,11 @@ namespace AgentsTray.Core.Tests.Sessions;
 
 public class RecentSessionFinderTests
 {
-    private static string Transcript(string title, string cwd) =>
-        $$"""{"type":"user","cwd":"{{cwd.Replace("\\", "\\\\")}}","timestamp":"2026-11-17T10:00:00Z"}""" + "\n" +
-        $$"""{"type":"ai-title","aiTitle":"{{title}}"}""" + "\n";
+    private static string Transcript(string title, string cwd)
+    {
+        return $$"""{"type":"user","cwd":"{{cwd.Replace("\\", "\\\\")}}","timestamp":"2026-11-17T10:00:00Z"}""" + "\n" +
+               $$"""{"type":"ai-title","aiTitle":"{{title}}"}""" + "\n";
+    }
 
     [Trait("Paths", "Windows")]
     [Fact]
@@ -21,7 +23,8 @@ public class RecentSessionFinderTests
         File.SetLastWriteTimeUtc(b, DateTime.UtcNow.AddHours(-2));
         File.SetLastWriteTimeUtc(c, DateTime.UtcNow.AddHours(-1));
 
-        var recent = RecentSessionFinder.Find(claude.Combine("projects"), new HashSet<string> { "bbb" }, 5, new TranscriptCache());
+        var recent = RecentSessionFinder.Find(claude.Combine("projects"), new HashSet<string> { "bbb" }, 5,
+            new TranscriptCache());
 
         Assert.Equal(["Newest", "Oldest"], recent.Select(r => r.Title));
         Assert.Equal(@"C:\Users\user", recent[0].Cwd);
@@ -34,12 +37,10 @@ public class RecentSessionFinderTests
     {
         using var claude = new TempDir();
         claude.Write(@"projects\x\nocwd.jsonl", """{"type":"ai-title","aiTitle":"No folder"}""" + "\n");
-        for (var i = 0; i < 4; i++)
-        {
-            claude.Write($@"projects\x\s{i}.jsonl", Transcript($"T{i}", @"D:\Projects"));
-        }
+        for (var i = 0; i < 4; i++) claude.Write($@"projects\x\s{i}.jsonl", Transcript($"T{i}", @"D:\Projects"));
 
-        var recent = RecentSessionFinder.Find(claude.Combine("projects"), new HashSet<string>(), 2, new TranscriptCache());
+        var recent =
+            RecentSessionFinder.Find(claude.Combine("projects"), new HashSet<string>(), 2, new TranscriptCache());
 
         Assert.Equal(2, recent.Count);
         Assert.DoesNotContain(recent, r => r.Title == "No folder");
@@ -58,7 +59,8 @@ public class RecentSessionFinderTests
             """{"type":"user","cwd":"D:\\Projects","timestamp":"2026-11-17T09:00:00Z","message":{"role":"user","content":"Same prompt"}}""",
             """{"type":"last-prompt","lastPrompt":"Same prompt"}""") + "\n");
 
-        var recent = RecentSessionFinder.Find(claude.Combine("projects"), new HashSet<string>(), 5, new TranscriptCache());
+        var recent =
+            RecentSessionFinder.Find(claude.Combine("projects"), new HashSet<string>(), 5, new TranscriptCache());
 
         Assert.Equal("Port the importer\nNow add tests", recent.Single(r => r.SessionId == "p").PromptText);
         Assert.Equal("Same prompt", recent.Single(r => r.SessionId == "q").PromptText);
@@ -72,7 +74,8 @@ public class RecentSessionFinderTests
         claude.Write(@"projects\C--Users-user\moved.jsonl",
             Transcript("Moved around", @"C:\Users\user") + Transcript("Moved around", @"D:\Projects\other"));
 
-        var recent = Assert.Single(RecentSessionFinder.Find(claude.Combine("projects"), new HashSet<string>(), 5, new TranscriptCache()));
+        var recent = Assert.Single(RecentSessionFinder.Find(claude.Combine("projects"), new HashSet<string>(), 5,
+            new TranscriptCache()));
 
         Assert.Equal(@"C:\Users\user", recent.Cwd);
     }

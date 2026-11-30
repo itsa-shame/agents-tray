@@ -7,10 +7,12 @@ public sealed class Meter : Grid
         nameof(Percent), typeof(double), typeof(Meter), 0.0, propertyChanged: (b, _, _) => ((Meter)b).Layout());
 
     public static readonly BindableProperty FillProperty = BindableProperty.Create(
-        nameof(Fill), typeof(Color), typeof(Meter), Colors.Transparent, propertyChanged: (b, _, value) => ((Meter)b)._fill.Color = (Color)value);
+        nameof(Fill), typeof(Color), typeof(Meter), Colors.Transparent,
+        propertyChanged: (b, _, value) => ((Meter)b)._fill.Color = (Color)value);
+
+    private readonly BoxView _fill = new() { CornerRadius = 2 };
 
     private readonly BoxView _track = new() { CornerRadius = 2 };
-    private readonly BoxView _fill = new() { CornerRadius = 2 };
 
     public Meter()
     {
@@ -42,7 +44,7 @@ public sealed class Meter : Grid
         ColumnDefinitions =
         [
             new ColumnDefinition(new GridLength(percent, GridUnitType.Star)),
-            new ColumnDefinition(new GridLength(100 - percent, GridUnitType.Star)),
+            new ColumnDefinition(new GridLength(100 - percent, GridUnitType.Star))
         ];
         _fill.IsVisible = percent > 0;
     }

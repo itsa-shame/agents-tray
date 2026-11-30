@@ -1,4 +1,5 @@
-<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8"?>
+
 <!--
   The design code (AGENTS.md, "Design code"): Windows 11 look on WinUI tokens. Colours are not here:
   ThemeResources puts <Token>Color / <Token>Brush resources in at runtime from the desktop theme and
@@ -269,7 +270,6 @@
     <Style x:Key="TipSection" TargetType="Label" BasedOn="{StaticResource TypeCaption}">
         <Setter Property="FontFamily" Value="{DynamicResource FontTextStrong}" />
         <Setter Property="FontAttributes" Value="{DynamicResource StrongAttributes}" />
-        <Setter Property="TextColor" Value="{DynamicResource TextSecondaryColor}" />
     </Style>
 
     <!-- Between the card's sections: a hairline across the whole card (out past its 6 padding), 10 above and below. -->

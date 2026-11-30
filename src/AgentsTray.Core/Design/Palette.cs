@@ -2,7 +2,10 @@ namespace AgentsTray.Core.Design;
 
 public readonly record struct Rgba(byte R, byte G, byte B, byte A = 255)
 {
-    public Rgba WithAlpha(byte alpha) => this with { A = alpha };
+    public Rgba WithAlpha(byte alpha)
+    {
+        return this with { A = alpha };
+    }
 }
 
 /// <summary>The colour tokens of the design code (Windows 11 look on WinUI tokens; see AGENTS.md).</summary>
@@ -56,13 +59,17 @@ public static class Palette
             AccentFillHover = fill.WithAlpha(230),
             AccentText = text,
             AccentArea = fill.WithAlpha(64),
-            SelectionFill = fill.WithAlpha(96),
+            SelectionFill = fill.WithAlpha(96)
         };
     }
 
     /// <summary>HKCU\Software\Microsoft\Windows\DWM AccentColor is 0xAABBGGRR; 0 means missing.</summary>
-    public static Rgba? FromAbgr(uint? value) =>
-        value is null or 0 ? null : new Rgba((byte)(value & 0xFF), (byte)((value >> 8) & 0xFF), (byte)((value >> 16) & 0xFF));
+    public static Rgba? FromAbgr(uint? value)
+    {
+        return value is null or 0
+            ? null
+            : new Rgba((byte)(value & 0xFF), (byte)((value >> 8) & 0xFF), (byte)((value >> 16) & 0xFF));
+    }
 
     /// <summary>Windows 11 accent shades: lighter ones move toward white, darker ones toward black (in HSL).</summary>
     public static Rgba Shade(Rgba color, double step)
@@ -72,65 +79,73 @@ public static class Palette
         return FromHsl(h, s, Math.Clamp(lightness, 0, 1), color.A);
     }
 
-    /// <summary><paramref name="color"/> moved toward <paramref name="target"/> by <paramref name="amount"/> (0..1).</summary>
+    /// <summary><paramref name="color" /> moved toward <paramref name="target" /> by <paramref name="amount" /> (0..1).</summary>
     public static Rgba Mix(Rgba color, Rgba target, double amount)
     {
         var k = Math.Clamp(amount, 0, 1);
-        byte Channel(byte from, byte to) => (byte)Math.Round(from + (to - from) * k, MidpointRounding.AwayFromZero);
+
+        byte Channel(byte from, byte to)
+        {
+            return (byte)Math.Round(from + (to - from) * k, MidpointRounding.AwayFromZero);
+        }
+
         return new Rgba(Channel(color.R, target.R), Channel(color.G, target.G), Channel(color.B, target.B), color.A);
     }
 
-    private static ThemeColors LightTokens(bool acrylic) => new(
-        IsLight: true,
-        UseAcrylic: acrylic,
-        SurfaceFill: acrylic ? new Rgba(249, 249, 249, 40) : new Rgba(249, 249, 249, 242),
-        SurfaceStroke: new Rgba(0, 0, 0, 26),
-        TextPrimary: new Rgba(0, 0, 0, 228),
-        TextSecondary: new Rgba(0, 0, 0, 158),
-        TextTertiary: new Rgba(0, 0, 0, 114),
-        TextDisabled: new Rgba(0, 0, 0, 92),
-        TextOnAccent: new Rgba(255, 255, 255),
-        ControlFill: new Rgba(255, 255, 255, 179),
-        ControlFillHover: new Rgba(249, 249, 249, 128),
-        ControlStroke: new Rgba(0, 0, 0, 15),
-        SubtleFillHover: new Rgba(0, 0, 0, 9),
-        Divider: new Rgba(0, 0, 0, 15),
-        TrackFill: new Rgba(0, 0, 0, 24),
-        Critical: new Rgba(196, 43, 28),
-        Caution: new Rgba(157, 93, 0),
-        Success: new Rgba(15, 123, 15),
-        default, default, default, default, default, default);
+    private static ThemeColors LightTokens(bool acrylic)
+    {
+        return new ThemeColors(
+            true,
+            acrylic,
+            acrylic ? new Rgba(249, 249, 249, 40) : new Rgba(249, 249, 249, 242),
+            new Rgba(0, 0, 0, 26),
+            new Rgba(0, 0, 0, 228),
+            new Rgba(0, 0, 0, 158),
+            new Rgba(0, 0, 0, 114),
+            new Rgba(0, 0, 0, 92),
+            new Rgba(255, 255, 255),
+            new Rgba(255, 255, 255, 179),
+            new Rgba(249, 249, 249, 128),
+            new Rgba(0, 0, 0, 15),
+            new Rgba(0, 0, 0, 9),
+            new Rgba(0, 0, 0, 15),
+            new Rgba(0, 0, 0, 24),
+            new Rgba(196, 43, 28),
+            new Rgba(157, 93, 0),
+            new Rgba(15, 123, 15),
+            default, default, default, default, default, default);
+    }
 
-    private static ThemeColors DarkTokens(bool acrylic) => new(
-        IsLight: false,
-        UseAcrylic: acrylic,
-        SurfaceFill: acrylic ? new Rgba(32, 32, 32, 70) : new Rgba(44, 44, 44, 242),
-        SurfaceStroke: new Rgba(117, 117, 117, 102),
-        TextPrimary: new Rgba(255, 255, 255),
-        TextSecondary: new Rgba(255, 255, 255, 197),
-        TextTertiary: new Rgba(255, 255, 255, 135),
-        TextDisabled: new Rgba(255, 255, 255, 93),
-        TextOnAccent: new Rgba(0, 0, 0),
-        ControlFill: new Rgba(255, 255, 255, 15),
-        ControlFillHover: new Rgba(255, 255, 255, 21),
-        ControlStroke: new Rgba(255, 255, 255, 18),
-        SubtleFillHover: new Rgba(255, 255, 255, 15),
-        Divider: new Rgba(255, 255, 255, 21),
-        TrackFill: new Rgba(255, 255, 255, 40),
-        Critical: new Rgba(255, 153, 164),
-        Caution: new Rgba(252, 225, 0),
-        Success: new Rgba(108, 203, 95),
-        default, default, default, default, default, default);
+    private static ThemeColors DarkTokens(bool acrylic)
+    {
+        return new ThemeColors(
+            false,
+            acrylic,
+            acrylic ? new Rgba(32, 32, 32, 70) : new Rgba(44, 44, 44, 242),
+            new Rgba(117, 117, 117, 102),
+            new Rgba(255, 255, 255),
+            new Rgba(255, 255, 255, 197),
+            new Rgba(255, 255, 255, 135),
+            new Rgba(255, 255, 255, 93),
+            new Rgba(0, 0, 0),
+            new Rgba(255, 255, 255, 15),
+            new Rgba(255, 255, 255, 21),
+            new Rgba(255, 255, 255, 18),
+            new Rgba(255, 255, 255, 15),
+            new Rgba(255, 255, 255, 21),
+            new Rgba(255, 255, 255, 40),
+            new Rgba(255, 153, 164),
+            new Rgba(252, 225, 0),
+            new Rgba(108, 203, 95),
+            default, default, default, default, default, default);
+    }
 
     private static (double H, double S, double L) ToHsl(Rgba c)
     {
         double r = c.R / 255.0, g = c.G / 255.0, b = c.B / 255.0;
         double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
         var l = (max + min) / 2;
-        if (max == min)
-        {
-            return (0, 0, l);
-        }
+        if (max == min) return (0, 0, l);
 
         var d = max - min;
         var s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
@@ -148,7 +163,12 @@ public static class Palette
 
         var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
         var p = 2 * l - q;
-        byte Channel(double t) => (byte)Math.Round(HueToRgb(p, q, t) * 255, MidpointRounding.AwayFromZero);
+
+        byte Channel(double t)
+        {
+            return (byte)Math.Round(HueToRgb(p, q, t) * 255, MidpointRounding.AwayFromZero);
+        }
+
         return new Rgba(Channel(h + 1.0 / 3), Channel(h), Channel(h - 1.0 / 3), alpha);
     }
 

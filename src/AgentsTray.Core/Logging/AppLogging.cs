@@ -1,0 +1,45 @@
+using System.Globalization;
+using Serilog;
+using Serilog.Core;
+using Serilog.Events;
+
+namespace AgentsTray.Core.Logging;
+
+/// <summary>
+///     The log of one kind of process ("app", "cli"): Serilog rolling files under the app's log folder, read through
+///     Microsoft.Extensions.Logging. A new file each day and past <see cref="FileSizeLimit" />
+///     (<c>app-20261130.log</c>, <c>app-20261130_001.log</c>), the last <see cref="RetainedFiles" /> kept. Shared, because
+///     several processes write at once: the status-line CLI runs on every refresh, and a second app start (--show, --exit)
+///     logs before it hands over. Never logs tokens.
+/// </summary>
+public static class AppLogging
+{
+    public const long FileSizeLimit = 1_000_000;
+    public const int RetainedFiles = 7;
+
+    /// <summary>One line per event; an exception follows with its stack.</summary>
+    private const string OutputTemplate =
+        "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} {Level:u3} {SourceContext}: {Message:lj}{NewLine}{Exception}";
+
+    /// <summary>
+    ///     The logger behind the process's ILoggerFactory (SerilogLoggerFactory / AddSerilog). Dispose it when the
+    ///     process exits: that closes the shared file.
+    /// </summary>
+    public static Logger Create(string logDir, string name, long fileSizeLimit = FileSizeLimit)
+    {
+        return new LoggerConfiguration()
+            .MinimumLevel.Information()
+            // MAUI reports binding and layout details at Information; only its warnings and errors belong here.
+            .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+            .WriteTo.File(
+                Path.Combine(logDir, name + "-.log"),
+                formatProvider: CultureInfo.InvariantCulture,
+                outputTemplate: OutputTemplate,
+                fileSizeLimitBytes: fileSizeLimit,
+                rollingInterval: RollingInterval.Day,
+                rollOnFileSizeLimit: true,
+                retainedFileCountLimit: RetainedFiles,
+                shared: true)
+            .CreateLogger();
+    }
+}

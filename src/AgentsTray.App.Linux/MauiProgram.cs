@@ -2,6 +2,7 @@ using AgentsTray.App.Linux.Gestures;
 using AgentsTray.App.Linux.Handlers;
 using AgentsTray.UI;
 using AgentsTray.UI.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Platforms.Linux.Gtk4.Hosting;
 
 namespace AgentsTray.App.Linux;
@@ -16,7 +17,7 @@ public static class MauiProgram
         LabelLineBreaks.Register();
         var app = MauiApp.CreateBuilder()
             .UseMauiAppLinuxGtk4<AgentsTrayApp>()
-            .UseAgentsTray(log => new LinuxShell(log))
+            .UseAgentsTray(services => new LinuxShell(services.GetRequiredService<ILoggerFactory>()))
             .ConfigureMauiHandlers(handlers => handlers.AddHandler<Border, SizedBorderHandler>())
             .Build();
         return app;

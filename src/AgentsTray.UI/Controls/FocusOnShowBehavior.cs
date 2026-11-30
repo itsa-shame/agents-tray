@@ -1,3 +1,5 @@
+using System.ComponentModel;
+
 namespace AgentsTray.UI.Controls;
 
 /// <summary>Puts the caret in a text box as soon as it is shown (an inline editor opening), its text selected.</summary>
@@ -17,20 +19,14 @@ public sealed class FocusOnShowBehavior : Behavior<Entry>
         base.OnDetachingFrom(entry);
     }
 
-    private void OnPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    private void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(VisualElement.IsVisible))
-        {
-            OnShown(sender, EventArgs.Empty);
-        }
+        if (e.PropertyName == nameof(VisualElement.IsVisible)) OnShown(sender, EventArgs.Empty);
     }
 
     private static void OnShown(object? sender, EventArgs e)
     {
-        if (sender is not Entry { IsVisible: true } entry || !IsShownUp(entry))
-        {
-            return;
-        }
+        if (sender is not Entry { IsVisible: true } entry || !IsShownUp(entry)) return;
 
         entry.Dispatcher.Dispatch(() =>
         {
@@ -44,12 +40,8 @@ public sealed class FocusOnShowBehavior : Behavior<Entry>
     private static bool IsShownUp(Element element)
     {
         for (var current = element; current is not null; current = current.Parent)
-        {
             if (current is VisualElement { IsVisible: false })
-            {
                 return false;
-            }
-        }
 
         return true;
     }

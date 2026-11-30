@@ -3,14 +3,16 @@ using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Text;
 using AgentsTray.UI.Card;
 using AgentsTray.UI.Platform;
+using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.UI.Shell;
 
 /// <summary>
-/// <c>--screenshots &lt;folder&gt;</c>: renders the card with made-up data (DemoData) in dark and light
-/// (also with the Antigravity tile selected), the session history, the settings (the agents, tiles, history, CLI and configurations pages, and a search),
-/// the add-subscription panel and the tray icons into PNGs for the README, then quits. Nothing is read
-/// from or written to the user's data.
+///     <c>--screenshots &lt;folder&gt;</c>: renders the card with made-up data (DemoData) in dark and light
+///     (also with the Antigravity tile selected), the session history, the settings (the agents, tiles, history, CLI and
+///     configurations pages, and a search),
+///     the add-subscription panel and the tray icons into PNGs for the README, then quits. Nothing is read
+///     from or written to the user's data.
 /// </summary>
 public sealed partial class TrayController
 {
@@ -24,14 +26,14 @@ public sealed partial class TrayController
         {
             Directory.CreateDirectory(folder);
             IconPreview.Save(folder);
-            _last = _data.Load(detailed: true);
+            _last = _data.Load(true);
             _viewModel.Apply(_last, _state);
             _cardVisible = true;
             // The card in the order it opens here (a macOS run shows the sections reversed, from the menu bar).
-            _viewModel.Direction = _shell.CardDirectionFor(_window!);
+            _viewModel.Direction = _shell.CardDirectionFor(CardWindow!);
             foreach (var (name, light) in new[] { ("dark", false), ("light", true) })
             {
-                ApplyColors(new ThemeInfo(light, Transparency: false, ScreenshotAccent, light));
+                ApplyColors(new ThemeInfo(light, false, ScreenshotAccent, light));
                 _viewModel.CloseAdd();
                 await CaptureAsync(Path.Combine(folder, $"card-{name}.png"));
                 await CaptureTipAsync(Path.Combine(folder, $"card-tip-{name}.png"));
@@ -65,14 +67,15 @@ public sealed partial class TrayController
             }
 
             _state.UpdateConfig(_state.Config with { Language = Language.Ru });
-            _viewModel.Apply(_data.Load(detailed: true), _state);
-            ApplyColors(new ThemeInfo(false, Transparency: false, ScreenshotAccent, false));
+            _viewModel.Apply(_data.Load(true), _state);
+            ApplyColors(new ThemeInfo(false, false, ScreenshotAccent, false));
             await CaptureAsync(Path.Combine(folder, "card-ru.png"));
-            _log.Info("screenshots saved to " + folder);
+            _logger.LogInformation("screenshots saved to {Folder}", folder);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or NotImplementedException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException
+                                          or NotImplementedException)
         {
-            _log.Error("screenshots failed", error);
+            _logger.LogError(error, "screenshots failed");
         }
         finally
         {
@@ -83,10 +86,7 @@ public sealed partial class TrayController
     /// <summary>The card with the first session row's tip open, as resting the pointer on it shows it.</summary>
     private async Task CaptureTipAsync(string path)
     {
-        if (FirstWithTip(_page!) is not { } row || HoverTip.GetTip(row) is not { } tip)
-        {
-            return;
-        }
+        if (FirstWithTip(_page!) is not { } row || HoverTip.GetTip(row) is not { } tip) return;
 
         _page!.Tips.Show(tip, row, row.Width / 3);
         await CaptureAsync(path);
@@ -98,42 +98,37 @@ public sealed partial class TrayController
         foreach (var child in element.GetVisualChildren())
         {
             // A hidden panel (the in-card history, where the history has a window) keeps rows too: skip it whole.
-            if (child is VisualElement { IsVisible: false })
-            {
-                continue;
-            }
+            if (child is VisualElement { IsVisible: false }) continue;
 
-            if (child is View view && HoverTip.GetTip(view) is not null)
-            {
-                return view;
-            }
+            if (child is View view && HoverTip.GetTip(view) is not null) return view;
 
-            if (FirstWithTip(child) is { } found)
-            {
-                return found;
-            }
+            if (FirstWithTip(child) is { } found) return found;
         }
 
         return null;
     }
 
-    private void SelectSettingsPage(SettingsPageId page) =>
+    private void SelectSettingsPage(SettingsPageId page)
+    {
         _viewModel.Settings.Nav.FirstOrDefault(item => item.Page == page)?.Select.Execute(page);
+    }
 
-    private void SelectTile(string id) =>
+    private void SelectTile(string id)
+    {
         _viewModel.Accounts.FirstOrDefault(item => item.Row.Id == id)?.Commands.SelectAccount.Execute(id);
+    }
 
     /// <summary>Shows the card off-screen at its size, corrects the size once by what the layout really got, then captures it.</summary>
     private async Task CaptureAsync(string path)
     {
         await Task.Delay(LayoutDelay);
         var size = CardSize();
-        _shell.ShowCardForCapture(_window!, size);
+        _shell.ShowCardForCapture(CardWindow!, size);
         await Task.Delay(LayoutDelay);
         var error = _wantedSurfaceHeight - _page!.Surface.Height;
         if (Math.Abs(error) >= 1)
         {
-            _shell.ShowCardForCapture(_window!, new Size(size.Width, size.Height + error));
+            _shell.ShowCardForCapture(CardWindow!, new Size(size.Width, size.Height + error));
             await Task.Delay(LayoutDelay);
         }
 
@@ -171,8 +166,8 @@ public sealed partial class TrayController
     private static async Task SaveAsync(VisualElement element, string path)
     {
         var shot = await element.CaptureAsync()
-            ?? throw new InvalidOperationException("The platform returned no screenshot.");
+                   ?? throw new InvalidOperationException("The platform returned no screenshot.");
         await using var file = File.Create(path);
-        await shot.CopyToAsync(file, ScreenshotFormat.Png);
+        await shot.CopyToAsync(file);
     }
 }

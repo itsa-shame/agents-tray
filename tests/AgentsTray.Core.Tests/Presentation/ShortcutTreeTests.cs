@@ -52,7 +52,8 @@ public class ShortcutTreeTests
     [Fact]
     public void A_recorded_chord_becomes_a_shortcut_only_with_a_modifier_and_a_known_key()
     {
-        Assert.Equal(Hotkey.Parse("Ctrl+Alt+H"), Hotkey.FromChord(new KeyChord(HotkeyModifiers.Ctrl | HotkeyModifiers.Alt, "h")));
+        Assert.Equal(Hotkey.Parse("Ctrl+Alt+H"),
+            Hotkey.FromChord(new KeyChord(HotkeyModifiers.Ctrl | HotkeyModifiers.Alt, "h")));
         Assert.Null(Hotkey.FromChord(new KeyChord(HotkeyModifiers.Shift, "H")));
         Assert.Null(Hotkey.FromChord(new KeyChord(HotkeyModifiers.Ctrl, null)));
     }

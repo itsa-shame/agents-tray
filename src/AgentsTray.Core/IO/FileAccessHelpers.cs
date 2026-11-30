@@ -3,8 +3,8 @@ using System.Text;
 namespace AgentsTray.Core.IO;
 
 /// <summary>
-/// Files shared between the tray app and the status-line helper: writers replace a file in one
-/// step, readers open it so that a concurrent replace does not fail.
+///     Files shared between the tray app and the status-line helper: writers replace a file in one
+///     step, readers open it so that a concurrent replace does not fail.
 /// </summary>
 public static class SharedFile
 {
@@ -21,10 +21,11 @@ public static class SharedFile
     /// <summary>Writes a temp file next to the target, then moves it over the target.</summary>
     public static void WriteAllTextAtomic(string path, string content)
     {
-        var directory = Path.GetDirectoryName(path) ?? throw new ArgumentException("The path has no directory.", nameof(path));
+        var directory = Path.GetDirectoryName(path) ??
+                        throw new ArgumentException("The path has no directory.", nameof(path));
         Directory.CreateDirectory(directory);
         var temp = Path.Combine(directory, $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
-        File.WriteAllText(temp, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        File.WriteAllText(temp, content, new UTF8Encoding(false));
         try
         {
             ReplaceWithRetry(temp, path);
@@ -55,11 +56,10 @@ public static class SharedFile
 
     private static void ReplaceWithRetry(string source, string target)
     {
-        for (var attempt = 1; ; attempt++)
-        {
+        for (var attempt = 1;; attempt++)
             try
             {
-                File.Move(source, target, overwrite: true);
+                File.Move(source, target, true);
                 return;
             }
             catch (IOException) when (attempt < ReplaceAttempts)
@@ -71,7 +71,6 @@ public static class SharedFile
             {
                 Thread.Sleep(RetryDelay);
             }
-        }
     }
 }
 

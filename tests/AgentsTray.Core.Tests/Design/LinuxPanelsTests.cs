@@ -12,8 +12,8 @@ public class LinuxPanelsTests
     [InlineData("Unity")]
     public void Gnome_shell_top_bar_is_dark_whatever_the_app_theme(string desktop)
     {
-        Assert.False(LinuxPanels.IsLight(desktop, lightApps: true));
-        Assert.False(LinuxPanels.IsLight(desktop, lightApps: false));
+        Assert.False(LinuxPanels.IsLight(desktop, true));
+        Assert.False(LinuxPanels.IsLight(desktop, false));
     }
 
     [Theory]

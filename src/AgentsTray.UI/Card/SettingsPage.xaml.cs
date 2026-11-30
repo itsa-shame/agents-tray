@@ -15,8 +15,14 @@ public partial class SettingsPage : ContentPage
     /// <summary>The element screenshots capture.</summary>
     public VisualElement Surface => SurfaceBorder;
 
-    public void FocusQuery() => SettingsPanel.FocusQuery();
+    public void FocusQuery()
+    {
+        SettingsPanel.FocusQuery();
+    }
 
     /// <summary>Esc: closes a select's list first; true when one was open.</summary>
-    public bool DismissPopup() => SettingsPanel.DismissPopup();
+    public bool DismissPopup()
+    {
+        return SettingsPanel.DismissPopup();
+    }
 }

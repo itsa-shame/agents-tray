@@ -7,12 +7,18 @@ namespace AgentsTray.Core.Tests.Presentation;
 public class SettingsSearchTests
 {
     private static readonly Texts En = Texts.For(Language.En);
-    private static readonly IReadOnlyList<(string Id, string Name)> Agents = [("main", "Claude · Main"), ("codex", "Codex")];
+
+    private static readonly IReadOnlyList<(string Id, string Name)> Agents =
+        [("main", "Claude · Main"), ("codex", "Codex")];
+
     private static readonly Hotkeys Keys = Hotkeys.None.With(HotkeyAction.ToggleCard, Hotkey.Parse("Win+Alt+A"));
-    private static readonly IReadOnlyList<SettingsNode> Tree = SettingsTree.For(windowsTerminal: true, shortcuts: true);
+    private static readonly IReadOnlyList<SettingsNode> Tree = SettingsTree.For(true, true);
     private static readonly IReadOnlyList<SettingsPageId> AllPages = Tree.Select(node => node.Page).ToList();
 
-    private static SettingsMatch Find(string query) => SettingsSearch.Match(Tree, SettingsSearch.Index(Tree, Agents, Keys), query);
+    private static SettingsMatch Find(string query)
+    {
+        return SettingsSearch.Match(Tree, SettingsSearch.Index(Tree, Agents, Keys), query);
+    }
 
     [Fact]
     public void An_empty_query_shows_every_page_and_marks_nothing()
@@ -156,7 +162,8 @@ public class SettingsSearchTests
     {
         Assert.Equal("Keyboard shortcuts", SettingsSearch.Title(En, SettingsPageId.Shortcuts));
         Assert.Equal("Appearance & Behavior", SettingsSearch.Title(En, SettingsPageId.Appearance));
-        Assert.Equal("Внешний вид и поведение", SettingsSearch.Title(Texts.For(Language.Ru), SettingsPageId.Appearance));
+        Assert.Equal("Внешний вид и поведение",
+            SettingsSearch.Title(Texts.For(Language.Ru), SettingsPageId.Appearance));
         Assert.Equal("Язык", SettingsSearch.Title(Texts.For(Language.Ru), SettingsPageId.Language));
         Assert.All(AllPages, page => Assert.NotEmpty(SettingsSearch.Title(En, page)));
     }
