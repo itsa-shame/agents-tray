@@ -23,7 +23,7 @@ public sealed record AppPaths(string DataDir)
     /// <summary>The single-instance lock and the socket a second start talks to the running app through.</summary>
     public string InstanceDir => Path.Combine(DataDir, "instance");
 
-    /// <summary>Where the macOS installer puts the CLI (the app itself is a separate .app bundle).</summary>
+    /// <summary>Where the macOS app installs the CLI it carries in its bundle, at a path that outlives app updates.</summary>
     public string BinDir => Path.Combine(DataDir, "bin");
 
     /// <summary>The Codex folders (CODEX_HOME) of the Codex subscriptions besides the main one.</summary>

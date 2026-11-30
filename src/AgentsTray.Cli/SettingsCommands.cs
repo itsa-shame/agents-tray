@@ -1,28 +1,19 @@
 using AgentsTray.Core.Agents;
-using AgentsTray.Core.IO;
 using AgentsTray.Core.Logging;
-using AgentsTray.Core.Paths;
-using AgentsTray.Core.Platform;
 using AgentsTray.Core.Settings;
 
 namespace AgentsTray.Cli;
 
 /// <summary>
 /// Adds or removes this helper as the status-line command of Claude Code (~/.claude/settings.json)
-/// or of the Antigravity CLI (~/.gemini/antigravity-cli/settings.json), with a backup of the file.
+/// or of the Antigravity CLI (~/.gemini/antigravity-cli/settings.json), with a backup of the file
+/// (<see cref="StatusLineFile"/>).
 /// </summary>
 internal static class SettingsCommands
 {
     public static int Install(string[] args, FileLog log) => Edit(args, log, install: true);
 
     public static int Uninstall(string[] args, FileLog log) => Edit(args, log, install: false);
-
-    /// <summary>The settings file, how the command is written there, and how its block is added and removed.</summary>
-    private sealed record Target(
-        string SettingsPath,
-        string Command,
-        Func<string?, string, (string Json, StatusLineOutcome Outcome)> With,
-        Func<string, string, (string Json, bool Removed)> Without);
 
     /// <summary>
     /// --command-path names the CLI the way the status line should reach it: the Linux installer
@@ -42,20 +33,15 @@ internal static class SettingsCommands
             return 1;
         }
 
-        var target = agent == AgentKind.Antigravity
-            ? new Target(AntigravityPaths.Default().SettingsFile, AgySettingsEditor.CommandFor(Host.Current, exe),
-                AgySettingsEditor.WithStatusLine, AgySettingsEditor.WithoutStatusLine)
-            : new Target(ClaudePaths.Default().SettingsFile, ClaudeSettingsEditor.CommandFor(exe),
-                ClaudeSettingsEditor.WithStatusLine, ClaudeSettingsEditor.WithoutStatusLine);
+        var file = StatusLineFile.For(agent, exe);
         try
         {
-            var existing = File.Exists(target.SettingsPath) ? File.ReadAllText(target.SettingsPath) : null;
-            return install ? Install(target, existing, log) : Uninstall(target, existing, log);
+            return install ? Install(file, log) : Uninstall(file, log);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException)
         {
-            log.Error("settings: could not update " + target.SettingsPath, error);
-            Console.Error.WriteLine($"Could not update {target.SettingsPath}: {error.Message}");
+            log.Error("settings: could not update " + file.SettingsPath, error);
+            Console.Error.WriteLine($"Could not update {file.SettingsPath}: {error.Message}");
             return 1;
         }
     }
@@ -85,53 +71,37 @@ internal static class SettingsCommands
         return true;
     }
 
-    private static int Install(Target target, string? existing, FileLog log)
+    private static int Install(StatusLineFile file, FileLog log)
     {
-        var (json, outcome) = target.With(existing, target.Command);
-        switch (outcome)
+        switch (file.Install())
         {
             case StatusLineOutcome.AlreadySet:
-                Console.WriteLine($"Status line already set in {target.SettingsPath}");
+                Console.WriteLine($"Status line already set in {file.SettingsPath}");
                 return 0;
             case StatusLineOutcome.Conflict:
-                Console.Error.WriteLine($"{target.SettingsPath} already has another statusLine; left it unchanged.");
+                Console.Error.WriteLine($"{file.SettingsPath} already has another statusLine; left it unchanged.");
                 return 3;
             default:
-                Write(target.SettingsPath, existing, json);
-                log.Info($"settings: status line set to '{target.Command}' in {target.SettingsPath}");
-                Console.WriteLine($"Status line added to {target.SettingsPath}: {target.Command}");
+                log.Info($"settings: status line set to '{file.Command}' in {file.SettingsPath}");
+                Console.WriteLine($"Status line added to {file.SettingsPath}: {file.Command}");
                 return 0;
         }
     }
 
-    private static int Uninstall(Target target, string? existing, FileLog log)
+    private static int Uninstall(StatusLineFile file, FileLog log)
     {
-        if (existing is null)
+        switch (file.Uninstall())
         {
-            Console.WriteLine("No settings file; nothing to remove.");
-            return 0;
+            case StatusLineRemoval.NoFile:
+                Console.WriteLine("No settings file; nothing to remove.");
+                return 0;
+            case StatusLineRemoval.NotOurs:
+                Console.WriteLine("The status line is not this helper's; nothing removed.");
+                return 0;
+            default:
+                log.Info($"settings: status line removed from {file.SettingsPath}");
+                Console.WriteLine($"Status line removed from {file.SettingsPath}");
+                return 0;
         }
-
-        var (json, removed) = target.Without(existing, target.Command);
-        if (!removed)
-        {
-            Console.WriteLine("The status line is not this helper's; nothing removed.");
-            return 0;
-        }
-
-        Write(target.SettingsPath, existing, json);
-        log.Info($"settings: status line removed from {target.SettingsPath}");
-        Console.WriteLine($"Status line removed from {target.SettingsPath}");
-        return 0;
-    }
-
-    private static void Write(string settingsPath, string? existing, string json)
-    {
-        if (existing is not null)
-        {
-            File.WriteAllText($"{settingsPath}.bak-agents-tray-{DateTime.Now:yyyyMMdd-HHmmss}", existing);
-        }
-
-        SharedFile.WriteAllTextAtomic(settingsPath, json);
     }
 }

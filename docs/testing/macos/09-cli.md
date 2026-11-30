@@ -1,6 +1,6 @@
 # agents-tray-cli
 
-The helper the installer puts into `<data>/bin`: `statusline` (what Claude Code and the Antigravity CLI run), `run`
+The helper the app copies from its bundle into `<data>/bin` at its start: `statusline` (what Claude Code and the Antigravity CLI run), `run`
 (what every Terminal window the tray opens runs), `switch`, `install`, `versions`, `install-statusline` and
 `uninstall-statusline`. This file starts with status-line payloads that other files use to feed limits and states
 without spending quota. The tray's use of `run` is checked in [03-card.md](03-card.md) and

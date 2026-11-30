@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Publishes Agents tray for macOS into one folder: "Agents Tray.app" (Mac Catalyst, ad-hoc signed) and
-# agents-tray-cli (self-contained single file). Used by install-macos.sh and package-macos.sh. Needs
-# the .NET 10 SDK, the maui-maccatalyst workload and the Xcode version that workload asks for.
+# Publishes Agents tray for macOS into a folder: "Agents Tray.app" (Mac Catalyst, ad-hoc signed) with the helper
+# agents-tray-cli (self-contained single file) inside, in Contents/Helpers; the app installs the helper into its data
+# folder when it starts. Used by install-macos.sh and package-macos.sh. Needs the .NET 10 SDK, the maui-maccatalyst
+# workload and the Xcode version that workload asks for.
 #
 #   scripts/publish-macos.sh <output folder> [arm64|x64]
 set -euo pipefail
@@ -40,11 +41,14 @@ dotnet publish "$repo/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "o
   -p:PublishSingleFile=true -o "$work/cli" --nologo -v quiet
 
 mkdir -p "$output"
-rm -rf "$output/Agents Tray.app"
-cp -R "$built" "$output/Agents Tray.app"
-# A local build carries no Developer ID: an ad-hoc signature lets Apple silicon run it. The release archive stays
-# ad hoc (CI has no identity); deploy-macos.sh signs the installed copy again with the local signing identity.
-codesign --force --deep --sign - "$output/Agents Tray.app"
-cp "$work/cli/agents-tray-cli" "$output/agents-tray-cli"
-chmod +x "$output/agents-tray-cli"
+app="$output/Agents Tray.app"
+rm -rf "$app"
+ditto "$built" "$app"
+mkdir -p "$app/Contents/Helpers"
+install -m 755 "$work/cli/agents-tray-cli" "$app/Contents/Helpers/agents-tray-cli"
+# A local build carries no Developer ID: an ad-hoc signature lets Apple silicon run it. --deep signs the helper first
+# (nested code in Contents/Helpers), then seals the bundle with it. The release archive stays ad hoc (CI has no
+# identity); deploy-macos.sh signs an installed copy again with the local signing identity.
+codesign --force --deep --sign - "$app"
+codesign --verify --deep --strict "$app"
 echo "Published into $output"

@@ -8,10 +8,11 @@ using AgentsTray.Core.Paths;
 namespace AgentsTray.App.Mac;
 
 /// <summary>
-/// <c>--request-automation</c>, which install.sh starts through <c>open</c> right after an install: macOS asks now whether
-/// the app may control Terminal (and iTerm2, when installed), instead of at the first "New agent" or "Go to window". Each
-/// answer goes to app.log and, with <c>--answers &lt;file&gt;</c>, as a line into that file (install.sh shows it; stdout
-/// cannot carry it, Mac Catalyst sends Console output to the system log), then the process quits without UIKit.
+/// <c>--request-automation</c>, which the source installer (deploy-macos.sh) starts through <c>open</c> right after an
+/// install, or anyone by hand: macOS asks now whether the app may control Terminal (and iTerm2, when installed), instead
+/// of at the first "New agent" or "Go to window". Each answer goes to app.log and, with <c>--answers &lt;file&gt;</c>, as a
+/// line into that file (the installer shows it; stdout cannot carry it, Mac Catalyst sends Console output to the system
+/// log), then the process quits without UIKit.
 /// <para>
 /// The question is asked in this process with AEDeterminePermissionToAutomateTarget: macOS attributes it to the app
 /// itself (started by LaunchServices, the app is its own responsible process), no Apple event reaches the terminal, and
@@ -26,7 +27,7 @@ internal static class AutomationRequest
     private const uint TypeApplicationBundleId = 0x62756E64; // 'bund'
     private const uint TypeWildCard = 0x2A2A2A2A; // '****': any event of any class
 
-    /// <summary>How long one question may stay on screen before install.sh moves on.</summary>
+    /// <summary>How long one question may stay on screen before the installer moves on.</summary>
     private static readonly TimeSpan AskTimeout = TimeSpan.FromMinutes(2);
 
     public static void Run(AppPaths paths, string? answersFile)
@@ -58,7 +59,7 @@ internal static class AutomationRequest
         }
     }
 
-    /// <summary>Appends install.sh's line for one target, as soon as it is known.</summary>
+    /// <summary>Appends the installer's line for one target, as soon as it is known.</summary>
     private static void Report(string? answersFile, string line, FileLog log)
     {
         if (answersFile is null)

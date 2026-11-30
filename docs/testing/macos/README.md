@@ -18,12 +18,14 @@ blocks most later cases — record it and stop.
 | Placeholder | Value |
 |---|---|
 | `<data>` | `~/Library/Application Support/AgentsTray` |
-| `<bundle>` | `/Applications/Agents Tray.app` (the installer's default; `--apps <folder>` puts it elsewhere) |
+| `<bundle>` | `/Applications/Agents Tray.app` (where the app is moved from the archive, and the source installer's default; its `--apps <folder>` puts it elsewhere) |
 | `<app>` | `<bundle>/Contents/MacOS/agents-tray` |
-| `<cli>` | `<data>/bin/agents-tray-cli` (the bundle stays sealed, so the CLI lives in the data folder) |
+| `<cli>` | `<data>/bin/agents-tray-cli` (the app copies it there at its start from `<bundle>/Contents/Helpers`) |
 | `<home>` | `~` |
 | `<work>` | `~/agents-tray-test` (made in Preparation) |
-| `<archive>` | `agents-tray-<version>-macos-arm64.tar.gz` with its `.sha256` |
+| `<archive>` | `agents-tray-<version>-macos-arm64.tar.gz` with its `.sha256`; it holds only `Agents Tray.app` |
+| `<folder>` | the folder the archive was unpacked into (it holds `Agents Tray.app`), for `deploy-macos.sh --source` |
+| `<clone>` | a checkout of this repository at the tested version (its `scripts/deploy-macos.sh`) |
 
 Shell for the steps: zsh in Terminal.app. Quote paths with spaces (`"$HOME/Library/Application Support/AgentsTray"`).
 
@@ -42,20 +44,25 @@ Shell for the steps: zsh in Terminal.app. Quote paths with spaces (`"$HOME/Libra
   button in a tile's details, history tabs) are drawn by the app inside the card, the same on every OS (CARD-34).
 - There is no Terminal page and no Keyboard shortcuts page in the settings.
 - New agents open in Terminal.app (`osascript` … `do script`). **Go to window** selects the Terminal.app or iTerm2 tab
-  through AppleScript. Both need macOS's Automation permission: `install.sh` run in Terminal has macOS ask "“Agents
-  Tray” wants access to control “Terminal”" right after installing (INS-35); an install over SSH leaves the question
-  to the first agent start (see **Terminal control** under Fixtures).
+  through AppleScript. Both need macOS's Automation permission: macOS asks "“Agents Tray” wants access to control
+  “Terminal”" at the first agent start, or right after a source install run in Terminal (INS-35); the archive's app is
+  signed ad hoc, so it may ask again after an update (see **Terminal control** under Fixtures).
 - On a Mac where Claude Code never ran in Terminal, its first start shows first-run screens: theme, security notes, an
   offer to change Terminal.app's Option-as-Meta setting (decline it with Esc, so Terminal's profile stays as it is),
   and folder trust.
 - Subscription tokens are AES-GCM encrypted (`v1:` in `accounts.json`) with the key in the login Keychain, item
   `AgentsTray` / `token-key`.
-- The installer puts the app into `/Applications` and runs as the user: it asks for an administrator password (sudo)
-  only when `/Applications` or an older bundle there is not the user's, and refuses to run as root. A copy that 0.7.0
-  put into `~/Applications` is quit and removed. Run in Terminal, the installer signs the app with a local identity
-  "Agents Tray Local Signing" made once in the login keychain (a trust dialog the first time; INS-36), so updates keep the Terminal grant; over SSH or with `--ad-hoc` it signs ad hoc. It removes the download's
-  quarantine mark so Gatekeeper lets it start. `install.sh --uninstall` removes the app, the helper, the login item
-  and the status lines again (INS-18); the data folder stays.
+- The release archive holds only `Agents Tray.app`, signed ad hoc, with its helper inside (`Contents/Helpers`); it is
+  moved into `/Applications` by hand. At every start the app copies the helper to `<cli>` when that is missing or
+  older, and after each copy points the status lines at it (INS-02, INS-07, INS-38). A browser download is quarantined:
+  the first open needs **Open Anyway** (INS-12). Uninstalling an archive app is by hand (INS-30).
+- The source installer (`scripts/install-macos.sh`, which builds and runs `scripts/deploy-macos.sh`) puts the app into
+  `/Applications` and runs as the user: it asks for an administrator password (sudo) only when `/Applications` or an
+  older bundle there is not the user's, and refuses to run as root. A copy that 0.7.0 put into `~/Applications` is
+  quit and removed. Run in Terminal, it signs the app with a local identity "Agents Tray Local Signing" made once in
+  the login keychain (a trust dialog the first time; INS-36), so updates keep the Terminal grant; over SSH or with
+  `--ad-hoc` it signs ad hoc. It removes a quarantine mark so Gatekeeper lets the app start. `deploy-macos.sh
+  --uninstall` removes the app, the helper, the login item and the status lines again (INS-18); the data folder stays.
 - Autostart is a LaunchAgent: `~/Library/LaunchAgents/app.agentstray.tray.plist`.
 - The Antigravity update freeze writes a marked block into `~/.zprofile`.
 
@@ -132,8 +139,8 @@ light).
 
 | Fixture | How to reach it |
 |---|---|
-| **clean data** | app quit, `<data>` renamed away, app started: the first-run state (no `config.json` until a setting changes, no `accounts.json` until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts. The installer puts `<cli>` into `<data>/bin`: move only the rest away, or reinstall afterwards |
-| **Terminal control** | Agents Tray may control Terminal: the person answers **Allow** when `install.sh` (run in Terminal) has macOS ask (INS-35); after an install over SSH, start one agent from the card (**New agent**) and let the person answer macOS's consent "“Agents Tray” wants access to control “Terminal”" with Allow (System Settings → Privacy & Security → Automation → Agents Tray → Terminal shows it). Unanswered, the prompt times out after about 2 minutes and no Terminal window opens |
+| **clean data** | app quit, `<data>` renamed away, app started: the first-run state (no `config.json` until a setting changes, no `accounts.json` until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts. The app puts `<cli>` into `<data>/bin` again at that start (and the status lines, already set, stay) |
+| **Terminal control** | Agents Tray may control Terminal: the person answers **Allow** when the source installer (run in Terminal) has macOS ask (INS-35); after an install from the archive (and after each update of one) or over SSH, start one agent from the card (**New agent**) and let the person answer macOS's consent "“Agents Tray” wants access to control “Terminal”" with Allow (System Settings → Privacy & Security → Automation → Agents Tray → Terminal shows it). Unanswered, the prompt times out after about 2 minutes and no Terminal window opens |
 | **three agents** | Claude Code, Codex CLI and the Antigravity CLI installed as their documentation describes (native installer / Homebrew / npm), each main login signed in and past its first-run screens; the card shows three main tiles |
 | **claude only** | only Claude Code found: rename the other executables and data folders (`~/.codex`, `~/.gemini`) away for the case |
 | **second Claude subscription** | a Claude subscription added with a token from `claude setup-token` |

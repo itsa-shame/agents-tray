@@ -123,7 +123,7 @@ session's `session_id`, found in `<home>/.claude/sessions/<pid>.json`).
 ### SES-09 · An Antigravity session
 `P1` · `agent`
 
-**Needs:** **three agents**; the installer set agy's status line (`<home>/.gemini/antigravity-cli/settings.json`).
+**Needs:** **three agents**; agy's status line set (the app sets it when it copies its helper and agy is installed: INS-05) (`<home>/.gemini/antigravity-cli/settings.json`).
 
 1. Select the Antigravity tile, **New agent** in `<work>/site-a`. Send `hi`.
 

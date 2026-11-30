@@ -334,7 +334,8 @@ configuration of its own.
 ### CARD-24 · A missing helper is reported
 `P3` · `system`
 
-1. `mv "<cli>" "<cli>.off"`; click **New agent**; `mv "<cli>.off" "<cli>"`.
+1. With the app running: `mv "<cli>" "<cli>.off"`; click **New agent**; `mv "<cli>.off" "<cli>"` (a restart would copy
+   the helper back from the bundle: INS-38).
 
 **Expect:**
 - An alert **Couldn't start the agent** names `<cli>`; `app.log` has `launch: missing …`.

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Builds the macOS release archive of Agents tray: agents-tray-<version>-macos-<arch>.tar.gz with
-# "Agents Tray.app" and agents-tray-cli in app/ (publish-macos.sh) and the installer install.sh
-# (deploy-macos.sh). The version is <Version> from Directory.Build.props; in a GitHub Actions tag run
-# the tag must be mac/<Version>. Needs what publish-macos.sh needs.
+# Builds the macOS release archive of Agents tray: agents-tray-<version>-macos-<arch>.tar.gz holding only
+# "Agents Tray.app" (publish-macos.sh), with its helper inside; no install script: the app installs the helper and
+# the status lines itself when it starts. The version is <Version> from Directory.Build.props; in a GitHub Actions
+# tag run the tag must be mac/<Version>. Needs what publish-macos.sh needs.
 #
 #   scripts/package-macos.sh [out dir] [arm64|x64]
 set -euo pipefail
@@ -21,10 +21,8 @@ fi
 name="agents-tray-$version-macos-$arch"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
-bash "$repo/scripts/publish-macos.sh" "$stage/$name/app" "$arch"
-cp "$repo/scripts/deploy-macos.sh" "$stage/$name/install.sh"
-chmod +x "$stage/$name/install.sh"
+bash "$repo/scripts/publish-macos.sh" "$stage" "$arch"
 
 mkdir -p "$out"
-tar -czf "$out/$name.tar.gz" -C "$stage" "$name"
+tar -czf "$out/$name.tar.gz" -C "$stage" "Agents Tray.app"
 echo "Archive: $out/$name.tar.gz"

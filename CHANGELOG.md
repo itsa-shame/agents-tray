@@ -5,6 +5,18 @@ each GitHub release shows its version's section.
 
 ## 0.8.0 — 2026-11-29
 
+### macOS archive (re-released 2026-11-30)
+
+- The release archive holds only `Agents Tray.app`: no `install.sh` and no `agents-tray-cli` beside it any more. Move
+  the app into Applications and open it; to update, replace it.
+- The app carries its helper inside the bundle and installs it itself: at every start it copies the helper to
+  `~/Library/Application Support/AgentsTray/bin` (the same place as before) when it is missing there or older, and
+  each time it does (the first start, the first after an update) it points Claude Code's status line at it, and the
+  Antigravity CLI's when that is installed. A status line of your own is left alone; `app.log` says what was done.
+- The archive's app is signed ad hoc: a download from a browser needs **Open Anyway** once, and macOS may ask about
+  Terminal again after an update (README, macOS). Installing from source (`scripts/install-macos.sh`) still signs
+  with the local identity and asks about Terminal at install time; it no longer takes `--no-statusline`.
+
 ### Linux (first run on a desktop: Ubuntu 26.04, GNOME on Wayland)
 
 - The tray icon appears: the session bus no longer drops the app when the panel reads the icon, and the icon is drawn

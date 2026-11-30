@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Builds Agents tray for macOS (Mac Catalyst) from this clone and installs it with deploy-macos.sh
 # (/Applications, asking for sudo only when that folder or an older copy is not yours; the local signing
-# identity; the CLI, status line, the Terminal permission question, start). Needs the .NET 10 SDK, the
-# maui-maccatalyst workload and the Xcode version that workload asks for. See README.md.
+# identity; the Terminal permission question, start; the app installs its helper and the status lines when it
+# starts). Needs the .NET 10 SDK, the maui-maccatalyst workload and the Xcode version that workload asks for.
+# See README.md.
 #
-#   scripts/install-macos.sh [--apps <folder>] [--autostart] [--no-statusline] [--no-start] [--ad-hoc]
+#   scripts/install-macos.sh [--apps <folder>] [--autostart] [--no-start] [--ad-hoc]
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"

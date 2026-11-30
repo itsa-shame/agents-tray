@@ -77,8 +77,8 @@ public sealed class MacShell(FileLog log) : IPlatformShell
 
     public HostOs Os => HostOs.MacOS;
 
-    /// <summary>The installer puts the CLI next to the app's data: the .app bundle stays sealed.</summary>
-    public string CliPath => Path.Combine(AppPaths.Default().BinDir, "agents-tray-cli");
+    /// <summary>The copy of the bundle's helper the app installs at its start (<see cref="MacHelperSetup"/>).</summary>
+    public string CliPath => MacHelperSetup.InstalledPath(AppPaths.Default());
 
     public TrayIconFormat TrayIconFormat => new(TrayPixels, Template: true);
 
@@ -94,8 +94,10 @@ public sealed class MacShell(FileLog log) : IPlatformShell
         return new ThemeInfo(light, Transparency: false, MacAccent.Read(log), light);
     }
 
+    /// <summary>The menu-bar icon, and the helper installed or updated beside it (a real start only, not a screenshot run).</summary>
     public void StartTray()
     {
+        MacHelperSetup.Start(AppPaths.Default(), log);
         _status = new StatusItem();
         _status.Activated += (_, _) => TrayActivated?.Invoke(this, EventArgs.Empty);
         _status.MenuRequested += (_, _) => TrayMenuRequested?.Invoke(this, EventArgs.Empty);

@@ -1,23 +1,21 @@
 #!/usr/bin/env bash
-# Installs an already published Agents tray for macOS (a folder with "Agents Tray.app" and
-# agents-tray-cli: the app/ folder of a release archive, or what install-macos.sh builds): the app into
-# /Applications (sudo only for the steps that write there, when the folder or an older copy is not yours),
-# signed with a local code-signing identity ("Agents Tray Local Signing", made once in your login keychain) so
-# that macOS keeps the app's permission to control Terminal across updates, else ad hoc; the CLI into
-# ~/Library/Application Support/AgentsTray/bin; registers the status-line helper in Claude Code's settings.json
-# (and the Antigravity CLI's, when installed); has macOS ask now whether the app may control Terminal; starts the
-# app as you. A copy that 0.7.0 put into ~/Applications is quit and removed. In the release archive this script
-# is install.sh. See README.md.
+# Installs an already published Agents tray for macOS (a folder with "Agents Tray.app", its helper inside, as
+# install-macos.sh builds it from source): the app into /Applications (sudo only for the steps that write there, when
+# the folder or an older copy is not yours), signed with a local code-signing identity ("Agents Tray Local Signing",
+# made once in your login keychain) so that macOS keeps the app's permission to control Terminal across updates, else
+# ad hoc; has macOS ask now whether the app may control Terminal; starts the app as you. The app itself, when it
+# starts, copies its helper agents-tray-cli to ~/Library/Application Support/AgentsTray/bin and points Claude Code's
+# status line (and the Antigravity CLI's, when installed) at it. A copy that 0.7.0 put into ~/Applications is quit
+# and removed. The release archive holds only the app, without this script. See README.md.
 #
-#   install.sh [--source <folder>] [--apps <folder>] [--autostart] [--no-statusline] [--no-start] [--ad-hoc]
-#   install.sh --uninstall [--apps <folder>] [--remove-signing-identity]
-#   install.sh --remove-signing-identity
+#   deploy-macos.sh --source <folder> [--apps <folder>] [--autostart] [--no-start] [--ad-hoc]
+#   deploy-macos.sh --uninstall [--apps <folder>] [--remove-signing-identity]
+#   deploy-macos.sh --remove-signing-identity
 set -euo pipefail
 
-source_dir="$(cd "$(dirname "$0")" && pwd)/app"
+source_dir=""
 apps="/Applications"
 autostart=0
-statusline=1
 start=1
 uninstall=0
 ad_hoc=0
@@ -27,7 +25,6 @@ while [[ $# -gt 0 ]]; do
     --source) source_dir="${2:?--source needs a folder}"; shift ;;
     --apps) apps="${2:?--apps needs a folder}"; shift ;;
     --autostart) autostart=1 ;;
-    --no-statusline) statusline=0 ;;
     --no-start) start=0 ;;
     --ad-hoc) ad_hoc=1 ;;
     --uninstall) uninstall=1 ;;
@@ -46,7 +43,7 @@ fi
 data="$HOME/Library/Application Support/AgentsTray"
 app="$apps/Agents Tray.app"
 legacy_app="$HOME/Applications/Agents Tray.app" # where 0.7.0 installed
-cli="$data/bin/agents-tray-cli"
+cli="$data/bin/agents-tray-cli" # the app copies its helper there when it starts
 bundle_id="app.agentstray.tray" # CFBundleIdentifier: only a bundle carrying it is replaced or removed
 launch_agent="$HOME/Library/LaunchAgents/$bundle_id.plist"
 admin="" # "sudo" once a step in $apps needs it
@@ -198,7 +195,7 @@ prepare_identity() {
   [[ -n "$signing_hash" ]] && return 0
   if ! at_the_mac; then
     echo "Warning: over SSH (or without a terminal) macOS cannot show the keychain dialogs, so the local signing identity" >&2
-    echo "  \"$identity\" was not created. Run install.sh in Terminal on the Mac to create it." >&2
+    echo "  \"$identity\" was not created. Run scripts/install-macos.sh in Terminal on the Mac to create it." >&2
     return 1
   fi
   if [[ ! -f "$keychain" ]]; then
@@ -237,9 +234,9 @@ sign_bundle() {
   [[ -n "$signing_hash" ]] && echo "Warning: signing with \"$identity\" failed (above)." >&2
   codesign --force --deep --sign - "$1"
   if [[ $ad_hoc -eq 1 ]]; then
-    echo "Signed ad hoc (--ad-hoc): macOS asks again about Terminal after every update."
+    echo "Signed ad hoc (--ad-hoc): macOS may ask again about Terminal after an update."
   else
-    echo "Signed ad hoc instead: macOS asks about Terminal again after each update, until an install run in Terminal on" >&2
+    echo "Signed ad hoc instead: macOS may ask about Terminal again after an update, until an install run in Terminal on" >&2
     echo "  the Mac sets up the local signing identity." >&2
   fi
 }
@@ -428,14 +425,19 @@ if [[ $uninstall -eq 1 ]]; then
   exit 0
 fi
 
-if [[ ! -d "$source_dir/Agents Tray.app" || ! -f "$source_dir/agents-tray-cli" ]]; then
-  echo "No \"Agents Tray.app\" and agents-tray-cli in $source_dir" >&2
+if [[ -z "$source_dir" ]]; then
+  echo "Which build to install: --source <folder with \"Agents Tray.app\"> (scripts/install-macos.sh builds one)." >&2
+  exit 2
+fi
+if [[ ! -x "$source_dir/Agents Tray.app/Contents/Helpers/agents-tray-cli" ]]; then
+  echo "No \"Agents Tray.app\" with its helper (Contents/Helpers/agents-tray-cli) in $source_dir" >&2
   exit 1
 fi
 
-# The bundle is made ready in a folder of yours first: a downloaded archive marks what it holds as quarantined and the
-# app carries no Developer ID, so Gatekeeper would refuse to open it (files never quarantined have nothing to drop);
-# then it is signed as you, which also works when only sudo may write $apps (copies keep their signature).
+# The bundle is made ready in a folder of yours first: a quarantine mark (a build copied from a download) is dropped,
+# since the app carries no Developer ID and Gatekeeper would refuse to open it (files never quarantined have nothing to
+# drop); then it is signed as you, helper included, which also works when only sudo may write $apps (copies keep their
+# signature).
 refuse_foreign "$app"
 
 staged="$work/Agents Tray.app"
@@ -453,23 +455,6 @@ if ! quietly codesign --verify --deep "$app"; then
 fi
 remove_legacy
 
-# The CLI runs under Claude Code (status line) and in Terminal (agents). Running agents keep the old
-# file open; replacing it by rename leaves them undisturbed.
-mkdir -p "$data/bin"
-new_cli="$(mktemp "$data/bin/.agents-tray-cli.XXXXXX")"
-cp "$source_dir/agents-tray-cli" "$new_cli"
-chmod 755 "$new_cli"
-xattr -d com.apple.quarantine "$new_cli" 2>/dev/null || true
-mv -f "$new_cli" "$cli"
-
-if [[ $statusline -eq 1 ]]; then
-  "$cli" install-statusline || echo "The status line was not installed (exit code $?)." >&2
-  # The Antigravity CLI reports its sessions and quota the same way; only when it is installed.
-  if [[ -d "$HOME/.gemini/antigravity-cli" || -x "$HOME/.local/bin/agy" ]] || command -v agy >/dev/null 2>&1; then
-    "$cli" install-statusline --agent antigravity || echo "The Antigravity status line was not installed (exit code $?)." >&2
-  fi
-fi
-
 # A login item from an earlier install still points at the old place: write it again for the new one.
 if [[ $autostart -eq 1 || -f "$launch_agent" ]]; then
   write_launch_agent
@@ -477,7 +462,7 @@ fi
 
 echo
 echo "Installed Agents Tray: $app"
-echo "Helper (status line, agents): $cli"
+echo "When it starts, the app copies its helper (status line, agents) to $cli and sets the status lines up."
 if [[ $start -eq 1 ]]; then
   request_automation
   start_app

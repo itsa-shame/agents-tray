@@ -40,7 +40,7 @@ public static partial class AutomationConsent
 {
     public const string Switch = "--request-automation";
 
-    /// <summary>With <see cref="Switch"/>: <c>--answers &lt;file&gt;</c>, where install.sh reads the answers.</summary>
+    /// <summary>With <see cref="Switch"/>: <c>--answers &lt;file&gt;</c>, where the installer (deploy-macos.sh) reads the answers.</summary>
     public const string AnswersSwitch = "--answers";
 
     /// <summary>OSStatus values of AEDeterminePermissionToAutomateTarget and of an Apple event sent by osascript.</summary>
@@ -177,8 +177,8 @@ public static partial class AutomationConsent
             : AutomationPermission.Failed;
 
     /// <summary>
-    /// The file install.sh reads the answers from: the full path after <see cref="AnswersSwitch"/>, else none. The app's
-    /// stdout cannot carry them (Mac Catalyst sends Console output to the system log).
+    /// The file the installer (deploy-macos.sh) reads the answers from: the full path after <see cref="AnswersSwitch"/>,
+    /// else none. The app's stdout cannot carry them (Mac Catalyst sends Console output to the system log).
     /// </summary>
     public static string? AnswersFile(IReadOnlyList<string> args)
     {
@@ -209,7 +209,7 @@ public static partial class AutomationConsent
         return $"automation: {outcome.Target.Name} ({outcome.Target.BundleId}): {Word(outcome.Permission)}{asked}{status}{error}";
     }
 
-    /// <summary>The line install.sh shows for a target.</summary>
+    /// <summary>The line the installer shows for a target.</summary>
     public static string ReportLine(AutomationOutcome outcome)
     {
         var text = outcome.Permission switch

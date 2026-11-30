@@ -5,9 +5,10 @@
 # attaches the archive to the release of that tag ("Agents tray X.Y.Z (Windows)" and so on).
 # - build: compiles the platform's app head and the CLI in Release.
 # - tests: the Core unit tests on that OS.
-# - package: the release archive (app + install script; package-<os> script), a smoke install into a
-#   scratch home, and the archive as the run artifact release-<os>. The repository keeps only the
-#   newest artifact of each name (prune-artifacts.ps1).
+# - package: the release archive (package-<os> script: app + install script; on macOS only the app,
+#   its helper inside), a smoke install into a scratch home (macOS: a check of the bundle, its
+#   signature and its helper), and the archive as the run artifact release-<os>. The repository keeps
+#   only the newest artifact of each name (prune-artifacts.ps1).
 # - publish (tags): every archive with a .sha256 goes to the release of the tag (publish-release.ps1);
 #   after a failed job, "Re-run failed jobs" finishes that chain and attaches the missing archive.
 # The tag must equal <Version> in Directory.Build.props (the package scripts check it).
@@ -286,17 +287,20 @@ jobs:
       - *install-workload
       - name: Release archive
         run: bash scripts/package-macos.sh out arm64
-      - name: Smoke install   # into a scratch home (the app into its Applications, not /Applications), without starting the app
+      - name: Check the archive   # only the app, its helper inside, a sealed signature; the helper runs (in a scratch home)
         run: |
           home="$(mktemp -d)"; mkdir "$home/x"
           tar -xzf out/*.tar.gz -C "$home/x"
-          HOME="$home" bash "$home"/x/*/install.sh --apps "$home/Applications" --no-start
-          app="$home/Applications/Agents Tray.app"
+          test "$(ls -A "$home/x")" == "Agents Tray.app" || { echo "::error::the archive holds more than Agents Tray.app:"; ls -A "$home/x"; exit 1; }
+          app="$home/x/Agents Tray.app"
           exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
           test -x "$app/Contents/MacOS/$exe" || { echo "::error::the bundle has no executable $exe"; exit 1; }
-          test -x "$home/Library/Application Support/AgentsTray/bin/agents-tray-cli" || { echo "::error::agents-tray-cli was not installed"; exit 1; }
-          grep -q agents-tray-cli "$home/.claude/settings.json" || { echo "::error::the status line was not registered"; exit 1; }
-          codesign --verify --deep --verbose=2 "$app" || { echo "::error::the bundle's signature does not verify"; exit 1; }
+          helper="$app/Contents/Helpers/agents-tray-cli"
+          test -x "$helper" || { echo "::error::the bundle has no helper Contents/Helpers/agents-tray-cli"; exit 1; }
+          codesign --verify --deep --strict --verbose=2 "$app" || { echo "::error::the bundle's signature does not verify"; exit 1; }
+          HOME="$home" "$helper" install-statusline --command-path "$home/Library/Application Support/AgentsTray/bin/agents-tray-cli" ||
+            { echo "::error::the helper did not run"; exit 1; }
+          grep -q agents-tray-cli "$home/.claude/settings.json" || { echo "::error::the helper wrote no status line"; exit 1; }
       - id: upload
         uses: actions/upload-artifact@v7
         with:

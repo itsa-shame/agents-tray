@@ -53,7 +53,12 @@ function Get-OrCreateRelease {
     $os, $version = $tag -split '/', 2
     $osName = @{ win = 'Windows'; linux = 'Linux'; mac = 'macOS' }[$os]
     if (-not $osName -or $version -notmatch '^\d+\.\d+\.\d+$') { throw "Tag $tag is not win/X.Y.Z, linux/X.Y.Z or mac/X.Y.Z" }
-    $archiveLine = "The $osName archive with an install script inside; see Install in README.md. Its SHA-256 is in <archive>.sha256."
+    $archiveLine = if ($os -eq 'mac') {
+        "The macOS archive holds Agents Tray.app, which installs its helper when it starts; see Install in README.md. Its SHA-256 is in <archive>.sha256."
+    }
+    else {
+        "The $osName archive with an install script inside; see Install in README.md. Its SHA-256 is in <archive>.sha256."
+    }
     $notes = Get-Notes $version
     $body = @{
         tag_name = $tag
