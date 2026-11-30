@@ -1,8 +1,7 @@
-using Windows.Graphics;
 using Windows.Storage.Pickers;
-using Windows.System;
 using AgentsTray.App.WinUI.Card;
-using AgentsTray.App.WinUI.Fixes;
+using AgentsTray.App.WinUI.Interop;
+using AgentsTray.App.WinUI.Panels;
 using AgentsTray.App.WinUI.Sessions;
 using AgentsTray.App.WinUI.Shortcuts;
 using AgentsTray.App.WinUI.Theme;
@@ -12,54 +11,19 @@ using AgentsTray.Core.Design;
 using AgentsTray.Core.Platform;
 using AgentsTray.UI.Platform;
 using Microsoft.Extensions.Logging;
-using Microsoft.UI;
-using Microsoft.UI.Windowing;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Media;
 using WinRT.Interop;
-using static AgentsTray.App.WinUI.Interop.NativeMethods;
 using Application = Microsoft.Maui.Controls.Application;
-using NativeWindow = Microsoft.UI.Xaml.Window;
 using Window = Microsoft.Maui.Controls.Window;
 
 namespace AgentsTray.App.WinUI.Shell;
 
 /// <summary>
-///     Windows: a Shell_NotifyIcon tray icon with a Win32 menu, and the card as a flyout in the
-///     work-area corner next to the tray — no title bar, not in the taskbar or Alt+Tab, always on top,
-///     rounded with the DWM shadow, Windows acrylic behind a veil (SurfaceFill) when transparency is on.
+///     Windows: a Shell_NotifyIcon tray icon with a Win32 menu, the card as a flyout next to the tray
+///     (<see cref="CardWindow" />), the panel windows centred on the tray's monitor (<see cref="PanelWindows" />), global
+///     shortcuts, and a session's Windows Terminal tab brought forward through UI Automation.
 /// </summary>
-public sealed class WindowsShell(ILoggerFactory loggers) : IPlatformShell
+public sealed class WindowsShell : IPlatformShell
 {
-    private const int MarginDip = 12;
-    private const int OffScreen = -20000;
-
-    /// <summary>A panel window's title-bar icon in device-independent pixels.</summary>
-    private const int PanelIconSize = 16;
-
-    private const double DefaultDpi = 96;
-    private readonly ILogger<WindowsShell> _logger = loggers.CreateLogger<WindowsShell>();
-    private readonly ILoggerFactory _loggers = loggers;
-
-    // Window icons (taskbar, Alt+Tab) by colour and pixel size: a window keeps using its HICON, so they live
-    // until Dispose. The title bar's mark is MAUI's TitleBar (PanelTitleBars).
-    private readonly Dictionary<(Rgba Mark, int Size), IntPtr> _panelIcons = [];
-
-    private readonly HashSet<NativeWindow> _panelsHooked = [];
-    private readonly HotkeyRecorder _recorder = new(loggers.CreateLogger<HotkeyRecorder>());
-    private GlobalHotkeys? _hotkeys;
-    private bool _keysHooked;
-    private bool _lightApps;
-    private bool _styled;
-    private TrayIcon? _tray;
-
-    public event EventHandler? TrayActivated;
-    public event EventHandler? TrayMenuRequested;
-    public event EventHandler? ThemeChanged;
-    public event EventHandler? CardDismissed;
-    public event EventHandler<Window>? PanelWindowDismissed;
-    public event EventHandler<HotkeyAction>? HotkeyPressed;
-
     public bool HistoryInWindow => true;
 
     public bool SettingsInWindow => true;
@@ -69,11 +33,49 @@ public sealed class WindowsShell(ILoggerFactory loggers) : IPlatformShell
     /// <summary>A click on the icon opens the card; its menu comes on a right click.</summary>
     public bool TrayMenuOpensCard => false;
 
+    /// <summary>Windows App SDK keeps its non-client input sink over the top 32 px of the client (AGENTS.md, Traps).</summary>
+    public bool CaptionFixedOnTop => true;
+
     public HostOs Os => HostOs.Windows;
 
     public string CliPath => Path.Combine(AppContext.BaseDirectory, "agents-tray-cli.exe");
 
     public TrayIconFormat TrayIconFormat => new(ScreenGeometry.TrayIconSize(), false);
+
+    private readonly CardWindow _card;
+    private readonly ILoggerFactory _loggers;
+    private readonly PanelWindows _panels;
+    private readonly HotkeyRecorder _recorder;
+    private GlobalHotkeys? _hotkeys;
+    private bool _lightApps;
+    private TrayIcon? _tray;
+
+    public WindowsShell(ILoggerFactory loggers)
+    {
+        _loggers = loggers;
+        _recorder = new HotkeyRecorder(loggers.CreateLogger<HotkeyRecorder>());
+        _card = new CardWindow(TrayArea);
+        _card.Dismissed += (_, _) => CardDismissed?.Invoke(this, EventArgs.Empty);
+        _panels = new PanelWindows(TrayArea, loggers.CreateLogger<PanelWindows>());
+        _panels.Dismissed += (_, window) => PanelWindowDismissed?.Invoke(this, window);
+    }
+
+    public void Dispose()
+    {
+        _recorder.Dispose();
+        _hotkeys?.Dispose();
+        _hotkeys = null;
+        _tray?.Dispose();
+        _tray = null;
+        _panels.Dispose();
+    }
+
+    public event EventHandler? TrayActivated;
+    public event EventHandler? TrayMenuRequested;
+    public event EventHandler? ThemeChanged;
+    public event EventHandler? CardDismissed;
+    public event EventHandler<Window>? PanelWindowDismissed;
+    public event EventHandler<HotkeyAction>? HotkeyPressed;
 
     public ThemeInfo ReadTheme()
     {
@@ -122,91 +124,37 @@ public sealed class WindowsShell(ILoggerFactory loggers) : IPlatformShell
 
     public void StyleCard(Window window, ThemeColors colors)
     {
-        if (Native(window) is not { } native) return;
-
-        var app = native.AppWindow;
-        app.IsShownInSwitchers = false;
-        if (app.Presenter is OverlappedPresenter presenter)
-        {
-            presenter.IsResizable = false;
-            presenter.IsMaximizable = false;
-            presenter.IsMinimizable = false;
-            presenter.IsAlwaysOnTop = true;
-            presenter.SetBorderAndTitleBar(true, false);
-        }
-
-        if (!_styled)
-        {
-            // MAUI activates its first window right after this; off-screen it does not flash before the tray app hides it.
-            app.Move(new PointInt32(OffScreen, OffScreen));
-            _styled = true;
-        }
-
-        // MAUI draws its own title bar into an extended frame; without the extension and without the
-        // presenter's title bar there is none at all. AppWindow's extended title bar still keeps the
-        // top 32 px as the caption, so the card puts only its title strip there (AGENTS.md, Traps).
-        native.ExtendsContentIntoTitleBar = false;
-        native.SystemBackdrop = colors.UseAcrylic ? new DesktopAcrylicBackdrop() : null;
-        var hwnd = WindowNative.GetWindowHandle(native);
-        NoMaximize.Apply(hwnd);
-        SetDwm(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, colors.IsLight ? 0 : 1);
-        SetDwm(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND);
-        WindowRoot.MakeTransparent(native, colors.UseAcrylic);
-        WindowRoot.HideMauiTitleBar(native);
-        HookEscape(native);
+        _card.Style(window, colors);
     }
 
     public double MaxCardHeight(Window window)
     {
-        var area = Area();
-        return area.Work.Height / area.Scale - 2 * MarginDip;
+        return _card.MaxHeight();
     }
 
-    /// <summary>
-    ///     The same edge <see cref="ScreenGeometry.CardOrigin" /> puts the card at: a taskbar on the left or right keeps
-    ///     its tray at the bottom.
-    /// </summary>
     public CardDirection CardDirectionFor(Window window)
     {
-        return Area().Edge == TaskbarEdge.Top ? CardDirection.Downward : CardDirection.Upward;
+        return _card.Direction();
     }
-
-    /// <summary>Windows App SDK keeps its non-client input sink over the top 32 px of the client (AGENTS.md, Traps).</summary>
-    public bool CaptionFixedOnTop => true;
 
     public void ShowCard(Window window, Size size)
     {
-        if (Native(window) is not { } native) return;
-
-        Place(native, size);
-        WindowRoot.HideMauiTitleBar(native);
-        native.AppWindow.Show(true);
-        native.Activate();
-        SetForegroundWindow(WindowNative.GetWindowHandle(native));
+        _card.Show(window, size);
     }
 
     public void ResizeCard(Window window, Size size)
     {
-        if (Native(window) is { } native)
-        {
-            Place(native, size);
-            WindowRoot.HideMauiTitleBar(native);
-        }
+        _card.Resize(window, size);
     }
 
     public void HideCard(Window window)
     {
-        Native(window)?.AppWindow.Hide();
+        _card.Hide(window);
     }
 
     public void ShowCardForCapture(Window window, Size size)
     {
-        if (Native(window) is not { } native) return;
-
-        var app = native.AppWindow;
-        ResizeClientExactly(app, new SizeInt32((int)Math.Round(size.Width), (int)Math.Round(size.Height)));
-        app.Move(new PointInt32(OffScreen, OffScreen));
-        app.Show(false);
+        _card.ShowForCapture(window, size);
     }
 
     public bool FocusSession(int pid)
@@ -216,7 +164,7 @@ public sealed class WindowsShell(ILoggerFactory loggers) : IPlatformShell
 
     public async Task<string?> PickFolderAsync(Window window, string initialFolder)
     {
-        if (Native(window) is not { } native) return null;
+        if (window.Native() is not { } native) return null;
 
         var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.ComputerFolder };
         picker.FileTypeFilter.Add("*");
@@ -227,45 +175,17 @@ public sealed class WindowsShell(ILoggerFactory loggers) : IPlatformShell
 
     public void StylePanelWindow(Window window, ThemeColors colors)
     {
-        if (Native(window) is not { } native) return;
-
-        if (native.AppWindow.Presenter is OverlappedPresenter presenter)
-        {
-            presenter.IsMinimizable = false;
-            presenter.IsMaximizable = false;
-        }
-
-        var hwnd = WindowNative.GetWindowHandle(native);
-        NoMaximize.Apply(hwnd);
-        SetDwm(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, colors.IsLight ? 0 : 1);
-        SetPanelIcon(native, hwnd, colors);
-        HookPanelEscape(native, window);
+        _panels.Style(window, colors);
     }
 
-    /// <summary>Sizes the window (DIPs × monitor scale) and centres it in the work area of the tray's monitor.</summary>
     public void ShowPanelWindow(Window window, Size size)
     {
-        if (Native(window) is not { } native) return;
-
-        var area = Area();
-        var app = native.AppWindow;
-        app.Resize(new SizeInt32((int)Math.Round(size.Width * area.Scale), (int)Math.Round(size.Height * area.Scale)));
-        var outer = app.Size;
-        app.Move(new PointInt32(area.Work.Left + (area.Work.Width - outer.Width) / 2,
-            area.Work.Top + (area.Work.Height - outer.Height) / 2));
-        app.Show(true);
-        native.Activate();
-        SetForegroundWindow(WindowNative.GetWindowHandle(native));
+        _panels.Show(window, size);
     }
 
     public void ShowPanelWindowForCapture(Window window, Size size)
     {
-        if (Native(window) is not { } native) return;
-
-        var app = native.AppWindow;
-        app.ResizeClient(new SizeInt32((int)Math.Round(size.Width), (int)Math.Round(size.Height)));
-        app.Move(new PointInt32(OffScreen, OffScreen));
-        app.Show(false);
+        _panels.ShowForCapture(window, size);
     }
 
     public void CloseWindow(Window window)
@@ -278,110 +198,9 @@ public sealed class WindowsShell(ILoggerFactory loggers) : IPlatformShell
     {
     }
 
-    public void Dispose()
-    {
-        _recorder.Dispose();
-        _hotkeys?.Dispose();
-        _hotkeys = null;
-        _tray?.Dispose();
-        _tray = null;
-        foreach (var icon in _panelIcons.Values) DestroyIcon(icon);
-
-        _panelIcons.Clear();
-    }
-
-    /// <summary>The window's icon (taskbar, Alt+Tab): the robot mark in the accent text colour, as in the card's title strip.</summary>
-    private void SetPanelIcon(NativeWindow native, IntPtr hwnd, ThemeColors colors)
-    {
-        var dpi = GetDpiForWindow(hwnd);
-        var size = (int)Math.Round(PanelIconSize * (dpi > 0 ? dpi : DefaultDpi) / DefaultDpi);
-        var key = (colors.AccentText, size);
-        if (!_panelIcons.TryGetValue(key, out var icon))
-        {
-            var bitmap = TrayIconRaster.Render(new TrayIconState(size, 0, 0, colors.IsLight, colors.AccentBase,
-                Mark: colors.AccentText));
-            try
-            {
-                icon = TrayIcon.CreateIcon(bitmap);
-            }
-            catch (InvalidOperationException error)
-            {
-                _logger.LogError(error, "panel window: could not create the title-bar icon");
-                return;
-            }
-
-            _panelIcons[key] = icon;
-        }
-
-        native.AppWindow.SetIcon(Win32Interop.GetIconIdFromIcon(icon));
-    }
-
-    private static NativeWindow? Native(Window window)
-    {
-        return window.Handler?.PlatformView as NativeWindow;
-    }
-
-    private static void SetDwm(IntPtr hwnd, int attribute, int value)
-    {
-        DwmSetWindowAttribute(hwnd, attribute, ref value, sizeof(int));
-    }
-
-    private MonitorArea Area()
+    /// <summary>The monitor around the tray icon, or around the taskbar while the icon sits in the overflow flyout.</summary>
+    private MonitorArea TrayArea()
     {
         return ScreenGeometry.MonitorAround(_tray?.IconRect() ?? ScreenGeometry.TaskbarRect());
-    }
-
-    /// <summary>Sizes the client area (DIPs × monitor scale) and puts the window in the corner next to the tray.</summary>
-    private void Place(NativeWindow native, Size size)
-    {
-        var area = Area();
-        var app = native.AppWindow;
-        ResizeClientExactly(app,
-            new SizeInt32((int)Math.Round(size.Width * area.Scale), (int)Math.Round(size.Height * area.Scale)));
-        var outer = app.Size;
-        var (x, y) =
-            ScreenGeometry.CardOrigin(area, outer.Width, outer.Height, (int)Math.Round(MarginDip * area.Scale));
-        app.Move(new PointInt32(x, y));
-    }
-
-    /// <summary>Without a title bar AppWindow still adds the caption height to the client; it is measured and taken back off.</summary>
-    private static void ResizeClientExactly(AppWindow app, SizeInt32 client)
-    {
-        if (app.ClientSize == client) return;
-
-        app.ResizeClient(client);
-        var extra = app.ClientSize.Height - client.Height;
-        if (extra != 0) app.ResizeClient(new SizeInt32(client.Width, client.Height - extra));
-    }
-
-    /// <summary>Esc in a panel window asks to close it; each window is hooked once.</summary>
-    private void HookPanelEscape(NativeWindow native, Window window)
-    {
-        if (native.Content is not UIElement content || !_panelsHooked.Add(native)) return;
-
-        content.KeyDown += (_, e) =>
-        {
-            if (e.Key == VirtualKey.Escape)
-            {
-                PanelWindowDismissed?.Invoke(this, window);
-                e.Handled = true;
-            }
-        };
-        native.Closed += (_, _) => _panelsHooked.Remove(native);
-    }
-
-    private void HookEscape(NativeWindow native)
-    {
-        if (_keysHooked || native.Content is not UIElement content) return;
-
-        content.KeyDown += (_, e) =>
-        {
-            if (e.Key == VirtualKey.Escape)
-            {
-                CardDismissed?.Invoke(this, EventArgs.Empty);
-                e.Handled = true;
-            }
-        };
-        _keysHooked = true;
     }
 }

@@ -5,6 +5,9 @@ namespace AgentsTray.App.WinUI.Card;
 
 internal static class ScreenGeometry
 {
+    /// <summary>A position off every screen: a window shown there for --screenshots does not appear.</summary>
+    public const int OffScreen = -20000;
+
     private const int MDT_EFFECTIVE_DPI = 0;
     private const double BaseDpi = 96.0;
 

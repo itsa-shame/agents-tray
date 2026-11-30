@@ -1,5 +1,4 @@
 using System.Net.Sockets;
-using System.Runtime.CompilerServices;
 using AgentsTray.App.Linux.Card;
 using AgentsTray.App.Linux.Interop;
 using AgentsTray.App.Linux.Panels;
@@ -11,47 +10,47 @@ using AgentsTray.Core.IO;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Platform;
 using AgentsTray.UI.Platform;
-using Gtk;
 using Microsoft.Extensions.Logging;
 using Tmds.DBus.Protocol;
-using Application = Microsoft.Maui.Controls.Application;
-using Constants = Gdk.Constants;
-using Window = Gtk.Window;
 
 namespace AgentsTray.App.Linux.Shell;
 
 /// <summary>
-///     Linux (GTK4): a StatusNotifierItem tray icon with a DBusMenu, the card as an undecorated GTK
-///     window. On X11 (GNOME runs the app on XWayland, see <see cref="LinuxPlacement.PrefersX11" />) the card
-///     asks for its place under the clicked icon; on Wayland the compositor places windows, so the card goes
-///     where it puts a new window (README: a Hyprland rule floats it next to the bar). Focusing a session's
-///     terminal works under Hyprland (hyprctl).
+///     Linux (GTK4): a StatusNotifierItem tray icon with a DBusMenu, the card as an undecorated GTK window placed under
+///     the clicked icon where the display allows it (<see cref="CardWindow" />), the panel windows framed like GNOME's
+///     own apps (<see cref="PanelWindows" />). Focusing a session's terminal works under Hyprland (hyprctl).
 /// </summary>
 public sealed class LinuxShell : IPlatformShell
 {
+    /// <summary>
+    ///     The history and the settings need more room than the card: windows of their own, which GNOME centres on the screen
+    ///     (<see cref="PanelWindows" />).
+    /// </summary>
+    public bool HistoryInWindow => true;
+
+    public bool SettingsInWindow => true;
+
+    public bool SupportsHotkeys => false;
+
+    public bool TrayMenuOpensCard => true;
+
+    /// <summary>The undecorated GTK window takes clicks over its whole surface.</summary>
+    public bool CaptionFixedOnTop => false;
+
+    public HostOs Os => HostOs.Linux;
+
+    public string CliPath => Path.Combine(AppContext.BaseDirectory, "agents-tray-cli");
+
+    public TrayIconFormat TrayIconFormat => new(TrayPixels, false);
+
     private const int TrayPixels = 32;
 
-    /// <summary>Between the panel and the card, and the least distance to the work area's edges (logical pixels).</summary>
-    private const double CardGap = 8;
-
-    private const double CardMargin = 8;
-
-    /// <summary>How long a show may wait for Mutter to take the card on (<see cref="X11Windows.WaitUntilManaged" />).</summary>
-    private static readonly TimeSpan ManageWait = TimeSpan.FromMilliseconds(200);
-
-    private readonly CardSurfaceLayout _cardLayout = new();
-    private readonly ConditionalWeakTable<Window, object> _escapeHooked = [];
+    private readonly CardWindow _card;
     private readonly StatusNotifierItem _item;
     private readonly ILogger<LinuxShell> _logger;
-
     private readonly ILoggerFactory _loggers;
     private readonly DBusMenu _menu;
-    private readonly PanelFrameStyle _panelFrame = new();
-    private readonly PanelSurfaceLayout _panelLayout;
-
-    /// <summary>The last click on the tray icon the panel reported; the icon stays put, so later shows use it too.</summary>
-    private (double X, double Y)? _lastClick;
-
+    private readonly PanelWindows _panels;
     private TaskCompletionSource? _menuRequest;
     private bool _themeHooked;
 
@@ -59,12 +58,19 @@ public sealed class LinuxShell : IPlatformShell
     {
         _loggers = loggers;
         _logger = loggers.CreateLogger<LinuxShell>();
-        _panelLayout = new PanelSurfaceLayout(loggers.CreateLogger<PanelSurfaceLayout>());
+        _card = new CardWindow(loggers.CreateLogger<CardWindow>());
+        _panels = new PanelWindows(loggers);
+        _panels.Dismissed += (_, window) => PanelWindowDismissed?.Invoke(this, window);
         _menu = new DBusMenu(OnUiThreadAsync, RequestMenuAsync, loggers.CreateLogger<DBusMenu>());
         _item = new StatusNotifierItem(loggers.CreateLogger<StatusNotifierItem>(), _menu);
         _item.Activated += (_, click) => _ = OnUiThreadAsync(() => Activate(click));
         // A host without dbusmenu asks for a context menu, which only the panel could draw: open the card instead.
         _item.ContextMenuRequested += (_, click) => _ = OnUiThreadAsync(() => Activate(click));
+    }
+
+    public void Dispose()
+    {
+        _item.Dispose();
     }
 
     public event EventHandler? TrayActivated;
@@ -79,7 +85,7 @@ public sealed class LinuxShell : IPlatformShell
     }
 
     /// <summary>Esc in a panel window (the history, the settings).</summary>
-    public event EventHandler<Microsoft.Maui.Controls.Window>? PanelWindowDismissed;
+    public event EventHandler<Window>? PanelWindowDismissed;
 
     /// <summary>Not raised: Wayland has no global shortcuts; the compositor binds `agents-tray --show` instead.</summary>
     public event EventHandler<HotkeyAction>? HotkeyPressed
@@ -87,24 +93,6 @@ public sealed class LinuxShell : IPlatformShell
         add { }
         remove { }
     }
-
-    /// <summary>
-    ///     The history and the settings need more room than the card: windows of their own, which GNOME centres on the screen
-    ///     (the card's surface layout does not reach them, <see cref="PanelSurfaceLayout" /> does).
-    /// </summary>
-    public bool HistoryInWindow => true;
-
-    public bool SettingsInWindow => true;
-
-    public bool SupportsHotkeys => false;
-
-    public bool TrayMenuOpensCard => true;
-
-    public HostOs Os => HostOs.Linux;
-
-    public string CliPath => Path.Combine(AppContext.BaseDirectory, "agents-tray-cli");
-
-    public TrayIconFormat TrayIconFormat => new(TrayPixels, false);
 
     public ThemeInfo ReadTheme()
     {
@@ -121,7 +109,7 @@ public sealed class LinuxShell : IPlatformShell
 
     public void StartTray()
     {
-        if (Application.Current?.Windows.FirstOrDefault() is { } window && Native(window) is { } native)
+        if (Application.Current?.Windows.FirstOrDefault()?.Native() is { } native)
             _logger.LogInformation("display: {Display}",
                 X11Windows.IsX11(native)
                     ? "X11, the card goes under the tray icon"
@@ -141,86 +129,37 @@ public sealed class LinuxShell : IPlatformShell
         _menuRequest?.TrySetResult();
     }
 
-    public void StyleCard(Microsoft.Maui.Controls.Window window, ThemeColors colors)
+    public void StyleCard(Window window, ThemeColors colors)
     {
-        if (Native(window) is { } native)
-        {
-            native.SetDecorated(false);
-            native.SetResizable(false);
-            native.SetTitle("Agents");
-        }
+        _card.Style(window);
     }
 
-    public double MaxCardHeight(Microsoft.Maui.Controls.Window window)
+    public double MaxCardHeight(Window window)
     {
-        if (Native(window) is { } native && X11Windows.IsX11(native) &&
-            X11Windows.WorkArea(native, _lastClick) is { } area) return area.Height - CardGap - CardMargin;
-
-        var display = DeviceDisplayHeight();
-        return display > 0 ? display - 96 : 900;
+        return _card.MaxHeight(window);
     }
 
-    /// <summary>
-    ///     X11: the side <see cref="PlaceCard" /> puts the card on (the clicked icon's half of the work area); else
-    ///     downward.
-    /// </summary>
-    public CardDirection CardDirectionFor(Microsoft.Maui.Controls.Window window)
+    public CardDirection CardDirectionFor(Window window)
     {
-        var area = Native(window) is { } native && X11Windows.IsX11(native)
-            ? X11Windows.WorkArea(native, _lastClick)
-            : null;
-        return LinuxPlacement.Direction(area, _lastClick);
+        return _card.Direction(window);
     }
 
-    /// <summary>The undecorated GTK window takes clicks over its whole surface.</summary>
-    public bool CaptionFixedOnTop => false;
-
-    public void ShowCard(Microsoft.Maui.Controls.Window window, Size size)
+    public void ShowCard(Window window, Size size)
     {
-        ResizeCard(window, size);
-        if (Native(window) is not { } native) return;
-
-        // Opened from the tray: the panel's activation token lets the compositor give the card the focus.
-        if (_item.TakeActivationToken() is { Length: > 0 } token) native.SetStartupId(token);
-
-        if (!X11Windows.IsX11(native))
-        {
-            native.Present();
-            return;
-        }
-
-        native.Realize();
-        PlaceCard(native, size, true);
-        native.Present();
-        // Mutter may have centred it after all (GTK's idle rewrites the hints right after the map): move it again once
-        // Mutter has it, before GTK draws its first frame.
-        var managed = X11Windows.WaitUntilManaged(native, ManageWait, out var waited);
-        PlaceCard(native, size, false);
-        if (!managed)
-            _logger.LogInformation("card: the window manager had not taken the card on after {Waited:0} ms",
-                waited.TotalMilliseconds);
+        _card.Show(window, size, _item.TakeActivationToken());
     }
 
-    /// <summary>
-    ///     The surface carries the size (CardSurfaceLayout); the card measures what is inside the surface
-    ///     (CardPage.DesiredHeight), so this request never feeds back into the next one.
-    /// </summary>
-    public void ResizeCard(Microsoft.Maui.Controls.Window window, Size size)
+    public void ResizeCard(Window window, Size size)
     {
-        _cardLayout.Resize(window, size);
-        window.Width = size.Width;
-        window.Height = size.Height;
-        // Above a bottom panel the card's top moves with its height.
-        if (Native(window) is { } native && native.GetVisible() && X11Windows.IsX11(native))
-            PlaceCard(native, size, false);
+        _card.Resize(window, size);
     }
 
-    public void HideCard(Microsoft.Maui.Controls.Window window)
+    public void HideCard(Window window)
     {
-        Native(window)?.SetVisible(false);
+        _card.Hide(window);
     }
 
-    public void ShowCardForCapture(Microsoft.Maui.Controls.Window window, Size size)
+    public void ShowCardForCapture(Window window, Size size)
     {
         ShowCard(window, size);
     }
@@ -231,64 +170,32 @@ public sealed class LinuxShell : IPlatformShell
                && LinuxSessionFocus.Focus(pid, new ProcessCommandRunner(), LinuxSessionFocus.ReadParent);
     }
 
-    public Task<string?> PickFolderAsync(Microsoft.Maui.Controls.Window window, string initialFolder)
+    public Task<string?> PickFolderAsync(Window window, string initialFolder)
     {
-        return LinuxFolderPicker.PickAsync(Native(window), initialFolder,
+        return LinuxFolderPicker.PickAsync(window.Native(), initialFolder,
             _loggers.CreateLogger(typeof(LinuxFolderPicker)));
     }
 
-    /// <summary>
-    ///     The size goes on the MAUI window before it is opened: the backend maps it to the GTK default size before it shows
-    ///     the window, so the compositor places the window (GNOME: centred) at that size. The size is also the minimum, as
-    ///     on macOS.
-    /// </summary>
-    public void PreparePanelWindow(Microsoft.Maui.Controls.Window window, Size size)
+    public void PreparePanelWindow(Window window, Size size)
     {
-        window.Width = size.Width;
-        window.Height = size.Height;
-        window.MinimumWidth = size.Width;
-        window.MinimumHeight = size.Height;
+        _panels.Prepare(window, size);
     }
 
-    /// <summary>
-    ///     A frame like GNOME's own apps (<see cref="PanelFrameStyle" />: title, window buttons, rounded corners) whose Esc
-    ///     goes
-    ///     to the controller; its content is laid out again after changes inside it (<see cref="PanelSurfaceLayout" />).
-    /// </summary>
-    public void StylePanelWindow(Microsoft.Maui.Controls.Window window, ThemeColors colors)
+    public void StylePanelWindow(Window window, ThemeColors colors)
     {
-        _panelLayout.Watch(window);
-        if (Native(window) is not { } native) return;
-
-        native.SetDecorated(true);
-        native.SetResizable(true);
-        native.SetTitle(window.Title ?? "");
-        _panelFrame.Apply(native, colors);
-        if (_escapeHooked.TryGetValue(native, out _)) return;
-
-        var keys = EventControllerKey.New();
-        keys.OnKeyPressed += (_, e) =>
-        {
-            if (e.Keyval != Constants.KEY_Escape) return false;
-
-            PanelWindowDismissed?.Invoke(this, window);
-            return true;
-        };
-        native.AddController(keys);
-        _escapeHooked.Add(native, keys);
+        _panels.Style(window, colors);
     }
 
-    /// <summary>Brings the window forward; Wayland gives no way to move it, the compositor placed it when it opened.</summary>
-    public void ShowPanelWindow(Microsoft.Maui.Controls.Window window, Size size)
+    public void ShowPanelWindow(Window window, Size size)
     {
-        if (Native(window) is { } native) native.Present();
+        _panels.Show(window);
     }
 
-    public void ShowPanelWindowForCapture(Microsoft.Maui.Controls.Window window, Size size)
+    public void ShowPanelWindowForCapture(Window window, Size size)
     {
     }
 
-    public void CloseWindow(Microsoft.Maui.Controls.Window window)
+    public void CloseWindow(Window window)
     {
         Application.Current?.CloseWindow(window);
     }
@@ -307,50 +214,10 @@ public sealed class LinuxShell : IPlatformShell
     {
     }
 
-    public void Dispose()
-    {
-        _item.Dispose();
-    }
-
-    /// <summary>
-    ///     X11: the card's place under the clicked icon (<see cref="LinuxPlacement.TopLeft" />), asked for before it is
-    ///     mapped.
-    /// </summary>
-    private void PlaceCard(Window native, Size size, bool log)
-    {
-        if (X11Windows.WorkArea(native, _lastClick) is not { } area) return;
-
-        var (x, y) = LinuxPlacement.TopLeft(area, _lastClick, size.Width, size.Height, CardGap, CardMargin);
-        X11Windows.Place(native, x, y);
-        if (log)
-            _logger.LogInformation(
-                "card: placed at {X:0},{Y:0} (X11), work area {AreaX:0},{AreaY:0} {AreaWidth:0}x{AreaHeight:0}, click {Click}",
-                x, y, area.X, area.Y, area.Width, area.Height, _lastClick is { } c ? $"{c.X:0},{c.Y:0}" : "unknown");
-    }
-
     private void Activate(TrayClick click)
     {
-        if (click.IsKnown) _lastClick = (click.X, click.Y);
-
+        _card.RememberClick(click);
         TrayActivated?.Invoke(this, EventArgs.Empty);
-    }
-
-    private static Window? Native(Microsoft.Maui.Controls.Window window)
-    {
-        return window.Handler?.PlatformView as Window;
-    }
-
-    private static double DeviceDisplayHeight()
-    {
-        try
-        {
-            var info = DeviceDisplay.Current.MainDisplayInfo;
-            return info.Density > 0 ? info.Height / info.Density : 0;
-        }
-        catch (NotImplementedException)
-        {
-            return 0;
-        }
     }
 
     private async Task StartTrayAsync()

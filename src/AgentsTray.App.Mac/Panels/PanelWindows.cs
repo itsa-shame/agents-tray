@@ -1,5 +1,6 @@
-using AgentsTray.App.Mac.Card;
+using AgentsTray.App.Mac.Interop;
 using CoreGraphics;
+using Foundation;
 using Microsoft.Extensions.Logging;
 using UIKit;
 using static AgentsTray.App.Mac.Interop.ObjC;
@@ -8,16 +9,16 @@ namespace AgentsTray.App.Mac.Panels;
 
 /// <summary>
 ///     The panel windows on macOS (settings, history): each a second Catalyst scene (Info.plist allows several), a normal
-///     titled window that closes
-///     (its close button, Cmd+W, Esc) but does not minimize or zoom (the app has no Dock icon to come back from), at least
-///     as
-///     large as its page, centred on the screen when it opens and brought in front of other apps. Catalyst makes the
-///     scene's
-///     NSWindow only after the scene connects, so the window is looked for every 100 ms before it is styled and ordered
-///     in.
+///     titled window that closes (its close button, Cmd+W, Esc) but does not minimize or zoom (the app has no Dock icon to
+///     come back from), at least as large as its page, centred on the screen when it opens and brought in front of other
+///     apps. Catalyst makes the scene's NSWindow only after the scene connects, so the window is looked for every 100 ms
+///     before it is styled and ordered in.
 /// </summary>
-internal sealed class PanelWindows(ILogger<PanelWindows> logger)
+internal sealed class PanelWindows(ILogger<PanelWindows> logger) : IDisposable
 {
+    /// <summary>A panel window is open: hiding the card must not hide the app (it would take that window along).</summary>
+    public bool AnyOpen => _open.Count > 0;
+
     private const int SearchAttempts = 50;
     private const nuint MiniaturizableMask = 1 << 2; // NSWindowStyleMaskMiniaturizable
     private const nint MiniaturizeButton = 1; // NSWindowMiniaturizeButton
@@ -25,32 +26,36 @@ internal sealed class PanelWindows(ILogger<PanelWindows> logger)
     private static readonly TimeSpan SearchInterval = TimeSpan.FromMilliseconds(100);
 
     private readonly HashSet<Window> _open = [];
+    private NSObject? _closeObserver;
 
-    /// <summary>A panel window is open: hiding the card must not hide the app (it would take that window along).</summary>
-    public bool AnyOpen => _open.Count > 0;
-
-    /// <summary>
-    ///     Remembers <paramref name="window" /> until it is destroyed; called again on theme changes, which change
-    ///     nothing here.
-    /// </summary>
-    public void Track(Window window)
+    public void Dispose()
     {
-        if (_open.Add(window)) window.Destroying += (_, _) => _open.Remove(window);
+        if (_closeObserver is not null) NSNotificationCenter.DefaultCenter.RemoveObserver(_closeObserver);
+
+        _closeObserver = null;
     }
 
     /// <summary>
-    ///     Forgets a window the system closed: Catalyst raises no Destroying for it, and an open window that is not there kept
-    ///     the app from hiding with the card (the focus did not go back).
+    ///     A panel window's NSWindow is closing (close button, Cmd+W, performClose:): Catalyst gives MAUI no Destroying for
+    ///     it, so the window is forgotten here and reported.
     /// </summary>
-    public void Forget(Window window)
+    public event EventHandler<Window>? Closed;
+
+    /// <summary>
+    ///     Remembers <paramref name="window" /> until it is destroyed or the system closes it; called again on theme
+    ///     changes, which change nothing here.
+    /// </summary>
+    public void Track(Window window)
     {
-        _open.Remove(window);
+        _closeObserver ??= NSNotificationCenter.DefaultCenter.AddObserver(
+            new NSString("NSWindowWillCloseNotification"), OnWindowWillClose);
+        if (_open.Add(window)) window.Destroying += (_, _) => _open.Remove(window);
     }
 
     /// <summary>The open panel window whose NSWindow is <paramref name="nsWindow" /> (the key window, for Esc), if any.</summary>
     public Window? Owning(IntPtr nsWindow)
     {
-        return nsWindow == IntPtr.Zero ? null : _open.FirstOrDefault(window => NSWindowOf(window) == nsWindow);
+        return nsWindow == IntPtr.Zero ? null : _open.FirstOrDefault(window => window.NSWindow() == nsWindow);
     }
 
     /// <summary>
@@ -60,7 +65,7 @@ internal sealed class PanelWindows(ILogger<PanelWindows> logger)
     /// </summary>
     public void Show(Window window, Size size, Action? shown = null)
     {
-        if ((window.Handler?.PlatformView as UIWindow)?.WindowScene is not { } scene) return;
+        if (window.Scene() is not { } scene) return;
 
         var wanted = new CGSize(size.Width, size.Height);
         if (scene.SizeRestrictions is { } restrictions) restrictions.MinimumSize = wanted;
@@ -78,11 +83,9 @@ internal sealed class PanelWindows(ILogger<PanelWindows> logger)
 
     /// <summary>
     ///     Closes the window the way its close button does (<c>performClose:</c> on its NSWindow): Catalyst then ends the
-    ///     scene
-    ///     and MAUI raises Destroying. MAUI's own CloseWindow (a scene-destruction request) left the window on screen with its
-    ///     content gone, white. A window whose NSWindow Catalyst has not made yet is looked for as in <see cref="Show" />;
-    ///     when
-    ///     none turns up, MAUI's way is the fallback.
+    ///     scene and MAUI raises Destroying. MAUI's own CloseWindow (a scene-destruction request) left the window on screen
+    ///     with its content gone, white. A window whose NSWindow Catalyst has not made yet is looked for as in
+    ///     <see cref="Show" />; when none turns up, MAUI's way is the fallback.
     /// </summary>
     public void Close(Window window)
     {
@@ -102,9 +105,22 @@ internal sealed class PanelWindows(ILogger<PanelWindows> logger)
         });
     }
 
+    /// <summary>
+    ///     The settings window closed by its close button or Cmd+W kept its draft and its MAUI window: no Destroying came.
+    ///     An open window that is not there would also keep the app from hiding with the card (the focus did not go back).
+    /// </summary>
+    private void OnWindowWillClose(NSNotification notification)
+    {
+        if (notification.Object is not { } closing || Owning(closing.Handle) is not { } window) return;
+
+        logger.LogInformation("panel window: closed by the system");
+        _open.Remove(window);
+        Closed?.Invoke(this, window);
+    }
+
     private static bool TryClose(Window window)
     {
-        var nsWindow = NSWindowOf(window);
+        var nsWindow = window.NSWindow();
         if (nsWindow == IntPtr.Zero) return false;
 
         Send(nsWindow, Sel(RespondsTo(nsWindow, "performClose:") ? "performClose:" : "close"), IntPtr.Zero);
@@ -117,7 +133,7 @@ internal sealed class PanelWindows(ILogger<PanelWindows> logger)
         var attempts = 0;
         window.Dispatcher.StartTimer(SearchInterval, () =>
         {
-            var nsWindow = NSWindowOf(window);
+            var nsWindow = window.NSWindow();
             if (nsWindow == IntPtr.Zero)
             {
                 if (++attempts < SearchAttempts) return true;
@@ -151,10 +167,5 @@ internal sealed class PanelWindows(ILogger<PanelWindows> logger)
             var button = SendNInt(nsWindow, Sel("standardWindowButton:"), kind);
             if (button != IntPtr.Zero) SendBool(button, Sel("setHidden:"), true);
         }
-    }
-
-    private static IntPtr NSWindowOf(Window window)
-    {
-        return window.Handler?.PlatformView is UIWindow uiWindow ? CardPanel.Find(uiWindow) : IntPtr.Zero;
     }
 }

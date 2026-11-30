@@ -1,6 +1,6 @@
+using AgentsTray.App.Mac.Interop;
 using AgentsTray.Core.Platform;
 using CoreGraphics;
-using UIKit;
 using static AgentsTray.App.Mac.Interop.ObjC;
 
 namespace AgentsTray.App.Mac.Card;
@@ -10,9 +10,8 @@ namespace AgentsTray.App.Mac.Card;
 ///     buttons; not closable, minimizable or movable (Cmd+W or a title-bar double click would otherwise close the card's
 ///     scene for good or send it to the Dock); floating above other windows, on whichever Space is active and over
 ///     full-screen apps, left in place by Exposé and the desktop reveal; shown and hidden by ordering it in and out.
-///     Catalyst exposes no NSWindow and creates it only
-///     after the scene connects, so it is looked up among the app's windows by the UIWindow it hosts each time; every
-///     message is checked with respondsToSelector first.
+///     The window is found with <see cref="CatalystWindows.Find" />; every message is checked with respondsToSelector
+///     first.
 /// </summary>
 internal static class CardPanel
 {
@@ -28,32 +27,6 @@ internal static class CardPanel
     // "click wallpaper to reveal desktop" (on by default since macOS 14) is such an Exposé. The click that hid the card
     // left it there, server-side only (AppKit still reported the old frame), so the next show opened it above the menu bar.
     private const nuint PanelBehavior = (1 << 1) | (1 << 4) | (1 << 6) | (1 << 8);
-
-    /// <summary>
-    ///     The NSWindow hosting <paramref name="window" /> (UINSWindow lists its UIWindows as "uiWindows"); without that
-    ///     property, the app's only UINSWindow. IntPtr.Zero until Catalyst has created it.
-    /// </summary>
-    public static IntPtr Find(UIWindow window)
-    {
-        var listsHosted = false;
-        var host = IntPtr.Zero;
-        var hosts = 0;
-        foreach (var candidate in Items(Send(SharedApp, Sel("windows"))))
-            if (RespondsTo(candidate, "uiWindows"))
-            {
-                listsHosted = true;
-                var hosted = Send(candidate, Sel("uiWindows"));
-                if (hosted != IntPtr.Zero && SendReturnBool(hosted, Sel("containsObject:"), window.Handle))
-                    return candidate;
-            }
-            else if (ClassName(candidate) == "UINSWindow")
-            {
-                host = candidate;
-                hosts++;
-            }
-
-        return !listsHosted && hosts == 1 ? host : IntPtr.Zero;
-    }
 
     /// <summary>Applies the panel's chrome; idempotent, so it runs again before every show (Catalyst may reset parts of it).</summary>
     public static void Style(IntPtr panel)
