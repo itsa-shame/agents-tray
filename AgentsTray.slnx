@@ -9,6 +9,8 @@
     </Folder>
     <Folder Name="/tests/">
         <Project Path="tests/AgentsTray.App.Linux.Tests/AgentsTray.App.Linux.Tests.csproj"/>
+        <Project Path="tests/AgentsTray.Cli.IntegrationTests/AgentsTray.Cli.IntegrationTests.csproj"/>
+        <Project Path="tests/AgentsTray.Cli.Tests/AgentsTray.Cli.Tests.csproj"/>
         <Project Path="tests/AgentsTray.Core.Tests/AgentsTray.Core.Tests.csproj"/>
     </Folder>
 </Solution>

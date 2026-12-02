@@ -135,6 +135,8 @@ jobs:
       - *setup-sdk
       - name: Core tests
         run: dotnet test tests\AgentsTray.Core.Tests -c Release
+      - name: CLI tests
+        run: dotnet test tests\AgentsTray.Cli.Tests -c Release
 
   windows-package:
     needs: [windows-tests]
@@ -204,6 +206,10 @@ jobs:
         run: dotnet test tests/AgentsTray.Core.Tests -c Release --filter "Paths!=Windows"   # Windows paths in their data: those run on Windows only
       - name: Linux head tests   # the tray's D-Bus layer, its menu and icon, without a bus
         run: dotnet test tests/AgentsTray.App.Linux.Tests -c Release
+      - name: CLI tests
+        run: dotnet test tests/AgentsTray.Cli.Tests -c Release
+      - name: CLI integration tests   # Testcontainers: an nginx container; only Linux runners have Docker for it
+        run: dotnet test tests/AgentsTray.Cli.IntegrationTests -c Release
 
   linux-package:
     needs: [linux-tests]
@@ -272,6 +278,8 @@ jobs:
       - *setup-sdk
       - name: Core tests
         run: dotnet test tests/AgentsTray.Core.Tests -c Release --filter "Paths!=Windows"   # Windows paths in their data: those run on Windows only
+      - name: CLI tests
+        run: dotnet test tests/AgentsTray.Cli.Tests -c Release
 
   macos-package:
     needs: [macos-tests]

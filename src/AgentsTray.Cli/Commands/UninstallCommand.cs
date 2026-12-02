@@ -70,7 +70,7 @@ internal sealed class UninstallCommand(AppPaths paths) : Command
     }
 
     /// <summary>Removes each path that is still there; a link goes, never what it points to. Failed when any could not go.</summary>
-    private static int Remove(SwitchPlan.RemoveFiles remove, InstallEnvironment env, ILogger logger)
+    internal static int Remove(SwitchPlan.RemoveFiles remove, InstallEnvironment env, ILogger logger)
     {
         var failed = 0;
         foreach (var path in remove.Paths)

@@ -48,7 +48,7 @@ internal sealed class StatusLineCommand(AppPaths paths) : Command
         return Task.FromResult(ExitCodes.Ok);
     }
 
-    private void SaveClaude(Stream input, ILogger logger)
+    internal void SaveClaude(Stream input, ILogger logger)
     {
         try
         {
@@ -79,7 +79,7 @@ internal sealed class StatusLineCommand(AppPaths paths) : Command
     ///     ends and bring its window forward, and the folder it runs on (its --gemini_dir), which tells the
     ///     subscription.
     /// </summary>
-    private void SaveAntigravity(Stream input, ILogger logger)
+    internal void SaveAntigravity(Stream input, ILogger logger)
     {
         try
         {

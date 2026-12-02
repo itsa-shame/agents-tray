@@ -13,7 +13,12 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!-- The terminal half of the CLI's log (CliLogging.cs); the file half comes with Core. -->
+        <InternalsVisibleTo Include="AgentsTray.Cli.Tests"/>
+        <InternalsVisibleTo Include="AgentsTray.Cli.IntegrationTests"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The terminal half of the CLI's log (LoggingConfiguration.cs); the file half comes with Core. -->
         <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1"/>
     </ItemGroup>
 

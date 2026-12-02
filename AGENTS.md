@@ -89,6 +89,12 @@ src\AgentsTray.App.Linux  MAUI head on the GTK4 backend (net10.0): GTK shell, St
                           workarounds for the backend's gaps (gesture bridge, Border sizes, card surface layout, Quit)
 assets\appicon.svg        the app icon of every head (MauiIcon on Windows and macOS, the icon theme's file on Linux)
 tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return early elsewhere)
+tests\AgentsTray.App.Linux.Tests   the Linux tray's D-Bus layer, its menu and icon, without a bus
+tests\AgentsTray.Cli.Tests    the CLI: Arguments, the Command base (failures, exit codes, Enter), uninstall's file
+                          removal (links as junctions on Windows), the status line's saving, and the built CLI run as a
+                          process on a scratch home (usage, argument errors, status line)
+tests\AgentsTray.Cli.IntegrationTests   switch's download of an Antigravity build (hash, archive, 404) from an nginx
+                          container (Testcontainers): needs a Docker engine that runs Linux containers
 scripts\install.ps1 | install-macos.sh | install-linux.sh   build from this clone, then deploy
 scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI into one folder (Linux publishes inline;
                           macOS: the CLI inside the bundle, Contents/Helpers, signed with it)
@@ -733,6 +739,9 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 
 ```powershell
 dotnet test tests\AgentsTray.Core.Tests --collect:"XPlat Code Coverage"
+dotnet test tests\AgentsTray.App.Linux.Tests
+dotnet test tests\AgentsTray.Cli.Tests
+dotnet test tests\AgentsTray.Cli.IntegrationTests              # needs Docker with Linux containers
 dotnet build src\AgentsTray.App.Windows
 dotnet build src\AgentsTray.App.Mac                          # type-checks the macOS shell on Windows
 dotnet build src\AgentsTray.App.Linux

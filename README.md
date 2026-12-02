@@ -556,6 +556,8 @@ rm -rf ~/.local/lib/agents-tray ~/.local/share/applications/agents-tray.desktop 
 
 ```powershell
 dotnet test tests\AgentsTray.Core.Tests                                    # Core: logic, files, commands per OS
+dotnet test tests\AgentsTray.Cli.Tests                                     # the CLI, unit and as a process
+dotnet test tests\AgentsTray.Cli.IntegrationTests                          # the CLI's download, needs Docker
 dotnet build src\AgentsTray.App.Windows                                    # Windows head
 dotnet build src\AgentsTray.App.Mac                                        # macOS head (compiles on Windows too)
 dotnet build src\AgentsTray.App.Linux                                      # Linux head (no workload)

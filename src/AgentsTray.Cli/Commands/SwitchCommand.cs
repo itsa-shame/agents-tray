@@ -112,7 +112,7 @@ internal sealed class SwitchCommand(AppPaths paths) : Command
         }
     }
 
-    private static async Task<string> DownloadAsync(string staging, AgyBuild build, ILogger logger)
+    internal static async Task<string> DownloadAsync(string staging, AgyBuild build, ILogger logger)
     {
         Directory.CreateDirectory(staging);
         var name = Path.GetFileName(new Uri(build.Url).AbsolutePath);
