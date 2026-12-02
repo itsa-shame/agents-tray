@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Text;
@@ -10,13 +9,10 @@ namespace AgentsTray.Cli.Commands;
 
 /// <summary>
 ///     Runs in the terminal the Installations page opens for "Uninstall…": removes one install of an agent, looked up
-///     again
-///     by a fresh scan (only a real install of the agent can be the target), with its method's command (shown before it
-///     runs) or, for an agent's own installer, by removing exactly its files (<see cref="UninstallPlans" />; each path
-///     checked
-///     again and printed). Settings, sign-ins and sessions stay. Scans again and says whether the install is gone. Waits
-///     for
-///     Enter at the end.
+///     again by a fresh scan (only a real install of the agent can be the target), with its method's command (shown
+///     before it runs) or, for an agent's own installer, by removing exactly its files (<see cref="UninstallPlans" />;
+///     each path checked again and printed). Settings, sign-ins and sessions stay. Scans again and says whether the
+///     install is gone. Waits for Enter at the end.
 /// </summary>
 internal sealed class UninstallCommand(AppPaths paths) : Command
 {
@@ -39,8 +35,7 @@ internal sealed class UninstallCommand(AppPaths paths) : Command
         var path = arguments.Required("--install", Path.IsPathFullyQualified, "a full path");
 
         using var http = new HttpText();
-        var versions = new AgentVersions(paths,
-            () => new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Accounts, http);
+        var versions = AgentVersionsFor(paths, http);
         var name = AgentKinds.DisplayName(agent);
         var install = versions.Scanner.Scan(agent).Find(path)
                       ?? throw new CommandFailure($"{name} is not installed at {path}.");

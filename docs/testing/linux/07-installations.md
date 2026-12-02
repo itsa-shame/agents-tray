@@ -361,7 +361,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 **Expect:**
 - A new terminal window (`xdg-terminal-exec`, `$TERMINAL`, `terminalApp` or a known terminal) opens in `<home>`, running
   `agents-tray-cli switch --agent codex --install <path> --to <version>`.
-- It prints `Agents tray: Codex (Npm) <old> -> <new>`, the path, `> <the npm command>`, npm's own output, then
+- It prints `Agents tray: Codex (npm) <old> -> <new>`, the path, `> <the npm command>`, npm's own output, then
   `Done: Codex <new>.` and `Press Enter to close this window.`
 - Without closing the settings, the table shows the new version within about 10 s; `logs/app-*.log` has
   `switch: codex Npm <old> -> <new>`.

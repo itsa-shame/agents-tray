@@ -100,6 +100,20 @@ and a second freeze place.
 - Step 4: `Unexpected argument: --all` on stderr, exit code 2.
 - Only `statusline`, `statusline --agent claude` and `statusline --agent antigravity` are status-line commands.
 
+### CLI-34 · A missing value and a repeated argument are named
+`P2` · `safe`
+
+1. `"$cli" install --agent; echo $?` (press Enter at the prompt)
+2. `"$cli" run --agent --cwd "$HOME"; echo $?` (press Enter at the prompt)
+3. `"$cli" uninstall --agent claude --agent codex --install /no/such/claude; echo $?` (press Enter at the prompt)
+
+**Expect:**
+- Step 1: `--agent needs a value.` on stderr, then `Press Enter to close this window.`; exit code 2 after Enter.
+- Step 2: `--agent needs a value.` as well (the argument after it is another name, not a value); no agent starts;
+  exit code 2 after Enter.
+- Step 3: `--agent is given twice.`; nothing is scanned or removed; exit code 2 after Enter.
+- `cli-*.log` has the three messages as `ERR` lines of `InstallCommand`, `RunCommand` and `UninstallCommand`.
+
 ### CLI-02 · statusline saves a Claude record
 `P1` · `config`
 

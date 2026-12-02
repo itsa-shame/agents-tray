@@ -217,7 +217,7 @@ Write down the agent's settings folder (for example `<home>/.claude`, `<home>/.c
 **Expect:**
 - Step 1: a question titled `Uninstall <Agent>?` with `<Agent> at <path> is removed in a terminal. Its settings, sign-ins
   and sessions stay.` and **Uninstall** / **Cancel**; Cancel starts nothing.
-- Step 2: a new Windows Terminal tab opens in `<home>`, running `agents-tray-cli uninstall --agent <agent> --install <path>`; `<data>/logs/app-*.log` has
+- Step 2: a new Windows Terminal window opens in `<home>`, running `agents-tray-cli uninstall --agent <agent> --install <path>`; `<data>/logs/app-*.log` has
   `uninstall: <agent> <Method> <path>` (the method as in `versions`: `Native`, `WinGet`…).
 - It prints `Agents tray: uninstalling <Agent> <version> (<method name>)` and the path on its own line, then either
   `> <command>` and the package manager's own output, or `Removed <path>` for each path the line named
@@ -346,7 +346,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 **Expect:**
 - A new Windows Terminal window opens in `<home>`, running
   `agents-tray-cli switch --agent codex --install <path> --to <version>`.
-- It prints `Agents tray: Codex (Npm) <old> -> <new>`, the path, `> <the npm command>`, npm's own output, then
+- It prints `Agents tray: Codex (npm) <old> -> <new>`, the path, `> <the npm command>`, npm's own output, then
   `Done: Codex <new>.` and `Press Enter to close this window.`
 - Without closing the settings, the table shows the new version within about 10 s; `logs/app-*.log` has
   `switch: codex Npm <old> -> <new>`.

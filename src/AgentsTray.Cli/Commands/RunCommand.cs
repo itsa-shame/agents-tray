@@ -138,11 +138,7 @@ internal sealed class RunCommand(AppPaths paths) : Command
     /// <param name="markers">Where to note the claude process's subscription; null for other agents.</param>
     private static int StartAndWait(ProcessStartSpec spec, string accountId, LaunchMarkerStore? markers, ILogger logger)
     {
-        var info = new ProcessStartInfo(spec.FileName)
-            { UseShellExecute = false, WorkingDirectory = spec.WorkingDirectory };
-        foreach (var argument in spec.Arguments) info.ArgumentList.Add(argument);
-
-        ProcessEnvironment.Remove(info, ClaudeCommand.VariablesToDrop(Host.Current, info.Environment.Keys.ToList()));
+        var info = StartInfoFor(spec);
         ProcessEnvironment.Apply(info, spec.Environment);
 
         Process? process;

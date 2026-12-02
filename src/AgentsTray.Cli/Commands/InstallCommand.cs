@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
@@ -11,10 +10,9 @@ namespace AgentsTray.Cli.Commands;
 
 /// <summary>
 ///     Runs in the terminal the Installations page opens for an agent that is not installed: installs it with the method
-///     picked
-///     there by that method's own documented command (<see cref="InstallPlans" />; shown before it runs, its questions and
-///     progress in sight), then scans for the agent and says what it found. The tools are looked up again here, in the
-///     terminal's own environment. Waits for Enter at the end.
+///     picked there, by that method's own documented command (<see cref="InstallPlans" />; shown before it runs, its
+///     questions and progress in sight), then scans for the agent and says what it found. The tools are looked up again
+///     here, in the terminal's own environment. Waits for Enter at the end.
 /// </summary>
 internal sealed class InstallCommand(AppPaths paths) : Command
 {
@@ -39,8 +37,7 @@ internal sealed class InstallCommand(AppPaths paths) : Command
                          $"one of {string.Join("|", InstallPlans.Methods(agent, Host.Current).Select(InstallPlans.Code))}");
 
         using var http = new HttpText();
-        var versions = new AgentVersions(paths,
-            () => new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Accounts, http);
+        var versions = AgentVersionsFor(paths, http);
         var name = AgentKinds.DisplayName(agent);
         logger.LogInformation("Agents tray: installing {Agent} ({Method})", name,
             Texts.For(Language.En).MethodName(method));

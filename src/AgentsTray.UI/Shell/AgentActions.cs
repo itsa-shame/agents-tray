@@ -169,7 +169,7 @@ public sealed partial class AgentActions(AppState state, IPlatformShell shell, I
 
         var ended = order.Skip(1).Count(EndProcess);
         _logger.LogInformation("stop: terminated pid {Pid} ({SessionId}) and {Ended} of {Started} processes it started",
-            row.Pid, row.SessionId, ended, order.Count - 1);
+            row.Pid, row.SessionId ?? "?", ended, order.Count - 1);
     }
 
     public void OpenSetupToken()

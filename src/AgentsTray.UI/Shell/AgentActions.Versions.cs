@@ -132,7 +132,7 @@ public sealed partial class AgentActions
             if (!Start(Terminals().ForSwitch(request, shell.CliPath), T.LaunchError)) return;
 
             _logger.LogInformation("switch: {Agent} {Method} {From} -> {To}", AgentKinds.Code(install.Agent),
-                install.Method, install.Version, version);
+                install.Method, install.Version ?? "?", version);
             if (state.Config.Versions.For(install.Agent).Pinned is not null) PinVersion(install.Agent, version);
         }
         catch (ArgumentException error)

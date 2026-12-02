@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using AgentsTray.Core.Accounts;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Launch;
+using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Versions;
 using Microsoft.Extensions.Logging;
@@ -62,17 +64,13 @@ internal abstract class Command
 
     /// <summary>
     ///     An install method's own command (a switch, an install, an uninstall): shows it, runs it in this terminal for the
-    ///     user to watch and answer, without the agent-session variables an app may have inherited, and waits for it.
+    ///     user to watch and answer, and waits for it.
     /// </summary>
     protected static int RunVisibly(SwitchPlan.Run run, ILogger logger)
     {
         logger.LogInformation("> {Command}", run.Display);
-        var info = new ProcessStartInfo(run.Spec.FileName)
-            { UseShellExecute = false, WorkingDirectory = run.Spec.WorkingDirectory ?? "" };
-        foreach (var argument in run.Spec.Arguments) info.ArgumentList.Add(argument);
-
-        ProcessEnvironment.Remove(info, ClaudeCommand.VariablesToDrop(Host.Current, info.Environment.Keys.ToList()));
-        using var process = Process.Start(info) ?? throw new Win32Exception($"{run.Spec.FileName} did not start.");
+        using var process = Process.Start(StartInfoFor(run.Spec))
+                            ?? throw new Win32Exception($"{run.Spec.FileName} did not start.");
         process.WaitForExit();
         if (process.ExitCode != 0)
         {
@@ -81,5 +79,26 @@ internal abstract class Command
         }
 
         return process.ExitCode;
+    }
+
+    /// <summary>
+    ///     A program started in this terminal, without the agent-session variables an app may have inherited (the tray
+    ///     opens the terminal, and a Claude session may have opened the tray).
+    /// </summary>
+    protected static ProcessStartInfo StartInfoFor(ProcessStartSpec spec)
+    {
+        var info = new ProcessStartInfo(spec.FileName)
+            { UseShellExecute = false, WorkingDirectory = spec.WorkingDirectory ?? "" };
+        foreach (var argument in spec.Arguments) info.ArgumentList.Add(argument);
+
+        ProcessEnvironment.Remove(info, ClaudeCommand.VariablesToDrop(Host.Current, info.Environment.Keys.ToList()));
+        return info;
+    }
+
+    /// <summary>What the versions page sees, for a command: the subscriptions are read from accounts.json when asked for.</summary>
+    protected static AgentVersions AgentVersionsFor(AppPaths paths, IHttpText http)
+    {
+        return new AgentVersions(paths, () => new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Accounts,
+            http);
     }
 }

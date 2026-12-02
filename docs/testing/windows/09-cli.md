@@ -112,6 +112,20 @@ and a second freeze place.
 - Only `statusline`, `statusline --agent claude` and `statusline --agent antigravity` (or its short name `agy`) are
   status-line commands; `--agent codex` is not.
 
+### CLI-34 · A missing value and a repeated argument are named
+`P2` · `safe`
+
+1. `& $cli install --agent; $LASTEXITCODE` (press Enter at the prompt)
+2. `& $cli run --agent --cwd $env:USERPROFILE; $LASTEXITCODE` (press Enter at the prompt)
+3. `& $cli uninstall --agent claude --agent codex --install C:\no\such\claude.exe; $LASTEXITCODE` (press Enter at the prompt)
+
+**Expect:**
+- Step 1: `--agent needs a value.` on stderr, then `Press Enter to close this window.`; exit code 2 after Enter.
+- Step 2: `--agent needs a value.` as well (the argument after it is another name, not a value); no agent starts;
+  exit code 2 after Enter.
+- Step 3: `--agent is given twice.`; nothing is scanned or removed; exit code 2 after Enter.
+- `cli-*.log` has the three messages as `ERR` lines of `InstallCommand`, `RunCommand` and `UninstallCommand`.
+
 ### CLI-02 · statusline saves a Claude record
 `P1` · `config`
 

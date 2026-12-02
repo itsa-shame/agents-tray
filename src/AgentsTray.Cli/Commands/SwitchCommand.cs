@@ -1,8 +1,8 @@
 using System.ComponentModel;
-using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Paths;
+using AgentsTray.Core.Text;
 using AgentsTray.Core.Versions;
 using Microsoft.Extensions.Logging;
 
@@ -37,14 +37,13 @@ internal sealed class SwitchCommand(AppPaths paths) : Command
                       ?? throw arguments.BadValue("--to", "a version such as 2.1.3");
 
         using var http = new HttpText();
-        var versions = new AgentVersions(paths,
-            () => new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Accounts, http);
+        var versions = AgentVersionsFor(paths, http);
         var name = AgentKinds.DisplayName(agent);
         var install = versions.Scanner.Scan(agent).Find(path)
                       ?? throw new CommandFailure($"{name} is not installed at {path}.");
 
-        logger.LogInformation("Agents tray: {Agent} ({Method}) {From} -> {To}", name, install.Method,
-            install.Version ?? "?", version);
+        logger.LogInformation("Agents tray: {Agent} ({Method}) {From} -> {To}", name,
+            Texts.For(Language.En).MethodName(install.Method), install.Version ?? "?", version);
         logger.LogInformation("{Path}", install.Executable);
 
         var plan = SwitchPlans.For(install, version, versions.Os, tool => versions.FindTool(tool, install.Executable));

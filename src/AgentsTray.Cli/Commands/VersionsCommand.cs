@@ -1,4 +1,3 @@
-using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.Paths;
@@ -8,10 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli.Commands;
 
-/// <summary>
-///     Prints what the versions page sees: every install of every agent, the one the tray runs, PATH's, and the
-///     freeze.
-/// </summary>
+/// <summary>Prints what the versions page sees: every install of every agent, the one the tray runs, PATH's, and the freeze.</summary>
 internal sealed class VersionsCommand(AppPaths paths) : Command
 {
     public override string Name => "versions";
@@ -28,8 +24,7 @@ internal sealed class VersionsCommand(AppPaths paths) : Command
     protected override Task<int> RunAsync(Arguments arguments, ILogger logger)
     {
         using var http = new HttpText();
-        var accounts = new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Accounts;
-        var versions = new AgentVersions(paths, () => accounts, http);
+        var versions = AgentVersionsFor(paths, http);
         var config = new AppConfigStore(paths.ConfigFile).Load(AppConfig.Defaults(Host.HomeDirectory()));
         foreach (var installs in versions.Scanner.ScanAll())
         {
