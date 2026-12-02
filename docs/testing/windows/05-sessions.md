@@ -219,7 +219,7 @@ IDE's built-in terminal.
 
 **Expect:**
 - Either its own window comes forward, or the alert "Couldn't find the window of this session" with the session's
-  title appears; never another window. `app.log` records "focus: pid <pid> not found".
+  title appears; never another window. `app-*.log` records "focus: pid <pid> not found".
 
 ### SES-18 · Stop a session
 `P1` · `agent`
@@ -234,8 +234,8 @@ that it has children and grandchildren (`cmd` → `powershell` → `PING`); note
 - The alert **Stop session?** reads "“<title>” will be terminated together with its tools. Unsaved work in it is
   lost." After **Cancel** the session runs on.
 - After **Stop** the agent and every process under it are gone, the shell command's grandchildren too (check the
-  noted ids); the row leaves within 15 s; `app.log` has
-  "stop: terminated pid <pid>".
+  noted ids); the row leaves within 15 s; `app-*.log` has
+  "stop: terminated pid <pid> (<session id>) and <n> of <m> processes it started".
 
 ### SES-19 · Stop after the session already ended
 `P3` · `agent`

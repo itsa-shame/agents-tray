@@ -41,14 +41,14 @@ installed; INS-01 done in a folder of the user's.
 
 1. `mv "Agents Tray.app" /Applications/` (or drag it there in Finder).
 2. Open it: Spotlight "Agents Tray", or `open "<bundle>"`. Wait 5 s.
-3. `grep -E 'started on|helper:' "<data>/logs/app.log"`
+3. `grep -E 'started on|helper:' "<data>/logs"/app-*.log`
 
 **Expect:**
 - No password prompt, no Terminal window, no question from the app.
 - The robot head appears in the menu bar; no Dock icon appears (`lsappinfo info -only ApplicationType "Agents Tray"`
   says `UIElement`).
-- `app.log`: `started on MacOS`, `helper: installed <cli>` and `helper: status line set in <home>/.claude/settings.json`
-  (Claude Code's settings file is created when there is none).
+- `app-*.log`: `started on MacOS`, `helper: installed <cli>` and `helper: status line set in
+  <home>/.claude/settings.json` (Claude Code's settings file is created when there is none).
 
 ### INS-03 · What the app leaves on disk
 `P2` · `safe`
@@ -91,13 +91,13 @@ scratch home keeps the real install alone: `s=~/agents-tray-test/scratch-home; m
 
 1. With agy installed: quit the app, `rm -f "<cli>"`, open the app; open `<home>/.gemini/antigravity-cli/settings.json`.
 2. Without agy: `HOME="$s" PATH=/usr/bin:/bin:/usr/sbin:/sbin "<app>" &`; wait 5 s; `ls -A "$s"`;
-   `grep helper: "$s/Library/Application Support/AgentsTray/logs/app.log"`; then `HOME="$s" "<app>" --exit`. Remove
+   `grep helper: "$s/Library/Application Support/AgentsTray/logs"/app-*.log`; then `HOME="$s" "<app>" --exit`. Remove
    `$s` afterwards.
 
 **Expect:**
 - Step 1: `statusLine` is `{ "type": "command", "command": "'/Users/<user>/Library/Application Support/AgentsTray/bin/agents-tray-cli' statusline --agent antigravity", "stack_with_default": true }`
   (single quotes: agy runs it through `sh -c`); a backup exists when the file existed before.
-- Step 2: `$s` gets `.claude` and `Library`, no `.gemini`; `app.log` names only Claude Code's settings file.
+- Step 2: `$s` gets `.claude` and `Library`, no `.gemini`; `app-*.log` names only Claude Code's settings file.
 
 ### INS-06 · Another status line is left alone
 `P2` · `system`
@@ -105,7 +105,7 @@ scratch home keeps the real install alone: `s=~/agents-tray-test/scratch-home; m
 **Needs:** `<home>/.claude/settings.json` with `"statusLine": { "type": "command", "command": "my-own-statusline" }`;
 the app quit; `rm -f "<cli>"`.
 
-1. Open the app; wait 5 s; `grep helper: "<data>/logs/app.log" | tail -3`
+1. Open the app; wait 5 s; `grep -h helper: "<data>/logs"/app-*.log | tail -3`
 
 **Expect:**
 - `helper: installed <cli>`, then `helper: <home>/.claude/settings.json has another status line; left it unchanged`;
@@ -120,7 +120,7 @@ the app quit; `rm -f "<cli>"`.
 1. Quit the app (its menu › Exit); open it again; wait 5 s.
 
 **Expect:**
-- `ls -i "<cli>"` shows the same inode; no new `helper:` line in `app.log`; no new backup.
+- `ls -i "<cli>"` shows the same inode; no new `helper:` line in `app-*.log`; no new backup.
 
 ### INS-38 · A removed status line comes back only with the next copy of the helper
 `P2` · `system`
@@ -145,8 +145,8 @@ the app quit; `rm -f "<cli>"`.
 3. Quit the app; `chmod u+w "<data>/bin"`; open the app.
 
 **Expect:**
-- Step 1: the app starts with its icon; `app.log` has `helper: could not install <cli>` with the reason; no status line
-  was written.
+- Step 1: the app starts with its icon; `app-*.log` has `helper: could not install <cli>` with the reason (the
+  exception's lines follow); no status line was written.
 - Step 2 reports the missing helper with its path (CARD-24), no crash.
 - Step 3: `helper: installed <cli>` and the status line as in INS-02.
 
@@ -165,13 +165,13 @@ marked so with the README's recipe; the app not installed; no `<cli>`.
 **Expect:**
 - Step 1 shows the mark; step 2 is refused ("Apple could not verify “Agents Tray”…" or "cannot be opened"), and nothing
   is installed yet.
-- After step 3 the app starts and installs its helper (`helper: installed` in `app.log`).
+- After step 3 the app starts and installs its helper (`helper: installed` in `app-*.log`).
 - Step 4: no `com.apple.quarantine` on `<cli>` (macOS adds `com.apple.provenance` to what an app from a quarantined
   download writes; Gatekeeper asks nothing about it); the agent's terminal starts it without any Gatekeeper prompt.
 - The same with `xattr -dr com.apple.quarantine "<bundle>"` before the first open instead of step 3: it opens at once.
 - Moved with `mv` in Terminal, the approved app runs from a temporary copy (`ps -o command= -p "$(pgrep -x agents-tray)"`
   shows `…/AppTranslocation/…/Agents Tray.app`) and still installs the helper; moved in Finder, it runs from `<bundle>`.
-  The process stays stopped (no `app.log` line) while the refusal of step 2 is on screen.
+  The process stays stopped (no `app-*.log` line) while the refusal of step 2 is on screen.
 
 ### INS-14 · Updating by replacing the app
 `P1` · `system`
@@ -188,8 +188,8 @@ newer archive unpacked.
 **Expect:**
 - One menu-bar icon, one `agents-tray` process.
 - `/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "<bundle>/Contents/Info.plist"` is the new version.
-- `app.log`: `helper: installed <cli>` and the status-line lines; `ls -i "<cli>"` shows a new inode; `cmp` with the new
-  bundle's helper says the same.
+- `app-*.log`: `helper: installed <cli>` and the status-line lines; `ls -i "<cli>"` shows a new inode; `cmp` with the
+  new bundle's helper says the same.
 - `config.json` and `accounts.json` are unchanged.
 - An archive app is signed ad hoc: the first **New agent** after the update may bring macOS's Terminal question back
   (INS-35); answer Allow.
@@ -208,7 +208,7 @@ rebuilt) archive unpacked.
 
 **Expect:**
 - The helper is replaced by rename (`ls -i "<cli>"` shows a new inode; the running session keeps the old file), with no
-  error in `app.log`.
+  error in `app-*.log`.
 - The running session keeps working; its reply writes a new record into `<data>/status/`.
 - The new agent starts normally with the new helper.
 
@@ -243,7 +243,7 @@ rebuilt) archive unpacked.
 and the Xcode version it asks for.
 
 1. `bash scripts/install-macos.sh`
-2. `ls "<bundle>/Contents/Helpers"`; `grep helper: "<data>/logs/app.log" | tail -3`
+2. `ls "<bundle>/Contents/Helpers"`; `grep -h helper: "<data>/logs"/app-*.log | tail -3`
 
 **Expect:**
 - It builds the app, installs `<bundle>` (the helper inside, the bundle verifies with `codesign --verify --deep
@@ -264,7 +264,7 @@ and the Xcode version it asks for.
   `Started. It lives in the menu bar …` and `To open it later: …`, and ends without an error (exit code 0).
 - No line starts with terminal escape sequences: run it as `script -q <log> bash …/deploy-macos.sh …` and `cat -v
   <log>` shows no `^[[?1h^[=`.
-- The app starts by itself and installs `<cli>` and the status lines (`app.log`, as in INS-02).
+- The app starts by itself and installs `<cli>` and the status lines (`app-*.log`, as in INS-02).
 - No password prompt on an account that can write `/Applications`.
 
 ### INS-09 · --no-start installs without starting
@@ -333,7 +333,7 @@ app.agentstray.tray`; the person at the Mac to answer the dialog.
 1. In Terminal: `bash <clone>/scripts/deploy-macos.sh --source <folder>`.
 2. It prints `Checking whether Agents Tray may control Terminal … If macOS asks, answer Allow (OK).`; when the dialog
    appears, the person answers **Allow** (OK).
-3. Read the installer's output and `<data>/logs/app.log`.
+3. Read the installer's output and `<data>/logs/app-*.log`.
 4. Start an agent from the card (**New agent**).
 
 **Expect:**
@@ -341,12 +341,12 @@ app.agentstray.tray`; the person at the Mac to answer the dialog.
   session's tab to the front.
 - The installer prints `Terminal: allowed` (and an iTerm2 line only if iTerm2 is installed), then starts the app; no
   Terminal window was opened by the question.
-- `app.log` has the answer of the `--request-automation` run, and no `helper:` line from that run (only the started
-  app installs the helper).
+- `app-*.log` has the answer of the `--request-automation` run (`automation: Terminal (com.apple.Terminal): granted,
+  asked, …`), and no `helper:` line from that run (only the started app installs the helper).
 - Step 4 opens the agent's Terminal window at once, without another question.
 - Answering **Don't Allow** instead (on a second try after `tccutil reset`) still completes the install and prints the
   refusal (`Terminal: not allowed; to allow it later: System Settings > …`); the first New agent then shows "Agents
-  Tray may not control Terminal" with where to allow it, not a hang (`app.log`: `osascript ended with 1: … (-1743)`).
+  Tray may not control Terminal" with where to allow it, not a hang (`app-*.log`: `osascript ended with 1: … (-1743)`).
 - Leaving a question unanswered at the first New agent (after `tccutil reset`, an app installed from the archive)
   ends, after about 2 minutes, in "Agents Tray may not control Terminal" or "No answer to macOS's question".
 
@@ -472,8 +472,8 @@ running; this version's archive unpacked in `<folder>`.
 
 **Expect:**
 - Step 1: the card opens.
-- Step 2: the app starts and opens its card right away (`app.log`: `card: shown with the app; its NSWindow is not
-  there yet`, then `card: NSWindow found after … ms` and `card: shown at …, visible True`).
+- Step 2: the app starts and opens its card right away (`app-*.log`: `card: shown with the app; its NSWindow is not
+  there yet`, then `card: NSWindow found after … ms (…)` and `card: shown at …, visible True, …`).
 
 ### INS-25 · --exit quits the running app
 `P2` · `safe`
@@ -482,8 +482,8 @@ running; this version's archive unpacked in `<folder>`.
 2. Run it again with nothing running.
 
 **Expect:**
-- Step 1: the menu-bar icon goes away; no `agents-tray` process remains; `app.log` ends with `exit`. Agents started from
-  the tray keep running.
+- Step 1: the menu-bar icon goes away; no `agents-tray` process remains; `app-*.log` ends with `exit`. Agents started
+  from the tray keep running.
 - Step 2: returns at once; no app starts.
 
 ### INS-26 · --render-icons writes every icon state
@@ -495,7 +495,7 @@ running; this version's archive unpacked in `<folder>`.
 - `~/agents-tray-test/icons/tray-icons.png`: six columns (no sessions; 3 idle; 3 with 1 working; 12 with 2 working; and
   the two monochrome template states this Mac uses: a filled badge disc while one works, a ring while all wait) at
   16, 24 and 32 px, light panel above, dark below.
-- The process ends by itself; a running app keeps its icon; no `helper:` line in `app.log` from it.
+- The process ends by itself; a running app keeps its icon; no `helper:` line in `app-*.log` from it.
 
 ### INS-27 · --screenshots renders the README images from made-up data
 `P3` · `safe`
@@ -505,7 +505,7 @@ running; this version's archive unpacked in `<folder>`.
 **Expect:**
 - The folder gets `tray-icons.png`, `card-dark.png`, `card-light.png`, `card-tip-*.png`, `card-antigravity-*.png`,
   `history-*.png` (the history window), `settings-*.png`, `add-subscription-*.png` and `card-ru.png`, or, if
-  the capture fails, `app.log` says `screenshots failed` with the reason (record it).
+  the capture fails, `app-*.log` says `screenshots failed` with the reason (record it).
 - The images show made-up data only; the process quits by itself; `<data>/config.json` is unchanged; it installs no
   helper and writes no status line.
 - The card images show it as it opens from the menu bar: the gear at the top, **New agent** at the bottom (CARD-38).
@@ -513,7 +513,7 @@ running; this version's archive unpacked in `<folder>`.
 ### INS-28 · The startup log names the OS and every agent install
 `P2` · `safe`
 
-1. Start the app; wait 10 s; open `<data>/logs/app.log`.
+1. Start the app; wait 10 s; open the newest `<data>/logs/app-*.log` (`ls -t "<data>/logs"/app-*.log | head -1`).
 
 **Expect:**
 - A line `started on MacOS`.

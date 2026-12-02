@@ -33,7 +33,7 @@ exit codes) is in [09-cli.md](09-cli.md).
 - The interface is Russian (the good value is kept).
 - The subscriptions use the view by their number, new agents use the Windows Terminal default, the tile has no
   background, **Open or close the card** shows **Not set**.
-- No error dialog; `<data>\logs\app.log` has no unhandled exception.
+- No error dialog; `<data>\logs\app-*.log` has no `unhandled exception` line.
 
 ### ROB-03 · A broken `accounts.json` is kept aside
 `P2` · `config`
@@ -75,18 +75,33 @@ exit codes) is in [09-cli.md](09-cli.md).
 
 **Expect:**
 - Both copies are gone; records observed within the last 14 days stay.
-- `<data>\logs\app.log` has `housekeeping: removed <n> status records and <m> launch markers` with n ≥ 1.
+- `<data>\logs\app-*.log` has `housekeeping: removed <n> status records and <m> launch markers` with n ≥ 1.
 
 ### ROB-06 · Logs rotate at 1 MB
 `P3` · `config`
 
-1. Quit the app. Append text to `<data>\logs\app.log` until it is over 1 MB:
-   `1..20000 | % { "padding line $_ for the rotation check" } | Add-Content "$env:LOCALAPPDATA\AgentsTray\logs\app.log"`
-2. Start the app.
+1. Quit the app. Pad today's newest app log over 1 MB (today's `app-<yyyyMMdd>.log`, made if there is none yet):
+
+   ```powershell
+   $logs = "$env:LOCALAPPDATA\AgentsTray\logs"; $day = Get-Date -Format yyyyMMdd
+   $log = (Get-ChildItem "$logs\app-$day*.log" | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
+   if (-not $log) { $log = "$logs\app-$day.log" }
+   1..30000 | % { "padding line $_ for the rotation check" } | Add-Content $log
+   $log; (Get-Item $log).Length
+   ```
+
+2. Start the app; wait 10 s. `Get-ChildItem "$logs\app-$day*.log" | Select Name, Length, LastWriteTime`
+3. Quit the app. Make eight small old logs: `20200101..20200108 | % { Set-Content "$logs\app-$_.log" 'old' }`
+4. Start the app; wait 10 s. `Get-ChildItem "$logs\app-*.log" | Select Name`; then
+   `Remove-Item "$logs\app-202001*.log"`.
 
 **Expect:**
-- `app.log.1` holds the padded log; a new `app.log` starts small with `started on Windows`.
-- Repeating it replaces `app.log.1`: there is never an `app.log.2`.
+- Step 1 prints a length over 1 000 000.
+- Step 2: the padded file is not touched (same length, still ends with `padding line 30000 for the rotation check`); a
+  new file, the padded one's name with the next number (`app-<yyyyMMdd>_001.log` after `app-<yyyyMMdd>.log`), starts
+  small and holds `started on Windows`.
+- Step 4: at most 7 `app-*.log` files are left; the oldest dummies are gone (at least `app-20200101.log` and
+  `app-20200102.log`), the file the app writes now stays.
 
 ## Secrets
 
@@ -112,7 +127,7 @@ exit codes) is in [09-cli.md](09-cli.md).
    `Get-ChildItem "$env:LOCALAPPDATA\AgentsTray" -Recurse -File | Select-String -Pattern 'sk-ant-' -List | Select Path`
 
 **Expect:**
-- No hit: not in `config.json`, `logs\app.log`, `logs\cli.log`, `status\`, `launches\`.
+- No hit: not in `config.json`, `logs\app-*.log`, `logs\cli-*.log`, `status\`, `launches\`.
 - `accounts.json` holds the token only as a DPAPI blob (base64, no `sk-ant-`).
 
 ### ROB-09 · An agent started from the tray is not a child of a Claude session

@@ -33,7 +33,7 @@ the README's **Terminal control**.
 **Expect:**
 - The interface is Russian (the good value is kept).
 - The subscriptions use the view by their number; the tile has no background.
-- No alert; `$D/logs/app.log` has no unhandled exception.
+- No alert; `$D/logs/app-*.log` has no `unhandled exception` line.
 
 ### ROB-03 · A broken `accounts.json` is kept aside
 `P2` · `config`
@@ -71,17 +71,26 @@ the README's **Terminal control**.
 
 **Expect:**
 - Both copies are gone; records observed within the last 14 days stay.
-- `$D/logs/app.log` has `housekeeping: removed <n> status records and <m> launch markers` with n ≥ 1.
+- `$D/logs/app-*.log` has `housekeeping: removed <n> status records and <m> launch markers` with n ≥ 1.
 
 ### ROB-06 · Logs rotate at 1 MB
 `P3` · `config`
 
-1. Quit the app. `for i in $(seq 20000); do echo "padding line $i for the rotation check"; done >> "$D/logs/app.log"`
-2. Start the app.
+**Needs:** no file of today past the first yet: `ls "$D"/logs/app-$(date +%Y%m%d)_*.log` finds nothing.
+
+1. Quit the app. `f="$D/logs/app-$(date +%Y%m%d).log"`;
+   `for i in $(seq 30000); do echo "padding line $i for the rotation check"; done >> "$f"`; `ls -l "$f"`
+2. Start the app; wait 5 s. `ls -l "$D/logs"`; `tail -1 "$f"`; `grep 'started on' "$D/logs/app-$(date +%Y%m%d)_001.log"`
+3. Quit the app. `for d in 01 02 03 04 05 06 07 08; do echo old > "$D/logs/app-202001$d.log"; done`; start the app;
+   wait 5 s; `ls "$D"/logs/app-*.log`. Afterwards remove the dummies that are left: `rm -f "$D"/logs/app-2020*.log`.
 
 **Expect:**
-- `app.log.1` holds the padded log; a new `app.log` starts small with `started on MacOS`.
-- Repeating it replaces `app.log.1`: there is never an `app.log.2`.
+- Step 1: today's `app-<yyyyMMdd>.log` is over 1 000 000 bytes.
+- Step 2: `started on MacOS` lands in a new `app-<yyyyMMdd>_001.log`; the padded file keeps the size step 1 showed
+  and still ends with `padding line 30000 for the rotation check` (nothing was added to it).
+- Step 3: at most 7 `app-*.log` files are left: the oldest dummies are gone (at least `app-20200101.log` and
+  `app-20200102.log`; more when other logs exist, such as step 2's two files of today), the newest files stay.
+  `cli-*.log` files are counted on their own.
 
 ## Secrets
 
@@ -118,8 +127,8 @@ the README's **Terminal control**.
 3. Remove that subscription and add it again with its token.
 
 **Expect:**
-- Step 2: the terminal prints `agents-tray: There is no encryption key in the macOS Keychain; add the subscription
-  again.` and `Press Enter to close this window.`; no `claude` starts.
+- Step 2: the terminal prints `There is no encryption key in the macOS Keychain; add the subscription again.` and
+  `Press Enter to close this window.`; no `claude` starts.
 - Step 3 creates a new key (`security find-generic-password -s AgentsTray -a token-key` finds it) and the subscription
   launches again.
 
@@ -197,7 +206,7 @@ the README's **Terminal control**.
 
 **Expect:**
 - On macOS the app does not check first (an app gets a minimal PATH): a Terminal window opens and prints
-  `agents-tray: Codex (codex) was not found in its install folder or on PATH.` and `Press Enter to close this window.`
+  `Codex (codex) was not found in its install folder or on PATH.` and `Press Enter to close this window.`
 - The tile stays (Codex's data folder still exists). After step 3 **New agent** works again.
 
 ### ROB-17 · Offline

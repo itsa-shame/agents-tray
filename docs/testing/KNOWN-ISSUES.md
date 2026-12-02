@@ -54,12 +54,18 @@ click or the menu's **Open card**): those are the host's behaviour, not the app'
 | A7 | VER-12 | `SwitchSameVersion` ("The selected install already has this version.") is never shown; **Switch…** just greys out. | `VersionsPage` returns an empty line | low |
 | A8 | VER-09, VER-13 | The Antigravity switch help says older builds come from winget-pkgs on every OS; on macOS and Linux only the manifest's latest and builds already seen are offered. | `SwitchAgyHelp` text vs `VersionFeeds` | low |
 | A9 | TRAY-12, CARD-17 | The tray menu's recent folders come only from Claude's prompt history, the card's arrow adds every agent's recent sessions: the two lists differ. | `TrayController.ShowTrayMenu` vs `CardData` | low |
-| A10 | CLI-* | `agents-tray-cli statusline --agent agy` prints the usage (only `antigravity` matches), while `run`, `switch` and `install-statusline` accept `agy`. | `src/AgentsTray.Cli/Program.cs` | low |
 | A11 | INS-31 | macOS `install.sh --uninstall --apps <folder>` without a scratch HOME also removes the real install's helper, status lines and login item (they are per user, not per folder). | `scripts/deploy-macos.sh` | low |
 
 Documentation mismatches found on the way (fixed in the plans, README still to check): Claude sessions never show
-"needs approval" (only the Antigravity CLI reports it); `run` with a bad argument prints `Unexpected argument`, waits for
-Enter and exits 1 (only an unknown command prints the usage and exits 2).
+"needs approval" (only the Antigravity CLI reports it). Since 68832e6 every command reports a bad argument by name
+(`--cwd: '…' is not the full path of an existing folder.`) and exits 2; `run`, `switch`, `install` and `uninstall`
+wait for Enter first, and only an unknown command (or none) prints the usage.
+
+## Fixed after 0.8.0
+
+| Found in | Problem | Fix |
+|---|---|---|
+| CLI-* (A10) | `agents-tray-cli statusline --agent agy` printed the usage (only `antigravity` matched), while `run`, `switch` and `install-statusline` accepted `agy`. | 68832e6: every command reads `--agent` through `Arguments.Agent`, which takes the same codes everywhere — verified on Windows (`statusline --agent agy` goes the Antigravity way) |
 
 ## Fixed in 0.8.0
 

@@ -153,5 +153,5 @@ into `<cli> statusline`; the records they write make tiles and sessions show the
 | a process's command line | `Get-CimInstance Win32_Process -Filter "Name='codex.exe'" \| Select ProcessId, CommandLine` |
 | a user variable | `[Environment]::GetEnvironmentVariable('<NAME>', 'User')` |
 | the Startup shortcut (autostart) | `shell:startup` → `Agents tray.lnk` |
-| the app's logs | `<data>\logs\app.log`, `<data>\logs\cli.log` |
+| the app's logs | `<data>\logs\app-*.log` (the app), `<data>\logs\cli-*.log` (the helper): `app-<yyyyMMdd>.log`, then `app-<yyyyMMdd>_001.log`… past 1 MB, the last 7 of each kind kept; a line is `<yyyy-MM-dd HH:mm:ss.fff zzz> <INF\|WRN\|ERR> <class>: <message>`, an error's stack below it; the newest file: `Get-ChildItem "<data>\logs\app-*.log" \| Sort-Object LastWriteTime \| Select-Object -Last 1 \| Get-Content -Tail 5` |
 | stored tokens | `<data>\accounts.json`: Claude tokens are DPAPI blobs, never `sk-ant-…` in plain text |

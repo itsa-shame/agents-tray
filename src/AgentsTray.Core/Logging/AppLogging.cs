@@ -17,9 +17,12 @@ public static class AppLogging
     public const long FileSizeLimit = 1_000_000;
     public const int RetainedFiles = 7;
 
-    /// <summary>One line per event; an exception follows with its stack.</summary>
+    /// <summary>
+    ///     One line per event; an exception follows with its stack. Values as plain text (<c>:l</c>): strings without
+    ///     quotes, and without <c>:j</c> an enum or a bool is not written as JSON (<c>"Windows"</c>, <c>true</c>).
+    /// </summary>
     private const string OutputTemplate =
-        "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} {Level:u3} {SourceContext}: {Message:lj}{NewLine}{Exception}";
+        "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} {Level:u3} {SourceContext}: {Message:l}{NewLine}{Exception}";
 
     /// <summary>
     ///     The logger behind the process's ILoggerFactory (SerilogLoggerFactory / AddSerilog). Dispose it when the

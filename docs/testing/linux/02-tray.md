@@ -19,7 +19,7 @@ extension a single click opens the menu and a double click or a middle click ope
 
 **Expect:**
 - Within a few seconds a robot head with two big antennas appears, no badge; exactly one such icon.
-- The watcher's `RegisteredStatusNotifierItems` lists the app; `app.log` has `tray: registered with the StatusNotifierWatcher`.
+- The watcher's `RegisteredStatusNotifierItems` lists the app; `app-*.log` has `tray: registered with the StatusNotifierWatcher`.
 
 ### TRAY-02 · The tooltip says how many sessions run
 `P2` · `safe`
@@ -199,7 +199,7 @@ pinned.
 1. Right-click the icon; click **Exit**.
 
 **Expect:**
-- The icon leaves the tray; no `agents-tray` process remains; `app.log` ends with `exit`.
+- The icon leaves the tray; no `agents-tray` process remains; `app-*.log` ends with `exit`.
 - The agent session keeps running in its terminal.
 
 ### TRAY-18 · The icon comes back when the panel restarts
@@ -209,7 +209,7 @@ pinned.
    extension off and on.
 
 **Expect:**
-- When the host is back, the icon is there again (same badge) and a click opens the card; `app.log` has a new
+- When the host is back, the icon is there again (same badge) and a click opens the card; `app-*.log` has a new
   `tray: registered with the StatusNotifierWatcher`.
 
 ### TRAY-20 · A host without DBusMenu: a right click opens the card
@@ -232,7 +232,7 @@ pinned.
 **Expect:**
 - Step 1: no icon; the app keeps running (`pgrep -a agents-tray`).
 - Step 2: the card opens.
-- Step 3: the icon appears without restarting the app; `app.log` gets `tray: registered with the StatusNotifierWatcher`.
+- Step 3: the icon appears without restarting the app; `app-*.log` gets `tray: registered with the StatusNotifierWatcher`.
 
 ### TRAY-22 · The menu shows the current state every time
 `P3` · `agent` `config`
@@ -258,7 +258,7 @@ select SubstructureNotify on the root window and print each MapNotify and Config
 
 **Expect:**
 - Step 1: the card appears straight away under the top bar at the place CARD-01 describes (the top right before any
-  double or middle click on the icon); it never shows in the middle of the screen first. `<data>/logs/app.log` has
+  double or middle click on the icon); it never shows in the middle of the screen first. `<data>/logs/app-*.log` has
   `card: placed at <x>,<y> (X11), …` and no `the window manager had not taken the card on`.
 - The card is the active window (`xprop -root _NET_ACTIVE_WINDOW` names it, read a few seconds later from a shell that
   does not take the focus), and a click elsewhere hides it (step 2).

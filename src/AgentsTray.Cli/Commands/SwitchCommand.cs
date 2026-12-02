@@ -43,8 +43,7 @@ internal sealed class SwitchCommand(AppPaths paths) : Command
         var install = versions.Scanner.Scan(agent).Find(path)
                       ?? throw new CommandFailure($"{name} is not installed at {path}.");
 
-        // The method as text: the file's {Message:lj} would quote an enum (JSON) where the terminal does not.
-        logger.LogInformation("Agents tray: {Agent} ({Method}) {From} -> {To}", name, install.Method.ToString(),
+        logger.LogInformation("Agents tray: {Agent} ({Method}) {From} -> {To}", name, install.Method,
             install.Version ?? "?", version);
         logger.LogInformation("{Path}", install.Executable);
 
@@ -140,7 +139,7 @@ internal sealed class SwitchCommand(AppPaths paths) : Command
             throw new InvalidDataException("The download does not match its published hash; nothing was replaced.");
         }
 
-        logger.LogInformation("  {HashKind} checked.", build.HashKind.ToString());
+        logger.LogInformation("  {HashKind} checked.", build.HashKind);
         if (!name.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase)) return file;
 
         var extracted = AgyBinarySwap.Extract(file, "antigravity", Path.Combine(staging, "extract"));

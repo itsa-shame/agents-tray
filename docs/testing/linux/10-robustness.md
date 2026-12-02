@@ -34,7 +34,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 - The interface is Russian (the good value is kept).
 - The subscriptions use the view by their number; the tile has no background; the agent opens in the terminal found
   as without `terminalApp` (xdg-terminal-exec, `$TERMINAL`, then the known list).
-- No alert; `$D/logs/app.log` has no unhandled exception.
+- No alert; `$D/logs/app-*.log` has no `unhandled exception` line.
 
 ### ROB-03 · A broken `accounts.json` is kept aside
 `P2` · `config`
@@ -72,17 +72,24 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 
 **Expect:**
 - Both copies are gone; records observed within the last 14 days stay.
-- `$D/logs/app.log` has `housekeeping: removed <n> status records and <m> launch markers` with n ≥ 1.
+- `$D/logs/app-*.log` has `housekeeping: removed <n> status records and <m> launch markers` with n ≥ 1.
 
-### ROB-06 · Logs rotate at 1 MB
+### ROB-06 · Logs rotate at 1 MB and keep the last seven
 `P3` · `config`
 
-1. Quit the app. `for i in $(seq 20000); do echo "padding line $i for the rotation check"; done >> "$D/logs/app.log"`
-2. Start the app.
+**Needs:** no `app-<yyyyMMdd>_001.log` of today yet (else pad today's highest-numbered file and expect the next number).
+
+1. Quit the app. `f="$D/logs/app-$(date +%Y%m%d).log"`;
+   `for i in $(seq 30000); do echo "padding line $i for the rotation check"; done >> "$f"` (about 1.2 MB); `sha256sum "$f"`.
+2. Start the app; wait 10 s; `ls -l "$D"/logs/app-*.log`; `sha256sum "$f"`.
+3. Quit the app. `for d in 01 02 03 04 05 06 07 08; do echo "dummy" > "$D/logs/app-202001$d.log"; done`
+4. Start the app; wait 10 s; `ls "$D"/logs/app-*.log`.
 
 **Expect:**
-- `app.log.1` holds the padded log; a new `app.log` starts small with `started on Linux`.
-- Repeating it replaces `app.log.1`: there is never an `app.log.2`.
+- Step 2: `started on Linux` is in a new `app-<yyyyMMdd>_001.log`, which starts small; the padded file has the same
+  checksum as before (the app wrote nothing more into it).
+- Step 4: at most 7 `app-*.log` files are left, today's among them; the oldest dummies (`app-20200101.log` first) are
+  gone.
 
 ## Secrets
 
@@ -121,8 +128,8 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 3. Remove that subscription and add it again with its token.
 
 **Expect:**
-- Step 2: the terminal prints `agents-tray: There is no encryption key in the Secret Service (secret-tool); add the
-  subscription again.` and `Press Enter to close this window.`; no `claude` starts.
+- Step 2: the terminal prints `There is no encryption key in the Secret Service (secret-tool); add the subscription
+  again.` and `Press Enter to close this window.`; no `claude` starts.
 - Step 3 creates a new key (`secret-tool search service AgentsTray` finds it) and the subscription launches again.
 
 ### ROB-30 · No `secret-tool`

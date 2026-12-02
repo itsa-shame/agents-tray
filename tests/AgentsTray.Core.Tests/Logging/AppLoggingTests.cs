@@ -1,4 +1,5 @@
 using AgentsTray.Core.Logging;
+using AgentsTray.Core.Platform;
 using Microsoft.Extensions.Logging;
 using Serilog.Extensions.Logging;
 
@@ -23,6 +24,20 @@ public class AppLoggingTests
         Assert.Contains(@"INF AgentsTray.Test: started in C:\Users\user\{site}", text);
         Assert.Contains("ERR AgentsTray.Test: failed 3 times", text);
         Assert.Contains("System.InvalidOperationException: boom", text);
+    }
+
+    [Fact]
+    public void Writes_enum_and_bool_values_as_plain_text()
+    {
+        using var dir = new TempDir();
+        using (var loggers = new SerilogLoggerFactory(AppLogging.Create(dir.Path, "app"), true))
+        {
+            var logger = loggers.CreateLogger("AgentsTray.Test");
+            logger.LogInformation("started on {Os}, visible {Visible}", HostOs.Windows, true);
+        }
+
+        var text = File.ReadAllText(Assert.Single(Directory.GetFiles(dir.Path, "app-*.log")));
+        Assert.Contains("INF AgentsTray.Test: started on Windows, visible True", text);
     }
 
     [Fact]

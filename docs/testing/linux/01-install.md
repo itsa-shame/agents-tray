@@ -35,7 +35,7 @@ installed; INS-01 done.
   `Status line added to <home>/.claude/settings.json: …`, and ends without an error.
 - The app starts by itself, detached from the terminal (closing the terminal leaves it running): its icon appears in
   the panel's tray.
-- `<data>/logs/app.log` gets `started on Linux` and `tray: registered with the StatusNotifierWatcher`.
+- `<data>/logs/app-*.log` gets `started on Linux` and `tray: registered with the StatusNotifierWatcher`.
 
 ### INS-03 · What the install leaves on disk
 `P2` · `safe`
@@ -164,7 +164,7 @@ settings). Without it, check `config.json` alone.
 2. Run the newer archive's `install.sh`.
 
 **Expect:**
-- The running app quits (its icon goes away, `app.log` says `exit`) and the new one starts within a few seconds; one
+- The running app quits (its icon goes away, `app-*.log` says `exit`) and the new one starts within a few seconds; one
   tray icon only, and the watcher lists only the new process's item.
 - A new timestamped folder exists and `current` points at it; the folder before it stays (the two newest are kept,
   INS-17), older ones are gone.
@@ -265,7 +265,7 @@ settings). Without it, check `config.json` alone.
 2. Run it again with nothing running.
 
 **Expect:**
-- Step 1: the tray icon goes away; no `agents-tray` process remains; `app.log` ends with `exit`. Agents started from the
+- Step 1: the tray icon goes away; no `agents-tray` process remains; `app-*.log` ends with `exit`. Agents started from the
   tray keep running.
 - Step 2: returns at once; no app starts.
 
@@ -286,13 +286,13 @@ settings). Without it, check `config.json` alone.
 
 **Expect:**
 - `tray-icons.png` is written; the process quits by itself within a minute; `<data>/config.json` is unchanged.
-- `app.log` says either `screenshots saved to …` (then the card PNGs exist too) or `screenshots failed`: the GTK backend
+- `app-*.log` says either `screenshots saved to …` (then the card PNGs exist too) or `screenshots failed`: the GTK backend
   has no view capture yet (AGENTS.md, Traps). Record which.
 
 ### INS-28 · The startup log names the OS and every agent install
 `P2` · `safe`
 
-1. Start the app; wait 10 s; open `<data>/logs/app.log`.
+1. Start the app; wait 10 s; open the newest `<data>/logs/app-*.log` (`ls -t <data>/logs/app-*.log | head -1`).
 
 **Expect:**
 - `started on Linux` and `tray: registered with the StatusNotifierWatcher` (with a tray host running).

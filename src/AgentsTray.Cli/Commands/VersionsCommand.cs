@@ -47,8 +47,7 @@ internal sealed class VersionsCommand(AppPaths paths) : Command
                         ? " [PATH]"
                         : "");
                 var kept = install.KeptVersions.Count > 0 ? $" kept: {string.Join(", ", install.KeptVersions)}" : "";
-                // The method as text: the file's {Message:lj} would quote an enum (JSON) where the terminal does not.
-                logger.LogInformation("  {Method,-13} {Version,-10} {Path}{Marks}{Kept}", install.Method.ToString(),
+                logger.LogInformation("  {Method,-13} {Version,-10} {Path}{Marks}{Kept}", install.Method,
                     install.Version ?? "?", install.Executable, marks, kept);
             }
 

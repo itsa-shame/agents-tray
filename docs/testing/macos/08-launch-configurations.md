@@ -362,10 +362,11 @@ sessions of Claude and Codex.
    `[{"flag": "--verbose", "value": "x"}, {"flag": "--permission-mode", "value": "yolo"}]`. Start the app and a new agent again.
 
 **Expect:**
-- The terminal first prints `agents-tray: the configuration '<name>' has problems (ValueUnsafe --model); starting without
-  it.`, then the agent starts without the configuration's flags.
-- The hand edit is refused the same way (`ValueNotTaken --verbose`, `ValueNotAChoice --permission-mode`).
-- `<data>/logs/cli.log` has `run: configuration <id> of claude has <n> problems`.
+- The terminal first prints `The configuration '<name>' has problems (ValueUnsafe --model); starting without it.`
+  (on stderr), then the agent starts without the configuration's flags.
+- The hand edit is refused the same way (`ValueNotTaken --verbose, ValueNotAChoice --permission-mode`).
+- `<data>/logs/cli-*.log` has the same line as a warning: `… WRN AgentsTray.Cli.Commands.RunCommand: The configuration
+  '<name>' has problems (…); starting without it.`
 
 ### CFG-32 · The saved shape of `launchConfigs`
 `P3` · `config`

@@ -197,5 +197,5 @@ is no session); Agents Tray allowed to control Terminal (the README's **Terminal
 1. Right-click the icon; click **Exit**.
 
 **Expect:**
-- The icon leaves the menu bar; no `agents-tray` process remains; `app.log` ends with `exit`.
+- The icon leaves the menu bar; no `agents-tray` process remains; `app-*.log` ends with `exit`.
 - The agent session keeps running in Terminal.

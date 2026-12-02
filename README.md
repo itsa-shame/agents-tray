@@ -145,7 +145,8 @@ settings files name that path, which stays the same when the app is moved or rep
 helper (the first start and the first after an update) it points Claude Code's status line at it — and the
 Antigravity CLI's, when that is installed — backing up each `settings.json` as `settings.json.bak-agents-tray-*`. A
 status line of your own stays: the app writes its block only where there is none or where it is already the
-helper's. What it did is in `~/Library/Application Support/AgentsTray/logs/app.log` (lines starting with `helper:`).
+helper's. What it did is in `~/Library/Application Support/AgentsTray/logs/app-*.log` (one file a day; lines with
+`helper:`).
 
 To update, quit the app (its menu › Exit), replace `Agents Tray.app` with the newer one and open it; agents started
 from the tray keep running. To start it at login: System Settings → General → Login Items → add Agents Tray.
@@ -483,7 +484,8 @@ installers' files (only the Antigravity CLI and unknown binaries are asked with 
   "Switch back" and "Keep".
 
 `agents-tray-cli versions` prints what the page sees; `agents-tray-cli install --agent <agent> --method <method>` is what
-"Install…" runs, `agents-tray-cli uninstall --agent <agent> --install <path>` what "Uninstall…" runs.
+"Install…" runs, `agents-tray-cli uninstall --agent <agent> --install <path>` what "Uninstall…" runs;
+`agents-tray-cli --help` lists every command.
 
 <img src="docs/screenshots/settings-versions-dark.png" alt="Installations: the installs of Claude Code, the version to switch to and the freeze" width="760">
 
@@ -565,7 +567,7 @@ scripts\package-windows.ps1 -OutDir <folder>                               # the
 ```bash
 bash scripts/package-linux.sh <folder> x64       # the Linux release archive (builds on any OS)
 bash scripts/package-macos.sh <folder> arm64     # the macOS release archive (on a Mac)
-open -n -W "/Applications/Agents Tray.app" --args --request-automation   # macOS: the Terminal question (answers in app.log)
+open -n -W "/Applications/Agents Tray.app" --args --request-automation   # macOS: the Terminal question (answers in app-*.log)
 codesign -d -r- "/Applications/Agents Tray.app"  # macOS: the requirement that permission is tied to
 ```
 

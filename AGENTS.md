@@ -54,10 +54,17 @@ src\AgentsTray.Core       net10.0, pure logic + file access, fully unit-tested
   Settings\               status lines in the agents' settings.json (ClaudeSettingsEditor, AgySettingsEditor; StatusLineFile:
                           add / remove with a backup, for the CLI and the macOS app); HelperCopy (the CLI the macOS bundle
                           carries -> <data>/bin when missing or older, by rename)
-src\AgentsTray.Cli        agents-tray-cli: statusline [--agent antigravity] | run [--agent …] [--sign-in] [--config <id>] |
-                          switch --agent … --install <path> --to <version> | install --agent … --method … |
-                          uninstall --agent … --install <path> | versions | install-statusline | uninstall-statusline
-                          (both with [--agent antigravity])
+  Logging\                AppLogging: Serilog rolling files app-yyyyMMdd.log / cli-yyyyMMdd.log (daily and at 1 MB, 7
+                          kept, shared by several processes), read through Microsoft.Extensions.Logging (ILogger<T>)
+src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|antigravity] | run [--agent …] [--sign-in]
+                          [--config <id>] | switch --agent … --install <path> --to <version> | install --agent …
+                          --method … | uninstall --agent … --install <path> | versions | install-statusline |
+                          uninstall-statusline (both with [--agent claude|antigravity]) | --help
+  Commands\               Command (base: name, usage lines, CommandWindow, options and flags; reads the Arguments,
+                          reports a CommandFailure with its ExitCodes, ignores Ctrl+C and waits for Enter where the
+                          window asks; RunVisibly for an install method's command), one class per command
+  LoggingConfiguration    every line to cli-*.log and, except for the status line, to the terminal as plain text
+                          (warnings and errors on stderr)
 src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) shared by all heads:
                           card XAML (CardPage; SubscriptionsView, SearchView, SettingsView, RecentRowView, LimitView),
                           HistoryPage + SettingsPage (panel windows) + view models (CardViewModel, SessionSearchViewModel,
@@ -155,7 +162,7 @@ TrayController every 10 s (2 s while the card is open), loading on a background 
 Recent = RecentList.Compose(the newest finished sessions, config pinnedSessions, the running ids): pins first, in
    the places of the others; a pin not among the newest shows what it remembers (title, folder, agent, subscription)
 
-startup (background) -> InstallScanner.ScanAll -> app.log ("versions: …"); the card counts a found agent as installed
+startup (background) -> InstallScanner.ScanAll -> app-*.log ("versions: …"); the card counts a found agent as installed
 Settings › Agents › Installations -> scan every 5 s while shown + VersionFeeds (cached an hour) -> VersionsPage (Core)
    "Switch…" -> terminal: agents-tray-cli switch --agent … --install <path> --to <version> (the CLI scans again and
                 only moves an install it finds; prints the method's command, runs it, reads the version back, waits)
@@ -203,7 +210,7 @@ State outside the repository (never commit, never reset without asking). `<data>
 | Keychain / Secret Service item `AgentsTray` / `token-key` | the AES key (macOS/Linux) |
 | `<data>/status/`, `launches/` | status-line records (pruned after 14 days), launch markers |
 | `<data>/instance/` | single-instance lock and socket |
-| `<data>/logs/app.log`, `cli.log` | logs (1 MB, one rotation); never tokens |
+| `<data>/logs/app-yyyyMMdd.log`, `cli-yyyyMMdd.log` | logs: a new file each day and at 1 MB (`app-20261202_001.log`), the last 7 of each kind kept; the CLI's file holds what its terminal showed; never tokens |
 | `<data>/bin/agents-tray-cli` | the CLI on macOS: copied by the app at its start from the bundle's `Contents/Helpers` when missing or of another size or time (`MacHelperSetup`, `HelperCopy`), so terminals and settings keep one path across updates and moves |
 | `<data>/antigravity/` | Antigravity status-line records, one per conversation (pruned after 14 days) |
 | `<data>/agy/<id>/` | the folder (--gemini_dir) of an Antigravity subscription besides the main one: its login (`antigravity-cli/antigravity-oauth-token`), conversations, settings with the status line; deleted only when the subscription is removed with "delete folder" |
@@ -410,7 +417,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | CI keeps one artifact per platform, the newest; older ones are deleted after each upload | Artifacts count against the account's storage in a private repository; every release keeps its files. Artifacts of runs still in progress and of failed tag runs stay, so a publish job can still download (or re-run with) its own. |
 | The source installer puts the macOS app into `/Applications`; sudo only for the steps that write the bundle there, and only when the folder or an older bundle is not the user's; the script refuses to run as root | Where Finder, Spotlight and Launchpad users look for an app. An administrator can usually write `/Applications` without a password; otherwise one prompt covers replacing the bundle (its quarantine mark and signature are dealt with as the user in a temporary copy first, see below). The login item and the app's process stay the user's (as root, HOME would be root's), and so do the CLI and the status lines the app writes. 0.7.0's `~/Applications` copy is quit and removed and its login item repointed, so one copy remains. `--apps <folder>` installs elsewhere (a test into a scratch home). |
 | Uninstall removes the Startup shortcut only when it points at that install's exe | A test install into another `-Target` once took the real autostart shortcut with it. |
-| macOS asks about Terminal right after a source install: deploy-macos.sh starts `open -n -W -g <app> --args --request-automation --answers <file>` before the app itself, then waits until that instance has gone before it opens the app | The question ("wants access to control Terminal") came at the first "New agent" or "Go to window", in the middle of work; granting it silently needs MDM. The switch is handled before the single instance (works while the app runs, never shows the card). It calls AEDeterminePermissionToAutomateTarget in the app's own process, first without asking (granted, denied, undecided, not running), then with `askUserIfNeeded` only for an undecided target: macOS names the app (started through LaunchServices it is its own responsible process), no Apple event reaches the terminal, and the answer is exact. Only running targets can be asked; Terminal is not started for it (that opens a window), iTerm2 only when installed. Where the function cannot be loaded or gives an unexpected status, an osascript child sends `count windows` (attributed to the app the same way). Answers go to app.log and, a line per target, into deploy-macos.sh's `--answers` file (the app's stdout cannot carry them, see Traps); the script says "if macOS asks", since only the app knows whether it will. Not over SSH or without a terminal: nobody may see the question. When an agent's osascript later fails anyway (refused, or the question timed out), the app follows it to its end and says so (`AutomationConsent.FromLaunchFailure`). |
+| macOS asks about Terminal right after a source install: deploy-macos.sh starts `open -n -W -g <app> --args --request-automation --answers <file>` before the app itself, then waits until that instance has gone before it opens the app | The question ("wants access to control Terminal") came at the first "New agent" or "Go to window", in the middle of work; granting it silently needs MDM. The switch is handled before the single instance (works while the app runs, never shows the card). It calls AEDeterminePermissionToAutomateTarget in the app's own process, first without asking (granted, denied, undecided, not running), then with `askUserIfNeeded` only for an undecided target: macOS names the app (started through LaunchServices it is its own responsible process), no Apple event reaches the terminal, and the answer is exact. Only running targets can be asked; Terminal is not started for it (that opens a window), iTerm2 only when installed. Where the function cannot be loaded or gives an unexpected status, an osascript child sends `count windows` (attributed to the app the same way). Answers go to app-*.log and, a line per target, into deploy-macos.sh's `--answers` file (the app's stdout cannot carry them, see Traps); the script says "if macOS asks", since only the app knows whether it will. Not over SSH or without a terminal: nobody may see the question. When an agent's osascript later fails anyway (refused, or the question timed out), the app follows it to its end and says so (`AutomationConsent.FromLaunchFailure`). |
 | The source install signs with a self-signed identity of its own, "Agents Tray Local Signing", made once in the login keychain; the release archive stays ad hoc | TCC keeps the Terminal grant with the designated requirement of the signature it was given to. An ad-hoc signature's requirement is its cdhash, so every update asked again. codesign's implicit requirement for a non-Apple certificate whose subject has no Organization is `identifier "app.agentstray.tray" and certificate leaf = H"<SHA-1 of the certificate>"` (Security's DRMaker: the leaf's hash; with an O and a one-certificate chain it says `certificate root`, the same certificate): no cdhash, identical for every signing with it, so updates keep the grant. Creation: LibreSSL (`/usr/bin/openssl`: RSA 2048, CN only, digitalSignature, codeSigning, CA:FALSE, 3650 days, a PKCS#12 that `security import` reads) in a `mktemp -d` folder under `umask 077`, removed on exit; `security import -x -T /usr/bin/codesign` (the key's access list then lets codesign use it without asking, and it gets no partition list: verified on macOS 26, so no `set-key-partition-list` and no keychain password); `add-trusted-cert -r trustRoot -p codeSign` for the user (a password dialog, once). Signing happens as the user in a temporary copy, by the identity's SHA-1 (no ambiguity), `--timestamp=none`, then sudo copies it into /Applications (sudo cannot use the user's keychain); the copy is verified and signed ad hoc where it lives if it does not verify. Any failure (SSH, a cancelled dialog, no login keychain) signs ad hoc with a warning and never fails the install; an identity that is not valid any more is replaced. Cost: codesign may use the key without a prompt, so a program running as the user could run codesign to sign itself as the app and inherit its Terminal grant, as with any signing key kept on the machine. CI has no identity. |
 | Every install an agent's documentation describes is found at start, versions read from the installers' files | Agents get installed several ways at once (native and npm, standalone and npm, a WinGet copy) and only one runs from a terminal; the tray shows them all and lets one be the tray's. Reading files costs nothing; only the Antigravity CLI (no version anywhere on disk) and unknown binaries are run with `--version`, once per file, with the updaters off. |
 | Version lists from public feeds when the page opens, an hour in a cache | A switch needs versions the disk does not hold. npm for Claude Code (with its channels), Codex's GitHub tag refs (650 KB; its npm document is 5.8 MB, its releases list 16 MB), the Antigravity CLI's manifest (latest only) plus winget-pkgs. Nothing runs in the background. |
@@ -674,7 +681,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   tries.
 - **"Click wallpaper to reveal desktop" (macOS 14+, on by default)** sweeps windows past the screen's edges, and a window
   with the `Transient` collection behaviour ("hidden by Exposé") stays swept: the click that hid the card left it there,
-  and the next show opened it above the menu bar. The move is the window server's alone: AppKit's frame, `app.log` and
+  and the next show opened it above the menu bar. The move is the window server's alone: AppKit's frame, `app-*.log` and
   System Events (which asks the app) all still said "under the icon", so no move notification came either. Only
   `CGWindowListCopyWindowInfo` (e.g. through `osascript -l JavaScript`) showed it. The card is `Stationary` ("unaffected
   by Exposé") instead.
@@ -739,7 +746,7 @@ agents-tray --screenshots docs\screenshots                   # regenerate the RE
 
 ```bash
 # macOS, in Terminal on the Mac
-open -n -W "/Applications/Agents Tray.app" --args --request-automation   # the Terminal question; answers in app.log
+open -n -W "/Applications/Agents Tray.app" --args --request-automation   # the Terminal question; answers in app-*.log
 codesign -d -r- "/Applications/Agents Tray.app"          # identifier + certificate leaf = H"…" (ad hoc: cdhash H"…")
 security find-identity -v -p codesigning                 # "Agents Tray Local Signing" listed = valid
 tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to see the question again

@@ -25,8 +25,8 @@ macOS's consent "“Agents Tray” wants access to control “Terminal”").
   77 %), and takes the focus (typing reaches it).
 - No title bar, no window buttons (traffic lights) and no empty band: the title strip (mark and **Agents**) is the
   card's top edge.
-- `app.log` has `card: NSWindow found after … ms` once after the start and `card: shown at <x>,<y> (AppKit, top left)
-  <w>×<h>, visible True, …` on each opening.
+- `app-*.log` has `card: NSWindow found after … ms (…)` once after the start and `card: shown at <x>,<y> (AppKit, top
+  left) <w>×<h>, visible True, …` on each opening.
 - Step 2: the card stays fully on screen (at least 8 pt from the edge), still below the menu bar.
 
 ### CARD-02 · A click elsewhere closes the card
@@ -67,7 +67,7 @@ macOS's consent "“Agents Tray” wants access to control “Terminal”").
   whose `Y` is just under the menu bar (the menu bar's height: about 24, or about 37 on a display with a notch) and
   whose `X` lies under the icon. System Events (`position of window 1`) reports the app's own idea of the frame and is
   not enough: a card the sweep moved still reads as placed there.
-- `app.log` has a `card: shown at …` line for each opening, all at the same place.
+- `app-*.log` has a `card: shown at …` line for each opening, all at the same place.
 - Step 5: the card again opens under the icon.
 
 ### CARD-03 · Esc closes the card, an open form first
@@ -90,7 +90,8 @@ macOS's consent "“Agents Tray” wants access to control “Terminal”").
 1. Open the card; click the Codex tile.
 2. Click **New agent**. On the first start macOS asks: "“Agents Tray” wants access to control “Terminal”". The person
    answers it (an agent running the plan does not); unanswered it times out after about 2 minutes, no Terminal window
-   opens and `app.log` shows only `started osascript with … arguments`.
+   opens and `app-*.log` shows only `started osascript with … arguments, watching its end` until then (then `osascript
+   ended with …`).
 3. Open the card; click the Claude tile; click **New agent**.
 
 **Expect:**
@@ -327,9 +328,9 @@ configuration of its own.
 
 **Expect:**
 - Step 1: the app does not check the PATH itself on macOS (an app gets a minimal PATH): a Terminal window opens and
-  prints `agents-tray: Codex (codex) was not found in its install folder or on PATH.` and `Press Enter to close this
-  window.`. The Codex tile stays (its data folder exists).
-- Step 2: the same with `agents-tray: Claude (claude) was not found …`.
+  prints `Codex (codex) was not found in its install folder or on PATH.` and `Press Enter to close this window.`. The
+  Codex tile stays (its data folder exists).
+- Step 2: the same with `Claude (claude) was not found …`.
 
 ### CARD-24 · A missing helper is reported
 `P3` · `system`
@@ -338,7 +339,7 @@ configuration of its own.
    the helper back from the bundle: INS-38).
 
 **Expect:**
-- An alert **Couldn't start the agent** names `<cli>`; `app.log` has `launch: missing …`.
+- An alert **Couldn't start the agent** names `<cli>`; `app-*.log` has `launch: missing <cli>`.
 
 ### CARD-25 · With every tile hidden, "New agent" starts nothing
 `P3` · `config`

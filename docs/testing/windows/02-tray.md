@@ -212,7 +212,7 @@ folders), nothing pinned (arrow → **Default folder ▸** → **Last used**).
 
 **Expect:**
 - The icon disappears at once (no ghost icon left until the pointer passes over it); no `agents-tray` process remains;
-  `app.log` ends with `exit`.
+  `app-*.log` ends with `exit`.
 - The agent session keeps running in its terminal.
 
 ### TRAY-18 · The icon survives an Explorer restart

@@ -15,7 +15,7 @@ namespace AgentsTray.Cli;
 /// </summary>
 internal static class LoggingConfiguration
 {
-    private const string TerminalTemplate = "{Message:lj}{NewLine}";
+    private const string TerminalTemplate = "{Message:l}{NewLine}";
 
     /// <param name="toTerminal">False for the status line: the agents show its output as the status line itself.</param>
     public static ILoggerFactory Create(string logDir, bool toTerminal)

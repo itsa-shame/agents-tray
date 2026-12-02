@@ -38,13 +38,13 @@ card. There is no Terminal page and no Keyboard shortcuts page.
 **Needs:** the app running, the card closed.
 
 1. Open the card; click the gear in its footer.
-2. Look at the window: its title bar, its buttons, its place. Read `<data>/logs/app.log`. Look at the Dock.
+2. Look at the window: its title bar, its buttons, its place. Read `<data>/logs/app-*.log`. Look at the Dock.
 3. With Agents Tray the front app, press Cmd+W. Open the settings again; press Esc. Open them again; click the close
    button (the red one at the top left).
 
 **Expect:**
 - Step 1: the card hides and a window opens, centred on the screen, 800 × 560 in the app's own points (Catalyst
-  scales it like the card, CARD-01); `app.log` has `panel window: shown, <frame> (AppKit)`.
+  scales it like the card, CARD-01); `app-*.log` has `panel window: shown, <frame> (AppKit)`.
 - A normal macOS title bar reading **Settings**, with only the close button: no minimise and no zoom button. The app
   draws no header of its own inside the window (no second **Settings** title, no ×).
 - No Dock icon appears; the card stays hidden.

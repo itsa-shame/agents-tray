@@ -41,7 +41,7 @@ Shell for the steps: bash.
   on Linux it is cut at its edge without "…". Read such a bullet as "cut at its edge, never running under its
   neighbours".
 - The card is an undecorated GTK window. On a GNOME Wayland session the app runs on X11 through XWayland (it chooses
-  GTK's X11 backend itself unless `GDK_BACKEND` is set), so the card opens under the tray icon (CARD-01); `app.log`
+  GTK's X11 backend itself unless `GDK_BACKEND` is set), so the card opens under the tray icon (CARD-01); `app-*.log`
   says at start which one it got (`display: X11, …` or `display: Wayland, …`). `GDK_BACKEND=wayland` keeps it on
   Wayland, where GNOME centres the card (CARD-37). On other Wayland compositors the compositor decides where the card
   goes (Hyprland: window rules for class `app.agentstray.tray`, see the project README).
@@ -170,8 +170,8 @@ Limits and states can be fed without spending quota: [09-cli.md](09-cli.md#paylo
 | the tray registration | `busctl --user call org.kde.StatusNotifierWatcher /StatusNotifierWatcher org.freedesktop.DBus.Properties Get ss org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems` (the app's item is `org.kde.StatusNotifierItem-<pid>-1`) |
 | the tray tooltip (hosts that show none) | `busctl --user get-property org.kde.StatusNotifierItem-<pid>-1 /StatusNotifierItem org.kde.StatusNotifierItem ToolTip` |
 | the tray menu's entries | `busctl --user call org.kde.StatusNotifierItem-<pid>-1 /MenuBar com.canonical.dbusmenu GetLayout iias 0 -1 0` |
-| the app's logs | `<data>/logs/app.log`, `<data>/logs/cli.log` |
-| X11 or Wayland | `app.log` at start: `display: X11, the card goes under the tray icon` or `display: Wayland, the compositor places the card` |
-| where the card went (X11) | `app.log` on each show: `card: placed at <x>,<y> (X11), work area <x>,<y> <w>x<h>, click <x>,<y>` (`click unknown` without a click position) |
+| the app's logs | `<data>/logs/app-<yyyyMMdd>.log` (the app) and `<data>/logs/cli-<yyyyMMdd>.log` (the CLI): a new file each day and past 1 MB (`app-<yyyyMMdd>_001.log`, `_002`, …), the last 7 of each kind kept; a line reads `<yyyy-MM-dd HH:mm:ss.fff zzz> INF\|WRN\|ERR <logging class>: <message>`. The newest from bash: `ls -t <data>/logs/app-*.log \| head -1` |
+| X11 or Wayland | `app-*.log` at start: `display: X11, the card goes under the tray icon` or `display: Wayland, the compositor places the card` |
+| where the card went (X11) | `app-*.log` on each show: `card: placed at <x>,<y> (X11), work area <x>,<y> <w>x<h>, click <x>,<y>` (`click unknown` without a click position) |
 | the active window (X11) | `sleep 5; xprop -root _NET_ACTIVE_WINDOW` with the card opened within the 5 s, then `xprop -id <the id> _NET_WM_NAME` (`"Agents"` for the card, `"Search sessions"` and `"Settings"` for the panel windows) |
-| a panel window's layout running away | `app.log`: `panel layout: "<title>" asked for <n> passes within <ms> ms; stopped until it is quiet`; never during normal use (HIS-14) |
+| a panel window's layout running away | `app-*.log`: `panel layout: "<title>" asked for <n> passes within <ms> ms; stopped until it is quiet`; never during normal use (HIS-14) |

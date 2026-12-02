@@ -23,8 +23,8 @@ started without `GDK_BACKEND` (from the app menu, or a desktop terminal where `e
 Other desktops: steps 2 and 4 only (the last bullet).
 
 1. Quit the app (tray menu → **Exit**) and start it again. Before any click on its icon, run `<app> --show`. Read the
-   newest lines of `<data>/logs/app.log`. Click the card's title strip, then an empty part of the desktop (it hides).
-2. Click the tray icon (GNOME: double-click it). Read `app.log` again.
+   newest lines of `<data>/logs/app-*.log`. Click the card's title strip, then an empty part of the desktop (it hides).
+2. Click the tray icon (GNOME: double-click it). Read `app-*.log` again.
 3. In a terminal run `sleep 5; xprop -root _NET_ACTIVE_WINDOW` and open the card from the icon within the 5 s; then
    `xprop -id <the id it printed> _NET_WM_NAME`. Click an empty part of the desktop.
 4. Open the card from the icon again; hide it the same way; open it once more with a middle click on the icon.
@@ -32,9 +32,9 @@ Other desktops: steps 2 and 4 only (the last bullet).
 **Expect:**
 - Every time a window 380 wide opens, without decorations (no title bar, no window buttons); opened from the icon, it
   takes the focus.
-- GNOME: `app.log` has `display: X11, the card goes under the tray icon` from the start (the app runs on XWayland).
+- GNOME: `app-*.log` has `display: X11, the card goes under the tray icon` from the start (the app runs on XWayland).
 - Step 1: the card sits in the top-right corner of the work area: 8 px below the top bar, its right edge 8 px from the
-  screen's right edge. `app.log` has `card: placed at <x>,<y> (X11), work area <x>,<y> <w>x<h>, click unknown`, the
+  screen's right edge. `app-*.log` has `card: placed at <x>,<y> (X11), work area <x>,<y> <w>x<h>, click unknown`, the
   place's x being the work area's x + w − 388 and its y the work area's y + 8.
 - Step 2: the card opens under the icon, 8 px below the top bar, horizontally centred on the click the panel reported
   (`click <x>,<y>` in the new `card: placed at` line, the place's x being the click's x minus 190), but never closer than
@@ -45,7 +45,7 @@ Other desktops: steps 2 and 4 only (the last bullet).
 - Step 4: each time the card reappears at the same place as in step 2, without first flashing in the middle of the
   screen; each show logs a `card: placed at` line with the same place. The middle click opens it like the double
   click.
-- Other Wayland compositors (KDE Plasma, Hyprland; GNOME with `GDK_BACKEND=wayland`: CARD-37): `app.log` has
+- Other Wayland compositors (KDE Plasma, Hyprland; GNOME with `GDK_BACKEND=wayland`: CARD-37): `app-*.log` has
   `display: Wayland, the compositor places the card` and no `card: placed at` line; without window rules the compositor
   places the card like any new window (Hyprland with the README's rules: CARD-32). On a tiling compositor without
   rules it may be tiled; note how it looks in the run log.
@@ -315,7 +315,7 @@ install `foot`, `kitty`, `xterm`; hide `xdg-terminal-exec`; undo both afterwards
 
 **Expect:**
 - Step 1: an alert **Codex was not found** with `codex`; no terminal opens. The Codex tile stays (its data folder exists).
-- Step 2: a terminal opens and prints `agents-tray: Claude (claude) was not found in its install folder or on PATH.` and
+- Step 2: a terminal opens and prints `Claude (claude) was not found in its install folder or on PATH.` and
   `Press Enter to close this window.`.
 
 ### CARD-24 · A missing helper is reported
@@ -324,7 +324,7 @@ install `foot`, `kitty`, `xterm`; hide `xdg-terminal-exec`; undo both afterwards
 1. `mv <cli> <cli>.off`; click **New agent**; `mv <cli>.off <cli>`.
 
 **Expect:**
-- An alert **Couldn't start the agent** names the missing path; `app.log` has `launch: missing …`.
+- An alert **Couldn't start the agent** names the missing path; `app-*.log` has `launch: missing …`.
 
 ### CARD-25 · With every tile hidden, "New agent" starts nothing
 `P3` · `config`
@@ -461,14 +461,14 @@ their data folders may stay). Restart the app after moving them.
 **Needs:** GNOME on a Wayland session (Ubuntu 26.04's default).
 
 1. Quit the app (tray menu → **Exit**). In a terminal of the desktop session: `GDK_BACKEND=wayland <app> &`.
-2. Read the newest lines of `<data>/logs/app.log`. Click the tray icon (double-click it); read `app.log` again.
+2. Read the newest lines of `<data>/logs/app-*.log`. Click the tray icon (double-click it); read `app-*.log` again.
 3. In a terminal run `sleep 5; xwininfo -name Agents` and open the card within the 5 s.
 4. Quit the app; start it as usual (from the app menu, or `<app> &` without `GDK_BACKEND`); open the card.
 
 **Expect:**
-- Step 2: `app.log` has `display: Wayland, the compositor places the card`; the card opens where GNOME puts a new
+- Step 2: `app-*.log` has `display: Wayland, the compositor places the card`; the card opens where GNOME puts a new
   window, in the middle of the screen (the behaviour before the app moved to X11 on GNOME), and opening it writes no
   `card: placed at` line. The card works as usual otherwise.
 - Step 3: `xwininfo` reports that no window named `Agents` exists (the card is a Wayland window, not an X11 one).
-- Step 4: `app.log` has `display: X11, the card goes under the tray icon` again and the card opens under the icon
+- Step 4: `app-*.log` has `display: X11, the card goes under the tray icon` again and the card opens under the icon
   (CARD-01).

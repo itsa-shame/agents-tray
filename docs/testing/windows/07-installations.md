@@ -1,9 +1,9 @@
 # Installations
 
 Settings › Agents › Installations: every install of Claude Code, Codex and the Antigravity CLI the scan finds, the install
-the tray starts, installing an agent that is missing, switching an install to another version, the Antigravity CLI's
+the tray starts, installing an agent that is missing, removing an install, switching an install to another version, the Antigravity CLI's
 binary swap, and freezing updates. The settings around it (draft, search) are in [06-settings.md](06-settings.md); the
-`agents-tray-cli switch`, `install` and `versions` arguments are checked in [09-cli.md](09-cli.md).
+`agents-tray-cli switch`, `install`, `uninstall` and `versions` arguments are checked in [09-cli.md](09-cli.md).
 
 Installs, version switches and freezes change the agents on this machine: their cases are `system`, and most also
 `net`. Before them, write down each agent's version and freeze state (`<cli> versions`) so they can be put back at the
@@ -43,7 +43,7 @@ end.
   - Antigravity CLI: **install script** `%LOCALAPPDATA%\agy\bin\agy.exe`; **WinGet** (`Google.AntigravityCLI`).
   - Anything else PATH runs for `claude`, `codex` or `agy` is **other**.
 - Each version equals what the install itself reports (`<executable> --version`).
-- The same list is in `<data>/logs/app.log` as `versions: …` lines written at start.
+- The same list is in `<data>/logs/app-*.log` as `versions: …` lines written at start.
 
 ### VER-03 · An agent with a data folder but no executable
 `P3` · `system`
@@ -79,7 +79,7 @@ end.
 **Expect:**
 - The radio drafts the choice (Apply enabled); checking the saved one again clears it.
 - `<data>/config.json` has `"versions": {"claude": {"install": "<that path>"}}`.
-- The new agent runs from that path ( Task Manager › Details, column **Command line**).
+- The new agent runs from that path (Task Manager › Details, column **Command line**).
 
 ### VER-06 · A chosen install that is gone falls back
 `P3` · `system` `agent`
@@ -168,14 +168,18 @@ afterwards.
 **Expect:**
 - Step 1: a new Windows Terminal window opens in `<home>`, running
   `agents-tray-cli install --agent <claude|codex|antigravity> --method <native|standalone|script>`;
-  `<data>\logs\app.log` has `install: <agent> with <method>`.
+  `<data>\logs\app-*.log` has `install: <agent> with <method>`.
 - It prints `Agents tray: installing <Agent> (<method name>)` (for example
   `Agents tray: installing Claude (native installer)`), then `> <the command the page showed>`, then the
   installer's own output, questions and progress, in sight.
-- Then `Done: <Agent> <version> at <path>. The tray shows it within a minute.`, or, where the agent landed in a folder
-  the scan does not see yet, `No install of <Agent> was found yet. If the installer asked to open a new terminal or to
-  add a folder to PATH, do that; the tray looks again by itself.`; then `Press Enter to close this window.`
-  `<data>\logs\cli.log` has `install: <agent> <method>: exit <code>, found <path or nothing>`.
+- An installer that exits with an error adds `<program> exited with code <n>.` (on stderr). Then
+  `Done: <Agent> <version> at <path>. The tray shows it within a minute.`, or, where the agent landed in a folder the
+  scan does not see yet, (on stderr) `No install of <Agent> was found yet. If the installer asked to open a new
+  terminal or to add a folder to PATH, do that; the tray looks again by itself.`; then
+  `Press Enter to close this window.`
+- `<data>\logs\cli-*.log` holds the same lines, from `Agents tray: installing …` to `Press Enter to close this window.`,
+  each after a timestamp, its level and `AgentsTray.Cli.Commands.InstallCommand`; the installer's own output is not
+  in it.
 - Step 3: within about 5 s the page shows the new install in the table (it scans again while shown), the select no
   longer marks the agent `(not installed)`, and the **Version** section replaces the **Install** section.
 - Within a minute the card offers the agent: its main tile, signed in or not (SUB-22); a card that showed **No coding agents installed** shows its launch line and tiles again (CARD-35).
@@ -213,12 +217,14 @@ Write down the agent's settings folder (for example `<home>/.claude`, `<home>/.c
 **Expect:**
 - Step 1: a question titled `Uninstall <Agent>?` with `<Agent> at <path> is removed in a terminal. Its settings, sign-ins
   and sessions stay.` and **Uninstall** / **Cancel**; Cancel starts nothing.
-- Step 2: a new Windows Terminal tab opens in `<home>`, running `agents-tray-cli uninstall --agent <agent> --install <path>`; `<data>/logs/app.log` has
-  `uninstall: <agent> <method> <path>`.
-- It prints `Agents tray: uninstalling <Agent> <version> (<method name>)` and the path, then either `> <command>` and the
-  package manager's own output, or `Removed <path>` for each path the line named (`Already gone: <path>` for one that
-  was not there); then `Done: <Agent> is no longer installed at <path>.` and `Press Enter to close this window.`
-  `<data>/logs/cli.log` has `uninstall: <agent> <method> <path>: exit 0, gone`.
+- Step 2: a new Windows Terminal tab opens in `<home>`, running `agents-tray-cli uninstall --agent <agent> --install <path>`; `<data>/logs/app-*.log` has
+  `uninstall: <agent> <Method> <path>` (the method as in `versions`: `Native`, `WinGet`…).
+- It prints `Agents tray: uninstalling <Agent> <version> (<method name>)` and the path on its own line, then either
+  `> <command>` and the package manager's own output, or `Removed <path>` for each path the line named
+  (`Already gone: <path>` for one that was not there); then `Done: <Agent> is no longer installed at <path>.` and
+  `Press Enter to close this window.`
+- `<data>/logs/cli-*.log` holds the same lines, each after a timestamp, its level and
+  `AgentsTray.Cli.Commands.UninstallCommand`; the package manager's own output is not in it.
 - Step 4: within about 5 s the row is gone from the table; with no install left the select marks the agent
   `(not installed)` and the **Install** section returns. The settings folder written down is still there, and so is
   the agent's sign-in (a new install starts signed in). Within a minute the card drops the agent; with no agent left
@@ -319,7 +325,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 1. Look at the line under **Updates** for each agent's tray install, then pick another version for a Claude native install.
 
 **Expect:**
-- An install a package manager owns ( WinGet) reads
+- An install a package manager owns (WinGet) reads
   `<method> updates this install only when you run it.`
 - Codex installs and **other** read "This install never updates itself."
 - Codex adds `App-server daemon <version>` when `<home>/.codex/packages/app-server-daemon` is installed.
@@ -342,7 +348,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
   `agents-tray-cli switch --agent codex --install <path> --to <version>`.
 - It prints `Agents tray: Codex (Npm) <old> -> <new>`, the path, `> <the npm command>`, npm's own output, then
   `Done: Codex <new>.` and `Press Enter to close this window.`
-- Without closing the settings, the table shows the new version within about 10 s; `logs/app.log` has
+- Without closing the settings, the table shows the new version within about 10 s; `logs/app-*.log` has
   `switch: codex Npm <old> -> <new>`.
 
 ### VER-20 · A switch of a frozen agent moves its pinned version
@@ -364,6 +370,8 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 
 **Expect:**
 - The terminal prints `> download <url>`, progress in MB, `<hash kind> checked.`, `Replacing <path>`, then `Done: Antigravity <version>.`
+  and, while the Antigravity CLI's updates are not frozen, (on stderr) `Its updates are not frozen: it may update
+  itself again. Freeze them on the tray's versions page.`
 - The replaced binary is kept as `<data>/versions/antigravity/<old version>/ agy.exe`; the download is gone from `<data>/versions/staging`.
 - The table shows the new version; the old one is offered as `X (on disk)`.
 
@@ -408,7 +416,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 - The line reads `Writes DISABLE_AUTOUPDATER=1 into <home>/.claude/settings.json; switching versions keeps working.`
 - The tick is drafted (Apply enabled) and written on OK: `settings.json` has `"env": {"DISABLE_AUTOUPDATER": "1"}`, the rest
   of the file as before, and a backup `settings.json.bak-agents-tray-<yyyyMMdd-HHmmss>` (at most one a day).
-- `<data>/config.json` `versions.claude.pinned` = the tray install's version; `app.log` has `versions: claude updates frozen at <version>`.
+- `<data>/config.json` `versions.claude.pinned` = the tray install's version; `app-*.log` has `versions: claude updates frozen at <version>`.
 
 ### VER-26 · Thaw Claude Code
 `P2` · `system`
@@ -418,8 +426,8 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 1. Untick **Freeze updates**, **OK**.
 
 **Expect:**
-- `DISABLE_AUTOUPDATER` is gone from `settings.json` (other `env` keys stay); `versions.claude.pinned` is gone; `app.log`
-  has `versions: claude updates thawed`.
+- `DISABLE_AUTOUPDATER` is gone from `settings.json` (other `env` keys stay); `versions.claude.pinned` is gone;
+  `app-*.log` has `versions: claude updates thawed`.
 
 ### VER-27 · Freeze Codex in every Codex folder
 `P2` · `system`
@@ -455,7 +463,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 1. Start a new agent on an Antigravity tile. Read the agy process's environment.
 
 **Expect:**
-- `AGY_CLI_DISABLE_AUTO_UPDATE=true` is in it ( Process Explorer › Properties › Environment).
+- `AGY_CLI_DISABLE_AUTO_UPDATE=true` is in it (Process Explorer › Properties › Environment).
 
 ### VER-30 · The page stays responsive while a freeze is written
 `P2` · `system`

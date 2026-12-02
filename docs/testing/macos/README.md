@@ -124,7 +124,7 @@ light).
   (`id=<n> 'Agents'`), then `peekaboo see --window-id <n>` captures just the card and maps its elements, and
   `peekaboo click --on <element> --snapshot <id>` clicks one by label instead of coordinates. On macOS 26 every
   third-party menu-bar item is listed as "Control Center"; the tray icon is told apart by its position
-  (`peekaboo menubar list`, then `menubar click --index <n>`), and `app.log`'s `card: shown at …` confirms the click.
+  (`peekaboo menubar list`, then `menubar click --index <n>`), and `app-*.log`'s `card: shown at …` confirms the click.
 - Send keys to the app with System Events (`osascript -e 'tell application "System Events" to key code 53'` for Esc,
   `… to keystroke "w" using command down` for Cmd+W), and only while Agents Tray is the front app (`lsappinfo info -only name "$(lsappinfo front)"`).
   cliclick's key presses (`kp:esc`, `kp:delete`) do not reach the Catalyst window; its typing (`t:`) does.
@@ -165,4 +165,4 @@ Limits and states can be fed without spending quota: [09-cli.md](09-cli.md#paylo
 | the Automation permission | System Settings → Privacy & Security → Automation; a timed-out prompt shows in `log show --last 10m --predicate 'process == "tccd"' \| grep -i agentstray` |
 | the bundle's owner and signature | `ls -ld "<bundle>"`, `codesign -dv "<bundle>" 2>&1 \| grep Signature` |
 | the card's frame on screen | `osascript -l JavaScript` reading `CGWindowListCopyWindowInfo` for the app's layer-3 window (CARD-36) |
-| the app's logs | `<data>/logs/app.log`, `<data>/logs/cli.log` |
+| the app's logs | `<data>/logs/app-*.log` (the app), `<data>/logs/cli-*.log` (the CLI): `app-<yyyyMMdd>.log`, past 1 MB `app-<yyyyMMdd>_001.log`…, the last 7 of each kind kept; the newest: `ls -t "<data>/logs"/app-*.log \| head -1` |

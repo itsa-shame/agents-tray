@@ -221,7 +221,7 @@ session's `session_id`, found in `<home>/.claude/sessions/<pid>.json`).
 
 **Expect:**
 - Either its own window comes forward, or the alert "Couldn't find the window of this session" with the session's
-  title appears; never another window. `app.log` records "focus: pid <pid> not found".
+  title appears; never another window. `app-*.log` records "focus: pid <pid> not found".
 
 ### SES-18 · Stop a session
 `P1` · `agent`
@@ -236,8 +236,8 @@ children and grandchildren; note their process ids.
 - The alert **Stop session?** reads "“<title>” will be terminated together with its tools. Unsaved work in it is
   lost." After **Cancel** the session runs on.
 - After **Stop** the agent and every process under it are gone, the shell command's grandchildren too (check the
-  noted ids); the row leaves within 15 s; `app.log` has
-  "stop: terminated pid <pid>".
+  noted ids); the row leaves within 15 s; `app-*.log` has
+  "stop: terminated pid <pid> (<session id>) and <n> of <m> processes it started".
 
 ### SES-19 · Stop after the session already ended
 `P3` · `agent`
@@ -550,11 +550,11 @@ history window.
 `P1` · `safe`
 
 **Needs:** HIS-01, with the sessions listed. Note the app's memory (`ps -o rss= -p $(pgrep -x agents-tray)`, in KB)
-and the length of its log (`wc -l < <data>/logs/app.log`).
+and the newest log with its length (`f=$(ls -t <data>/logs/app-*.log | head -1); wc -l < "$f"`).
 
 1. Type `site` one letter at a time. Delete it with Backspace one letter at a time. Type `site` again, then `-a`.
 2. Select the box's text (Ctrl+A), delete it, type `codex`; clear the box again.
-3. Read the memory again; read the lines `app.log` got since the noted length.
+3. Read the memory again; read the lines `$f` got since the noted length (and any newer `app-*.log`).
 
 **Expect:**
 - Every keystroke shows in the box at once and the tabs with their counts, the rows and the "1–N of M" line follow it;
@@ -562,4 +562,4 @@ and the length of its log (`wc -l < <data>/logs/app.log`).
 - The window never stops responding (no "not responding" dialog from GNOME), and the app's memory after step 2 is
   within about 100 MB of the noted value. (A build that bound two query boxes to one query hung after the second
   keystroke and grew by gigabytes.)
-- The new lines of `app.log` hold no line `panel layout: "Search sessions" asked for … passes`.
+- The new lines of `app-*.log` hold no line `panel layout: "Search sessions" asked for … passes`.

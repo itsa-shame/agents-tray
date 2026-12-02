@@ -402,7 +402,7 @@ installed with its native installer.
 **Needs:** a token from `claude setup-token` of a second account, entered by the person.
 
 1. "+" → **Claude**. Name `Work`, paste the token, **Add**.
-2. Read `<data>/accounts.json`, `<data>/config.json`, `<data>/logs/app.log`.
+2. Read `<data>/accounts.json`, `<data>/config.json`, `<data>/logs/app-*.log`.
 
 **Expect:**
 - The form closes; a "Work" tile appears after Claude's other tiles, plan "token", no limit data yet.
@@ -411,7 +411,7 @@ installed with its native installer.
 - The Secret Service holds the key: `secret-tool lookup service AgentsTray account token-key` prints it.
 - Without `secret-tool` (or with the Secret Service locked and the unlock refused) the form shows "That didn't work: …"
   naming the Secret Service, and nothing is saved.
-- Neither `config.json` nor any log contains the token; `app.log` has "accounts: added a subscription".
+- Neither `config.json` nor any log contains the token; `app-*.log` has "accounts: added a subscription".
 
 ### SUB-27 · A token subscription's agent gets the token only in its environment
 `P2` · `agent`
@@ -623,7 +623,7 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 
 **Expect:**
 - The subscription is removed; an alert says "The subscription was removed, but its folder could not be deleted: …"
-  with the reason; `app.log` records it.
+  with the reason; `app-*.log` records it (`accounts: could not delete the subscription folder`, the error below it).
 
 ## The default subscription
 

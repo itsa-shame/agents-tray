@@ -34,7 +34,7 @@ person's OK, after the backup in the [Preparation](README.md#preparation).
   without an error.
 - The app starts by itself: its icon appears in the notification area (or under `^`; TRAY-01 in
   [02-tray.md](02-tray.md)).
-- `<data>\logs\app.log` gets a line `started on Windows`.
+- `<data>\logs\app-*.log` gets a line `started on Windows`.
 - No `agents-tray.exe` is left running from the archive folder: `Get-Process agents-tray | Select Path` shows only
   `<install>\agents-tray.exe`.
 
@@ -306,8 +306,8 @@ as administrator).
 2. Run `& <app> --exit` again with nothing running.
 
 **Expect:**
-- Step 1: the icon goes away and no `agents-tray` process is left; `app.log` ends with `exit`. Agents started from the
-  tray keep running.
+- Step 1: the icon goes away and no `agents-tray` process is left; `app-*.log` ends with `exit`. Agents started from
+  the tray keep running.
 - Step 2: returns at once; no app starts.
 
 ### INS-26 · --render-icons writes every icon state
@@ -335,7 +335,7 @@ as administrator).
 ### INS-28 · The startup log names the OS and every agent install
 `P2` · `safe`
 
-1. Start the app; wait 10 s; open `<data>\logs\app.log`.
+1. Start the app; wait 10 s; open `<data>\logs\app-*.log`.
 
 **Expect:**
 - A line `started on Windows`.

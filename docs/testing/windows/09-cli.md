@@ -1,13 +1,19 @@
 # agents-tray-cli
 
 The helper next to the app: `statusline` (what Claude Code and the Antigravity CLI run), `run` (what every terminal the
-tray opens runs), `switch`, `install`, `versions`, `install-statusline` and `uninstall-statusline`. This file starts
+tray opens runs), `switch`, `install`, `uninstall`, `versions`, `install-statusline` and `uninstall-statusline`. This file starts
 with status-line payloads that other files use to feed limits and states without spending quota. The tray's use of
 `run` is checked in [03-card.md](03-card.md) and [08-launch-configurations.md](08-launch-configurations.md); the
-versions page that opens `switch` and `install` in [07-installations.md](07-installations.md).
+versions page that opens `switch`, `install` and `uninstall` in [07-installations.md](07-installations.md).
 
-Run the steps in Windows PowerShell 5.1 from a Windows Terminal tab. `run` and `switch` end with
-`Press Enter to close this window.` when they fail, `install` always: press Enter, then read `$LASTEXITCODE`.
+Run the steps in Windows PowerShell 5.1 from a Windows Terminal tab. `switch`, `install` and `uninstall` always end
+with `Press Enter to close this window.`; `run` only when the helper itself fails (bad arguments, agent not found,
+subscription not set up, could not start), not when the agent exits: press Enter, then read `$LASTEXITCODE`.
+
+Every line the helper prints also goes to `<data>\logs\cli-*.log`, after a timestamp, its level (`INF`, `WRN`, `ERR`)
+and the class that wrote it (`AgentsTray.Cli.Commands.<Name>Command`; `Program` for the usage): warnings and errors on
+stderr, the rest on stdout. `statusline` prints nothing and writes to the file only. A wrong command line (an unknown
+argument, an option without its value or given twice, a missing or bad value) exits with 2.
 
 ## Payloads
 
@@ -89,15 +95,22 @@ and a second freeze place.
 `P2` · `safe`
 
 1. `& $cli; $LASTEXITCODE`
-2. `& $cli statusline --agent codex; $LASTEXITCODE`
-3. `& $cli versions --all; $LASTEXITCODE`
+2. `& $cli nosuch; $LASTEXITCODE`
+3. `& $cli --help 2>$null; $LASTEXITCODE`; the same with `-h` and with `help`.
+4. `& $cli statusline --agent codex; $LASTEXITCODE`
+5. `& $cli versions --all; $LASTEXITCODE`
 
 **Expect:**
-- Each prints the usage to stderr (`agents-tray-cli: helper of the Agents tray app.`, then `statusline`, `run`,
+- Steps 1 and 2 print the usage to stderr and exit with 2: `agents-tray-cli: helper of the Agents tray app.`, a blank
+  line, then per command its syntax line (indented 2 spaces) and its description (indented 6): `statusline`, `run`,
   `switch`, `install` (`--agent claude|codex|antigravity --method native|standalone|script|npm|homebrew|winget`),
-  `versions`, `install-statusline`, `uninstall-statusline` with their options) and exits with 2.
-- Only `statusline`, `statusline --agent claude` and `statusline --agent antigravity` are status-line commands;
-  `--agent codex` and `--agent agy` are not.
+  `uninstall`, `versions`, `install-statusline`, `uninstall-statusline`.
+- Step 3 prints the same usage to stdout (it shows despite `2>$null`) and exits with 0, for each of the three.
+- A known command with a wrong argument prints no usage. Step 4 prints nothing and exits with 2; `cli-*.log` gets
+  `--agent: 'codex' is not one of claude|antigravity.` Step 5 prints `Unexpected argument: --all` to stderr and exits
+  with 2.
+- Only `statusline`, `statusline --agent claude` and `statusline --agent antigravity` (or its short name `agy`) are
+  status-line commands; `--agent codex` is not.
 
 ### CLI-02 · statusline saves a Claude record
 `P1` · `config`
@@ -146,9 +159,11 @@ and a second freeze place.
 
 **Expect:**
 - Every step prints nothing and exits with 0; no new file appears in `<data>\status\` or `<data>\antigravity\`.
-- `<data>\logs\cli.log` gets `statusline: the input (<n> chars) is not JSON or has no usable session_id` for steps 1
-  and 2, `statusline antigravity: the input … is not JSON or has no conversation, process or folder` for step 3, and
-  `statusline: could not save the record` with `larger than 1 MB` for step 4.
+- `<data>\logs\cli-*.log` gets an `ERR` line of `AgentsTray.Cli.Commands.StatusLineCommand` for each:
+  `The Claude Code status-line input (<n> chars) is not JSON or has no usable session_id` for steps 1 and 2,
+  `The Antigravity status-line input (<n> chars) is not JSON or has no conversation, process or folder` for step 3,
+  and `Could not save the Claude Code status-line record` for step 4, followed by the error
+  `System.ArgumentException: The status-line input is larger than 1 MB.` and its stack.
 
 ### CLI-06 · Out-of-range numbers are clamped
 `P3` · `config`
@@ -192,7 +207,8 @@ and a second freeze place.
 
 **Expect:**
 - Both exit with 0 and write no record (step 1 has no folder; step 2 has no conversation and no agy process above the
-  helper); `cli.log` has the `statusline antigravity: the input …` line for each.
+  helper); `cli-*.log` has
+  `The Antigravity status-line input (<n> chars) is not JSON or has no conversation, process or folder` for each.
 
 ### CLI-10 · Antigravity states become working, idle or needs approval
 `P3` · `config`
@@ -226,8 +242,10 @@ and a second freeze place.
 
 **Expect:**
 - Step 1 starts Claude in `site-b` whatever the current folder.
-- Steps 2 and 3 print `agents-tray: Unexpected argument: --cwd` and `Press Enter to close this window.`; after Enter the
-  exit code is 1 and no agent started; `cli.log` has `run: Unexpected argument: --cwd`.
+- Step 2 prints `--cwd: 'site-b' is not the full path of an existing folder.`, step 3
+  `--cwd: '<home>\agents-tray-test\missing' is not the full path of an existing folder.` (both on stderr), each then
+  `Press Enter to close this window.`; after Enter the exit code is 2 and no agent started; `cli-*.log` has the same
+  lines (the error as an `ERR` line of `AgentsTray.Cli.Commands.RunCommand`).
 
 ### CLI-13 · run --agent
 `P2` · `agent`
@@ -240,7 +258,7 @@ and a second freeze place.
 
 **Expect:**
 - Step 1 starts Codex, then the Antigravity CLI twice (`agy` is accepted as a short name).
-- Step 2 prints `agents-tray: Unexpected argument: --agent`; exit code 1 after Enter.
+- Step 2 prints `--agent: 'gemini' is not one of claude|codex|antigravity.`; exit code 2 after Enter.
 
 ### CLI-14 · run --account for Claude passes the token only in the environment
 `P2` · `agent` `config`
@@ -255,8 +273,8 @@ and a second freeze place.
 **Expect:**
 - Step 1: Claude starts on the second subscription; its command line holds no token (no `sk-ant`).
 - Step 2: the marker and the status record carry `accountId` `<id>`.
-- Step 3: `agents-tray: The Claude subscription 'nosuch' is not set up in the tray app.`; exit code 1 after Enter.
-- Step 4: `agents-tray: Unexpected argument: --account`.
+- Step 3: `The Claude subscription 'nosuch' is not set up in the tray app.`; exit code 1 after Enter.
+- Step 4: `--account: 'Bad_Id' is not a subscription id.`; exit code 2 after Enter.
 
 ### CLI-15 · run --account for Codex and Antigravity runs on the subscription's folder
 `P2` · `agent` `config`
@@ -272,7 +290,7 @@ and a second freeze place.
 - Step 1: a new rollout appears under `<data>\codex\<codex-id>\sessions\<yyyy>\<MM>\<dd>\` (Codex ran with
   `CODEX_HOME` set to that folder); nothing new under `<home>\.codex\sessions` for this run.
 - Step 2: the command line holds `--gemini_dir=<data>\agy\<agy-id>`; the folder exists.
-- Step 3: `agents-tray: The Codex subscription '<agy-id>' is not set up in the tray app.`; exit code 1.
+- Step 3: `The Codex subscription '<agy-id>' is not set up in the tray app.`; exit code 1 after Enter.
 
 ### CLI-16 · run --resume uses each agent's own resume
 `P2` · `agent`
@@ -286,7 +304,8 @@ and a second freeze place.
 
 **Expect:**
 - Steps 1–3 resume the session: `claude … --resume <id>`, `codex resume <id>`, `agy --conversation <id>`.
-- Step 4: `agents-tray: Unexpected argument: --resume` (ids are letters, digits and dashes only).
+- Step 4: `--resume: 'abc;def' is not a session id.` (ids are letters, digits and dashes only); exit code 2 after
+  Enter.
 
 ### CLI-17 · run --sign-in
 `P3` · `agent`
@@ -309,9 +328,10 @@ and a second freeze place.
 
 **Expect:**
 - Step 1: the command line holds `--permission-mode plan`.
-- Step 2: stderr says `agents-tray: the configuration 'nosuch' no longer exists; starting without it.` and Claude starts
-  without extra flags.
-- Step 3: `agents-tray: Unexpected argument: --config` (ids are lower-case words joined by dashes); exit code 1.
+- Step 2: stderr says `The configuration 'nosuch' no longer exists; starting without it.` (a `WRN` line in
+  `cli-*.log`) and Claude starts without extra flags; no `Press Enter` prompt.
+- Step 3: `--config: 'Plan' is not a launch configuration id.` (ids are lower-case words joined by dashes); exit code 2
+  after Enter.
 
 ### CLI-19 · run reports an agent it cannot find
 `P3` · `system`
@@ -321,7 +341,7 @@ and a second freeze place.
 1. `& $cli run --agent codex`
 
 **Expect:**
-- `agents-tray: Codex (codex) was not found in its install folder or on PATH.` and `Press Enter to close this window.`;
+- `Codex (codex) was not found in its install folder or on PATH.` (on stderr) and `Press Enter to close this window.`;
   exit code 1 after Enter.
 
 ### CLI-20 · run drops agent-session variables it inherited
@@ -340,11 +360,13 @@ and a second freeze place.
 1. `& $cli switch --agent claude`
 2. `& $cli switch --agent claude --install claude.exe --to 2.1.0`
 3. `& $cli switch --agent claude --install C:\Windows\notepad.exe --to latest`
+4. `& $cli switch --install C:\Windows\notepad.exe --to 2.1.0`
 
 **Expect:**
-- Step 1: `agents-tray: switch needs --install <path> and --to <version>.`, then `Press Enter to close this window.`;
-  exit code 2 after Enter.
-- Steps 2 and 3: `agents-tray: Unexpected argument: --install` / `--to`; exit code 2.
+- Step 1: `--install is required.` on stderr, then `Press Enter to close this window.`; exit code 2 after Enter.
+- Step 2: `--install: 'claude.exe' is not a full path.`; step 3: `--to: 'latest' is not a version such as 2.1.3.`;
+  step 4: `--agent is required.` (switch has no default agent); each then `Press Enter to close this window.`; exit
+  code 2.
 
 ### CLI-22 · switch refuses a path that is not an install
 `P2` · `safe`
@@ -352,7 +374,8 @@ and a second freeze place.
 1. `& $cli switch --agent claude --install C:\Windows\notepad.exe --to 2.1.0`
 
 **Expect:**
-- `agents-tray: Claude is not installed at C:\Windows\notepad.exe.`; exit code 1 after Enter.
+- `Claude is not installed at C:\Windows\notepad.exe.` on stderr, then `Press Enter to close this window.`; exit code 1
+  after Enter.
 - No package manager or installer ran; no download started (nothing in `<data>\versions\staging`).
 
 ### CLI-29 · install checks its arguments
@@ -365,10 +388,11 @@ and a second freeze place.
 5. `& $cli install --agent claude --method npm --force; $LASTEXITCODE`
 
 **Expect:**
-- Steps 1 and 2: `agents-tray: install needs --agent <claude|codex|antigravity> and --method <method>.` on stderr,
-  then `Press Enter to close this window.`; exit code 2 after Enter.
-- Steps 3 to 5: `agents-tray: Unexpected argument: --agent` / `--method` / `--force` on stderr (an unknown value counts
-  against its option), then `Press Enter to close this window.`; exit code 2.
+- Step 1: `--agent is required.`; step 2: `--method is required.`; each on stderr, then
+  `Press Enter to close this window.`; exit code 2 after Enter.
+- Step 3: `--agent: 'gemini' is not one of claude|codex|antigravity.`; step 4:
+  `--method: 'apt' is not one of native|npm|winget.` (the methods offered for Claude on Windows); step 5:
+  `Unexpected argument: --force`; each on stderr, then `Press Enter to close this window.`; exit code 2.
 - Nothing is installed; no installer or package manager starts.
 
 ### CLI-30 · install refuses a method not offered for the agent here
@@ -380,8 +404,8 @@ and a second freeze place.
 
 **Expect:**
 - Each prints `Agents tray: installing <Agent> (<method name>)` (`npm`, `Homebrew`, `native installer`), then
-  `This method is not offered for this agent on this system.` and `Press Enter to close this window.` (no scan
-  follows: nothing ran); exit code 1 after Enter.
+  (on stderr) `This method is not offered for this agent on this system.` and `Press Enter to close this window.` (no
+  scan follows: nothing ran); exit code 1 after Enter.
 - No installer or package manager runs (npm is for Claude Code and Codex only, Homebrew for macOS only, and Codex's
   own installer is `standalone`).
 
@@ -394,8 +418,8 @@ Installer). Record the case as `blocked` where every tool is present; do not uni
 1. `& $cli install --agent codex --method npm; $LASTEXITCODE`
 
 **Expect:**
-- `Agents tray: installing Codex (npm)`, then `npm was not found on PATH.` and `Press Enter to close this window.` (no scan, as in
-  CLI-30); exit code 1 after Enter.
+- `Agents tray: installing Codex (npm)`, then (on stderr) `npm was not found on PATH.` and
+  `Press Enter to close this window.` (no scan, as in CLI-30); exit code 1 after Enter.
 - A real install through **Install…** on the Installations page is VER-38 in [07-installations.md](07-installations.md).
 
 ### CLI-32 · uninstall checks its arguments
@@ -406,9 +430,9 @@ Installer). Record the case as `blocked` where every tool is present; do not uni
 3. `& $cli uninstall --agent claude --install relative/claude; $LASTEXITCODE`
 
 **Expect:**
-- Steps 1 and 2: `agents-tray: uninstall needs --agent <claude|codex|antigravity> and --install <path>.` on stderr; step 3:
-  `agents-tray: Unexpected argument: --install`; each then `Press Enter to close this window.`; exit code 2. Nothing
-  is removed.
+- Step 1: `--agent is required.`; step 2: `--install is required.`; step 3:
+  `--install: 'relative/claude' is not a full path.`; each on stderr, then `Press Enter to close this window.`; exit
+  code 2. Nothing is removed.
 
 ### CLI-33 · uninstall removes only an install it finds
 `P2` · `safe`
@@ -416,8 +440,8 @@ Installer). Record the case as `blocked` where every tool is present; do not uni
 1. `& $cli uninstall --agent claude --install C:\Users\user\no\such\claude.exe; $LASTEXITCODE`
 
 **Expect:**
-- `agents-tray: Claude is not installed at C:\Users\user\no\such\claude.exe.` on stderr, `Press Enter to close this window.`; exit code
-  1 after Enter. Nothing is removed; a real removal through **Uninstall…** is VER-40 in
+- `Claude is not installed at C:\Users\user\no\such\claude.exe.` on stderr, `Press Enter to close this window.`; exit
+  code 1 after Enter. Nothing is removed; a real removal through **Uninstall…** is VER-40 in
   [07-installations.md](07-installations.md).
 
 ### CLI-23 · versions prints every install
@@ -452,7 +476,8 @@ These steps point Claude Code's folder at a test folder with `CLAUDE_CONFIG_DIR`
   there was no file); the second run prints `Status line already set in …` (exit 0).
 - Step 3: `Status line removed from …` (exit 0, a `settings.json.bak-agents-tray-*` backup appears, the other keys stay);
   the second run prints `The status line is not this helper's; nothing removed.` (exit 0).
-- Step 4: `… already has another statusLine; left it unchanged.`, exit code 3; the file is unchanged.
+- Step 4: `…\settings.json already has another statusLine; left it unchanged.` on stderr, exit code 3; the file is
+  unchanged.
 - Step 5: `No settings file; nothing to remove.`, exit 0.
 
 ### CLI-25 · install-statusline --agent antigravity
@@ -481,7 +506,8 @@ These steps point Claude Code's folder at a test folder with `CLAUDE_CONFIG_DIR`
 **Expect:**
 - Step 2: the command is `"C:/Program Files/Test/agents-tray-cli.exe" statusline` (forward slashes, quoted for the space).
 - Step 3: `The status line is not this helper's; nothing removed.` (the command differs). Step 4 removes it.
-- Step 5: both print `Expected [--agent claude|antigravity] [--command-path <full path>].` and exit with 2.
+- Step 5: the first prints `--command-path: 'relative\cli.exe' is not a full path.`, the second
+  `--agent: 'codex' is not one of claude|antigravity.`, both on stderr; both exit with 2 and change nothing.
 
 ### CLI-27 · A settings file that is not JSON is left alone
 `P3` · `safe`
@@ -490,15 +516,16 @@ These steps point Claude Code's folder at a test folder with `CLAUDE_CONFIG_DIR`
 2. `& $cli install-statusline; $LASTEXITCODE`; then `Remove-Item Env:CLAUDE_CONFIG_DIR`.
 
 **Expect:**
-- `Could not update …\settings.json: Claude Code's settings file is not valid JSON.`; exit code 1.
-- The file still holds `{ not json`; no backup was written; `cli.log` has `settings: could not update …`.
+- `Could not update …\settings.json: Claude Code's settings file is not valid JSON.` on stderr; exit code 1.
+- The file still holds `{ not json`; no backup was written; `cli-*.log` has the same line as an `ERR` line of
+  `AgentsTray.Cli.Commands.StatusLineSettingsCommand`, the error and its stack below it.
 
-### CLI-28 · cli.log holds no secrets
+### CLI-28 · cli-*.log holds no secrets
 `P2` · `safe`
 
 **Needs:** CLI-14 done (a Claude run on a token subscription).
 
-1. `Select-String -Path "$data\logs\cli.log", "$data\logs\app.log" -Pattern 'sk-ant', 'CLAUDE_CODE_OAUTH_TOKEN='`
+1. `Select-String -Path "$data\logs\cli-*.log", "$data\logs\app-*.log" -Pattern 'sk-ant', 'CLAUDE_CODE_OAUTH_TOKEN='`
 
 **Expect:**
 - No match. The logs name sessions, commands and errors, never a token or a status-line payload's contents.

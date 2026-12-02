@@ -403,14 +403,14 @@ installed with its native installer.
 **Needs:** a token from `claude setup-token` of a second account, entered by the person.
 
 1. "+" → **Claude**. Name `Work`, paste the token, **Add**.
-2. Read `<data>/accounts.json`, `<data>/config.json`, `<data>/logs/app.log`.
+2. Read `<data>/accounts.json`, `<data>/config.json`, `<data>/logs/app-*.log`.
 
 **Expect:**
 - The form closes; a "Work" tile appears after Claude's other tiles, plan "token", no limit data yet.
 - `accounts.json` has an entry with `"id": "work"`, `"name": "Work"` and a `protectedToken` that is
   `v1:` followed by base64 and does not contain `sk-ant-`.
 - The Keychain holds the key: `security find-generic-password -s AgentsTray -a token-key` finds the item.
-- Neither `config.json` nor any log contains the token; `app.log` has "accounts: added a subscription".
+- Neither `config.json` nor any log contains the token; `app-*.log` has "accounts: added a subscription".
 
 ### SUB-27 · A token subscription's agent gets the token only in its environment
 `P2` · `agent`
@@ -622,7 +622,7 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 
 **Expect:**
 - The subscription is removed; an alert says "The subscription was removed, but its folder could not be deleted: …"
-  with the reason; `app.log` records it.
+  with the reason; `app-*.log` records it (`accounts: could not delete the subscription folder`, the exception below).
 
 ## The default subscription
 

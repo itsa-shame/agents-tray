@@ -209,8 +209,8 @@ fixture, or a finished session there) while the last folder is another one (`<wo
 
 **Expect:**
 - In step 1 `<work>\site-b` is checked and **Last used** is not.
-- After step 2 `config.json` has no `defaultFolder`; the launch line shows the last folder without a pin; `app.log`
-  has `config: default folder = last used`.
+- After step 2 `config.json` has no `defaultFolder`; the launch line shows the last folder without a pin;
+  `app-*.log` has `config: default folder = last used`.
 
 ### CARD-14 · Resumes and sign-ins do not move the last folder
 `P3` · `agent` `config`
@@ -322,8 +322,8 @@ configuration of its own.
 
 **Expect:**
 - Step 1: a dialog **Codex was not found** with `codex`; no terminal opens. The Codex tile stays (its data folder exists).
-- Step 2: a terminal opens and prints `agents-tray: Claude (claude) was not found in its install folder or on PATH.`
-  and `Press Enter to close this window.`; Enter closes it.
+- Step 2: a terminal opens and prints `Claude (claude) was not found in its install folder or on PATH.` and
+  `Press Enter to close this window.`; Enter closes it.
 
 ### CARD-24 · A missing helper is reported
 `P3` · `system`
@@ -332,7 +332,7 @@ configuration of its own.
 2. Rename it back.
 
 **Expect:**
-- A dialog **Couldn't start the agent** names the missing `<cli>` path; `app.log` has `launch: missing …`.
+- A dialog **Couldn't start the agent** names the missing `<cli>` path; `app-*.log` has `launch: missing <cli>`.
 
 ### CARD-25 · With every tile hidden, "New agent" starts nothing
 `P3` · `config`
