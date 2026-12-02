@@ -14,44 +14,56 @@ namespace AgentsTray.Cli.Commands;
 ///     Antigravity CLI's script install, downloads the build, checks its hash and swaps the binary. The install is looked
 ///     up again by a fresh scan, so only a real install of the agent can be the target. Waits for Enter at the end.
 /// </summary>
-internal static class SwitchCommand
+internal sealed class SwitchCommand(AppPaths paths) : Command
 {
-    public static async Task<int> RunAsync(string[] args, AppPaths paths, ILogger logger)
+    public override string Name => "switch";
+
+    public override string Usage =>
+        """
+        switch --agent claude|codex|antigravity --install <path> --to <version>
+            Moves that install of the agent to the version with its install method's own command (shown before it
+            runs); waits for Enter at the end.
+        """;
+
+    public override CommandWindow Window => CommandWindow.ToolWindow;
+
+    protected override IReadOnlyCollection<string> Options => ["--agent", "--install", "--to"];
+
+    protected override async Task<int> RunAsync(Arguments arguments, ILogger logger)
     {
-        if (!TryParse(args, out var agent, out var path, out var version, out var error))
-            return Finish(error, 2, logger);
+        var agent = arguments.Agent();
+        var path = arguments.Required("--install", Path.IsPathFullyQualified, "a full path");
+        var version = SemanticVersion.Parse(arguments.Required("--to"))?.ToString()
+                      ?? throw arguments.BadValue("--to", "a version such as 2.1.3");
 
         using var http = new HttpText();
         var versions = new AgentVersions(paths,
             () => new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Accounts, http);
         var name = AgentKinds.DisplayName(agent);
-        var install = versions.Scanner.Scan(agent).Find(path);
-        if (install is null) return Finish($"{name} is not installed at {path}.", 1, logger);
+        var install = versions.Scanner.Scan(agent).Find(path)
+                      ?? throw new CommandFailure($"{name} is not installed at {path}.");
 
         // The method as text: the file's {Message:lj} would quote an enum (JSON) where the terminal does not.
         logger.LogInformation("Agents tray: {Agent} ({Method}) {From} -> {To}", name, install.Method.ToString(),
             install.Version ?? "?", version);
         logger.LogInformation("{Path}", install.Executable);
-        Console.CancelKeyPress += (_, e) => e.Cancel = true;
 
+        var plan = SwitchPlans.For(install, version, versions.Os, tool => versions.FindTool(tool, install.Executable));
         int code;
         try
         {
-            code =
-                SwitchPlans.For(install, version, versions.Os,
-                        tool => versions.FindTool(tool, install.Executable)) switch
-                    {
-                        SwitchPlan.Run run => VisibleCommand.Run(run, logger),
-                        SwitchPlan.ReplaceAgy => await ReplaceAgyAsync(versions, install, version, logger),
-                        SwitchPlan.Unsupported unsupported => Report(unsupported, logger),
-                        _ => 1
-                    };
+            code = plan switch
+            {
+                SwitchPlan.Run run => RunVisibly(run, logger),
+                SwitchPlan.ReplaceAgy => await ReplaceAgyAsync(versions, install, version, logger),
+                _ => throw new CommandFailure(WhyNot(plan))
+            };
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or HttpRequestException
                                             or InvalidDataException
                                             or TaskCanceledException or ArgumentException or Win32Exception)
         {
-            return Finish(failure.Message, 1, logger, failure);
+            throw new CommandFailure(failure.Message, cause: failure);
         }
 
         var now = versions.Scanner.Scan(agent).Find(path)?.Version;
@@ -66,7 +78,7 @@ internal static class SwitchCommand
                 "Its updates are not frozen: it may update itself again. Freeze them on the tray's versions page.");
         }
 
-        return Finish(null, code, logger);
+        return code;
     }
 
     /// <summary>
@@ -83,13 +95,9 @@ internal static class SwitchCommand
         }
         else
         {
-            var build = await versions.Feeds.AgyBuildAsync(version, CancellationToken.None);
-            if (build is null)
-            {
-                logger.LogError("No download of the Antigravity CLI {Version} is known for this system.", version);
-                return 1;
-            }
-
+            var build = await versions.Feeds.AgyBuildAsync(version, CancellationToken.None)
+                        ?? throw new CommandFailure(
+                            $"No download of the Antigravity CLI {version} is known for this system.");
             staged = await DownloadAsync(versions.StagingDir, build, logger);
         }
 
@@ -97,7 +105,7 @@ internal static class SwitchCommand
         {
             logger.LogInformation("Replacing {Path}", install.Executable);
             versions.Swap.Install(install.Executable, install.Version, staged);
-            return 0;
+            return ExitCodes.Ok;
         }
         finally
         {
@@ -140,73 +148,17 @@ internal static class SwitchCommand
         return extracted;
     }
 
-    private static int Report(SwitchPlan.Unsupported unsupported, ILogger logger)
+    private static string WhyNot(SwitchPlan plan)
     {
-        switch (unsupported.Reason)
+        return plan switch
         {
-            case SwitchBlock.HomebrewKeepsNewest:
-                logger.LogError(
-                    "Homebrew keeps only the newest version of a cask; this install cannot go to another one.");
-                break;
-            case SwitchBlock.SystemPackage:
-                logger.LogError("This install belongs to the system's package manager; pick its version there.");
-                break;
-            case SwitchBlock.ToolMissing:
-                logger.LogError("{Tool} was not found on PATH.", unsupported.Tool);
-                break;
-            default:
-                logger.LogError("The tray does not know how this install got here, so it cannot change its version.");
-                break;
-        }
-
-        return 1;
-    }
-
-    private static bool TryParse(string[] args, out AgentKind agent, out string path, out string version,
-        out string error)
-    {
-        agent = AgentKind.Claude;
-        path = "";
-        version = "";
-        error = "";
-        for (var i = 0; i < args.Length; i++)
-        {
-            var value = i + 1 < args.Length ? args[i + 1] : null;
-            switch (args[i])
-            {
-                case "--agent" when AgentKinds.Parse(value) is { } parsed:
-                    agent = parsed;
-                    i++;
-                    break;
-                case "--install" when value is not null && Path.IsPathFullyQualified(value):
-                    path = value;
-                    i++;
-                    break;
-                case "--to" when SemanticVersion.Parse(value) is { } parsed:
-                    version = parsed.ToString();
-                    i++;
-                    break;
-                default:
-                    error = $"Unexpected argument: {args[i]}";
-                    return false;
-            }
-        }
-
-        if (path.Length == 0 || version.Length == 0)
-        {
-            error = "switch needs --install <path> and --to <version>.";
-            return false;
-        }
-
-        return true;
-    }
-
-    private static int Finish(string? problem, int code, ILogger logger, Exception? error = null)
-    {
-        if (problem is not null) logger.LogError(error, "{Problem}", problem);
-
-        logger.LogInformation("Press Enter to close this window.");
-        Console.ReadLine();
-        return code;
+            SwitchPlan.Unsupported { Reason: SwitchBlock.HomebrewKeepsNewest } =>
+                "Homebrew keeps only the newest version of a cask; this install cannot go to another one.",
+            SwitchPlan.Unsupported { Reason: SwitchBlock.SystemPackage } =>
+                "This install belongs to the system's package manager; pick its version there.",
+            SwitchPlan.Unsupported { Reason: SwitchBlock.ToolMissing } missing =>
+                $"{missing.Tool} was not found on PATH.",
+            _ => "The tray does not know how this install got here, so it cannot change its version."
+        };
     }
 }

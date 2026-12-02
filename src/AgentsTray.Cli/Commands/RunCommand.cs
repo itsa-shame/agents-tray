@@ -20,32 +20,43 @@ namespace AgentsTray.Cli.Commands;
 ///     writes a launch marker; a Codex or Antigravity subscription besides the main one runs on its own
 ///     folder (CODEX_HOME; --gemini_dir with the login in a file there).
 /// </summary>
-internal static class RunCommand
+internal sealed class RunCommand(AppPaths paths) : Command
 {
-    public static int Run(string[] args, AppPaths paths, ILogger logger)
-    {
-        if (!TryParse(args, out var options, out var parseError)) return Fail(parseError, logger);
+    public override string Name => "run";
 
+    public override string Usage =>
+        """
+        run [--cwd <folder>] [--agent claude|codex|antigravity] [--account <id>] [--resume <id>] [--sign-in] [--config <id>]
+            Starts the agent in the folder (default: the current one) and waits for it; --account picks the
+            subscription (default: the main one), --sign-in runs codex login instead (Codex only), --config adds the
+            flags and variables of a launch configuration (config.json).
+        """;
+
+    public override CommandWindow Window => CommandWindow.AgentTab;
+
+    protected override IReadOnlyCollection<string> Options => ["--cwd", "--agent", "--account", "--resume", "--config"];
+
+    protected override IReadOnlyCollection<string> Flags => ["--sign-in"];
+
+    protected override Task<int> RunAsync(Arguments arguments, ILogger logger)
+    {
+        var options = ReadOptions(arguments);
         var config = new AppConfigStore(paths.ConfigFile).Load(AppConfig.Defaults(Host.HomeDirectory()));
-        var executable = LaunchChoice.Executable(options.Agent, config, AgentLocator.FindDefault);
-        if (executable is null)
-            return Fail(
-                $"{AgentKinds.DisplayName(options.Agent)} ({AgentLocator.CommandName(options.Agent)}) was not found in its install folder or on PATH.",
-                logger);
+        var executable = LaunchChoice.Executable(options.Agent, config, AgentLocator.FindDefault)
+                         ?? throw new CommandFailure(
+                             $"{AgentKinds.DisplayName(options.Agent)} ({AgentLocator.CommandName(options.Agent)}) was not found in its install folder or on PATH.");
 
         string? token;
         string? accountFolder;
         try
         {
-            token = options.Agent == AgentKind.Claude ? TokenFor(options.AccountId, paths) : null;
-            accountFolder = AgentKinds.HasFolders(options.Agent)
-                ? FolderFor(options.Agent, options.AccountId, paths)
-                : null;
+            token = options.Agent == AgentKind.Claude ? TokenFor(options.AccountId) : null;
+            accountFolder = AgentKinds.HasFolders(options.Agent) ? FolderFor(options.Agent, options.AccountId) : null;
         }
         catch (Exception error) when (error is InvalidOperationException or TokenProtectionException or IOException
                                           or UnauthorizedAccessException)
         {
-            return Fail(error.Message, logger);
+            throw new CommandFailure(error.Message, cause: error);
         }
 
         var launch = LaunchConfigFor(options, config, logger);
@@ -55,7 +66,19 @@ internal static class RunCommand
                 options.SignIn, accountFolder, launch),
             options.Agent, UserEnvironments.For(Host.Current, Host.HomeDirectory()));
         var markers = options.Agent == AgentKind.Claude ? new LaunchMarkerStore(paths.LaunchDir) : null;
-        return StartAndWait(spec, options.AccountId, markers, logger);
+        return Task.FromResult(StartAndWait(spec, options.AccountId, markers, logger));
+    }
+
+    private static RunOptions ReadOptions(Arguments arguments)
+    {
+        return new RunOptions(
+            arguments.Agent(AgentKind.Claude),
+            arguments.Optional("--account", Ids.IsAccountId, "a subscription id") ?? AccountsState.MainId,
+            arguments.Optional("--resume", Ids.IsSessionId, "a session id"),
+            arguments.Optional("--cwd", value => Path.IsPathFullyQualified(value) && Directory.Exists(value),
+                "the full path of an existing folder"),
+            arguments.Has("--sign-in"),
+            arguments.Optional("--config", LaunchConfigs.IsId, "a launch configuration id"));
     }
 
     /// <summary>The configuration asked for, checked again here; one that is gone or broken is reported and left out.</summary>
@@ -81,14 +104,13 @@ internal static class RunCommand
         return launch;
     }
 
-    private static string? TokenFor(string accountId, AppPaths paths)
+    private string? TokenFor(string accountId)
     {
         if (accountId == AccountsState.MainId) return null;
 
         var account = new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Find(accountId);
         if (account is not { Agent: AgentKind.Claude, ProtectedToken: { } protectedToken })
-            throw new InvalidOperationException(
-                $"The Claude subscription '{accountId}' is not set up in the tray app.");
+            throw new CommandFailure($"The Claude subscription '{accountId}' is not set up in the tray app.");
 
         return TokenProtectors.ForCurrentHost().Unprotect(protectedToken);
     }
@@ -97,14 +119,16 @@ internal static class RunCommand
     ///     The folder of a Codex or Antigravity subscription (created if missing); null for the main one, which is the
     ///     agent's own.
     /// </summary>
-    private static string? FolderFor(AgentKind agent, string accountId, AppPaths paths)
+    private string? FolderFor(AgentKind agent, string accountId)
     {
         if (TerminalCommands.IsMainAccount(agent, accountId)) return null;
 
         var account = new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Find(accountId);
         if (account is null || account.Agent != agent)
-            throw new InvalidOperationException(
+        {
+            throw new CommandFailure(
                 $"The {AgentKinds.DisplayName(agent)} subscription '{accountId}' is not set up in the tray app.");
+        }
 
         var folder = paths.FolderFor(agent, accountId);
         Directory.CreateDirectory(folder);
@@ -121,8 +145,6 @@ internal static class RunCommand
         ProcessEnvironment.Remove(info, ClaudeCommand.VariablesToDrop(Host.Current, info.Environment.Keys.ToList()));
         ProcessEnvironment.Apply(info, spec.Environment);
 
-        // Ctrl+C belongs to the agent; this launcher just waits.
-        Console.CancelKeyPress += (_, e) => e.Cancel = true;
         Process? process;
         try
         {
@@ -130,10 +152,11 @@ internal static class RunCommand
         }
         catch (Win32Exception error)
         {
-            return Fail($"Could not start {Path.GetFileName(spec.FileName)}: {error.Message}", logger);
+            throw new CommandFailure($"Could not start {Path.GetFileName(spec.FileName)}: {error.Message}",
+                cause: error);
         }
 
-        if (process is null) return Fail($"Could not start {Path.GetFileName(spec.FileName)}.", logger);
+        if (process is null) throw new CommandFailure($"Could not start {Path.GetFileName(spec.FileName)}.");
 
         using (process)
         {
@@ -164,60 +187,11 @@ internal static class RunCommand
         }
     }
 
-    private static bool TryParse(string[] args, out RunOptions options, out string error)
-    {
-        options = new RunOptions(AccountsState.MainId, null, null);
-        error = "";
-        for (var i = 0; i < args.Length; i++)
-        {
-            var value = i + 1 < args.Length ? args[i + 1] : null;
-            switch (args[i])
-            {
-                case "--account" when value is not null && Ids.IsAccountId(value):
-                    options = options with { AccountId = value };
-                    i++;
-                    break;
-                case "--resume" when value is not null && Ids.IsSessionId(value):
-                    options = options with { ResumeId = value };
-                    i++;
-                    break;
-                case "--agent" when AgentKinds.Parse(value) is { } agent:
-                    options = options with { Agent = agent };
-                    i++;
-                    break;
-                case "--sign-in":
-                    options = options with { SignIn = true };
-                    break;
-                case "--config" when LaunchConfigs.IsId(value):
-                    options = options with { ConfigId = value };
-                    i++;
-                    break;
-                case "--cwd" when value is not null && Path.IsPathFullyQualified(value) && Directory.Exists(value):
-                    options = options with { Folder = value };
-                    i++;
-                    break;
-                default:
-                    error = $"Unexpected argument: {args[i]}";
-                    return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static int Fail(string problem, ILogger logger)
-    {
-        logger.LogError("{Problem}", problem);
-        logger.LogInformation("Press Enter to close this window.");
-        Console.ReadLine();
-        return 1;
-    }
-
     private sealed record RunOptions(
+        AgentKind Agent,
         string AccountId,
         string? ResumeId,
         string? Folder,
-        AgentKind Agent = AgentKind.Claude,
-        bool SignIn = false,
-        string? ConfigId = null);
+        bool SignIn,
+        string? ConfigId);
 }

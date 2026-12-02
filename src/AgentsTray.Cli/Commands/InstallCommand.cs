@@ -2,6 +2,7 @@ using System.ComponentModel;
 using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Agents;
 using AgentsTray.Core.Paths;
+using AgentsTray.Core.Platform;
 using AgentsTray.Core.Text;
 using AgentsTray.Core.Versions;
 using Microsoft.Extensions.Logging;
@@ -15,11 +16,27 @@ namespace AgentsTray.Cli.Commands;
 ///     progress in sight), then scans for the agent and says what it found. The tools are looked up again here, in the
 ///     terminal's own environment. Waits for Enter at the end.
 /// </summary>
-internal static class InstallCommand
+internal sealed class InstallCommand(AppPaths paths) : Command
 {
-    public static int Run(string[] args, AppPaths paths, ILogger logger)
+    public override string Name => "install";
+
+    public override string Usage =>
+        """
+        install --agent claude|codex|antigravity --method native|standalone|script|npm|homebrew|winget
+            Installs the agent with one of its documented methods (the command is shown before it runs); waits for
+            Enter at the end.
+        """;
+
+    public override CommandWindow Window => CommandWindow.ToolWindow;
+
+    protected override IReadOnlyCollection<string> Options => ["--agent", "--method"];
+
+    protected override Task<int> RunAsync(Arguments arguments, ILogger logger)
     {
-        if (!TryParse(args, out var agent, out var method, out var error)) return Finish(error, 2, logger);
+        var agent = arguments.Agent();
+        var method = InstallPlans.Parse(arguments.Required("--method"))
+                     ?? throw arguments.BadValue("--method",
+                         $"one of {string.Join("|", InstallPlans.Methods(agent, Host.Current).Select(InstallPlans.Code))}");
 
         using var http = new HttpText();
         var versions = new AgentVersions(paths,
@@ -27,21 +44,19 @@ internal static class InstallCommand
         var name = AgentKinds.DisplayName(agent);
         logger.LogInformation("Agents tray: installing {Agent} ({Method})", name,
             Texts.For(Language.En).MethodName(method));
-        Console.CancelKeyPress += (_, e) => e.Cancel = true;
 
         var plan = InstallPlans.For(agent, method, versions.Os, tool => versions.FindTool(tool, null));
-        if (plan is not SwitchPlan.Run run)
-            // Nothing ran, so there is nothing new to look for.
-            return Finish(null, plan is SwitchPlan.Unsupported unsupported ? Report(unsupported, logger) : 1, logger);
+        // Without a command nothing runs, so there is nothing new to look for either.
+        var run = plan as SwitchPlan.Run ?? throw new CommandFailure(WhyNot(plan));
 
         int code;
         try
         {
-            code = VisibleCommand.Run(run, logger);
+            code = RunVisibly(run, logger);
         }
         catch (Exception failure) when (failure is Win32Exception or IOException or InvalidOperationException)
         {
-            return Finish(failure.Message, 1, logger, failure);
+            throw new CommandFailure(failure.Message, cause: failure);
         }
 
         var found = versions.Scanner.Scan(agent).Default;
@@ -57,62 +72,16 @@ internal static class InstallCommand
                 name);
         }
 
-        return Finish(null, code, logger);
+        return Task.FromResult(code);
     }
 
-    private static int Report(SwitchPlan.Unsupported unsupported, ILogger logger)
+    private static string WhyNot(SwitchPlan plan)
     {
-        if (unsupported.Reason == SwitchBlock.ToolMissing)
-            logger.LogError("{Tool} was not found on PATH.", unsupported.Tool);
-        else
-            logger.LogError("This method is not offered for this agent on this system.");
-
-        return 1;
-    }
-
-    private static bool TryParse(string[] args, out AgentKind agent, out InstallMethod method, out string error)
-    {
-        AgentKind? parsedAgent = null;
-        InstallMethod? parsedMethod = null;
-        error = "";
-        for (var i = 0; i < args.Length; i++)
+        return plan switch
         {
-            var value = i + 1 < args.Length ? args[i + 1] : null;
-            switch (args[i])
-            {
-                case "--agent" when AgentKinds.Parse(value) is { } parsed:
-                    parsedAgent = parsed;
-                    i++;
-                    break;
-                case "--method" when InstallPlans.Parse(value) is { } parsed:
-                    parsedMethod = parsed;
-                    i++;
-                    break;
-                default:
-                    error = $"Unexpected argument: {args[i]}";
-                    agent = default;
-                    method = default;
-                    return false;
-            }
-        }
-
-        agent = parsedAgent ?? default;
-        method = parsedMethod ?? default;
-        if (parsedAgent is null || parsedMethod is null)
-        {
-            error = "install needs --agent <claude|codex|antigravity> and --method <method>.";
-            return false;
-        }
-
-        return true;
-    }
-
-    private static int Finish(string? problem, int code, ILogger logger, Exception? error = null)
-    {
-        if (problem is not null) logger.LogError(error, "{Problem}", problem);
-
-        logger.LogInformation("Press Enter to close this window.");
-        Console.ReadLine();
-        return code;
+            SwitchPlan.Unsupported { Reason: SwitchBlock.ToolMissing } missing =>
+                $"{missing.Tool} was not found on PATH.",
+            _ => "This method is not offered for this agent on this system."
+        };
     }
 }

@@ -15,14 +15,40 @@ namespace AgentsTray.Cli.Commands;
 /// <summary>
 ///     Claude Code runs this after every reply, the Antigravity CLI on every change of the agent's
 ///     state, with the session's state as JSON on stdin. It saves the context, state and limits for the
-///     tray and prints nothing, so the status line stays empty. It always exits 0: a failure here must
-///     never disturb the session.
+///     tray and prints nothing, so the status line stays empty. With valid arguments it always exits 0:
+///     a failure here must never disturb the session.
 /// </summary>
-internal static class StatusLineCommand
+internal sealed class StatusLineCommand(AppPaths paths) : Command
 {
+    public override string Name => "statusline";
+
+    public override string Usage =>
+        """
+        statusline [--agent claude|antigravity]
+            The status-line command of Claude Code (default) or of the Antigravity CLI: saves the session's context,
+            state and rate limits for the tray; prints nothing.
+        """;
+
+    public override CommandWindow Window => CommandWindow.None;
+
+    protected override IReadOnlyCollection<string> Options => ["--agent"];
+
     private const int MaxInputBytes = 1 << 20;
 
-    public static int Run(Stream input, AppPaths paths, ILogger logger)
+    private static readonly AgentKind[] Agents = [AgentKind.Claude, AgentKind.Antigravity];
+
+    protected override Task<int> RunAsync(Arguments arguments, ILogger logger)
+    {
+        var input = Console.OpenStandardInput();
+        if (arguments.Agent(AgentKind.Claude, Agents) == AgentKind.Antigravity)
+            SaveAntigravity(input, logger);
+        else
+            SaveClaude(input, logger);
+
+        return Task.FromResult(ExitCodes.Ok);
+    }
+
+    private void SaveClaude(Stream input, ILogger logger)
     {
         try
         {
@@ -36,7 +62,7 @@ internal static class StatusLineCommand
                 logger.LogError(
                     "The Claude Code status-line input ({Length} chars) is not JSON or has no usable session_id",
                     json.Length);
-                return 0;
+                return;
             }
 
             new StatusStore(paths.StatusDir).Write(record);
@@ -45,8 +71,6 @@ internal static class StatusLineCommand
         {
             logger.LogError(error, "Could not save the Claude Code status-line record");
         }
-
-        return 0;
     }
 
     /// <summary>
@@ -55,7 +79,7 @@ internal static class StatusLineCommand
     ///     ends and bring its window forward, and the folder it runs on (its --gemini_dir), which tells the
     ///     subscription.
     /// </summary>
-    public static int RunAntigravity(Stream input, AppPaths paths, ILogger logger)
+    private void SaveAntigravity(Stream input, ILogger logger)
     {
         try
         {
@@ -71,7 +95,7 @@ internal static class StatusLineCommand
                 logger.LogError(
                     "The Antigravity status-line input ({Length} chars) is not JSON or has no conversation, process or folder",
                     json.Length);
-                return 0;
+                return;
             }
 
             new AgyStatusStore(paths.AntigravityDir).Write(record);
@@ -81,8 +105,6 @@ internal static class StatusLineCommand
         {
             logger.LogError(error, "Could not save the Antigravity status-line record");
         }
-
-        return 0;
     }
 
     /// <summary>The agent's start: a FILETIME on Windows (what the process probe compares), the time everywhere.</summary>

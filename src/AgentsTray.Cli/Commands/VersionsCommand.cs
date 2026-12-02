@@ -12,9 +12,20 @@ namespace AgentsTray.Cli.Commands;
 ///     Prints what the versions page sees: every install of every agent, the one the tray runs, PATH's, and the
 ///     freeze.
 /// </summary>
-internal static class VersionsCommand
+internal sealed class VersionsCommand(AppPaths paths) : Command
 {
-    public static int Run(AppPaths paths, ILogger logger)
+    public override string Name => "versions";
+
+    public override string Usage =>
+        """
+        versions
+            Lists every install of every agent found on this machine, the one the tray runs, the one on PATH and
+            whether updates are frozen.
+        """;
+
+    public override CommandWindow Window => CommandWindow.Lines;
+
+    protected override Task<int> RunAsync(Arguments arguments, ILogger logger)
     {
         using var http = new HttpText();
         var accounts = new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Accounts;
@@ -44,6 +55,6 @@ internal static class VersionsCommand
             if (installs.IsEmpty) logger.LogInformation("  not installed");
         }
 
-        return 0;
+        return Task.FromResult(ExitCodes.Ok);
     }
 }
