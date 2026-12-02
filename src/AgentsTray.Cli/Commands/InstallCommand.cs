@@ -6,7 +6,7 @@ using AgentsTray.Core.Text;
 using AgentsTray.Core.Versions;
 using Microsoft.Extensions.Logging;
 
-namespace AgentsTray.Cli;
+namespace AgentsTray.Cli.Commands;
 
 /// <summary>
 ///     Runs in the terminal the Installations page opens for an agent that is not installed: installs it with the method
@@ -25,42 +25,48 @@ internal static class InstallCommand
         var versions = new AgentVersions(paths,
             () => new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Accounts, http);
         var name = AgentKinds.DisplayName(agent);
-        Console.WriteLine($"Agents tray: installing {name} ({Texts.For(Language.En).MethodName(method)})");
-        Console.WriteLine();
+        logger.LogInformation("Agents tray: installing {Agent} ({Method})", name,
+            Texts.For(Language.En).MethodName(method));
         Console.CancelKeyPress += (_, e) => e.Cancel = true;
 
         var plan = InstallPlans.For(agent, method, versions.Os, tool => versions.FindTool(tool, null));
         if (plan is not SwitchPlan.Run run)
             // Nothing ran, so there is nothing new to look for.
-            return Finish(null, plan is SwitchPlan.Unsupported unsupported ? Report(unsupported) : 1, logger);
+            return Finish(null, plan is SwitchPlan.Unsupported unsupported ? Report(unsupported, logger) : 1, logger);
 
         int code;
         try
         {
-            code = VisibleCommand.Run(run);
+            code = VisibleCommand.Run(run, logger);
         }
         catch (Exception failure) when (failure is Win32Exception or IOException or InvalidOperationException)
         {
-            logger.LogError(failure, "install: {Agent} {Method}", AgentKinds.Code(agent), InstallPlans.Code(method));
-            return Finish(failure.Message, 1, logger);
+            return Finish(failure.Message, 1, logger, failure);
         }
 
         var found = versions.Scanner.Scan(agent).Default;
-        Console.WriteLine();
-        Console.WriteLine(found is not null
-            ? $"Done: {name} {found.Version ?? "?"} at {found.Executable}. The tray shows it within a minute."
-            : $"No install of {name} was found yet. If the installer asked to open a new terminal or to add a folder to PATH, do that; "
-              + "the tray looks again by itself.");
-        logger.LogInformation("install: {Agent} {Method}: exit {ExitCode}, found {Found}", AgentKinds.Code(agent),
-            InstallPlans.Code(method), code, found?.Executable ?? "nothing");
+        if (found is not null)
+        {
+            logger.LogInformation("Done: {Agent} {Version} at {Path}. The tray shows it within a minute.", name,
+                found.Version ?? "?", found.Executable);
+        }
+        else
+        {
+            logger.LogWarning(
+                "No install of {Agent} was found yet. If the installer asked to open a new terminal or to add a folder to PATH, do that; the tray looks again by itself.",
+                name);
+        }
+
         return Finish(null, code, logger);
     }
 
-    private static int Report(SwitchPlan.Unsupported unsupported)
+    private static int Report(SwitchPlan.Unsupported unsupported, ILogger logger)
     {
-        Console.WriteLine(unsupported.Reason == SwitchBlock.ToolMissing
-            ? $"{unsupported.Tool} was not found on PATH."
-            : "This method is not offered for this agent on this system.");
+        if (unsupported.Reason == SwitchBlock.ToolMissing)
+            logger.LogError("{Tool} was not found on PATH.", unsupported.Tool);
+        else
+            logger.LogError("This method is not offered for this agent on this system.");
+
         return 1;
     }
 
@@ -101,15 +107,11 @@ internal static class InstallCommand
         return true;
     }
 
-    private static int Finish(string? message, int code, ILogger logger)
+    private static int Finish(string? problem, int code, ILogger logger, Exception? error = null)
     {
-        if (message is not null)
-        {
-            logger.LogError("install: {Problem}", message);
-            Console.Error.WriteLine("agents-tray: " + message);
-        }
+        if (problem is not null) logger.LogError(error, "{Problem}", problem);
 
-        Console.WriteLine("Press Enter to close this window.");
+        logger.LogInformation("Press Enter to close this window.");
         Console.ReadLine();
         return code;
     }

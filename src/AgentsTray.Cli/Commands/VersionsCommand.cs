@@ -4,8 +4,9 @@ using AgentsTray.Core.Config;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Versions;
+using Microsoft.Extensions.Logging;
 
-namespace AgentsTray.Cli;
+namespace AgentsTray.Cli.Commands;
 
 /// <summary>
 ///     Prints what the versions page sees: every install of every agent, the one the tray runs, PATH's, and the
@@ -13,7 +14,7 @@ namespace AgentsTray.Cli;
 /// </summary>
 internal static class VersionsCommand
 {
-    public static int Run(AppPaths paths)
+    public static int Run(AppPaths paths, ILogger logger)
     {
         using var http = new HttpText();
         var accounts = new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Accounts;
@@ -23,9 +24,9 @@ internal static class VersionsCommand
         {
             var chosen = AgentVersions.Chosen(installs, config);
             var freeze = versions.Freeze.State(installs.Agent);
-            Console.WriteLine(
-                $"{AgentKinds.DisplayName(installs.Agent)}: updates {(freeze.IsFrozen ? "frozen" : "on")} ({string.Join(", ", freeze.Places)})");
-            if (installs.DaemonVersion is { } daemon) Console.WriteLine($"  app-server daemon {daemon}");
+            logger.LogInformation("{Agent}: updates {Updates} ({Places})", AgentKinds.DisplayName(installs.Agent),
+                freeze.IsFrozen ? "frozen" : "on", string.Join(", ", freeze.Places));
+            if (installs.DaemonVersion is { } daemon) logger.LogInformation("  app-server daemon {Version}", daemon);
 
             foreach (var install in installs.Installs)
             {
@@ -35,11 +36,12 @@ internal static class VersionsCommand
                         ? " [PATH]"
                         : "");
                 var kept = install.KeptVersions.Count > 0 ? $" kept: {string.Join(", ", install.KeptVersions)}" : "";
-                Console.WriteLine(
-                    $"  {install.Method,-13} {install.Version ?? "?",-10} {install.Executable}{marks}{kept}");
+                // The method as text: the file's {Message:lj} would quote an enum (JSON) where the terminal does not.
+                logger.LogInformation("  {Method,-13} {Version,-10} {Path}{Marks}{Kept}", install.Method.ToString(),
+                    install.Version ?? "?", install.Executable, marks, kept);
             }
 
-            if (installs.IsEmpty) Console.WriteLine("  not installed");
+            if (installs.IsEmpty) logger.LogInformation("  not installed");
         }
 
         return 0;

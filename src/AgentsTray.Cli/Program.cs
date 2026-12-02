@@ -1,50 +1,41 @@
 using AgentsTray.Cli;
+using AgentsTray.Cli.Commands;
 using AgentsTray.Core.IO;
-using AgentsTray.Core.Logging;
 using AgentsTray.Core.Paths;
 using Microsoft.Extensions.Logging;
-using Serilog.Extensions.Logging;
 
 var paths = AppPaths.Default();
-
-// Created at the first line only: a normal status-line refresh logs nothing and never opens the file.
-var loggers =
-    new Lazy<SerilogLoggerFactory>(() => new SerilogLoggerFactory(AppLogging.Create(paths.LogDir, "cli"), true));
-AppDomain.CurrentDomain.ProcessExit += (_, _) =>
-{
-    if (loggers.IsValueCreated) loggers.Value.Dispose();
-};
 
 // Commands that only print lines skip .NET's terminal setup and its escape sequences (PlainConsole); run, switch and
 // install stay interactive (Ctrl+C, Enter at the end).
 if (args is not ["run", ..] and not ["switch", ..] and not ["install", ..] and not
     ["uninstall", ..]) PlainConsole.Use();
 
+// The status line writes only to the file: the agents show the command's output as the status line itself.
+var statusLine = args is ["statusline"] or ["statusline", "--agent", "claude" or "antigravity"];
+using var loggers = LoggingConfiguration.Create(paths.LogDir, !statusLine);
+
 return args switch
 {
     ["statusline"] or ["statusline", "--agent", "claude"] => StatusLineCommand.Run(Console.OpenStandardInput(), paths,
-        LogFor(typeof(StatusLineCommand))),
+        loggers.CreateLogger(typeof(StatusLineCommand))),
     ["statusline", "--agent", "antigravity"] => StatusLineCommand.RunAntigravity(Console.OpenStandardInput(), paths,
-        LogFor(typeof(StatusLineCommand))),
-    ["run", .. var rest] => RunCommand.Run(rest, paths, LogFor(typeof(RunCommand))),
-    ["switch", .. var rest] => await SwitchCommand.RunAsync(rest, paths, LogFor(typeof(SwitchCommand))),
-    ["install", .. var rest] => InstallCommand.Run(rest, paths, LogFor(typeof(InstallCommand))),
-    ["uninstall", .. var rest] => UninstallCommand.Run(rest, paths, LogFor(typeof(UninstallCommand))),
-    ["versions"] => VersionsCommand.Run(paths),
-    ["install-statusline", .. var rest] => SettingsCommands.Install(rest, LogFor(typeof(SettingsCommands))),
-    ["uninstall-statusline", .. var rest] => SettingsCommands.Uninstall(rest, LogFor(typeof(SettingsCommands))),
-    _ => Usage()
+        loggers.CreateLogger(typeof(StatusLineCommand))),
+    ["run", .. var rest] => RunCommand.Run(rest, paths, loggers.CreateLogger(typeof(RunCommand))),
+    ["switch", .. var rest] => await SwitchCommand.RunAsync(rest, paths, loggers.CreateLogger(typeof(SwitchCommand))),
+    ["install", .. var rest] => InstallCommand.Run(rest, paths, loggers.CreateLogger(typeof(InstallCommand))),
+    ["uninstall", .. var rest] => UninstallCommand.Run(rest, paths, loggers.CreateLogger(typeof(UninstallCommand))),
+    ["versions"] => VersionsCommand.Run(paths, loggers.CreateLogger(typeof(VersionsCommand))),
+    ["install-statusline", .. var rest] => SettingsCommands.Install(rest,
+        loggers.CreateLogger(typeof(SettingsCommands))),
+    ["uninstall-statusline", .. var rest] => SettingsCommands.Uninstall(rest,
+        loggers.CreateLogger(typeof(SettingsCommands))),
+    _ => Usage(loggers.CreateLogger(typeof(Program)))
 };
 
-// The command's own log category; the file opens at its first line only.
-ILogger LogFor(Type command)
+static int Usage(ILogger logger)
 {
-    return new LazyLogger(() => loggers.Value.CreateLogger(command));
-}
-
-static int Usage()
-{
-    Console.Error.WriteLine("""
+    logger.LogWarning("{Usage}", """
                             agents-tray-cli: helper of the Agents tray app.
 
                               statusline [--agent antigravity]   status-line command of Claude Code (default) or the Antigravity

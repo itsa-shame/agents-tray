@@ -2,7 +2,7 @@ using AgentsTray.Core.Agents;
 using AgentsTray.Core.Settings;
 using Microsoft.Extensions.Logging;
 
-namespace AgentsTray.Cli;
+namespace AgentsTray.Cli.Commands;
 
 /// <summary>
 ///     Adds or removes this helper as the status-line command of Claude Code (~/.claude/settings.json)
@@ -29,13 +29,13 @@ internal static class SettingsCommands
     {
         if (!TryParse(args, out var agent, out var exe))
         {
-            Console.Error.WriteLine("Expected [--agent claude|antigravity] [--command-path <full path>].");
+            logger.LogError("Expected [--agent claude|antigravity] [--command-path <full path>].");
             return 2;
         }
 
         if (exe is null)
         {
-            Console.Error.WriteLine("Cannot tell where this executable lives.");
+            logger.LogError("Cannot tell where this executable lives.");
             return 1;
         }
 
@@ -46,8 +46,7 @@ internal static class SettingsCommands
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException)
         {
-            logger.LogError(error, "settings: could not update {Settings}", file.SettingsPath);
-            Console.Error.WriteLine($"Could not update {file.SettingsPath}: {error.Message}");
+            logger.LogError(error, "Could not update {Settings}: {Problem}", file.SettingsPath, error.Message);
             return 1;
         }
     }
@@ -82,15 +81,13 @@ internal static class SettingsCommands
         switch (file.Install())
         {
             case StatusLineOutcome.AlreadySet:
-                Console.WriteLine($"Status line already set in {file.SettingsPath}");
+                logger.LogInformation("Status line already set in {Settings}", file.SettingsPath);
                 return 0;
             case StatusLineOutcome.Conflict:
-                Console.Error.WriteLine($"{file.SettingsPath} already has another statusLine; left it unchanged.");
+                logger.LogWarning("{Settings} already has another statusLine; left it unchanged.", file.SettingsPath);
                 return 3;
             default:
-                logger.LogInformation("settings: status line set to '{Command}' in {Settings}", file.Command,
-                    file.SettingsPath);
-                Console.WriteLine($"Status line added to {file.SettingsPath}: {file.Command}");
+                logger.LogInformation("Status line added to {Settings}: {Command}", file.SettingsPath, file.Command);
                 return 0;
         }
     }
@@ -100,14 +97,13 @@ internal static class SettingsCommands
         switch (file.Uninstall())
         {
             case StatusLineRemoval.NoFile:
-                Console.WriteLine("No settings file; nothing to remove.");
+                logger.LogInformation("No settings file; nothing to remove.");
                 return 0;
             case StatusLineRemoval.NotOurs:
-                Console.WriteLine("The status line is not this helper's; nothing removed.");
+                logger.LogInformation("The status line is not this helper's; nothing removed.");
                 return 0;
             default:
-                logger.LogInformation("settings: status line removed from {Settings}", file.SettingsPath);
-                Console.WriteLine($"Status line removed from {file.SettingsPath}");
+                logger.LogInformation("Status line removed from {Settings}", file.SettingsPath);
                 return 0;
         }
     }

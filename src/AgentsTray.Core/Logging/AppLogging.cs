@@ -27,6 +27,12 @@ public static class AppLogging
     /// </summary>
     public static Logger Create(string logDir, string name, long fileSizeLimit = FileSizeLimit)
     {
+        return Configure(logDir, name, fileSizeLimit).CreateLogger();
+    }
+
+    /// <summary>The configuration behind <see cref="Create" />, for a process that adds its own sinks (the CLI's terminal).</summary>
+    public static LoggerConfiguration Configure(string logDir, string name, long fileSizeLimit = FileSizeLimit)
+    {
         return new LoggerConfiguration()
             .MinimumLevel.Information()
             // MAUI reports binding and layout details at Information; only its warnings and errors belong here.
@@ -39,7 +45,6 @@ public static class AppLogging
                 rollingInterval: RollingInterval.Day,
                 rollOnFileSizeLimit: true,
                 retainedFileCountLimit: RetainedFiles,
-                shared: true)
-            .CreateLogger();
+                shared: true);
     }
 }

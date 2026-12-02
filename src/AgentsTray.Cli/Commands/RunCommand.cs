@@ -12,7 +12,7 @@ using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Versions;
 using Microsoft.Extensions.Logging;
 
-namespace AgentsTray.Cli;
+namespace AgentsTray.Cli.Commands;
 
 /// <summary>
 ///     Runs inside the new terminal tab: starts the agent in the folder and waits for it. For Claude it
@@ -66,18 +66,15 @@ internal static class RunCommand
         var configs = config.LaunchConfigs.For(options.Agent);
         if (configs.Find(id) is not { } launch)
         {
-            Console.Error.WriteLine($"agents-tray: the configuration '{id}' no longer exists; starting without it.");
-            logger.LogError("run: configuration {Id} of {Agent} not found", id, AgentKinds.Code(options.Agent));
+            logger.LogWarning("The configuration '{Id}' no longer exists; starting without it.", id);
             return null;
         }
 
         var problems = LaunchConfigRules.Check(options.Agent, launch, configs.Items);
         if (problems.Count > 0)
         {
-            Console.Error.WriteLine(
-                $"agents-tray: the configuration '{launch.Name}' has problems ({string.Join(", ", problems.Select(p => $"{p.Kind} {p.Subject}"))}); starting without it.");
-            logger.LogError("run: configuration {Id} of {Agent} has {ProblemCount} problems", id,
-                AgentKinds.Code(options.Agent), problems.Count);
+            logger.LogWarning("The configuration '{Name}' has problems ({Problems}); starting without it.",
+                launch.Name, string.Join(", ", problems.Select(p => $"{p.Kind} {p.Subject}")));
             return null;
         }
 
@@ -163,7 +160,7 @@ internal static class RunCommand
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            logger.LogError(error, "run: could not write the launch marker for pid {Pid}", marker.Pid);
+            logger.LogError(error, "Could not write the launch marker for pid {Pid}", marker.Pid);
         }
     }
 
@@ -208,11 +205,10 @@ internal static class RunCommand
         return true;
     }
 
-    private static int Fail(string message, ILogger logger)
+    private static int Fail(string problem, ILogger logger)
     {
-        logger.LogError("run: {Problem}", message);
-        Console.Error.WriteLine("agents-tray: " + message);
-        Console.Error.WriteLine("Press Enter to close this window.");
+        logger.LogError("{Problem}", problem);
+        logger.LogInformation("Press Enter to close this window.");
         Console.ReadLine();
         return 1;
     }

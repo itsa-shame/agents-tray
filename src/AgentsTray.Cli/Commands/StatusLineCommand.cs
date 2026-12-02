@@ -10,7 +10,7 @@ using AgentsTray.Core.Sessions.Processes;
 using AgentsTray.Core.Usage;
 using Microsoft.Extensions.Logging;
 
-namespace AgentsTray.Cli;
+namespace AgentsTray.Cli.Commands;
 
 /// <summary>
 ///     Claude Code runs this after every reply, the Antigravity CLI on every change of the agent's
@@ -33,7 +33,8 @@ internal static class StatusLineCommand
             var record = StatusLineParser.Parse(json, account, DateTimeOffset.UtcNow);
             if (record is null)
             {
-                logger.LogError("statusline: the input ({Length} chars) is not JSON or has no usable session_id",
+                logger.LogError(
+                    "The Claude Code status-line input ({Length} chars) is not JSON or has no usable session_id",
                     json.Length);
                 return 0;
             }
@@ -42,7 +43,7 @@ internal static class StatusLineCommand
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            logger.LogError(error, "statusline: could not save the record");
+            logger.LogError(error, "Could not save the Claude Code status-line record");
         }
 
         return 0;
@@ -68,7 +69,7 @@ internal static class StatusLineCommand
             if (record is null)
             {
                 logger.LogError(
-                    "statusline antigravity: the input ({Length} chars) is not JSON or has no conversation, process or folder",
+                    "The Antigravity status-line input ({Length} chars) is not JSON or has no conversation, process or folder",
                     json.Length);
                 return 0;
             }
@@ -78,7 +79,7 @@ internal static class StatusLineCommand
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException
                                           or InvalidOperationException)
         {
-            logger.LogError(error, "statusline antigravity: could not save the record");
+            logger.LogError(error, "Could not save the Antigravity status-line record");
         }
 
         return 0;

@@ -12,4 +12,9 @@
         <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj"/>
     </ItemGroup>
 
+    <ItemGroup>
+        <!-- The terminal half of the CLI's log (CliLogging.cs); the file half comes with Core. -->
+        <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1"/>
+    </ItemGroup>
+
 </Project>

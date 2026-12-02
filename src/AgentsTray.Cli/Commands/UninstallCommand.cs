@@ -6,7 +6,7 @@ using AgentsTray.Core.Text;
 using AgentsTray.Core.Versions;
 using Microsoft.Extensions.Logging;
 
-namespace AgentsTray.Cli;
+namespace AgentsTray.Cli.Commands;
 
 /// <summary>
 ///     Runs in the terminal the Installations page opens for "Uninstall…": removes one install of an agent, looked up
@@ -31,10 +31,9 @@ internal static class UninstallCommand
         var install = versions.Scanner.Scan(agent).Find(path);
         if (install is null) return Finish($"{name} is not installed at {path}.", 1, logger);
 
-        Console.WriteLine(
-            $"Agents tray: uninstalling {name} {install.Version ?? "?"} ({Texts.For(Language.En).MethodName(install.Method)})");
-        Console.WriteLine(install.Executable);
-        Console.WriteLine();
+        logger.LogInformation("Agents tray: uninstalling {Agent} {Version} ({Method})", name, install.Version ?? "?",
+            Texts.For(Language.En).MethodName(install.Method));
+        logger.LogInformation("{Path}", install.Executable);
         Console.CancelKeyPress += (_, e) => e.Cancel = true;
 
         var plan = UninstallPlans.For(install, versions.Environment,
@@ -44,41 +43,38 @@ internal static class UninstallCommand
         {
             code = plan switch
             {
-                SwitchPlan.Run run => VisibleCommand.Run(run),
-                SwitchPlan.RemoveFiles remove => Remove(remove, versions.Environment),
-                SwitchPlan.Unsupported unsupported => Report(unsupported),
+                SwitchPlan.Run run => VisibleCommand.Run(run, logger),
+                SwitchPlan.RemoveFiles remove => Remove(remove, versions.Environment, logger),
+                SwitchPlan.Unsupported unsupported => Report(unsupported, logger),
                 _ => 1
             };
         }
         catch (Exception failure) when (failure is Win32Exception or IOException or UnauthorizedAccessException
                                             or InvalidOperationException)
         {
-            logger.LogError(failure, "uninstall: {Agent} {Method} {Path}", AgentKinds.Code(agent), install.Method,
-                path);
-            return Finish(failure.Message, 1, logger);
+            return Finish(failure.Message, 1, logger, failure);
         }
 
         if (plan is SwitchPlan.Unsupported) return Finish(null, code, logger);
 
         var still = versions.Scanner.Scan(agent).Find(path);
-        Console.WriteLine();
-        Console.WriteLine(still is null
-            ? $"Done: {name} is no longer installed at {path}."
-            : $"{name} is still installed at {path}.");
-        logger.LogInformation("uninstall: {Agent} {Method} {Path}: exit {ExitCode}, {Result}", AgentKinds.Code(agent),
-            install.Method, path, code, still is null ? "gone" : "still there");
+        if (still is null)
+            logger.LogInformation("Done: {Agent} is no longer installed at {Path}.", name, path);
+        else
+            logger.LogError("{Agent} is still installed at {Path}.", name, path);
+
         return Finish(null, still is null ? code : Math.Max(code, 1), logger);
     }
 
     /// <summary>Removes each path that is still there; a link goes, never what it points to. 1 when any could not go.</summary>
-    private static int Remove(SwitchPlan.RemoveFiles remove, InstallEnvironment env)
+    private static int Remove(SwitchPlan.RemoveFiles remove, InstallEnvironment env, ILogger logger)
     {
         var failed = 0;
         foreach (var path in remove.Paths)
         {
             if (!UninstallPlans.IsRemovable(path, env))
             {
-                Console.WriteLine($"Left alone (outside your home folder): {path}");
+                logger.LogWarning("Left alone (outside your home folder): {Path}", path);
                 failed++;
                 continue;
             }
@@ -103,15 +99,15 @@ internal static class UninstallCommand
                 }
                 else
                 {
-                    Console.WriteLine($"Already gone: {path}");
+                    logger.LogInformation("Already gone: {Path}", path);
                     continue;
                 }
 
-                Console.WriteLine($"Removed {path}");
+                logger.LogInformation("Removed {Path}", path);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                Console.WriteLine($"Could not remove {path}: {error.Message}");
+                logger.LogError(error, "Could not remove {Path}: {Problem}", path, error.Message);
                 failed++;
             }
         }
@@ -119,14 +115,21 @@ internal static class UninstallCommand
         return failed == 0 ? 0 : 1;
     }
 
-    private static int Report(SwitchPlan.Unsupported unsupported)
+    private static int Report(SwitchPlan.Unsupported unsupported, ILogger logger)
     {
-        Console.WriteLine(unsupported.Reason switch
+        switch (unsupported.Reason)
         {
-            SwitchBlock.SystemPackage => "This install belongs to the system's package manager; remove it there.",
-            SwitchBlock.ToolMissing => $"{unsupported.Tool} was not found on PATH.",
-            _ => "The tray does not know how this install got here, so it cannot remove it."
-        });
+            case SwitchBlock.SystemPackage:
+                logger.LogError("This install belongs to the system's package manager; remove it there.");
+                break;
+            case SwitchBlock.ToolMissing:
+                logger.LogError("{Tool} was not found on PATH.", unsupported.Tool);
+                break;
+            default:
+                logger.LogError("The tray does not know how this install got here, so it cannot remove it.");
+                break;
+        }
+
         return 1;
     }
 
@@ -165,15 +168,11 @@ internal static class UninstallCommand
         return true;
     }
 
-    private static int Finish(string? message, int code, ILogger logger)
+    private static int Finish(string? problem, int code, ILogger logger, Exception? error = null)
     {
-        if (message is not null)
-        {
-            logger.LogError("uninstall: {Problem}", message);
-            Console.Error.WriteLine("agents-tray: " + message);
-        }
+        if (problem is not null) logger.LogError(error, "{Problem}", problem);
 
-        Console.WriteLine("Press Enter to close this window.");
+        logger.LogInformation("Press Enter to close this window.");
         Console.ReadLine();
         return code;
     }
