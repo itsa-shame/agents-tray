@@ -150,7 +150,7 @@ pinned.
   separator; **Choose folder…**; a separator; **Default folder ▸** with **Last used** (with a check mark while nothing
   is pinned), a separator, the folders to pin, a separator and **Choose folder…**.
 - `<work>/my_project` shows its underscore (it is not taken as a keyboard accelerator).
-- The click starts the default agent in that folder; `config.json` `lastFolder` becomes it.
+- The click starts the default agent in that folder; `general_settings.last_folder` becomes it (`sqlite3 <data>/agents-tray.db "select last_folder from general_settings"`).
 
 ### TRAY-13 · Add subscription… opens Claude's form in the card
 `P2` · `safe`
@@ -180,8 +180,8 @@ pinned.
 
 **Expect:**
 - The submenu lists **English** and **Русский**, the current one with a check mark.
-- After step 1 the card and the menu are in Russian (the menu starts with **Новый агент**); `<data>/config.json` has
-  `"language": "ru"`. Step 2 brings English back.
+- After step 1 the card and the menu are in Russian (the menu starts with **Новый агент**); `general_settings.language` is
+  `ru` (`sqlite3 <data>/agents-tray.db "select language from general_settings"`). Step 2 brings English back.
 
 ### TRAY-16 · Open data folder
 `P2` · `safe`

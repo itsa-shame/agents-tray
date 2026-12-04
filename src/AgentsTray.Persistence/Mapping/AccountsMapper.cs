@@ -1,0 +1,77 @@
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Persistence.Repositories;
+
+namespace AgentsTray.Persistence.Mapping;
+
+/// <summary>
+///     <see cref="AccountsState" /> to and from the repositories. Reading keeps the rules accounts.json had: Claude's main
+///     subscription first (with its stored name and creation time), then the stored ones in order, the main Codex and
+///     Antigravity ones where stored, else last. A Claude subscription besides the main one needs a token, one of an agent
+///     with folders may not take a reserved id, a repeated id is dropped; an agent's default that names none of its
+///     subscriptions is its main one. Writing changes only what differs from the store.
+/// </summary>
+public static class AccountsMapper
+{
+    /// <summary>The subscriptions; null before they were first saved.</summary>
+    public static AccountsState? Read(IUnitOfWork work, DateTimeOffset now)
+    {
+        var stored = work.Accounts.FindAll();
+        if (stored.Count == 0) return null;
+
+        var storedMain = stored.FirstOrDefault(account =>
+            account is { IsMain: true, Id: AccountsState.MainId, Agent: AgentKind.Claude });
+        var accounts = new List<Account>
+        {
+            Account.Main(storedMain?.CreatedAt ?? now) with { Name = storedMain?.Name ?? Account.DefaultMainName }
+        };
+        foreach (var account in stored.Where(account => Belongs(account, accounts))) accounts.Add(account);
+
+        foreach (var agent in AgentKinds.All.Where(agent =>
+                     AgentKinds.HasFolders(agent) && !accounts.Any(account => account.IsMain && account.Agent == agent)))
+            accounts.Add(Account.MainOf(agent, now));
+
+        var defaults = work.DefaultAccounts.FindAll();
+        return new AccountsState(accounts, DefaultOf(accounts, defaults, AgentKind.Claude))
+        {
+            DefaultCodexAccountId = DefaultOf(accounts, defaults, AgentKind.Codex),
+            DefaultAntigravityAccountId = DefaultOf(accounts, defaults, AgentKind.Antigravity)
+        };
+    }
+
+    /// <summary>Brings the store to <paramref name="state" />; <see cref="IUnitOfWork.Commit" /> saves it.</summary>
+    public static void Write(IUnitOfWork work, AccountsState state)
+    {
+        ItemSync.Apply(work.Accounts, state.Accounts, account => account.Id);
+        ItemSync.Apply(work.DefaultAccounts,
+            AgentKinds.All.Where(AgentKinds.HasSubscriptions)
+                .Select(agent => new DefaultAccount(agent, state.DefaultFor(agent).Id)),
+            entry => entry.Agent);
+    }
+
+    /// <param name="taken">The subscriptions taken so far: a repeated id is dropped.</param>
+    private static bool Belongs(Account account, IReadOnlyList<Account> taken)
+    {
+        if (taken.Any(known => known.Id == account.Id)) return false;
+
+        return account.Agent switch
+        {
+            AgentKind.Claude => !account.IsMain && !string.IsNullOrWhiteSpace(account.ProtectedToken) &&
+                                !AccountOps.ReservedIds.Contains(account.Id),
+            var agent when AgentKinds.HasFolders(agent) => account.IsMain
+                ? account.Id == AccountsState.MainIdOf(agent)
+                : !AccountOps.ReservedIds.Contains(account.Id),
+            _ => false
+        };
+    }
+
+    /// <summary>The stored default when it names a subscription of that agent, else the agent's main one.</summary>
+    private static string DefaultOf(IReadOnlyList<Account> accounts, IReadOnlyList<DefaultAccount> defaults,
+        AgentKind agent)
+    {
+        var saved = defaults.FirstOrDefault(entry => entry.Agent == agent)?.AccountId;
+        return accounts.Any(account => account.Agent == agent && account.Id == saved)
+            ? saved!
+            : AccountsState.MainIdOf(agent);
+    }
+}

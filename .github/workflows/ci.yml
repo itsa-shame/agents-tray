@@ -133,8 +133,14 @@ jobs:
       - uses: actions/checkout@v7
       - *restore-sdk
       - *setup-sdk
+      - name: Domain tests
+        run: dotnet test tests\AgentsTray.Domain.Tests -c Release
       - name: Core tests
         run: dotnet test tests\AgentsTray.Core.Tests -c Release
+      - name: Persistence tests
+        run: dotnet test tests\AgentsTray.Persistence.Tests -c Release
+      - name: UI tests   # the Design code: palette, marks, rings, tray icon raster
+        run: dotnet test tests\AgentsTray.UI.Tests -c Release
       - name: CLI tests
         run: dotnet test tests\AgentsTray.Cli.Tests -c Release
 
@@ -202,8 +208,14 @@ jobs:
       - uses: actions/checkout@v7
       - *restore-sdk
       - *setup-sdk
+      - name: Domain tests
+        run: dotnet test tests/AgentsTray.Domain.Tests -c Release
       - name: Core tests
         run: dotnet test tests/AgentsTray.Core.Tests -c Release --filter "Paths!=Windows"   # Windows paths in their data: those run on Windows only
+      - name: Persistence tests
+        run: dotnet test tests/AgentsTray.Persistence.Tests -c Release --filter "Paths!=Windows"
+      - name: UI tests   # the Design code: palette, marks, rings, tray icon raster
+        run: dotnet test tests/AgentsTray.UI.Tests -c Release
       - name: Linux head tests   # the tray's D-Bus layer, its menu and icon, without a bus
         run: dotnet test tests/AgentsTray.App.Linux.Tests -c Release
       - name: CLI tests
@@ -276,8 +288,14 @@ jobs:
       - uses: actions/checkout@v7
       - *restore-sdk
       - *setup-sdk
+      - name: Domain tests
+        run: dotnet test tests/AgentsTray.Domain.Tests -c Release
       - name: Core tests
         run: dotnet test tests/AgentsTray.Core.Tests -c Release --filter "Paths!=Windows"   # Windows paths in their data: those run on Windows only
+      - name: Persistence tests
+        run: dotnet test tests/AgentsTray.Persistence.Tests -c Release --filter "Paths!=Windows"
+      - name: UI tests   # the Design code: palette, marks, rings, tray icon raster
+        run: dotnet test tests/AgentsTray.UI.Tests -c Release
       - name: CLI tests
         run: dotnet test tests/AgentsTray.Cli.Tests -c Release
 

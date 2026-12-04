@@ -1,9 +1,10 @@
-using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Text;
 using AgentsTray.Core.Usage;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Presentation;
 

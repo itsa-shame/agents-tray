@@ -1,8 +1,6 @@
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
-using AgentsTray.Core.Design;
-using AgentsTray.Core.Presentation;
-using AgentsTray.Core.Text;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Tests.Config;
 
@@ -18,6 +16,18 @@ public class SettingsDraftTests
     {
         Assert.True(SettingsDraft.None.IsEmpty);
         Assert.Equal(Saved, SettingsDraft.None.ApplyTo(Saved));
+    }
+
+    [Fact]
+    public void The_terminal_emulator_is_drafted_as_typed_and_empty_means_automatic()
+    {
+        var saved = Saved with { TerminalApp = "foot" };
+
+        Assert.Equal("kitty",
+            new SettingsDraft(TerminalApp: TerminalAppChoice.From("  kitty ")).ApplyTo(saved).TerminalApp);
+        Assert.Null(new SettingsDraft(TerminalApp: TerminalAppChoice.From("   ")).ApplyTo(saved).TerminalApp);
+        Assert.True(new SettingsDraft(TerminalApp: TerminalAppChoice.From("foot")).Against(saved, "main").IsEmpty);
+        Assert.Equal(TerminalAppChoice.MaxLength, TerminalAppChoice.From(new string('x', 300)).App!.Length);
     }
 
     [Fact]

@@ -17,6 +17,11 @@
 
     <ItemGroup>
         <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj"/>
+        <ProjectReference Include="..\AgentsTray.Persistence\AgentsTray.Persistence.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="AgentsTray.UI.Tests"/>
     </ItemGroup>
 
 </Project>

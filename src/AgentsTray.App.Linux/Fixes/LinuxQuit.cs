@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+
 using Application = Gio.Application;
 using GtkApplicationHandler = Microsoft.Maui.Platforms.Linux.Gtk4.Handlers.ApplicationHandler;
 using Window = Gtk.Window;

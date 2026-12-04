@@ -8,9 +8,10 @@ using AgentsTray.App.Linux.Tray.Menu;
 using AgentsTray.App.Linux.Tray.StatusNotifier.Properties;
 using AgentsTray.App.Linux.Tray.StatusNotifier.Requests;
 using AgentsTray.App.Linux.Tray.StatusNotifier.Signals;
-using AgentsTray.Core.Design;
+using AgentsTray.UI.Design;
 using Microsoft.Extensions.Logging;
 using Tmds.DBus.Protocol;
+
 using ToolTip = AgentsTray.App.Linux.Tray.StatusNotifier.Properties.ToolTip;
 
 namespace AgentsTray.App.Linux.Tray.StatusNotifier;

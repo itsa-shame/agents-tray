@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Launch;
@@ -15,6 +14,10 @@ using AgentsTray.Core.Sessions.Processes;
 using AgentsTray.Core.Settings;
 using AgentsTray.Core.Text;
 using AgentsTray.Core.Versions;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Launch;
 using AgentsTray.UI.Card;
 using AgentsTray.UI.Platform;
 using Microsoft.Extensions.Logging;
@@ -43,13 +46,13 @@ public interface ICardHost
 public sealed partial class AgentActions(AppState state, IPlatformShell shell, ICardHost host, ILoggerFactory loggers)
     : ICardActions
 {
-    private readonly ProcessLauncher _launcher = new(shell.Os, loggers.CreateLogger<ProcessLauncher>());
-    private readonly ILogger<AgentActions> _logger = loggers.CreateLogger<AgentActions>();
-
     private Texts T => state.Texts;
 
     /// <summary>The installed agents, from the card's last snapshot; until the first one, every agent.</summary>
     public Func<IReadOnlyList<AgentKind>> InstalledAgents { get; init; } = () => AgentKinds.All;
+
+    private readonly ProcessLauncher _launcher = new(shell.Os, loggers.CreateLogger<ProcessLauncher>());
+    private readonly ILogger<AgentActions> _logger = loggers.CreateLogger<AgentActions>();
 
     /// <summary>"New agent" with a tile selected: its agent, on that subscription for Claude.</summary>
     public void NewAgent(AccountRow tile, string? folder)
@@ -58,7 +61,7 @@ public sealed partial class AgentActions(AppState state, IPlatformShell shell, I
     }
 
     /// <summary>
-    ///     OK / Apply in the settings: saves every drafted change to config.json at once (the controller then
+    ///     OK / Apply in the settings: saves every drafted change at once (the controller then
     ///     registers changed shortcuts), then makes a drafted Claude subscription the default one.
     /// </summary>
     public void ApplySettings(SettingsDraft draft)
@@ -174,7 +177,8 @@ public sealed partial class AgentActions(AppState state, IPlatformShell shell, I
 
     public void OpenSetupToken()
     {
-        var claude = LaunchChoice.Executable(AgentKind.Claude, state.Config, _ => ClaudeLocator.FindDefault())
+        var claude = LaunchChoice.Executable(AgentKind.Claude, state.Config.Versions.For(AgentKind.Claude),
+                         _ => ClaudeLocator.FindDefault())
                      ?? (shell.Os == HostOs.MacOS ? MacTerminalCommands.BareClaude : null);
         if (claude is null)
         {
@@ -300,7 +304,7 @@ public sealed partial class AgentActions(AppState state, IPlatformShell shell, I
         }
     }
 
-    /// <summary>A tile's menu: hides the tile or sets its background (config.json <c>tiles</c>).</summary>
+    /// <summary>A tile's menu: hides the tile or sets its background (tile_looks).</summary>
     public void SetTileLook(string id, TileLook look)
     {
         if (state.Config.Tiles.For(id) == look) return;
@@ -309,19 +313,19 @@ public sealed partial class AgentActions(AppState state, IPlatformShell shell, I
             look.Hidden ? "config: tile hidden" : "config: tile look changed");
     }
 
-    /// <summary>A recent session's pin (config.json <c>pinnedSessions</c>): to the top of Recent, or off it.</summary>
+    /// <summary>A recent session's pin (pinned_sessions): to the top of Recent, or off it.</summary>
     public void TogglePinnedSession(RecentRow row)
     {
         var pins = state.Config.PinnedSessions;
         var updated = pins.Contains(row.SessionId)
             ? pins.Unpin(row.SessionId)
-            : pins.Pin(PinnedSession.From(row.ToSession()));
+            : pins.Pin(row.ToSession().ToPinnedSession());
         SaveConfig(state.Config with { PinnedSessions = updated },
             updated.Contains(row.SessionId) ? "config: session pinned" : "config: session unpinned",
             "config: could not save the pinned sessions");
     }
 
-    /// <summary>A history tab's menu (config.json <c>history</c>): pins, unpins or hides a project folder.</summary>
+    /// <summary>A history tab's menu (history_folders): pins, unpins or hides a project folder.</summary>
     public void SetHistoryFolders(HistoryFolders folders)
     {
         if (folders != state.Config.History)
@@ -335,7 +339,7 @@ public sealed partial class AgentActions(AppState state, IPlatformShell shell, I
         SaveTiles(state.Config.Tiles.ShowingAll(), "config: hidden tiles shown");
     }
 
-    /// <summary>The subscriptions as tiles, icons or a list (config.json <c>subscriptionView</c>).</summary>
+    /// <summary>The subscriptions as tiles, icons or a list (general_settings.subscription_view).</summary>
     public void SetSubscriptionView(TileMode view)
     {
         if (state.Config.SubscriptionView == view) return;
@@ -343,7 +347,7 @@ public sealed partial class AgentActions(AppState state, IPlatformShell shell, I
         try
         {
             state.UpdateConfig(state.Config with { SubscriptionView = view });
-            _logger.LogInformation("config: subscription view = {View}", AppConfigStore.ViewCode(view));
+            _logger.LogInformation("config: subscription view = {View}", SubscriptionViews.Code(view));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -626,7 +630,7 @@ public sealed partial class AgentActions(AppState state, IPlatformShell shell, I
         }
     }
 
-    /// <summary>Makes <paramref name="agent" /> the one "New agent" starts (saved in config.json).</summary>
+    /// <summary>Makes <paramref name="agent" /> the one "New agent" starts (saved in the settings).</summary>
     private void SelectAgent(AgentKind agent)
     {
         if (state.Config.DefaultAgent == agent) return;
@@ -695,7 +699,8 @@ public sealed partial class AgentActions(AppState state, IPlatformShell shell, I
         // The CLI looks for the agent again inside the terminal (a macOS app gets a minimal PATH, so
         // a miss here is only final on Windows and Linux).
         if (request.Agent != AgentKind.Claude && shell.Os != HostOs.MacOS
-                                              && LaunchChoice.Executable(request.Agent, state.Config,
+                                              && LaunchChoice.Executable(request.Agent,
+                                                  state.Config.Versions.For(request.Agent),
                                                   AgentLocator.FindDefault) is null)
         {
             _ = InfoAsync(string.Format(T.AgentNotFound, AgentKinds.DisplayName(request.Agent)),
@@ -735,12 +740,21 @@ public sealed partial class AgentActions(AppState state, IPlatformShell shell, I
         }
     }
 
+    /// <summary>The Linux terminal agents start in while none is set: what an empty terminal field picks.</summary>
+    public string AutomaticTerminal()
+    {
+        return LinuxTerminal(null);
+    }
+
     private ITerminalCommands Terminals()
     {
-        return TerminalCommands.For(shell.Os, shell.Os == HostOs.Linux
-            ? LinuxTerminals.Resolve(state.Config.TerminalApp, Environment.GetEnvironmentVariable("TERMINAL"),
-                program => LinuxTerminals.IsOnPath(program, Environment.GetEnvironmentVariable("PATH")))
-            : null);
+        return TerminalCommands.For(shell.Os, shell.Os == HostOs.Linux ? LinuxTerminal(state.Config.TerminalApp) : null);
+    }
+
+    private static string LinuxTerminal(string? configured)
+    {
+        return LinuxTerminals.Resolve(configured, Environment.GetEnvironmentVariable("TERMINAL"),
+            program => LinuxTerminals.IsOnPath(program, Environment.GetEnvironmentVariable("PATH")));
     }
 
     /// <summary>

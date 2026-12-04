@@ -1,7 +1,8 @@
-using AgentsTray.Core.Agents;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Text;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Launch;
 
 namespace AgentsTray.Core.Tests.Launch;
 
@@ -50,46 +51,6 @@ public class LaunchPresetsTests
 
         Assert.Null(removed.ChoiceOf("work"));
         Assert.Equal(Plan, removed.ForSubscription("work"));
-    }
-
-    [Fact]
-    public void A_new_user_gets_the_presets_and_an_agent_emptied_by_the_user_stays_empty()
-    {
-        using var dir = new TempDir();
-        var path = dir.Combine("config.json");
-        var store = new AppConfigStore(path);
-        var defaults = AppConfig.Defaults(dir.Path);
-
-        Assert.Equal(LaunchPresets.For(AgentKind.Codex), store.Load(defaults).LaunchConfigs.For(AgentKind.Codex).Items);
-
-        var emptied = defaults.LaunchConfigs.With(AgentKind.Codex, AgentLaunchConfigs.None);
-        store.Save(defaults with { LaunchConfigs = emptied });
-        var loaded = store.Load(defaults).LaunchConfigs;
-
-        Assert.Empty(loaded.For(AgentKind.Codex).Items);
-        Assert.Equal(LaunchPresets.For(AgentKind.Claude), loaded.For(AgentKind.Claude).Items);
-    }
-
-    [Fact]
-    public void Subscription_choices_are_saved_and_bad_ones_dropped()
-    {
-        using var dir = new TempDir();
-        var path = dir.Combine("config.json");
-        var store = new AppConfigStore(path);
-        var defaults = AppConfig.Defaults(dir.Path);
-        var claude = AgentLaunchConfigs.None.Add(Plan).Add(Review).WithSubscription("work", "review")
-            .WithSubscription("main", AgentLaunchConfigs.NoneChoice);
-
-        store.Save(defaults with { LaunchConfigs = defaults.LaunchConfigs.With(AgentKind.Claude, claude) });
-
-        Assert.Equal(claude, store.Load(defaults).LaunchConfigs.For(AgentKind.Claude));
-        Assert.Contains("\"subscriptions\"", File.ReadAllText(path));
-
-        File.WriteAllText(path, """
-                                {"launchConfigs": {"claude": {"items": [{"id": "plan", "name": "Plan"}], "subscriptions": {"work": "gone", "bad id": "plan", "x": 1, "main": "plan"}}}}
-                                """);
-        var choices = store.Load(defaults).LaunchConfigs.For(AgentKind.Claude).Subscriptions;
-        Assert.Equal(new Dictionary<string, string> { ["main"] = "plan" }, choices);
     }
 
     [Fact]

@@ -1,4 +1,6 @@
-using AgentsTray.Core.Agents;
+using AgentsTray.Domain;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Sessions;
 
@@ -28,11 +30,26 @@ public sealed record RecentSession(string SessionId, string Title, string Cwd, D
 
     public string FolderName => ActiveSession.FolderNameOf(Cwd);
 
+    /// <summary>The session as a pin: what showing and resuming it needs once it is no longer among the newest.</summary>
+    public PinnedSession ToPinnedSession()
+    {
+        return new PinnedSession(SessionId, Agent, AccountId,
+            Title.Length > PinnedSession.MaxTitleLength ? Title[..PinnedSession.MaxTitleLength] : Title, Cwd,
+            LastActivity);
+    }
+
     /// <summary>The distinct non-empty prompts, one per line.</summary>
     public static string JoinPrompts(params string?[] prompts)
     {
         return string.Join('\n',
             prompts.Select(p => p?.Trim()).Where(p => !string.IsNullOrEmpty(p)).Distinct(StringComparer.Ordinal));
+    }
+
+    /// <summary>A pinned session as the recent one it was.</summary>
+    public static RecentSession From(PinnedSession pin)
+    {
+        return new RecentSession(pin.Id, pin.Title, pin.Cwd, pin.LastActivity)
+            { Agent = pin.Agent, AccountId = pin.AccountId };
     }
 }
 

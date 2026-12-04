@@ -1,5 +1,5 @@
 using AgentsTray.Cli.Commands;
-using AgentsTray.Core.Agents;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Cli.Tests.Commands;
 

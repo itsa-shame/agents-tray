@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace AgentsTray.Core.IO;
 
 /// <summary>Lenient readers for JSON written by other programs: a wrong type reads as missing.</summary>
-internal static class JsonRead
+public static class JsonRead
 {
     public static JsonDocument? TryParse(string? text)
     {

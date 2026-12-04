@@ -1,8 +1,9 @@
-using AgentsTray.Core.Agents;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Text;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Launch;
 
 namespace AgentsTray.Core.Tests.Launch;
 
@@ -150,32 +151,6 @@ public class LaunchConfigTests
         Assert.Throws<ArgumentException>(() =>
             TerminalCommands.RunArguments(HostOs.Linux,
                 new LaunchRequest("/p", "codex", null, AgentKind.Codex, ConfigId: "bad id")));
-    }
-
-    [Fact]
-    public void Configurations_are_saved_and_loaded_and_bad_entries_dropped()
-    {
-        using var dir = new TempDir();
-        var path = dir.Combine("config.json");
-        var store = new AppConfigStore(path);
-        var defaults = AppConfig.Defaults(dir.Path);
-        var configs = LaunchConfigs.None.With(AgentKind.Claude, AgentLaunchConfigs.None.Add(Plan).WithDefault("plan"));
-
-        store.Save(defaults with { LaunchConfigs = configs });
-        var loadedBack = store.Load(defaults).LaunchConfigs;
-        Assert.Equal(configs.For(AgentKind.Claude), loadedBack.For(AgentKind.Claude));
-        Assert.Equal(LaunchPresets.For(AgentKind.Codex), loadedBack.For(AgentKind.Codex).Items);
-
-        File.WriteAllText(path, """
-                                {"launchConfigs": {
-                                  "claude": {"default": "gone", "items": [{"id": "Bad Id", "name": "x"}, {"id": "a", "name": "A", "args": [{"flag": "--verbose"}, {"value": "x"}, 3]},
-                                                                         {"id": "a", "name": "Again"}]},
-                                  "gemini": {"items": [{"id": "g", "name": "G"}]}
-                                }}
-                                """);
-        var loaded = store.Load(defaults).LaunchConfigs.For(AgentKind.Claude);
-        Assert.Equal([new LaunchConfig("a", "A", [new LaunchArgument("--verbose", null)], [])], loaded.Items);
-        Assert.Null(loaded.DefaultId);
     }
 
     [Fact]

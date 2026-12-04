@@ -1,4 +1,5 @@
 using AgentsTray.Core.IO;
+using AgentsTray.Domain;
 
 namespace AgentsTray.Core.Sessions;
 

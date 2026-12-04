@@ -77,7 +77,7 @@ end.
 
 **Expect:**
 - The radio drafts the choice (Apply enabled); checking the saved one again clears it.
-- `<data>/config.json` has `"versions": {"claude": {"install": "<that path>"}}`.
+- `agent_versions` has a row for `claude` with `install` = that path (`sqlite3 <data>/agents-tray.db "select * from agent_versions"`).
 - The new agent runs from that path (`ps -o args= -p <pid>`).
 
 ### VER-06 · A chosen install that is gone falls back
@@ -88,7 +88,7 @@ end.
 1. Click **New agent** on a Claude tile.
 
 **Expect:**
-- The agent starts from the install the tray finds by itself; nothing in `config.json` changes.
+- The agent starts from the install the tray finds by itself; nothing in `agent_versions` changes.
 - Put the executable back afterwards.
 
 ### VER-07 · A click on a row selects it for a switch only
@@ -164,7 +164,7 @@ down what gets installed (agent, method, the path the terminal reports) so it ca
 4. Remove what was installed the way its documentation says, or roll the VM back.
 
 **Expect:**
-- Step 1: a new terminal window (`xdg-terminal-exec`, `$TERMINAL`, `terminalApp` or a known terminal, as
+- Step 1: a new terminal window (`xdg-terminal-exec`, `$TERMINAL`, the Terminal emulator of Settings → Launch → Terminal or a known terminal, as
   for **Switch…**) opens in `<home>`, running
   `<install>/agents-tray-cli install --agent <claude|codex|antigravity> --method <native|standalone|script>` directly;
   `<data>/logs/app-*.log` has `install: <agent> with <method>`.
@@ -359,7 +359,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 3. Switch back to the version noted before.
 
 **Expect:**
-- A new terminal window (`xdg-terminal-exec`, `$TERMINAL`, `terminalApp` or a known terminal) opens in `<home>`, running
+- A new terminal window (`xdg-terminal-exec`, `$TERMINAL`, the Terminal emulator setting or a known terminal) opens in `<home>`, running
   `agents-tray-cli switch --agent codex --install <path> --to <version>`.
 - It prints `Agents tray: Codex (npm) <old> -> <new>`, the path, `> <the npm command>`, npm's own output, then
   `Done: Codex <new>.` and `Press Enter to close this window.`
@@ -374,7 +374,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 1. Switch the native install to another version (Switch…), then back.
 
 **Expect:**
-- `<data>/config.json` `versions.claude.pinned` follows each target version; no drift warning appears.
+- `agent_versions.pinned` for `claude` follows each target version; no drift warning appears.
 
 ### VER-21 · The Antigravity CLI moves to another build
 `P2` · `system` `net`
@@ -431,7 +431,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 - The line reads `Writes DISABLE_AUTOUPDATER=1 into <home>/.claude/settings.json; switching versions keeps working.`
 - The tick is drafted (Apply enabled) and written on OK: `settings.json` has `"env": {"DISABLE_AUTOUPDATER": "1"}`, the rest
   of the file as before, and a backup `settings.json.bak-agents-tray-<yyyyMMdd-HHmmss>` (at most one a day).
-- `<data>/config.json` `versions.claude.pinned` = the tray install's version; `app-*.log` has `versions: claude updates frozen at <version>`.
+- `agent_versions.pinned` for `claude` = the tray install's version; `app-*.log` has `versions: claude updates frozen at <version>`.
 
 ### VER-26 · Thaw Claude Code
 `P2` · `system`

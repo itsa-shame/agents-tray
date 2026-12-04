@@ -147,6 +147,15 @@
     <data name="TerminalNewTab" xml:space="preserve">
     <value>New tab in the last window</value>
   </data>
+    <data name="TerminalAppField" xml:space="preserve">
+    <value>Terminal emulator</value>
+  </data>
+    <data name="TerminalAppHelp" xml:space="preserve">
+    <value>The program new agents and resumed sessions open in: a name on PATH (kitty, foot, gnome-terminal) or a full path. Empty: xdg-terminal-exec, then $TERMINAL, then the first common terminal found.</value>
+  </data>
+    <data name="TerminalAppAutomatic" xml:space="preserve">
+    <value>Automatic: {0}</value>
+  </data>
     <data name="SubscriptionsHelp" xml:space="preserve">
     <value>The marked one is the default: the tray menu, Resume and the tile selected when the card opens use it.</value>
   </data>
@@ -461,6 +470,9 @@
   </data>
     <data name="SearchWordsTerminal" xml:space="preserve">
     <value>terminal wt window tab console</value>
+  </data>
+    <data name="SearchWordsTerminalApp" xml:space="preserve">
+    <value>terminal emulator console program kitty foot alacritty ghostty wezterm konsole gnome xterm</value>
   </data>
     <data name="SearchWordsShortcuts" xml:space="preserve">
     <value>keyboard shortcuts hotkeys keys keybindings keymap</value>
@@ -958,7 +970,7 @@
     <value>Starts: {0}</value>
   </data>
     <data name="ConfigurationsHelp" xml:space="preserve">
-    <value>The radio marks the agent's default: a subscription without a configuration of its own starts with it. Values are kept in config.json as plain text: no tokens here.</value>
+    <value>The radio marks the agent's default: a subscription without a configuration of its own starts with it. Values are kept in the settings as plain text: no tokens here.</value>
   </data>
     <data name="DangerousFlag" xml:space="preserve">
     <value>turns safety checks off</value>

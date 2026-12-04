@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 namespace AgentsTray.Core.IO;
 
 /// <summary>Serializer settings for the app's own files.</summary>
-internal static class JsonOptions
+public static class JsonOptions
 {
     public static readonly JsonSerializerOptions Compact = Create(false);
 

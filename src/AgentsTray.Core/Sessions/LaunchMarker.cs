@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using AgentsTray.Core.IO;
+using AgentsTray.Domain;
 
 namespace AgentsTray.Core.Sessions;
 

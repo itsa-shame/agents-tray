@@ -9,6 +9,8 @@ using AgentsTray.Core.Sessions.Antigravity;
 using AgentsTray.Core.Sessions.Codex;
 using AgentsTray.Core.Sessions.Processes;
 using AgentsTray.Core.Usage;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Core.Presentation;

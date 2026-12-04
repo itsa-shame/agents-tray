@@ -1,7 +1,7 @@
-using AgentsTray.Core.Design;
 using AgentsTray.Core.Presentation;
-using AgentsTray.Core.Text;
+using AgentsTray.Domain.Config;
 using AgentsTray.UI.Card;
+using AgentsTray.UI.Design;
 using AgentsTray.UI.Platform;
 using Microsoft.Extensions.Logging;
 

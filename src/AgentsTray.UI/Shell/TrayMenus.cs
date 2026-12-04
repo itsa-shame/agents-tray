@@ -1,9 +1,8 @@
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
-using AgentsTray.Core.Design;
-using AgentsTray.Core.Launch;
-using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Text;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Launch;
 using AgentsTray.UI.Platform;
 
 namespace AgentsTray.UI.Shell;
@@ -48,7 +47,7 @@ public static class TrayMenus
             new SubMenu(texts.LanguageMenu,
             [
                 .. LanguageCodes.All.Select(language => new MenuCommand(
-                    LanguageCodes.NativeName(language), () => actions.SetLanguage(language),
+                    Texts.For(language).LanguageName, () => actions.SetLanguage(language),
                     IsChecked: texts.Language == language))
             ]),
             new MenuCommand(texts.OpenDataFolder, actions.OpenDataFolder),
@@ -82,7 +81,7 @@ public static class TrayMenus
     /// <summary>
     ///     A tile's "Configuration": the agent's default (named), none, or one of the agent's configurations, the tile's own
     ///     choice checked; then "Edit configurations…". <paramref name="choose" /> gets null (follow the default),
-    ///     <see cref="Core.Launch.AgentLaunchConfigs.NoneChoice" /> or a configuration's id.
+    ///     <see cref="Domain.Launch.AgentLaunchConfigs.NoneChoice" /> or a configuration's id.
     /// </summary>
     public static IReadOnlyList<MenuEntry> TileConfig(Texts texts, AgentLaunchConfigs configs, string accountId,
         Action<string?> choose,

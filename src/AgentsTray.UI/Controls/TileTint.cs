@@ -1,4 +1,4 @@
-using AgentsTray.Core.Design;
+using AgentsTray.Domain.Config;
 using AgentsTray.UI.Design;
 using Microsoft.Maui.Controls.Shapes;
 

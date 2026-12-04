@@ -1,3 +1,5 @@
+using AgentsTray.Domain.Config;
+
 namespace AgentsTray.Core.Presentation;
 
 /// <summary>A node of the settings tree: a section (a group listing its pages) or a page of settings.</summary>
@@ -14,6 +16,7 @@ public enum SettingsPageId
     Launch,
     Folders,
     Terminal,
+    TerminalApp,
     History,
     Shortcuts
 }
@@ -43,18 +46,20 @@ public static class SettingsTree
         new(SettingsPageId.Launch, null, true),
         new(SettingsPageId.Folders, SettingsPageId.Launch, false),
         new(SettingsPageId.Terminal, SettingsPageId.Launch, false),
+        new(SettingsPageId.TerminalApp, SettingsPageId.Launch, false),
         new(SettingsPageId.History, null, false),
         new(SettingsPageId.Shortcuts, null, false)
     ];
 
-    /// <param name="windowsTerminal">The terminal page (Windows Terminal: new window or tab).</param>
+    /// <param name="terminal">The terminal page the platform has, if any.</param>
     /// <param name="shortcuts">The keyboard shortcuts page (where the platform has global shortcuts).</param>
-    public static IReadOnlyList<SettingsNode> For(bool windowsTerminal, bool shortcuts)
+    public static IReadOnlyList<SettingsNode> For(TerminalSetting terminal, bool shortcuts)
     {
         var available = Definitions
             .Where(definition => definition.Page switch
             {
-                SettingsPageId.Terminal => windowsTerminal,
+                SettingsPageId.Terminal => terminal == TerminalSetting.WindowsTerminal,
+                SettingsPageId.TerminalApp => terminal == TerminalSetting.Emulator,
                 SettingsPageId.Shortcuts => shortcuts,
                 _ => true
             })

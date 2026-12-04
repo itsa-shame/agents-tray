@@ -79,7 +79,8 @@ README's **Terminal control**.
 
 **Expect:**
 - The radio drafts the choice (Apply enabled); checking the saved one again clears it.
-- `<data>/config.json` has `"versions": {"claude": {"install": "<that path>"}}`.
+- `agent_versions` has a row `claude|<that path>|…` (`sqlite3 "<data>/agents-tray.db" "select agent, install, pinned from
+  agent_versions"`).
 - The new agent runs from that path (`ps -o args= -p <pid>`).
 
 ### VER-06 · A chosen install that is gone falls back
@@ -90,7 +91,7 @@ README's **Terminal control**.
 1. Click **New agent** on a Claude tile.
 
 **Expect:**
-- The agent starts from the install the tray finds by itself; nothing in `config.json` changes.
+- The agent starts from the install the tray finds by itself; nothing in `agent_versions` changes.
 - Put the executable back afterwards.
 
 ### VER-07 · A click on a row selects it for a switch only
@@ -369,7 +370,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 1. Switch the native install to another version (Switch…), then back.
 
 **Expect:**
-- `<data>/config.json` `versions.claude.pinned` follows each target version; no drift warning appears.
+- `agent_versions.pinned` of the `claude` row follows each target version; no drift warning appears.
 
 ### VER-21 · The Antigravity CLI moves to another build
 `P2` · `system` `net`
@@ -426,7 +427,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 - The line reads `Writes DISABLE_AUTOUPDATER=1 into <home>/.claude/settings.json; switching versions keeps working.`
 - The tick is drafted (Apply enabled) and written on OK: `settings.json` has `"env": {"DISABLE_AUTOUPDATER": "1"}`, the rest
   of the file as before, and a backup `settings.json.bak-agents-tray-<yyyyMMdd-HHmmss>` (at most one a day).
-- `<data>/config.json` `versions.claude.pinned` = the tray install's version; `app-*.log` has `versions: claude updates frozen at <version>`.
+- `agent_versions.pinned` of the `claude` row = the tray install's version; `app-*.log` has `versions: claude updates frozen at <version>`.
 
 ### VER-26 · Thaw Claude Code
 `P2` · `system`
@@ -436,7 +437,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 1. Untick **Freeze updates**, **OK**.
 
 **Expect:**
-- `DISABLE_AUTOUPDATER` is gone from `settings.json` (other `env` keys stay); `versions.claude.pinned` is gone;
+- `DISABLE_AUTOUPDATER` is gone from `settings.json` (other `env` keys stay); `agent_versions.pinned` of the `claude` row is NULL (or the row is gone);
   `app-*.log` has `versions: claude updates thawed`.
 
 ### VER-27 · Freeze Codex in every Codex folder

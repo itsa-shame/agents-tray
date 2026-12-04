@@ -1,14 +1,16 @@
-using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Text;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Config;
 
 /// <summary>
-///     The settings and subscriptions in use. Each change is saved first, then published; a demo state
-///     (for screenshots) is never saved.
+///     The settings and subscriptions in use. Each change is saved first, then published. The store is the settings
+///     database, or <see cref="UnsavedSettingsStore" /> for a state that is never saved: the demo (screenshots), or a
+///     run whose settings could not be read.
 /// </summary>
-public sealed class AppState(AppPaths paths, AppConfig config, AccountsState accounts, bool persist = true)
+public sealed class AppState(AppPaths paths, AppConfig config, AccountsState accounts, ISettingsStore store)
 {
     public AppPaths Paths { get; } = paths;
 
@@ -20,20 +22,18 @@ public sealed class AppState(AppPaths paths, AppConfig config, AccountsState acc
 
     public event EventHandler? Changed;
 
-    /// <summary>Throws IOException when the file cannot be written; the state stays as it was.</summary>
+    /// <summary>Throws an <see cref="IOException" /> when the change cannot be saved; the state stays as it was.</summary>
     public void UpdateConfig(AppConfig config)
     {
-        if (persist) new AppConfigStore(Paths.ConfigFile).Save(config);
-
+        store.Save(config);
         Config = config;
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Throws IOException when the file cannot be written; the state stays as it was.</summary>
+    /// <summary>Throws an <see cref="IOException" /> when the change cannot be saved; the state stays as it was.</summary>
     public void UpdateAccounts(AccountsState accounts)
     {
-        if (persist) new AccountStore(Paths.AccountsFile).Save(accounts);
-
+        store.Save(accounts);
         Accounts = accounts;
         Changed?.Invoke(this, EventArgs.Empty);
     }

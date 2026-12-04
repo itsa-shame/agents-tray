@@ -1,6 +1,6 @@
-using AgentsTray.Core.Agents;
-using AgentsTray.Core.Design;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.UI.Design;
 
@@ -69,7 +69,7 @@ public static class ThemeResources
 
         // Tile backgrounds (TileColors): the theme's tint per colour, none transparent.
         foreach (var color in TileColors.All)
-            resources[TileTintKey(color)] = new SolidColorBrush(TileColors.Tint(color, colors.IsLight) is { } tint
+            resources[TileTintKey(color)] = new SolidColorBrush(TileTints.Tint(color, colors.IsLight) is { } tint
                 ? ToColor(tint)
                 : Colors.Transparent);
 

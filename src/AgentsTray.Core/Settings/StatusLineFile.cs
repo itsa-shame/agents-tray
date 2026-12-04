@@ -1,7 +1,7 @@
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Settings;
 

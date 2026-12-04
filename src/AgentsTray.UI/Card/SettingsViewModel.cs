@@ -1,10 +1,11 @@
 using System.Windows.Input;
 using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Text;
 using AgentsTray.Core.Versions;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 using AgentsTray.UI.Controls;
 
 namespace AgentsTray.UI.Card;
@@ -43,6 +44,9 @@ public interface ISettingsActions
     void SignIn(AgentKind agent);
 
     void OpenDataFolder();
+
+    /// <summary>Linux: the terminal agents start in while none is set (the empty terminal field's hint).</summary>
+    string AutomaticTerminal();
 
     /// <summary>The next key combination, or null when cancelled.</summary>
     Task<KeyChord?> RecordHotkeyAsync();
@@ -99,6 +103,86 @@ public interface ISettingsActions
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
+    public Texts T
+    {
+        get => _texts;
+        private set => Set(ref _texts, value);
+    }
+
+    /// <summary>A folder is pinned ("Always this folder" checked), else "Last used" is.</summary>
+    public bool FolderPinned
+    {
+        get => _folderPinned;
+        private set
+        {
+            if (Set(ref _folderPinned, value)) Raise(nameof(FolderLastUsed));
+        }
+    }
+
+    public bool FolderLastUsed => !FolderPinned;
+
+    /// <summary>Where "Last used" starts agents now: the last folder, else home.</summary>
+    public string LastFolderText
+    {
+        get => _lastFolderText;
+        private set => Set(ref _lastFolderText, value);
+    }
+
+    /// <summary>The pinned folder, or the one "Always this folder" would pin (the current default).</summary>
+    public string PinnedFolderText
+    {
+        get => _pinnedFolderText;
+        private set => Set(ref _pinnedFolderText, value);
+    }
+
+    public string DataFolder
+    {
+        get => _dataFolder;
+        private set => Set(ref _dataFolder, value);
+    }
+
+    /// <summary>The languages, each named in itself.</summary>
+    public IReadOnlyList<SelectOption> LanguageOptions { get; } =
+        LanguageCodes.All.Select(language => new SelectOption(language, Texts.For(language).LanguageName)).ToList();
+
+    public object SelectedLanguage => _language;
+
+    public bool TerminalNewWindow => _terminal == TerminalTarget.NewWindow;
+
+    public bool TerminalNewTab => _terminal == TerminalTarget.NewTab;
+
+    /// <summary>Linux: the terminal emulator as typed (drafted as typed); empty picks one automatically.</summary>
+    public string TerminalAppText
+    {
+        get => _terminalAppText;
+        set
+        {
+            if (Set(ref _terminalAppText, value ?? ""))
+                Change(draft => draft with { TerminalApp = TerminalAppChoice.From(value) });
+        }
+    }
+
+    /// <summary>The empty terminal field's hint: the terminal an empty field picks now (found once per opening).</summary>
+    public string TerminalAppHint =>
+        _hasTerminalApp ? T.AutomaticTerminal(_automaticTerminal ??= _actions.AutomaticTerminal()) : "";
+
+    public ICommand UseLastFolderCommand { get; }
+
+    public ICommand PinFolderCommand { get; }
+
+    public ICommand ChooseFolderCommand { get; }
+
+    public ICommand ChooseLanguageCommand { get; }
+
+    public ICommand OpenDataFolderCommand { get; }
+
+    public ICommand NewWindowCommand { get; }
+
+    public ICommand NewTabCommand { get; }
+
+    /// <summary>Closes without saving the draft: Cancel, the card's ×, Esc, the window's close button.</summary>
+    public ICommand CloseCommand { get; }
+
     private readonly ISettingsActions _actions;
     private readonly ICommand _choose;
     private AppConfig? _config;
@@ -108,17 +192,21 @@ public sealed partial class SettingsViewModel : ObservableObject
     private string _lastFolderText = "";
     private string _pinnedFolderText = "";
     private TerminalTarget _terminal;
+    private string _terminalAppText = "";
+    private string? _automaticTerminal;
+    private readonly bool _hasTerminalApp;
     private Texts _texts;
 
-    /// <param name="windowsTerminal">The terminal page (Windows Terminal: new window or tab).</param>
+    /// <param name="terminal">The terminal page the platform has (Windows Terminal, a Linux emulator), if any.</param>
     /// <param name="showHotkeys">The keyboard shortcuts page (where the platform has global shortcuts).</param>
     /// <param name="close">Closes the settings (in the card or their window); <see cref="Closed" /> follows.</param>
-    public SettingsViewModel(ISettingsActions actions, Texts texts, bool windowsTerminal, bool showHotkeys,
+    public SettingsViewModel(ISettingsActions actions, Texts texts, TerminalSetting terminal, bool showHotkeys,
         Action close)
     {
         _actions = actions;
         _texts = texts;
-        _nodes = SettingsTree.For(windowsTerminal, showHotkeys);
+        _nodes = SettingsTree.For(terminal, showHotkeys);
+        _hasTerminalApp = terminal == TerminalSetting.Emulator;
         _selectedPage = SettingsTree.FirstPage(_nodes);
         _choose = new Command<string>(Choose);
         _rename = new Command<string>(StartRename);
@@ -162,65 +250,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         UpdateSearch();
     }
 
-    public Texts T
-    {
-        get => _texts;
-        private set => Set(ref _texts, value);
-    }
-
-    /// <summary>A folder is pinned ("Always this folder" checked), else "Last used" is.</summary>
-    public bool FolderPinned
-    {
-        get => _folderPinned;
-        private set
-        {
-            if (Set(ref _folderPinned, value)) Raise(nameof(FolderLastUsed));
-        }
-    }
-
-    public bool FolderLastUsed => !FolderPinned;
-
-    /// <summary>Where "Last used" starts agents now: the last folder, else home.</summary>
-    public string LastFolderText
-    {
-        get => _lastFolderText;
-        private set => Set(ref _lastFolderText, value);
-    }
-
-    /// <summary>The pinned folder, or the one "Always this folder" would pin (the current default).</summary>
-    public string PinnedFolderText
-    {
-        get => _pinnedFolderText;
-        private set => Set(ref _pinnedFolderText, value);
-    }
-
-    public string DataFolder
-    {
-        get => _dataFolder;
-        private set => Set(ref _dataFolder, value);
-    }
-
-    /// <summary>The languages, each named in itself.</summary>
-    public IReadOnlyList<SelectOption> LanguageOptions { get; } =
-        LanguageCodes.All.Select(language => new SelectOption(language, LanguageCodes.NativeName(language))).ToList();
-
-    public object SelectedLanguage => _language;
-
-    public bool TerminalNewWindow => _terminal == TerminalTarget.NewWindow;
-
-    public bool TerminalNewTab => _terminal == TerminalTarget.NewTab;
-
-    public ICommand UseLastFolderCommand { get; }
-    public ICommand PinFolderCommand { get; }
-    public ICommand ChooseFolderCommand { get; }
-    public ICommand ChooseLanguageCommand { get; }
-    public ICommand OpenDataFolderCommand { get; }
-    public ICommand NewWindowCommand { get; }
-    public ICommand NewTabCommand { get; }
-
-    /// <summary>Closes without saving the draft: Cancel, the card's ×, Esc, the window's close button.</summary>
-    public ICommand CloseCommand { get; }
-
     /// <summary>Shows the current settings: called on every refresh and every settings change.</summary>
     /// <param name="tiles">The card's tiles: Claude subscriptions, then the signed-in Codex and Antigravity logins.</param>
     /// <param name="installed">The agents found on this machine; <paramref name="signedIn" /> the ones signed in.</param>
@@ -257,6 +286,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         CancelEditing();
         ForgetHistory();
         ForgetVersionPicks();
+        _automaticTerminal = null;
         Query = "";
         ShowSettings();
     }
@@ -279,10 +309,26 @@ public sealed partial class SettingsViewModel : ObservableObject
 
             SetChoice(ref _terminal, _draft.Terminal ?? config.Terminal, nameof(TerminalNewWindow),
                 nameof(TerminalNewTab));
+            ShowTerminalApp(_draft.TerminalApp is { } app ? app.App : config.TerminalApp);
         }
 
         Raise(nameof(CanApply));
         UpdateSearch();
+    }
+
+    /// <summary>
+    ///     The terminal field follows the saved or drafted value, but not while it only differs from it in what typing
+    ///     leaves (spaces around the name): rewriting it then would move the caret.
+    /// </summary>
+    private void ShowTerminalApp(string? app)
+    {
+        if (TerminalAppChoice.From(_terminalAppText).App != app)
+        {
+            _terminalAppText = app ?? "";
+            Raise(nameof(TerminalAppText));
+        }
+
+        Raise(nameof(TerminalAppHint));
     }
 
     /// <summary>A two-way choice (the terminal): both of its "checked" properties change together.</summary>

@@ -1,7 +1,4 @@
 using System.Text.Json.Nodes;
-using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Sessions;
@@ -10,6 +7,9 @@ using AgentsTray.Core.Sessions.Codex;
 using AgentsTray.Core.Settings;
 using AgentsTray.Core.Text;
 using AgentsTray.Core.Usage;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Tests.Presentation;
 
@@ -176,21 +176,6 @@ public class AgentPresentationTests
 
         Assert.Equal("Codex · importer · 2h ago", row.Details);
         Assert.Equal(AgentKind.Codex, row.Agent);
-    }
-
-    [Fact]
-    public void The_default_agent_is_saved_and_a_bad_value_falls_back()
-    {
-        using var dir = new TempDir();
-        var store = new AppConfigStore(dir.Combine("config.json"));
-        var defaults = AppConfig.Defaults(dir.Path);
-
-        store.Save(defaults with { DefaultAgent = AgentKind.Codex });
-        var loaded = store.Load(defaults);
-        File.WriteAllText(dir.Combine("config.json"), """{"defaultAgent":"gemini"}""");
-
-        Assert.Equal(AgentKind.Codex, loaded.DefaultAgent);
-        Assert.Equal(AgentKind.Claude, store.Load(defaults).DefaultAgent);
     }
 
     [Fact]

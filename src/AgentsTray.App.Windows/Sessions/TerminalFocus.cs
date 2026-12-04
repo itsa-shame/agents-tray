@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using System.Windows.Automation;
+
 using static AgentsTray.App.WinUI.Interop.NativeMethods;
 using PropertyCondition = System.Windows.Automation.PropertyCondition;
 

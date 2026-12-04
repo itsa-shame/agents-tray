@@ -1,6 +1,6 @@
-using AgentsTray.Core.Config;
-using AgentsTray.Core.Design;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Config;
+using AgentsTray.UI.Design;
 
 namespace AgentsTray.UI.Platform;
 

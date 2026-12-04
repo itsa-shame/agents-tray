@@ -1,6 +1,6 @@
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Tests.Launch;
 

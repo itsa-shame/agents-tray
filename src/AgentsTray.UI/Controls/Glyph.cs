@@ -1,5 +1,6 @@
 using AgentsTray.UI.Design;
 using Microsoft.Maui.Controls.Shapes;
+
 using ShapePath = Microsoft.Maui.Controls.Shapes.Path;
 
 namespace AgentsTray.UI.Controls;

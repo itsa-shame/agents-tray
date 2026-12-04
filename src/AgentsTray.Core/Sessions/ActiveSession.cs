@@ -1,6 +1,6 @@
-using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Usage;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Sessions;
 

@@ -6,6 +6,7 @@ using AgentsTray.App.Linux.Tray.DBus.Standard.Responses;
 using AgentsTray.App.Linux.Tray.DBus.Types;
 using AgentsTray.App.Linux.Tray.Menu;
 using AgentsTray.App.Linux.Tray.Menu.Responses;
+using AgentsTray.Domain.Config;
 using AgentsTray.UI.Platform;
 
 namespace AgentsTray.App.Linux.Tests.Tray.Menu;

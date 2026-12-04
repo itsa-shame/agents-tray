@@ -1,7 +1,7 @@
 using System.Globalization;
-using AgentsTray.Core.Agents;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Sessions;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Presentation;
 

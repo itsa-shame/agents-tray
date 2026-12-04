@@ -1,3 +1,5 @@
+using AgentsTray.Domain.Config;
+
 namespace AgentsTray.Core.Config;
 
 /// <summary>

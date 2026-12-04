@@ -1,7 +1,7 @@
-using AgentsTray.Core.Agents;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Versions;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Tests.Versions;
 
@@ -12,15 +12,12 @@ public class LaunchChoiceTests
     {
         using var dir = new TempDir();
         var chosen = dir.Write("codex.cmd", "");
-        var config = AppConfig.Defaults(dir.Path) with
-        {
-            Versions = AgentVersionPrefs.None.With(AgentKind.Codex, new AgentVersionPref(chosen, null))
-        };
+        var pref = new AgentVersionPref(chosen, null);
 
-        Assert.Equal(chosen, LaunchChoice.Executable(AgentKind.Codex, config, _ => "located"));
+        Assert.Equal(chosen, LaunchChoice.Executable(AgentKind.Codex, pref, _ => "located"));
         File.Delete(chosen);
-        Assert.Equal("located", LaunchChoice.Executable(AgentKind.Codex, config, _ => "located"));
-        Assert.Equal("located", LaunchChoice.Executable(AgentKind.Claude, config, _ => "located"));
+        Assert.Equal("located", LaunchChoice.Executable(AgentKind.Codex, pref, _ => "located"));
+        Assert.Equal("located", LaunchChoice.Executable(AgentKind.Claude, null, _ => "located"));
     }
 
     [Fact]

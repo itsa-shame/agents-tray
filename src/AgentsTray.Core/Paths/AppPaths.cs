@@ -1,14 +1,13 @@
-using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Paths;
 
 /// <summary>The app's own state: settings, subscriptions, status-line records, logs.</summary>
 public sealed record AppPaths(string DataDir)
 {
-    public const string FolderName = "AgentsTray";
-
     public string StatusDir => Path.Combine(DataDir, "status");
 
     public string LaunchDir => Path.Combine(DataDir, "launches");
@@ -16,9 +15,14 @@ public sealed record AppPaths(string DataDir)
     /// <summary>Antigravity status-line records, one per conversation.</summary>
     public string AntigravityDir => Path.Combine(DataDir, "antigravity");
 
+    /// <summary>The settings file of 0.8.0 and before: imported once into <see cref="DatabaseFile" />, then renamed.</summary>
     public string ConfigFile => Path.Combine(DataDir, "config.json");
 
+    /// <summary>The subscriptions file of 0.8.0 and before: imported once into <see cref="DatabaseFile" />, then renamed.</summary>
     public string AccountsFile => Path.Combine(DataDir, "accounts.json");
+
+    /// <summary>The SQLite database of the settings and subscriptions (AgentsTray.Persistence: AppDatabase).</summary>
+    public string DatabaseFile => Path.Combine(DataDir, "agents-tray.db");
 
     public string LogDir => Path.Combine(DataDir, "logs");
 
@@ -53,6 +57,8 @@ public sealed record AppPaths(string DataDir)
     /// <summary>The Antigravity CLI binaries the app replaced, one folder per version.</summary>
     public string AgyBackupsDir => Path.Combine(VersionsDir, "antigravity");
 
+    public const string FolderName = "AgentsTray";
+
     /// <summary>The Codex folder of a Codex subscription; the main one has none here (it is Codex's own folder).</summary>
     public string CodexHomeFor(string accountId)
     {
@@ -61,7 +67,7 @@ public sealed record AppPaths(string DataDir)
 
     /// <summary>
     ///     The folder of a subscription besides the main one, for an agent whose subscriptions are folders (
-    ///     <see cref="Agents.AgentKinds.HasFolders" />).
+    ///     <see cref="Domain.Agents.AgentKinds.HasFolders" />).
     /// </summary>
     public string FolderFor(AgentKind agent, string accountId)
     {

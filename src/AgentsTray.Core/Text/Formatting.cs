@@ -1,4 +1,5 @@
 using System.Globalization;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Text;
 

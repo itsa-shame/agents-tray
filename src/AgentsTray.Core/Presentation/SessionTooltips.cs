@@ -1,8 +1,9 @@
 using System.Globalization;
-using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Text;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Presentation;
 

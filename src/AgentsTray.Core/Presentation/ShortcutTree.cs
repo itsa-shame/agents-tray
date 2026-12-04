@@ -1,5 +1,5 @@
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Text;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Presentation;
 

@@ -1,4 +1,4 @@
-using AgentsTray.Core.Config;
+using AgentsTray.Domain.Config;
 using AgentsTray.UI.Card;
 
 namespace AgentsTray.UI.Shell;

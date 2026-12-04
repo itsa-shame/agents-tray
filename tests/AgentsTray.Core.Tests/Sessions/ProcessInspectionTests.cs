@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Sessions.Processes;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Tests.Sessions;
 

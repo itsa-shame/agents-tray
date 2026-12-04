@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Windows.Input;
-using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Text;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.UI.Card;
 

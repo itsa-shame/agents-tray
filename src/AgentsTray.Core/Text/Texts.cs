@@ -3,10 +3,10 @@ using System.Globalization;
 using System.Resources;
 using System.Runtime.CompilerServices;
 using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
-using AgentsTray.Core.Config;
-using AgentsTray.Core.Design;
 using AgentsTray.Core.Presentation;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Text;
 
@@ -88,6 +88,11 @@ public sealed partial class Texts
     public string TerminalHelp => Get();
     public string TerminalNewWindow => Get();
     public string TerminalNewTab => Get();
+
+    // Linux: the terminal emulator agents start in (empty = picked automatically).
+    public string TerminalAppField => Get();
+    public string TerminalAppHelp => Get();
+    public string TerminalAppAutomatic => Get();
     public string SubscriptionsHelp => Get();
     public string AddClaudeSubscription => Get();
 
@@ -308,6 +313,7 @@ public sealed partial class Texts
     public string SearchWordsLaunch => Get();
     public string SearchWordsFolders => Get();
     public string SearchWordsTerminal => Get();
+    public string SearchWordsTerminalApp => Get();
     public string SearchWordsShortcuts => Get();
 
     public static Texts For(Language language)
@@ -335,6 +341,12 @@ public sealed partial class Texts
     public string ShowHiddenTilesCount(int count)
     {
         return string.Format(CultureInfo.InvariantCulture, ShowHiddenTiles, count);
+    }
+
+    /// <summary>The empty terminal field's hint on Linux: "Automatic: kitty".</summary>
+    public string AutomaticTerminal(string terminal)
+    {
+        return string.Format(CultureInfo.InvariantCulture, TerminalAppAutomatic, terminal);
     }
 
     /// <summary>The label over the colours of the selected row on the tiles page: "Background of “Work”:".</summary>

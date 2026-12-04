@@ -1,7 +1,7 @@
-using AgentsTray.Core.Agents;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Text;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Tests.Text;
 
@@ -54,8 +54,8 @@ public class TextsTests
     public void Each_language_is_named_in_itself_and_listed_once()
     {
         Assert.Equal([Language.En, Language.Ru], LanguageCodes.All);
-        Assert.Equal("English", LanguageCodes.NativeName(Language.En));
-        Assert.Equal("Русский", LanguageCodes.NativeName(Language.Ru));
+        Assert.Equal("English", Texts.For(Language.En).LanguageName);
+        Assert.Equal("Русский", Texts.For(Language.Ru).LanguageName);
     }
 
     [Fact]

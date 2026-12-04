@@ -1,8 +1,9 @@
 using System.Globalization;
-using AgentsTray.Core.Agents;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Text;
 using AgentsTray.Core.Versions;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Versions;
 
 namespace AgentsTray.Core.Presentation;
 

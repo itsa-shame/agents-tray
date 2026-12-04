@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using AgentsTray.Core.Platform;
 using Gdk;
+
 using Monitor = Gdk.Monitor;
 using Object = GObject.Object;
 using Window = Gtk.Window;

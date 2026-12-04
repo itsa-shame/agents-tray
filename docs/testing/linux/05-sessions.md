@@ -6,7 +6,7 @@ subscription a session runs on, the session actions, tips, pins, resume) and the
 **Session history** in [06-settings.md](06-settings.md), resuming with a launch configuration in
 [08-launch-configurations.md](08-launch-configurations.md).
 
-New agents and resumes open in the terminal the app picks (`terminalApp` in `config.json`, else
+New agents and resumes open in the terminal the app picks (Settings → Launch → Terminal, `general_settings.terminal_app`, else
 `xdg-terminal-exec`, else `$TERMINAL`, else a known terminal). The history opens in a window of its own, "Search
 sessions", centred on the screen by GNOME, with the same GTK-drawn frame as the settings window (HIS-01, SET-54); the
 card hides when it opens. Esc closes it. Menus are the app's own, drawn at the pointer inside the card or the history
@@ -340,9 +340,10 @@ children and grandchildren; note their process ids.
 2. Hover it again, click the pin (tooltip **Unpin**).
 
 **Expect:**
-- Step 1: it moves to the top, its glyph becomes an accent pin, the list keeps 5 rows; `config.json`
-  `pinnedSessions` holds its id, agent, account, title, folder and lastActivity.
-- Step 2: it goes back among the others by time; its entry leaves `pinnedSessions`.
+- Step 1: it moves to the top, its glyph becomes an accent pin, the list keeps 5 rows; `pinned_sessions`
+  (`sqlite3 <data>/agents-tray.db "select * from pinned_sessions order by position"`) holds its row: `session_id`, `position` 0,
+  `agent`, `account_id`, `title`, `folder` and `last_activity`.
+- Step 2: it goes back among the others by time; its row leaves `pinned_sessions`.
 
 ### SES-28 · Pins outlive newer sessions
 `P3` · `agent` `config`
@@ -468,7 +469,7 @@ children and grandchildren; note their process ids.
 1. Tab menu of `site-b` → **Pin tab**. Type `zzzz`. Close and reopen the history.
 
 **Expect:**
-- The tab moves right after "All" with a pin; `config.json` `history.pinned` holds `<work>/site-b`.
+- The tab moves right after "All" with a pin; `history_folders` has a row for `<work>/site-b` with `kind` `pinned`.
 - It stays with "0" when nothing matches, and after reopening.
 - Its menu now offers **Unpin tab**, which puts it back among the others.
 

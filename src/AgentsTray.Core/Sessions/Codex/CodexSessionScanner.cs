@@ -1,9 +1,10 @@
 using System.Collections.Immutable;
 using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Sessions.Processes;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Sessions.Codex;
 

@@ -1,7 +1,6 @@
-using AgentsTray.Core.Agents;
-using AgentsTray.Core.Launch;
-using AgentsTray.Core.Presentation;
-using AgentsTray.Core.Text;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Launch;
 
 namespace AgentsTray.Core.Config;
 
@@ -31,11 +30,12 @@ public sealed record SettingsDraft(
     TileLooks? Tiles = null,
     HistoryFolders? History = null,
     VersionChoices? Versions = null,
-    LaunchConfigs? Launch = null)
+    LaunchConfigs? Launch = null,
+    TerminalAppChoice? TerminalApp = null)
 {
-    public static readonly SettingsDraft None = new();
-
     public bool IsEmpty => this == None;
+
+    public static readonly SettingsDraft None = new();
 
     /// <summary>The draft without what equals the saved settings; <paramref name="savedDefault" /> is the default tile's id.</summary>
     public SettingsDraft Against(AppConfig config, string? savedDefault)
@@ -50,10 +50,11 @@ public sealed record SettingsDraft(
             Tiles?.Where((id, look) => config.Tiles.For(id) != look) is { IsEmpty: false } tiles ? tiles : null,
             History == config.History ? null : History,
             Versions?.Against(config.Versions),
-            Launch == config.LaunchConfigs ? null : Launch);
+            Launch == config.LaunchConfigs ? null : Launch,
+            TerminalApp is { } app && app.App == config.TerminalApp ? null : TerminalApp);
     }
 
-    /// <summary>The config as saving the draft makes it (a Claude default subscription also changes accounts.json).</summary>
+    /// <summary>The config as saving the draft makes it (a Claude default subscription also changes the subscriptions).</summary>
     public AppConfig ApplyTo(AppConfig config)
     {
         return config with
@@ -67,7 +68,8 @@ public sealed record SettingsDraft(
             Tiles = Tiles is { } tiles ? config.Tiles.Merge(tiles) : config.Tiles,
             History = History ?? config.History,
             Versions = Versions is { } versions ? versions.ApplyTo(config.Versions) : config.Versions,
-            LaunchConfigs = Launch ?? config.LaunchConfigs
+            LaunchConfigs = Launch ?? config.LaunchConfigs,
+            TerminalApp = TerminalApp is { } app ? app.App : config.TerminalApp
         };
     }
 

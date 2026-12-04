@@ -1,5 +1,6 @@
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Versions;
 
 namespace AgentsTray.Core.Versions;
 

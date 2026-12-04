@@ -1,12 +1,14 @@
 using System.Globalization;
 using System.Windows.Input;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
-using AgentsTray.Core.Design;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Text;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Launch;
 using AgentsTray.UI.Design;
 
 namespace AgentsTray.UI.Card;
@@ -24,20 +26,20 @@ public interface ICardActions : ISettingsActions
 
     /// <summary>
     ///     The view menu under "+", or a limit reached: the subscriptions as tiles, icons or a list (saved in
-    ///     config.json).
+    ///     the settings).
     /// </summary>
     void SetSubscriptionView(TileMode view);
 
-    /// <summary>A tile's menu: hides the tile or changes its background (saved in config.json at once).</summary>
+    /// <summary>A tile's menu: hides the tile or changes its background (saved at once).</summary>
     void SetTileLook(string id, TileLook look);
 
     /// <summary>"Show hidden tiles" in the view menu: every hidden tile back in the card.</summary>
     void ShowAllTiles();
 
-    /// <summary>A recent session's pin: pins it to the top of Recent, or unpins it (saved in config.json at once).</summary>
+    /// <summary>A recent session's pin: pins it to the top of Recent, or unpins it (saved at once).</summary>
     void TogglePinnedSession(RecentRow row);
 
-    /// <summary>A history tab's menu: pins, unpins or hides a project folder (saved in config.json at once).</summary>
+    /// <summary>A history tab's menu: pins, unpins or hides a project folder (saved at once).</summary>
     void SetHistoryFolders(HistoryFolders folders);
 }
 
@@ -50,89 +52,6 @@ public interface ICardActions : ISettingsActions
 /// </summary>
 public sealed class CardViewModel : ObservableObject
 {
-    private readonly ICardActions? _actions;
-    private readonly ICommand _goToPage;
-    private readonly RowCommands _rows;
-    private string _accountName = "";
-    private string _accountToken = "";
-    private IReadOnlyList<AccountItem> _accounts = [];
-    private string? _addError;
-    private bool _adding;
-    private bool _busy;
-    private string _defaultFolder = "";
-    private CardDirection _direction;
-    private string? _error;
-    private bool _folderPinned;
-    private bool _hasAgents = true;
-    private int _hiddenTileCount;
-    private int? _lastCount;
-    private string _launchName = "";
-    private IReadOnlyList<AccountItem> _listTiles = [];
-    private TileLooks _looks = TileLooks.None;
-    private string _newAgentTip = "";
-    private IReadOnlyList<PageDot> _pageDots = [];
-    private IReadOnlyList<RecentItem> _recent = [];
-    private IReadOnlyList<RecentSession> _recentSessions = [];
-    private bool _searching;
-    private string? _selectedAccountId;
-    private string _sessionCount = "";
-    private string _sessionSummary = "";
-    private IReadOnlyList<SessionItem> _sessions = [];
-    private bool _settingsOpen;
-    private Texts _texts;
-    private TileMode _tileMode = TileMode.Row;
-    private int _tilePage;
-    private string _tileQuery = "";
-    private IReadOnlyList<TileRowItem> _tileRows = [];
-    private TileMode? _view;
-
-    /// <param name="searchInCard">The session search opens inside the card (where the platform has no history window).</param>
-    /// <param name="settingsInCard">The settings open inside the card (where the platform has no settings window).</param>
-    /// <param name="windowsTerminal">The settings offer the Windows Terminal choice (new window or tab).</param>
-    /// <param name="showHotkeys">The settings offer global shortcuts (where the platform has them).</param>
-    public CardViewModel(ICardActions actions, Texts texts, bool searchInCard, bool settingsInCard,
-        bool windowsTerminal, bool showHotkeys)
-    {
-        _texts = texts;
-        SearchInCard = searchInCard;
-        SettingsInCard = settingsInCard;
-        _rows = new RowCommands(
-            new Command<AccountRow>(row => _ = actions.RemoveAccountAsync(row)),
-            new Command<SessionRow>(row => _ = actions.FocusAsync(row)),
-            new Command<string>(actions.OpenFolder),
-            new Command<SessionRow>(row => _ = actions.StopAsync(row)),
-            new Command<RecentRow>(row =>
-            {
-                CloseSearch();
-                actions.Resume(row);
-            }),
-            new Command<string>(SelectAccount),
-            new Command<string>(id => TileMenuRequested?.Invoke(this, id)),
-            new Command<string>(id => ConfigMenuRequested?.Invoke(this, id)),
-            new Command<RecentRow>(actions.TogglePinnedSession));
-        Search = new SessionSearchViewModel(_rows, texts, CloseSearch);
-        Settings = new SettingsViewModel(actions, texts, windowsTerminal, showHotkeys, CloseSettings);
-        Search.FoldersRead += (_, _) => Settings.SetKnownFolders(KnownFolders());
-        NewAgentCommand = new Command(() =>
-        {
-            if (SelectedTile is { } tile) actions.NewAgent(tile, null);
-        });
-        FoldersMenuCommand = new Command(() => FoldersMenuRequested?.Invoke(this, EventArgs.Empty));
-        OpenSearchCommand = new Command(OpenSearch);
-        OpenSettingsCommand = new Command(() => SettingsRequested?.Invoke(this, EventArgs.Empty));
-        OpenInstallationsCommand = new Command(() => InstallationsRequested?.Invoke(this, EventArgs.Empty));
-        StartAddCommand = new Command(() => Adding = true);
-        AddMenuCommand = new Command(() => AddMenuRequested?.Invoke(this, EventArgs.Empty));
-        ViewMenuCommand = new Command(() => ViewMenuRequested?.Invoke(this, EventArgs.Empty));
-        _goToPage = new Command<int>(GoToPage);
-        PreviousPageCommand = new Command(() => GoToPage(_tilePage - 1));
-        NextPageCommand = new Command(() => GoToPage(_tilePage + 1));
-        _actions = actions;
-        CancelAddCommand = new Command(CloseAdd);
-        GetTokenCommand = new Command(actions.OpenSetupToken);
-        ConfirmAddCommand = new Command(async () => await ConfirmAddAsync(actions), () => !Busy);
-    }
-
     public Texts T
     {
         get => _texts;
@@ -434,7 +353,9 @@ public sealed class CardViewModel : ObservableObject
     }
 
     public ICommand NewAgentCommand { get; }
+
     public ICommand FoldersMenuCommand { get; }
+
     public ICommand StartAddCommand { get; }
 
     /// <summary>"+" next to the tiles: a menu of agents first (<see cref="AddMenuRequested" />).</summary>
@@ -444,9 +365,13 @@ public sealed class CardViewModel : ObservableObject
     public ICommand ViewMenuCommand { get; }
 
     public string ViewIcon => Icons.ForView(TileMode);
+
     public ICommand CancelAddCommand { get; }
+
     public ICommand ConfirmAddCommand { get; }
+
     public ICommand GetTokenCommand { get; }
+
     public ICommand OpenSearchCommand { get; }
 
     /// <summary>The gear at the bottom of the card (<see cref="SettingsRequested" />).</summary>
@@ -469,12 +394,6 @@ public sealed class CardViewModel : ObservableObject
     }
 
     public bool NoAgents => !HasAgents;
-
-    /// <summary>A tile's look as saved, for its menu.</summary>
-    public TileLook LookOf(string id)
-    {
-        return _looks.For(id);
-    }
 
     public event EventHandler? AddingChanged;
 
@@ -510,6 +429,95 @@ public sealed class CardViewModel : ObservableObject
 
     /// <summary>The tiles turned to another page: +1 forward, -1 back (the view slides the new page in from that side).</summary>
     public event EventHandler<int>? PageTurned;
+
+    private readonly ICardActions? _actions;
+    private readonly ICommand _goToPage;
+    private readonly RowCommands _rows;
+    private string _accountName = "";
+    private string _accountToken = "";
+    private IReadOnlyList<AccountItem> _accounts = [];
+    private string? _addError;
+    private bool _adding;
+    private bool _busy;
+    private string _defaultFolder = "";
+    private CardDirection _direction;
+    private string? _error;
+    private bool _folderPinned;
+    private bool _hasAgents = true;
+    private int _hiddenTileCount;
+    private int? _lastCount;
+    private string _launchName = "";
+    private IReadOnlyList<AccountItem> _listTiles = [];
+    private TileLooks _looks = TileLooks.None;
+    private string _newAgentTip = "";
+    private IReadOnlyList<PageDot> _pageDots = [];
+    private IReadOnlyList<RecentItem> _recent = [];
+    private IReadOnlyList<RecentSession> _recentSessions = [];
+    private bool _searching;
+    private string? _selectedAccountId;
+    private string _sessionCount = "";
+    private string _sessionSummary = "";
+    private IReadOnlyList<SessionItem> _sessions = [];
+    private bool _settingsOpen;
+    private Texts _texts;
+    private TileMode _tileMode = TileMode.Row;
+    private int _tilePage;
+    private string _tileQuery = "";
+    private IReadOnlyList<TileRowItem> _tileRows = [];
+    private TileMode? _view;
+
+    /// <param name="searchInCard">The session search opens inside the card (where the platform has no history window).</param>
+    /// <param name="settingsInCard">The settings open inside the card (where the platform has no settings window).</param>
+    /// <param name="terminal">The terminal setting the platform has: Windows Terminal, a Linux emulator, or none.</param>
+    /// <param name="showHotkeys">The settings offer global shortcuts (where the platform has them).</param>
+    public CardViewModel(ICardActions actions, Texts texts, bool searchInCard, bool settingsInCard,
+        TerminalSetting terminal, bool showHotkeys)
+    {
+        _texts = texts;
+        SearchInCard = searchInCard;
+        SettingsInCard = settingsInCard;
+        _rows = new RowCommands(
+            new Command<AccountRow>(row => _ = actions.RemoveAccountAsync(row)),
+            new Command<SessionRow>(row => _ = actions.FocusAsync(row)),
+            new Command<string>(actions.OpenFolder),
+            new Command<SessionRow>(row => _ = actions.StopAsync(row)),
+            new Command<RecentRow>(row =>
+            {
+                CloseSearch();
+                actions.Resume(row);
+            }),
+            new Command<string>(SelectAccount),
+            new Command<string>(id => TileMenuRequested?.Invoke(this, id)),
+            new Command<string>(id => ConfigMenuRequested?.Invoke(this, id)),
+            new Command<RecentRow>(actions.TogglePinnedSession));
+        Search = new SessionSearchViewModel(_rows, texts, CloseSearch);
+        Settings = new SettingsViewModel(actions, texts, terminal, showHotkeys, CloseSettings);
+        Search.FoldersRead += (_, _) => Settings.SetKnownFolders(KnownFolders());
+        NewAgentCommand = new Command(() =>
+        {
+            if (SelectedTile is { } tile) actions.NewAgent(tile, null);
+        });
+        FoldersMenuCommand = new Command(() => FoldersMenuRequested?.Invoke(this, EventArgs.Empty));
+        OpenSearchCommand = new Command(OpenSearch);
+        OpenSettingsCommand = new Command(() => SettingsRequested?.Invoke(this, EventArgs.Empty));
+        OpenInstallationsCommand = new Command(() => InstallationsRequested?.Invoke(this, EventArgs.Empty));
+        StartAddCommand = new Command(() => Adding = true);
+        AddMenuCommand = new Command(() => AddMenuRequested?.Invoke(this, EventArgs.Empty));
+        ViewMenuCommand = new Command(() => ViewMenuRequested?.Invoke(this, EventArgs.Empty));
+        _goToPage = new Command<int>(GoToPage);
+        PreviousPageCommand = new Command(() => GoToPage(_tilePage - 1));
+        NextPageCommand = new Command(() => GoToPage(_tilePage + 1));
+        _actions = actions;
+        CancelAddCommand = new Command(CloseAdd);
+        GetTokenCommand = new Command(actions.OpenSetupToken);
+        ConfirmAddCommand = new Command(async () => await ConfirmAddAsync(actions), () => !Busy);
+    }
+
+    /// <summary>A tile's look as saved, for its menu.</summary>
+    public TileLook LookOf(string id)
+    {
+        return _looks.For(id);
+    }
 
     /// <summary>The view menu: shows the subscriptions as <paramref name="view" /> and saves the choice.</summary>
     public void ChooseView(TileMode view)

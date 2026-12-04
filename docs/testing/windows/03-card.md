@@ -5,8 +5,10 @@ its folder menu, the default folder, the sections and the footer, size and theme
 are [04-subscriptions.md](04-subscriptions.md); the session rows, Recent and the history are
 [05-sessions.md](05-sessions.md); the settings window is [06-settings.md](06-settings.md).
 
-How the default folder is chosen: the pinned folder (`config.json` `defaultFolder`), else the folder the last new
-agent started in (`lastFolder`), else `<home>`. The card's menus (the arrow next to **New agent**, "+", the view
+How the default folder is chosen: the pinned folder (`general_settings.pinned_folder`), else the folder the last new
+agent started in (`general_settings.last_folder`), else `<home>`. Read them with
+`sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "select pinned_folder, last_folder from general_settings"`
+(`winget install SQLite.SQLite` once). The card's menus (the arrow next to **New agent**, "+", the view
 button, a tile's right click, the configuration button in a tile's details) are drawn by the app inside the card, the
 same on every OS (CARD-34); a submenu is written **Default folder ▸**. The tray icon's own menu stays a native Win32
 menu ([02-tray.md](02-tray.md)).
@@ -55,7 +57,7 @@ menu ([02-tray.md](02-tray.md)).
 
 **Expect:**
 - Step 2: a new Windows Terminal window (the default **New window** target) opens in the default folder and runs
-  `agents-tray-cli run --agent codex …`, which starts `codex`; `<data>\config.json` `lastFolder` is that folder.
+  `agents-tray-cli run --agent codex …`, which starts `codex`; `general_settings.last_folder` is that folder.
 - Step 3: another window runs Claude Code on the selected Claude subscription.
 - The card hides when the terminal takes the focus.
 
@@ -181,7 +183,7 @@ fixture, or a finished session there) while the last folder is another one (`<wo
 
 **Expect:**
 - Step 1 starts the selected tile's agent in `<work>\site-a`.
-- `config.json` `lastFolder` is `<work>\site-a`; no `defaultFolder` key.
+- `general_settings.last_folder` is `<work>\site-a`; `pinned_folder` is NULL (not pinned).
 - Step 2: the launch line shows `<work>\site-a` without a pin; **New agent** starts there.
 
 ### CARD-12 · A pinned folder wins over the last one
@@ -194,9 +196,9 @@ fixture, or a finished session there) while the last folder is another one (`<wo
 3. Open the card again.
 
 **Expect:**
-- After step 1 `config.json` has `"defaultFolder": "<work>\\site-b"` and the launch line shows `<work>\site-b` with a
+- After step 1 `general_settings.pinned_folder` is `<work>\site-b` and the launch line shows `<work>\site-b` with a
   pin before it.
-- After step 2 `lastFolder` is `<work>\site-a`, yet the launch line still shows the pinned `<work>\site-b`, and
+- After step 2 `last_folder` is `<work>\site-a`, yet the launch line still shows the pinned `<work>\site-b`, and
   **New agent** starts there.
 
 ### CARD-13 · "Last used" unpins the folder
@@ -209,24 +211,24 @@ fixture, or a finished session there) while the last folder is another one (`<wo
 
 **Expect:**
 - In step 1 `<work>\site-b` is checked and **Last used** is not.
-- After step 2 `config.json` has no `defaultFolder`; the launch line shows the last folder without a pin;
+- After step 2 `general_settings.pinned_folder` is NULL; the launch line shows the last folder without a pin;
   `app-*.log` has `config: default folder = last used`.
 
 ### CARD-14 · Resumes and sign-ins do not move the last folder
 `P3` · `agent` `config`
 
-**Needs:** nothing pinned; `lastFolder` = `<work>\site-a`; a finished session from `<work>\site-b` in Recent.
+**Needs:** nothing pinned; `general_settings.last_folder` = `<work>\site-a`; a finished session from `<work>\site-b` in Recent.
 
 1. Click **Resume** on the `<work>\site-b` session; end it.
 2. With Codex not signed in on a test account, "+" → **Codex** (runs `codex login`); cancel it.
 
 **Expect:**
-- `lastFolder` is still `<work>\site-a` after both steps; the launch line still shows it.
+- `last_folder` is still `<work>\site-a` after both steps; the launch line still shows it.
 
 ### CARD-15 · A last folder that is gone is forgotten
 `P3` · `config`
 
-**Needs:** nothing pinned; `lastFolder` = `<work>\gone` (start an agent in a new folder `<work>\gone`, end it).
+**Needs:** nothing pinned; `general_settings.last_folder` = `<work>\gone` (start an agent in a new folder `<work>\gone`, end it).
 
 1. Quit the app; delete `<work>\gone`; start the app; open the card.
 
@@ -243,7 +245,7 @@ fixture, or a finished session there) while the last folder is another one (`<wo
 
 **Expect:**
 - Step 1: the launch line still shows `<work>\gone-pinned` with the pin.
-- Step 2: a dialog **Couldn't start the agent** names the folder; no terminal opens; `defaultFolder` stays.
+- Step 2: a dialog **Couldn't start the agent** names the folder; no terminal opens; `pinned_folder` stays.
 
 ### CARD-17 · The arrow menu lists the folders and the configuration
 `P2` · `safe`
@@ -277,7 +279,7 @@ configuration of its own.
 
 **Expect:**
 - The dialog opens in the default folder.
-- Step 2 starts the selected tile's agent in `<work>\site-b`; `lastFolder` becomes it (unless a pin exists, the
+- Step 2 starts the selected tile's agent in `<work>\site-b`; `last_folder` becomes it (unless a pin exists, the
   launch line shows it next).
 - Step 3 starts nothing and changes nothing.
 
@@ -287,7 +289,7 @@ configuration of its own.
 1. Click the arrow → **Default folder ▸** → **Choose folder…**; pick `<work>\folder with spaces`.
 
 **Expect:**
-- No agent starts; `defaultFolder` is that folder; the launch line shows it with the pin.
+- No agent starts; `pinned_folder` is that folder; the launch line shows it with the pin.
 
 ### CARD-20 · Folders with spaces and non-ASCII names
 `P2` · `agent`
@@ -308,7 +310,7 @@ configuration of its own.
 
 **Expect:**
 - A dialog **Couldn't start the agent** says `Not a full path Windows Terminal can take: …\a;b`; no terminal opens;
-  `lastFolder` is unchanged.
+  `last_folder` is unchanged.
 
 ### CARD-23 · An agent that cannot be found
 `P3` · `system`

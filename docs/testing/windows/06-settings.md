@@ -92,7 +92,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 2. Open the settings again.
 
 **Expect:**
-- The change is not saved: `<data>/config.json` is as before, the page shows the saved choice.
+- The change is not saved: the settings database is as before (`sqlite3 <db> ".dump general_settings"` gives the same output), the page shows the saved choice.
 
 ## Pages, breadcrumbs, back and forward
 
@@ -237,7 +237,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 
 **Expect:**
 - The settings close; the card shows the subscriptions as icons and a pin on the launch line.
-- `<data>/config.json` has `"subscriptionView": "icons"` and `defaultFolder` set to the folder the radio named.
+- `general_settings.subscription_view` is `icons` and `pinned_folder` is the folder the radio named.
 
 ### SET-24 · Apply saves and stays open
 `P2` · `config`
@@ -245,16 +245,17 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 1. On **Tiles** check **List**. Click **Apply**.
 
 **Expect:**
-- The settings stay open; Apply greys out; `<data>/config.json` has `"subscriptionView": "list"`; the card shows the list.
+- The settings stay open; Apply greys out; `general_settings.subscription_view` is `list`; the card shows the list.
 
 ### SET-25 · Cancel drops every drafted page
 `P1` · `config`
 
-1. Copy `<data>/config.json` aside. On **Tiles** check another view; on **Session history** tick a folder's **Pinned**.
+1. Save the output of `sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" ".dump general_settings" ".dump history_folders"` aside
+   (`winget install SQLite.SQLite` once). On **Tiles** check another view; on **Session history** tick a folder's **Pinned**.
 2. Click **Cancel**. Open the settings again.
 
 **Expect:**
-- `<data>/config.json` equals the copy; both pages show the saved choices; Apply is greyed out.
+- The same dump equals the saved one; both pages show the saved choices; Apply is greyed out.
 
 ### SET-26 · What the draft holds and what acts at once
 `P3` · `config` `agent`
@@ -265,7 +266,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 2. On **Tiles** check another view (Apply enabled). Click **Cancel**.
 
 **Expect:**
-- The new name is kept after Cancel (`<data>/accounts.json` and the card show it): adding, renaming, removing and signing in
+- The new name is kept after Cancel (`accounts.name` and the card show it): adding, renaming, removing and signing in
   act at once, like **Switch…**, **Switch back** and **Keep** on Installations.
 - The view change is gone. Drafted are: language, the default subscription, the folder, the terminal, the shortcuts,
   the view, the tiles, the history folders, the Installations choices (install, freeze) and the configurations.
@@ -280,7 +281,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 3. In the settings click **Apply**.
 
 **Expect:**
-- Tile A has its background and tile B stays hidden: `<data>/config.json` `tiles` holds both.
+- Tile A has its background and tile B stays hidden: `tile_looks` has a row for each.
 
 ## Language
 
@@ -292,7 +293,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 
 **Expect:**
 - Before OK nothing changes but the select.
-- After OK the settings, the card and the tray menu are in Russian; `<data>/config.json` has `"language": "ru"`.
+- After OK the settings, the card and the tray menu are in Russian; `general_settings.language` is `ru`.
 - Switching back restores English and `"language": "en"`.
 
 ## Tiles
@@ -307,7 +308,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 **Expect:**
 - The title reads **How the card shows subscriptions**; **By their number** has the detail "tiles up to 4, icons up to 16,
   then the list".
-- The card follows each choice; `subscriptionView` is `icons`, then `list`, then absent from `<data>/config.json`.
+- The card follows each choice; `general_settings.subscription_view` is `icons`, then `list`, then NULL.
 
 ### SET-30 · The tiles table: shown or hidden
 `P2` · `config`
@@ -317,7 +318,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 **Expect:**
 - The table lists every subscription with **Shown**, **Name**, **Agent**, **Background**.
 - After OK the tile leaves the card; the settings still list it; its sessions are still listed in the card.
-- `<data>/config.json` `tiles` has `"<id>": {"hidden": true}`.
+- `tile_looks` has a row for `<id>` with `hidden` 1.
 
 ### SET-31 · "Show all" brings every hidden tile back
 `P2` · `config`
@@ -328,7 +329,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 
 **Expect:**
 - **Show all** is enabled only while a row is unticked (as drafted); it ticks every row.
-- After OK every tile is in the card and no `hidden` is left in `tiles`.
+- After OK every tile is in the card and no `tile_looks` row has `hidden` 1.
 
 ### SET-32 · A tile's background
 `P2` · `config`
@@ -338,7 +339,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 
 **Expect:**
 - The label reads `Background of “<name>”:` over **No background** and nine colours; the row's current one is ringed.
-- After step 1 the tile's disc is teal and `tiles` has `"<id>": {"color": "teal"}`; after step 2 the key is gone.
+- After step 1 the tile's disc is teal and `tile_looks` has a row for it with `color` `teal`; after step 2 the row is gone.
 - With no row selected the swatches belong to the first row.
 
 ## System
@@ -363,7 +364,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 
 **Expect:**
 - **Last used** is checked, its detail is `<work>/site-a`; **Always this folder** names the current default folder.
-- After OK `<data>/config.json` has `defaultFolder` = that folder; the card's launch line shows it with a pin.
+- After OK `general_settings.pinned_folder` is that folder; the card's launch line shows it with a pin.
 
 ### SET-35 · "Choose folder…" pins another folder
 `P2` · `config`
@@ -372,18 +373,18 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 2. Open **Folders**, click **Choose folder…** again and cancel the picker.
 
 **Expect:**
-- Step 1 checks **Always this folder** with `<work>/site-b` (drafted), then saves it as `defaultFolder`.
+- Step 1 checks **Always this folder** with `<work>/site-b` (drafted), then saves it as `pinned_folder`.
 - Cancelling the picker changes nothing (Apply stays greyed out).
 
 ### SET-36 · "Last used" unpins
 `P2` · `config` `agent`
 
-**Needs:** a pinned folder; `lastFolder` = `<work>/site-a`.
+**Needs:** a pinned folder; `general_settings.last_folder` = `<work>/site-a`.
 
 1. On **Folders** check **Last used**, **OK**. In the card click **New agent**.
 
 **Expect:**
-- `defaultFolder` is gone from `<data>/config.json`; the launch line shows `<work>/site-a` without a pin.
+- `general_settings.pinned_folder` is NULL; the launch line shows `<work>/site-a` without a pin.
 - The agent starts in `<work>/site-a`.
 
 ## Terminal
@@ -397,8 +398,8 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 **Expect:**
 - The page has **Windows Terminal**, the help "Where new agents and resumed sessions open.", **New window** and
   **New tab in the last window**.
-- With New tab, step 1 and 2's agents open as tabs of the last Windows Terminal window; `config.json` has `"terminal": "newTab"`.
-- With New window the last agent gets a window of its own; `"terminal": "newWindow"`.
+- With New tab, step 1 and 2's agents open as tabs of the last Windows Terminal window; `general_settings.terminal` is `newTab`.
+- With New window the last agent gets a window of its own; `general_settings.terminal` is `newWindow`.
 
 ## Session history
 
@@ -411,7 +412,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 
 **Expect:**
 - Columns **Pinned**, **Shown**, **Folder**; rows for the pinned, hidden, recent and read folders.
-- The `site-b` tab comes right after **All**; `config.json` `history.pinned` holds the folder.
+- The `site-b` tab comes right after **All**; `history_folders` holds the folder with `kind` `pinned`.
 
 ### SET-39 · Hiding a folder from the history
 `P2` · `config`
@@ -420,8 +421,8 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 2. Tick **Shown** again, **OK**.
 
 **Expect:**
-- Step 1: no `site-a` tab and none of its sessions in the history; `history.hidden` holds the folder; Recent still lists them.
-- Step 2: the tab and the sessions return; the folder leaves `history.hidden`.
+- Step 1: no `site-a` tab and none of its sessions in the history; `history_folders` holds the folder with `kind` `hidden`; Recent still lists them.
+- Step 2: the tab and the sessions return; the folder's `hidden` row leaves `history_folders`.
 
 ### SET-40 · "Add folder…" offers a folder the history has not read
 `P3` · `config`
@@ -431,7 +432,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 
 **Expect:**
 - The folder gets a row at once; after step 1 the row is gone (nothing was ticked, nothing saved).
-- After step 2 it is in `history.pinned` and keeps its row.
+- After step 2 it is in `history_folders` with `kind` `pinned` and keeps its row.
 
 ## Keyboard shortcuts
 
@@ -456,7 +457,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 
 **Expect:**
 - While recording the row says **Press keys…** in the accent; after the keys it shows the key cap **Ctrl+Alt+K**.
-- `<data>/config.json` has `"hotkeys": {"toggleCard": "Ctrl+Alt+K"}`; the shortcut opens the card, then closes it.
+- table `hotkeys` has the row `toggleCard`, `Ctrl+Alt+K`; the shortcut opens the card, then closes it.
 
 ### SET-43 · ✎ and − follow the selection
 `P3` · `config`
@@ -520,7 +521,7 @@ Agents › Installations in [07-installations.md](07-installations.md), Agents �
 1. Click **Open or close the card**, click −. Click **OK**. Press Ctrl+Alt+K.
 
 **Expect:**
-- The row says **Not set**; `toggleCard` is gone from `hotkeys` in `config.json`; the keys do nothing any more.
+- The row says **Not set**; the `toggleCard` row is gone from table `hotkeys`; the keys do nothing any more.
 
 ### SET-50 · A shortcut another app holds is marked
 `P3` · `config`

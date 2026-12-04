@@ -1,5 +1,5 @@
-using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Accounts;
 
 namespace AgentsTray.Core.Launch;
 

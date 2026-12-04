@@ -1,4 +1,5 @@
 using AgentsTray.App.Linux.Tray.DBus;
+using AgentsTray.Domain;
 
 namespace AgentsTray.App.Linux.Tray.Menu.Requests;
 

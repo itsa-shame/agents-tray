@@ -1,4 +1,4 @@
-using AgentsTray.Core.Agents;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Launch;
 
@@ -29,7 +29,7 @@ public sealed record ProcessStartSpec(
 ///     itself).
 /// </param>
 /// <param name="ConfigId">
-///     The agent's launch configuration (flags, variables) the CLI looks up in config.json; null =
+///     The agent's launch configuration (flags, variables) the CLI looks up in the settings; null =
 ///     none.
 /// </param>
 public sealed record LaunchRequest(

@@ -1,4 +1,5 @@
 using AgentsTray.Core.Presentation;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.UI.Card;
 
@@ -9,6 +10,7 @@ public sealed record SettingsHighlight(
     bool Subscriptions,
     bool DefaultFolder,
     bool Terminal,
+    bool TerminalApp,
     bool Shortcuts,
     bool TileView,
     bool Tiles,
@@ -25,6 +27,7 @@ public sealed record SettingsHighlight(
             keys.Contains(SettingsKeys.Subscriptions),
             keys.Contains(SettingsKeys.DefaultFolder),
             keys.Contains(SettingsKeys.Terminal),
+            keys.Contains(SettingsKeys.TerminalApp),
             keys.Contains(SettingsKeys.Shortcuts),
             keys.Contains(SettingsKeys.TileView),
             keys.Contains(SettingsKeys.Tiles),

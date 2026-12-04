@@ -1,4 +1,5 @@
 using AgentsTray.Core.Paths;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Agents;
 

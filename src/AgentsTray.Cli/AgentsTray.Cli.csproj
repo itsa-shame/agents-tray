@@ -10,6 +10,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj"/>
+        <ProjectReference Include="..\AgentsTray.Persistence\AgentsTray.Persistence.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

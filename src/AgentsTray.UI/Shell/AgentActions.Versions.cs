@@ -1,8 +1,11 @@
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Versions;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Versions;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.UI.Shell;
@@ -151,7 +154,7 @@ public sealed partial class AgentActions
     /// <summary>
     ///     OK / Apply: each drafted freeze written to its agent's files on a background thread (a user variable on Windows
     ///     broadcasts WM_SETTINGCHANGE to every window, which can take seconds), then the version it froze at kept in
-    ///     config.json.
+    ///     the settings.
     /// </summary>
     public async Task ApplyFreezesAsync(VersionChoices choices)
     {

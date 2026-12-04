@@ -1,11 +1,14 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using AgentsTray.Core.Accounts;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Versions;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Config;
+using AgentsTray.Persistence;
+using AgentsTray.Persistence.Repositories;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli.Commands;
@@ -95,10 +98,50 @@ internal abstract class Command
         return info;
     }
 
-    /// <summary>What the versions page sees, for a command: the subscriptions are read from accounts.json when asked for.</summary>
-    protected static AgentVersions AgentVersionsFor(AppPaths paths, IHttpText http)
+    /// <summary>What the versions page sees, for a command: the subscriptions are read from the settings when asked for.</summary>
+    protected static AgentVersions AgentVersionsFor(AppPaths paths, IHttpText http, ILogger logger)
     {
-        return new AgentVersions(paths, () => new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow).Accounts,
-            http);
+        return new AgentVersions(paths, () => AccountsFrom(SettingsFor(paths, logger)).Accounts, http);
+    }
+
+    /// <summary>
+    ///     The settings store the app writes: the database, migrated, with config.json and accounts.json of an earlier
+    ///     version imported once (whichever of the app and the CLI opens it first does that).
+    /// </summary>
+    protected static IUnitOfWorkFactory SettingsFor(AppPaths paths, ILogger logger)
+    {
+        try
+        {
+            return AppStorage.Open(paths, AppConfig.Defaults(Host.HomeDirectory()), DateTimeOffset.UtcNow, logger);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw new CommandFailure($"The tray app's settings could not be read: {error.Message}", cause: error);
+        }
+    }
+
+    /// <summary>The settings; the defaults while the app has saved none.</summary>
+    protected static AppConfig ConfigFrom(IUnitOfWorkFactory settings)
+    {
+        return FromSettings(() => AppStorage.ReadConfig(settings, AppConfig.Defaults(Host.HomeDirectory())));
+    }
+
+    /// <summary>The subscriptions; the main one of each agent while the app has saved none.</summary>
+    protected static AccountsState AccountsFrom(IUnitOfWorkFactory settings)
+    {
+        return FromSettings(() => AppStorage.ReadAccounts(settings, DateTimeOffset.UtcNow));
+    }
+
+    /// <summary>A read of the settings; its storage error ends the command with the cause.</summary>
+    protected static T FromSettings<T>(Func<T> read)
+    {
+        try
+        {
+            return read();
+        }
+        catch (StorageException error)
+        {
+            throw new CommandFailure($"The tray app's settings could not be read: {error.Message}", cause: error);
+        }
     }
 }

@@ -1,8 +1,6 @@
-using AgentsTray.Core.Agents;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Paths;
-using AgentsTray.Core.Platform;
 using AgentsTray.Core.Versions;
+using AgentsTray.Domain.Agents;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli.Commands;
@@ -24,8 +22,8 @@ internal sealed class VersionsCommand(AppPaths paths) : Command
     protected override Task<int> RunAsync(Arguments arguments, ILogger logger)
     {
         using var http = new HttpText();
-        var versions = AgentVersionsFor(paths, http);
-        var config = new AppConfigStore(paths.ConfigFile).Load(AppConfig.Defaults(Host.HomeDirectory()));
+        var versions = AgentVersionsFor(paths, http, logger);
+        var config = ConfigFrom(SettingsFor(paths, logger));
         foreach (var installs in versions.Scanner.ScanAll())
         {
             var chosen = AgentVersions.Chosen(installs, config);

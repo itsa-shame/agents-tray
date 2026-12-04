@@ -1,10 +1,12 @@
 using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Sessions.Codex;
 using AgentsTray.Core.Sessions.Processes;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+
 using static AgentsTray.Core.Tests.Sessions.CodexRolloutTests;
 
 namespace AgentsTray.Core.Tests.Sessions;

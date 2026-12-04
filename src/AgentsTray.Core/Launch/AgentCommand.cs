@@ -1,5 +1,7 @@
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Sessions.Codex;
+using AgentsTray.Domain;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Launch;
 
 namespace AgentsTray.Core.Launch;
 

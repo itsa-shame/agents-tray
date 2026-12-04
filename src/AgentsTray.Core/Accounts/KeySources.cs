@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Accounts;
 
 namespace AgentsTray.Core.Accounts;
 

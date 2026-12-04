@@ -1,7 +1,8 @@
 using System.Runtime.InteropServices;
-using AgentsTray.Core.Config;
+using AgentsTray.Domain.Config;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
+
 using static AgentsTray.App.WinUI.Interop.NativeMethods;
 
 namespace AgentsTray.App.WinUI.Shortcuts;

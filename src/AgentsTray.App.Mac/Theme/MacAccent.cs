@@ -1,5 +1,6 @@
-using AgentsTray.Core.Design;
+using AgentsTray.UI.Design;
 using Microsoft.Extensions.Logging;
+
 using static AgentsTray.App.Mac.Interop.ObjC;
 
 namespace AgentsTray.App.Mac.Theme;

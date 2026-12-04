@@ -36,8 +36,10 @@ if [[ -z "$built" ]]; then
   exit 1
 fi
 echo "Bundle: $built"
+# One file, native SQLite (the settings database) inside it: the app copies only this file to <data>/bin, and the
+# runtime unpacks the library on the first start.
 dotnet publish "$repo/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "osx-$arch" --self-contained true \
-  -p:PublishSingleFile=true -o "$work/cli" --nologo -v quiet
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$work/cli" --nologo -v quiet
 
 mkdir -p "$output"
 app="$output/Agents Tray.app"

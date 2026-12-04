@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using AgentsTray.Core.Presentation;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.UI.Card;
 
@@ -117,6 +118,7 @@ public sealed partial class SettingsViewModel
     public bool IsConfigurationsPage => IsShown(SelectedPage == SettingsPageId.Configurations);
     public bool IsFoldersPage => IsShown(SelectedPage == SettingsPageId.Folders);
     public bool IsTerminalPage => IsShown(SelectedPage == SettingsPageId.Terminal);
+    public bool IsTerminalAppPage => IsShown(SelectedPage == SettingsPageId.TerminalApp);
     public bool IsHistoryPage => IsShown(SelectedPage == SettingsPageId.History);
     public bool IsShortcutsPage => IsShown(SelectedPage == SettingsPageId.Shortcuts);
 
@@ -200,6 +202,7 @@ public sealed partial class SettingsViewModel
         Raise(nameof(IsConfigurationsPage));
         Raise(nameof(IsFoldersPage));
         Raise(nameof(IsTerminalPage));
+        Raise(nameof(IsTerminalAppPage));
         Raise(nameof(IsHistoryPage));
         Raise(nameof(IsShortcutsPage));
     }

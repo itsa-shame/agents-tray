@@ -1,6 +1,7 @@
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Versions;
 
 namespace AgentsTray.Core.Versions;
 

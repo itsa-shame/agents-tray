@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using AgentsTray.Core.Config;
+using AgentsTray.Domain.Config;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.App.WinUI.Shortcuts;

@@ -2,6 +2,7 @@ using System.Formats.Tar;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Versions;
 
 namespace AgentsTray.Core.Versions;
 

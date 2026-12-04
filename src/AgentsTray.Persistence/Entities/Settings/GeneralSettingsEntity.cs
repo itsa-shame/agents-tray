@@ -1,0 +1,60 @@
+using AgentsTray.Domain;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+
+namespace AgentsTray.Persistence.Entities.Settings;
+
+/// <summary>
+///     general_settings: the plain settings, one row. Values are the codes config.json had (<c>en</c>, <c>newTab</c>,
+///     <c>claude</c>, <c>icons</c>), each checked as it is read, so a code a later version drops falls back to its
+///     default.
+/// </summary>
+internal sealed class GeneralSettingsEntity
+{
+    /// <summary>Always <see cref="SingleId" />: a check constraint keeps the table to one row.</summary>
+    public int Id { get; set; } = SingleId;
+
+    public required string Language { get; set; }
+
+    public required string Terminal { get; set; }
+
+    public string? TerminalApp { get; set; }
+
+    public required string DefaultAgent { get; set; }
+
+    public string? PinnedFolder { get; set; }
+
+    public string? LastFolder { get; set; }
+
+    public string? SubscriptionView { get; set; }
+
+    public const int SingleId = 1;
+
+    /// <summary>The settings; each value that is not valid reads as its <see cref="GeneralSettings.Default" />.</summary>
+    public GeneralSettings ToGeneralSettings()
+    {
+        var defaults = GeneralSettings.Default;
+        return new GeneralSettings(
+            LanguageCodes.Parse(Language),
+            TerminalTargets.Parse(Terminal) ?? defaults.Terminal,
+            ValueChecks.Trimmed(TerminalApp, ValueChecks.MaxTerminalAppLength),
+            AgentKinds.Parse(DefaultAgent) ?? defaults.DefaultAgent,
+            ValueChecks.FullPath(PinnedFolder),
+            ValueChecks.FullPath(LastFolder),
+            SubscriptionViews.Parse(SubscriptionView));
+    }
+
+    public static GeneralSettingsEntity From(GeneralSettings settings)
+    {
+        return new GeneralSettingsEntity
+        {
+            Language = LanguageCodes.Code(settings.Language),
+            Terminal = TerminalTargets.Code(settings.Terminal),
+            TerminalApp = settings.TerminalApp,
+            DefaultAgent = AgentKinds.Code(settings.DefaultAgent),
+            PinnedFolder = settings.PinnedFolder,
+            LastFolder = settings.LastFolder,
+            SubscriptionView = settings.SubscriptionView is { } view ? SubscriptionViews.Code(view) : null
+        };
+    }
+}

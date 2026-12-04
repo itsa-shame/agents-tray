@@ -1,4 +1,4 @@
-using AgentsTray.Core.Design;
+using AgentsTray.UI.Design;
 using Microsoft.Maui.Layouts;
 
 namespace AgentsTray.UI.Controls;

@@ -28,7 +28,7 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 ### CFG-02 · Ready-made configurations, none of them the default
 `P1` · `safe`
 
-**Needs:** clean data (or no `launchConfigs` in `<data>/config.json`).
+**Needs:** clean data (or no rows in `launch_agents`: `sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "select * from launch_agents"`; `winget install SQLite.SQLite` once).
 
 1. Read the table for each agent.
 
@@ -57,7 +57,7 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 2. Quit the app (tray menu → **Exit**) and start it again. Open the page for Codex.
 
 **Expect:**
-- `<data>/config.json` `launchConfigs.codex.items` is `[]`.
+- `launch_configs` has no row for `codex`, while `launch_agents` still has the `codex` row (an agent emptied by the user keeps it).
 - After the restart Codex still has no configurations; the presets do not come back. Claude's and Antigravity's are untouched.
 
 ### CFG-05 · A new empty configuration
@@ -68,7 +68,7 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 **Expect:**
 - A row `Configuration <n>` is added and selected; under the table: **Name:**, **Arguments:** (empty), **Environment
   variables:** (empty) and `Starts: claude` (or `codex`, `agy`).
-- Apply is enabled; **OK** writes it to `launchConfigs.<agent>.items` with an id made from the name (`configuration-<n>`).
+- Apply is enabled; **OK** writes it to `launch_configs` (`agent`, `config_id` made from the name: `configuration-<n>`, `position`, `name`).
 
 ### CFG-06 · A copy of a preset
 `P2` · `config`
@@ -109,8 +109,8 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 2. Check the radio of **No configuration**, **OK**.
 
 **Expect:**
-- The subscription rows say `Agent default (Plan)`; `launchConfigs.claude.default` is `plan`; the launch line reads `Claude · Main · Plan`.
-- After step 2 `default` is gone, the rows say `Agent default (none)`, the launch line reads `Claude · Main`.
+- The subscription rows say `Agent default (Plan)`; `launch_agents.default_config_id` of `claude` is `plan`; the launch line reads `Claude · Main · Plan`.
+- After step 2 `default_config_id` is NULL, the rows say `Agent default (none)`, the launch line reads `Claude · Main`.
 
 ### CFG-10 · Removing a configuration that is in use
 `P3` · `config`
@@ -121,7 +121,7 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 
 **Expect:**
 - **No configuration** becomes the default; the subscription follows the agent's default again (`Agent default (none)`);
-  neither `default` nor that subscription's entry is left in `launchConfigs.claude`.
+  `launch_agents.default_config_id` of `claude` is NULL and that subscription's `launch_choices` row has `config_id` `''` (none).
 
 ## Flags
 
@@ -236,7 +236,7 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 1. Give a configuration the value `a&b` for `--model`, click **OK**.
 
 **Expect:**
-- The settings close and `config.json` holds the value as typed; the launch refuses it (CFG-31).
+- The settings close and `launch_arguments.value` holds the value as typed; the launch refuses it (CFG-31).
 
 ## Subscriptions and the tray's own variables
 
@@ -250,7 +250,7 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 
 **Expect:**
 - The select holds `Agent default (Plan)`, **No configuration**, then every configuration of the agent.
-- `launchConfigs.claude.subscriptions` is `{"<work id>": "accept-edits"}`, then `{"<work id>": ""}`, then has no entry for it.
+- `launch_choices` for `claude` / `<work id>` has `config_id` `accept-edits`, then `''`, then (`Agent default`) no row.
 
 ### CFG-23 · What the tray sets itself
 `P2` · `safe`
@@ -279,7 +279,7 @@ Stop every agent a case starts with its own exit (`/exit`, `/quit`) before the n
 **Expect:**
 - The submenu replaces the tile's menu: under the header row `‹ Configuration` it lists `Agent default (none)`
   (checked), **No configuration**, a separator, every configuration, a separator, **Edit configurations…**.
-- Choosing **Plan** saves at once (no settings involved): `launchConfigs.claude.subscriptions` has `"main": "plan"`.
+- Choosing **Plan** saves at once (no settings involved): `launch_choices` has the row `claude`, `main`, `plan`.
 - The tile shows a sliders mark next to its name; its tip says `Configuration: Plan`; the details' configuration button reads
   **Plan**; the launch line reads `Claude · Main · Plan`.
 
@@ -358,8 +358,9 @@ sessions of Claude and Codex.
 **Needs:** CFG-21's configuration (`--model a&b`) made Claude's default.
 
 1. Click **New agent** on a Claude tile.
-2. Quit the app. In `<data>/config.json` replace that configuration's `args` with
-   `[{"flag": "--verbose", "value": "x"}, {"flag": "--permission-mode", "value": "yolo"}]`. Start the app and a new agent again.
+2. Quit the app. In `<data>\agents-tray.db` replace that configuration's rows in `launch_arguments` (`agent` `claude`, its `config_id`) with
+   the flags `--verbose` = `x` and `--permission-mode` = `yolo`
+   (`delete from launch_arguments where agent = 'claude' and config_id = '<id>'`, then two `insert into launch_arguments (agent, config_id, position, flag, value) values ('claude', '<id>', 0, '--verbose', 'x'), ('claude', '<id>', 1, '--permission-mode', 'yolo')`). Start the app and a new agent again.
 
 **Expect:**
 - The terminal first prints (on stderr) `The configuration '<name>' has problems (ValueUnsafe --model); starting
@@ -367,11 +368,13 @@ sessions of Claude and Codex.
 - The hand edit is refused the same way (`ValueNotTaken --verbose, ValueNotAChoice --permission-mode`).
 - `<data>/logs/cli-*.log` has the same line as a `WRN` line of `AgentsTray.Cli.Commands.RunCommand`.
 
-### CFG-32 · The saved shape of `launchConfigs`
+### CFG-32 · The saved shape of the launch configurations
 `P3` · `config`
 
-1. After CFG-22 and CFG-27, read `launchConfigs` in `<data>/config.json`.
+1. After CFG-22 and CFG-27, read `launch_agents`, `launch_configs`, `launch_arguments`, `launch_variables` and `launch_choices` in `<data>\agents-tray.db`
+   (`select * from <table>` for each).
 
 **Expect:**
-- Per agent: `{"default": "<id>", "items": [{"id", "name", "args": [{"flag", "value"}], "env": [{"name", "value"}]}],
-  "subscriptions": {"<subscription id>": "<id or empty>"}}`; a switch flag has no `value`; nothing else (no tokens) is in it.
+- Per agent one `launch_agents` row (`agent`, `default_config_id`); per configuration a `launch_configs` row (`agent`, `config_id`, `position`,
+  `name`) with its `launch_arguments` rows (`flag`, `value`, `position`) and `launch_variables` rows (`name`, `value`, `position`); per
+  subscription a `launch_choices` row (`account_id`, `config_id`, `''` = none); a switch flag has no `value`; nothing else (no tokens) is in them.

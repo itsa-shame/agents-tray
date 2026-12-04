@@ -15,6 +15,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\AgentsTray.Domain\AgentsTray.Domain.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <InternalsVisibleTo Include="AgentsTray.Core.Tests"/>
     </ItemGroup>
 

@@ -1,6 +1,6 @@
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Text;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Tests.Presentation;
 
@@ -12,7 +12,7 @@ public class SettingsSearchTests
         [("main", "Claude · Main"), ("codex", "Codex")];
 
     private static readonly Hotkeys Keys = Hotkeys.None.With(HotkeyAction.ToggleCard, Hotkey.Parse("Win+Alt+A"));
-    private static readonly IReadOnlyList<SettingsNode> Tree = SettingsTree.For(true, true);
+    private static readonly IReadOnlyList<SettingsNode> Tree = SettingsTree.For(TerminalSetting.WindowsTerminal, true);
     private static readonly IReadOnlyList<SettingsPageId> AllPages = Tree.Select(node => node.Page).ToList();
 
     private static SettingsMatch Find(string query)
@@ -45,6 +45,19 @@ public class SettingsSearchTests
     {
         Assert.Contains(SettingsPageId.Versions, Find("install with").Hits);
         Assert.Contains(SettingsPageId.Versions, Find("установить через").Hits);
+    }
+
+    [Fact]
+    public void Linux_finds_the_emulator_page_and_not_windows_terminal()
+    {
+        var linux = SettingsTree.For(TerminalSetting.Emulator, false);
+        var index = SettingsSearch.Index(linux, Agents, Keys);
+
+        var kitty = SettingsSearch.Match(linux, index, "kitty");
+        Assert.Equal([SettingsPageId.TerminalApp], kitty.Hits);
+        Assert.Contains(SettingsKeys.TerminalApp, kitty.Keys);
+        Assert.Contains(SettingsPageId.TerminalApp, SettingsSearch.Match(linux, index, "эмулятор").Hits);
+        Assert.Empty(SettingsSearch.Match(linux, index, "windows terminal").Hits);
     }
 
     [Fact]

@@ -3,7 +3,7 @@
 <!--
   The design code (AGENTS.md, "Design code"): Windows 11 look on WinUI tokens. Colours are not here:
   ThemeResources puts <Token>Color / <Token>Brush resources in at runtime from the desktop theme and
-  accent (Palette in AgentsTray.Core), together with the fonts. Sizes are device-independent units.
+  accent (Palette, beside this file), together with the fonts. Sizes are device-independent units.
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"

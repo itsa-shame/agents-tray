@@ -1,5 +1,5 @@
 using System.Windows.Input;
-using AgentsTray.Core.Config;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.UI.Card;
 

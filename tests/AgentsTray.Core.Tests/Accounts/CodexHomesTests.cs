@@ -1,5 +1,6 @@
 using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Paths;
+using AgentsTray.Domain.Accounts;
 
 namespace AgentsTray.Core.Tests.Accounts;
 

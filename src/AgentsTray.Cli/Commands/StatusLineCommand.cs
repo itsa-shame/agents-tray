@@ -1,13 +1,13 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Sessions.Antigravity;
 using AgentsTray.Core.Sessions.Processes;
 using AgentsTray.Core.Usage;
+using AgentsTray.Domain.Agents;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli.Commands;

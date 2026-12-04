@@ -1,4 +1,4 @@
-using AgentsTray.Core.Agents;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Cli.Commands;
 

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Versions;
 
 namespace AgentsTray.Core.Versions;
 

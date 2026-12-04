@@ -1,5 +1,5 @@
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Text;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Presentation;
 
@@ -11,6 +11,7 @@ public static class SettingsKeys
     public const string Subscriptions = "subscriptions";
     public const string DefaultFolder = "defaultFolder";
     public const string Terminal = "terminal";
+    public const string TerminalApp = "terminalApp";
     public const string Shortcuts = "shortcuts";
     public const string TileView = "tileView";
     public const string Tiles = "tiles";
@@ -74,7 +75,7 @@ public static class SettingsSearch
             SettingsPageId.Configurations => t.SettingsConfigurations,
             SettingsPageId.Launch => t.SettingsLaunch,
             SettingsPageId.Folders => t.SettingsFolders,
-            SettingsPageId.Terminal => t.SettingsTerminal,
+            SettingsPageId.Terminal or SettingsPageId.TerminalApp => t.SettingsTerminal,
             SettingsPageId.History => t.SettingsHistory,
             _ => t.HotkeysTitle
         };
@@ -160,6 +161,10 @@ public static class SettingsSearch
             case SettingsPageId.Terminal:
                 yield return new SettingsEntry(page, SettingsKeys.Terminal, InEveryLanguage(t =>
                     $"{t.WindowsTerminal} {t.TerminalHelp} {t.TerminalNewWindow} {t.TerminalNewTab} {t.SearchWordsTerminal}"));
+                break;
+            case SettingsPageId.TerminalApp:
+                yield return new SettingsEntry(page, SettingsKeys.TerminalApp, InEveryLanguage(t =>
+                    $"{t.TerminalAppField} {t.TerminalAppHelp} {t.SearchWordsTerminalApp}"));
                 break;
             case SettingsPageId.History:
                 yield return new SettingsEntry(page, SettingsKeys.HistoryFolders, InEveryLanguage(t =>

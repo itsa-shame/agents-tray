@@ -1,6 +1,4 @@
 using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Presentation;
@@ -8,8 +6,10 @@ using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Sessions.Antigravity;
 using AgentsTray.Core.Sessions.Processes;
 using AgentsTray.Core.Tests.Sessions;
-using AgentsTray.Core.Text;
 using AgentsTray.Core.Usage;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AgentsTray.Core.Tests.Presentation;
@@ -262,24 +262,6 @@ public class CardDataTests
         Assert.Equal(found, brief.Agents);
         Assert.Equal(anyAgent, brief.AnyAgent);
         Assert.Equal(anyAgent, loader.Load(true).AnyAgent);
-    }
-
-    [Fact]
-    public void App_state_saves_before_it_publishes()
-    {
-        using var dir = new TempDir();
-        var paths = new AppPaths(dir.Path);
-        var state = new AppState(paths, AppConfig.Defaults(dir.Path), AccountsState.Initial(Now));
-        var changes = 0;
-        state.Changed += (_, _) => changes++;
-
-        state.UpdateConfig(state.Config with { Language = Language.Ru });
-        state.UpdateAccounts(AccountsState.Initial(Now) with { DefaultAccountId = "main" });
-
-        Assert.Equal(2, changes);
-        Assert.Equal(Language.Ru, new AppConfigStore(paths.ConfigFile).Load(AppConfig.Defaults(dir.Path)).Language);
-        Assert.True(File.Exists(paths.AccountsFile));
-        Assert.Equal("Агенты", state.Texts.AppTitle);
     }
 
     private sealed class FakeProbe(params int[] alive) : IProcessProbe

@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+
 using static AgentsTray.App.WinUI.Interop.NativeMethods;
 
 namespace AgentsTray.App.WinUI.Card;

@@ -1,10 +1,11 @@
 using System.Runtime.InteropServices;
 using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Versions;
 

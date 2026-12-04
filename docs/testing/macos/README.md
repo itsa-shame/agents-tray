@@ -50,7 +50,13 @@ Shell for the steps: zsh in Terminal.app. Quote paths with spaces (`"$HOME/Libra
 - On a Mac where Claude Code never ran in Terminal, its first start shows first-run screens: theme, security notes, an
   offer to change Terminal.app's Option-as-Meta setting (decline it with Esc, so Terminal's profile stays as it is),
   and folder trust.
-- Subscription tokens are AES-GCM encrypted (`v1:` in `accounts.json`) with the key in the login Keychain, item
+- Settings and subscriptions are one SQLite database, `<data>/agents-tray.db` (with `-wal` / `-shm` beside it while
+  the app runs), written by the app and read by `agents-tray-cli`; the cases name the table and column. `sqlite3` is
+  built in (`/usr/bin/sqlite3`), e.g. `sqlite3 ~/Library/Application\ Support/AgentsTray/agents-tray.db "select * from
+  tile_looks"`; reading while the app runs is fine, editing rows only with the app quit. An unreadable database is made
+  with `chmod 000` (restore with `chmod 600`). The app imports 0.8.0's `config.json` and `accounts.json` once and keeps
+  them as `*.imported` (INS-41).
+- Subscription tokens are AES-GCM encrypted (`v1:` in `accounts.protected_token`) with the key in the login Keychain, item
   `AgentsTray` / `token-key`.
 - The release archive holds only `Agents Tray.app`, signed ad hoc, with its helper inside (`Contents/Helpers`); it is
   moved into `/Applications` by hand. At every start the app copies the helper to `<cli>` when that is missing or
@@ -72,7 +78,7 @@ Once per run, before any `config` case:
 
 1. Quit the app: menu-bar icon → right click → **Exit**, or `"/Applications/Agents Tray.app/Contents/MacOS/agents-tray" --exit`
    (0.7.0 lived in `~/Applications`).
-2. Back up the app's data and the agents' settings:
+2. Back up the app's data (it holds `agents-tray.db`; with the app quit its `-wal` is folded in) and the agents' settings:
 
    ```bash
    b="$HOME/agents-tray-backup-$(date +%Y%m%d-%H%M)"; mkdir -p "$b"
@@ -89,7 +95,7 @@ Once per run, before any `config` case:
 
 After the run: quit the app, replace `<data>` with `$b/data`, put the settings files, `~/.zprofile` and
 `~/.claude/history.jsonl` (if a recipe changed it) back, start the app. The Keychain item `AgentsTray` / `token-key`
-stays; delete it only together with `<data>/accounts.json`. The Automation permission stays too; reset it, if wanted,
+stays; delete it only together with `<data>/agents-tray.db`. The Automation permission stays too; reset it, if wanted,
 with `tccutil reset AppleEvents app.agentstray.tray`.
 
 ## Recipes
@@ -139,7 +145,7 @@ light).
 
 | Fixture | How to reach it |
 |---|---|
-| **clean data** | app quit, `<data>` renamed away, app started: the first-run state (no `config.json` until a setting changes, no `accounts.json` until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts. The app puts `<cli>` into `<data>/bin` again at that start (and the status lines, already set, stay) |
+| **clean data** | app quit, `<data>` renamed away, app started: the first-run state (`agents-tray.db` is created at once with empty tables: no `general_settings` row until a setting changes, no `accounts` rows until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts. The app puts `<cli>` into `<data>/bin` again at that start (and the status lines, already set, stay) |
 | **Terminal control** | Agents Tray may control Terminal: the person answers **Allow** when the source installer (run in Terminal) has macOS ask (INS-35); after an install from the archive (and after each update of one) or over SSH, start one agent from the card (**New agent**) and let the person answer macOS's consent "“Agents Tray” wants access to control “Terminal”" with Allow (System Settings → Privacy & Security → Automation → Agents Tray → Terminal shows it). Unanswered, the prompt times out after about 2 minutes and no Terminal window opens |
 | **three agents** | Claude Code, Codex CLI and the Antigravity CLI installed as their documentation describes (native installer / Homebrew / npm), each main login signed in and past its first-run screens; the card shows three main tiles |
 | **claude only** | only Claude Code found: rename the other executables and data folders (`~/.codex`, `~/.gemini`) away for the case |

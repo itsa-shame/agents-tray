@@ -1,10 +1,11 @@
-using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Sessions.Antigravity;
 using AgentsTray.Core.Sessions.Codex;
 using AgentsTray.Core.Text;
 using AgentsTray.Core.Usage;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Tests.Presentation;
 

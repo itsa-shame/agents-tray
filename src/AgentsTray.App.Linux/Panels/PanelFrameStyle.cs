@@ -1,6 +1,7 @@
 using System.Globalization;
-using AgentsTray.Core.Design;
+using AgentsTray.UI.Design;
 using Gtk;
+
 using Window = Gtk.Window;
 
 namespace AgentsTray.App.Linux.Panels;

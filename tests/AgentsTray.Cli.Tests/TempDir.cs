@@ -7,7 +7,10 @@ public sealed class TempDir : IDisposable
 
     public TempDir()
     {
-        Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "atc-" + Guid.NewGuid().ToString("N")[..12]);
+        // /tmp on macOS and Linux: macOS's own temp folder is long, and the app's socket inside a home made here
+        // (Library/Application Support/AgentsTray/instance/app.sock) must stay within 104 characters.
+        var root = OperatingSystem.IsWindows() ? System.IO.Path.GetTempPath() : "/tmp";
+        Path = System.IO.Path.Combine(root, "atc-" + Guid.NewGuid().ToString("N")[..12]);
         Directory.CreateDirectory(Path);
     }
 

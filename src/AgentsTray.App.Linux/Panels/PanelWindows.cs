@@ -1,8 +1,9 @@
 using System.Runtime.CompilerServices;
 using AgentsTray.App.Linux.Interop;
-using AgentsTray.Core.Design;
+using AgentsTray.UI.Design;
 using Gtk;
 using Microsoft.Extensions.Logging;
+
 using Constants = Gdk.Constants;
 using Window = Gtk.Window;
 

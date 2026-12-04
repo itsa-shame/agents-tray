@@ -1,6 +1,6 @@
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Sessions;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Tests.Presentation;
 
@@ -17,7 +17,7 @@ public class RecentListTests
     private static PinnedSessions Pins(params RecentSession[] sessions)
     {
         return sessions.Reverse()
-            .Aggregate(PinnedSessions.None, (pins, session) => pins.Pin(PinnedSession.From(session)));
+            .Aggregate(PinnedSessions.None, (pins, session) => pins.Pin(session.ToPinnedSession()));
     }
 
     [Fact]

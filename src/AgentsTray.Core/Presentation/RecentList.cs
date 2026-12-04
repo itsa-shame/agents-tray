@@ -1,5 +1,5 @@
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Sessions;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Presentation;
 
@@ -19,7 +19,7 @@ public static class RecentList
         var pinned = pins.Items
             .Where(pin => !runningIds.Contains(pin.Id))
             .Select(pin =>
-                new RecentEntry(recent.FirstOrDefault(session => session.SessionId == pin.Id) ?? pin.ToRecent(), true))
+                new RecentEntry(recent.FirstOrDefault(session => session.SessionId == pin.Id) ?? RecentSession.From(pin), true))
             .ToList();
         var others = recent
             .Where(session => !pins.Contains(session.SessionId))

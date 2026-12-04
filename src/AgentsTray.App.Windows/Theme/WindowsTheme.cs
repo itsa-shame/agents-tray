@@ -1,4 +1,4 @@
-using AgentsTray.Core.Design;
+using AgentsTray.UI.Design;
 using AgentsTray.UI.Platform;
 using Microsoft.Win32;
 

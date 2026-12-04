@@ -78,7 +78,8 @@ end.
 
 **Expect:**
 - The radio drafts the choice (Apply enabled); checking the saved one again clears it.
-- `<data>/config.json` has `"versions": {"claude": {"install": "<that path>"}}`.
+- `agent_versions` has a row `claude` with `install` = that path (`sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "select * from agent_versions"`;
+  `winget install SQLite.SQLite` once).
 - The new agent runs from that path (Task Manager › Details, column **Command line**).
 
 ### VER-06 · A chosen install that is gone falls back
@@ -89,7 +90,7 @@ end.
 1. Click **New agent** on a Claude tile.
 
 **Expect:**
-- The agent starts from the install the tray finds by itself; nothing in `config.json` changes.
+- The agent starts from the install the tray finds by itself; `agent_versions` does not change.
 - Put the executable back afterwards.
 
 ### VER-07 · A click on a row selects it for a switch only
@@ -359,7 +360,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 1. Switch the native install to another version (Switch…), then back.
 
 **Expect:**
-- `<data>/config.json` `versions.claude.pinned` follows each target version; no drift warning appears.
+- `agent_versions.pinned` of `claude` follows each target version; no drift warning appears.
 
 ### VER-21 · The Antigravity CLI moves to another build
 `P2` · `system` `net`
@@ -416,7 +417,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 - The line reads `Writes DISABLE_AUTOUPDATER=1 into <home>/.claude/settings.json; switching versions keeps working.`
 - The tick is drafted (Apply enabled) and written on OK: `settings.json` has `"env": {"DISABLE_AUTOUPDATER": "1"}`, the rest
   of the file as before, and a backup `settings.json.bak-agents-tray-<yyyyMMdd-HHmmss>` (at most one a day).
-- `<data>/config.json` `versions.claude.pinned` = the tray install's version; `app-*.log` has `versions: claude updates frozen at <version>`.
+- `agent_versions.pinned` of `claude` = the tray install's version; `app-*.log` has `versions: claude updates frozen at <version>`.
 
 ### VER-26 · Thaw Claude Code
 `P2` · `system`
@@ -426,7 +427,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 1. Untick **Freeze updates**, **OK**.
 
 **Expect:**
-- `DISABLE_AUTOUPDATER` is gone from `settings.json` (other `env` keys stay); `versions.claude.pinned` is gone;
+- `DISABLE_AUTOUPDATER` is gone from `settings.json` (other `env` keys stay); `agent_versions.pinned` of `claude` is NULL (or the row is gone);
   `app-*.log` has `versions: claude updates thawed`.
 
 ### VER-27 · Freeze Codex in every Codex folder
@@ -453,7 +454,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 - The line reads `Sets AGY_CLI_DISABLE_AUTO_UPDATE=true in HKCU\Environment and for every agent the tray starts.`
 - After OK, `reg query HKCU\Environment /v AGY_CLI_DISABLE_AUTO_UPDATE` shows `true`; a new terminal sees the variable.
 - Thawing deletes the value.
-- `versions.antigravity.pinned` is set on freeze and removed on thaw.
+- `agent_versions.pinned` of `antigravity` is set on freeze and cleared on thaw.
 
 ### VER-29 · A frozen Antigravity CLI started from the tray gets the variable
 `P3` · `system` `agent`
@@ -507,7 +508,7 @@ the tray also looks beside the install, on PATH and in npm's usual folders); app
 
 **Expect:**
 - The page warns `Frozen at A, but B is installed now.` with **Switch back to A** and **Keep B**.
-- **Keep B** saves at once (no OK needed): `versions.codex.pinned` = B, the warning goes.
+- **Keep B** saves at once (no OK needed): `agent_versions.pinned` of `codex` = B, the warning goes.
 - **Switch back to A** opens the switch terminal to A (as in VER-19).
 
 ## The CLI agrees

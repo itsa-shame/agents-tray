@@ -1,7 +1,8 @@
 using System.Text.Json.Nodes;
 using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Paths;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Tests.Accounts;
 
@@ -26,22 +27,6 @@ public class AntigravityAccountsTests
         Assert.Equal("codex", state.DefaultFor(AgentKind.Codex).Id);
         Assert.Equal("antigravity", AccountOps.Remove(state, "work").Value!.DefaultFor(AgentKind.Antigravity).Id);
         Assert.Equal(AccountError.MainImmutable, AccountOps.Remove(state, "antigravity").Error);
-    }
-
-    [Fact]
-    public void Saves_and_loads_antigravity_subscriptions_and_their_default()
-    {
-        using var dir = new TempDir();
-        var store = new AccountStore(dir.Combine("accounts.json"));
-        var state = AccountOps.AddAntigravity(AccountsState.Initial(Now), "Second", Now).Value!;
-        state = AccountOps.SetDefault(state, "second").Value!;
-
-        store.Save(state);
-        var loaded = store.Load(Now);
-
-        Assert.Equal(["main", "codex", "antigravity", "second"], loaded.Accounts.Select(a => a.Id));
-        Assert.Equal(AgentKind.Antigravity, loaded.Find("second")!.Agent);
-        Assert.Equal("second", loaded.DefaultFor(AgentKind.Antigravity).Id);
     }
 
     [Fact]

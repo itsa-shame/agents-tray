@@ -1,4 +1,5 @@
 using Microsoft.Maui.Layouts;
+
 using GtkBorderHandler = Microsoft.Maui.Platforms.Linux.Gtk4.Handlers.BorderHandler;
 
 namespace AgentsTray.App.Linux.Fixes;

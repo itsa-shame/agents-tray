@@ -1,6 +1,6 @@
 using System.Globalization;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Launch;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Text;
 

@@ -1,9 +1,10 @@
 using System.ComponentModel;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Text;
 using AgentsTray.Core.Versions;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli.Commands;
@@ -37,7 +38,7 @@ internal sealed class InstallCommand(AppPaths paths) : Command
                          $"one of {string.Join("|", InstallPlans.Methods(agent, Host.Current).Select(InstallPlans.Code))}");
 
         using var http = new HttpText();
-        var versions = AgentVersionsFor(paths, http);
+        var versions = AgentVersionsFor(paths, http, logger);
         var name = AgentKinds.DisplayName(agent);
         logger.LogInformation("Agents tray: installing {Agent} ({Method})", name,
             Texts.For(Language.En).MethodName(method));

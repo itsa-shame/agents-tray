@@ -59,7 +59,7 @@ case retires its number; a new case takes the next free one.
 
 **Expect:**
 - A terminal opens in the default folder running `codex`.
-- `<data>/config.json` `lastFolder` is that folder.
+- `general_settings.last_folder` in `<data>/agents-tray.db` is that folder.
 ```
 
 - **Priority**: `P1` smoke — every release, on every OS released; `P2` regression — when the area changed; `P3` edge
@@ -69,7 +69,7 @@ case retires its number; a new case takes the next free one.
 | Tag | Changes | Who may run it |
 |---|---|---|
 | `safe` | nothing outside the app's own window state | anyone |
-| `config` | files in the data folder (`config.json`, `accounts.json`, `status/`…) | anyone, after the backup in the plan's Preparation |
+| `config` | the data folder (the settings database `agents-tray.db`, `status/`…) | anyone, after the backup in the plan's Preparation |
 | `agent` | starts an agent or a terminal; an agent may spend a little quota (send no prompt unless a step says so, then a one-word prompt) | anyone |
 | `net` | reads public feeds (npm registry, GitHub, agy manifest, winget-pkgs) or downloads a build | anyone with network |
 | `system` | outside the data folder: agent installs and versions, `~/.claude/settings.json`, user environment variables, autostart, Codex `config.toml`, the installed app's files | a person, or an agent with the person's OK for this run; free on a disposable test machine |
@@ -130,8 +130,13 @@ Results: `pass`, `fail` (with what was seen), `blocked` (a need could not be met
   and `claude setup-token` ignores Ctrl+C and Esc at "Paste code here".
 - A one-word prompt keeps quota use small, but its reply takes 1–2 s, about one refresh of the card. To see
   "working", open the card right after sending and screenshot at once; agy shows it longer while it runs a command.
-- Prefer files as evidence (`config.json`, `accounts.json`, `status/`, `logs/app-*.log`, `logs/cli-*.log`) over
+- Prefer files as evidence (the settings database, `status/`, `logs/app-*.log`, `logs/cli-*.log`) over
   pixels.
+- The settings and subscriptions are in `<data>/agents-tray.db` (SQLite; tables in README.md, Settings). Read it with
+  `sqlite3` (macOS has it; Windows: `winget install SQLite.SQLite`; Linux: `sudo apt install sqlite3`), e.g.
+  `sqlite3 <data>/agents-tray.db "select language, last_folder from general_settings"`; reading while the app runs is
+  fine, quit the app before editing rows. A backup of the settings is a copy of `agents-tray.db` taken with the app
+  quit. `config.json` and `accounts.json` appear only in the import cases (an update from 0.8.0, renamed `*.imported`).
 - Logs: the app writes `<data>/logs/app-yyyyMMdd.log`, the CLI `<data>/logs/cli-yyyyMMdd.log` (`app-20261202.log`).
   A new file starts every day and when the current one reaches 1 MB (`app-20261202_001.log`, `_002` …); the last 7 of
   each kind are kept. A line reads `<time> <INF|WRN|ERR> <logging class>: <message>`, an exception's stack below it.

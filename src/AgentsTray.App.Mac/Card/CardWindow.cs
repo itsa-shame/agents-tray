@@ -5,6 +5,7 @@ using CoreGraphics;
 using Foundation;
 using Microsoft.Extensions.Logging;
 using UIKit;
+
 using static AgentsTray.App.Mac.Interop.ObjC;
 
 namespace AgentsTray.App.Mac.Card;

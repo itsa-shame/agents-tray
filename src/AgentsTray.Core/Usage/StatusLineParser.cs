@@ -1,7 +1,8 @@
 using System.Text.Json;
-using AgentsTray.Core.Accounts;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Sessions;
+using AgentsTray.Domain;
+using AgentsTray.Domain.Accounts;
 
 namespace AgentsTray.Core.Usage;
 

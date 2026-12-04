@@ -135,7 +135,7 @@ is no session).
 
 **Needs:** the **three agents** fixture with Codex signed in (its main row is in Settings → Agents → Subscriptions
 only then); there, Codex's main subscription marked as the default and saved with **OK** (that makes Codex the
-default agent, `config.json` `defaultAgent`). Set `defaultAgent` back to Claude afterwards.
+default agent, `general_settings.default_agent`). Set it back to Claude afterwards.
 
 1. Right-click the icon; open **New agent ▸**.
 2. Click **Antigravity**.
@@ -147,7 +147,7 @@ default agent, `config.json` `defaultAgent`). Set `defaultAgent` back to Claude 
 ### TRAY-12 · New agent in ▸ lists the folders
 `P2` · `agent` `config`
 
-**Needs:** a last folder (`lastFolder` in `config.json`), the **prompt history** fixture (Claude prompts in a few other
+**Needs:** a last folder (`general_settings.last_folder`), the **prompt history** fixture (Claude prompts in a few other
 folders), nothing pinned (arrow → **Default folder ▸** → **Last used**).
 
 1. Right-click the icon; open **New agent in ▸**.
@@ -159,7 +159,7 @@ folders), nothing pinned (arrow → **Default folder ▸** → **Last used**).
   most); a separator; **Choose folder…**; a separator; **Default folder ▸**.
 - **Default folder ▸** holds **Last used** (checked while nothing is pinned), a separator, the folders to pin, a
   separator and **Choose folder…**.
-- Step 2 starts the default agent in that folder; `config.json` `lastFolder` becomes that folder.
+- Step 2 starts the default agent in that folder; `general_settings.last_folder` becomes that folder.
 
 ### TRAY-13 · Add subscription… opens Claude's form in the card
 `P2` · `safe`
@@ -192,8 +192,9 @@ folders), nothing pinned (arrow → **Default folder ▸** → **Last used**).
 **Expect:**
 - The submenu lists **English** and **Русский**, the current one checked.
 - After step 2 the card, the tray menu and the tooltip are in Russian (the menu starts with **Новый агент**);
-  `<data>\config.json` has `"language": "ru"`; an open settings window renames itself.
-- Step 3 brings English back; `"language": "en"`.
+  `general_settings.language` is `ru`; an open settings window renames itself.
+- Step 3 brings English back; `general_settings.language` is `en`.
+  (Read it with `sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "select language from general_settings"`.)
 
 ### TRAY-16 · Open data folder
 `P2` · `safe`

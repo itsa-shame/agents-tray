@@ -1,4 +1,3 @@
-using Windows.Storage.Pickers;
 using AgentsTray.App.WinUI.Card;
 using AgentsTray.App.WinUI.Interop;
 using AgentsTray.App.WinUI.Panels;
@@ -6,12 +5,14 @@ using AgentsTray.App.WinUI.Sessions;
 using AgentsTray.App.WinUI.Shortcuts;
 using AgentsTray.App.WinUI.Theme;
 using AgentsTray.App.WinUI.Tray;
-using AgentsTray.Core.Config;
-using AgentsTray.Core.Design;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Config;
+using AgentsTray.UI.Design;
 using AgentsTray.UI.Platform;
 using Microsoft.Extensions.Logging;
+using Windows.Storage.Pickers;
 using WinRT.Interop;
+
 using Application = Microsoft.Maui.Controls.Application;
 using Window = Microsoft.Maui.Controls.Window;
 

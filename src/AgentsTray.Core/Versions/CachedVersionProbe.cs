@@ -1,8 +1,9 @@
 using System.Security;
 using System.Text.Json;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Launch;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Versions;
 using Microsoft.Win32;
 
 namespace AgentsTray.Core.Versions;

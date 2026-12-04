@@ -1,6 +1,7 @@
 using AgentsTray.App.Mac.Interop;
 using AgentsTray.Core.Platform;
 using CoreGraphics;
+
 using static AgentsTray.App.Mac.Interop.ObjC;
 
 namespace AgentsTray.App.Mac.Card;

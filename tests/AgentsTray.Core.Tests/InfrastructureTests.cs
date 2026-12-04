@@ -1,8 +1,9 @@
 using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Text;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Tests;
 
@@ -35,6 +36,7 @@ public class InfrastructureTests
         Assert.Equal(Path.Combine(paths.DataDir, "launches"), paths.LaunchDir);
         Assert.Equal(Path.Combine(paths.DataDir, "config.json"), paths.ConfigFile);
         Assert.Equal(Path.Combine(paths.DataDir, "accounts.json"), paths.AccountsFile);
+        Assert.Equal(Path.Combine(paths.DataDir, "agents-tray.db"), paths.DatabaseFile);
         Assert.Equal(Path.Combine(paths.DataDir, "logs"), paths.LogDir);
     }
 

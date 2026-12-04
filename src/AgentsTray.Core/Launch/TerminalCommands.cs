@@ -1,8 +1,11 @@
-using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Versions;
+using AgentsTray.Domain;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Versions;
 
 namespace AgentsTray.Core.Launch;
 
@@ -386,7 +389,7 @@ public static class LinuxTerminals
         "xfce4-terminal", "tilix", "xterm"
     ];
 
-    /// <param name="configured">The terminal set in config.json, if any.</param>
+    /// <param name="configured">The terminal set in the settings (Launch → Terminal), if any.</param>
     /// <param name="terminalVariable">$TERMINAL.</param>
     /// <param name="isOnPath">Tells whether a program name resolves on PATH.</param>
     public static string Resolve(string? configured, string? terminalVariable, Func<string, bool> isOnPath)

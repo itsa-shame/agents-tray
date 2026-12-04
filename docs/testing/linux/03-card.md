@@ -5,8 +5,8 @@ its folder menu, the default folder, which terminal new agents open in, the sect
 The tiles, their details and menus are [04-subscriptions.md](04-subscriptions.md); the session rows, Recent and the
 history are [05-sessions.md](05-sessions.md); the settings window is [06-settings.md](06-settings.md).
 
-How the default folder is chosen: the pinned folder (`config.json` `defaultFolder`), else the folder the last new
-agent started in (`lastFolder`), else `<home>`. On Linux the card is an undecorated, non-resizable GTK window (title
+How the default folder is chosen: the pinned folder (`general_settings.pinned_folder`), else the folder the last new
+agent started in (`general_settings.last_folder`), else `<home>`. On Linux the card is an undecorated, non-resizable GTK window (title
 `Agents`, class `app.agentstray.tray`). On a GNOME Wayland session the app runs on X11 through XWayland and the card
 asks for its place under the tray icon; on other Wayland compositors the compositor places it (CARD-01, CARD-37).
 Its menus (the arrow next to **New agent**, "+", the view button, a tile's right click, the configuration button in a
@@ -70,8 +70,8 @@ Other desktops: steps 2 and 4 only (the last bullet).
 
 **Expect:**
 - Step 2: a terminal window opens (CARD-22 says which) running `<install>/agents-tray-cli run --cwd <folder> --agent codex …`
-  directly, without a shell in between; `codex` starts in the default folder; `<data>/config.json` `lastFolder` is
-  that folder.
+  directly, without a shell in between; `codex` starts in the default folder; `general_settings.last_folder` is
+  that folder (`sqlite3 <data>/agents-tray.db "select last_folder from general_settings"`).
 - Step 3: another terminal runs Claude Code on the selected Claude subscription.
 
 ### CARD-05 · The card stays open under its menu and the folder dialog
@@ -183,8 +183,8 @@ fixture, or a finished session there) while the last folder is another one (`<wo
 3. Open the card again.
 
 **Expect:**
-- After step 1 `config.json` has `"defaultFolder": "<work>/site-b"`; the launch line shows it with a pin.
-- After step 2 `lastFolder` is `<work>/site-a`, yet the launch line keeps the pinned `<work>/site-b` and **New agent**
+- After step 1 `general_settings.pinned_folder` is `<work>/site-b` (`sqlite3 <data>/agents-tray.db "select pinned_folder from general_settings"`); the launch line shows it with a pin.
+- After step 2 `general_settings.last_folder` is `<work>/site-a`, yet the launch line keeps the pinned `<work>/site-b` and **New agent**
   starts there.
 
 ### CARD-13 · "Last used" unpins the folder
@@ -197,7 +197,7 @@ fixture, or a finished session there) while the last folder is another one (`<wo
 
 **Expect:**
 - In step 1 `<work>/site-b` is checked and **Last used** is not.
-- After step 2 `config.json` has no `defaultFolder`; the launch line shows the last folder without a pin.
+- After step 2 `general_settings.pinned_folder` is NULL (empty in the query); the launch line shows the last folder without a pin.
 
 ### CARD-14 · Resumes and sign-ins do not move the last folder
 `P3` · `agent` `config`
@@ -293,9 +293,9 @@ install `foot`, `kitty`, `xterm`; hide `xdg-terminal-exec`; undo both afterwards
 2. Without `xdg-terminal-exec`, with `TERMINAL=foot` in the app's environment (start it as `TERMINAL=foot <app> &`):
    click **New agent**.
 3. Without both (the app started without `TERMINAL`): click **New agent**.
-4. Quit the app; add `"terminalApp": "kitty"` to `<data>/config.json`; start the app; click **New agent**.
+4. In Settings → Launch → **Terminal**, type `kitty` into **Terminal emulator** and click **OK** (SET-55); click **New agent**.
 5. Repeat step 4 with each other installed terminal (`xterm`, `ptyxis`; `gnome-terminal`, `wezterm` and
-   `xfce4-terminal` where installed). Remove `terminalApp` afterwards.
+   `xfce4-terminal` where installed). Clear the field afterwards (**OK**).
 
 **Expect:**
 - Step 1 uses `xdg-terminal-exec` (the freedesktop default terminal), step 2 `foot`, step 3 the first known terminal

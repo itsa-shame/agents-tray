@@ -4,6 +4,7 @@ using AgentsTray.App.Linux.Tray.StatusNotifier;
 using AgentsTray.App.Linux.Tray.StatusNotifier.Properties;
 using AgentsTray.App.Linux.Tray.StatusNotifier.Requests;
 using AgentsTray.App.Linux.Tray.StatusNotifier.Signals;
+
 using ToolTip = AgentsTray.App.Linux.Tray.StatusNotifier.Properties.ToolTip;
 
 namespace AgentsTray.App.Linux.Tests.Tray.StatusNotifier;

@@ -1,57 +1,48 @@
 using System.Net.Sockets;
-using System.Text;
 
 namespace AgentsTray.Core.Instance;
 
-public enum InstanceMessage
-{
-    Show,
-    Exit
-}
-
 /// <summary>
-///     One tray app per user. The first instance holds an exclusive lock file and listens on a Unix
-///     domain socket next to it (AF_UNIX works on Windows 10 1803+, macOS and Linux); a later start
-///     sends "show" (open the card) or "exit" (the installers use it) and quits.
+///     One tray app per user and data folder. The first instance holds an exclusive lock file in the instance folder and
+///     listens on the instance channel (<see cref="IInstanceTransport" />): a later start sends "show" (open the card) or
+///     "exit" (the installers use it) and quits, and the CLI asks it for a launch's settings (<see cref="InstanceClient" />).
+///     Each connection is served on its own, so a client that goes quiet holds up nobody.
 /// </summary>
 public sealed class SingleInstance : IDisposable
 {
     private const string LockName = "app.lock";
-    private const string SocketName = "app.sock";
-    private const int MaxMessageBytes = 16;
-    private readonly Socket _listener;
 
+    /// <summary>How long a client may take to send its request.</summary>
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(2);
+
+    /// <summary>The pause after the listener failed to take a connection, before it tries again.</summary>
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(1);
+
+    private readonly IInstanceListener _listener;
     private readonly FileStream _lock;
-    private readonly string _socketPath;
+    private readonly IInstanceRequests _requests;
     private readonly CancellationTokenSource _stop = new();
 
-    private SingleInstance(FileStream fileLock, Socket listener, string socketPath, Action<InstanceMessage> onMessage)
+    private SingleInstance(FileStream fileLock, IInstanceListener listener, IInstanceRequests requests)
     {
         _lock = fileLock;
         _listener = listener;
-        _socketPath = socketPath;
-        _ = Task.Run(() => AcceptLoop(onMessage));
+        _requests = requests;
+        _ = Task.Run(AcceptLoop);
     }
 
     public void Dispose()
     {
         _stop.Cancel();
         _listener.Dispose();
-        try
-        {
-            File.Delete(_socketPath);
-        }
-        catch (IOException)
-        {
-            // The next instance deletes it.
-        }
-
         _lock.Dispose();
         _stop.Dispose();
     }
 
-    /// <summary>Null when another instance runs. <paramref name="onMessage" /> is called on a thread-pool thread.</summary>
-    public static SingleInstance? TryAcquire(string directory, Action<InstanceMessage> onMessage)
+    /// <summary>Null when another instance runs.</summary>
+    /// <exception cref="IOException">The lock is ours but the channel cannot be listened on.</exception>
+    public static SingleInstance? TryAcquire(string directory, IInstanceTransport transport,
+        IInstanceRequests requests)
     {
         Directory.CreateDirectory(directory);
         FileStream fileLock;
@@ -65,79 +56,81 @@ public sealed class SingleInstance : IDisposable
             return null;
         }
 
-        var socketPath = Path.Combine(directory, SocketName);
         try
         {
-            // The lock is ours, so a socket file left by a crashed instance is stale.
-            File.Delete(socketPath);
-            var listener = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
-            listener.Bind(new UnixDomainSocketEndPoint(socketPath));
-            listener.Listen(4);
-            return new SingleInstance(fileLock, listener, socketPath, onMessage);
+            return new SingleInstance(fileLock, transport.Listen(), requests);
         }
-        catch (Exception error) when (error is SocketException or IOException or UnauthorizedAccessException)
+        catch (IOException)
         {
             fileLock.Dispose();
-            throw new IOException($"Could not listen on {socketPath}: {error.Message}", error);
+            throw;
         }
     }
 
-    /// <summary>Tells the running instance something; false when none answers.</summary>
-    public static bool Signal(string directory, InstanceMessage message)
+    private async Task AcceptLoop()
     {
-        var socketPath = Path.Combine(directory, SocketName);
-        if (!File.Exists(socketPath)) return false;
+        while (!_stop.IsCancellationRequested)
+        {
+            Stream connection;
+            try
+            {
+                connection = await _listener.AcceptAsync(_stop.Token);
+            }
+            catch (Exception error) when (error is OperationCanceledException or ObjectDisposedException)
+            {
+                return;
+            }
+            catch (Exception error) when (error is IOException or SocketException)
+            {
+                // A client that hung up while connecting, or a pipe instance that could not be made: try again.
+                if (!await PauseAsync()) return;
 
+                continue;
+            }
+
+            _ = ServeAsync(connection);
+        }
+    }
+
+    private async Task ServeAsync(Stream connection)
+    {
+        await using (connection)
+        {
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+                timeout.CancelAfter(RequestTimeout);
+                var line = await InstanceProtocol.ReadLineAsync(connection, InstanceProtocol.MaxRequestBytes,
+                    timeout.Token);
+                switch (line is null ? null : InstanceProtocol.Decode(line))
+                {
+                    case MessageRequest request:
+                        _requests.Deliver(request.Message);
+                        break;
+                    case LaunchSettingsRequest request:
+                        await InstanceProtocol.WriteLineAsync(connection,
+                            LaunchWire.Encode(_requests.Answer(request.Query)), timeout.Token);
+                        break;
+                }
+            }
+            catch (Exception error) when (error is IOException or SocketException or OperationCanceledException
+                                              or ObjectDisposedException)
+            {
+                // A client that hung up or went quiet; the CLI reads the database instead.
+            }
+        }
+    }
+
+    private async Task<bool> PauseAsync()
+    {
         try
         {
-            using var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
-            socket.Connect(new UnixDomainSocketEndPoint(socketPath));
-            socket.Send(Encoding.ASCII.GetBytes(Encode(message) + "\n"));
-            socket.Shutdown(SocketShutdown.Both);
+            await Task.Delay(RetryDelay, _stop.Token);
             return true;
         }
-        catch (SocketException)
+        catch (OperationCanceledException)
         {
             return false;
         }
-    }
-
-    internal static string Encode(InstanceMessage message)
-    {
-        return message == InstanceMessage.Exit ? "exit" : "show";
-    }
-
-    internal static InstanceMessage? Decode(string text)
-    {
-        return text.Trim() switch
-        {
-            "show" => InstanceMessage.Show,
-            "exit" => InstanceMessage.Exit,
-            _ => null
-        };
-    }
-
-    private async Task AcceptLoop(Action<InstanceMessage> onMessage)
-    {
-        var buffer = new byte[MaxMessageBytes];
-        while (!_stop.IsCancellationRequested)
-            try
-            {
-                using var client = await _listener.AcceptAsync(_stop.Token);
-                var read = await client.ReceiveAsync(buffer, SocketFlags.None, _stop.Token);
-                if (Decode(Encoding.ASCII.GetString(buffer, 0, read)) is { } message) onMessage(message);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-            catch (ObjectDisposedException)
-            {
-                return;
-            }
-            catch (SocketException)
-            {
-                // A client that hung up early; keep listening.
-            }
     }
 }

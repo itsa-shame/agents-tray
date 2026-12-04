@@ -1,6 +1,6 @@
-using AgentsTray.Core.Agents;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Sessions;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Tests.Config;
 
@@ -78,7 +78,7 @@ public class HistoryPinsTests
         var session = new RecentSession("abc", "Release notes", Site, Now)
             { Agent = AgentKind.Codex, AccountId = "work" };
 
-        var back = PinnedSession.From(session).ToRecent();
+        var back = RecentSession.From(session.ToPinnedSession());
 
         Assert.Equal(session.SessionId, back.SessionId);
         Assert.Equal(session.Title, back.Title);

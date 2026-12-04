@@ -1382,6 +1382,19 @@
                                                    Command="{Binding NewTabCommand}" />
                             </VerticalStackLayout>
 
+                            <!-- Terminal (Linux): the emulator agents start in; empty, the hint names the one picked. -->
+                            <VerticalStackLayout IsVisible="{Binding IsTerminalAppPage}">
+                                <controls:MatchLabel Text="{Binding T.TerminalAppField}"
+                                                     IsMatch="{Binding Highlight.TerminalApp}"
+                                                     Style="{StaticResource SectionTitle}"
+                                                     Margin="{StaticResource SettingsSectionMargin}" />
+                                <Label Text="{Binding T.TerminalAppHelp}" Style="{StaticResource TypeCaption}"
+                                       LineBreakMode="WordWrap" MaxLines="-1"
+                                       Margin="{StaticResource SettingsHelpMargin}" />
+                                <Entry Text="{Binding TerminalAppText}" Placeholder="{Binding TerminalAppHint}"
+                                       MaxLength="260" Style="{StaticResource Field}" />
+                            </VerticalStackLayout>
+
                             <!--
                               Session history: the project folders, each with a check box to pin its tab (right after
                               "All") and one to show it (unticked, it leaves the history with its sessions).

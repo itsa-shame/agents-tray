@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
-using AgentsTray.Core.Agents;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Launch;
 
 namespace AgentsTray.Core.Launch;
 
@@ -32,7 +33,6 @@ public sealed record LaunchProblem(LaunchProblemKind Kind, int Index, string Sub
 /// </summary>
 public static partial class LaunchConfigRules
 {
-    public const int MaxNameLength = 40;
     public const int MaxValueLength = 1024;
 
     private const string ShellCharacters = "\"&|<>^%!";

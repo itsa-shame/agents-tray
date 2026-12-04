@@ -1,15 +1,9 @@
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
+using AgentsTray.Domain.Accounts;
 
 namespace AgentsTray.Core.Accounts;
-
-public interface ITokenProtector
-{
-    string Protect(string token);
-
-    string Unprotect(string protectedToken);
-}
 
 public sealed class TokenProtectionException(string message, Exception? inner = null) : Exception(message, inner);
 

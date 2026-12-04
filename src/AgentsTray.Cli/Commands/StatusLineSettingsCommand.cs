@@ -1,5 +1,5 @@
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Settings;
+using AgentsTray.Domain.Agents;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli.Commands;

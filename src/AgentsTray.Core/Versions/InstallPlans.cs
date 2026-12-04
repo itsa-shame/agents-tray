@@ -1,5 +1,5 @@
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Versions;
 

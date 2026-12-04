@@ -1,8 +1,9 @@
 using System.ComponentModel;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Text;
 using AgentsTray.Core.Versions;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli.Commands;
@@ -35,7 +36,7 @@ internal sealed class UninstallCommand(AppPaths paths) : Command
         var path = arguments.Required("--install", Path.IsPathFullyQualified, "a full path");
 
         using var http = new HttpText();
-        var versions = AgentVersionsFor(paths, http);
+        var versions = AgentVersionsFor(paths, http, logger);
         var name = AgentKinds.DisplayName(agent);
         var install = versions.Scanner.Scan(agent).Find(path)
                       ?? throw new CommandFailure($"{name} is not installed at {path}.");

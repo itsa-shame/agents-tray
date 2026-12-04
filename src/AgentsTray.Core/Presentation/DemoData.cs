@@ -1,13 +1,12 @@
-using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
-using AgentsTray.Core.Design;
-using AgentsTray.Core.Launch;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Sessions;
-using AgentsTray.Core.Text;
 using AgentsTray.Core.Usage;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Launch;
 
 namespace AgentsTray.Core.Presentation;
 
@@ -117,8 +116,8 @@ public sealed class DemoData(HostOs os, DateTimeOffset now) : ICardDataSource
     }
 
     /// <summary>
-    ///     The made-up user's settings and subscriptions; the data folder is the made-up user's too (shown, never
-    ///     written).
+    ///     The made-up user's settings and subscriptions, kept in memory; the data folder is the made-up user's too
+    ///     (shown, never written).
     /// </summary>
     public AppState State(Language language)
     {
@@ -157,7 +156,7 @@ public sealed class DemoData(HostOs os, DateTimeOffset now) : ICardDataSource
                 Account.Main(now), new Account("work", "Work", false, "demo", now), Account.CodexMain(now),
                 Account.AntigravityMain(now)
             ], AccountsState.MainId),
-            false);
+            new UnsavedSettingsStore());
     }
 
     private RecentSession Finished(string suffix, string title, string folder, int hoursAgo, AgentKind agent,

@@ -2,6 +2,7 @@ using Gio;
 using GLib;
 using Gtk;
 using Microsoft.Extensions.Logging;
+
 using Window = Gtk.Window;
 
 namespace AgentsTray.App.Linux.Shell;

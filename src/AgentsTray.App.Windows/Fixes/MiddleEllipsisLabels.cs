@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using AgentsTray.Core.Text;
 using Microsoft.Maui.Handlers;
 using Microsoft.UI.Xaml;
+
 using WinSize = Windows.Foundation.Size;
 using WinTextBlock = Microsoft.UI.Xaml.Controls.TextBlock;
 

@@ -1,4 +1,5 @@
-using AgentsTray.Core.Agents;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Config;
 

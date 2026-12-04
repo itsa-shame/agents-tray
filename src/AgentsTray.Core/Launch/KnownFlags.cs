@@ -1,6 +1,6 @@
 using System.Text;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Sessions.Codex;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Launch;
 

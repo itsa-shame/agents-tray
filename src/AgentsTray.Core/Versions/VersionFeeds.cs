@@ -1,9 +1,10 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.Json;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Versions;
 
 namespace AgentsTray.Core.Versions;
 

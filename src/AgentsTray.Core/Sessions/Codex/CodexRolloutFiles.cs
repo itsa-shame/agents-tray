@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using AgentsTray.Core.IO;
+using AgentsTray.Domain;
 
 namespace AgentsTray.Core.Sessions.Codex;
 

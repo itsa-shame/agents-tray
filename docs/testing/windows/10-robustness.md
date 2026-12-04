@@ -7,62 +7,77 @@ exit codes) is in [09-cli.md](09-cli.md).
 
 ## Data files
 
-### ROB-01 · A broken `config.json` falls back to the defaults
+### ROB-01 · A damaged database falls back to the defaults
 `P2` · `config`
 
-**Needs:** the app running with some settings changed (language Русский, a pinned default folder).
+**Needs:** the app running with some settings changed (language Русский, a pinned default folder); `sqlite3`
+(`winget install SQLite.SQLite` once, then a new terminal).
 
-1. Quit the app. Replace the contents of `<data>\config.json` with `{ "language": "ru", ` (cut-off JSON).
+1. Quit the app. Replace the contents of `<data>\agents-tray.db` with text, e.g.
+   `Set-Content "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" 'this is not a database'` (delete a leftover
+   `agents-tray.db-wal` / `-shm` first, if there).
 2. Start the app. Open the card.
 3. Change any setting (tray menu → **Language** → **English**).
 
 **Expect:**
-- The app starts without an error dialog; the card is in English and the default folder is the home folder (defaults).
-- After step 3, `<data>\config.json` is valid JSON again (`Get-Content <data>\config.json -Raw | ConvertFrom-Json` works).
-- Note for the record: unlike `accounts.json` (ROB-03), the broken `config.json` is not kept aside.
+- The app starts without an error dialog; the card is in English and the default folder is the home folder (defaults); the
+  subscriptions are the main ones.
+- `<data>` has `agents-tray.db.corrupt-<UTC yyyyMMddHHmmss>` holding the replaced text, and a new `agents-tray.db`;
+  `app-*.log` has, as a warning, `settings: the database was damaged, moved it to agents-tray.db.corrupt-<time> and started over`.
+- After step 3 the new database is valid: `sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "select language from general_settings"` gives `en`.
 
 ### ROB-02 · A bad value falls back on its own, the others stay
 `P3` · `config`
 
-1. Quit the app. In `<data>\config.json` set `"subscriptionView": "grid"`, `"terminal": "split"`,
-   `"tiles": {"<a subscription id>": {"color": "magenta"}}` and `"hotkeys": {"toggleCard": "Ctrl+Nope"}`; keep
-   `"language": "ru"`.
+1. Quit the app. In `<data>\agents-tray.db` set bad values, keeping `language` `ru`:
+   `sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "update general_settings set language = 'ru', terminal = 'split', subscription_view = 'grid'" "insert into tile_looks (account_id, hidden, color) values ('<a subscription id>', 0, 'magenta'), ('Bad Id', 1, null)" "insert into hotkeys (action, hotkey) values ('toggleCard', 'Ctrl+Nope')"`
+   (if `general_settings` has no row yet, change a setting in the app first, then quit; if `hotkeys` already has a
+   `toggleCard` row, `update` it instead).
 2. Start the app. Open the card, then the settings.
 
 **Expect:**
 - The interface is Russian (the good value is kept).
-- The subscriptions use the view by their number, new agents use the Windows Terminal default, the tile has no
-  background, **Open or close the card** shows **Not set**.
+- The subscriptions use the view by their number, new agents use the Windows Terminal default (new window), the tile has
+  no background, the `Bad Id` row is skipped, **Open or close the card** shows **Not set**.
 - No error dialog; `<data>\logs\app-*.log` has no `unhandled exception` line.
+- Also try `default_agent = 'gemini'` (the default agent is Claude) and `language = 'xx'` (English); nothing crashes.
 
-### ROB-03 · A broken `accounts.json` is kept aside
+### ROB-03 · A broken `accounts.json` is kept aside at the 0.8.0 import
 `P2` · `config`
 
-**Needs:** second Claude subscription.
+**Needs:** second Claude subscription (it exists in the data written by 0.8.0); no `agents-tray.db` yet, i.e. the
+first start of the new version after 0.8.0.
 
-1. Quit the app. Copy `<data>\accounts.json` to the backup folder. Replace its contents with `[[[`.
+1. Quit the app. Back up `<data>\agents-tray.db` (and `-wal` / `-shm`) to the backup folder and move them out of `<data>`;
+   put a copy of 0.8.0's `accounts.json` back in `<data>` (from the backup or `accounts.json.imported`), then replace its
+   contents with `[[[`.
 2. Start the app. Open the card.
 
 **Expect:**
 - The card shows only the main subscriptions; no error dialog.
-- `<data>\accounts.json.corrupt-<UTC yyyyMMddHHmmss>` holds the broken text.
-- Restore: quit the app, put the backed-up `accounts.json` back, start the app; the second subscription is back.
+- `<data>\accounts.json.corrupt-<UTC yyyyMMddHHmmss>` holds the broken text; the main subscriptions are stored
+  (`sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "select account_id, is_main from accounts"` lists only main rows).
+- Restore: quit the app, delete the new `agents-tray.db*`, put the backed-up database back, start the app; the second
+  subscription is back.
 
-### ROB-04 · An unreadable `accounts.json` is never wiped
+### ROB-04 · An unreadable database is never wiped
 `P3` · `config`
 
 **Needs:** second Claude subscription. The app quit.
 
-1. Note the size and hash of `<data>\accounts.json` (`Get-FileHash`).
-2. In a PowerShell window hold the file open without sharing:
-   `$h = [IO.File]::Open("$env:LOCALAPPDATA\AgentsTray\accounts.json", 'Open', 'Read', 'None')`
-3. Start the app, open the card, wait 15 s. Try **Settings → Agents → Subscriptions**.
-4. `$h.Close()`. Quit and start the app again.
+1. Note the size and hash of `<data>\agents-tray.db` (`Get-FileHash`).
+2. In a PowerShell window hold the file open exclusively:
+   `$h = [IO.File]::Open("$env:LOCALAPPDATA\AgentsTray\agents-tray.db", 'Open', 'ReadWrite', 'None')`
+3. Start the app, open the card, wait 15 s. Try **Settings → Agents → Subscriptions** and change a setting. In another
+   window run `& "$env:LOCALAPPDATA\Programs\AgentsTray\agents-tray-cli.exe" versions`.
+4. `$h.Close()`. Note the hash again. Quit and start the app again.
 
 **Expect:**
-- While the file is locked the app may show an error or no subscriptions, but it does not crash silently: what it
-  shows is written down.
-- After step 4 the hash of `accounts.json` equals the one from step 1, and the second subscription is back.
+- While the file is locked the app starts with the defaults and the main subscriptions and keeps changes in memory only;
+  `app-*.log` has the error `settings: could not read the database, changes will not be saved`; it does not crash.
+- The CLI's `versions` fails with `The tray app's settings could not be read: …`.
+- After step 4 the hash of `agents-tray.db` equals the one from step 1, and after the restart the second subscription
+  is back.
 
 ### ROB-05 · Old status records are pruned at start
 `P3` · `config`
@@ -103,6 +118,20 @@ exit codes) is in [09-cli.md](09-cli.md).
 - Step 4: at most 7 `app-*.log` files are left; the oldest dummies are gone (at least `app-20200101.log` and
   `app-20200102.log`), the file the app writes now stays.
 
+### ROB-30 · An app that does not answer: run reads the database after a second
+`P3` · `agent`
+
+**Needs:** the app running; Claude's configurations include `plan`.
+
+1. Suspend the app: Resource Monitor (`resmon`) → **CPU** → right-click `agents-tray.exe` → **Suspend Process**.
+2. `& $cli run --config plan`; `/exit`.
+3. Resume it the same way (**Resume Process**).
+
+**Expect:**
+- Step 2: the terminal shows `settings: the tray app did not answer within 1 s; reading the database`, then Claude
+  starts with `--permission-mode plan` (read from the database); the same `WRN` line is in `cli-*.log`.
+- After step 3 the app works as before, and the next `run` prints no warning.
+
 ## Secrets
 
 ### ROB-07 · A Claude token never appears on a command line
@@ -127,8 +156,8 @@ exit codes) is in [09-cli.md](09-cli.md).
    `Get-ChildItem "$env:LOCALAPPDATA\AgentsTray" -Recurse -File | Select-String -Pattern 'sk-ant-' -List | Select Path`
 
 **Expect:**
-- No hit: not in `config.json`, `logs\app-*.log`, `logs\cli-*.log`, `status\`, `launches\`.
-- `accounts.json` holds the token only as a DPAPI blob (base64, no `sk-ant-`).
+- No hit: not in `agents-tray.db`, `config.json.imported`, `accounts.json.imported` (where they exist), `logs\app-*.log`, `logs\cli-*.log`, `status\`, `launches\`.
+- `accounts.protected_token` holds the token only as a DPAPI blob (base64, no `sk-ant-`).
 
 ### ROB-09 · An agent started from the tray is not a child of a Claude session
 `P2` · `agent`
@@ -271,7 +300,7 @@ The taskbar disappears for a few seconds.
 - No English text is left in the card, its menus or the settings (product names Claude, Codex, Antigravity and flag
   names stay as they are).
 - No text is cut off or overlaps (Russian words are longer).
-- `<data>\config.json` has `"language": "ru"`, then `"en"`.
+- `general_settings.language` is `ru`, then `en`.
 
 ### ROB-19 · Russian plurals and durations
 `P3` · `agent` `config`
@@ -389,3 +418,19 @@ The taskbar disappears for a few seconds.
 **Expect:**
 - The tray icon and the card update again within 10 s; the reset times count down from the real time (about 10
   minutes less than before).
+
+### ROB-29 · A save that fails while the app runs shows an error
+`P3` · `config`
+
+**Needs:** the app running, a setting that can be changed (tray menu → **Language**).
+
+1. With the app running, make the database unwritable (a lock would only make the app wait 5 s first; a denied write
+   fails at once):
+   `icacls "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" /deny "${env:USERNAME}:(W,WD,AD)"`
+2. Change the language (tray menu → **Language** → **Русский**).
+3. Restore: `icacls "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" /remove:d $env:USERNAME`.
+
+**Expect:**
+- Step 2 shows the error dialog `The settings database could not be read or written: SQLite Error …`; the language stays
+  as it was.
+- After step 3 the same change succeeds.

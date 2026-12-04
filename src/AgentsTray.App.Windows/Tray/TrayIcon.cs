@@ -1,7 +1,8 @@
 using System.Runtime.InteropServices;
 using AgentsTray.App.WinUI.Shortcuts;
-using AgentsTray.Core.Design;
+using AgentsTray.UI.Design;
 using Microsoft.Extensions.Logging;
+
 using static AgentsTray.App.WinUI.Interop.NativeMethods;
 
 namespace AgentsTray.App.WinUI.Tray;

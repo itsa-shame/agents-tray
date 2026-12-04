@@ -4,17 +4,18 @@ using AgentsTray.App.Mac.Panels;
 using AgentsTray.App.Mac.Setup;
 using AgentsTray.App.Mac.Theme;
 using AgentsTray.App.Mac.Tray;
-using AgentsTray.Core.Config;
-using AgentsTray.Core.Design;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Config;
+using AgentsTray.UI.Design;
 using AgentsTray.UI.Platform;
 using Foundation;
 using Microsoft.Extensions.Logging;
 using UIKit;
 using UniformTypeIdentifiers;
+
 using static AgentsTray.App.Mac.Interop.ObjC;
 
 namespace AgentsTray.App.Mac.Shell;

@@ -1,7 +1,8 @@
 using System.Globalization;
 using System.Windows.Input;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Launch;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Launch;
 using AgentsTray.UI.Controls;
 
 namespace AgentsTray.UI.Card;

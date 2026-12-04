@@ -5,6 +5,7 @@ using AgentsTray.App.Linux.Tray.Menu;
 using AgentsTray.App.Linux.Tray.Menu.Requests;
 using AgentsTray.App.Linux.Tray.Menu.Responses;
 using AgentsTray.App.Linux.Tray.Menu.Signals;
+using AgentsTray.Domain;
 
 namespace AgentsTray.App.Linux.Tests.Tray.Menu;
 

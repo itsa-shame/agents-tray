@@ -5,6 +5,8 @@
         <Project Path="src/AgentsTray.App.Windows/AgentsTray.App.Windows.csproj"/>
         <Project Path="src/AgentsTray.Cli/AgentsTray.Cli.csproj"/>
         <Project Path="src/AgentsTray.Core/AgentsTray.Core.csproj"/>
+        <Project Path="src/AgentsTray.Domain/AgentsTray.Domain.csproj"/>
+        <Project Path="src/AgentsTray.Persistence/AgentsTray.Persistence.csproj"/>
         <Project Path="src/AgentsTray.UI/AgentsTray.UI.csproj"/>
     </Folder>
     <Folder Name="/tests/">
@@ -12,5 +14,8 @@
         <Project Path="tests/AgentsTray.Cli.IntegrationTests/AgentsTray.Cli.IntegrationTests.csproj"/>
         <Project Path="tests/AgentsTray.Cli.Tests/AgentsTray.Cli.Tests.csproj"/>
         <Project Path="tests/AgentsTray.Core.Tests/AgentsTray.Core.Tests.csproj"/>
+        <Project Path="tests/AgentsTray.Domain.Tests/AgentsTray.Domain.Tests.csproj"/>
+        <Project Path="tests/AgentsTray.Persistence.Tests/AgentsTray.Persistence.Tests.csproj"/>
+        <Project Path="tests/AgentsTray.UI.Tests/AgentsTray.UI.Tests.csproj"/>
     </Folder>
 </Solution>

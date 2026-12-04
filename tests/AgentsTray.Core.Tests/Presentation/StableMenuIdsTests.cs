@@ -1,4 +1,5 @@
 using AgentsTray.Core.Presentation;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Tests.Presentation;
 

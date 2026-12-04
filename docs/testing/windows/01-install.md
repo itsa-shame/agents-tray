@@ -51,8 +51,8 @@ person's OK, after the backup in the [Preparation](README.md#preparation).
   Windows App SDK).
 - No file carries a `Zone.Identifier` stream (the installer unblocks what came from the download).
 - Nothing was written to `Program Files` and no administrator prompt appeared.
-- `<data>` exists; until a setting changes it may hold only `logs\`, `instance\` and `versions\` (`probes.json` from
-  the startup scan of the agents' installs).
+- `<data>` exists; until a setting changes it holds `agents-tray.db` (empty tables, no `general_settings` row), `logs`,
+  `instance` and `versions` (`probes.json` from the startup scan of the agents' installs).
 
 ### INS-04 · Claude Code's status line is set, with a backup
 `P2` · `system`
@@ -175,17 +175,20 @@ put them back afterwards.
 `P1` · `system`
 
 **Needs:** an older version installed and running (for a same-version check, the current archive works too);
-`<data>\config.json` with some settings (language, a pinned folder: the card's arrow → **Default folder ▸**); and
-`<data>\accounts.json`, which exists only once a subscription changed (rename one in Settings → Agents →
-Subscriptions, or add one). Without it, check `config.json` alone.
+some settings in `<data>\agents-tray.db` (`general_settings`: language, a pinned folder: the card's arrow →
+**Default folder ▸**); and rows in `accounts`, which exist only once a subscription changed (rename one in Settings →
+Agents → Subscriptions, or add one). Without them, check `general_settings` alone. `sqlite3` is needed
+(`winget install SQLite.SQLite` once, then a new terminal).
 
-1. Copy `<data>\config.json` and `<data>\accounts.json` aside.
+1. Save the query output aside (reading while the app runs is fine):
+   `sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" ".dump general_settings" ".dump accounts" > <work>\db-before.sql`
 2. Run the newer archive's `install.ps1`.
 
 **Expect:**
 - The running app quits by itself (its icon goes away) and the new one starts within a few seconds; one icon only.
 - `(Get-Item <app>).VersionInfo.ProductVersion` starts with the archive's version.
-- `config.json` and `accounts.json` are unchanged; subscriptions and settings are as before.
+- The same `.dump` query run again gives output equal to `<work>\db-before.sql` (compare with `fc`); subscriptions and
+  settings are as before.
 
 ### INS-15 · Updating while an agent started from the tray runs
 `P2` · `system` `agent`
@@ -224,8 +227,8 @@ Subscriptions, or add one). Without it, check `config.json` alone.
 - The app quits (icon gone). The script prints `Status line removed from …` for both files,
   `Removed …\Startup\Agents tray.lnk` and `Removed <install>`.
 - Neither `settings.json` has a `statusLine` any more; each got a `settings.json.bak-agents-tray-*` backup.
-- `<install>` and the Startup shortcut are gone; `<data>` is still there with `config.json` and `accounts.json`
-  (where they existed before) unchanged.
+- `<install>` and the Startup shortcut are gone; `<data>` is still there with `agents-tray.db`
+  (settings and subscriptions as before; `sqlite3 <db> ".dump general_settings"` is unchanged).
 
 ### INS-19 · Uninstall while agents run
 `P3` · `system` `agent`
@@ -330,7 +333,7 @@ as administrator).
   `history-*.png`, `settings-*.png` (incl. `settings-tiles-*`, `settings-history-*`, `settings-versions-*`,
   `settings-configurations-*`, `settings-search-*`), `add-subscription-*.png` and `card-ru.png`.
 - The images show made-up subscriptions and sessions only (no names, folders or ids from this machine).
-- The process quits by itself; `<data>\config.json` is unchanged; a running app keeps its icon.
+- The process quits by itself; `sqlite3 <db> ".dump general_settings"` (the `.db` in `<data>`) is unchanged; a running app keeps its icon.
 
 ### INS-28 · The startup log names the OS and every agent install
 `P2` · `safe`
@@ -353,3 +356,24 @@ as administrator).
 **Expect:**
 - The app was started through Explorer: the new Claude session writes its transcript (a new
   `<home>\.claude\projects\…\<id>.jsonl` file) and does not say "Transcript saving is off".
+
+### INS-30 · The first start after an upgrade from 0.8.0 imports the JSON files
+`P1` · `system`
+
+**Needs:** 0.8.0 installed with `<data>\config.json` (language `ru`, a pinned folder, `terminal` `newTab`) and
+`<data>\accounts.json` (a renamed or added subscription); no `agents-tray.db` yet; the new archive; `sqlite3`
+(`winget install SQLite.SQLite`).
+
+1. Quit the app. Run the new archive's `install.ps1`; let it start the app.
+2. Read the files in `<data>` and `<data>\logs\app-*.log`; run
+   `sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "select language, terminal, pinned_folder from general_settings" "select account_id, name, is_main from accounts"`.
+3. Quit the app. Write `{ "language": "en" }` to a new `<data>\config.json`. Start the app again.
+
+**Expect:**
+- Step 2: `config.json` and `accounts.json` were renamed to `config.json.imported` and `accounts.json.imported`
+  (both kept); `app-*.log` has `settings: imported config.json into the database` and
+  `settings: imported accounts.json into the database`. The queries return `ru`, `newTab` and the pinned folder, and
+  the subscriptions as in 0.8.0; the card shows them as before.
+- Step 3: the new `config.json` is not imported while the database has settings: it stays where it is, and
+  `general_settings.language` is still `ru`.
+- Going back to 0.8.0 (not part of this case): rename the `.imported` files back.

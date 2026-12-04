@@ -1,13 +1,14 @@
-using Windows.Graphics;
-using Windows.System;
 using AgentsTray.App.WinUI.Fixes;
 using AgentsTray.App.WinUI.Interop;
-using AgentsTray.Core.Design;
 using AgentsTray.Core.Platform;
+using AgentsTray.UI.Design;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
+using Windows.Graphics;
+using Windows.System;
 using WinRT.Interop;
+
 using static AgentsTray.App.WinUI.Interop.NativeMethods;
 using NativeWindow = Microsoft.UI.Xaml.Window;
 using Window = Microsoft.Maui.Controls.Window;

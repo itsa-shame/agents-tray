@@ -20,7 +20,7 @@ Antigravity subscription). Codex limits come only from real Codex sessions.
 ### SUB-01 · Tiles while four or fewer subscriptions
 `P1` · `safe`
 
-**Needs:** **three agents**; `subscriptionView` absent from `<data>/config.json`; nothing hidden. For the last bullet,
+**Needs:** **three agents**; `general_settings.subscription_view` NULL (or no `general_settings` row); nothing hidden. For the last bullet,
 a subscription with a 32-character name (rename one in the settings, SUB-35, and put the name back afterwards).
 
 1. Open the card and look at the **Subscriptions** section.
@@ -40,7 +40,7 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
 `P2` · `config`
 
 **Needs:** 5 to 16 subscriptions in total (Claude tokens under different names, SUB-26), later **many subscriptions**
-(17 or more); `subscriptionView` absent; the app restarted after adding them.
+(17 or more); `subscription_view` NULL; the app restarted after adding them.
 
 1. Open the card with 5 to 16 subscriptions. Then with 17 or more.
 
@@ -54,19 +54,20 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
 ### SUB-03 · Reaching a limit switches the view once
 `P2` · `config`
 
-**Needs:** 5 subscriptions, one of them hidden (SUB-19), so the card shows 4; `subscriptionView` removed from
-`config.json` before the app started; the card shows tiles.
+**Needs:** 5 subscriptions, one of them hidden (SUB-19), so the card shows 4; `general_settings.subscription_view` set to NULL
+(`update general_settings set subscription_view = null`, app quit) before the app started; the card shows tiles.
 
 1. View menu → **Show hidden tiles (1)** (or add a fifth subscription, SUB-26). Open the card.
-2. Read `<data>/config.json`.
+2. Read `general_settings.subscription_view` (`sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "select subscription_view from general_settings"`;
+   `winget install SQLite.SQLite` once).
 3. Open the view menu, choose **Tiles**.
 4. Wait 15 s, close and reopen the card.
 
 **Expect:**
-- After step 1 the card shows icons; `config.json` has `"subscriptionView": "icons"`.
+- After step 1 the card shows icons; `general_settings.subscription_view` is `icons`.
 - After step 3 the card shows tiles in pages of four (SUB-06) and keeps them after the refresh and the reopening;
-  `subscriptionView` is `"tiles"`.
-- Growing past 16 subscriptions while running (from tiles or icons) switches to the list once and saves `"list"`.
+  `subscription_view` is `tiles`.
+- Growing past 16 subscriptions while running (from tiles or icons) switches to the list once and saves `list` in `subscription_view`.
 - A chosen view survives a restart (tray menu → **Exit**, start again), also with more subscriptions than its limit:
   only growth while the app runs switches it.
 
@@ -82,7 +83,7 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
 **Expect:**
 - The menu lists **Tiles**, **Icons**, **List** with the current view checked, then **Tile settings…**;
   **Show hidden tiles (n)** appears only while n tiles are hidden (SUB-19).
-- Choosing **Icons** shows icons at once and saves `"subscriptionView": "icons"`; the button's glyph follows the view.
+- Choosing **Icons** shows icons at once and saves `subscription_view` = `icons`; the button's glyph follows the view.
 - **Tile settings…** opens the settings on **Appearance & Behavior › Tiles**
   in the settings window.
 
@@ -293,7 +294,7 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
 
 **Expect:**
 - The Codex tile leaves the card at once; the others close up.
-- `config.json` has `"tiles": {"codex": {"hidden": true, "color": "teal"}}`.
+- `tile_looks` has a row `codex`, `hidden` 1, `color` `teal` (`select * from tile_looks`).
 - The view menu offers **Show hidden tiles (1)**.
 - The settings still list the Codex subscription; Codex sessions still show under **Active sessions**; the tray menu
   still starts Codex.
@@ -309,9 +310,9 @@ a subscription with a 32-character name (rename one in the settings, SUB-35, and
 
 **Expect:**
 - Step 1: a teal disc fills the tile up to its outer ring, behind the inner ring and the mark; the rings stay readable.
-  `tiles.main.color` is `"teal"`. The menu shows **Teal** checked next time.
+  `tile_looks` has `main` with `color` `teal`. The menu shows **Teal** checked next time.
 - Icons show the same disc; a list line shows it behind its mark.
-- Step 3: the disc is gone; `tiles.main` is gone from `config.json`.
+- Step 3: the disc is gone; the `main` row is gone from `tile_looks` (a default look leaves no row).
 - Light and dark themes both show the disc at partial strength (see [10-robustness.md](10-robustness.md) for themes).
 
 ### SUB-21 · Every tile hidden
@@ -348,7 +349,7 @@ installed with its native installer.
   (SUB-29).
 - Step 3: no Claude tile is left, whatever Claude subscriptions exist; "+" lists only **Codex** (and **Antigravity**
   when it is installed); the tray menu's **New agent** starts Codex (with one agent it is a plain command), and the
-  Codex tile carries the default mark even when config.json's `defaultAgent` is `claude`. Once moved back, the Claude
+  Codex tile carries the default mark even when `general_settings.default_agent` is `claude`. Once moved back, the Claude
   tiles return within a minute with their subscriptions.
 - The same holds for Antigravity: its main tile shows as soon as `agy` is found, signed in or not.
 
@@ -392,7 +393,7 @@ installed with its native installer.
 - 1: "Enter a name". 2: "This name is already used" (names compare without case; the main one is "Main").
 - 3: "This doesn't look like a Claude token (sk-ant-…)"; the token stays in its box after an error.
 - 4: the box stops at 32 characters.
-- No subscription was added (`accounts.json` unchanged).
+- No subscription was added (`select count(*) from accounts` unchanged).
 
 ### SUB-26 · Add a Claude subscription
 `P1` · `account` `config`
@@ -400,13 +401,13 @@ installed with its native installer.
 **Needs:** a token from `claude setup-token` of a second account, entered by the person.
 
 1. "+" → **Claude**. Name `Work`, paste the token, **Add**.
-2. Read `<data>/accounts.json`, `<data>/config.json`, `<data>/logs/app-*.log`.
+2. Query `select account_id, name, protected_token from accounts` in `<data>\agents-tray.db`; read `<data>/logs/app-*.log`.
 
 **Expect:**
 - The form closes; a "Work" tile appears after Claude's other tiles, plan "token", no limit data yet.
-- `accounts.json` has an entry with `"id": "work"`, `"name": "Work"` and a `protectedToken` that is
+- `accounts` has a row with `account_id` `work`, `name` `Work` and a `protected_token` that is
   a base64 DPAPI blob (no `v1:` prefix) and does not contain `sk-ant-`.
-- Neither `config.json` nor any log contains the token; `app-*.log` has "accounts: added a subscription".
+- Neither `agents-tray.db` (`Select-String -Path <db> -Pattern 'sk-ant-' -SimpleMatch`) nor any log contains the token; `app-*.log` has "accounts: added a subscription".
 
 ### SUB-27 · A token subscription's agent gets the token only in its environment
 `P2` · `agent`
@@ -426,14 +427,14 @@ installed with its native installer.
 `P2` · `account` `agent`
 
 **Needs:** Codex installed but not signed in (as in SUB-22); `<work>/site-b` pinned and `<work>/site-a` the last
-folder, so a change of `lastFolder` would show.
+folder, so a change of `last_folder` would show.
 
 1. "+" → **Codex**. Cancel the sign-in (Ctrl+C).
 
 **Expect:**
 - Windows Terminal opens in the default folder running `codex login` (through
   `<cli> run --agent codex --sign-in`), for the main Codex folder.
-- `lastFolder` in `config.json` does not change (sign-ins do not count).
+- `general_settings.last_folder` does not change (sign-ins do not count).
 - For Antigravity (its traces in `<home>/.gemini` moved away, so it has no tile) the terminal runs `agy`; it asks to
   sign in only when agy has no login in the system's credential store, since hiding its folder hides only the tile.
 - With the agent not installed, the alert "Codex was not found" (with `codex`) appears and no terminal opens.
@@ -467,7 +468,7 @@ inside). A fresh Codex has no `AGENTS.md` and maybe no skill of the user's: make
 - The form lists **Settings (config.toml): model, MCP servers, trusted projects**, **Instructions (AGENTS.md)**,
   **Skills (skills)**, all ticked; items the main folder lacks are not offered.
 - After **Add and sign in**: `<data>/codex/work/` holds copies of `config.toml`, `AGENTS.md` and `skills/` without
-  `.system`; `accounts.json` has `"id": "work"`, `"agent": "codex"`; the "Work" tile appears at once with no data.
+  `.system`; `accounts` has a row `account_id` `work`, `agent` `codex`; the "Work" tile appears at once with no data.
 - A terminal opens running `codex login` for that folder; after the sign-in `<data>/codex/work/auth.json` exists and
   the main `<home>/.codex/auth.json` is unchanged (same time stamp).
 - New agents on "Work" run `codex` with `CODEX_HOME=<data>/codex/work`.
@@ -537,8 +538,8 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 **Expect:**
 - Step 1: the radio moves, **Apply** becomes enabled, the card's default dot stays on "Main".
 - Step 2: "Main" is still the default.
-- Step 3, after **Apply**: `accounts.json` `defaultAccountId` is `work`; the dot moves to "Work".
-- After **OK**: `config.json` `defaultAgent` is `codex`, `accounts.json` `defaultCodexAccountId` is `codex`; the dot
+- Step 3, after **Apply**: `default_accounts` has `claude` → `work`; the dot moves to "Work".
+- After **OK**: `general_settings.default_agent` is `codex`, `default_accounts` has `codex` → `codex`; the dot
   moves to Codex's "Main"; the settings close.
 
 ### SUB-35 · Rename in place
@@ -554,7 +555,7 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 
 **Expect:**
 - Steps 1 and 3: the caret is in the box at once: typing reaches it without a click into it first.
-- Step 2: the row and the tile read "Office"; `accounts.json` has `"name": "Office"` (the id stays `work`).
+- Step 2: the row and the tile read "Office"; `accounts.name` is `Office` (the id stays `work`).
 - Step 3: the rename is dropped and the window stays open (Esc stopped the edit first).
 - Step 4: the row shows "This name is already used" and stays in edit mode.
 - Step 5: the main subscription is renamed (it then shows "Personal" in every language).
@@ -586,8 +587,8 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 
 **Expect:**
 - After **Cancel** nothing changed.
-- After **Remove** the row, the tile and the `accounts.json` entry with its `protectedToken` are gone;
-  `defaultAccountId` is back to `main`.
+- After **Remove** the row, the tile and the `accounts` row with its `protected_token` are gone;
+  `default_accounts` for `claude` is back to `main` (or has no row).
 - The alert appears over the settings window, not elsewhere.
 - Removing from the card (select the tile, the remove button in its details) asks the same over the card; afterwards
   the default tile is selected.

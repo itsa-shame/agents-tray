@@ -1,7 +1,5 @@
 using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Config;
-using AgentsTray.Core.Design;
 using AgentsTray.Core.Instance;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
@@ -9,6 +7,11 @@ using AgentsTray.Core.Presentation;
 using AgentsTray.Core.Sessions;
 using AgentsTray.Core.Text;
 using AgentsTray.Core.Versions;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Launch;
+using AgentsTray.Persistence;
 using AgentsTray.UI.Card;
 using AgentsTray.UI.Controls;
 using AgentsTray.UI.Design;
@@ -24,6 +27,14 @@ namespace AgentsTray.UI.Shell;
 /// </summary>
 public sealed partial class TrayController : ICardHost
 {
+    public HostOs Os => _shell.Os;
+
+    public ThemeColors Colors { get; private set; }
+
+    public Window? CardWindow { get; private set; }
+
+    public Window? PickerOwner => _settingsWindow ?? CardWindow;
+
     private static readonly TimeSpan OpenRefresh = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan ClosedRefresh = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan ReopenGuard = TimeSpan.FromMilliseconds(400);
@@ -32,7 +43,6 @@ public sealed partial class TrayController : ICardHost
     private readonly ICardDataSource _data;
     private readonly ILogger<TrayController> _logger;
     private readonly StartupOptions _options;
-
     private readonly IPlatformShell _shell;
     private readonly AppState _state;
     private readonly CardViewModel _viewModel;
@@ -61,21 +71,13 @@ public sealed partial class TrayController : ICardHost
             _actions.UseDemoVersions(DemoVersions.Snapshot(shell.Os, demo.Home),
                 agent => DemoVersions.Feed(agent, DateTimeOffset.UtcNow));
         _viewModel = new CardViewModel(_actions, _state.Texts, !shell.HistoryInWindow, !shell.SettingsInWindow,
-            shell.Os == HostOs.Windows, shell.SupportsHotkeys)
+            TerminalSettingOf(shell.Os), shell.SupportsHotkeys)
         {
             CaptionFixedOnTop = shell.CaptionFixedOnTop
         };
         _theme = shell.ReadTheme();
         Colors = Palette.For(_theme.LightApps, _theme.Transparency, _theme.Accent);
     }
-
-    public HostOs Os => _shell.Os;
-
-    public ThemeColors Colors { get; private set; }
-
-    public Window? CardWindow { get; private set; }
-
-    public Window? PickerOwner => _settingsWindow ?? CardWindow;
 
     public Page DialogPage()
     {
@@ -178,6 +180,17 @@ public sealed partial class TrayController : ICardHost
         Application.Current?.Quit();
     }
 
+    /// <summary>Windows Terminal's window-or-tab choice on Windows, the emulator on Linux; macOS always opens Terminal.</summary>
+    private static TerminalSetting TerminalSettingOf(HostOs os)
+    {
+        return os switch
+        {
+            HostOs.Windows => TerminalSetting.WindowsTerminal,
+            HostOs.Linux => TerminalSetting.Emulator,
+            _ => TerminalSetting.None
+        };
+    }
+
     private static (AppState, ICardDataSource) Demo(HostOs os)
     {
         var demo = new DemoData(os, DateTimeOffset.UtcNow);
@@ -188,18 +201,25 @@ public sealed partial class TrayController : ICardHost
     private static (AppState, ICardDataSource) Live(HostOs os, ILoggerFactory loggers, Func<VersionsSnapshot?> scanned)
     {
         var paths = AppPaths.Default();
-        var config = new AppConfigStore(paths.ConfigFile).Load(AppConfig.Defaults(Host.HomeDirectory()));
+        var logger = loggers.CreateLogger<TrayController>();
+        var configDefaults = AppConfig.Defaults(Host.HomeDirectory());
+        var now = DateTimeOffset.UtcNow;
         AppState state;
         try
         {
-            state = new AppState(paths, config, new AccountStore(paths.AccountsFile).Load(DateTimeOffset.UtcNow));
+            var store = AppStorage.Open(paths, configDefaults, now, logger);
+            var saved = new AppState(paths, AppStorage.ReadConfig(store, configDefaults),
+                AppStorage.ReadAccounts(store, now), new DatabaseSettingsStore(store));
+            // The CLI's launches are answered from this state, which is what the database holds; the state in
+            // memory below is not, and the CLI reads the database itself then.
+            Startup.AnswerLaunches(query => LaunchSettings.From(query, saved.Config, saved.Accounts), logger);
+            state = saved;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            // Answering "no subscriptions" and saving later would wipe them: keep this run read-only.
-            loggers.CreateLogger<TrayController>()
-                .LogError(error, "accounts: could not read, changes will not be saved");
-            state = new AppState(paths, config, AccountsState.Initial(DateTimeOffset.UtcNow), false);
+            // Answering "no subscriptions" and saving later would wipe them: this run keeps its changes in memory.
+            logger.LogError(error, "settings: could not read the database, changes will not be saved");
+            state = new AppState(paths, configDefaults, AccountsState.Initial(now), new UnsavedSettingsStore());
         }
 
         // The subscription folders follow the subscriptions as they change (read on the loader's background thread; the state is immutable).

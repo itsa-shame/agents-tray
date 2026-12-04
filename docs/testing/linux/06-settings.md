@@ -2,14 +2,14 @@
 
 The settings window: opening and closing, the tree, breadcrumbs, the search,
 the draft (OK / Cancel / Apply) and the pages not covered elsewhere: Language, Tiles, System, Folders,
-Session history. Agents › Subscriptions is in [04-subscriptions.md](04-subscriptions.md),
+Terminal, Session history. Agents › Subscriptions is in [04-subscriptions.md](04-subscriptions.md),
 Agents › Installations in [07-installations.md](07-installations.md), Agents › Configurations in
 [08-launch-configurations.md](08-launch-configurations.md).
 
 On Linux the settings open in a window of their own, as on Windows and macOS (SET-54): a GTK window centred on the
 screen by GNOME, with a GNOME-style frame that GTK draws itself (a header bar in the page's colour, four rounded
 corners). The session history opens in a window of its own too ([05-sessions.md](05-sessions.md), HIS-01). There is
-no Terminal page and no Keyboard shortcuts page.
+no Keyboard shortcuts page; the Terminal page holds the Terminal emulator field (SET-55).
 
 ## Opening and closing
 
@@ -119,7 +119,7 @@ no Terminal page and no Keyboard shortcuts page.
 2. Open the settings again.
 
 **Expect:**
-- The change is not saved: `<data>/config.json` is as before, the page shows the saved choice.
+- The change is not saved: `.dump general_settings` of `<data>/agents-tray.db` (`sqlite3`) is as before, the page shows the saved choice.
 
 ## Pages, breadcrumbs, back and forward
 
@@ -130,7 +130,7 @@ no Terminal page and no Keyboard shortcuts page.
 
 **Expect:**
 - The tree, in this order: **Appearance & Behavior** (Language, Tiles, System), **Agents** (Subscriptions, Installations,
-  Configurations), **Launch** (Folders), **Session history**. There is no Terminal and no Keyboard shortcuts page.
+  Configurations), **Launch** (Folders, Terminal), **Session history**. There is no Keyboard shortcuts page.
 - Each page opens with a click and shows its title in the breadcrumbs.
 
 ### SET-11 · Sections open, close and list their pages
@@ -262,7 +262,8 @@ no Terminal page and no Keyboard shortcuts page.
 
 **Expect:**
 - The settings close; the card shows the subscriptions as icons and a pin on the launch line.
-- `<data>/config.json` has `"subscriptionView": "icons"` and `defaultFolder` set to the folder the radio named.
+- `general_settings.subscription_view` is `icons` and `general_settings.pinned_folder` is the folder the radio named
+  (`sqlite3 <data>/agents-tray.db "select subscription_view, pinned_folder from general_settings"`).
 
 ### SET-24 · Apply saves and stays open
 `P2` · `config`
@@ -270,16 +271,16 @@ no Terminal page and no Keyboard shortcuts page.
 1. On **Tiles** check **List**. Click **Apply**.
 
 **Expect:**
-- The settings stay open; Apply greys out; `<data>/config.json` has `"subscriptionView": "list"`; the card shows the list.
+- The settings stay open; Apply greys out; `general_settings.subscription_view` is `list`; the card shows the list.
 
 ### SET-25 · Cancel drops every drafted page
 `P1` · `config`
 
-1. Copy `<data>/config.json` aside. On **Tiles** check another view; on **Session history** tick a folder's **Pinned**.
+1. Save `sqlite3 <data>/agents-tray.db ".dump general_settings"` and `".dump history_folders"` aside (a text file). On **Tiles** check another view; on **Session history** tick a folder's **Pinned**.
 2. Click **Cancel**. Open the settings again.
 
 **Expect:**
-- `<data>/config.json` equals the copy; both pages show the saved choices; Apply is greyed out.
+- The two `.dump` outputs equal the saved ones; both pages show the saved choices; Apply is greyed out.
 
 ### SET-26 · What the draft holds and what acts at once
 `P3` · `config` `agent`
@@ -290,7 +291,7 @@ no Terminal page and no Keyboard shortcuts page.
 2. On **Tiles** check another view (Apply enabled). Click **Cancel**.
 
 **Expect:**
-- The new name is kept after Cancel (`<data>/accounts.json` and the card show it): adding, renaming, removing and signing in
+- The new name is kept after Cancel (`accounts.name` in `<data>/agents-tray.db` and the card show it): adding, renaming, removing and signing in
   act at once, like **Switch…**, **Switch back** and **Keep** on Installations.
 - The view change is gone. Drafted are: language, the default subscription, the folder,
   the view, the tiles, the history folders, the Installations choices (install, freeze) and the configurations.
@@ -305,7 +306,7 @@ no Terminal page and no Keyboard shortcuts page.
 3. In the settings click **Apply**.
 
 **Expect:**
-- Tile A has its background and tile B stays hidden: `<data>/config.json` `tiles` holds both.
+- Tile A has its background and tile B stays hidden: `tile_looks` holds both (`sqlite3 <data>/agents-tray.db "select * from tile_looks"`): a background row for A, `hidden` 1 for B.
 
 ## Language
 
@@ -317,8 +318,8 @@ no Terminal page and no Keyboard shortcuts page.
 
 **Expect:**
 - Before OK nothing changes but the select.
-- After OK the settings, the card and the tray menu are in Russian; `<data>/config.json` has `"language": "ru"`.
-- Switching back restores English and `"language": "en"`.
+- After OK the settings, the card and the tray menu are in Russian; `general_settings.language` is `ru`.
+- Switching back restores English and `general_settings.language` is `en`.
 
 ## Tiles
 
@@ -332,7 +333,7 @@ no Terminal page and no Keyboard shortcuts page.
 **Expect:**
 - The title reads **How the card shows subscriptions**; **By their number** has the detail "tiles up to 4, icons up to 16,
   then the list".
-- The card follows each choice; `subscriptionView` is `icons`, then `list`, then absent from `<data>/config.json`.
+- The card follows each choice; `general_settings.subscription_view` is `icons`, then `list`, then NULL.
 
 ### SET-30 · The tiles table: shown or hidden
 `P2` · `config`
@@ -342,7 +343,7 @@ no Terminal page and no Keyboard shortcuts page.
 **Expect:**
 - The table lists every subscription with **Shown**, **Name**, **Agent**, **Background**.
 - After OK the tile leaves the card; the settings still list it; its sessions are still listed in the card.
-- `<data>/config.json` `tiles` has `"<id>": {"hidden": true}`.
+- `tile_looks` has a row for that `account_id` with `hidden` 1.
 
 ### SET-31 · "Show all" brings every hidden tile back
 `P2` · `config`
@@ -363,7 +364,7 @@ no Terminal page and no Keyboard shortcuts page.
 
 **Expect:**
 - The label reads `Background of “<name>”:` over **No background** and nine colours; the row's current one is ringed.
-- After step 1 the tile's disc is teal and `tiles` has `"<id>": {"color": "teal"}`; after step 2 the key is gone.
+- After step 1 the tile's disc is teal and `tile_looks` has a row for that `account_id` with `color` `teal`; after step 2 the row is gone (a default look keeps no row).
 - With no row selected the swatches belong to the first row.
 
 ## System
@@ -388,7 +389,7 @@ no Terminal page and no Keyboard shortcuts page.
 
 **Expect:**
 - **Last used** is checked, its detail is `<work>/site-a`; **Always this folder** names the current default folder.
-- After OK `<data>/config.json` has `defaultFolder` = that folder; the card's launch line shows it with a pin.
+- After OK `general_settings.pinned_folder` is that folder; the card's launch line shows it with a pin.
 
 ### SET-35 · "Choose folder…" pins another folder
 `P2` · `config`
@@ -397,18 +398,18 @@ no Terminal page and no Keyboard shortcuts page.
 2. Open **Folders**, click **Choose folder…** again and cancel the picker.
 
 **Expect:**
-- Step 1 checks **Always this folder** with `<work>/site-b` (drafted), then saves it as `defaultFolder`.
+- Step 1 checks **Always this folder** with `<work>/site-b` (drafted), then saves it as `general_settings.pinned_folder`.
 - Cancelling the picker changes nothing (Apply stays greyed out).
 
 ### SET-36 · "Last used" unpins
 `P2` · `config` `agent`
 
-**Needs:** a pinned folder; `lastFolder` = `<work>/site-a`.
+**Needs:** a pinned folder; `general_settings.last_folder` = `<work>/site-a`.
 
 1. On **Folders** check **Last used**, **OK**. In the card click **New agent**.
 
 **Expect:**
-- `defaultFolder` is gone from `<data>/config.json`; the launch line shows `<work>/site-a` without a pin.
+- `general_settings.pinned_folder` is NULL; the launch line shows `<work>/site-a` without a pin.
 - The agent starts in `<work>/site-a`.
 
 ## Session history
@@ -423,7 +424,7 @@ no Terminal page and no Keyboard shortcuts page.
 
 **Expect:**
 - Columns **Pinned**, **Shown**, **Folder**; rows for the pinned, hidden, recent and read folders.
-- In the history window the `site-b` tab comes right after **All**; `config.json` `history.pinned` holds the folder.
+- In the history window the `site-b` tab comes right after **All**; `history_folders` has a row for the folder with `kind` `pinned`.
 
 ### SET-39 · Hiding a folder from the history
 `P2` · `config`
@@ -433,8 +434,8 @@ no Terminal page and no Keyboard shortcuts page.
 2. Tick **Shown** again, **OK**.
 
 **Expect:**
-- Step 1: no `site-a` tab and none of its sessions in the history; `history.hidden` holds the folder; Recent still lists them.
-- Step 2: the tab and the sessions return; the folder leaves `history.hidden`.
+- Step 1: no `site-a` tab and none of its sessions in the history; `history_folders` has a `hidden` row for the folder; Recent still lists them.
+- Step 2: the tab and the sessions return; the folder's `hidden` row is gone.
 
 ### SET-40 · "Add folder…" offers a folder the history has not read
 `P3` · `config`
@@ -444,4 +445,31 @@ no Terminal page and no Keyboard shortcuts page.
 
 **Expect:**
 - The folder gets a row at once; after step 1 the row is gone (nothing was ticked, nothing saved).
-- After step 2 it is in `history.pinned` and keeps its row.
+- After step 2 it has a `pinned` row in `history_folders` and keeps its row.
+
+## Terminal
+
+### SET-55 · The Terminal emulator field
+`P1` · `config` `agent`
+
+**Needs:** `sqlite3` (`sudo apt install sqlite3`); `kitty` and `foot` installed (the README's recipe), and a terminal
+that automatic would pick (CARD-22); `general_settings.terminal_app` empty (`sqlite3 <data>/agents-tray.db "select terminal_app from general_settings"`
+prints an empty line or nothing).
+
+1. Open the settings, go to **Launch › Terminal**. Read the page and the field's hint.
+2. Type `kitty` into **Terminal emulator**; click **Apply**. Read `general_settings.terminal_app`. In the card click
+   **New agent**.
+3. Clear the field; click **OK**. Read `terminal_app` again. Click **New agent**.
+4. Open **Terminal** again, type `foot`, click **Cancel**. Open the settings again.
+5. Type `kitty`, `emulator` and `эмулятор` into the search box one after another (clear it between).
+6. Switch to **Русский** (**Language**, **OK**) and open **Terminal** again.
+
+**Expect:**
+- Step 1: the field is titled **Terminal emulator**, with the help "The program new agents and resumed sessions open in:
+  a name on PATH (kitty, foot, gnome-terminal) or a full path. Empty: xdg-terminal-exec, then $TERMINAL, then the first
+  common terminal found."; empty, its hint reads `Automatic: <terminal>` naming the terminal CARD-22 would pick.
+- Step 2: Apply enables and greys out; `terminal_app` is `kitty`; the new agent opens in kitty.
+- Step 3: the settings close; `terminal_app` is NULL; the new agent opens in the automatic terminal again.
+- Step 4: the field shows no `foot` (Cancel dropped it); `terminal_app` is still NULL.
+- Step 5: each word leaves **Terminal** (under **Launch**) in the tree with the field marked.
+- Step 6: the field is titled **Эмулятор терминала** and its hint reads `Автоматически: <terminal>`.

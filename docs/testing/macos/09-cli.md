@@ -1,6 +1,7 @@
 # agents-tray-cli
 
-The helper the app copies from its bundle into `<data>/bin` at its start: `statusline` (what Claude Code and the Antigravity CLI run), `run`
+The helper the app copies from its bundle into `<data>/bin` at its start (one file; it carries the native SQLite library inside and reads the tray's settings from
+`<data>/agents-tray.db`): `statusline` (what Claude Code and the Antigravity CLI run), `run`
 (what every Terminal window the tray opens runs), `switch`, `install`, `uninstall`, `versions`, `install-statusline`
 and `uninstall-statusline`. This file starts with status-line payloads that other files use to feed limits and states
 without spending quota. The tray's use of `run` is checked in [03-card.md](03-card.md) and
@@ -93,7 +94,8 @@ and a second freeze place.
   usage went to stderr). The usage: `agents-tray-cli: helper of the Agents tray app.`, a blank line, then per command
   its syntax line (indented 2) and its description (indented 6): `statusline`, `run`, `switch`, `install` (`--agent
   claude|codex|antigravity --method native|standalone|script|npm|homebrew|winget`), `uninstall`, `versions`,
-  `install-statusline`, `uninstall-statusline`.
+  `install-statusline`, `uninstall-statusline`. The `run` description ends `--config adds the flags and variables of a
+  launch configuration (the tray app's settings).`
 - Step 2: the same usage on stdout, exit code 0 each time; the last command shows its first three lines.
 - Step 3: prints nothing but `2` (a status-line command never writes to the terminal); the newest `cli-*.log` ends with
   `… ERR AgentsTray.Cli.Commands.StatusLineCommand: --agent: 'codex' is not one of claude|antigravity.`
@@ -141,7 +143,8 @@ and a second freeze place.
 ### CLI-04 · AGENTS_TRAY_ACCOUNT picks the subscription
 `P2` · `config`
 
-**Needs:** the **second Claude subscription** fixture; its id from `<data>/accounts.json` (`<id>`).
+**Needs:** the **second Claude subscription** fixture; its id from `<data>/agents-tray.db` (`sqlite3 "<data>/agents-tray.db" "select account_id, name from accounts"`;
+`<id>`).
 
 1. `AGENTS_TRAY_ACCOUNT=<id> send_claude_status 10 62 259200 33333333-4444-4555-8666-777777777777`
    (zsh passes the variable to the function's commands; or `export` it and `unset` it afterwards).
@@ -501,3 +504,34 @@ These steps use a test home through `HOME`, so the real `~/.gemini` stays untouc
 
 **Expect:**
 - No match: the logs name sessions, commands and errors, never a token or a payload's contents.
+
+### CLI-35 · Commands that need the settings fail on an unreadable database
+`P2` · `config`
+
+**Needs:** the app quit; `<data>/agents-tray.db` with settings (a changed setting) and the second Claude subscription.
+
+1. `shasum -a 256 "$data/agents-tray.db"`; `chmod 000 "$data/agents-tray.db"`.
+2. `"$cli" run --config plan; echo $?`; press Enter at the prompt. Then `"$cli" versions; echo $?`.
+3. `chmod 600 "$data/agents-tray.db"`; `shasum -a 256 "$data/agents-tray.db"`; `"$cli" versions | head -3`.
+
+**Expect:**
+- Step 2: each command prints `The tray app's settings could not be read: …` (with the reason) on stderr and fails
+  (non-zero exit); `run` does not start an agent; the same line is in `cli-*.log` as an error.
+- Step 3: the hash equals the one from step 1 (nothing was written or wiped); `versions` works again.
+
+### CLI-36 · run takes the launch from the running app
+`P2` · `agent`
+
+**Needs:** the app running; Claude's configurations include `plan`; the second Claude subscription (`<id>`). Change no
+setting in the app until step 3 is done: a save fails while the file is unreadable.
+
+1. `chmod 000 "$data/agents-tray.db"`
+2. `"$cli" run --account <id> --config plan`; `pgrep -lf claude`; `/exit`.
+3. `chmod 600 "$data/agents-tray.db"`; quit the app (menu → **Exit**); `"$cli" run --account <id> --config plan`;
+   `/exit`.
+
+**Expect:**
+- Step 2: Claude starts on the subscription with `--permission-mode plan` although the database cannot be read: the
+  running app answered over `$data/instance/app.sock`. No warning in the terminal.
+- `ls -ld "$data/instance"; ls -l "$data/instance/app.sock"` while the app runs: `drwx------` and `srw-------`.
+- Step 3: the same start, read from the database (the app is not running).

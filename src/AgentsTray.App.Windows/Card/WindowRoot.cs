@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
+
 using Colors = Microsoft.UI.Colors;
 using NativeWindow = Microsoft.UI.Xaml.Window;
 using Visibility = Microsoft.UI.Xaml.Visibility;

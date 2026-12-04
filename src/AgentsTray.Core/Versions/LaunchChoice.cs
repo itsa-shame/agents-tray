@@ -1,6 +1,6 @@
-using AgentsTray.Core.Agents;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Launch;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Versions;
 
@@ -11,9 +11,10 @@ namespace AgentsTray.Core.Versions;
 public static class LaunchChoice
 {
     /// <summary>The install chosen on the versions page while its file exists, else what the locator finds.</summary>
-    public static string? Executable(AgentKind agent, AppConfig config, Func<AgentKind, string?> locate)
+    /// <param name="pref">The agent's choices on the versions page; null when it has none.</param>
+    public static string? Executable(AgentKind agent, AgentVersionPref? pref, Func<AgentKind, string?> locate)
     {
-        return config.Versions.For(agent).Install is { } chosen && File.Exists(chosen) ? chosen : locate(agent);
+        return pref?.Install is { } chosen && File.Exists(chosen) ? chosen : locate(agent);
     }
 
     /// <summary>

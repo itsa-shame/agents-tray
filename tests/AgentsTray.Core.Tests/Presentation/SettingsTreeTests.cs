@@ -1,11 +1,12 @@
 using AgentsTray.Core.Presentation;
+using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Tests.Presentation;
 
 public class SettingsTreeTests
 {
-    private static readonly IReadOnlyList<SettingsNode> Full = SettingsTree.For(true, true);
-    private static readonly IReadOnlyList<SettingsNode> Plain = SettingsTree.For(false, false);
+    private static readonly IReadOnlyList<SettingsNode> Full = SettingsTree.For(TerminalSetting.WindowsTerminal, true);
+    private static readonly IReadOnlyList<SettingsNode> Plain = SettingsTree.For(TerminalSetting.None, false);
 
     [Fact]
     public void The_tree_lists_sections_before_their_pages_and_follows_what_the_platform_has()
@@ -26,6 +27,16 @@ public class SettingsTreeTests
                 SettingsPageId.Configurations, SettingsPageId.Launch, SettingsPageId.Folders, SettingsPageId.History
             ],
             Plain.Select(node => node.Page));
+    }
+
+    [Fact]
+    public void Linux_has_the_emulator_page_under_launch_instead_of_windows_terminal()
+    {
+        var linux = SettingsTree.For(TerminalSetting.Emulator, false);
+
+        Assert.Equal([SettingsPageId.Launch, SettingsPageId.TerminalApp], SettingsTree.Path(linux, SettingsPageId.TerminalApp));
+        Assert.Null(SettingsTree.Find(linux, SettingsPageId.Terminal));
+        Assert.Null(SettingsTree.Find(Full, SettingsPageId.TerminalApp));
     }
 
     [Fact]

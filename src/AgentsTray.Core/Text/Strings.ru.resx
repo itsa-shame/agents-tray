@@ -147,6 +147,15 @@
     <data name="TerminalNewTab" xml:space="preserve">
     <value>Новая вкладка в последнем окне</value>
   </data>
+    <data name="TerminalAppField" xml:space="preserve">
+    <value>Эмулятор терминала</value>
+  </data>
+    <data name="TerminalAppHelp" xml:space="preserve">
+    <value>Программа, в которой открываются новые агенты и продолженные сессии: имя из PATH (kitty, foot, gnome-terminal) или полный путь. Пусто: xdg-terminal-exec, затем $TERMINAL, затем первый найденный из распространённых терминалов.</value>
+  </data>
+    <data name="TerminalAppAutomatic" xml:space="preserve">
+    <value>Автоматически: {0}</value>
+  </data>
     <data name="SubscriptionsHelp" xml:space="preserve">
     <value>Отмеченная — по умолчанию: её используют меню трея, «Продолжить» и плитка, выбранная при открытии карточки.</value>
   </data>
@@ -461,6 +470,9 @@
   </data>
     <data name="SearchWordsTerminal" xml:space="preserve">
     <value>терминал окно вкладка консоль</value>
+  </data>
+    <data name="SearchWordsTerminalApp" xml:space="preserve">
+    <value>терминал эмулятор консоль программа</value>
   </data>
     <data name="SearchWordsShortcuts" xml:space="preserve">
     <value>горячие клавиши сочетания клавиатура</value>
@@ -958,7 +970,7 @@
     <value>Запуск: {0}</value>
   </data>
     <data name="ConfigurationsHelp" xml:space="preserve">
-    <value>Радио отмечает конфигурацию агента по умолчанию: с ней запускаются подписки без своей. Значения хранятся в config.json открытым текстом: токены сюда не кладите.</value>
+    <value>Радио отмечает конфигурацию агента по умолчанию: с ней запускаются подписки без своей. Значения хранятся в настройках открытым текстом: токены сюда не кладите.</value>
   </data>
     <data name="DangerousFlag" xml:space="preserve">
     <value>отключает проверки безопасности</value>

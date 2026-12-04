@@ -1,6 +1,6 @@
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Versions;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Tests.Versions;
 

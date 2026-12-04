@@ -1,7 +1,7 @@
-using AgentsTray.Core.Agents;
 using AgentsTray.Core.Launch;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Settings;
+using AgentsTray.Domain.Agents;
 using Foundation;
 using Microsoft.Extensions.Logging;
 

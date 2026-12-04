@@ -1,4 +1,5 @@
-using AgentsTray.Core.Agents;
+using AgentsTray.Domain;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Sessions.Processes;
 

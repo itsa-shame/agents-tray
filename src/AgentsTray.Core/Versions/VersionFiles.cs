@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using AgentsTray.Core.IO;
+using AgentsTray.Domain.Versions;
 
 namespace AgentsTray.Core.Versions;
 
