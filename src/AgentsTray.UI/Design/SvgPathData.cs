@@ -3,9 +3,6 @@ using System.Text;
 
 namespace AgentsTray.UI.Design;
 
-/// <summary>One command of SVG path data with its numbers (arc flags as 0 or 1).</summary>
-public sealed record PathSegment(char Command, IReadOnlyList<double> Args);
-
 /// <summary>
 ///     Reads SVG path data and rewrites it for XAML. Exported icons use the compact SVG grammar
 ///     (<c>50.357-28.257.843</c> is three numbers; the arc flags in <c>0 013.046</c> are <c>0 1</c>

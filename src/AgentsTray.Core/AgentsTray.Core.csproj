@@ -2,8 +2,8 @@
 
     <PropertyGroup>
         <!--
-          Cross-platform: the pieces that differ per OS sit behind interfaces in Platform\ and Services\
-          (Subscriptions\Protection\, Launch\Terminals\, Sessions\Processes\).
+          Cross-platform: the pieces that differ per OS sit behind interfaces in Instance\Transports\ and Services\
+          (Subscriptions\Protection\, Launch\Terminals\, Sessions\Processes\); Platform\ says which OS it is.
         -->
         <TargetFramework>net10.0</TargetFramework>
         <RootNamespace>AgentsTray.Core</RootNamespace>

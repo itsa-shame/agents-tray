@@ -1,6 +1,5 @@
-using AgentsTray.Core.Platform;
+using AgentsTray.UI.Common.Platform;
 using AgentsTray.UI.Design;
-using AgentsTray.UI.Platform;
 using CoreGraphics;
 using Foundation;
 

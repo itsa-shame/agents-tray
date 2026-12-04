@@ -1,6 +1,6 @@
+using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Agents.Abstractions;
 using AgentsTray.Core.Services.Installations.Freeze;
-using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 

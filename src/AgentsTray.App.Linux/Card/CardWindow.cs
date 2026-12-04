@@ -1,6 +1,6 @@
 using AgentsTray.App.Linux.Interop;
 using AgentsTray.App.Linux.Tray.StatusNotifier;
-using AgentsTray.Core.Platform;
+using AgentsTray.UI.Common.Platform;
 using Microsoft.Extensions.Logging;
 
 using Window = Gtk.Window;

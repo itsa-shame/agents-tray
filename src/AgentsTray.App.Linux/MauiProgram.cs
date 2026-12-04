@@ -1,7 +1,7 @@
 using AgentsTray.App.Linux.Fixes;
 using AgentsTray.App.Linux.Shell;
 using AgentsTray.UI;
-using AgentsTray.UI.Hosting;
+using AgentsTray.UI.Common.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Platforms.Linux.Gtk4.Hosting;
 

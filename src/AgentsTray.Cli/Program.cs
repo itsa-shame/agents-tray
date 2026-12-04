@@ -1,6 +1,5 @@
 using AgentsTray.Cli;
 using AgentsTray.Cli.Commands;
-using AgentsTray.Core.IO;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Services.Agents;
 using Microsoft.Extensions.Logging;

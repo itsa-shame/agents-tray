@@ -1,5 +1,5 @@
+using AgentsTray.UI.Common.Platform;
 using AgentsTray.UI.Design;
-using AgentsTray.UI.Platform;
 using Microsoft.Win32;
 
 namespace AgentsTray.App.WinUI.Theme;

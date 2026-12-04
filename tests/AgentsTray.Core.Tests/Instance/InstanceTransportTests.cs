@@ -1,4 +1,6 @@
 using AgentsTray.Core.Instance;
+using AgentsTray.Core.Instance.Protocol;
+using AgentsTray.Core.Instance.Transports;
 using AgentsTray.Core.Platform;
 using Microsoft.Extensions.Logging;
 

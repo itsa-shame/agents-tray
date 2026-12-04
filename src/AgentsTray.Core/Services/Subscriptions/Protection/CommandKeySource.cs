@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
-using AgentsTray.Core.IO;
+using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Subscriptions.Models;
-using AgentsTray.Domain.Accounts;
 
 namespace AgentsTray.Core.Services.Subscriptions.Protection;
 

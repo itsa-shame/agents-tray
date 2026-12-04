@@ -1,5 +1,5 @@
 using AgentsTray.Core.Platform;
-using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Core.Processes;
 using AgentsTray.Domain.Accounts;
 
 namespace AgentsTray.Core.Services.Launch.Commands;

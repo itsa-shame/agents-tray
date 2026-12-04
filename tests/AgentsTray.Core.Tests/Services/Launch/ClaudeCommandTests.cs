@@ -1,3 +1,4 @@
+using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Launch.Commands;
 
 namespace AgentsTray.Core.Tests.Services.Launch;
@@ -54,5 +55,19 @@ public class ClaudeCommandTests
     public void Another_account_without_a_token_is_an_error()
     {
         Assert.Throws<ArgumentException>(() => ClaudeCommand.For(Claude, @"D:\Projects", "work", null, null));
+    }
+
+    [Fact]
+    public void Inherited_session_variables_are_dropped_only_on_windows()
+    {
+        string[] names = ["CLAUDECODE", "CLAUDE_CODE_SESSION_ID", "PATH"];
+
+        Assert.Empty(ClaudeCommand.VariablesToDrop(HostOs.MacOS, names));
+        Assert.Empty(ClaudeCommand.VariablesToDrop(HostOs.Linux, names));
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Contains("CLAUDECODE", ClaudeCommand.VariablesToDrop(HostOs.Windows, names));
+            Assert.DoesNotContain("PATH", ClaudeCommand.VariablesToDrop(HostOs.Windows, names));
+        }
     }
 }

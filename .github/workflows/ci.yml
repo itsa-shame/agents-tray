@@ -139,7 +139,7 @@ jobs:
         run: dotnet test tests\AgentsTray.Core.Tests -c Release
       - name: Persistence tests
         run: dotnet test tests\AgentsTray.Persistence.Tests -c Release
-      - name: UI tests   # the Design code: palette, marks, rings, tray icon raster
+      - name: UI tests   # design, the components' builders (card rows, search, settings), texts
         run: dotnet test tests\AgentsTray.UI.Tests -c Release
       - name: CLI tests
         run: dotnet test tests\AgentsTray.Cli.Tests -c Release
@@ -214,8 +214,8 @@ jobs:
         run: dotnet test tests/AgentsTray.Core.Tests -c Release --filter "Paths!=Windows"   # Windows paths in their data: those run on Windows only
       - name: Persistence tests
         run: dotnet test tests/AgentsTray.Persistence.Tests -c Release --filter "Paths!=Windows"
-      - name: UI tests   # the Design code: palette, marks, rings, tray icon raster
-        run: dotnet test tests/AgentsTray.UI.Tests -c Release
+      - name: UI tests   # design, the components' builders (card rows, search, settings), texts
+        run: dotnet test tests/AgentsTray.UI.Tests -c Release --filter "Paths!=Windows"
       - name: Linux head tests   # the tray's D-Bus layer, its menu and icon, without a bus
         run: dotnet test tests/AgentsTray.App.Linux.Tests -c Release
       - name: CLI tests
@@ -294,8 +294,8 @@ jobs:
         run: dotnet test tests/AgentsTray.Core.Tests -c Release --filter "Paths!=Windows"   # Windows paths in their data: those run on Windows only
       - name: Persistence tests
         run: dotnet test tests/AgentsTray.Persistence.Tests -c Release --filter "Paths!=Windows"
-      - name: UI tests   # the Design code: palette, marks, rings, tray icon raster
-        run: dotnet test tests/AgentsTray.UI.Tests -c Release
+      - name: UI tests   # design, the components' builders (card rows, search, settings), texts
+        run: dotnet test tests/AgentsTray.UI.Tests -c Release --filter "Paths!=Windows"
       - name: CLI tests
         run: dotnet test tests/AgentsTray.Cli.Tests -c Release
 

@@ -1,13 +1,11 @@
 using System.Collections.Concurrent;
 using AgentsTray.App.Linux.Tray.DBus;
 using AgentsTray.App.Linux.Tray.DBus.Protocol;
-using AgentsTray.App.Linux.Tray.DBus.Standard;
 using AgentsTray.App.Linux.Tray.DBus.Standard.Responses;
 using AgentsTray.App.Linux.Tray.DBus.Types;
 using AgentsTray.App.Linux.Tray.Menu;
 using AgentsTray.App.Linux.Tray.Menu.Responses;
-using AgentsTray.Domain.Config;
-using AgentsTray.UI.Platform;
+using AgentsTray.UI.Common.Platform;
 
 namespace AgentsTray.App.Linux.Tests.Tray.Menu;
 

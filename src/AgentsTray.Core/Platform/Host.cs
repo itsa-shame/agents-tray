@@ -1,12 +1,5 @@
 namespace AgentsTray.Core.Platform;
 
-public enum HostOs
-{
-    Windows,
-    MacOS,
-    Linux
-}
-
 /// <summary>The operating system the app or the CLI runs on, and the user's home folder there.</summary>
 public static class Host
 {

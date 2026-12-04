@@ -1,5 +1,5 @@
+using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Launch.Configurations;
-using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Sessions.Codex;
 using AgentsTray.Domain;
 using AgentsTray.Domain.Agents;

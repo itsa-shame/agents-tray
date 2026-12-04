@@ -2,59 +2,6 @@ using System.Globalization;
 
 namespace AgentsTray.UI.Design;
 
-/// <summary>What the tray icon shows: the robot head and, with sessions running, a count badge.</summary>
-/// <param name="Size">Pixels per side.</param>
-/// <param name="LightPanel">The taskbar or panel is light, so the mark is dark.</param>
-/// <param name="Template">macOS menu-bar template: only alpha counts (the system colours it).</param>
-/// <param name="Mark">
-///     The mark's own colour (a window's title-bar icon, like the card's accent mark); null = panel
-///     contrast.
-/// </param>
-public sealed record TrayIconState(
-    int Size,
-    int Sessions,
-    int Working,
-    bool LightPanel,
-    Rgba Accent,
-    bool Template = false,
-    Rgba? Mark = null);
-
-/// <summary>Straight (not premultiplied) RGBA pixels, rows top to bottom.</summary>
-public sealed record IconBitmap(int Width, int Height, byte[] Rgba)
-{
-    public Rgba Pixel(int x, int y)
-    {
-        var i = (y * Width + x) * 4;
-        return new Rgba(Rgba[i], Rgba[i + 1], Rgba[i + 2], Rgba[i + 3]);
-    }
-
-    /// <summary>B, G, R, A per pixel (Windows icons).</summary>
-    public byte[] ToBgra()
-    {
-        return Swizzle(2, 1, 0, 3);
-    }
-
-    /// <summary>A, R, G, B per pixel, i.e. ARGB32 in network byte order (StatusNotifierItem IconPixmap).</summary>
-    public byte[] ToArgbBigEndian()
-    {
-        return Swizzle(3, 0, 1, 2);
-    }
-
-    private byte[] Swizzle(int first, int second, int third, int fourth)
-    {
-        var result = new byte[Rgba.Length];
-        for (var i = 0; i < Rgba.Length; i += 4)
-        {
-            result[i] = Rgba[i + first];
-            result[i + 1] = Rgba[i + second];
-            result[i + 2] = Rgba[i + third];
-            result[i + 3] = Rgba[i + fourth];
-        }
-
-        return result;
-    }
-}
-
 /// <summary>
 ///     Draws the tray icon at its pixel size with 4×4 supersampling, so every platform gets the same
 ///     pixels without a graphics stack. The badge takes the place of the right antenna's ball (the face

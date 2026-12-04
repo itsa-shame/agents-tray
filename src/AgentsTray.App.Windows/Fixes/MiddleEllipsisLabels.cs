@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using AgentsTray.UI.Text;
+using AgentsTray.UI.Common.Text;
 using Microsoft.Maui.Handlers;
 using Microsoft.UI.Xaml;
 

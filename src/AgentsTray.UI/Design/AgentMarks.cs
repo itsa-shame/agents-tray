@@ -2,10 +2,6 @@ using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.UI.Design;
 
-/// <summary>An agent's mark: absolute M L C Z path data (<see cref="SvgPathData.Simplify" />) and its own colour, if any.</summary>
-/// <param name="Brand">The mark's colour; null draws it in the theme's text colour (white on dark, black on light).</param>
-public sealed record AgentMark(string PathData, Rgba? Brand);
-
 /// <summary>
 ///     The agents' marks, each a single path in a 24×24 box. Claude's is the Simple Icons mark (CC0,
 ///     <c>icons/claude.svg</c>, taken from claude.ai); Codex's (a rounded square with a <c>&gt;_</c> prompt

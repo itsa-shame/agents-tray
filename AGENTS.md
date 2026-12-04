@@ -30,16 +30,23 @@ src\AgentsTray.Domain     net10.0, no references: the domain models, with the ru
   Versions\               SemanticVersion
 src\AgentsTray.Core       net10.0, the logic over the domain models + file access, fully unit-tested. A feature is a
                           service with its interface (I<Feature>Service), used by the app (the DI container,
-                          UI\Hosting\AppServices) and the CLI (its Program builds what a command needs); what is
+                          UI\Common\Hosting\AppServices) and the CLI (its Program builds what a command needs); what is
                           particular to an agent is a part the agent hands out (IAgent: Installation, Subscriptions,
                           StatusLine, CreateSessions), so no service branches on the agent's kind
-  Platform\               HostOs, home folder, full-path rules per OS; MenuBarPlacement (the macOS card under its icon,
-                          AppKit coordinates, the iPad idiom's scale); LinuxPlacement (X11 place and direction);
-                          CardDirection (upward from a tray at the bottom, downward from one at the top)
-  Instance\               single instance (lock file) and the instance channel: IInstanceTransport (NamedPipeTransport on
-                          Windows, UnixSocketTransport on macOS/Linux), InstanceProtocol (show / exit / launch, one line
-                          each way), LaunchWire (the launch question and answer as JSON), InstanceClient (second start,
-                          CLI), IInstanceRequests (what the app answers)
+  Platform\               HostOs + Host: the OS it runs on, the home folder, full-path rules and the PATH separator per OS
+  Paths\                  AppPaths: the app's data folder per OS and what lives in it (database, status records, logs,
+                          the instance folder, subscription folders, the versions page's files)
+  IO\                     SharedFile (a write replaces the file in one step, a read survives a concurrent replace),
+                          TailReader (the end of a file others append to), JsonRead (lenient reading of other programs'
+                          JSON), JsonOptions (the app's own JSON)
+  Processes\              ProcessStartSpec (a process to start: arguments one by one, variables to set or remove),
+                          ICommandRunner + ProcessCommandRunner (a helper command run to completion, secrets through
+                          stdin; CommandResult), ProcessEnvironment
+  Instance\               single instance (SingleInstance: the lock file, serving the channel; IInstanceRequests +
+                          InstanceMessage: what the app answers) and InstanceClient (a second start, the CLI);
+                          Transports\: IInstanceTransport (NamedPipeTransport on Windows, UnixSocketTransport on
+                          macOS/Linux, InstanceTransports picks one); Protocol\: InstanceProtocol (show / exit / launch,
+                          one line each way, the requests), LaunchWire (the launch question and answer as JSON)
   Logging\                AppLogging: Serilog rolling files app-yyyyMMdd.log / cli-yyyyMMdd.log (daily and at 1 MB, 7
                           kept, shared by several processes), read through Microsoft.Extensions.Logging (ILogger<T>)
   Services\<Feature>\     the service and its interface at the top; Abstractions\ (the part an agent implements),
@@ -89,7 +96,7 @@ src\AgentsTray.Core       net10.0, the logic over the domain models + file acces
                           ProcessLauncher, HelperCopy (the CLI the macOS bundle carries -> <data>/bin when missing or
                           older, by rename), AutomationConsent (--request-automation: macOS's Terminal / iTerm2
                           permission per target, read, asked once if undecided, osascript fallback); Models\: TrayCli
-                          (the CLI's path), ProcessStartSpec, the terminals' requests
+                          (the CLI's path), the terminals' requests
     Installations\        IInstallationService + InstallationService (what the versions page and the CLI's switch,
                           install, uninstall and versions use: scans one at a time, feeds, plans, freeze;
                           DemoInstallationService in the UI for screenshots); Abstractions\: IAgentInstallation (what an
@@ -134,35 +141,58 @@ src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|antigravit
   Commands\               Command (base: name, usage lines, CommandWindow, options and flags; reads the Arguments,
                           reports a CommandFailure with its ExitCodes, ignores Ctrl+C and waits for Enter where the
                           window asks; RunVisibly for an install method's command), one class per command
+  PlainConsole            the printing commands' stdout / stderr on the raw descriptors on macOS and Linux (no terminfo
+                          keypad_xmit ahead of the text); run and switch keep System.Console
   LoggingConfiguration    every line to cli-*.log and, except for the status line, to the terminal as plain text
                           (warnings and errors on stderr)
-src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) shared by all heads:
-                          card XAML (CardPage; SubscriptionsView, SearchView, SettingsView, RecentRowView, LimitView),
-                          HistoryPage + SettingsPage (panel windows) + view models (CardViewModel, SessionSearchViewModel,
-                          SettingsViewModel + .Search, .Hotkeys, .Versions, .Configurations), controls (LimitRings, AgentMarkView,
-                          RadioMark, RadioRow, ShrinkRow (a row whose marked labels end in "…" instead of overflowing),
-                          ReversibleStack (a vertical stack arranged bottom-up on demand: the card's sections),
-                          MatchLabel, MenuLayer + MenuRows (the card's and the history window's menus), SelectPopupLayer…),
-                          Design\ (plain .NET, no MAUI types, so the heads and the tests use it as is: Palette (theme +
-                          accent -> tokens), TileTints (a tile colour's tint per theme), RobotMark, AgentMarks + SvgPathData/
+src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) shared by all heads
+  AgentsTrayApp, Startup  the Application (theme resources, Styles); Startup + StartupOptions: switches --show, --exit,
+                          --screenshots, --render-icons, --request-automation; single instance
+  Components\<Component>\ a window or a layer shared by windows: its XAML views at the top, ViewModels\ (the view models
+                          and their row and editor items), Models\ (records and enums), Helpers\ (static builders: plain
+                          .NET, read from Core, unit-tested)
+    Card\                 CardPage + SubscriptionsView + LimitView; ICardDataSource + CardDataLoader (the card's snapshot
+                          from the sessions and history services); ViewModels\: CardViewModel (+ ICardActions), tile /
+                          session / page items, RowCommands; Models\: CardSnapshot, the rows (LimitRow, LimitGroup,
+                          AccountRow, SessionRow, RecentRow), RecentEntry; Helpers\: CardRows (texts/values the card
+                          shows), TileLayout, RecentList
+    History\              HistoryPage (panel window) + SearchView (also the card's search) + RecentRowView (the card's
+                          recent rows too); ViewModels\: SessionSearchViewModel, RecentItem, SearchTabItem, PagerItem;
+                          Models\: SearchTab, SearchResults; Helpers\: SessionSearch (query terms, folder tabs, results),
+                          Pager
+    Settings\             SettingsPage (panel window) + SettingsView; ViewModels\: SettingsViewModel (+ .Configurations,
+                          .Draft, .History, .Hotkeys, .Navigation, .Search, .Subscriptions, .Tiles, .Versions),
+                          ISettingsActions, Rows\ (list items: subscriptions, installs, shortcuts, tiles, navigation,
+                          launch configurations), Editors\ (rename, add subscription / folder, flag and variable rows);
+                          Models\: SettingsPageId, SettingsNode, SettingsKeys + SettingsEntry + SettingsMatch,
+                          SettingsHighlight, ShortcutGroup, the versions page's records, TerminalSetting; Helpers\:
+                          SettingsTree + SettingsSearch (settings pages, index, matches), ShortcutTree, VersionsPage
+    Tips\                 SessionTipView + TipLayer + HoverTip (the session rows' own tips); Models\: SessionTip,
+                          TipFact; Helpers\: SessionTooltips
+    Menus\                MenuLayer + MenuRows (the card's and the history window's menus); Models\: MenuFrame;
+                          Helpers\: MenuPlacement (where the app's own menus open)
+  Common\                 ObservableObject (the view models' base), ValueList (a list with value equality)
+    Controls\             LimitRings, AgentMarkView, CardButton, Glyph, RadioMark, RadioRow, ShrinkRow (a row whose
+                          marked labels end in "…" instead of overflowing), ReversibleStack (a vertical stack arranged
+                          bottom-up on demand: the card's sections), MatchLabel, SelectBox + SelectPopupLayer, behaviours…
+    Shell\                TrayController (+ .History, .Settings, .Sizing, .Screenshots), AgentActions (the card's and
+                          menu's actions over the services: dialogs, texts, nothing of the agents' own), TrayMenus,
+                          PanelTitleBars
+    Platform\             IPlatformShell: what each head implements, MenuEntry; CardDirection: upward from a tray at the
+                          bottom, downward from one at the top; MenuBarPlacement + ScreenRect: the macOS card under its
+                          icon in AppKit coordinates, the iPad idiom's scale, plain .NET and tested here because the Mac
+                          head has no test project
+    Hosting\              AgentsTrayHosting (UseAgentsTray), AppServices: the services registered in the head's
+                          container; AppSession: the state opened, or the demo's
+    Demo\                 DemoData + DemoVersions + DemoInstallationService (screenshots)
+    Text\                 Plural, Formatting (durations, token counts), MiddleEllipsis (the Windows head's labels)
+  Design\                 plain .NET, no MAUI types, so the heads and the tests use it as is: Palette (theme + accent ->
+                          tokens), TileTints (a tile colour's tint per theme), RobotMark, AgentMarks + SvgPathData/
                           SvgPathSimplifier, RingArc (tiles), RowFit (widths of a row that must not grow past its space:
-                          ShrinkRow), TrayIconRaster, PngEncoder, IconPreview; with the theme resources, Icons, Styles),
-                          Presentation\ (plain .NET too: what the card and the settings show, read from Core:
-                          CardRows (texts/values the card shows), CardDataLoader (the card's snapshot from the sessions and
-                          history services), TileLayout,
-                          RecentList, SessionSearch (query terms, folder tabs, results), SessionTooltips, SettingsTree +
-                          SettingsSearch (settings pages, index, matches), ShortcutTree, VersionsPage, MenuPlacement
-                          (where the app's own menus open), DemoData + DemoVersions (screenshots)),
-                          Text\ (Texts: every text the app shows, English and Russian from Strings.resx /
-                          Strings.ru.resx, embedded under fixed names and picked by the app's language setting, not the
-                          culture; Plural, Formatting (durations, token counts), MiddleEllipsis (the Windows head's
-                          labels); SettingsTexts: AppState.Texts / ISettingsService.Texts in the chosen language),
-                          TrayController (+ .History, .Settings, .Sizing, .Screenshots), AgentActions (the card's and
-                          menu's actions over the services: dialogs, texts, nothing of the agents' own),
-                          IPlatformShell (what each head implements), Hosting\ (AppServices: the services registered in
-                          the head's container; AppSession: the state opened, or the demo's), Startup (switches --show,
-                          --exit, --screenshots,
-                          --render-icons, --request-automation; single instance)
+                          ShrinkRow), TrayIconRaster, PngEncoder, IconPreview; with the theme resources, Icons
+  Resources\              Texts: every text the app shows, English and Russian from Strings.resx / Strings.ru.resx,
+                          embedded under fixed names and picked by the app's language setting, not the culture;
+                          SettingsTexts: AppState.Texts / ISettingsService.Texts in the chosen language; Styles.xaml
 src\AgentsTray.App.props  what the three heads share: executable name (agents-tray), application id and title, the XAML
                           source generator, the UI and Core references, the app icon (assets\appicon.svg)
 src\AgentsTray.App.Windows  MAUI head for Windows (net10.0-windows10.0.19041.0, WinUI 3; root namespace
@@ -174,24 +204,29 @@ src\AgentsTray.App.Mac    MAUI head for macOS (net10.0-maccatalyst): Mac shell, 
                           and the status lines when it copied
 src\AgentsTray.App.Linux  MAUI head on the GTK4 backend (net10.0): GTK shell, StatusNotifierItem + DBusMenu over D-Bus
                           (StableMenuIds + MenuLayout: the menu's ids, one id per item and set of properties),
-                          LinuxPanels (whether the panel under the tray icon is light, by desktop), workarounds for the backend's gaps (gesture bridge, Border sizes, card surface layout, Quit)
+                          LinuxPanels (whether the panel under the tray icon is light, by desktop), Card\ LinuxPlacement
+                          (the card's X11 place and direction, PixelRect), workarounds for the backend's gaps (gesture
+                          bridge, Border sizes, card surface layout, Quit)
 assets\appicon.svg        the app icon of every head (MauiIcon on Windows and macOS, the icon theme's file on Linux)
 tests\AgentsTray.Domain.Tests   the domain models on their own: agent codes, subscriptions (AccountsState's changes), shortcuts,
                           version prefs, semantic versions
 tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return early elsewhere): the agents and their parts,
                           the services (subscriptions, settings, launch and run planning, sessions and history, status
                           lines, installations' feeds and plans) on scratch folders, and everything under them;
-                          Services\<Feature>\ mirrors Core's features
+                          Services\<Feature>\ mirrors Core's features, the other folders Core's top (Platform, Paths,
+                          Processes, Instance, Logging)
 tests\AgentsTray.Persistence.Tests   the database on temp files: schema, constraints, compiled model, entities and
                           repositories, mapping and its round trips, the import, the 0.8.0 readers; InMemory\ the
                           repositories over lists (ItemSync's tests)
-tests\AgentsTray.UI.Tests     the UI's Design code (palette, marks, rings, row widths, SVG paths, tile tints, the tray
-                          icon raster), Presentation (card rows, demo data, tiles, recent list, session search and
-                          tips, settings tree and search, shortcuts, versions page, menu placement) and Text (every text
-                          and help in both languages, plurals, formatting, middle ellipsis, the state's texts)
+tests\AgentsTray.UI.Tests     mirrors the UI's folders: Design (palette, marks, rings, row widths, SVG paths, tile tints,
+                          the tray icon raster), Components\ Card (card rows, tiles, recent list), History (session
+                          search), Settings (settings tree and search, shortcuts, versions page), Tips (session tips),
+                          Menus (menu placement), Common\ Demo (demo data), Platform (the macOS card's place under its
+                          icon), Text (plurals, formatting, middle ellipsis) and Resources (every text and help in both
+                          languages, the state's texts)
 tests\AgentsTray.App.Linux.Tests   the Linux tray's D-Bus layer, its menu (stable ids) and icon, without a bus;
-                          LinuxPanels
-tests\AgentsTray.Cli.Tests    the CLI: Arguments, the Command base (failures, exit codes, Enter), uninstall's file
+                          LinuxPanels; the card's X11 place (LinuxPlacement)
+tests\AgentsTray.Cli.Tests    the CLI: Arguments, the Command base (failures, exit codes, Enter), PlainConsole, uninstall's file
                           removal (links as junctions on Windows), and the built CLI run as a
                           process on a scratch home (usage, argument errors, status line)
 tests\AgentsTray.Cli.IntegrationTests   switch's download of an Antigravity build (hash, archive, 404) from an nginx
@@ -477,7 +512,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | UI library without UseMaui (Controls package only) | The Linux head consumes it and it builds without the MAUI workload. |
 | One project per head (`AgentsTray.App.Windows`, `.Mac`, `.Linux`), each with its files in its root | One target framework per project: a publish for a RID restores only that system, the installers pass nothing to pick a target, and no system's files reach another's build (the Mac Catalyst target used to carry Windows' App.xaml and manifest). The three look alike: `WindowsProjectFolder` / `MacCatalystProjectFolder` point at the project's root instead of MAUI's `Platforms\<system>`, and the SDK's globs that then reach `obj\` are corrected in the csproj (see Traps). What they share is in `src\AgentsTray.App.props`. |
 | Windows keeps the Main the XAML compiler generates from App.xaml; the single instance is settled in `App.OnLaunched` | A `Program.cs` of its own (as on macOS and Linux) needs `DISABLE_XAML_GENERATED_MAIN`, and Rider's code analysis ignores that symbol: it reported two entry points until `StartupObject` named the class as well. Two workarounds for one file's symmetry; the cost of the generated one is small: a second start (`agents-tray --show`) brings up WinUI before it hands over the message and leaves with `Environment.Exit` (measured: under 0.2 s). |
-| Platform code behind `IPlatformShell`; pure parts in Core | MAUI has no tray API and no window placement on Linux; the command builders and parsers stay unit-testable on any OS. |
+| Platform code behind `IPlatformShell`; pure parts in Core, the UI or the Linux head | MAUI has no tray API and no window placement on Linux; the command builders and parsers (Core) and the card's placement (`MenuBarPlacement` in the UI, since the Mac head has no test project; `LinuxPlacement` in the Linux head) stay unit-testable on any OS. |
 | Tray icon rasterized in Core (4×4 supersampling, stroke digits) | Same pixels everywhere: HICON on Windows, PNG template on macOS, ARGB32 IconPixmap for StatusNotifierItem. No graphics stack per platform. |
 | Single instance via lock file + Unix domain socket | One mechanism on all three OSes (named events do not exist on Unix); `--show` and `--exit` travel over it. |
 | Subscriptions as `claude setup-token` tokens via `CLAUDE_CODE_OAUTH_TOKEN` | One shared `~/.claude`; official env var; no swapping of credential files. |
@@ -506,7 +541,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Default folder = pinned (`defaultFolder`), else the last new agent's folder (`lastFolder`), else home | Starting where one last worked needs no setting; a pin keeps one project fixed. The pin keeps the documented `defaultFolder` key, so a hand-set value stays pinned. Resumes and sign-ins do not move the last folder (their folder was not chosen); a last folder that is gone is forgotten on load, a pinned one is kept (starting there says it is gone). The lists come from `FolderChoices` (Core, tested). |
 | "New agent" starts the selected tile; the settings set the default | Picking what to start is one click on its tile; the default (config `defaultAgent` + default subscription) still drives the tray menu, "Resume" of Claude sessions and the tile selected at start, and is chosen rarely, so it moved from a "Use" button on the tiles to the settings. The request comes from `AccountRow.NewAgentRequest`. |
 | Settings in a panel window (every system); opened from the tray menu and a gear in the card's footer | The settings need more room than the card (`IPlatformShell.SettingsInWindow`; the history has its own switch, `HistoryInWindow`: a window on every system now); the gear sits outside the card's scrolling, beside "…", since the title strip cannot take clicks. Windows draws the panel windows' title bar (MAUI's TitleBar with the mark: no packaged icon); macOS and Linux keep their own (`PanelTitleBars.For`). |
-| On GNOME the app runs on X11 (XWayland), so that the card opens under the tray icon | Wayland gives a window no position and GNOME has no layer-shell, so Mutter centred the card. On X11 a window may say where it goes: before every map the card's WM_NORMAL_HINTS get USPosition and its position (`X11Windows`), through GTK's own display connection so that they arrive before GTK's map request. GTK rewrites them without a position in an idle right after the map, usually before Mutter reads them, so after `Present` the UI thread waits until Mutter has taken the window on (WM_STATE Normal, `X11Windows.WaitUntilManaged`, a few ms, at most 200) and moves it once more: GTK has drawn nothing yet, and Mutter shows an X11 window only with its first frame, so the card appears at its place at once (checked with an X11 event watcher: no move after the map). JetBrains Toolbox does the same on GNOME (an X11 window with USPosition). The place is `LinuxPlacement.TopLeft` (Core, tested): under the click the panel reports with Activate, in the monitor's work area; the top right without one. Chosen in `Main` before GTK opens its display (`gdk_set_allowed_backends`), only on a GNOME Wayland session with `DISPLAY` and without a `GDK_BACKEND` of the user's; Hyprland keeps Wayland and its window rules. Costs: X11 rendering (softer on a fractionally scaled screen) and X11 focus rules (the panel's activation token goes in as the startup id; the card is the active window after a click). |
+| On GNOME the app runs on X11 (XWayland), so that the card opens under the tray icon | Wayland gives a window no position and GNOME has no layer-shell, so Mutter centred the card. On X11 a window may say where it goes: before every map the card's WM_NORMAL_HINTS get USPosition and its position (`X11Windows`), through GTK's own display connection so that they arrive before GTK's map request. GTK rewrites them without a position in an idle right after the map, usually before Mutter reads them, so after `Present` the UI thread waits until Mutter has taken the window on (WM_STATE Normal, `X11Windows.WaitUntilManaged`, a few ms, at most 200) and moves it once more: GTK has drawn nothing yet, and Mutter shows an X11 window only with its first frame, so the card appears at its place at once (checked with an X11 event watcher: no move after the map). JetBrains Toolbox does the same on GNOME (an X11 window with USPosition). The place is `LinuxPlacement.TopLeft` (the Linux head, tested): under the click the panel reports with Activate, in the monitor's work area; the top right without one. Chosen in `Main` before GTK opens its display (`gdk_set_allowed_backends`), only on a GNOME Wayland session with `DISPLAY` and without a `GDK_BACKEND` of the user's; Hyprland keeps Wayland and its window rules. Costs: X11 rendering (softer on a fractionally scaled screen) and X11 focus rules (the panel's activation token goes in as the startup id; the card is the active window after a click). |
 | Installs removed from Settings › Agents › Installations: the package manager's own command, or exactly an own installer's files | Removing an agent belongs next to installing it. Package managers have their uninstall command (run visibly, like an install); the agents' own installers have none, so the CLI removes what their documentation or maintainers name (`UninstallPlans`, tested): Claude Code's launcher and versions folder, Codex's `packages/standalone` and its link (Windows: `Programs\OpenAI\Codex`), the Antigravity CLI's binary (Windows: `%LOCALAPPDATA%\agy`). Every path comes from the rescanned install and the scan's environment and must lie inside home or `%LOCALAPPDATA%` without being one of them or holding one (`IsRemovable`, checked again before each delete); links go, never their targets. Settings, sign-ins and sessions stay; a distribution package or an unknown install is left to the user. The app asks before it starts. |
 | Agents installed from Settings › Agents › Installations, with a choice of method; a card without any agent shows only the way there | A fresh machine had nothing to start and "New agent" only opened a terminal saying the agent was not found. Each method the agent's documentation gives (its own installer first, then npm, Homebrew on macOS, WinGet on Windows; `InstallPlans`, tested) runs in a visible terminal through `agents-tray-cli install`, like a switch: its questions and progress in sight, no administrator rights asked by the app, nothing from outside on a command line. The CLI looks the tools up again in the terminal's PATH. The card's check is the same `IAgent.FindExecutable` "New agent" uses, cached a minute. |
 | Settings laid out like an IDE's: pages on the left, a search that keeps pages with a hit and marks it | Room for more settings than one scrolling page holds; the search finds a setting without knowing its page. Every term must appear in one entry (label, help, options and keywords in both languages, so either language finds it), case and ё/е aside; the index and the matching are plain .NET in the UI's Presentation (`SettingsSearch`), tested. The page with a hit is selected only when the current one has none, and the page is shown whole, with the hits marked, as IDEs do. |
@@ -716,11 +751,12 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - PowerShell 5.1 `Start-Process -Wait` can hang on a GUI app; use `-PassThru` and `WaitForExit(timeout)`.
 - C# raw interpolated strings: n `$` allow at most n-1 consecutive literal braces.
 - `TreatWarningsAsErrors` is on for every project; MAUI XAML uses the SourceGen inflator.
-- **Core tests on Linux and macOS:** tests whose data uses Windows paths such as `D:\Projects\site`
-  fail there (session files, transcripts, recent sessions, session search: 36 of 461). They carry
-  `[Trait("Paths", "Windows")]`; CI runs everything on Windows and `--filter "Paths!=Windows"` on Linux
-  and macOS. Making their data OS-neutral would let them run everywhere. A new test with Windows paths
-  in its data needs the trait too.
+- **Core, Persistence and UI tests on Linux and macOS:** tests whose data uses Windows paths such as
+  `D:\Projects\site` fail there (session files, transcripts, recent sessions, card rows, session search, the 0.8.0
+  config reader: 40 of Core's 616, 2 of Persistence's 91, 12 of the UI's 267). They carry
+  `[Trait("Paths", "Windows")]`; CI runs everything on Windows and `--filter "Paths!=Windows"` for these three
+  projects on Linux and macOS. Making their data OS-neutral would let them run everywhere. A new test with Windows
+  paths in its data needs the trait too.
 - **Unix domain socket paths** may have 104 characters at most on macOS, and its temp folder is long;
   `TempDir` keeps its folder name short (`att-` + 12 hex digits).
 - **Setting a Windows user variable blocks.** `Environment.SetEnvironmentVariable(…, User)` broadcasts
@@ -920,10 +956,18 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
 - Keep `README.md` and this file in step with the code.
 - In Core a feature lives in `Services\<Feature>\`: the service and its interface at the top, `Abstractions\` for the
   part an agent implements, `Models\` for records, enums and exceptions, `Helpers\` for static helpers, a folder per
-  group of the rest (`Scan\`, `Plans\`, `Terminals\`, an agent's folder…); what is not a feature (IO, paths,
-  platform, instance, logging) stays at Core's top. The app's texts are the UI's (`UI\Text\`), not Core's: Core
-  returns values and kinds, the UI words them. A feature's tests are in
-  `tests\AgentsTray.Core.Tests\Services\<Feature>\`.
+  group of the rest (`Scan\`, `Plans\`, `Terminals\`, an agent's folder…); what is not a feature (platform, paths,
+  IO, processes, instance, logging) stays at Core's top, and what only one head or only the UI uses lives there
+  (`LinuxPlacement` in the Linux head, `CardDirection` in the UI). The app's texts are the UI's (`UI\Resources\`),
+  not Core's: Core returns values and kinds, the UI words them. A feature's tests are in
+  `tests\AgentsTray.Core.Tests\Services\<Feature>\`, the rest mirror Core's top folders.
+- In the UI a window, or a layer that several windows share, is a component in `Components\<Component>\`: its XAML
+  views at the top, `ViewModels\` for the view models and the items their lists bind to, `Models\` for records and
+  enums, `Helpers\` for static builders (plain .NET, unit-tested); what the components share is in `Common\`
+  (controls, shell, platform interface, hosting, demo data, text helpers), the look in `Design\`, the texts and
+  styles in `Resources\`. XAML refers to each namespace with one prefix everywhere (`card`, `cardvm`, `cardmodels`,
+  `history`, `historyvm`, `settingsvm`, `rows`, `editors`, `tips`, `tipmodels`, `menus`, `controls`, `design`,
+  `resources`). The UI's tests mirror its folders.
 - One top-level type per file, named after it (a private nested type stays in its owner); the namespace follows the
   folder (`AgentsTray.App.Linux.Tray.DBus` for `src\AgentsTray.App.Linux\Tray\DBus\`, the Windows head's root namespace
   being `AgentsTray.App.WinUI`).

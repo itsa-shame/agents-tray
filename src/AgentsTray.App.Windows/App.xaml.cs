@@ -1,6 +1,6 @@
 using AgentsTray.App.WinUI.Interop;
 using AgentsTray.Core.Paths;
-using AgentsTray.UI.Hosting;
+using AgentsTray.UI;
 using Microsoft.UI.Xaml;
 
 namespace AgentsTray.App.WinUI;

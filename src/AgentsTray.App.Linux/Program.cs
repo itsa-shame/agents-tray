@@ -1,7 +1,7 @@
+using AgentsTray.App.Linux.Card;
 using AgentsTray.App.Linux.Interop;
 using AgentsTray.Core.Paths;
-using AgentsTray.Core.Platform;
-using AgentsTray.UI.Hosting;
+using AgentsTray.UI;
 using Microsoft.Maui.Platforms.Linux.Gtk4.Platform;
 
 namespace AgentsTray.App.Linux;

@@ -26,4 +26,15 @@ public class PlanLabelTests
     {
         Assert.Null(PlanLabel.FromCredentials(json));
     }
+
+    [Fact]
+    public void Plan_label_reads_a_credentials_file()
+    {
+        using var dir = new TempDir();
+        var path = dir.Write(".credentials.json",
+            """{"claudeAiOauth":{"subscriptionType":"max","rateLimitTier":"default_claude_max_5x"}}""");
+
+        Assert.Equal("Max 5x", PlanLabel.FromCredentialsFile(path));
+        Assert.Null(PlanLabel.FromCredentialsFile(dir.Combine("missing.json")));
+    }
 }

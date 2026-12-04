@@ -1,6 +1,6 @@
 using AgentsTray.App.WinUI.Fixes;
 using AgentsTray.App.WinUI.Interop;
-using AgentsTray.Core.Platform;
+using AgentsTray.UI.Common.Platform;
 using AgentsTray.UI.Design;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;

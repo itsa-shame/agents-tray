@@ -1,9 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using AgentsTray.Core.IO;
 using AgentsTray.Core.Platform;
+using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Launch.Commands;
-using AgentsTray.Core.Services.Launch.Models;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Core.Services.Launch.Helpers;

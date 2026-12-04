@@ -2,12 +2,6 @@ using AgentsTray.Domain.Launch;
 
 namespace AgentsTray.Core.Instance;
 
-public enum InstanceMessage
-{
-    Show,
-    Exit
-}
-
 /// <summary>What the running app does with the requests on its instance channel; called on thread-pool threads.</summary>
 public interface IInstanceRequests
 {

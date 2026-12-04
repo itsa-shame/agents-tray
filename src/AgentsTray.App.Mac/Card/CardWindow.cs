@@ -1,6 +1,6 @@
 using AgentsTray.App.Mac.Interop;
 using AgentsTray.App.Mac.Tray;
-using AgentsTray.Core.Platform;
+using AgentsTray.UI.Common.Platform;
 using CoreGraphics;
 using Foundation;
 using Microsoft.Extensions.Logging;

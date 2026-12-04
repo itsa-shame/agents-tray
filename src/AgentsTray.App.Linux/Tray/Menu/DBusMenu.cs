@@ -5,11 +5,10 @@ using AgentsTray.App.Linux.Tray.DBus.Types;
 using AgentsTray.App.Linux.Tray.Menu.Requests;
 using AgentsTray.App.Linux.Tray.Menu.Responses;
 using AgentsTray.App.Linux.Tray.Menu.Signals;
-using AgentsTray.Domain;
-using AgentsTray.UI.Platform;
+using AgentsTray.UI.Common.Platform;
 using Microsoft.Extensions.Logging;
 
-using LayoutNode = AgentsTray.App.Linux.Tray.Menu.MenuLayoutNode<AgentsTray.UI.Platform.MenuEntry>;
+using LayoutNode = AgentsTray.App.Linux.Tray.Menu.MenuLayoutNode<AgentsTray.UI.Common.Platform.MenuEntry>;
 
 namespace AgentsTray.App.Linux.Tray.Menu;
 

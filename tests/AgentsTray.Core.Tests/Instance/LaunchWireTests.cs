@@ -1,4 +1,4 @@
-using AgentsTray.Core.Instance;
+using AgentsTray.Core.Instance.Protocol;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;

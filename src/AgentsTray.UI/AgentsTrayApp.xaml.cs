@@ -1,5 +1,5 @@
+using AgentsTray.UI.Common.Shell;
 using AgentsTray.UI.Design;
-using AgentsTray.UI.Shell;
 
 namespace AgentsTray.UI;
 

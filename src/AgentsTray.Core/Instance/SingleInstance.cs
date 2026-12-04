@@ -1,4 +1,6 @@
 using System.Net.Sockets;
+using AgentsTray.Core.Instance.Protocol;
+using AgentsTray.Core.Instance.Transports;
 
 namespace AgentsTray.Core.Instance;
 

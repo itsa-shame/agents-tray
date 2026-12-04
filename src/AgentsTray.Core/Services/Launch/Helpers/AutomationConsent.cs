@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using AgentsTray.Core.IO;
 using AgentsTray.Core.Platform;
+using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Launch.Focus;
 using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Launch.Terminals;

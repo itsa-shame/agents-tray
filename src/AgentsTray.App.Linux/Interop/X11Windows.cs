@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using AgentsTray.Core.Platform;
+using AgentsTray.App.Linux.Card;
 using Gdk;
 
 using Monitor = Gdk.Monitor;

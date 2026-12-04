@@ -1,5 +1,3 @@
-using AgentsTray.Core.IO;
-
 namespace AgentsTray.Cli.Commands;
 
 /// <summary>Where a command runs, which decides what it does with the terminal.</summary>

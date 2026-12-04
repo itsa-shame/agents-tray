@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using AgentsTray.Core.Platform;
+using AgentsTray.UI.Common.Platform;
 using CoreGraphics;
 using Foundation;
 using ObjCRuntime;

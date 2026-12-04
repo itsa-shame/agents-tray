@@ -1,7 +1,7 @@
 using AgentsTray.App.Mac.Setup;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Services.Launch.Helpers;
-using AgentsTray.UI.Hosting;
+using AgentsTray.UI;
 using UIKit;
 
 namespace AgentsTray.App.Mac;

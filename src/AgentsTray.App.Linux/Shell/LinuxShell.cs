@@ -5,12 +5,12 @@ using AgentsTray.App.Linux.Panels;
 using AgentsTray.App.Linux.Tray;
 using AgentsTray.App.Linux.Tray.Menu;
 using AgentsTray.App.Linux.Tray.StatusNotifier;
-using AgentsTray.Core.IO;
 using AgentsTray.Core.Platform;
+using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Launch.Focus;
 using AgentsTray.Domain.Config;
+using AgentsTray.UI.Common.Platform;
 using AgentsTray.UI.Design;
-using AgentsTray.UI.Platform;
 using Microsoft.Extensions.Logging;
 using Tmds.DBus.Protocol;
 

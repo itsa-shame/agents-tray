@@ -12,6 +12,23 @@ public class ClaudeAgentTests
             new AgentMachine(os, new LocatorFolders(home, null, null), pathVariable));
     }
 
+    [Trait("Paths", "Windows")]
+    [Fact]
+    public void Claude_paths_follow_claude_config_dir_when_it_is_absolute()
+    {
+        Assert.Equal(@"E:\cfg", ClaudePaths.Resolve(@"E:\cfg", @"C:\Users\user").ConfigDir);
+        Assert.Equal(@"C:\Users\user\.claude", ClaudePaths.Resolve("relative", @"C:\Users\user").ConfigDir);
+        Assert.Equal(@"C:\Users\user\.claude", ClaudePaths.Resolve(null, @"C:\Users\user").ConfigDir);
+
+        var paths = new ClaudePaths(@"C:\c");
+        Assert.Equal(@"C:\c\sessions", paths.SessionsDir);
+        Assert.Equal(@"C:\c\history.jsonl", paths.HistoryFile);
+        Assert.Equal(@"C:\c\.credentials.json", paths.CredentialsFile);
+        Assert.Equal(@"C:\c\settings.json", paths.SettingsFile);
+        Assert.Equal(@"C:\c\projects\D--Projects-site", paths.ProjectDirFor(@"D:\Projects\site"));
+        Assert.EndsWith(".claude", ClaudePaths.Default().ConfigDir, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void Prefers_the_native_installer_location()
     {

@@ -1,6 +1,5 @@
 using System.Globalization;
-using AgentsTray.Core.IO;
-using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Launch.Terminals;
 
 namespace AgentsTray.Core.Services.Launch.Focus;

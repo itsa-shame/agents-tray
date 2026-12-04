@@ -1,9 +1,9 @@
 using AgentsTray.Core.Platform;
+using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Agents.Codex;
 using AgentsTray.Core.Services.Agents.Models;
 using AgentsTray.Core.Services.Installations.Freeze;
 using AgentsTray.Core.Services.Installations.Helpers;
-using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 

@@ -1,7 +1,5 @@
 using System.Globalization;
-using AgentsTray.Core.IO;
-using AgentsTray.Core.Services.Launch.Models;
-using AgentsTray.Domain.Accounts;
+using AgentsTray.Core.Processes;
 
 namespace AgentsTray.Core.Services.Subscriptions.Protection;
 

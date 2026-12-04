@@ -1,5 +1,5 @@
 using AgentsTray.App.Mac.Interop;
-using AgentsTray.Core.Platform;
+using AgentsTray.UI.Common.Platform;
 using CoreGraphics;
 
 using static AgentsTray.App.Mac.Interop.ObjC;
