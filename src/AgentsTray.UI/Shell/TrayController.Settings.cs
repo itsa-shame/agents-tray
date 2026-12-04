@@ -1,5 +1,6 @@
 using AgentsTray.Domain.Config;
 using AgentsTray.UI.Card;
+using AgentsTray.UI.Text;
 
 namespace AgentsTray.UI.Shell;
 

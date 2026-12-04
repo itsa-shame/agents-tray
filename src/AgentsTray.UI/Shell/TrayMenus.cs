@@ -1,9 +1,10 @@
-using AgentsTray.Core.Config;
-using AgentsTray.Core.Text;
+using AgentsTray.Core.Services.Settings.Helpers;
+using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Launch;
 using AgentsTray.UI.Platform;
+using AgentsTray.UI.Text;
 
 namespace AgentsTray.UI.Shell;
 

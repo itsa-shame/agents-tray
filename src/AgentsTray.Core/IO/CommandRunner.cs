@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
-using AgentsTray.Core.Launch;
+using AgentsTray.Core.Services.Launch.Models;
 
 namespace AgentsTray.Core.IO;
 

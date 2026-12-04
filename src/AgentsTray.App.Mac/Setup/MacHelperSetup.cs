@@ -1,6 +1,11 @@
-using AgentsTray.Core.Launch;
 using AgentsTray.Core.Paths;
-using AgentsTray.Core.Settings;
+using AgentsTray.Core.Platform;
+using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.Launch.Helpers;
+using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Core.Services.StatusLine;
+using AgentsTray.Core.Services.StatusLine.Editors;
+using AgentsTray.Core.Services.StatusLine.Models;
 using AgentsTray.Domain.Agents;
 using Foundation;
 using Microsoft.Extensions.Logging;
@@ -52,15 +57,17 @@ internal static class MacHelperSetup
             return;
         }
 
-        SetStatusLine(StatusLineFile.For(AgentKind.Claude, installed), logger);
-        if (AntigravityInstalled()) SetStatusLine(StatusLineFile.For(AgentKind.Antigravity, installed), logger);
+        var statusLines = new StatusLineService(AgentsService.Default(), AppPaths.Default());
+        var cli = new TrayCli(Host.Current, installed);
+        SetStatusLine(statusLines.FileOf(AgentKind.Claude, cli), logger);
+        if (AntigravityInstalled()) SetStatusLine(statusLines.FileOf(AgentKind.Antigravity, cli), logger);
     }
 
     /// <summary>The CLI's own folder (it writes it at its first run) or its executable.</summary>
     private static bool AntigravityInstalled()
     {
-        return Directory.Exists(AntigravityPaths.Default().CliDir) ||
-               AgentLocator.FindDefault(AgentKind.Antigravity) is not null;
+        var antigravity = AgentsService.Default().Antigravity;
+        return Directory.Exists(antigravity.Paths.CliDir) || antigravity.FindExecutable() is not null;
     }
 
     private static void SetStatusLine(StatusLineFile file, ILogger logger)

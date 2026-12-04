@@ -1,10 +1,11 @@
 using System.Windows.Input;
-using AgentsTray.Core.Config;
-using AgentsTray.Core.Presentation;
-using AgentsTray.Core.Versions;
+using AgentsTray.Core.Services.Installations.Feeds;
+using AgentsTray.Core.Services.Installations.Models;
+using AgentsTray.Core.Services.Settings.Helpers;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.UI.Controls;
+using AgentsTray.UI.Presentation;
 
 namespace AgentsTray.UI.Card;
 
@@ -196,7 +197,7 @@ public sealed partial class SettingsViewModel
     {
         var agent = ShownVersionAgent;
         var installs = _snapshot.For(agent);
-        var saved = _config is { } config ? AgentVersions.Chosen(installs, config) : installs.Default;
+        var saved = _config is { } config ? installs.Chosen(config) : installs.Default;
         _switchInstall = executable;
         Change(draft =>
         {

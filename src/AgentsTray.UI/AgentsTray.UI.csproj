@@ -24,4 +24,14 @@
         <InternalsVisibleTo Include="AgentsTray.UI.Tests"/>
     </ItemGroup>
 
+    <!--
+      The texts (Text\Texts.cs): both languages go into this assembly under fixed names, read through one
+      ResourceManager each, since the language is the app's own setting, not the thread's culture. A
+      culture-named resx would become a satellite assembly picked by CultureInfo instead.
+    -->
+    <ItemGroup>
+        <EmbeddedResource Update="Text\Strings.resx" LogicalName="AgentsTray.UI.Text.Strings.resources"/>
+        <EmbeddedResource Update="Text\Strings.ru.resx" WithCulture="false" LogicalName="AgentsTray.UI.Text.Strings.ru.resources"/>
+    </ItemGroup>
+
 </Project>

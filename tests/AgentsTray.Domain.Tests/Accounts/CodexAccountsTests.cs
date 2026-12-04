@@ -23,7 +23,7 @@ public class CodexAccountsTests
     [Fact]
     public void Adds_a_codex_account_without_a_token()
     {
-        var result = AccountOps.AddCodex(AccountsState.Initial(Now), "  Work  ", Now);
+        var result = AccountsState.Initial(Now).AddWithFolder(AgentKind.Codex, "  Work  ", Now);
 
         Assert.True(result.IsOk);
         var added = result.Value!.Accounts[^1];
@@ -38,14 +38,14 @@ public class CodexAccountsTests
     [Fact]
     public void Names_are_unique_per_agent_and_ids_across_all()
     {
-        var state = AccountOps.Add(AccountsState.Initial(Now), "Work", Token, new PlainProtector(), Now).Value!;
+        var state = AccountsState.Initial(Now).AddWithToken("Work", Token, new PlainProtector(), Now).Value!;
 
-        var codex = AccountOps.AddCodex(state, "Work", Now);
+        var codex = state.AddWithFolder(AgentKind.Codex, "Work", Now);
 
         Assert.True(codex.IsOk);
         Assert.Equal("work-2", codex.Value!.Accounts[^1].Id);
-        Assert.Equal(AccountError.NameTaken, AccountOps.AddCodex(codex.Value, "work", Now).Error);
-        Assert.Equal(AccountError.NameTaken, AccountOps.AddCodex(codex.Value, "Main", Now).Error);
+        Assert.Equal(AccountError.NameTaken, codex.Value.AddWithFolder(AgentKind.Codex, "work", Now).Error);
+        Assert.Equal(AccountError.NameTaken, codex.Value.AddWithFolder(AgentKind.Codex, "Main", Now).Error);
     }
 
     [Theory]
@@ -63,7 +63,7 @@ public class CodexAccountsTests
             ]
         };
 
-        var added = AccountOps.Add(state, name, Token, new PlainProtector(), Now).Value!;
+        var added = state.AddWithToken(name, Token, new PlainProtector(), Now).Value!;
 
         Assert.Equal(expectedId, added.Accounts[^1].Id);
     }
@@ -71,11 +71,11 @@ public class CodexAccountsTests
     [Fact]
     public void The_default_is_kept_per_agent()
     {
-        var state = AccountOps.Add(AccountsState.Initial(Now), "Office", Token, new PlainProtector(), Now).Value!;
-        state = AccountOps.AddCodex(state, "Work", Now).Value!;
+        var state = AccountsState.Initial(Now).AddWithToken("Office", Token, new PlainProtector(), Now).Value!;
+        state = state.AddWithFolder(AgentKind.Codex, "Work", Now).Value!;
 
-        state = AccountOps.SetDefault(state, "work").Value!;
-        state = AccountOps.SetDefault(state, "office").Value!;
+        state = state.SetDefault("work").Value!;
+        state = state.SetDefault("office").Value!;
 
         Assert.Equal("work", state.DefaultFor(AgentKind.Codex).Id);
         Assert.Equal("office", state.DefaultFor(AgentKind.Claude).Id);
@@ -84,13 +84,13 @@ public class CodexAccountsTests
     [Fact]
     public void Removing_the_default_codex_account_falls_back_to_the_main_one()
     {
-        var state = AccountOps.AddCodex(AccountsState.Initial(Now), "Work", Now).Value!;
-        state = AccountOps.SetDefault(state, "work").Value!;
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Codex, "Work", Now).Value!;
+        state = state.SetDefault("work").Value!;
 
-        var removed = AccountOps.Remove(state, "work").Value!;
+        var removed = state.Remove("work").Value!;
 
         Assert.Equal("codex", removed.DefaultFor(AgentKind.Codex).Id);
-        Assert.Equal(AccountError.MainImmutable, AccountOps.Remove(removed, "codex").Error);
+        Assert.Equal(AccountError.MainImmutable, removed.Remove("codex").Error);
     }
 
     [Fact]
@@ -104,13 +104,13 @@ public class CodexAccountsTests
     [Fact]
     public void Codex_accounts_can_be_renamed_within_their_agent()
     {
-        var state = AccountOps.AddCodex(AccountsState.Initial(Now), "Work", Now).Value!;
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Codex, "Work", Now).Value!;
 
-        var renamed = AccountOps.Rename(state, "work", "Office").Value!;
+        var renamed = state.Rename("work", "Office").Value!;
 
         Assert.Equal("Office", renamed.Find("work")!.Name);
-        Assert.Equal(AccountError.NameTaken, AccountOps.Rename(renamed, "work", "main").Error);
-        Assert.True(AccountOps.Rename(renamed, "codex", "Personal").IsOk);
+        Assert.Equal(AccountError.NameTaken, renamed.Rename("work", "main").Error);
+        Assert.True(renamed.Rename("codex", "Personal").IsOk);
     }
 
     private sealed class PlainProtector : ITokenProtector

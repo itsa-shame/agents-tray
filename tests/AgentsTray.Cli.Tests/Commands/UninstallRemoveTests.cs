@@ -1,6 +1,6 @@
 using AgentsTray.Cli.Commands;
 using AgentsTray.Core.Platform;
-using AgentsTray.Core.Versions;
+using AgentsTray.Core.Services.Installations.Models;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli.Tests.Commands;

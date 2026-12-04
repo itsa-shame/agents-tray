@@ -1,5 +1,5 @@
 using AgentsTray.Core.IO;
-using AgentsTray.Core.Launch;
+using AgentsTray.Core.Services.Launch.Models;
 
 namespace AgentsTray.Core.Tests;
 

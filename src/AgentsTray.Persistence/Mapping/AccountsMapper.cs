@@ -57,10 +57,10 @@ public static class AccountsMapper
         return account.Agent switch
         {
             AgentKind.Claude => !account.IsMain && !string.IsNullOrWhiteSpace(account.ProtectedToken) &&
-                                !AccountOps.ReservedIds.Contains(account.Id),
+                                !AccountsState.ReservedIds.Contains(account.Id),
             var agent when AgentKinds.HasFolders(agent) => account.IsMain
                 ? account.Id == AccountsState.MainIdOf(agent)
-                : !AccountOps.ReservedIds.Contains(account.Id),
+                : !AccountsState.ReservedIds.Contains(account.Id),
             _ => false
         };
     }

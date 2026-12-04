@@ -1,0 +1,35 @@
+using AgentsTray.Core.Paths;
+using AgentsTray.Core.Services.Launch.Commands;
+using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Core.Services.StatusLine.Abstractions;
+using AgentsTray.Core.Services.StatusLine.Editors;
+using AgentsTray.Core.Services.StatusLine.Records;
+
+namespace AgentsTray.Core.Services.Agents.Claude;
+
+/// <summary>
+///     Claude Code's status line: run after every reply, it saves the session's context, state and rate limits, with
+///     the subscription the launcher put into claude's environment.
+/// </summary>
+public sealed class ClaudeStatusLine(ClaudePaths paths) : IAgentStatusLine
+{
+    public string Name => "Claude Code";
+
+    public string Unusable => "has no usable session_id";
+
+    /// <summary>Claude Code honours CLAUDE_CONFIG_DIR: its settings.json is under <see cref="ClaudePaths.ConfigDir" />.</summary>
+    public StatusLineFile FileFor(TrayCli cli)
+    {
+        return StatusLineFile.Claude(paths.SettingsFile, cli.Path);
+    }
+
+    public bool Save(string json, AppPaths app)
+    {
+        var account =
+            StatusLineParser.AccountFromEnvironment(Environment.GetEnvironmentVariable(ClaudeCommand.AccountVariable));
+        if (StatusLineParser.Parse(json, account, DateTimeOffset.UtcNow) is not { } record) return false;
+
+        new StatusStore(app.StatusDir).Write(record);
+        return true;
+    }
+}

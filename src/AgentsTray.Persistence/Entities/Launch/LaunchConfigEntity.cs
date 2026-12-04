@@ -24,7 +24,7 @@ internal sealed class LaunchConfigEntity : IPositionedEntity
 
     /// <summary>
     ///     The configuration; null for an unknown agent, a bad id or no name. A flag or a variable without a name is
-    ///     dropped, a long name is cut. Whether it may be used is checked when it is (<see cref="Core.Launch.LaunchConfigRules" />).
+    ///     dropped, a long name is cut. Whether it may be used is checked when it is (<see cref="Core.Services.Launch.Configurations.LaunchConfigRules" />).
     /// </summary>
     public AgentLaunchConfig? ToAgentLaunchConfig()
     {

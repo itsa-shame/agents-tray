@@ -1,22 +1,22 @@
-using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Instance;
-using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
-using AgentsTray.Core.Presentation;
-using AgentsTray.Core.Sessions;
-using AgentsTray.Core.Text;
-using AgentsTray.Core.Versions;
-using AgentsTray.Domain.Accounts;
+using AgentsTray.Core.Services.Agents.Claude;
+using AgentsTray.Core.Services.Installations;
+using AgentsTray.Core.Services.Launch;
+using AgentsTray.Core.Services.Sessions.Helpers;
+using AgentsTray.Core.Services.Settings;
+using AgentsTray.Core.Services.Settings.State;
+using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Launch;
-using AgentsTray.Persistence;
 using AgentsTray.UI.Card;
 using AgentsTray.UI.Controls;
 using AgentsTray.UI.Design;
 using AgentsTray.UI.Hosting;
 using AgentsTray.UI.Platform;
+using AgentsTray.UI.Presentation;
+using AgentsTray.UI.Text;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.UI.Shell;
@@ -57,19 +57,24 @@ public sealed partial class TrayController : ICardHost
     private ThemeInfo _theme;
     private IDispatcherTimer? _timer;
 
-    public TrayController(IPlatformShell shell, ILoggerFactory loggers)
+    public TrayController(
+        IPlatformShell shell,
+        AppState state,
+        ICardDataSource data,
+        ISettingsService settings,
+        ISubscriptionsService subscriptions,
+        IInstallationService installations,
+        ILaunchService launches,
+        ILoggerFactory loggers)
     {
         _shell = shell;
         _logger = loggers.CreateLogger<TrayController>();
         _options = Startup.Options;
-        (_state, _data) = _options.IsScreenshotRun
-            ? Demo(shell.Os)
-            : Live(shell.Os, loggers, () => _actions?.LastVersions);
-        _actions = new AgentActions(_state, shell, this, loggers)
+        _state = state;
+        _data = data;
+        _actions = new AgentActions(shell, settings, installations, subscriptions, launches, this, loggers)
             { InstalledAgents = () => _last?.Agents ?? AgentKinds.All };
-        if (_data is DemoData demo)
-            _actions.UseDemoVersions(DemoVersions.Snapshot(shell.Os, demo.Home),
-                agent => DemoVersions.Feed(agent, DateTimeOffset.UtcNow));
+        launches.ScriptFailed += _actions.TellScriptFailure;
         _viewModel = new CardViewModel(_actions, _state.Texts, !shell.HistoryInWindow, !shell.SettingsInWindow,
             TerminalSettingOf(shell.Os), shell.SupportsHotkeys)
         {
@@ -189,52 +194,6 @@ public sealed partial class TrayController : ICardHost
             HostOs.Linux => TerminalSetting.Emulator,
             _ => TerminalSetting.None
         };
-    }
-
-    private static (AppState, ICardDataSource) Demo(HostOs os)
-    {
-        var demo = new DemoData(os, DateTimeOffset.UtcNow);
-        return (demo.State(Language.En), demo);
-    }
-
-    /// <param name="scanned">The newest install scan: an agent it found counts as installed too.</param>
-    private static (AppState, ICardDataSource) Live(HostOs os, ILoggerFactory loggers, Func<VersionsSnapshot?> scanned)
-    {
-        var paths = AppPaths.Default();
-        var logger = loggers.CreateLogger<TrayController>();
-        var configDefaults = AppConfig.Defaults(Host.HomeDirectory());
-        var now = DateTimeOffset.UtcNow;
-        AppState state;
-        try
-        {
-            var store = AppStorage.Open(paths, configDefaults, now, logger);
-            var saved = new AppState(paths, AppStorage.ReadConfig(store, configDefaults),
-                AppStorage.ReadAccounts(store, now), new DatabaseSettingsStore(store));
-            // The CLI's launches are answered from this state, which is what the database holds; the state in
-            // memory below is not, and the CLI reads the database itself then.
-            Startup.AnswerLaunches(query => LaunchSettings.From(query, saved.Config, saved.Accounts), logger);
-            state = saved;
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // Answering "no subscriptions" and saving later would wipe them: this run keeps its changes in memory.
-            logger.LogError(error, "settings: could not read the database, changes will not be saved");
-            state = new AppState(paths, configDefaults, AccountsState.Initial(now), new UnsavedSettingsStore());
-        }
-
-        // The subscription folders follow the subscriptions as they change (read on the loader's background thread; the state is immutable).
-        var codex = CodexPaths.Default();
-        var antigravity = AntigravityPaths.Default();
-        var defaults = OtherAgentSources.Default(os);
-        var others = defaults with
-        {
-            IsInstalled = kind => defaults.IsInstalled(kind) || scanned()?.For(kind).IsEmpty == false,
-            CodexHomes = () => CodexHomes.For(state.Accounts, codex, paths),
-            AntigravityHomes = () => AntigravityHomes.For(state.Accounts, antigravity, paths)
-        };
-        return (state,
-            new CardDataLoader(ClaudePaths.Default(), paths, ProcessProbes.For(os),
-                loggers.CreateLogger<CardDataLoader>(), others: others));
     }
 
     private void OnCreated()

@@ -1,10 +1,14 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using AgentsTray.Core.IO;
-using AgentsTray.Core.Launch;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
-using AgentsTray.Core.Versions;
+using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.Installations;
+using AgentsTray.Core.Services.Installations.Feeds;
+using AgentsTray.Core.Services.Installations.Models;
+using AgentsTray.Core.Services.Launch.Commands;
+using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Config;
 using AgentsTray.Persistence;
@@ -99,9 +103,11 @@ internal abstract class Command
     }
 
     /// <summary>What the versions page sees, for a command: the subscriptions are read from the settings when asked for.</summary>
-    protected static AgentVersions AgentVersionsFor(AppPaths paths, IHttpText http, ILogger logger)
+    protected static IInstallationService InstallationFor(AppPaths paths, IAgentsService agents, IHttpText http,
+        ILogger logger)
     {
-        return new AgentVersions(paths, () => AccountsFrom(SettingsFor(paths, logger)).Accounts, http);
+        return new InstallationService(agents, paths, () => AccountsFrom(SettingsFor(paths, logger)).Accounts,
+            http);
     }
 
     /// <summary>

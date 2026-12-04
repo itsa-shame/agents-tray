@@ -1,5 +1,5 @@
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Paths;
+using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Config;
 

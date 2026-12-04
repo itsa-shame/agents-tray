@@ -1,12 +1,14 @@
 using AgentsTray.Core.Paths;
-using AgentsTray.Core.Versions;
+using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.Installations.Feeds;
+using AgentsTray.Core.Services.Installations.Models;
 using AgentsTray.Domain.Agents;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli.Commands;
 
 /// <summary>Prints what the versions page sees: every install of every agent, the one the tray runs, PATH's, and the freeze.</summary>
-internal sealed class VersionsCommand(AppPaths paths) : Command
+internal sealed class VersionsCommand(AppPaths paths, IAgentsService agents) : Command
 {
     public override string Name => "versions";
 
@@ -22,12 +24,12 @@ internal sealed class VersionsCommand(AppPaths paths) : Command
     protected override Task<int> RunAsync(Arguments arguments, ILogger logger)
     {
         using var http = new HttpText();
-        var versions = AgentVersionsFor(paths, http, logger);
+        var snapshot = InstallationFor(paths, agents, http, logger).Snapshot();
         var config = ConfigFrom(SettingsFor(paths, logger));
-        foreach (var installs in versions.Scanner.ScanAll())
+        foreach (var installs in snapshot.Installs)
         {
-            var chosen = AgentVersions.Chosen(installs, config);
-            var freeze = versions.Freeze.State(installs.Agent);
+            var chosen = installs.Chosen(config);
+            var freeze = snapshot.FreezeOf(installs.Agent);
             logger.LogInformation("{Agent}: updates {Updates} ({Places})", AgentKinds.DisplayName(installs.Agent),
                 freeze.IsFrozen ? "frozen" : "on", string.Join(", ", freeze.Places));
             if (installs.DaemonVersion is { } daemon) logger.LogInformation("  app-server daemon {Version}", daemon);

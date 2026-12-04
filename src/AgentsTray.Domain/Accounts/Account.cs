@@ -11,9 +11,16 @@ namespace AgentsTray.Domain.Accounts;
 /// </summary>
 public sealed record Account(string Id, string Name, bool IsMain, string? ProtectedToken, DateTimeOffset CreatedAt)
 {
+    public AgentKind Agent { get; init; } = AgentKind.Claude;
+
     public const string DefaultMainName = "Main";
 
-    public AgentKind Agent { get; init; } = AgentKind.Claude;
+    /// <summary>The longest name a subscription may have (the card's tiles and menus show it whole).</summary>
+    public const int MaxNameLength = 32;
+
+    private const int MinTokenLength = 30;
+    private const int MaxTokenLength = 512;
+    private const string TokenPrefix = "sk-ant-";
 
     public static Account Main(DateTimeOffset createdAt)
     {
@@ -42,96 +49,12 @@ public sealed record Account(string Id, string Name, bool IsMain, string? Protec
             _ => Main(createdAt)
         };
     }
-}
 
-/// <summary>
-///     Every subscription, with the default one of each agent: <see cref="DefaultAccountId" /> for Claude (the
-///     name it always had in accounts.json), <see cref="DefaultCodexAccountId" /> and
-///     <see cref="DefaultAntigravityAccountId" />. Ids are unique across agents.
-/// </summary>
-public sealed record AccountsState(IReadOnlyList<Account> Accounts, string DefaultAccountId)
-{
-    public const string MainId = "main";
-
-    /// <summary>Codex's main account: the id its single login row always had (<see cref="AgentKinds.LoginId" />).</summary>
-    public const string CodexMainId = "codex";
-
-    /// <summary>Antigravity's main account: the id its single login row always had (<see cref="AgentKinds.LoginId" />).</summary>
-    public const string AntigravityMainId = "antigravity";
-
-    public string DefaultCodexAccountId { get; init; } = CodexMainId;
-
-    public string DefaultAntigravityAccountId { get; init; } = AntigravityMainId;
-
-    /// <summary>The default Claude subscription.</summary>
-    public Account Default => DefaultFor(AgentKind.Claude);
-
-    public static AccountsState Initial(DateTimeOffset now)
+    /// <summary>Whether a token looks like one from <c>claude setup-token</c>: its prefix, a sane length, printable ASCII.</summary>
+    public static bool IsValidToken(string token)
     {
-        return new AccountsState([Account.Main(now), Account.CodexMain(now), Account.AntigravityMain(now)], MainId);
-    }
-
-    /// <summary>The id of an agent's main account.</summary>
-    public static string MainIdOf(AgentKind agent)
-    {
-        return agent switch
-        {
-            AgentKind.Codex => CodexMainId,
-            AgentKind.Antigravity => AntigravityMainId,
-            _ => MainId
-        };
-    }
-
-    /// <summary>The default subscription of an agent.</summary>
-    public Account DefaultFor(AgentKind agent)
-    {
-        var id = agent switch
-        {
-            AgentKind.Codex => DefaultCodexAccountId,
-            AgentKind.Antigravity => DefaultAntigravityAccountId,
-            _ => DefaultAccountId
-        };
-        return Find(id) is { } account && account.Agent == agent ? account : MainOf(agent);
-    }
-
-    public Account MainOf(AgentKind agent)
-    {
-        return Accounts.FirstOrDefault(account => account.IsMain && account.Agent == agent)
-               ?? throw new InvalidOperationException($"{AgentKinds.DisplayName(agent)} has no subscriptions.");
-    }
-
-    public IReadOnlyList<Account> Of(AgentKind agent)
-    {
-        return Accounts.Where(account => account.Agent == agent).ToList();
-    }
-
-    public Account? Find(string id)
-    {
-        return Accounts.FirstOrDefault(account => account.Id == id);
-    }
-}
-
-public enum AccountError
-{
-    NameRequired,
-    NameTooLong,
-    NameTaken,
-    TokenInvalid,
-    NotFound,
-    MainImmutable
-}
-
-public sealed record OpResult<T>(T? Value, AccountError? Error)
-{
-    public bool IsOk => Error is null;
-
-    public static OpResult<T> Ok(T value)
-    {
-        return new OpResult<T>(value, null);
-    }
-
-    public static OpResult<T> Fail(AccountError error)
-    {
-        return new OpResult<T>(default, error);
+        return token.StartsWith(TokenPrefix, StringComparison.Ordinal)
+               && token.Length is >= MinTokenLength and <= MaxTokenLength
+               && token.All(c => c is > ' ' and < '\u007f');
     }
 }

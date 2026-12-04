@@ -15,7 +15,7 @@ namespace AgentsTray.Persistence.Legacy;
 ///     (a subscription's own choice; "" = none). An agent with an empty list stays, so its presets do not come back.
 ///     Reading drops what is malformed one by one (an unknown agent, an item without a valid unique id or a name, a flag
 ///     or variable that is not a string); whether a configuration may be used is checked when it is
-///     (<see cref="Core.Launch.LaunchConfigRules" />).
+///     (<see cref="Core.Services.Launch.Configurations.LaunchConfigRules" />).
 /// </summary>
 internal static class LegacyLaunchConfigsJson
 {

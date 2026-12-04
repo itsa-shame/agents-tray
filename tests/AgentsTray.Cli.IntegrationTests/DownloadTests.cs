@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using AgentsTray.Cli.Commands;
 using AgentsTray.Cli.Tests;
-using AgentsTray.Core.Versions;
+using AgentsTray.Core.Services.Installations.Models;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli.IntegrationTests;

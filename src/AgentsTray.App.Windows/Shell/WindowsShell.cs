@@ -10,8 +10,8 @@ using AgentsTray.Domain.Config;
 using AgentsTray.UI.Design;
 using AgentsTray.UI.Platform;
 using Microsoft.Extensions.Logging;
-using Windows.Storage.Pickers;
 using WinRT.Interop;
+using Windows.Storage.Pickers;
 
 using Application = Microsoft.Maui.Controls.Application;
 using Window = Microsoft.Maui.Controls.Window;

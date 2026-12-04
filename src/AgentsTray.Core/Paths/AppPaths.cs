@@ -72,7 +72,7 @@ public sealed record AppPaths(string DataDir)
     public string FolderFor(AgentKind agent, string accountId)
     {
         var parent = HomesDirOf(agent);
-        return Ids.IsAccountId(accountId) && !AccountOps.ReservedIds.Contains(accountId)
+        return Ids.IsAccountId(accountId) && !AccountsState.ReservedIds.Contains(accountId)
             ? Path.Combine(parent, accountId)
             : throw new ArgumentException($"Not the id of a subscription with a folder of its own: {accountId}",
                 nameof(accountId));

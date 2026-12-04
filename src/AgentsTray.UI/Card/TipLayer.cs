@@ -1,5 +1,5 @@
-using AgentsTray.Core.Presentation;
 using AgentsTray.UI.Controls;
+using AgentsTray.UI.Presentation;
 
 namespace AgentsTray.UI.Card;
 

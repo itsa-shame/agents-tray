@@ -1,15 +1,16 @@
 using System.Globalization;
 using System.Windows.Input;
-using AgentsTray.Core.Config;
 using AgentsTray.Core.Platform;
-using AgentsTray.Core.Presentation;
-using AgentsTray.Core.Sessions;
-using AgentsTray.Core.Text;
+using AgentsTray.Core.Services.Sessions.Helpers;
+using AgentsTray.Core.Services.Sessions.Models;
+using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Launch;
 using AgentsTray.UI.Design;
+using AgentsTray.UI.Presentation;
+using AgentsTray.UI.Text;
 
 namespace AgentsTray.UI.Card;
 

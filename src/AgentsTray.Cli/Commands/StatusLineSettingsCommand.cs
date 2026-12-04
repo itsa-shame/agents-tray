@@ -1,4 +1,10 @@
-using AgentsTray.Core.Settings;
+using AgentsTray.Core.Paths;
+using AgentsTray.Core.Platform;
+using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Core.Services.StatusLine;
+using AgentsTray.Core.Services.StatusLine.Editors;
+using AgentsTray.Core.Services.StatusLine.Models;
 using AgentsTray.Domain.Agents;
 using Microsoft.Extensions.Logging;
 
@@ -10,7 +16,7 @@ namespace AgentsTray.Cli.Commands;
 ///     the file (<see cref="StatusLineFile" />).
 /// </summary>
 /// <param name="install">True for install-statusline, false for uninstall-statusline.</param>
-internal sealed class StatusLineSettingsCommand(bool install) : Command
+internal sealed class StatusLineSettingsCommand(bool install, AppPaths paths, IAgentsService agents) : Command
 {
     public override string Name => install ? "install-statusline" : "uninstall-statusline";
 
@@ -29,19 +35,18 @@ internal sealed class StatusLineSettingsCommand(bool install) : Command
 
     protected override IReadOnlyCollection<string> Options => ["--agent", "--command-path"];
 
-    private static readonly AgentKind[] Agents = [AgentKind.Claude, AgentKind.Antigravity];
-
     /// <summary>
     ///     --command-path names the CLI the way the status line should reach it: the Linux installer
     ///     passes the stable "current" symlink, while the process itself only knows the resolved folder.
     /// </summary>
     protected override Task<int> RunAsync(Arguments arguments, ILogger logger)
     {
-        var agent = arguments.Agent(AgentKind.Claude, Agents);
+        var statusLines = new StatusLineService(agents, paths);
+        var agent = arguments.Agent(AgentKind.Claude, statusLines.Agents);
         var exe = arguments.Optional("--command-path", Path.IsPathFullyQualified, "a full path")
                   ?? Environment.ProcessPath
                   ?? throw new CommandFailure("Cannot tell where this executable lives.");
-        var file = StatusLineFile.For(agent, exe);
+        var file = statusLines.FileOf(agent, new TrayCli(Host.Current, exe));
         try
         {
             return Task.FromResult(install ? Add(file, logger) : Remove(file, logger));

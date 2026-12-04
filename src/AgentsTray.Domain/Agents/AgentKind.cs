@@ -45,6 +45,17 @@ public static class AgentKinds
         };
     }
 
+    /// <summary>The command name, as the user would type it.</summary>
+    public static string CommandName(AgentKind kind)
+    {
+        return kind switch
+        {
+            AgentKind.Codex => "codex",
+            AgentKind.Antigravity => "agy",
+            _ => "claude"
+        };
+    }
+
     /// <summary>
     ///     The id of an agent's own login: the main Codex and Antigravity accounts (
     ///     <see cref="Accounts.AccountsState.MainIdOf" />).

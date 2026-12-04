@@ -185,7 +185,7 @@ internal static class LaunchWire
         var id = element.Str("id");
         var token = NullableString(element, "token", out var tokenOk);
         if (Ids.IsAccountId(id) && AgentKinds.Parse(element.Str("agent")) is { } agent &&
-            ValueChecks.Trimmed(element.Str("name"), AccountOps.MaxNameLength) is { } name &&
+            ValueChecks.Trimmed(element.Str("name"), Account.MaxNameLength) is { } name &&
             element.Bool("main") is { } isMain && tokenOk &&
             DateTimeOffset.TryParseExact(element.Str("created"), "O", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var created))

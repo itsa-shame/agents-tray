@@ -35,6 +35,7 @@ public static class AgentsTrayHosting
         };
 
         builder.Services.AddSingleton(createShell);
+        builder.Services.AddAgentsTrayServices();
         builder.Services.AddSingleton<TrayController>();
         return builder;
     }

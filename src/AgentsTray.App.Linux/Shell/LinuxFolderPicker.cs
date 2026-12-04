@@ -1,5 +1,5 @@
-using Gio;
 using GLib;
+using Gio;
 using Gtk;
 using Microsoft.Extensions.Logging;
 

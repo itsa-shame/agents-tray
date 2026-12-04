@@ -1,6 +1,6 @@
 using System.Windows.Input;
-using AgentsTray.Core.Presentation;
 using AgentsTray.Domain.Config;
+using AgentsTray.UI.Presentation;
 
 namespace AgentsTray.UI.Card;
 

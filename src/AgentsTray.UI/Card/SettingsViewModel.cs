@@ -1,12 +1,14 @@
 using System.Windows.Input;
-using AgentsTray.Core.Accounts;
-using AgentsTray.Core.Config;
-using AgentsTray.Core.Presentation;
-using AgentsTray.Core.Text;
-using AgentsTray.Core.Versions;
+using AgentsTray.Core.Services.Installations.Models;
+using AgentsTray.Core.Services.Settings.Helpers;
+using AgentsTray.Core.Services.Settings.Models;
+using AgentsTray.Core.Services.Settings.State;
+using AgentsTray.Core.Services.Subscriptions.Models;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.UI.Controls;
+using AgentsTray.UI.Presentation;
+using AgentsTray.UI.Text;
 
 namespace AgentsTray.UI.Card;
 

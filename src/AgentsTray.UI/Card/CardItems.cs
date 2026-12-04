@@ -1,7 +1,7 @@
 using System.Windows.Input;
-using AgentsTray.Core.Presentation;
-using AgentsTray.Core.Text;
 using AgentsTray.Domain.Config;
+using AgentsTray.UI.Presentation;
+using AgentsTray.UI.Text;
 
 namespace AgentsTray.UI.Card;
 

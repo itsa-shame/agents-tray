@@ -1,9 +1,10 @@
 using System.ComponentModel;
 using AgentsTray.Core.Paths;
-using AgentsTray.Core.Text;
-using AgentsTray.Core.Versions;
+using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.Installations.Feeds;
+using AgentsTray.Core.Services.Installations.Models;
+using AgentsTray.Core.Services.Installations.Plans;
 using AgentsTray.Domain.Agents;
-using AgentsTray.Domain.Config;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli.Commands;
@@ -15,7 +16,7 @@ namespace AgentsTray.Cli.Commands;
 ///     each path checked again and printed). Settings, sign-ins and sessions stay. Scans again and says whether the
 ///     install is gone. Waits for Enter at the end.
 /// </summary>
-internal sealed class UninstallCommand(AppPaths paths) : Command
+internal sealed class UninstallCommand(AppPaths paths, IAgentsService agents) : Command
 {
     public override string Name => "uninstall";
 
@@ -36,24 +37,23 @@ internal sealed class UninstallCommand(AppPaths paths) : Command
         var path = arguments.Required("--install", Path.IsPathFullyQualified, "a full path");
 
         using var http = new HttpText();
-        var versions = AgentVersionsFor(paths, http, logger);
+        var installations = InstallationFor(paths, agents, http, logger);
         var name = AgentKinds.DisplayName(agent);
-        var install = versions.Scanner.Scan(agent).Find(path)
+        var install = installations.Scan(agent).Find(path)
                       ?? throw new CommandFailure($"{name} is not installed at {path}.");
 
         logger.LogInformation("Agents tray: uninstalling {Agent} {Version} ({Method})", name, install.Version ?? "?",
-            Texts.For(Language.En).MethodName(install.Method));
+            InstallMethodNames.Of(install.Method));
         logger.LogInformation("{Path}", install.Executable);
 
-        var plan = UninstallPlans.For(install, versions.Environment,
-            tool => versions.FindTool(tool, install.Executable));
+        var plan = installations.PlanUninstall(install);
         int code;
         try
         {
             code = plan switch
             {
                 SwitchPlan.Run run => RunVisibly(run, logger),
-                SwitchPlan.RemoveFiles remove => Remove(remove, versions.Environment, logger),
+                SwitchPlan.RemoveFiles remove => Remove(remove, installations.Environment, logger),
                 _ => throw new CommandFailure(WhyNot(plan))
             };
         }
@@ -63,7 +63,7 @@ internal sealed class UninstallCommand(AppPaths paths) : Command
             throw new CommandFailure(failure.Message, cause: failure);
         }
 
-        if (versions.Scanner.Scan(agent).Find(path) is not null)
+        if (installations.Scan(agent).Find(path) is not null)
             throw new CommandFailure($"{name} is still installed at {path}.", Math.Max(code, ExitCodes.Failed));
 
         logger.LogInformation("Done: {Agent} is no longer installed at {Path}.", name, path);

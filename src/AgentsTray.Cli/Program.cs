@@ -2,19 +2,21 @@ using AgentsTray.Cli;
 using AgentsTray.Cli.Commands;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Paths;
+using AgentsTray.Core.Services.Agents;
 using Microsoft.Extensions.Logging;
 
 var paths = AppPaths.Default();
+var agents = AgentsService.Default();
 Command[] commands =
 [
-    new StatusLineCommand(paths),
-    new RunCommand(paths),
-    new SwitchCommand(paths),
-    new InstallCommand(paths),
-    new UninstallCommand(paths),
-    new VersionsCommand(paths),
-    new StatusLineSettingsCommand(true),
-    new StatusLineSettingsCommand(false)
+    new StatusLineCommand(paths, agents),
+    new RunCommand(paths, agents),
+    new SwitchCommand(paths, agents),
+    new InstallCommand(paths, agents),
+    new UninstallCommand(paths, agents),
+    new VersionsCommand(paths, agents),
+    new StatusLineSettingsCommand(true, paths, agents),
+    new StatusLineSettingsCommand(false, paths, agents)
 ];
 
 var command = args is [var name, ..] ? commands.FirstOrDefault(c => c.Name == name) : null;

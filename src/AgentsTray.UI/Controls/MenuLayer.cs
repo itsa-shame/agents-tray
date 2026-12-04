@@ -1,5 +1,5 @@
-using AgentsTray.Core.Presentation;
 using AgentsTray.UI.Platform;
+using AgentsTray.UI.Presentation;
 using Microsoft.Maui.Controls.Shapes;
 
 namespace AgentsTray.UI.Controls;

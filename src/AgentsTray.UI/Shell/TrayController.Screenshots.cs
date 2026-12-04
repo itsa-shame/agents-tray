@@ -1,8 +1,8 @@
-using AgentsTray.Core.Presentation;
 using AgentsTray.Domain.Config;
 using AgentsTray.UI.Card;
 using AgentsTray.UI.Design;
 using AgentsTray.UI.Platform;
+using AgentsTray.UI.Presentation;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.UI.Shell;
@@ -66,7 +66,7 @@ public sealed partial class TrayController
                 _viewModel.CloseAdd();
             }
 
-            _state.UpdateConfig(_state.Config with { Language = Language.Ru });
+            _actions.SetLanguage(Language.Ru);
             _viewModel.Apply(_data.Load(true), _state);
             ApplyColors(new ThemeInfo(false, false, ScreenshotAccent, false));
             await CaptureAsync(Path.Combine(folder, "card-ru.png"));

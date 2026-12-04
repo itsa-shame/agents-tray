@@ -1,7 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <!-- Cross-platform: the pieces that differ per OS sit behind interfaces in Platform\, Accounts\, Launch\ and Sessions\. -->
+        <!--
+          Cross-platform: the pieces that differ per OS sit behind interfaces in Platform\ and Services\
+          (Subscriptions\Protection\, Launch\Terminals\, Sessions\Processes\).
+        -->
         <TargetFramework>net10.0</TargetFramework>
         <RootNamespace>AgentsTray.Core</RootNamespace>
     </PropertyGroup>
@@ -20,16 +23,6 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="AgentsTray.Core.Tests"/>
-    </ItemGroup>
-
-    <!--
-      The texts (Text\Texts.cs): both languages go into this assembly under fixed names, read through one
-      ResourceManager each. A culture-named resx would become a satellite assembly that needs a CultureInfo
-      for the language, which the CLI's invariant globalization does not create.
-    -->
-    <ItemGroup>
-        <EmbeddedResource Update="Text\Strings.resx" LogicalName="AgentsTray.Core.Text.Strings.resources"/>
-        <EmbeddedResource Update="Text\Strings.ru.resx" WithCulture="false" LogicalName="AgentsTray.Core.Text.Strings.ru.resources"/>
     </ItemGroup>
 
 </Project>

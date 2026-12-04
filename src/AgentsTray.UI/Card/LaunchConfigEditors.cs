@@ -1,5 +1,5 @@
 using System.Windows.Input;
-using AgentsTray.Core.Launch;
+using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Domain.Launch;
 using AgentsTray.UI.Controls;
 

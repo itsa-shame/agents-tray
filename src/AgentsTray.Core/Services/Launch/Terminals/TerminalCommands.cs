@@ -1,0 +1,102 @@
+using AgentsTray.Core.Platform;
+using AgentsTray.Core.Services.Installations.Plans;
+using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Domain;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Versions;
+
+namespace AgentsTray.Core.Services.Launch.Terminals;
+
+public static class TerminalCommands
+{
+    /// <param name="linuxTerminal">The terminal emulator on Linux (see <see cref="LinuxTerminals.Resolve" />).</param>
+    public static ITerminalCommands For(HostOs os, string? linuxTerminal = null)
+    {
+        return os switch
+        {
+            HostOs.Windows => new WindowsTerminalCommands(),
+            HostOs.MacOS => new MacTerminalCommands(),
+            _ => new LinuxTerminalCommands(linuxTerminal ?? LinuxTerminals.Fallback)
+        };
+    }
+
+    /// <summary>
+    ///     The CLI arguments that start an agent, after the CLI path: Claude's subscription, or the agent and a
+    ///     subscription besides its main one.
+    /// </summary>
+    internal static List<string> RunArguments(HostOs os, LaunchRequest request)
+    {
+        Validate(os, request);
+        List<string> arguments = request.Agent == AgentKind.Claude
+            ? ["run", "--account", request.AccountId]
+            : ["run", "--agent", AgentKinds.Code(request.Agent)];
+        if (request.Agent != AgentKind.Claude && !IsMainAccount(request.Agent, request.AccountId))
+            arguments.AddRange(["--account", request.AccountId]);
+
+        if (request.ResumeSessionId is not null) arguments.AddRange(["--resume", request.ResumeSessionId]);
+
+        if (request.SignIn)
+            arguments.Add("--sign-in");
+        else if (request.ConfigId is { } config) arguments.AddRange(["--config", config]);
+
+        return arguments;
+    }
+
+    /// <summary>The CLI arguments of a switch, after the CLI path; the paths and the version are checked first.</summary>
+    internal static List<string> SwitchArguments(HostOs os, SwitchRequest request)
+    {
+        RequireFullPath(os, request.Install, nameof(request));
+        RequireFullPath(os, request.Folder, nameof(request));
+        var version = SemanticVersion.Parse(request.Version)?.ToString()
+                      ?? throw new ArgumentException($"Not a version: {request.Version}", nameof(request));
+        return ["switch", "--agent", AgentKinds.Code(request.Agent), "--install", request.Install, "--to", version];
+    }
+
+    internal static List<string> InstallArguments(HostOs os, InstallRequest request)
+    {
+        RequireFullPath(os, request.Folder, nameof(request));
+        return ["install", "--agent", AgentKinds.Code(request.Agent), "--method", InstallPlans.Code(request.Method)];
+    }
+
+    internal static List<string> UninstallArguments(HostOs os, UninstallRequest request)
+    {
+        RequireFullPath(os, request.Install, nameof(request));
+        RequireFullPath(os, request.Folder, nameof(request));
+        return ["uninstall", "--agent", AgentKinds.Code(request.Agent), "--install", request.Install];
+    }
+
+    /// <summary>
+    ///     The agent's own login and folder: its main subscription (Claude's main id counts too, as older callers passed
+    ///     it).
+    /// </summary>
+    public static bool IsMainAccount(AgentKind agent, string accountId)
+    {
+        return accountId == AccountsState.MainIdOf(agent) || accountId == AccountsState.MainId;
+    }
+
+    internal static void Validate(HostOs os, LaunchRequest request)
+    {
+        if (!Host.IsFullPath(os, request.Folder))
+            throw new ArgumentException($"Not a full path: {request.Folder}", nameof(request));
+
+        if (!Ids.IsAccountId(request.AccountId))
+            throw new ArgumentException("The account id is not valid.", nameof(request));
+
+        if (request.ResumeSessionId is not null && !Ids.IsSessionId(request.ResumeSessionId))
+            throw new ArgumentException("The session id is not valid.", nameof(request));
+
+        if (request.ConfigId is not null && !LaunchConfigs.IsId(request.ConfigId))
+            throw new ArgumentException("The configuration id is not valid.", nameof(request));
+
+        if (request.SignIn && (request.Agent == AgentKind.Claude || request.ResumeSessionId is not null))
+            throw new ArgumentException("Only Codex and Antigravity sign in from the tray, and not while resuming.",
+                nameof(request));
+    }
+
+    internal static void RequireFullPath(HostOs os, string path, string parameter)
+    {
+        if (!Host.IsFullPath(os, path)) throw new ArgumentException($"Not a full path: {path}", parameter);
+    }
+}

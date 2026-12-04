@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using AgentsTray.Core.IO;
-using AgentsTray.Core.Launch;
-using AgentsTray.Core.Presentation;
+using AgentsTray.Core.Services.Launch.Models;
 
 namespace AgentsTray.Core.Tests.IO;
 
@@ -60,22 +59,5 @@ public class CommandRunnerTests
         Assert.Equal("2", info.Environment["NEW"]);
         Assert.False(info.Environment.ContainsKey("DROP"));
         Assert.False(info.Environment.ContainsKey("GONE"));
-    }
-
-    [Fact]
-    public void Limit_and_account_rows_answer_what_the_card_shows()
-    {
-        var caution = new LimitRow("5-hour", 82, "82%", "", LimitLevel.Caution);
-        var critical = caution with { Level = LimitLevel.Critical };
-        var account = new AccountRow("main", "Main", "", true, false, new ValueList<LimitRow>([caution]), null, "");
-
-        Assert.True(caution.IsCaution);
-        Assert.False(caution.IsCritical);
-        Assert.True(critical.IsCritical);
-        Assert.Same(caution, account.FiveHour);
-        Assert.Null(account.Weekly);
-        Assert.False(account.HasNoData);
-        Assert.False(account.HasUpdated);
-        Assert.False(account.HasPlan);
     }
 }

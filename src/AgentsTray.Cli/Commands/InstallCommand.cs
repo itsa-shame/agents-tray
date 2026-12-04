@@ -1,10 +1,11 @@
 using System.ComponentModel;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
-using AgentsTray.Core.Text;
-using AgentsTray.Core.Versions;
+using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.Installations.Feeds;
+using AgentsTray.Core.Services.Installations.Models;
+using AgentsTray.Core.Services.Installations.Plans;
 using AgentsTray.Domain.Agents;
-using AgentsTray.Domain.Config;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli.Commands;
@@ -15,7 +16,7 @@ namespace AgentsTray.Cli.Commands;
 ///     questions and progress in sight), then scans for the agent and says what it found. The tools are looked up again
 ///     here, in the terminal's own environment. Waits for Enter at the end.
 /// </summary>
-internal sealed class InstallCommand(AppPaths paths) : Command
+internal sealed class InstallCommand(AppPaths paths, IAgentsService agents) : Command
 {
     public override string Name => "install";
 
@@ -35,15 +36,15 @@ internal sealed class InstallCommand(AppPaths paths) : Command
         var agent = arguments.Agent();
         var method = InstallPlans.Parse(arguments.Required("--method"))
                      ?? throw arguments.BadValue("--method",
-                         $"one of {string.Join("|", InstallPlans.Methods(agent, Host.Current).Select(InstallPlans.Code))}");
+                         $"one of {string.Join("|", InstallPlans.Methods(agents.Find(agent).Installation, Host.Current).Select(InstallPlans.Code))}");
 
         using var http = new HttpText();
-        var versions = AgentVersionsFor(paths, http, logger);
+        var installations = InstallationFor(paths, agents, http, logger);
         var name = AgentKinds.DisplayName(agent);
         logger.LogInformation("Agents tray: installing {Agent} ({Method})", name,
-            Texts.For(Language.En).MethodName(method));
+            InstallMethodNames.Of(method));
 
-        var plan = InstallPlans.For(agent, method, versions.Os, tool => versions.FindTool(tool, null));
+        var plan = installations.PlanInstall(agent, method);
         // Without a command nothing runs, so there is nothing new to look for either.
         var run = plan as SwitchPlan.Run ?? throw new CommandFailure(WhyNot(plan));
 
@@ -57,7 +58,7 @@ internal sealed class InstallCommand(AppPaths paths) : Command
             throw new CommandFailure(failure.Message, cause: failure);
         }
 
-        var found = versions.Scanner.Scan(agent).Default;
+        var found = installations.Scan(agent).Default;
         if (found is not null)
         {
             logger.LogInformation("Done: {Agent} {Version} at {Path}. The tray shows it within a minute.", name,

@@ -1,9 +1,9 @@
 using System.Windows.Input;
-using AgentsTray.Core.Config;
-using AgentsTray.Core.Presentation;
-using AgentsTray.Core.Text;
+using AgentsTray.Core.Services.Settings.Models;
 using AgentsTray.Domain.Agents;
 using AgentsTray.UI.Controls;
+using AgentsTray.UI.Presentation;
+using AgentsTray.UI.Text;
 
 namespace AgentsTray.UI.Card;
 

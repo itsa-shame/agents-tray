@@ -31,7 +31,7 @@ internal sealed class AccountEntity : IPositionedEntity
     public Account? ToAccount()
     {
         return Ids.IsAccountId(AccountId) && AgentKinds.Parse(Agent) is { } agent &&
-               ValueChecks.Trimmed(Name, AccountOps.MaxNameLength) is { } name
+               ValueChecks.Trimmed(Name, Account.MaxNameLength) is { } name
             ? new Account(AccountId, name, IsMain, ProtectedToken, CreatedAt) { Agent = agent }
             : null;
     }

@@ -5,9 +5,9 @@ using AgentsTray.UI.Design;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
+using WinRT.Interop;
 using Windows.Graphics;
 using Windows.System;
-using WinRT.Interop;
 
 using static AgentsTray.App.WinUI.Interop.NativeMethods;
 using NativeWindow = Microsoft.UI.Xaml.Window;

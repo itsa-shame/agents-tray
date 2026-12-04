@@ -1,8 +1,7 @@
-using AgentsTray.Core.Accounts;
 using AgentsTray.Core.Paths;
-using AgentsTray.Core.Sessions;
-using AgentsTray.Core.Text;
-using AgentsTray.Domain.Accounts;
+using AgentsTray.Core.Services.Agents.Claude;
+using AgentsTray.Core.Services.Sessions.Models;
+using AgentsTray.Core.Services.Subscriptions.Helpers;
 using AgentsTray.Domain.Config;
 
 namespace AgentsTray.Core.Tests;
@@ -82,16 +81,5 @@ public class InfrastructureTests
         var recent = new RecentSession("abc", "Title", @"D:\Projects\site\", DateTimeOffset.UnixEpoch);
         Assert.Equal("site", recent.FolderName);
         Assert.Equal(@"C:\", ActiveSession.FolderNameOf(@"C:\"));
-    }
-
-    [Fact]
-    public void Account_error_texts_exist_for_every_error()
-    {
-        var texts = Texts.For(Language.Ru);
-        foreach (var error in Enum.GetValues<AccountError>())
-            Assert.False(string.IsNullOrWhiteSpace(texts.ErrorText(error)));
-
-        Assert.Equal("Основная", texts.AccountName(Account.Main(DateTimeOffset.UnixEpoch)));
-        Assert.Equal("Work", texts.AccountName(new Account("work", "Work", false, "c", DateTimeOffset.UnixEpoch)));
     }
 }

@@ -38,7 +38,7 @@ public class AccountsMapperTests
         var state = Sample();
         db.Commit(work => AccountsMapper.Write(work, state));
 
-        db.Commit(work => AccountsMapper.Write(work, AccountOps.Remove(state, "work").Value!));
+        db.Commit(work => AccountsMapper.Write(work, state.Remove("work").Value!));
         var read = db.Read(work => AccountsMapper.Read(work, Now))!;
 
         Assert.Null(read.Find("work"));
@@ -69,9 +69,9 @@ public class AccountsMapperTests
     [Fact]
     public void Codex_subscriptions_and_their_default_read_back_as_saved()
     {
-        var state = AccountOps.AddCodex(AccountsState.Initial(Now), "Work", Now).Value!;
-        state = AccountOps.SetDefault(state, "work").Value!;
-        state = AccountOps.Rename(state, "codex", "Personal").Value!;
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Codex, "Work", Now).Value!;
+        state = state.SetDefault("work").Value!;
+        state = state.Rename("codex", "Personal").Value!;
 
         var loaded = StoredSettings.RoundTrip(state, Now);
 
@@ -85,8 +85,8 @@ public class AccountsMapperTests
     [Fact]
     public void Antigravity_subscriptions_and_their_default_read_back_as_saved()
     {
-        var state = AccountOps.AddAntigravity(AccountsState.Initial(Now), "Second", Now).Value!;
-        state = AccountOps.SetDefault(state, "second").Value!;
+        var state = AccountsState.Initial(Now).AddWithFolder(AgentKind.Antigravity, "Second", Now).Value!;
+        state = state.SetDefault("second").Value!;
 
         var loaded = StoredSettings.RoundTrip(state, Now);
 
@@ -98,11 +98,11 @@ public class AccountsMapperTests
     private static AccountsState Sample()
     {
         var initial = AccountsState.Initial(Now);
-        var state = AccountOps.AddWithFolder(initial, AgentKind.Codex, "Second", Now).Value!;
+        var state = initial.AddWithFolder(AgentKind.Codex, "Second", Now).Value!;
         state = state with
         {
             Accounts = [.. state.Accounts, new Account("work", "Work", false, "cipher", Now)]
         };
-        return AccountOps.SetDefault(AccountOps.SetDefault(state, "work").Value!, "second").Value!;
+        return state.SetDefault("work").Value!.SetDefault("second").Value!;
     }
 }

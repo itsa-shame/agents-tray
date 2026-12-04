@@ -19,7 +19,7 @@
              xmlns:card="clr-namespace:AgentsTray.UI.Card"
              xmlns:controls="clr-namespace:AgentsTray.UI.Controls"
              xmlns:design="clr-namespace:AgentsTray.UI.Design"
-             xmlns:p="clr-namespace:AgentsTray.Core.Presentation;assembly=AgentsTray.Core"
+             xmlns:p="clr-namespace:AgentsTray.UI.Presentation"
              x:Class="AgentsTray.UI.Card.SubscriptionsView"
              x:DataType="card:CardViewModel">
     <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="{StaticResource SubscriptionsRowSpacing}">

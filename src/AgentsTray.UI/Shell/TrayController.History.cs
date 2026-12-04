@@ -1,4 +1,5 @@
 using AgentsTray.UI.Card;
+using AgentsTray.UI.Text;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.UI.Shell;

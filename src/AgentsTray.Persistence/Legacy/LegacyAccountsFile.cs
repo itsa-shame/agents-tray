@@ -98,7 +98,7 @@ internal sealed class LegacyAccountsFile(string path)
                              entry.Id == AccountsState.MainIdOf(folders) =>
                 Account.MainOf(folders, created) with { Name = name },
             { } folders when AgentKinds.HasFolders(folders) && !entry.IsMain &&
-                             !AccountOps.ReservedIds.Contains(entry.Id!) =>
+                             !AccountsState.ReservedIds.Contains(entry.Id!) =>
                 new Account(entry.Id!, name, false, null, created) { Agent = folders },
             _ => null
         };
@@ -106,8 +106,8 @@ internal sealed class LegacyAccountsFile(string path)
 
     private static string ClaudeId(string id, IReadOnlyList<Account> accounts, IReadOnlyList<string> fileIds)
     {
-        return AccountOps.ReservedIds.Contains(id)
-            ? AccountOps.SlugFor(id, accounts.Select(a => a.Id).Concat(fileIds))
+        return AccountsState.ReservedIds.Contains(id)
+            ? Ids.AccountIdFor(id, accounts.Select(a => a.Id).Concat(fileIds).Concat(AccountsState.ReservedIds))
             : id;
     }
 
@@ -121,7 +121,7 @@ internal sealed class LegacyAccountsFile(string path)
     private static string? ValidName(string? name)
     {
         var trimmed = name?.Trim();
-        return trimmed is { Length: > 0 and <= AccountOps.MaxNameLength } ? trimmed : null;
+        return trimmed is { Length: > 0 and <= Account.MaxNameLength } ? trimmed : null;
     }
 
     private void KeepAside()

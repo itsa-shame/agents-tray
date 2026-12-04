@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows.Input;
-using AgentsTray.Core.Launch;
+using AgentsTray.Core.Services.Launch.Configurations;
+using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Launch;
 using AgentsTray.UI.Controls;

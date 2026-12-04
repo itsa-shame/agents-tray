@@ -1,10 +1,12 @@
 using System.ComponentModel;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Paths;
-using AgentsTray.Core.Text;
-using AgentsTray.Core.Versions;
+using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.Installations;
+using AgentsTray.Core.Services.Installations.Feeds;
+using AgentsTray.Core.Services.Installations.Models;
+using AgentsTray.Core.Services.Installations.Plans;
 using AgentsTray.Domain.Agents;
-using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Versions;
 using Microsoft.Extensions.Logging;
 
@@ -16,7 +18,7 @@ namespace AgentsTray.Cli.Commands;
 ///     Antigravity CLI's script install, downloads the build, checks its hash and swaps the binary. The install is looked
 ///     up again by a fresh scan, so only a real install of the agent can be the target. Waits for Enter at the end.
 /// </summary>
-internal sealed class SwitchCommand(AppPaths paths) : Command
+internal sealed class SwitchCommand(AppPaths paths, IAgentsService agents) : Command
 {
     public override string Name => "switch";
 
@@ -39,23 +41,23 @@ internal sealed class SwitchCommand(AppPaths paths) : Command
                       ?? throw arguments.BadValue("--to", "a version such as 2.1.3");
 
         using var http = new HttpText();
-        var versions = AgentVersionsFor(paths, http, logger);
+        var installations = InstallationFor(paths, agents, http, logger);
         var name = AgentKinds.DisplayName(agent);
-        var install = versions.Scanner.Scan(agent).Find(path)
+        var install = installations.Scan(agent).Find(path)
                       ?? throw new CommandFailure($"{name} is not installed at {path}.");
 
         logger.LogInformation("Agents tray: {Agent} ({Method}) {From} -> {To}", name,
-            Texts.For(Language.En).MethodName(install.Method), install.Version ?? "?", version);
+            InstallMethodNames.Of(install.Method), install.Version ?? "?", version);
         logger.LogInformation("{Path}", install.Executable);
 
-        var plan = SwitchPlans.For(install, version, versions.Os, tool => versions.FindTool(tool, install.Executable));
+        var plan = installations.PlanSwitch(install, version);
         int code;
         try
         {
             code = plan switch
             {
                 SwitchPlan.Run run => RunVisibly(run, logger),
-                SwitchPlan.ReplaceAgy => await ReplaceAgyAsync(versions, install, version, logger),
+                SwitchPlan.ReplaceAgy => await ReplaceAgyAsync(installations, install, version, logger),
                 _ => throw new CommandFailure(WhyNot(plan))
             };
         }
@@ -66,13 +68,13 @@ internal sealed class SwitchCommand(AppPaths paths) : Command
             throw new CommandFailure(failure.Message, cause: failure);
         }
 
-        var now = versions.Scanner.Scan(agent).Find(path)?.Version;
+        var now = installations.Scan(agent).Find(path)?.Version;
         if (now == version)
             logger.LogInformation("Done: {Agent} {Version}.", name, now);
         else
             logger.LogWarning("The install reports {Version} now.", now ?? "no version");
 
-        if (install.Updates == UpdateOwner.Agent && !versions.Freeze.State(agent).IsFrozen)
+        if (install.Updates == UpdateOwner.Agent && !installations.FreezeOf(agent).IsFrozen)
         {
             logger.LogWarning(
                 "Its updates are not frozen: it may update itself again. Freeze them on the tray's versions page.");
@@ -85,31 +87,31 @@ internal sealed class SwitchCommand(AppPaths paths) : Command
     ///     A kept backup of the version, else its build (checked against its hash), in place of the script install's
     ///     binary.
     /// </summary>
-    private static async Task<int> ReplaceAgyAsync(AgentVersions versions, AgentInstall install, string version,
-        ILogger logger)
+    private static async Task<int> ReplaceAgyAsync(IInstallationService installations, AgentInstall install,
+        string version, ILogger logger)
     {
-        var staged = versions.Swap.Backup(version);
+        var staged = installations.AgySwap.Backup(version);
         if (staged is not null)
         {
             logger.LogInformation("Using the copy of {Version} kept by the tray.", version);
         }
         else
         {
-            var build = await versions.Feeds.AgyBuildAsync(version, CancellationToken.None)
+            var build = await installations.AgyBuildAsync(version, CancellationToken.None)
                         ?? throw new CommandFailure(
                             $"No download of the Antigravity CLI {version} is known for this system.");
-            staged = await DownloadAsync(versions.StagingDir, build, logger);
+            staged = await DownloadAsync(installations.StagingDir, build, logger);
         }
 
         try
         {
             logger.LogInformation("Replacing {Path}", install.Executable);
-            versions.Swap.Install(install.Executable, install.Version, staged);
+            installations.AgySwap.Install(install.Executable, install.Version, staged);
             return ExitCodes.Ok;
         }
         finally
         {
-            if (staged.StartsWith(versions.StagingDir, StringComparison.OrdinalIgnoreCase))
+            if (staged.StartsWith(installations.StagingDir, StringComparison.OrdinalIgnoreCase))
                 SharedFile.TryDelete(staged);
         }
     }
