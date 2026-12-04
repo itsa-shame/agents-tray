@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+      The macOS head: .NET MAUI on Mac Catalyst, a menu-bar app. The UI is in AgentsTray.UI; this project holds the
+      macOS shell (menu-bar icon, menu, card panel, panel windows, theme), the helper's install at every start and
+      the question whether the app may control Terminal (AutomationRequest). The other heads are AgentsTray.App.Windows and
+      AgentsTray.App.Linux; what all three share is in ..\AgentsTray.App.props. Compiles on Windows too (the real
+      Mac Catalyst bindings); only a Mac builds the app bundle.
+    -->
+    <Import Project="..\AgentsTray.App.props"/>
+
+    <PropertyGroup>
+        <TargetFramework>net10.0-maccatalyst</TargetFramework>
+        <UseMaui>true</UseMaui>
+        <SingleProject>true</SingleProject>
+        <RootNamespace>AgentsTray.App.Mac</RootNamespace>
+        <!-- Info.plist, Entitlements.plist and the code sit in the project's root, as in the other heads, not in Platforms\MacCatalyst. -->
+        <MacCatalystProjectFolder>.\</MacCatalystProjectFolder>
+
+        <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+        <ApplicationVersion>1</ApplicationVersion>
+
+        <SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
+    </PropertyGroup>
+
+    <!--
+      The settings database (EF Core) needs dynamic code: Migrate() builds the design-time model and the queries compile
+      LINQ expressions. A Release Mac Catalyst build runs Mono with AOT only (RuntimeFeature.IsDynamicCodeSupported is
+      false), where EF Core refuses both. "-all" turns on Mono's interpreter for code made at run time only; every
+      assembly stays AOT-compiled.
+    -->
+    <PropertyGroup>
+        <MtouchInterpreter>-all</MtouchInterpreter>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <MauiIcon Include="$(AgentsTrayAppIcon)"/>
+    </ItemGroup>
+
+    <!--
+      With the project's root as MAUI's Mac Catalyst folder the SDK's asset globs (asset catalogs, SceneKit assets,
+      storyboards) also reach obj\ and bin\: the icon's asset catalog that Resizetizer writes under obj\ came in twice
+      (Resizetizer adds it itself).
+    -->
+    <ItemGroup>
+        <ImageAsset Remove="$(BaseIntermediateOutputPath)**;$(BaseOutputPath)**"/>
+        <SceneKitAsset Remove="$(BaseIntermediateOutputPath)**;$(BaseOutputPath)**"/>
+        <InterfaceDefinition Remove="$(BaseIntermediateOutputPath)**;$(BaseOutputPath)**"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiControlsVersion)"/>
+    </ItemGroup>
+
+</Project>

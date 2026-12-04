@@ -35,7 +35,7 @@ installed; INS-01 done.
   `Status line added to <home>/.claude/settings.json: …`, and ends without an error.
 - The app starts by itself, detached from the terminal (closing the terminal leaves it running): its icon appears in
   the panel's tray.
-- `<data>/logs/app.log` gets `started on Linux` and `tray: registered with the StatusNotifierWatcher`.
+- `<data>/logs/app-*.log` gets `started on Linux` and `tray: registered with the StatusNotifierWatcher`.
 
 ### INS-03 · What the install leaves on disk
 `P2` · `safe`
@@ -155,20 +155,20 @@ the project README); no `~/.config/autostart/agents-tray.desktop`.
 ### INS-14 · Updating while the app runs
 `P1` · `system`
 
-**Needs:** an older version installed and running (or the same version for a same-version check); `<data>/config.json`
-with some settings (change one first, for example Settings → Tiles → **Icons** → **OK**, or write it by hand while
-the app is quit); and `<data>/accounts.json`, which exists only once a subscription changed (rename one in the
-settings). Without it, check `config.json` alone.
+**Needs:** an older version installed and running (or the same version for a same-version check); `<data>/agents-tray.db`
+with some settings (change one first, for example Settings → Tiles → **Icons** → **OK**) and, once a subscription
+changed (rename one in the settings), some `accounts` rows. `sqlite3` installed (`sudo apt install sqlite3`).
 
-1. Copy `<data>/config.json` and `<data>/accounts.json` aside.
+1. `sqlite3 ~/.local/share/AgentsTray/agents-tray.db ".dump general_settings" > /tmp/before.sql` (read-only
+   while the app runs); also `".dump accounts"` into `/tmp/before-accounts.sql`.
 2. Run the newer archive's `install.sh`.
 
 **Expect:**
-- The running app quits (its icon goes away, `app.log` says `exit`) and the new one starts within a few seconds; one
+- The running app quits (its icon goes away, `app-*.log` says `exit`) and the new one starts within a few seconds; one
   tray icon only, and the watcher lists only the new process's item.
 - A new timestamped folder exists and `current` points at it; the folder before it stays (the two newest are kept,
   INS-17), older ones are gone.
-- `config.json` and `accounts.json` are unchanged.
+- The same two `.dump` commands (run after the new app is up) print the same rows: the settings and subscriptions are unchanged.
 
 ### INS-15 · Updating while an agent started from the tray runs
 `P2` · `system` `agent`
@@ -265,7 +265,7 @@ settings). Without it, check `config.json` alone.
 2. Run it again with nothing running.
 
 **Expect:**
-- Step 1: the tray icon goes away; no `agents-tray` process remains; `app.log` ends with `exit`. Agents started from the
+- Step 1: the tray icon goes away; no `agents-tray` process remains; `app-*.log` ends with `exit`. Agents started from the
   tray keep running.
 - Step 2: returns at once; no app starts.
 
@@ -285,16 +285,38 @@ settings). Without it, check `config.json` alone.
 1. `<app> --screenshots ~/agents-tray-test/shots` (a card window shows while it runs).
 
 **Expect:**
-- `tray-icons.png` is written; the process quits by itself within a minute; `<data>/config.json` is unchanged.
-- `app.log` says either `screenshots saved to …` (then the card PNGs exist too) or `screenshots failed`: the GTK backend
+- `tray-icons.png` is written; the process quits by itself within a minute; `<data>/agents-tray.db` is unchanged (`.dump general_settings` and `.dump accounts` print the same as before).
+- `app-*.log` says either `screenshots saved to …` (then the card PNGs exist too) or `screenshots failed`: the GTK backend
   has no view capture yet (AGENTS.md, Traps). Record which.
 
 ### INS-28 · The startup log names the OS and every agent install
 `P2` · `safe`
 
-1. Start the app; wait 10 s; open `<data>/logs/app.log`.
+1. Start the app; wait 10 s; open the newest `<data>/logs/app-*.log` (`ls -t <data>/logs/app-*.log | head -1`).
 
 **Expect:**
 - `started on Linux` and `tray: registered with the StatusNotifierWatcher` (with a tray host running).
 - Three lines `versions: claude: …`, `versions: codex: …`, `versions: antigravity: …`, each `not installed` or
   `<Method> <version> <path>` per install, separated by `; ` (distribution packages show as `SystemPackage`).
+
+### INS-29 · Upgrading from 0.8.0 imports config.json and accounts.json once
+`P1` · `system`
+
+**Needs:** a 0.8.0 data folder: `<data>/config.json` with some settings (language, a pinned folder, a hidden tile, a
+hotkey) and `<data>/accounts.json` with a second subscription; no `<data>/agents-tray.db`. Back up `<data>` first.
+`sqlite3` installed (`sudo apt install sqlite3`).
+
+1. Start the new version (the app, or `agents-tray-cli` first: whichever starts first imports).
+2. `ls <data>`; `sqlite3 <data>/agents-tray.db "select language, pinned_folder from general_settings"`;
+   `sqlite3 <data>/agents-tray.db "select account_id, name from accounts"`; read the newest `<data>/logs/app-*.log`.
+3. Quit the app. Write a new `<data>/config.json` by hand (`{ "language": "en" }`), start the app again.
+4. To go back to 0.8.0: quit the app, rename `config.json.imported` and `accounts.json.imported` back.
+
+**Expect:**
+- Step 2: `agents-tray.db` exists; `config.json` and `accounts.json` are renamed to `config.json.imported` and
+  `accounts.json.imported` (kept); the queries show the old settings and subscriptions; the log has
+  `settings: imported config.json into the database` and `settings: imported accounts.json into the database`.
+  The card looks as it did with 0.8.0.
+- Step 3: the new `config.json` is not imported (the database already has settings): the file stays where it is and the
+  language in the database is unchanged.
+- The `.imported` files are never read again.

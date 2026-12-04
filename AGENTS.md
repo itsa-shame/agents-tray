@@ -11,70 +11,226 @@ Windows, macOS and Linux: an agents panel (launch agents, subscriptions with 5-h
 and a list of every active session of every agent (title, working/idle, context fill).
 
 ```
-src\AgentsTray.Core       net10.0, pure logic + file access, fully unit-tested
-  Platform\               HostOs, home folder, full-path rules per OS; MenuBarPlacement (the macOS card under its icon,
-                          AppKit coordinates, the iPad idiom's scale); LinuxPlacement (X11 place and direction);
-                          CardDirection (upward from a tray at the bottom, downward from one at the top)
-  Agents\                 AgentKind (claude | codex | antigravity): codes, names, login ids; AgentLogins (signed in?)
-  Sessions\               Claude: session files, transcripts, context math, scanner, process probes (Windows / portable)
-    Codex\                rollout reader (meta, first prompt, tail facts, rate limits), rollout files, thread names, scanner
-    Antigravity\          status-line parser, record store, scanner (records + agy processes + last_conversations.json)
-    Processes\            working folder / arguments / parent / environment variables of another process
-                          (PEB | /proc | libproc+sysctl), process lister, TUI-vs-background filter, ancestry
-                          (the agent behind a helper)
-  Usage\                  status-line input parser, per-session status store, per-account aggregation
-  Accounts\               subscriptions (Claude, Codex, Antigravity; a default per agent), token protection: DPAPI |
-                          AES-GCM + Keychain / Secret Service key, subscription folders (CodexHomes, AntigravityHomes;
-                          FolderSeed with CodexHomeSeed / AgyHomeSeed: create with copies from the main folder, delete)
-  Launch\                 claude / codex / agy locators, agent commands (resume flags, a launch configuration's flags and
-                          variables), terminal commands per OS (wt / osascript+Terminal / Linux terminals; run, setup-token,
-                          switch), session focus helpers (macOS tty + AppleScript, Hyprland), shell quoting; launch
-                          configurations (LaunchConfig, per agent and per subscription), KnownFlags (each CLI's --help flags,
-                          documented variables, reserved ones), LaunchConfigRules (checks, command line), LaunchPresets,
-                          TrayVariables (what the tray sets itself); AutomationConsent (--request-automation: macOS's
-                          Terminal / iTerm2 permission per target, read, asked once if undecided, osascript fallback)
-  Versions\               InstallScanner (every documented install method per agent, versions from files) + InstallFinders,
-                          CachedVersionProbe (--version once per file), VersionFeeds (npm / GitHub tags / agy manifest +
-                          winget-pkgs, an hour), SwitchPlans (each method's command), InstallPlans (installing an agent:
-                          its own installer, npm, Homebrew, WinGet), UninstallPlans (removing an install: the package
-                          manager's command, or an own installer's files, only inside home), AgyBinarySwap (download, hash, backup,
-                          swap), UpdateFreeze (+ FreezeEditors, UserEnvironment), LaunchChoice, AgentVersions (wiring)
-  Presentation\           CardRows (texts/values the card shows), CardDataLoader (+ History for the search),
-                          SessionSearch (query terms, folder tabs, results), SettingsSearch (settings pages, index,
-                          matches), MenuPlacement (where the app's own menus open), DemoData (screenshots)
-  Design\                 Palette (theme + accent -> tokens), RobotMark, AgentMarks + SvgPathData/SvgPathSimplifier, RingArc (tiles),
-                          RowFit (widths of a row that must not grow past its space: ShrinkRow),
-                          TrayIconRaster, PngEncoder, IconPreview
-  Instance\               single instance: lock file + Unix domain socket (show / exit)
-  Config\                 AppConfig (config.json), AppState (settings + subscriptions, save-then-publish),
-                          FolderChoices (folder menu lists), Hotkey (shortcuts: parse/format, Windows key codes, checks),
-                          AgentVersionPrefs + VersionChoices (versions page), LaunchConfigsJson
-  Text\                   en/ru texts, plurals, durations, token counts
-  Settings\               status lines in the agents' settings.json (ClaudeSettingsEditor, AgySettingsEditor; StatusLineFile:
-                          add / remove with a backup, for the CLI and the macOS app); HelperCopy (the CLI the macOS bundle
-                          carries -> <data>/bin when missing or older, by rename)
-src\AgentsTray.Cli        agents-tray-cli: statusline [--agent antigravity] | run [--agent …] [--sign-in] [--config <id>] |
-                          switch --agent … --install <path> --to <version> | install --agent … --method … |
-                          uninstall --agent … --install <path> | versions | install-statusline | uninstall-statusline
-                          (both with [--agent antigravity])
-src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) shared by all heads:
-                          card XAML (CardPage; SubscriptionsView, SearchView, SettingsView, RecentRowView, LimitView),
-                          HistoryPage + SettingsPage (panel windows) + view models (CardViewModel, SessionSearchViewModel,
-                          SettingsViewModel + .Search, .Hotkeys, .Versions, .Configurations), controls (LimitRings, AgentMarkView,
-                          RadioMark, RadioRow, ShrinkRow (a row whose marked labels end in "…" instead of overflowing),
-                          ReversibleStack (a vertical stack arranged bottom-up on demand: the card's sections),
-                          MatchLabel, MenuLayer + MenuRows (the card's and the history window's menus), SelectPopupLayer…),
-                          theme resources,
-                          TrayController (+ .History, .Settings, .Sizing, .Screenshots), AgentActions,
-                          IPlatformShell (what each head implements), Startup (switches --show, --exit, --screenshots,
-                          --render-icons, --request-automation; single instance)
-src\AgentsTray.App        MAUI head: net10.0-windows10.0.19041.0 (Platforms\Windows) + net10.0-maccatalyst (Platforms\MacCatalyst;
-                          AutomationRequest: --request-automation through AEDeterminePermissionToAutomateTarget;
+src\AgentsTray.Domain     net10.0, no references: the domain models, with the rules that belong to the values themselves
+  Ids, ValueChecks        session and subscription ids (a new subscription's id from its name); the checks a stored value
+                          passes (full path, trimmed, cut)
+  Agents\                 AgentKind (claude | codex | antigravity): codes, names, command names, login ids, which keep
+                          folders
+  Accounts\               Account (name length, the setup-token check), AccountsState (a default per agent, reserved ids;
+                          its changes: add with a token or a folder, rename, remove, default, each a new state or an
+                          AccountError, as an AccountsChange), DefaultAccount, ITokenProtector (the port Core's DPAPI /
+                          AES-GCM protectors fill)
+  Config\                 AppConfig + its items (GeneralSettings, HotkeyBinding + Hotkey/Hotkeys: parse, format, Windows key
+                          codes, checks; AccountTileLook + TileLooks, TileColor; HistoryFolder(s), PinnedSession(s),
+                          AgentVersionPref(s), AgentVersionSetting), Language, TerminalTarget, TileMode (the subscription
+                          view) and the codes they are stored as
+  Launch\                 LaunchConfig (+ arguments, variables), AgentLaunchConfigs (per agent, per subscription),
+                          LaunchConfigs, the keys and items the repositories hand out, LaunchPresets, LaunchQuery +
+                          LaunchSettings (what one launch reads, from the app's state or the database)
+  Versions\               SemanticVersion
+src\AgentsTray.Core       net10.0, the logic over the domain models + file access, fully unit-tested. A feature is a
+                          service with its interface (I<Feature>Service), used by the app (the DI container,
+                          UI\Common\Hosting\AppServices) and the CLI (its Program builds what a command needs); what is
+                          particular to an agent is a part the agent hands out (IAgent: Installation, Subscriptions,
+                          StatusLine, CreateSessions), so no service branches on the agent's kind
+  Platform\               HostOs + Host: the OS it runs on, the home folder, full-path rules and the PATH separator per OS
+  Paths\                  AppPaths: the app's data folder per OS and what lives in it (database, status records, logs,
+                          the instance folder, subscription folders, the versions page's files)
+  IO\                     SharedFile (a write replaces the file in one step, a read survives a concurrent replace),
+                          TailReader (the end of a file others append to), JsonRead (lenient reading of other programs'
+                          JSON), JsonOptions (the app's own JSON)
+  Processes\              ProcessStartSpec (a process to start: arguments one by one, variables to set or remove),
+                          ICommandRunner + ProcessCommandRunner (a helper command run to completion, secrets through
+                          stdin; CommandResult), ProcessEnvironment
+  Instance\               single instance (SingleInstance: the lock file, serving the channel; IInstanceRequests +
+                          InstanceMessage: what the app answers) and InstanceClient (a second start, the CLI);
+                          Transports\: IInstanceTransport (NamedPipeTransport on Windows, UnixSocketTransport on
+                          macOS/Linux, InstanceTransports picks one); Protocol\: InstanceProtocol (show / exit / launch,
+                          one line each way, the requests), LaunchWire (the launch question and answer as JSON)
+  Logging\                AppLogging: Serilog rolling files app-yyyyMMdd.log / cli-yyyyMMdd.log (daily and at 1 MB, 7
+                          kept, shared by several processes), read through Microsoft.Extensions.Logging (ILogger<T>)
+  Services\<Feature>\     the service and its interface at the top; Abstractions\ (the part an agent implements),
+                          Models\ (records, enums, exceptions), Helpers\ (static helpers) and a folder per group of the
+                          rest
+    Agents\               IAgentsService + AgentsService (one agent of each kind, made once); Abstractions\: IAgent
+                          (kind, command name, FindExecutable, IsSignedIn and its parts), AgentBase (the executable
+                          search in one order: the installers' own files, PATH, then the package managers' folders);
+                          Models\: AgentMachine (OS, LocatorFolders, PATH)
+      Claude\ Codex\ Antigravity\   ClaudeAgent / CodexAgent / AgyAgent with their paths (ClaudePaths, CodexPaths,
+                          AntigravityPaths) and parts: *Installation (own installer, npm package, cask, WinGet id,
+                          feed, the scan of its installs), *Subscriptions (the main folder, what a new subscription's
+                          folder copies), *StatusLine (Claude, agy: settings file, saving an input), *Sessions (live
+                          sessions + limits, recent and all finished sessions, folders, records to prune);
+                          CodexCommandLine / AgyCommandLine (an agent process's arguments: interactive or background,
+                          the session it resumes, agy's --gemini_dir)
+    Sessions\             ISessionsService + SessionsService (one scan of every agent read: sessions, limits, installed
+                          and signed-in agents; housekeeping), IHistoryService + HistoryService (Recent, the search's
+                          history, recent folders); Abstractions\: IAgentSessions; Models\: AgentScan + SessionSources
+                          (what a part reads with), ActiveSession, the scanners' records; Helpers\: context math,
+                          SessionAssembler, RecentFolders, LaunchMarkerStore; Usage\: UsageAggregator (limits per
+                          subscription)
+      Claude\             session files, transcripts (+ cache), scanner, recent sessions
+      Codex\              rollout reader (meta, first prompt, tail facts, rate limits), rollout files, thread names, scanner
+      Antigravity\        scanner (status records + agy processes + last_conversations.json)
+      Processes\          working folder / arguments / parent / environment variables of another process
+                          (PEB | /proc | libproc+sysctl), process lister, CommandLineArgs, ancestry (the agent behind a
+                          helper), process probes
+    StatusLine\           IStatusLineService + StatusLineService (the agents with a status line: their settings file,
+                          saving an input, never throwing); Abstractions\: IAgentStatusLine; Records\: what the status
+                          lines write and the scans read (Claude: StatusLineParser, StatusStore; agy: AgyStatusParser,
+                          AgyStatusStore); Editors\: status lines in the agents' settings.json (ClaudeSettingsEditor,
+                          AgySettingsEditor; StatusLineFile: add / remove with a backup, for the CLI and the macOS app)
+    Subscriptions\        ISubscriptionsService + SubscriptionsService (add with a token or a folder, rename, remove,
+                          default, delete a folder, FoldersOf); Abstractions\: IAgentSubscriptions; Folders\:
+                          SubscriptionFolders, FolderSeed (copies from the main folder, delete); Protection\: DPAPI |
+                          AES-GCM + Keychain / Secret Service key; Helpers\: plan labels
+    Launch\               ILaunchService + LaunchService (the terminals the app opens: an agent through run, setup-token,
+                          install / switch / uninstall, a folder; LaunchOutcome; ScriptFailed for osascript); Run\:
+                          RunPlanner (what `run` starts: the chosen install, a subscription's token or folder, the
+                          configuration checked again; RunRequest in, refusals as RunRefusedException); Commands\: agent
+                          commands (resume flags, a launch configuration's flags and variables), FolderCommand, shell
+                          quoting; Terminals\: terminal commands per OS (wt / osascript+Terminal / Linux terminals; run,
+                          setup-token, switch); Focus\: session focus (macOS tty + AppleScript, Hyprland);
+                          Configurations\: KnownFlags (each CLI's --help flags, documented variables, reserved ones),
+                          LaunchConfigRules (checks, command line), TrayVariables (what the tray sets itself); Helpers\:
+                          ProcessLauncher, HelperCopy (the CLI the macOS bundle carries -> <data>/bin when missing or
+                          older, by rename), AutomationConsent (--request-automation: macOS's Terminal / iTerm2
+                          permission per target, read, asked once if undecided, osascript fallback); Models\: TrayCli
+                          (the CLI's path), the terminals' requests
+    Installations\        IInstallationService + InstallationService (what the versions page and the CLI's switch,
+                          install, uninstall and versions use: scans one at a time, feeds, plans, freeze;
+                          DemoInstallationService in the UI for screenshots); Abstractions\: IAgentInstallation (what an
+                          agent brings: FeedSource, InstallerScripts, its scan into a ScanContext); Scan\: InstallScanner
+                          (the agent's installs, then the rest of PATH) + InstallFinders + ToolFinder, CachedVersionProbe
+                          (--version once per file), VersionFiles; Feeds\: VersionFeeds (npm / GitHub tags / agy
+                          manifest + winget-pkgs, an hour), FeedParsers, HttpText; Plans\: SwitchPlans (each method's
+                          command), InstallPlans (installing an agent: its own installer, npm, Homebrew, WinGet),
+                          UninstallPlans (removing an install: the package manager's command, or an own installer's
+                          files, only inside home), AgyBinarySwap (download, hash, backup, swap); Freeze\: UpdateFreeze
+                          (+ the agents' update settings, the user environment); Helpers\: LaunchChoice
+    Settings\             ISettingsService + SettingsService (each settings change saved, then published; a failed save
+                          is logged and thrown); State\: AppState (settings + subscriptions in use, save-then-publish
+                          through an ISettingsStore: the database's, or UnsavedSettingsStore); Models\: SettingsDraft
+                          (+ TerminalAppChoice); Helpers\: FolderChoices (folder menu lists), VersionChoices (versions
+                          page)
+src\AgentsTray.Persistence  net10.0: the settings database <data>/agents-tray.db (SQLite, EF Core 10); references Core
+                          (and through it Domain, whose models the repositories hand out); neither knows EF Core
+  AppDatabase             open, migrate unless user_version = SchemaVersion, WAL, move a damaged file aside
+  AppStorage              open + import + read the aggregates (AppConfig, AccountsState), for the app and the CLI
+  DatabaseSettingsStore   Core's ISettingsStore over units of work (AppState saves through it)
+  AppDbContext, StorageGuard, StorageException (an IOException), AppDbContextDesignFactory (dotnet ef)
+  Entities\<Feature>\     one entity per table (Settings, History, Versions, Launch, Accounts); each converts itself:
+                          To<Model>() reads it into the domain item and checks each value (ValueChecks; a value that is
+                          not valid falls back or drops the item, as config.json reading did), static From(<model>)
+                          writes one
+  Configurations\<Feature>\  one IEntityTypeConfiguration per entity; SnakeCaseNames (columns, keys, indexes)
+  Repositories\           IRepository<TItem,TKey> (FindAll, FindById, Create, Update, Delete; Create/Update write over a
+                          key), IOrderedRepository (Reorder), IUnitOfWork (+ factory, one SaveChanges per Commit),
+                          EntityRepository / OrderedEntityRepository (the EF base: keys, positions); <Feature>\ one
+                          interface and its repository per entity (the key and the entity's To<Model>/From)
+  Mapping\                AppConfigMapper / AccountsMapper (aggregate <-> repositories: reading rules; writing = ItemSync,
+                          the fewest creates / updates / deletes / one reorder against what is stored),
+                          LaunchSettingsMapper (what one launch reads)
+  Legacy\                 config.json / accounts.json of 0.8.0 and before: the old readers and JsonImport (once, then
+                          renamed *.imported)
+  Migrations\             EF Core migrations (InitialCreate)
+src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|antigravity] | run [--agent …] [--sign-in]
+                          [--config <id>] | switch --agent … --install <path> --to <version> | install --agent …
+                          --method … | uninstall --agent … --install <path> | versions | install-statusline |
+                          uninstall-statusline (both with [--agent claude|antigravity]) | --help
+  Commands\               Command (base: name, usage lines, CommandWindow, options and flags; reads the Arguments,
+                          reports a CommandFailure with its ExitCodes, ignores Ctrl+C and waits for Enter where the
+                          window asks; RunVisibly for an install method's command), one class per command
+  PlainConsole            the printing commands' stdout / stderr on the raw descriptors on macOS and Linux (no terminfo
+                          keypad_xmit ahead of the text); run and switch keep System.Console
+  LoggingConfiguration    every line to cli-*.log and, except for the status line, to the terminal as plain text
+                          (warnings and errors on stderr)
+src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) shared by all heads
+  AgentsTrayApp, Startup  the Application (theme resources, Styles); Startup + StartupOptions: switches --show, --exit,
+                          --screenshots, --render-icons, --request-automation; single instance
+  Components\<Component>\ a window or a layer shared by windows: its XAML views at the top, ViewModels\ (the view models
+                          and their row and editor items), Models\ (records and enums), Helpers\ (static builders: plain
+                          .NET, read from Core, unit-tested)
+    Card\                 CardPage + SubscriptionsView + LimitView; ICardDataSource + CardDataLoader (the card's snapshot
+                          from the sessions and history services); ViewModels\: CardViewModel (+ ICardActions), tile /
+                          session / page items, RowCommands; Models\: CardSnapshot, the rows (LimitRow, LimitGroup,
+                          AccountRow, SessionRow, RecentRow), RecentEntry; Helpers\: CardRows (texts/values the card
+                          shows), TileLayout, RecentList
+    History\              HistoryPage (panel window) + SearchView (also the card's search) + RecentRowView (the card's
+                          recent rows too); ViewModels\: SessionSearchViewModel, RecentItem, SearchTabItem, PagerItem;
+                          Models\: SearchTab, SearchResults; Helpers\: SessionSearch (query terms, folder tabs, results),
+                          Pager
+    Settings\             SettingsPage (panel window) + SettingsView; ViewModels\: SettingsViewModel (+ .Configurations,
+                          .Draft, .History, .Hotkeys, .Navigation, .Search, .Subscriptions, .Tiles, .Versions),
+                          ISettingsActions, Rows\ (list items: subscriptions, installs, shortcuts, tiles, navigation,
+                          launch configurations), Editors\ (rename, add subscription / folder, flag and variable rows);
+                          Models\: SettingsPageId, SettingsNode, SettingsKeys + SettingsEntry + SettingsMatch,
+                          SettingsHighlight, ShortcutGroup, the versions page's records, TerminalSetting; Helpers\:
+                          SettingsTree + SettingsSearch (settings pages, index, matches), ShortcutTree, VersionsPage
+    Tips\                 SessionTipView + TipLayer + HoverTip (the session rows' own tips); Models\: SessionTip,
+                          TipFact; Helpers\: SessionTooltips
+    Menus\                MenuLayer + MenuRows (the card's and the history window's menus); Models\: MenuFrame;
+                          Helpers\: MenuPlacement (where the app's own menus open)
+  Common\                 ObservableObject (the view models' base), ValueList (a list with value equality)
+    Controls\             LimitRings, AgentMarkView, CardButton, Glyph, RadioMark, RadioRow, ShrinkRow (a row whose
+                          marked labels end in "…" instead of overflowing), ReversibleStack (a vertical stack arranged
+                          bottom-up on demand: the card's sections), MatchLabel, SelectBox + SelectPopupLayer, behaviours…
+    Shell\                TrayController (+ .History, .Settings, .Sizing, .Screenshots), AgentActions (the card's and
+                          menu's actions over the services: dialogs, texts, nothing of the agents' own), TrayMenus,
+                          PanelTitleBars
+    Platform\             IPlatformShell: what each head implements, MenuEntry; CardDirection: upward from a tray at the
+                          bottom, downward from one at the top; MenuBarPlacement + ScreenRect: the macOS card under its
+                          icon in AppKit coordinates, the iPad idiom's scale, plain .NET and tested here because the Mac
+                          head has no test project
+    Hosting\              AgentsTrayHosting (UseAgentsTray), AppServices: the services registered in the head's
+                          container; AppSession: the state opened, or the demo's
+    Demo\                 DemoData + DemoVersions + DemoInstallationService (screenshots)
+    Text\                 Plural, Formatting (durations, token counts), MiddleEllipsis (the Windows head's labels)
+  Design\                 plain .NET, no MAUI types, so the heads and the tests use it as is: Palette (theme + accent ->
+                          tokens), TileTints (a tile colour's tint per theme), RobotMark, AgentMarks + SvgPathData/
+                          SvgPathSimplifier, RingArc (tiles), RowFit (widths of a row that must not grow past its space:
+                          ShrinkRow), TrayIconRaster, PngEncoder, IconPreview; with the theme resources, Icons
+  Resources\              Texts: every text the app shows, English and Russian from Strings.resx / Strings.ru.resx,
+                          embedded under fixed names and picked by the app's language setting, not the culture;
+                          SettingsTexts: AppState.Texts / ISettingsService.Texts in the chosen language; Styles.xaml
+src\AgentsTray.App.props  what the three heads share: executable name (agents-tray), application id and title, the XAML
+                          source generator, the UI and Core references, the app icon (assets\appicon.svg)
+src\AgentsTray.App.Windows  MAUI head for Windows (net10.0-windows10.0.19041.0, WinUI 3; root namespace
+                          AgentsTray.App.WinUI, see Traps): Windows shell, Shell_NotifyIcon tray + Win32 menu, terminal
+                          focus (UI Automation), global shortcuts; a Debug build copies the CLI beside the app
+src\AgentsTray.App.Mac    MAUI head for macOS (net10.0-maccatalyst): Mac shell, NSStatusItem + NSMenu, card panel, panel
+                          windows; AutomationRequest: --request-automation through AEDeterminePermissionToAutomateTarget;
                           MacHelperSetup: at every start the bundle's Contents/Helpers/agents-tray-cli -> <data>/bin,
-                          and the status lines when it copied)
-src\AgentsTray.App.Linux  MAUI head on the GTK4 backend (net10.0): GTK shell, StatusNotifierItem + DBusMenu over D-Bus,
-                          workarounds for the backend's gaps (gesture bridge, Border sizes, card surface layout, Quit)
-tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return early elsewhere)
+                          and the status lines when it copied
+src\AgentsTray.App.Linux  MAUI head on the GTK4 backend (net10.0): GTK shell, StatusNotifierItem + DBusMenu over D-Bus
+                          (StableMenuIds + MenuLayout: the menu's ids, one id per item and set of properties),
+                          LinuxPanels (whether the panel under the tray icon is light, by desktop), Card\ LinuxPlacement
+                          (the card's X11 place and direction, PixelRect), workarounds for the backend's gaps (gesture
+                          bridge, Border sizes, card surface layout, Quit)
+assets\appicon.svg        the app icon of every head (MauiIcon on Windows and macOS, the icon theme's file on Linux)
+tests\AgentsTray.Domain.Tests   the domain models on their own: agent codes, subscriptions (AccountsState's changes), shortcuts,
+                          version prefs, semantic versions
+tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return early elsewhere): the agents and their parts,
+                          the services (subscriptions, settings, launch and run planning, sessions and history, status
+                          lines, installations' feeds and plans) on scratch folders, and everything under them;
+                          Services\<Feature>\ mirrors Core's features, the other folders Core's top (Platform, Paths,
+                          Processes, Instance, Logging)
+tests\AgentsTray.Persistence.Tests   the database on temp files: schema, constraints, entities and
+                          repositories, mapping and its round trips, the import, the 0.8.0 readers; InMemory\ the
+                          repositories over lists (ItemSync's tests)
+tests\AgentsTray.UI.Tests     mirrors the UI's folders: Design (palette, marks, rings, row widths, SVG paths, tile tints,
+                          the tray icon raster), Components\ Card (card rows, tiles, recent list), History (session
+                          search), Settings (settings tree and search, shortcuts, versions page), Tips (session tips),
+                          Menus (menu placement), Common\ Demo (demo data), Platform (the macOS card's place under its
+                          icon), Text (plurals, formatting, middle ellipsis) and Resources (every text and help in both
+                          languages, the state's texts)
+tests\AgentsTray.App.Linux.Tests   the Linux tray's D-Bus layer, its menu (stable ids) and icon, without a bus;
+                          LinuxPanels; the card's X11 place (LinuxPlacement)
+tests\AgentsTray.Cli.Tests    the CLI: Arguments, the Command base (failures, exit codes, Enter), PlainConsole, uninstall's file
+                          removal (links as junctions on Windows), and the built CLI run as a
+                          process on a scratch home (usage, argument errors, status line)
+tests\AgentsTray.Cli.IntegrationTests   switch's download of an Antigravity build (hash, archive, 404) from an nginx
+                          container (Testcontainers): needs a Docker engine that runs Linux containers
 scripts\install.ps1 | install-macos.sh | install-linux.sh   build from this clone, then deploy
 scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI into one folder (Linux publishes inline;
                           macOS: the CLI inside the bundle, Contents/Helpers, signed with it)
@@ -126,21 +282,28 @@ tray "New agent" -> terminal running: agents-tray-cli run [--cwd <folder>] (--ac
    Windows: wt.exe -w new new-tab -d <folder> <cli> run …
    macOS:   osascript (Terminal.app "do script" with argv) "cd '<folder>' && exec '<cli>' 'run' …"
    Linux:   <terminal> [-e|--|…] <cli> run --cwd <folder> …   (no shell in between)
-   run: drops inherited agent-session variables (Windows), finds the agent (AgentLocator); Claude: sets
+   run: asks the running app for the launch's settings (InstanceClient -> `launch {json}` on the instance channel ->
+        Startup's handler -> LaunchSettings.From the state in use); no app, an app still starting, an app that could
+        not read the database (its state is not the saved one) or no answer within 1 s -> reads them from the database
+        (LaunchSettingsMapper: the agent's version row, the subscription's row, the agent's configurations when
+        --config is given)
+        drops inherited agent-session variables (Windows), finds the agent (IAgent.FindExecutable); Claude: sets
         CLAUDE_CODE_OAUTH_TOKEN (non-main) and AGENTS_TRAY_ACCOUNT, writes launches/<claudePid>.json;
         Codex: `codex [resume <id>]`, with CODEX_HOME=<data>/codex/<id> for a subscription besides the main
         one (`codex login` with --sign-in); Antigravity: `agy [--conversation <id>]`, with --gemini_dir=<data>/agy/<id>
         and SSH_CONNECTION (login kept in a file there) for a subscription besides the main one; waits
 
 TrayController every 10 s (2 s while the card is open), loading on a background thread:
-   CardDataLoader -> SessionScanner (live session files + process probe + transcript facts + status record
-                     + launch marker), CodexSessionScanner (codex processes ↔ rollouts, per Codex folder:
-                     CodexHomes from the subscriptions), AgySessionScanner (per folder: live status records + other agy
-                     processes) -> UsageAggregator (Claude records, Codex rate_limits per subscription,
-                     Antigravity quota per subscription); card open: recent sessions of all three + RecentFolders
+   CardDataLoader -> SessionsService -> each agent read (installed, or Claude either way) by its sessions part:
+                     Claude: SessionScanner (live session files + process probe + transcript facts + status
+                     record + launch marker); Codex: CodexSessionScanner (codex processes ↔ rollouts, per Codex
+                     folder: SubscriptionsService.FoldersOf); Antigravity: AgySessionScanner (per folder: live status
+                     records + other agy processes); each with its limits (UsageAggregator: Claude records, Codex
+                     rate_limits, Antigravity quota, per subscription); card open: HistoryService (recent sessions
+                     of the agents read + recent folders)
    -> CardViewModel (rows) and the tray icon (TrayIconRaster -> IPlatformShell.UpdateTray)
 
-"History" in the Recent header -> its own window (every system) + CardDataLoader.History once, on a background thread (up to 500 finished sessions per
+"History" in the Recent header -> its own window (every system) + HistoryService.History once, on a background thread (up to 500 finished sessions per
    agent, without the active ones; Claude title + first/last prompt, Codex name or first prompt, Antigravity
    title) -> SessionSearchViewModel; typing, tabs and pages filter in memory (SessionSearch): hidden project folders
    (config history) left out, pinned ones' tabs right after "All", pages of 30 (Pager: the ends, the current page and
@@ -148,7 +311,7 @@ TrayController every 10 s (2 s while the card is open), loading on a background 
 Recent = RecentList.Compose(the newest finished sessions, config pinnedSessions, the running ids): pins first, in
    the places of the others; a pin not among the newest shows what it remembers (title, folder, agent, subscription)
 
-startup (background) -> InstallScanner.ScanAll -> app.log ("versions: …"); the card counts a found agent as installed
+startup (background) -> InstallationService.Snapshot -> app-*.log ("versions: …"); the card counts a found agent as installed
 Settings › Agents › Installations -> scan every 5 s while shown + VersionFeeds (cached an hour) -> VersionsPage (Core)
    "Switch…" -> terminal: agents-tray-cli switch --agent … --install <path> --to <version> (the CLI scans again and
                 only moves an install it finds; prints the method's command, runs it, reads the version back, waits)
@@ -157,12 +320,18 @@ Settings › Agents › Installations -> scan every 5 s while shown + VersionFee
    "Uninstall…" (the selected install, after a question) -> terminal: agents-tray-cli uninstall --agent … --install <path>
                 (the CLI scans again and removes only an install it finds: the package manager's command, or the own
                 installer's files, each checked to lie inside home; scans again, says whether it is gone, waits)
-card without any agent executable (CardSnapshot.AnyAgent false: AgentLocator finds none) -> no launch line, no tiles,
+card without any agent executable (CardSnapshot.AnyAgent false: no agent finds its executable) -> no launch line, no tiles,
    "Open Installations" -> the settings on that page
-   OK / Apply with a freeze -> UpdateFreeze (off the UI thread) -> config versions.<agent>.pinned
+   OK / Apply with a freeze -> UpdateFreeze (off the UI thread) -> agent_versions.pinned
 Launch -> LaunchRequest.ConfigId = the subscription's configuration (its own, else the agent's default) -> run --config
-   <id> -> the CLI looks it up in config.json, checks it again (LaunchConfigRules) and adds its flags and variables
-   (AgentCommand.For; Codex: resume <flags> <id>); the chosen install (config versions.<agent>.install) when it exists
+   <id> -> the CLI gets it from the running app (else the settings database), checks it again (LaunchConfigRules) and adds its flags and
+   variables (AgentCommand.For; Codex: resume <flags> <id>); the chosen install (agent_versions.install) when it exists
+Settings change (card, menus, settings OK/Apply) -> AppState.UpdateConfig / UpdateAccounts -> a unit of work:
+   AppConfigMapper / AccountsMapper write the differences from the stored rows, Commit (one transaction) -> then the
+   state changes and Changed fires; a failed save (StorageException) leaves the state as it was
+Start (app or CLI) -> AppStorage.Open: AppDatabase.Migrate (EF only when user_version < SchemaVersion; a file that is
+   not a database -> agents-tray.db.corrupt-<time>, a new one) -> JsonImport when config.json / accounts.json exist
+   and the database lacks their part (one IMMEDIATE transaction, then *.imported)
 ```
 
 Account of a session: launch marker > status record (AGENTS_TRAY_ACCOUNT) > main (Claude); Codex: the
@@ -186,17 +355,17 @@ State outside the repository (never commit, never reset without asking). `<data>
 
 | Path | Holds |
 |---|---|
-| `<data>/config.json` | language, defaultFolder (pinned; absent = last), lastFolder, newWindow/newTab, terminalApp (Linux), defaultAgent, hotkeys (Windows), subscriptionView (tiles / icons / list; absent = by number), tiles (per subscription id: hidden, color), history (pinned / hidden project folders), pinnedSessions (id, agent, account, title, folder, lastActivity), versions (per agent: install, pinned), launchConfigs (per agent: items, default, subscriptions; an agent not listed gets the presets, an empty list stays empty) |
+| `<data>/agents-tray.db` (+ `-wal`, `-shm`) | the settings and subscriptions (SQLite; `user_version` = the schema version). `general_settings` (one row: language, terminal, terminal_app (Linux), default_agent, pinned_folder, last_folder, subscription_view), `hotkeys`, `tile_looks`, `history_folders`, `pinned_sessions`, `agent_versions`, `launch_agents` (an agent listed; not listed = the presets) + `launch_configs` + `launch_arguments` + `launch_variables` + `launch_choices`, `accounts` (Claude tokens DPAPI-encrypted on Windows, `v1:` AES-GCM on macOS/Linux), `default_accounts`; `__EFMigrationsHistory`. A file that is not a database is moved to `agents-tray.db.corrupt-<time>` |
+| `<data>/config.json.imported`, `accounts.json.imported` | the settings files of 0.8.0 and before, imported once into the database and renamed; never read again (rename back to return to 0.8.0) |
 | `<data>/versions/` | feeds.json (version lists, an hour; Antigravity builds seen), probes.json (`--version` answers by file size and time), staging/ (downloads), antigravity/<version>/ (replaced agy binaries, five kept) |
 | `~/.claude/settings.json` `env.DISABLE_AUTOUPDATER` | written by "Freeze updates" for Claude Code (backup `settings.json.bak-agents-tray-*`, one a day) |
 | every Codex folder's `config.toml` `check_for_update_on_startup`, `app-server-daemon/settings.json` `updater.autoUpdateEnabled` | written by "Freeze updates" for Codex (the daemon's only where its package is installed) |
 | `AGY_CLI_DISABLE_AUTO_UPDATE` in HKCU\Environment / `~/.config/environment.d/agents-tray.conf` / a marked block in `~/.zprofile` | written by "Freeze updates" for the Antigravity CLI |
-| `<data>/accounts.json` | subscriptions (`agent` claude, the default when absent, or codex), `defaultAccountId` (Claude) and `defaultCodexAccountId`; Claude tokens DPAPI-encrypted (Windows) or `v1:` AES-GCM (macOS/Linux) |
 | `<data>/codex/<id>/` | the Codex folder (CODEX_HOME) of a Codex subscription besides the main one: its sign-in, sessions, history, copied config; deleted only when the subscription is removed with "delete folder" |
 | Keychain / Secret Service item `AgentsTray` / `token-key` | the AES key (macOS/Linux) |
 | `<data>/status/`, `launches/` | status-line records (pruned after 14 days), launch markers |
-| `<data>/instance/` | single-instance lock and socket |
-| `<data>/logs/app.log`, `cli.log` | logs (1 MB, one rotation); never tokens |
+| `<data>/instance/` | `app.lock` (single instance); `app.sock` (macOS/Linux: the instance channel; folder 0700, socket 0600). On Windows the channel is the named pipe `\\.\pipe\AgentsTray-<16 hex>` (from the SHA-256 of the instance folder's path), open to the current user only |
+| `<data>/logs/app-yyyyMMdd.log`, `cli-yyyyMMdd.log` | logs: a new file each day and at 1 MB (`app-20261202_001.log`), the last 7 of each kind kept; the CLI's file holds what its terminal showed; never tokens |
 | `<data>/bin/agents-tray-cli` | the CLI on macOS: copied by the app at its start from the bundle's `Contents/Helpers` when missing or of another size or time (`MacHelperSetup`, `HelperCopy`), so terminals and settings keep one path across updates and moves |
 | `<data>/antigravity/` | Antigravity status-line records, one per conversation (pruned after 14 days) |
 | `<data>/agy/<id>/` | the folder (--gemini_dir) of an Antigravity subscription besides the main one: its login (`antigravity-cli/antigravity-oauth-token`), conversations, settings with the status line; deleted only when the subscription is removed with "delete folder" |
@@ -231,7 +400,7 @@ Windows 11 look on WinUI tokens: Segoe UI Variable Text (caption 12, body 14, su
 text in Segoe UI Semibold), 4 px grid, radius 4 for controls and 2 for bars, 4 px meters, 28 px icon
 buttons, WinUI text/control/stroke colours for light and dark. The accent comes from the desktop,
 shaded like the Windows 11 palette and softened toward the surface by `AccentSoftness` 0.25.
-Colours come from `Core/Design/Palette.cs` and are published by `UI/Design/ThemeResources.cs` as
+Colours come from `UI/Design/Palette.cs` and are published by `UI/Design/ThemeResources.cs` as
 `<Token>Color` / `<Token>Brush` resources; XAML uses `DynamicResource` only. Sizes and text styles:
 `UI/Design/Styles.xaml`. Never hard-code colours or sizes in views; add a token.
 
@@ -272,7 +441,7 @@ percentages; the search wants every word in the name, agent or plan). Names that
 name with its marks or plan are `ShrinkRow`s (the marked labels give way, the last first), and the details header keeps
 the configuration button to `ConfigButtonMaxWidth`, so in Russian too the name keeps at least 83 of the 348.
 
-A tile can be hidden and given a background (config `tiles`, by subscription id: `TileLooks`, Core, tested): from its
+A tile can be hidden and given a background (config `tiles`, by subscription id: `TileLooks`, Domain, tested): from its
 menu (right click: hide, background, tile settings) or the settings' tiles page (a table of every subscription with a
 check box and a background swatch; the selected row's colours under it). A hidden tile leaves the card only: the
 settings, the sessions and the tray menu keep its subscription; the view menu offers "Show hidden tiles (n)". The
@@ -329,7 +498,7 @@ nothing clickable: the window caption on Windows, see Traps); every panel starts
 has it at the bottom instead, except on Windows. Under it the launch line (above the strip at the bottom when the card
 opens downward): what "New agent" starts and the default folder (a pin when pinned), then the buttons.
 The mark is a robot head with big
-antennas: `Core/Design/RobotMark` holds its geometry, both as XAML path data (header) and as the
+antennas: `UI/Design/RobotMark` holds its geometry, both as XAML path data (header) and as the
 inside test the tray icon rasterizer uses. In the tray icon the session-count badge takes the place
 of the right antenna's ball (a badge in the bottom-right corner hid an eye at 16 px), separated by a
 transparent ring; digits are drawn as rounded strokes (no font). Preview every state with
@@ -341,7 +510,9 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 |---|---|
 | .NET MAUI, three heads over one UI library | One XAML card for every OS. MAUI targets Windows and Mac Catalyst; Linux runs on the GTK4 backend from dotnet/maui-labs (experimental, own head on plain net10.0). |
 | UI library without UseMaui (Controls package only) | The Linux head consumes it and it builds without the MAUI workload. |
-| Platform code behind `IPlatformShell`; pure parts in Core | MAUI has no tray API and no window placement on Linux; the command builders and parsers stay unit-testable on any OS. |
+| One project per head (`AgentsTray.App.Windows`, `.Mac`, `.Linux`), each with its files in its root | One target framework per project: a publish for a RID restores only that system, the installers pass nothing to pick a target, and no system's files reach another's build (the Mac Catalyst target used to carry Windows' App.xaml and manifest). The three look alike: `WindowsProjectFolder` / `MacCatalystProjectFolder` point at the project's root instead of MAUI's `Platforms\<system>`, and the SDK's globs that then reach `obj\` are corrected in the csproj (see Traps). What they share is in `src\AgentsTray.App.props`. |
+| Windows keeps the Main the XAML compiler generates from App.xaml; the single instance is settled in `App.OnLaunched` | A `Program.cs` of its own (as on macOS and Linux) needs `DISABLE_XAML_GENERATED_MAIN`, and Rider's code analysis ignores that symbol: it reported two entry points until `StartupObject` named the class as well. Two workarounds for one file's symmetry; the cost of the generated one is small: a second start (`agents-tray --show`) brings up WinUI before it hands over the message and leaves with `Environment.Exit` (measured: under 0.2 s). |
+| Platform code behind `IPlatformShell`; pure parts in Core, the UI or the Linux head | MAUI has no tray API and no window placement on Linux; the command builders and parsers (Core) and the card's placement (`MenuBarPlacement` in the UI, since the Mac head has no test project; `LinuxPlacement` in the Linux head) stay unit-testable on any OS. |
 | Tray icon rasterized in Core (4×4 supersampling, stroke digits) | Same pixels everywhere: HICON on Windows, PNG template on macOS, ARGB32 IconPixmap for StatusNotifierItem. No graphics stack per platform. |
 | Single instance via lock file + Unix domain socket | One mechanism on all three OSes (named events do not exist on Unix); `--show` and `--exit` travel over it. |
 | Subscriptions as `claude setup-token` tokens via `CLAUDE_CODE_OAUTH_TOKEN` | One shared `~/.claude`; official env var; no swapping of credential files. |
@@ -356,7 +527,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Removing a Codex or Antigravity subscription asks: keep its folder or delete it | The folder holds the subscription's sign-in and session history; keeping it lets the same name pick them up again. Deleting touches only `<data>/codex/<id>` or `<data>/agy/<id>` (a link loses the link only). |
 | Antigravity subscriptions as a folder each (`--gemini_dir`, `<data>/agy/<id>`) with `SSH_CONNECTION` set | agy keeps its login in one credential-store entry per OS user (`gemini:antigravity`, not tied to its folder) and has no setting for another; it keeps the login in a file in its folder when it detects an SSH session (`SSH_CONNECTION`/`SSH_CLIENT`/`SSH_TTY`), and `--gemini_dir` (parsed, not in its help) moves that folder. Tested on Windows: the second login landed in the file, the main entry was not written. Cost: undocumented (an update may break it); agy and the commands it runs see an SSH session; a folder opened by hand without the variable may migrate its login into the shared entry. Patching agy or hooking its credential calls was weighed and left out (an unsigned binary that its updater replaces; DLL injection that antivirus software flags). The add form states the risk to the Google account. |
 | No Gemini CLI | Enterprise-only since 2026-06-18; personal accounts moved to the Antigravity CLI. |
-| An agent counts as installed when its executable is found, Claude included; only installed agents get tiles | The same search as "New agent" (`AgentLocator.FindDefault`, kept a minute), so a tile always starts something. A data folder left by an uninstalled agent, or Claude counting always, showed tiles that started nothing. Agents not installed stay out of the card's tiles, "+", the tray menu and the settings' subscription tables; their subscriptions stay in the files and return with a new install. "New agent" without a tile starts the default agent while it is installed, else the first installed one (`AgentKinds.LaunchDefault`), which also gets the default tile's mark. |
+| An agent counts as installed when its executable is found, Claude included; only installed agents get tiles | The same search as "New agent" (`IAgent.FindExecutable`, kept a minute), so a tile always starts something. A data folder left by an uninstalled agent, or Claude counting always, showed tiles that started nothing. Agents not installed stay out of the card's tiles, "+", the tray menu and the settings' subscription tables; their subscriptions stay in the files and return with a new install. "New agent" without a tile starts the default agent while it is installed, else the first installed one (`AgentKinds.LaunchDefault`), which also gets the default tile's mark. |
 | Linux terminals run the CLI directly (`run --cwd`) | No shell quoting at all; each terminal only differs in how it takes a command (`-e`, `--`, `start --`). |
 | macOS/Linux do not drop CLAUDE_CODE_* variables | Agents start in a new terminal with a fresh login shell; settings from the shell profile look the same as inherited ones. |
 | Card dialogs are alerts and an in-card panel, not extra windows | One window per platform (Catalyst scenes, GTK windows); the card stays open while a dialog or picker is up. |
@@ -370,12 +541,20 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Default folder = pinned (`defaultFolder`), else the last new agent's folder (`lastFolder`), else home | Starting where one last worked needs no setting; a pin keeps one project fixed. The pin keeps the documented `defaultFolder` key, so a hand-set value stays pinned. Resumes and sign-ins do not move the last folder (their folder was not chosen); a last folder that is gone is forgotten on load, a pinned one is kept (starting there says it is gone). The lists come from `FolderChoices` (Core, tested). |
 | "New agent" starts the selected tile; the settings set the default | Picking what to start is one click on its tile; the default (config `defaultAgent` + default subscription) still drives the tray menu, "Resume" of Claude sessions and the tile selected at start, and is chosen rarely, so it moved from a "Use" button on the tiles to the settings. The request comes from `AccountRow.NewAgentRequest`. |
 | Settings in a panel window (every system); opened from the tray menu and a gear in the card's footer | The settings need more room than the card (`IPlatformShell.SettingsInWindow`; the history has its own switch, `HistoryInWindow`: a window on every system now); the gear sits outside the card's scrolling, beside "…", since the title strip cannot take clicks. Windows draws the panel windows' title bar (MAUI's TitleBar with the mark: no packaged icon); macOS and Linux keep their own (`PanelTitleBars.For`). |
-| On GNOME the app runs on X11 (XWayland), so that the card opens under the tray icon | Wayland gives a window no position and GNOME has no layer-shell, so Mutter centred the card. On X11 a window may say where it goes: before every map the card's WM_NORMAL_HINTS get USPosition and its position (`X11Windows`), through GTK's own display connection so that they arrive before GTK's map request. GTK rewrites them without a position in an idle right after the map, usually before Mutter reads them, so after `Present` the UI thread waits until Mutter has taken the window on (WM_STATE Normal, `X11Windows.WaitUntilManaged`, a few ms, at most 200) and moves it once more: GTK has drawn nothing yet, and Mutter shows an X11 window only with its first frame, so the card appears at its place at once (checked with an X11 event watcher: no move after the map). JetBrains Toolbox does the same on GNOME (an X11 window with USPosition). The place is `LinuxPlacement.TopLeft` (Core, tested): under the click the panel reports with Activate, in the monitor's work area; the top right without one. Chosen in `Main` before GTK opens its display (`gdk_set_allowed_backends`), only on a GNOME Wayland session with `DISPLAY` and without a `GDK_BACKEND` of the user's; Hyprland keeps Wayland and its window rules. Costs: X11 rendering (softer on a fractionally scaled screen) and X11 focus rules (the panel's activation token goes in as the startup id; the card is the active window after a click). |
+| On GNOME the app runs on X11 (XWayland), so that the card opens under the tray icon | Wayland gives a window no position and GNOME has no layer-shell, so Mutter centred the card. On X11 a window may say where it goes: before every map the card's WM_NORMAL_HINTS get USPosition and its position (`X11Windows`), through GTK's own display connection so that they arrive before GTK's map request. GTK rewrites them without a position in an idle right after the map, usually before Mutter reads them, so after `Present` the UI thread waits until Mutter has taken the window on (WM_STATE Normal, `X11Windows.WaitUntilManaged`, a few ms, at most 200) and moves it once more: GTK has drawn nothing yet, and Mutter shows an X11 window only with its first frame, so the card appears at its place at once (checked with an X11 event watcher: no move after the map). JetBrains Toolbox does the same on GNOME (an X11 window with USPosition). The place is `LinuxPlacement.TopLeft` (the Linux head, tested): under the click the panel reports with Activate, in the monitor's work area; the top right without one. Chosen in `Main` before GTK opens its display (`gdk_set_allowed_backends`), only on a GNOME Wayland session with `DISPLAY` and without a `GDK_BACKEND` of the user's; Hyprland keeps Wayland and its window rules. Costs: X11 rendering (softer on a fractionally scaled screen) and X11 focus rules (the panel's activation token goes in as the startup id; the card is the active window after a click). |
 | Installs removed from Settings › Agents › Installations: the package manager's own command, or exactly an own installer's files | Removing an agent belongs next to installing it. Package managers have their uninstall command (run visibly, like an install); the agents' own installers have none, so the CLI removes what their documentation or maintainers name (`UninstallPlans`, tested): Claude Code's launcher and versions folder, Codex's `packages/standalone` and its link (Windows: `Programs\OpenAI\Codex`), the Antigravity CLI's binary (Windows: `%LOCALAPPDATA%\agy`). Every path comes from the rescanned install and the scan's environment and must lie inside home or `%LOCALAPPDATA%` without being one of them or holding one (`IsRemovable`, checked again before each delete); links go, never their targets. Settings, sign-ins and sessions stay; a distribution package or an unknown install is left to the user. The app asks before it starts. |
-| Agents installed from Settings › Agents › Installations, with a choice of method; a card without any agent shows only the way there | A fresh machine had nothing to start and "New agent" only opened a terminal saying the agent was not found. Each method the agent's documentation gives (its own installer first, then npm, Homebrew on macOS, WinGet on Windows; `InstallPlans`, tested) runs in a visible terminal through `agents-tray-cli install`, like a switch: its questions and progress in sight, no administrator rights asked by the app, nothing from outside on a command line. The CLI looks the tools up again in the terminal's PATH. The card's check is the same `AgentLocator` "New agent" uses, cached a minute. |
-| Settings laid out like an IDE's: pages on the left, a search that keeps pages with a hit and marks it | Room for more settings than one scrolling page holds; the search finds a setting without knowing its page. Every term must appear in one entry (label, help, options and keywords in both languages, so either language finds it), case and ё/е aside; the index and the matching are in Core (`SettingsSearch`), tested. The page with a hit is selected only when the current one has none, and the page is shown whole, with the hits marked, as IDEs do. |
+| Agents installed from Settings › Agents › Installations, with a choice of method; a card without any agent shows only the way there | A fresh machine had nothing to start and "New agent" only opened a terminal saying the agent was not found. Each method the agent's documentation gives (its own installer first, then npm, Homebrew on macOS, WinGet on Windows; `InstallPlans`, tested) runs in a visible terminal through `agents-tray-cli install`, like a switch: its questions and progress in sight, no administrator rights asked by the app, nothing from outside on a command line. The CLI looks the tools up again in the terminal's PATH. The card's check is the same `IAgent.FindExecutable` "New agent" uses, cached a minute. |
+| Settings laid out like an IDE's: pages on the left, a search that keeps pages with a hit and marks it | Room for more settings than one scrolling page holds; the search finds a setting without knowing its page. Every term must appear in one entry (label, help, options and keywords in both languages, so either language finds it), case and ё/е aside; the index and the matching are plain .NET in the UI's Presentation (`SettingsSearch`), tested. The page with a hit is selected only when the current one has none, and the page is shown whole, with the hits marked, as IDEs do. |
 | Subscriptions are managed on the settings' agents page, a table per agent type: rename, remove, add, sign in | One place for the default and the names; the select shows which agent a subscription belongs to and "+" what adding means there (Claude: a token; Codex and Antigravity: the main sign-in, then another folder). Rows bind to shared editor objects (`RenameEditor`, `AddSubscriptionEditor`, `AddFolderEditor`) held by their items, so the rename happens in the row and the forms sit under the table without cross-scope bindings, and typing never rebuilds the table; every subscription has a name of its own; Esc stops an edit before it closes the window; confirmations and errors go to the settings window while it is the active one (`ICardHost.DialogPage`), not to the card. The card keeps "+" and remove for quick use. |
-| The settings also show the language, the data folder and the Windows Terminal target | They existed only in the tray menu or in config.json; the pages give them a place. Linux's `terminalApp` stays in config.json (no Linux page tested). |
+| The settings also show the language, the data folder, the Windows Terminal target and, on Linux, the terminal emulator | They existed only in the tray menu or in config.json; the pages give them a place. The Linux emulator got its page (Launch → Terminal, a field whose empty hint names the terminal picked automatically) when the settings moved into the database, which is not edited by hand. |
+| Settings and subscriptions in SQLite through EF Core 10 with migrations, behind repositories | One store for the app and the CLI with transactions (a save is all or nothing), a schema that evolves by migrations instead of hand-written JSON compatibility, and validation kept per value on read. The repositories (CRUD per entity, a unit of work per save) keep EF Core out of the domain: the app and the CLI see `AppConfig`, `AccountsState` and their items. Cost: about 5.5 MB of EF Core and a native SQLite per platform, and EF Core's start in a CLI process that cannot ask the app (see the next two rows). |
+| The CLI skips EF Core's migration step when `user_version` already equals `AppDatabase.SchemaVersion`, imports only while a JSON file is there, and `run` reads only what the launch needs | `run` starts every agent; an unconditional `Migrate()` and import check cost about 360 ms per start. With them skipped, `run` without the app costs about 280 ms more than with the JSON files (Windows, ReadyToRun, median of 21: 403 ms): EF Core builds its model, a context and the first query. |
+| No EF Core compiled model | It saved about 65 ms (339 ms instead of 403) only where `run` reads the database itself, which a launch from the tray no longer does (next row), and once at the app's start; it had to be regenerated with every schema change, and its generated static constructor (the model built on a thread it joins) hung the Mac Catalyst app under Mono. |
+| `run` asks the running app for the launch's settings over the instance channel and reads the database only when no app answers | A launch from the tray finds the app running, which holds the settings in memory: answered from there, `run` loads no EF Core and costs what it did with the JSON files (Windows, ReadyToRun, median of 21: 0.8.0 122 ms, app answering 121 ms, database about 400 ms). Run by hand without the app it still works, from the database. The answer is read with the checks of a database row, so it is what the CLI would have read itself (a test compares both for the same saved state); an answer of another shape, about another subscription, or later than 1 s sends the CLI to the database with a warning; an app still starting, of an earlier version, or running without its database (its state is not the saved one) sends it there without one. The protected token travels as stored; the channel is the current user's only. |
+| The instance channel is a named pipe on Windows and a Unix domain socket on macOS and Linux, behind one interface in Core | Each OS's own mechanism for a local channel with a per-user boundary: the pipe with `PipeOptions.CurrentUserOnly` (only the current user opens it, a client talks only to a pipe the current user made) and `FirstPipeInstance` (a pipe of the name made first by another process is refused); the socket in a 0700 folder, 0600 itself. A client looks the pipe up in `\\.\pipe\` before connecting: connecting waits for a missing pipe as long as for a busy one, and the listener keeps one free instance waiting so a client meets a busy pipe only for a moment. The installers' `--exit` goes through the installed (older) executable, so an update from a version that used a socket on Windows still reaches the running app. |
+| The domain models live in AgentsTray.Domain, which references nothing | One place for what the settings, subscriptions and launch configurations are, with the rules of the values themselves (codes, parsing, ids, the checks a stored value passes, the presets); Core (the logic over them: scanning, launching, versions, the card), Persistence and the heads build on it. Conversions to Core types live with the Core type (`RecentSession.ToPinnedSession` / `From`), and what needs the OS stays behind a port (`ITokenProtector`). The references are Domain ← Core ← Persistence ← UI / CLI. |
+| The database lives in its own project, AgentsTray.Persistence; Core keeps the one port the state saves through (`ISettingsStore`) | Core stays free of EF Core and SQLite, and a reference shows which code may touch the database (the UI and the CLI, not Core). Entities, configurations and repositories sit in folders per feature (Settings, History, Versions, Launch, Accounts). An entity converts itself: `To<Model>()` returns the domain item after checking each value (the checks in Domain's `ValueChecks`, which the CLI also applies to the app's answer about a launch), `From(<model>)` builds the entity; a repository adds only the key. The demo state and a run without its database save through `UnsavedSettingsStore`; the in-memory repositories serve tests only. |
+| The 0.8.0 files are imported once and renamed, not deleted | The database needs no hand edits, and renaming back returns to 0.8.0. A file that comes back while the database has its part is ignored, so an older version's writes never overwrite newer settings. |
 | Global shortcuts with RegisterHotKey; recording through a low-level keyboard hook | RegisterHotKey is the documented API and reports a shortcut another app holds. Recording must see Win+… combinations and keep them from the shell (Start menu, Win+E) and from other apps, wherever the focus is, which the window's key events cannot; the hook swallows every key while recording, ends on the first non-modifier key (Esc alone cancels), stops after 15 s or when the settings window loses focus, and after the chord waits at most 2 s for the modifiers' key-ups. Shortcuts need Ctrl, Alt or Win; the action ↔ id mapping and the key names are in Core (`Hotkey`, `HotkeyKeys`), tested. |
 | Agent marks: Claude's from Simple Icons (CC0, taken from claude.ai), Codex's and Antigravity's drawn for this project; all simplified to absolute `M L C Z` in Core | Nothing in the repository carries a third-party licence or notice duty: Simple Icons is CC0, and OpenAI and Google publish their logos under brand rules, not a licence. The drawn marks are plain shapes (a rounded square with a `>_` prompt, a rising arch) that only name the agent. One path each in a 24×24 box, no image files per theme. Exported SVG uses the compact grammar (`4.7174-2.6471.079`, arc flags written together as in `013.046`) that XAML path parsers do not all read alike, and MAUI and the GTK backend draw some arcs wrong (see Traps); `SvgPathData` parses it and `SvgPathSimplifier` resolves relative and shorthand commands and turns arcs into cubic curves, all unit-tested. |
 | PolyForm Noncommercial 1.0.0 licence | Anyone may use, change and share the code for noncommercial purposes; commercial use needs the licensor's permission; the software comes as is and the licensor is not liable for its use. The text is the official one (SPDX `PolyForm-Noncommercial-1.0.0`); the licensor is the person named in its `Required Notice` line. |
@@ -401,14 +580,14 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | CI keeps one artifact per platform, the newest; older ones are deleted after each upload | Artifacts count against the account's storage in a private repository; every release keeps its files. Artifacts of runs still in progress and of failed tag runs stay, so a publish job can still download (or re-run with) its own. |
 | The source installer puts the macOS app into `/Applications`; sudo only for the steps that write the bundle there, and only when the folder or an older bundle is not the user's; the script refuses to run as root | Where Finder, Spotlight and Launchpad users look for an app. An administrator can usually write `/Applications` without a password; otherwise one prompt covers replacing the bundle (its quarantine mark and signature are dealt with as the user in a temporary copy first, see below). The login item and the app's process stay the user's (as root, HOME would be root's), and so do the CLI and the status lines the app writes. 0.7.0's `~/Applications` copy is quit and removed and its login item repointed, so one copy remains. `--apps <folder>` installs elsewhere (a test into a scratch home). |
 | Uninstall removes the Startup shortcut only when it points at that install's exe | A test install into another `-Target` once took the real autostart shortcut with it. |
-| macOS asks about Terminal right after a source install: deploy-macos.sh starts `open -n -W -g <app> --args --request-automation --answers <file>` before the app itself, then waits until that instance has gone before it opens the app | The question ("wants access to control Terminal") came at the first "New agent" or "Go to window", in the middle of work; granting it silently needs MDM. The switch is handled before the single instance (works while the app runs, never shows the card). It calls AEDeterminePermissionToAutomateTarget in the app's own process, first without asking (granted, denied, undecided, not running), then with `askUserIfNeeded` only for an undecided target: macOS names the app (started through LaunchServices it is its own responsible process), no Apple event reaches the terminal, and the answer is exact. Only running targets can be asked; Terminal is not started for it (that opens a window), iTerm2 only when installed. Where the function cannot be loaded or gives an unexpected status, an osascript child sends `count windows` (attributed to the app the same way). Answers go to app.log and, a line per target, into deploy-macos.sh's `--answers` file (the app's stdout cannot carry them, see Traps); the script says "if macOS asks", since only the app knows whether it will. Not over SSH or without a terminal: nobody may see the question. When an agent's osascript later fails anyway (refused, or the question timed out), the app follows it to its end and says so (`AutomationConsent.FromLaunchFailure`). |
+| macOS asks about Terminal right after a source install: deploy-macos.sh starts `open -n -W -g <app> --args --request-automation --answers <file>` before the app itself, then waits until that instance has gone before it opens the app | The question ("wants access to control Terminal") came at the first "New agent" or "Go to window", in the middle of work; granting it silently needs MDM. The switch is handled before the single instance (works while the app runs, never shows the card). It calls AEDeterminePermissionToAutomateTarget in the app's own process, first without asking (granted, denied, undecided, not running), then with `askUserIfNeeded` only for an undecided target: macOS names the app (started through LaunchServices it is its own responsible process), no Apple event reaches the terminal, and the answer is exact. Only running targets can be asked; Terminal is not started for it (that opens a window), iTerm2 only when installed. Where the function cannot be loaded or gives an unexpected status, an osascript child sends `count windows` (attributed to the app the same way). Answers go to app-*.log and, a line per target, into deploy-macos.sh's `--answers` file (the app's stdout cannot carry them, see Traps); the script says "if macOS asks", since only the app knows whether it will. Not over SSH or without a terminal: nobody may see the question. When an agent's osascript later fails anyway (refused, or the question timed out), the app follows it to its end and says so (`AutomationConsent.FromLaunchFailure`). |
 | The source install signs with a self-signed identity of its own, "Agents Tray Local Signing", made once in the login keychain; the release archive stays ad hoc | TCC keeps the Terminal grant with the designated requirement of the signature it was given to. An ad-hoc signature's requirement is its cdhash, so every update asked again. codesign's implicit requirement for a non-Apple certificate whose subject has no Organization is `identifier "app.agentstray.tray" and certificate leaf = H"<SHA-1 of the certificate>"` (Security's DRMaker: the leaf's hash; with an O and a one-certificate chain it says `certificate root`, the same certificate): no cdhash, identical for every signing with it, so updates keep the grant. Creation: LibreSSL (`/usr/bin/openssl`: RSA 2048, CN only, digitalSignature, codeSigning, CA:FALSE, 3650 days, a PKCS#12 that `security import` reads) in a `mktemp -d` folder under `umask 077`, removed on exit; `security import -x -T /usr/bin/codesign` (the key's access list then lets codesign use it without asking, and it gets no partition list: verified on macOS 26, so no `set-key-partition-list` and no keychain password); `add-trusted-cert -r trustRoot -p codeSign` for the user (a password dialog, once). Signing happens as the user in a temporary copy, by the identity's SHA-1 (no ambiguity), `--timestamp=none`, then sudo copies it into /Applications (sudo cannot use the user's keychain); the copy is verified and signed ad hoc where it lives if it does not verify. Any failure (SSH, a cancelled dialog, no login keychain) signs ad hoc with a warning and never fails the install; an identity that is not valid any more is replaced. Cost: codesign may use the key without a prompt, so a program running as the user could run codesign to sign itself as the app and inherit its Terminal grant, as with any signing key kept on the machine. CI has no identity. |
 | Every install an agent's documentation describes is found at start, versions read from the installers' files | Agents get installed several ways at once (native and npm, standalone and npm, a WinGet copy) and only one runs from a terminal; the tray shows them all and lets one be the tray's. Reading files costs nothing; only the Antigravity CLI (no version anywhere on disk) and unknown binaries are run with `--version`, once per file, with the updaters off. |
 | Version lists from public feeds when the page opens, an hour in a cache | A switch needs versions the disk does not hold. npm for Claude Code (with its channels), Codex's GitHub tag refs (650 KB; its npm document is 5.8 MB, its releases list 16 MB), the Antigravity CLI's manifest (latest only) plus winget-pkgs. Nothing runs in the background. |
 | A switch runs the install method's own command in a visible terminal, through `agents-tray-cli switch` | The documented command for each method, its questions (sudo, UAC, consent) and errors in sight; the CLI scans again and moves only an install it finds, so a path from the app cannot be anything else. |
 | Antigravity CLI versions switched by swapping its binary: winget-pkgs URLs and seen manifests, hash checked, the old binary kept | Google publishes no way to pick a version (its script refuses a reinstall, the manifest names the latest only). The user chose this unofficial path; a kept binary makes going back download-free. |
 | Freeze = `DISABLE_AUTOUPDATER` (Claude), the update check and the daemon's updater (Codex), `AGY_CLI_DISABLE_AUTO_UPDATE` (agy, also in the user environment); the state is read back from those places | The documented switches. `DISABLE_UPDATES` would block `claude install` too; `autoUpdates: false` in `~/.claude.json` is ignored on native installs (the installer writes it with `autoUpdatesProtectedForNative`). agy has no setting, so a run from the user's own terminal needs the variable in the user environment. |
-| Launch configurations per agent, chosen per subscription, run with `run --config <id>` | Like an IDE's run configurations: several named sets, one the agent's default, a subscription free to use another. The CLI reads them from config.json, so no flag or value travels through wt/osascript quoting, and checks them again before use. |
+| Launch configurations per agent, chosen per subscription, run with `run --config <id>` | Like an IDE's run configurations: several named sets, one the agent's default, a subscription free to use another. The CLI reads them from the settings database, so no flag or value travels through wt/osascript quoting, and checks them again before use. |
 | Known flags from each CLI's `--help`, other flags allowed; flags the tray sets and shell characters refused | The help texts give descriptions and value kinds (a switch, a value, a choice, an optional value joined with `=`); an npm `.cmd` launcher re-parses the line in cmd.exe, so `" & \| < > ^ % !` cannot reach it. |
 | Presets fill an agent's configurations until it has its own; none is the default | Useful sets are there from the start without changing any launch; an agent's emptied list is kept, so they do not come back. |
 | The tray's own variables shown read-only on the configurations page | A configuration cannot set them, and the Antigravity CLI's `SSH_CONNECTION` changes how agy behaves: the page says what each is for and that it lasts only the session. |
@@ -441,7 +620,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **Antigravity runs the status-line command through `cmd /c` (Windows) / `sh -c`**, at most every
   300 ms, killed after 5 s, disabled after 30 failures; the helper finds `agy` as the first ancestor
   of that name. `agy` also runs as `--bg-updater`, `--hub` (IDE), `acp`, `remote-control` and in print
-  mode — `AgentProcessFilter` drops those. Homebrew's cask runs it as `antigravity`.
+  mode — `CodexCommandLine` / `AgyCommandLine` drop those. Homebrew's cask runs it as `antigravity`.
 - **agy's login store** is one credential entry per OS user: Windows Credential Manager
   `gemini:antigravity` (user `antigravity`), the macOS Keychain and the Secret Service the same pair. A file
   (`<gemini dir>/antigravity-cli/antigravity-oauth-token`) is used when agy detects SSH, WSL, a container,
@@ -463,8 +642,8 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **Semibold:** WinUI does not resolve "Segoe UI Variable Text Semibold" and MAUI has no 600 weight;
   strong text uses the Segoe UI Semibold family.
 - **Name clashes in WinUI code:** MAUI's global usings bring `Border`, `Brush`, `Visibility`,
-  `PropertyCondition`…; use aliases. A namespace `…Platforms.Windows` would hide WinRT's `Windows.*`,
-  hence `AgentsTray.App.WinUI` / `.Mac`.
+  `PropertyCondition`…; use aliases. A namespace `AgentsTray.App.Windows` (the project's name) would
+  hide WinRT's `Windows.*`, hence the root namespace `AgentsTray.App.WinUI`.
 - **Shapes.Path is sealed**; Glyph, MarkView and AgentMarkView wrap one in a ContentView.
 - **Arcs on Windows:** MAUI flattens an SVG arc whose radius is a hair too small for its end point
   (the spec says to scale it up) into NaN; Direct2D then fails with `D2DERR_BAD_NUMBER` (0x88990011)
@@ -473,9 +652,12 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **A value set from code outranks a DynamicResource** (MAUI's setter specificity): after
   `Fill = brush`, a later `SetDynamicResource(Fill…)` changes nothing. AgentMarkView fills from
   resources only (`ThemeResources.MarkFillKey`).
-- **Multi-targeted publish with a RID** restores every target (Mac Catalyst wants a win-x64 Mono
-  runtime); installers pass `-p:AgentsTrayTargets=<one TFM>`, which only the app project reads
-  (a global `TargetFrameworks` would leak into Core and UI).
+- **A MAUI head's files in its root** (`WindowsProjectFolder` / `MacCatalystProjectFolder` = `.\`): the
+  SDK's globs start there and reach `obj\`. WinUI's Page glob took the XAML compiler's copy of App.xaml
+  under `obj\`, and the asset-catalog glob the icon's catalog that Resizetizer writes there (and adds
+  itself); both are removed in the csproj. The SDK also takes App.xaml out of the MAUI XAML items as
+  `.\App.xaml`, which misses the default item `App.xaml`: the XAML source generator then made a second
+  `InitializeComponent` (CS0111), so the Windows csproj removes `App.xaml` itself.
 - **GTK backend:** no `Window.X/Y` (Wayland), no `CaptureAsync`, no Essentials unless its package is
   added — use the window's dispatcher, not `MainThread`.
 - **GTK4 backend gaps (maui-labs 0.1.0-preview.14), worked around in the Linux head:**
@@ -521,8 +703,9 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   It merges an updated menu layout into the items it has by id and keeps properties the new item lacks: with ids numbered
   afresh on every rebuild a separator became "Language ›" and "Add subscription…" got the language's check mark. It also
   sends `AboutToShow` for a submenu as it opens, and a rebuild then recreated the items and closed the submenu. `DBusMenu`
-  keeps one id per item and set of properties (its key), sends `LayoutUpdated` only when the layout changed, and rebuilds
-  only for the root.
+  keeps one id per item and set of properties (its key; the ids from `StableMenuIds` beside it, tested), sends
+  `LayoutUpdated` only when the layout changed, and rebuilds only for the root. The path of keys joins levels and counts
+  repeats with control characters: with "/" and "#1", an item named "proj#1" took the id of a second "proj".
 - **GTK remote activation.** A start that finds the app's GTK application id (`app.agentstray.tray`) still owned on the
   session bus hands itself to that process (`org.gtk.Application.Activate`), which runs the backend's startup there again,
   and exits. The installer waits until the old process has gone before it starts the new one.
@@ -549,7 +732,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **Running from bin\Debug.** The app starts agents through `agents-tray-cli` next to it, which the
   app project never built: a copy left there from an older build answered "Unexpected argument:
   --agent". A Debug build of the Windows head now builds the CLI and copies it beside the app
-  (`CopyCliNextToApp` in AgentsTray.App.csproj); releases get both from `publish-windows.ps1`.
+  (`CopyCliNextToApp` in AgentsTray.App.Windows.csproj); releases get both from `publish-windows.ps1`.
 - **`$PSScriptRoot` is empty in parameter defaults** under Windows PowerShell 5.1 (`deploy.ps1`
   `-Source` defaulted to a broken path); set such defaults in the script body.
 - **`dotnet publish -o` for Mac Catalyst** (with `CreatePackage=false`) splits the bundle: the publish
@@ -569,13 +752,20 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - PowerShell 5.1 `Start-Process -Wait` can hang on a GUI app; use `-PassThru` and `WaitForExit(timeout)`.
 - C# raw interpolated strings: n `$` allow at most n-1 consecutive literal braces.
 - `TreatWarningsAsErrors` is on for every project; MAUI XAML uses the SourceGen inflator.
-- **Core tests on Linux and macOS:** tests whose data uses Windows paths such as `D:\Projects\site`
-  fail there (session files, transcripts, recent sessions, session search: 36 of 461). They carry
-  `[Trait("Paths", "Windows")]`; CI runs everything on Windows and `--filter "Paths!=Windows"` on Linux
-  and macOS. Making their data OS-neutral would let them run everywhere. A new test with Windows paths
-  in its data needs the trait too.
+- **Core, Persistence and UI tests on Linux and macOS:** tests whose data uses Windows paths such as
+  `D:\Projects\site` fail there (session files, transcripts, recent sessions, card rows, session search, the 0.8.0
+  config reader: 40 of Core's 616, 2 of Persistence's 91, 12 of the UI's 267). They carry
+  `[Trait("Paths", "Windows")]`; CI runs everything on Windows and `--filter "Paths!=Windows"` for these three
+  projects on Linux and macOS. Making their data OS-neutral would let them run everywhere. A new test with Windows
+  paths in its data needs the trait too.
 - **Unix domain socket paths** may have 104 characters at most on macOS, and its temp folder is long;
   `TempDir` keeps its folder name short (`att-` + 12 hex digits).
+- **The Mac app has no dynamic code unless the interpreter is on.** A Release Mac Catalyst build runs Mono with AOT
+  only (`RuntimeFeature.IsDynamicCodeSupported` false), and EF Core then refuses to build its model, to migrate and to
+  compile queries ("… not supported when publishing with NativeAOT"). `<MtouchInterpreter>-all</MtouchInterpreter>` in
+  the Mac head turns on the interpreter for code made at run time only; keep it. The CLI on macOS and the other heads
+  run on CoreCLR, and so do the unit tests: they cannot show this, so a change around the database (or anything else
+  that emits code: Expression.Compile, Reflection.Emit) needs a start of the Mac app.
 - **Setting a Windows user variable blocks.** `Environment.SetEnvironmentVariable(…, User)` broadcasts
   WM_SETTINGCHANGE to every top-level window and waits; on the UI thread the settings froze for seconds, showed the old
   freeze state and took the next click on it as a second freeze. Freezes are written off the UI thread, and the page
@@ -661,7 +851,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   tries.
 - **"Click wallpaper to reveal desktop" (macOS 14+, on by default)** sweeps windows past the screen's edges, and a window
   with the `Transient` collection behaviour ("hidden by Exposé") stays swept: the click that hid the card left it there,
-  and the next show opened it above the menu bar. The move is the window server's alone: AppKit's frame, `app.log` and
+  and the next show opened it above the menu bar. The move is the window server's alone: AppKit's frame, `app-*.log` and
   System Events (which asks the app) all still said "under the icon", so no move notification came either. Only
   `CGWindowListCopyWindowInfo` (e.g. through `osascript -l JavaScript`) showed it. The card is `Stationary` ("unaffected
   by Exposé") instead.
@@ -712,9 +902,15 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 ## Testing and verification
 
 ```powershell
+dotnet test tests\AgentsTray.Domain.Tests
 dotnet test tests\AgentsTray.Core.Tests --collect:"XPlat Code Coverage"
-dotnet build src\AgentsTray.App -f net10.0-windows10.0.19041.0
-dotnet build src\AgentsTray.App -f net10.0-maccatalyst      # type-checks the macOS shell on Windows
+dotnet test tests\AgentsTray.Persistence.Tests
+dotnet test tests\AgentsTray.UI.Tests
+dotnet test tests\AgentsTray.App.Linux.Tests
+dotnet test tests\AgentsTray.Cli.Tests
+dotnet test tests\AgentsTray.Cli.IntegrationTests              # needs Docker with Linux containers
+dotnet build src\AgentsTray.App.Windows
+dotnet build src\AgentsTray.App.Mac                          # type-checks the macOS shell on Windows
 dotnet build src\AgentsTray.App.Linux
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1 -Target <scratch> -NoStatusLine -NoStart
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Uninstall -Target <scratch>
@@ -726,12 +922,24 @@ agents-tray --screenshots docs\screenshots                   # regenerate the RE
 
 ```bash
 # macOS, in Terminal on the Mac
-open -n -W "/Applications/Agents Tray.app" --args --request-automation   # the Terminal question; answers in app.log
+open -n -W "/Applications/Agents Tray.app" --args --request-automation   # the Terminal question; answers in app-*.log
 codesign -d -r- "/Applications/Agents Tray.app"          # identifier + certificate leaf = H"…" (ad hoc: cdhash H"…")
 security find-identity -v -p codesigning                 # "Agents Tray Local Signing" listed = valid
 tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to see the question again
 ```
 
+- Changing the settings schema (an entity or its configuration): add a migration and raise
+  `AppDatabase.SchemaVersion` to the number of migrations; tests fail on each step left out
+  (`Every_model_change_has_a_migration`, `The_schema_version_counts_the_migrations_and_is_kept_in_the_file`).
+  dotnet-ef is a local tool (`dotnet-tools.json`):
+
+  ```powershell
+  dotnet tool restore
+  dotnet ef migrations add <Name> --project src/AgentsTray.Persistence --startup-project src/AgentsTray.Persistence --output-dir Migrations
+  ```
+
+- Reading the settings database: `sqlite3 <data>/agents-tray.db` (macOS has it; `winget install SQLite.SQLite`,
+  `apt install sqlite3`); quit the app before editing rows.
 - Manual test plans, one per OS, for a person or an agent with computer use: `docs/testing/` (`windows/`, `macos/`,
   `linux/`; case format and run rules in its README). A feature change updates its cases in all three plans.
 - The macOS head compiles on Windows against the real Mac Catalyst bindings, but only a Mac can
@@ -752,4 +960,24 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
 - Commit only when asked; no AI attribution lines.
 - Ask before changing system or Claude Code settings beyond the status line (autostart, tray promotion).
 - Keep `README.md` and this file in step with the code.
+- In Core a feature lives in `Services\<Feature>\`: the service and its interface at the top, `Abstractions\` for the
+  part an agent implements, `Models\` for records, enums and exceptions, `Helpers\` for static helpers, a folder per
+  group of the rest (`Scan\`, `Plans\`, `Terminals\`, an agent's folder…); what is not a feature (platform, paths,
+  IO, processes, instance, logging) stays at Core's top, and what only one head or only the UI uses lives there
+  (`LinuxPlacement` in the Linux head, `CardDirection` in the UI). The app's texts are the UI's (`UI\Resources\`),
+  not Core's: Core returns values and kinds, the UI words them. A feature's tests are in
+  `tests\AgentsTray.Core.Tests\Services\<Feature>\`, the rest mirror Core's top folders.
+- In the UI a window, or a layer that several windows share, is a component in `Components\<Component>\`: its XAML
+  views at the top, `ViewModels\` for the view models and the items their lists bind to, `Models\` for records and
+  enums, `Helpers\` for static builders (plain .NET, unit-tested); what the components share is in `Common\`
+  (controls, shell, platform interface, hosting, demo data, text helpers), the look in `Design\`, the texts and
+  styles in `Resources\`. XAML refers to each namespace with one prefix everywhere (`card`, `cardvm`, `cardmodels`,
+  `history`, `historyvm`, `settingsvm`, `rows`, `editors`, `tips`, `tipmodels`, `menus`, `controls`, `design`,
+  `resources`). The UI's tests mirror its folders.
+- One top-level type per file, named after it (a private nested type stays in its owner); the namespace follows the
+  folder (`AgentsTray.App.Linux.Tray.DBus` for `src\AgentsTray.App.Linux\Tray\DBus\`, the Windows head's root namespace
+  being `AgentsTray.App.WinUI`).
+- Member order in a type: properties first, then the fields (constants and static fields with them), then the
+  constructors, the finalizer / `Dispose`, then the methods and the rest; within a group the written order stays. Files
+  are brought to this order when they are touched.
 - Before a release tag, add the version's section to `CHANGELOG.md` (what changed, for users); the release shows it.

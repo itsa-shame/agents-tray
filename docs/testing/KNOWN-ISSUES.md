@@ -48,18 +48,25 @@ click or the menu's **Open card**): those are the host's behaviour, not the app'
 |---|---|---|---|---|
 | A1 | HIS-12 | The **History** button sits in the Recent header, which is hidden when Recent is empty; older history can then not be opened from the card (only the Windows shortcut opens it). | `CardPage.xaml` (Recent header visibility) | medium |
 | A2 | CARD-25 | When every tile is hidden nothing is selected, so **New agent** and its arrow silently do nothing; the hint says the view button is "under +", but it sits next to it. | `CardViewModel` selection; `AllTilesHidden` text | low |
-| A4 | CFG-* | The first settings change writes every preset launch configuration into `config.json`, so later preset updates never reach that user. | `LaunchConfigsJson` / `AppConfig.Defaults` | medium |
-| A5 | CFG-* | A configuration saved with an empty name is dropped on the next load without a word; the 40-character name limit is enforced only by the entry box (`LaunchConfigRules.MaxNameLength` is never checked). | `LaunchConfigsJson.cs` (load), `LaunchConfigRules` | low |
+| A4 | CFG-* | The first settings change writes every preset launch configuration into the settings database, so later preset updates never reach that user. | `AppConfigMapper` / `AppConfig.Defaults` | medium |
+| A5 | CFG-* | A configuration saved with an empty name is dropped on the next load without a word; the 40-character name limit is enforced only by the entry box and by cutting on load (`LaunchConfigRules.MaxNameLength` is never checked). | `EfLaunchConfigRepository` (load), `LaunchConfigRules` | low |
 | A6 | CFG-18 | A flag written as `--resume=abc` gets "not a flag" instead of "the tray sets this itself". | `LaunchConfigRules.CheckArgument` checks the pattern before the reserved list | low |
 | A7 | VER-12 | `SwitchSameVersion` ("The selected install already has this version.") is never shown; **Switch…** just greys out. | `VersionsPage` returns an empty line | low |
 | A8 | VER-09, VER-13 | The Antigravity switch help says older builds come from winget-pkgs on every OS; on macOS and Linux only the manifest's latest and builds already seen are offered. | `SwitchAgyHelp` text vs `VersionFeeds` | low |
 | A9 | TRAY-12, CARD-17 | The tray menu's recent folders come only from Claude's prompt history, the card's arrow adds every agent's recent sessions: the two lists differ. | `TrayController.ShowTrayMenu` vs `CardData` | low |
-| A10 | CLI-* | `agents-tray-cli statusline --agent agy` prints the usage (only `antigravity` matches), while `run`, `switch` and `install-statusline` accept `agy`. | `src/AgentsTray.Cli/Program.cs` | low |
 | A11 | INS-31 | macOS `install.sh --uninstall --apps <folder>` without a scratch HOME also removes the real install's helper, status lines and login item (they are per user, not per folder). | `scripts/deploy-macos.sh` | low |
 
 Documentation mismatches found on the way (fixed in the plans, README still to check): Claude sessions never show
-"needs approval" (only the Antigravity CLI reports it); `run` with a bad argument prints `Unexpected argument`, waits for
-Enter and exits 1 (only an unknown command prints the usage and exits 2).
+"needs approval" (only the Antigravity CLI reports it). Since 68832e6 every command reports a bad argument by name
+(`--cwd: '…' is not the full path of an existing folder.`) and exits 2; `run`, `switch`, `install` and `uninstall`
+wait for Enter first, and only an unknown command (or none) prints the usage.
+
+## Fixed after 0.8.0
+
+| Found in | Problem | Fix |
+|---|---|---|
+| CLI-* (A10) | `agents-tray-cli statusline --agent agy` printed the usage (only `antigravity` matched), while `run`, `switch` and `install-statusline` accepted `agy`. | 68832e6: every command reads `--agent` through `Arguments.Agent`, which takes the same codes everywhere — verified on Windows (`statusline --agent agy` goes the Antigravity way) |
+| macOS smoke 2026-12-04 (S-M2) | The app with the settings database did not start: first it hung (no menu-bar icon, no log, an empty `agents-tray.db`, the main thread in `Thread.Join` under `AppDatabase.Migrate`); with that out of the way it quit at once with `Design-time DbContext operations are not supported when publishing with NativeAOT` (and, without the compiled model, `Model building is not supported when publishing with NativeAOT`). | A Release Mac Catalyst build runs Mono with AOT only, without dynamic code, which EF Core needs to build its model, migrate and run its queries; the CLI and the other heads run on CoreCLR and were fine. The hang came from EF Core's compiled model (its static constructor joins a thread of its own), now removed. The Mac head turns on Mono's interpreter for run-time code only (`MtouchInterpreter` `-all`); verified on a Mac: a first start from 0.8.0's `config.json` migrates, imports and opens the card |
 
 ## Fixed in 0.8.0
 

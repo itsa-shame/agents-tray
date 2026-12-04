@@ -6,7 +6,7 @@ subscription a session runs on, the session actions, tips, pins, resume) and the
 **Session history** in [06-settings.md](06-settings.md), resuming with a launch configuration in
 [08-launch-configurations.md](08-launch-configurations.md).
 
-New agents and resumes open in the terminal the app picks (`terminalApp` in `config.json`, else
+New agents and resumes open in the terminal the app picks (Settings → Launch → Terminal, `general_settings.terminal_app`, else
 `xdg-terminal-exec`, else `$TERMINAL`, else a known terminal). The history opens in a window of its own, "Search
 sessions", centred on the screen by GNOME, with the same GTK-drawn frame as the settings window (HIS-01, SET-54); the
 card hides when it opens. Esc closes it. Menus are the app's own, drawn at the pointer inside the card or the history
@@ -221,7 +221,7 @@ session's `session_id`, found in `<home>/.claude/sessions/<pid>.json`).
 
 **Expect:**
 - Either its own window comes forward, or the alert "Couldn't find the window of this session" with the session's
-  title appears; never another window. `app.log` records "focus: pid <pid> not found".
+  title appears; never another window. `app-*.log` records "focus: pid <pid> not found".
 
 ### SES-18 · Stop a session
 `P1` · `agent`
@@ -236,8 +236,8 @@ children and grandchildren; note their process ids.
 - The alert **Stop session?** reads "“<title>” will be terminated together with its tools. Unsaved work in it is
   lost." After **Cancel** the session runs on.
 - After **Stop** the agent and every process under it are gone, the shell command's grandchildren too (check the
-  noted ids); the row leaves within 15 s; `app.log` has
-  "stop: terminated pid <pid>".
+  noted ids); the row leaves within 15 s; `app-*.log` has
+  "stop: terminated pid <pid> (<session id>) and <n> of <m> processes it started".
 
 ### SES-19 · Stop after the session already ended
 `P3` · `agent`
@@ -340,9 +340,10 @@ children and grandchildren; note their process ids.
 2. Hover it again, click the pin (tooltip **Unpin**).
 
 **Expect:**
-- Step 1: it moves to the top, its glyph becomes an accent pin, the list keeps 5 rows; `config.json`
-  `pinnedSessions` holds its id, agent, account, title, folder and lastActivity.
-- Step 2: it goes back among the others by time; its entry leaves `pinnedSessions`.
+- Step 1: it moves to the top, its glyph becomes an accent pin, the list keeps 5 rows; `pinned_sessions`
+  (`sqlite3 <data>/agents-tray.db "select * from pinned_sessions order by position"`) holds its row: `session_id`, `position` 0,
+  `agent`, `account_id`, `title`, `folder` and `last_activity`.
+- Step 2: it goes back among the others by time; its row leaves `pinned_sessions`.
 
 ### SES-28 · Pins outlive newer sessions
 `P3` · `agent` `config`
@@ -468,7 +469,7 @@ children and grandchildren; note their process ids.
 1. Tab menu of `site-b` → **Pin tab**. Type `zzzz`. Close and reopen the history.
 
 **Expect:**
-- The tab moves right after "All" with a pin; `config.json` `history.pinned` holds `<work>/site-b`.
+- The tab moves right after "All" with a pin; `history_folders` has a row for `<work>/site-b` with `kind` `pinned`.
 - It stays with "0" when nothing matches, and after reopening.
 - Its menu now offers **Unpin tab**, which puts it back among the others.
 
@@ -550,11 +551,11 @@ history window.
 `P1` · `safe`
 
 **Needs:** HIS-01, with the sessions listed. Note the app's memory (`ps -o rss= -p $(pgrep -x agents-tray)`, in KB)
-and the length of its log (`wc -l < <data>/logs/app.log`).
+and the newest log with its length (`f=$(ls -t <data>/logs/app-*.log | head -1); wc -l < "$f"`).
 
 1. Type `site` one letter at a time. Delete it with Backspace one letter at a time. Type `site` again, then `-a`.
 2. Select the box's text (Ctrl+A), delete it, type `codex`; clear the box again.
-3. Read the memory again; read the lines `app.log` got since the noted length.
+3. Read the memory again; read the lines `$f` got since the noted length (and any newer `app-*.log`).
 
 **Expect:**
 - Every keystroke shows in the box at once and the tabs with their counts, the rows and the "1–N of M" line follow it;
@@ -562,4 +563,4 @@ and the length of its log (`wc -l < <data>/logs/app.log`).
 - The window never stops responding (no "not responding" dialog from GNOME), and the app's memory after step 2 is
   within about 100 MB of the noted value. (A build that bound two query boxes to one query hung after the second
   keystroke and grew by gigabytes.)
-- The new lines of `app.log` hold no line `panel layout: "Search sessions" asked for … passes`.
+- The new lines of `app-*.log` hold no line `panel layout: "Search sessions" asked for … passes`.

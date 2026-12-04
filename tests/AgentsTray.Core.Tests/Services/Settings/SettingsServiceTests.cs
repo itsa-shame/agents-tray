@@ -1,0 +1,82 @@
+using AgentsTray.Core.Paths;
+using AgentsTray.Core.Services.Sessions.Models;
+using AgentsTray.Core.Services.Settings;
+using AgentsTray.Core.Services.Settings.State;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace AgentsTray.Core.Tests.Services.Settings;
+
+public class SettingsServiceTests
+{
+    private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_794_917_000);
+
+    private static (SettingsService Service, AppState State, CountingStore Store) Make(bool failing = false)
+    {
+        var store = new CountingStore(failing);
+        var state = new AppState(new AppPaths(Path.Combine(Path.GetTempPath(), "att-unused")),
+            AppConfig.Defaults("/home/user"), AccountsState.Initial(Now), store);
+        return (new SettingsService(state, NullLogger<SettingsService>.Instance), state, store);
+    }
+
+    [Fact]
+    public void A_change_is_saved_then_published_and_one_that_changes_nothing_is_not_saved()
+    {
+        var (service, state, store) = Make();
+        var published = 0;
+        state.Changed += (_, _) => published++;
+
+        service.SetLanguage(Language.Ru);
+        service.SetLanguage(Language.Ru);
+        service.SetDefaultAgent(state.Config.DefaultAgent);
+
+        Assert.Equal(Language.Ru, service.Config.Language);
+        Assert.Equal(1, store.Saves);
+        Assert.Equal(1, published);
+    }
+
+    [Fact]
+    public void A_change_that_cannot_be_saved_is_thrown_and_the_settings_stay()
+    {
+        var (service, state, _) = Make(true);
+        var before = state.Config;
+
+        Assert.Throws<IOException>(() => service.SetDefaultAgent(AgentKind.Codex));
+
+        Assert.Same(before, service.Config);
+    }
+
+    [Fact]
+    public void A_recent_session_is_pinned_then_unpinned()
+    {
+        var (service, _, store) = Make();
+        var session = new RecentSession("abc", "Release notes", "/home/user/site", Now);
+
+        service.TogglePinnedSession(session);
+        var pinned = service.Config.PinnedSessions.Contains("abc");
+        service.TogglePinnedSession(session);
+
+        Assert.True(pinned);
+        Assert.False(service.Config.PinnedSessions.Contains("abc"));
+        Assert.Equal(2, store.Saves);
+    }
+
+    private sealed class CountingStore(bool failing) : ISettingsStore
+    {
+        public int Saves { get; private set; }
+
+        public void Save(AppConfig config)
+        {
+            if (failing) throw new IOException("disk full");
+
+            Saves++;
+        }
+
+        public void Save(AccountsState accounts)
+        {
+            if (failing) throw new IOException("disk full");
+        }
+    }
+}

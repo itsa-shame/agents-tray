@@ -1,0 +1,76 @@
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Launch;
+using AgentsTray.Persistence.Repositories;
+using AgentsTray.Persistence.Repositories.Accounts;
+using AgentsTray.Persistence.Repositories.History;
+using AgentsTray.Persistence.Repositories.Launch;
+using AgentsTray.Persistence.Repositories.Settings;
+using AgentsTray.Persistence.Repositories.Versions;
+
+namespace AgentsTray.Persistence.Tests.InMemory;
+
+/// <summary>
+///     A copy of the factory's committed items; <see cref="Commit" /> makes the copy the committed state, disposing
+///     without a commit drops it.
+/// </summary>
+internal sealed class InMemoryUnitOfWork(InMemoryUnitOfWorkFactory factory) : IUnitOfWork
+{
+    public IGeneralSettingsRepository GeneralSettings => _generalSettings;
+
+    public IHotkeyRepository Hotkeys => _hotkeys;
+
+    public ITileLookRepository TileLooks => _tileLooks;
+
+    public IHistoryFolderRepository HistoryFolders => _historyFolders;
+
+    public IPinnedSessionRepository PinnedSessions => _pinnedSessions;
+
+    public IAgentVersionRepository AgentVersions => _agentVersions;
+
+    public ILaunchAgentRepository LaunchAgents => _launchAgents;
+
+    public ILaunchConfigRepository LaunchConfigs => _launchConfigs;
+
+    public ILaunchChoiceRepository LaunchChoices => _launchChoices;
+
+    public IAccountRepository Accounts => _accounts;
+
+    public IDefaultAccountRepository DefaultAccounts => _defaultAccounts;
+
+    private readonly InMemoryGeneralSettingsRepository _generalSettings = new();
+    private readonly InMemoryHotkeyRepository _hotkeys = new();
+    private readonly InMemoryTileLookRepository _tileLooks = new();
+    private readonly InMemoryHistoryFolderRepository _historyFolders = new();
+    private readonly InMemoryPinnedSessionRepository _pinnedSessions = new();
+    private readonly InMemoryAgentVersionRepository _agentVersions = new();
+    private readonly InMemoryLaunchAgentRepository _launchAgents = new();
+    private readonly InMemoryLaunchConfigRepository _launchConfigs = new();
+    private readonly InMemoryLaunchChoiceRepository _launchChoices = new();
+    private readonly InMemoryAccountRepository _accounts = new();
+    private readonly InMemoryDefaultAccountRepository _defaultAccounts = new();
+
+    public void Dispose()
+    {
+    }
+
+    public void Commit()
+    {
+        factory.Publish(this);
+    }
+
+    /// <summary>Takes every repository's items from <paramref name="source" />.</summary>
+    public void CopyFrom(InMemoryUnitOfWork source)
+    {
+        _generalSettings.CopyFrom(source._generalSettings);
+        _hotkeys.CopyFrom(source._hotkeys);
+        _tileLooks.CopyFrom(source._tileLooks);
+        _historyFolders.CopyFrom(source._historyFolders);
+        _pinnedSessions.CopyFrom(source._pinnedSessions);
+        _agentVersions.CopyFrom(source._agentVersions);
+        _launchAgents.CopyFrom(source._launchAgents);
+        _launchConfigs.CopyFrom(source._launchConfigs);
+        _launchChoices.CopyFrom(source._launchChoices);
+        _accounts.CopyFrom(source._accounts);
+        _defaultAccounts.CopyFrom(source._defaultAccounts);
+    }
+}

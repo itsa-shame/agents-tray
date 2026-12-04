@@ -1,0 +1,66 @@
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Launch;
+
+namespace AgentsTray.Domain.Config;
+
+public enum TerminalTarget
+{
+    NewWindow,
+    NewTab
+}
+
+/// <summary>
+///     The app's settings, stored in the settings database (AgentsTray.Persistence): the plain
+///     values in general_settings, each collection in a table of its own.
+/// </summary>
+/// <param name="Home">The user's home folder: where agents start until a folder is pinned or used. Not saved.</param>
+/// <param name="Terminal">Windows Terminal: a new window or a tab of the last window.</param>
+/// <param name="TerminalApp">Linux: the terminal emulator to start agents in; null picks one (see LinuxTerminals).</param>
+/// <param name="DefaultAgent">The agent "New agent" starts; the card's agent switch changes it.</param>
+/// <param name="PinnedFolder">Where new agents always start; null = the last folder.</param>
+/// <param name="LastFolder">The folder a new agent was last started in from the app.</param>
+public sealed record AppConfig(
+    Language Language,
+    string Home,
+    TerminalTarget Terminal,
+    string? TerminalApp = null,
+    AgentKind DefaultAgent = AgentKind.Claude,
+    string? PinnedFolder = null,
+    string? LastFolder = null)
+{
+    /// <summary>Where "New agent" starts: the pinned folder, else the last one, else home.</summary>
+    public string DefaultFolder => PinnedFolder ?? LastFolder ?? Home;
+
+    /// <summary>The global shortcuts (Windows; table hotkeys).</summary>
+    public Hotkeys Hotkeys { get; init; } = Hotkeys.None;
+
+    /// <summary>
+    ///     <c>tiles</c>, <c>icons</c> or <c>list</c>, chosen with the button under "+" or switched to once when a limit
+    ///     is reached (<c>TileLayout.AutoSwitch</c>); null = by the number of subscriptions.
+    /// </summary>
+    public TileMode? SubscriptionView { get; init; }
+
+    /// <summary>Each subscription tile's look (hidden, background), set in the settings or the tile's menu (tile_looks).</summary>
+    public TileLooks Tiles { get; init; } = TileLooks.None;
+
+    /// <summary>The session history's pinned and hidden project folders (history_folders).</summary>
+    public HistoryFolders History { get; init; } = HistoryFolders.None;
+
+    /// <summary>The sessions pinned to the top of Recent, the latest pin first (pinned_sessions).</summary>
+    public PinnedSessions PinnedSessions { get; init; } = PinnedSessions.None;
+
+    /// <summary>Per agent, the install the tray runs and the version its updates were frozen at (agent_versions).</summary>
+    public AgentVersionPrefs Versions { get; init; } = AgentVersionPrefs.None;
+
+    /// <summary>
+    ///     Per agent, named launch configurations (flags, variables), the one "New agent" uses and each subscription's
+    ///     own choice (launch_agents, launch_configs, launch_choices).
+    /// </summary>
+    public LaunchConfigs LaunchConfigs { get; init; } = LaunchConfigs.None;
+
+    /// <summary>English, the user's home folder, a new terminal window, Claude, no folder pinned, the launch presets.</summary>
+    public static AppConfig Defaults(string userHome)
+    {
+        return new AppConfig(Language.En, userHome, TerminalTarget.NewWindow) { LaunchConfigs = LaunchPresets.All };
+    }
+}

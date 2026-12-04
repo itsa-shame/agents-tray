@@ -1,0 +1,21 @@
+using System.Windows.Input;
+using AgentsTray.UI.Components.Settings.Models;
+
+namespace AgentsTray.UI.Components.Settings.ViewModels.Rows;
+
+/// <summary>
+///     A node of the settings' tree, a tab (card) or a link on a section's page: its title and place in the tree.
+///     A tap on the title selects it; a tap on the chevron cell opens or closes a section (selects a page).
+/// </summary>
+public sealed record SettingsNavItem(
+    SettingsPageId Page,
+    string Title,
+    int Depth,
+    bool IsGroup,
+    bool IsExpanded,
+    bool IsSelected,
+    ICommand Select,
+    ICommand ChevronTap)
+{
+    public bool IsTopLevel => Depth == 0;
+}

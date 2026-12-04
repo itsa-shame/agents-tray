@@ -145,7 +145,8 @@ settings files name that path, which stays the same when the app is moved or rep
 helper (the first start and the first after an update) it points Claude Code's status line at it — and the
 Antigravity CLI's, when that is installed — backing up each `settings.json` as `settings.json.bak-agents-tray-*`. A
 status line of your own stays: the app writes its block only where there is none or where it is already the
-helper's. What it did is in `~/Library/Application Support/AgentsTray/logs/app.log` (lines starting with `helper:`).
+helper's. What it did is in `~/Library/Application Support/AgentsTray/logs/app-*.log` (one file a day; lines with
+`helper:`).
 
 To update, quit the app (its menu › Exit), replace `Agents Tray.app` with the newer one and open it; agents started
 from the tray keep running. To start it at login: System Settings → General → Login Items → add Agents Tray.
@@ -205,8 +206,8 @@ exec-once = ~/.local/lib/agents-tray/current/agents-tray
 ```
 
 New agents start in the terminal from `xdg-terminal-exec` (the freedesktop default-terminal
-launcher), else `$TERMINAL`, else the first known terminal found; `terminalApp` in `config.json`
-overrides that. "Go to window" works under Hyprland.
+launcher), else `$TERMINAL`, else the first known terminal found; Settings → Launch → Terminal
+sets another one. "Go to window" works under Hyprland.
 
 ### From source
 
@@ -383,7 +384,8 @@ options and keywords, in English and Russian whatever the interface language).
 - **Folders**: the default folder, "Last used" (the folder the last new agent started in) or "Always
   this folder" (the current one, or another via "Choose folder…").
 - **Terminal** (Windows): new agents and resumed sessions in a new Windows Terminal window or in a
-  tab of the last one.
+  tab of the last one. On Linux: the terminal emulator they open in (a name on PATH or a full path); empty, the hint
+  names the one picked automatically.
 - **Session history**: the project folders, each with a check box to pin its tab and one to show it in the history
   (unticked, the folder and its sessions leave the history); "Add folder…" adds one the history has not read yet.
 - **Keyboard shortcuts** (Windows): open or close the card, start a new agent (the selected tile's,
@@ -396,43 +398,26 @@ options and keywords, in English and Russian whatever the interface language).
 
 <img src="docs/screenshots/settings-tiles-dark.png" alt="The tiles page: the view, and every subscription with a check box and a background colour" width="760">
 
-`config.json` in the data folder (written when you change a setting or start a new agent; can be edited by hand):
+The settings and the subscriptions are kept in `agents-tray.db` in the data folder, a SQLite database the app writes;
+change them in the app. `agents-tray-cli run` asks the running app for what a launch needs and reads the database
+itself only when the app is not running. A save is all or nothing; a file that turns out not to be a
+database is moved aside (`agents-tray.db.corrupt-<time>`) and the settings start over. To look inside:
+`sqlite3 agents-tray.db "select * from general_settings"` (macOS has `sqlite3`; `winget install SQLite.SQLite`,
+`apt install sqlite3`), with the app quit before editing anything.
 
-```json
-{ "language": "en", "defaultFolder": "/home/user/Projects", "lastFolder": "/home/user/Projects/site", "terminal": "newWindow", "terminalApp": "foot", "defaultAgent": "codex", "hotkeys": { "toggleCard": "Win+Alt+A", "newAgent": "Win+Alt+N" } }
-```
+| Table | Holds |
+|---|---|
+| `general_settings` | the language, the Windows Terminal target (`newWindow` / `newTab`), the Linux terminal emulator, the default agent, the pinned folder new agents start in (none: the last folder, else home), the last folder (resumed sessions and sign-ins do not count), the subscription view (`tiles`, `icons`, `list`; none: by their number) |
+| `hotkeys` | the global shortcuts (Windows): `toggleCard`, `newAgent`, `history`, each like `Win+Ctrl+Alt+Shift+A` |
+| `tile_looks` | each subscription tile's look that differs from the default: hidden, colour (`red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink`, `gray`) |
+| `history_folders` | the session history's pinned and hidden project folders |
+| `pinned_sessions` | the sessions pinned to the top of Recent, with what resuming needs |
+| `agent_versions` | per agent, the install the tray starts and the version its updates were frozen at |
+| `launch_agents`, `launch_configs`, `launch_arguments`, `launch_variables`, `launch_choices` | the launch configurations: each agent's default, the configurations with their flags and variables (plain text: keep tokens out), each subscription's own choice |
+| `accounts`, `default_accounts` | the subscriptions (Claude tokens encrypted: DPAPI on Windows, AES-GCM with the key in the Keychain / Secret Service on macOS / Linux) and each agent's default |
 
-- `defaultFolder`: the pinned folder new agents start in (the settings and "Default folder" in the
-  folder menu set and clear it). Without it they start in `lastFolder`, the folder the last new
-  agent started in (resumed sessions and sign-ins do not count), else in the home folder.
-
-- `defaultAgent`: `claude`, `codex` or `antigravity` — the default agent; the settings set it
-  together with that agent's default subscription (Claude, Codex; kept in `accounts.json`).
-
-- `hotkeys` (Windows): `toggleCard`, `newAgent`, `history`, each like `Win+Ctrl+Alt+Shift+A`.
-
-- `subscriptionView`: `tiles`, `icons` or `list` — how the card shows the subscriptions (the view menu and the tiles
-  settings set it, and reaching four or sixteen switches it once); absent picks by their number.
-
-- `tiles`: each subscription tile's look by its id, only what differs from the default, e.g.
-  `{"work": {"color": "teal"}, "codex": {"hidden": true}}`; colours: `red`, `orange`, `yellow`, `green`, `teal`,
-  `blue`, `purple`, `pink`, `gray`.
-
-- `history`: the session history's project folders, `{"pinned": [...], "hidden": [...]}` (a tab's menu and the
-  settings set them).
-
-- `pinnedSessions`: the sessions pinned to the top of Recent, with what resuming needs (id, agent, account, title,
-  folder, lastActivity); the pin on a row sets it.
-
-- `versions`: per agent, `install` (the executable the tray starts; absent = found as before) and `pinned` (the version
-  its updates were frozen at), e.g. `{"claude": {"install": "C:\\Users\\user\\.local\\bin\\claude.exe", "pinned": "2.1.330"}}`.
-
-- `launchConfigs`: per agent, its configurations (`items`: `id`, `name`, `args` as `{"flag", "value"}`, `env` as
-  `{"name", "value"}`), the agent's `default`, and `subscriptions` (a subscription's own choice; `""` = none). Values
-  are plain text: keep tokens out.
-
-- `terminal` (Windows Terminal): `newWindow` opens each new agent in its own window, `newTab` in a tab.
-- `terminalApp` (Linux): the terminal emulator for new agents.
+Updating from 0.8.0 or earlier imports `config.json` and `accounts.json` once, at the first start, and renames them to
+`config.json.imported` and `accounts.json.imported`; to go back to 0.8.0, rename them back.
 
 | | Data folder (settings, subscriptions, status-line records, logs) |
 |---|---|
@@ -483,7 +468,8 @@ installers' files (only the Antigravity CLI and unknown binaries are asked with 
   "Switch back" and "Keep".
 
 `agents-tray-cli versions` prints what the page sees; `agents-tray-cli install --agent <agent> --method <method>` is what
-"Install…" runs, `agents-tray-cli uninstall --agent <agent> --install <path>` what "Uninstall…" runs.
+"Install…" runs, `agents-tray-cli uninstall --agent <agent> --install <path>` what "Uninstall…" runs;
+`agents-tray-cli --help` lists every command.
 
 <img src="docs/screenshots/settings-versions-dark.png" alt="Installations: the installs of Claude Code, the version to switch to and the freeze" width="760">
 
@@ -554,8 +540,10 @@ rm -rf ~/.local/lib/agents-tray ~/.local/share/applications/agents-tray.desktop 
 
 ```powershell
 dotnet test tests\AgentsTray.Core.Tests                                    # Core: logic, files, commands per OS
-dotnet build src\AgentsTray.App -f net10.0-windows10.0.19041.0             # Windows head
-dotnet build src\AgentsTray.App -f net10.0-maccatalyst                     # macOS head (compiles on Windows too)
+dotnet test tests\AgentsTray.Cli.Tests                                     # the CLI, unit and as a process
+dotnet test tests\AgentsTray.Cli.IntegrationTests                          # the CLI's download, needs Docker
+dotnet build src\AgentsTray.App.Windows                                    # Windows head
+dotnet build src\AgentsTray.App.Mac                                        # macOS head (compiles on Windows too)
 dotnet build src\AgentsTray.App.Linux                                      # Linux head (no workload)
 agents-tray --screenshots docs\screenshots                                 # the README images, made-up data
 agents-tray --render-icons <folder>                                        # every tray icon state
@@ -565,7 +553,7 @@ scripts\package-windows.ps1 -OutDir <folder>                               # the
 ```bash
 bash scripts/package-linux.sh <folder> x64       # the Linux release archive (builds on any OS)
 bash scripts/package-macos.sh <folder> arm64     # the macOS release archive (on a Mac)
-open -n -W "/Applications/Agents Tray.app" --args --request-automation   # macOS: the Terminal question (answers in app.log)
+open -n -W "/Applications/Agents Tray.app" --args --request-automation   # macOS: the Terminal question (answers in app-*.log)
 codesign -d -r- "/Applications/Agents Tray.app"  # macOS: the requirement that permission is tied to
 ```
 

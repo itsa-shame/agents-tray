@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- One rate-limit window in the selected tile's details: its pool's name above the first window of a
+     pool (Antigravity), label, percent (yellow from 80 %, red from 95 %), reset countdown. The rings
+     around the tile's mark show the same windows filled. -->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:cardmodels="clr-namespace:AgentsTray.UI.Components.Card.Models"
+             x:Class="AgentsTray.UI.Components.Card.LimitView"
+             x:DataType="cardmodels:LimitRow">
+    <VerticalStackLayout>
+        <Label Text="{Binding Group}" IsVisible="{Binding ShowGroup}" Style="{StaticResource TypeCaptionTertiary}"
+               Margin="0,8,0,0" />
+        <!-- Label and percentage take 133 of the 348 (348 / φ²), 82 : 51 between them (φ again); the reset the rest. -->
+        <Grid Margin="0,4,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{StaticResource LimitLabelColumn}" />
+                <ColumnDefinition Width="{StaticResource LimitPercentColumn}" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Label Text="{Binding Label}" Style="{StaticResource TypeCaption}" />
+            <Label Grid.Column="1" Text="{Binding PercentText}" Style="{StaticResource TypeCaption}"
+                   TextColor="{DynamicResource TextPrimaryColor}" HorizontalTextAlignment="End">
+                <Label.Triggers>
+                    <DataTrigger TargetType="Label" Binding="{Binding IsCaution}" Value="True">
+                        <Setter Property="TextColor" Value="{DynamicResource CautionColor}" />
+                    </DataTrigger>
+                    <DataTrigger TargetType="Label" Binding="{Binding IsCritical}" Value="True">
+                        <Setter Property="TextColor" Value="{DynamicResource CriticalColor}" />
+                    </DataTrigger>
+                </Label.Triggers>
+            </Label>
+            <Label Grid.Column="2" Text="{Binding ResetText}" Style="{StaticResource TypeCaptionTertiary}"
+                   HorizontalTextAlignment="End" />
+        </Grid>
+    </VerticalStackLayout>
+</ContentView>

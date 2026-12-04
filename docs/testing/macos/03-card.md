@@ -5,8 +5,8 @@ and its folder menu, the default folder, the sections and the footer, size and t
 menus are [04-subscriptions.md](04-subscriptions.md); the session rows, Recent and the history are
 [05-sessions.md](05-sessions.md); the settings window is [06-settings.md](06-settings.md).
 
-How the default folder is chosen: the pinned folder (`config.json` `defaultFolder`), else the folder the last new
-agent started in (`lastFolder`), else `<home>`. On macOS the card is a panel under the menu-bar icon: no window
+How the default folder is chosen: the pinned folder (`general_settings.pinned_folder`), else the folder the last new
+agent started in (`general_settings.last_folder`), else `<home>`. On macOS the card is a panel under the menu-bar icon: no window
 buttons, it cannot be moved, closed or minimised, and it hides when the app loses the focus, on Esc and on a second
 click on the icon. Its menus (the arrow next to **New agent**, "+", the view button, a tile's right click or
 Control-click, the configuration button in a tile's details) are drawn by the app inside the card, the same on every
@@ -25,8 +25,8 @@ macOS's consent "“Agents Tray” wants access to control “Terminal”").
   77 %), and takes the focus (typing reaches it).
 - No title bar, no window buttons (traffic lights) and no empty band: the title strip (mark and **Agents**) is the
   card's top edge.
-- `app.log` has `card: NSWindow found after … ms` once after the start and `card: shown at <x>,<y> (AppKit, top left)
-  <w>×<h>, visible True, …` on each opening.
+- `app-*.log` has `card: NSWindow found after … ms (…)` once after the start and `card: shown at <x>,<y> (AppKit, top
+  left) <w>×<h>, visible True, …` on each opening.
 - Step 2: the card stays fully on screen (at least 8 pt from the edge), still below the menu bar.
 
 ### CARD-02 · A click elsewhere closes the card
@@ -67,7 +67,7 @@ macOS's consent "“Agents Tray” wants access to control “Terminal”").
   whose `Y` is just under the menu bar (the menu bar's height: about 24, or about 37 on a display with a notch) and
   whose `X` lies under the icon. System Events (`position of window 1`) reports the app's own idea of the frame and is
   not enough: a card the sweep moved still reads as placed there.
-- `app.log` has a `card: shown at …` line for each opening, all at the same place.
+- `app-*.log` has a `card: shown at …` line for each opening, all at the same place.
 - Step 5: the card again opens under the icon.
 
 ### CARD-03 · Esc closes the card, an open form first
@@ -90,12 +90,13 @@ macOS's consent "“Agents Tray” wants access to control “Terminal”").
 1. Open the card; click the Codex tile.
 2. Click **New agent**. On the first start macOS asks: "“Agents Tray” wants access to control “Terminal”". The person
    answers it (an agent running the plan does not); unanswered it times out after about 2 minutes, no Terminal window
-   opens and `app.log` shows only `started osascript with … arguments`.
+   opens and `app-*.log` shows only `started osascript with … arguments, watching its end` until then (then `osascript
+   ended with …`).
 3. Open the card; click the Claude tile; click **New agent**.
 
 **Expect:**
 - Step 2: Terminal.app comes forward with a new window that runs `cd '<folder>' && exec '<cli>' 'run' '--agent' 'codex' …`
-  and then `codex`, in the default folder; `<data>/config.json` `lastFolder` is that folder.
+  and then `codex`, in the default folder; `general_settings.last_folder` is that folder.
 - Step 3: another Terminal window runs Claude Code on the selected Claude subscription.
 - The card hides when Terminal takes the focus.
 
@@ -204,7 +205,7 @@ fixture, or a finished session there) while the last folder is another one (`<wo
 2. Open the card again.
 
 **Expect:**
-- Step 1 starts the selected tile's agent in `<work>/site-a`; `lastFolder` is `<work>/site-a`; no `defaultFolder`.
+- Step 1 starts the selected tile's agent in `<work>/site-a`; `general_settings.last_folder` is `<work>/site-a`; `pinned_folder` is NULL.
 - Step 2: the launch line shows `<work>/site-a` without a pin.
 
 ### CARD-12 · A pinned folder wins over the last one
@@ -217,8 +218,10 @@ fixture, or a finished session there) while the last folder is another one (`<wo
 3. Open the card again.
 
 **Expect:**
-- After step 1 `config.json` has `"defaultFolder": "<work>/site-b"`; the launch line shows it with a pin.
-- After step 2 `lastFolder` is `<work>/site-a`, yet the launch line keeps the pinned `<work>/site-b` and **New agent**
+- After step 1 `general_settings.pinned_folder` is `<work>/site-b`
+  (`sqlite3 "<data>/agents-tray.db" "select pinned_folder, last_folder from general_settings"`); the launch line shows
+  it with a pin.
+- After step 2 `last_folder` is `<work>/site-a`, yet the launch line keeps the pinned `<work>/site-b` and **New agent**
   starts there.
 
 ### CARD-13 · "Last used" unpins the folder
@@ -231,23 +234,25 @@ fixture, or a finished session there) while the last folder is another one (`<wo
 
 **Expect:**
 - In step 1 `<work>/site-b` is checked and **Last used** is not.
-- After step 2 `config.json` has no `defaultFolder`; the launch line shows the last folder without a pin.
+- After step 2 `general_settings.pinned_folder` is NULL (empty in the query output); the launch line shows the last folder without a pin.
 
 ### CARD-14 · Resumes and sign-ins do not move the last folder
 `P3` · `agent` `config`
 
-**Needs:** nothing pinned; `lastFolder` = `<work>/site-a`; a finished session from `<work>/site-b` in Recent.
+**Needs:** nothing pinned; `last_folder` = `<work>/site-a`; a finished session from `<work>/site-b` in Recent.
 
 1. Click **Resume** on the `<work>/site-b` session; end it.
 2. On an account where Codex is not signed in: "+" → `Codex` (runs `codex login`); cancel it.
 
 **Expect:**
-- `lastFolder` is still `<work>/site-a`; the launch line still shows it.
+- `last_folder` is still `<work>/site-a`; the launch line still shows it.
 
 ### CARD-15 · A last folder that is gone is forgotten
 `P3` · `config`
 
-**Needs:** nothing pinned; `lastFolder` = `<work>/gone`.
+**Needs:** nothing pinned; `last_folder` = `<work>/gone` (set it with the app quit:
+`sqlite3 "<data>/agents-tray.db" "update general_settings set last_folder = '<work>/gone'"`; the row exists once a
+setting has changed).
 
 1. Quit the app; `rm -r <work>/gone`; start the app; open the card.
 
@@ -263,7 +268,7 @@ fixture, or a finished session there) while the last folder is another one (`<wo
 
 **Expect:**
 - The launch line still shows `<work>/gone-pinned` with the pin.
-- An alert **Couldn't start the agent** names the folder; no Terminal window opens; `defaultFolder` stays.
+- An alert **Couldn't start the agent** names the folder; no Terminal window opens; `pinned_folder` stays.
 
 ### CARD-17 · The arrow menu lists the folders and the configuration
 `P2` · `safe`
@@ -305,7 +310,7 @@ configuration of its own.
 1. Arrow → **Default folder ▸** → **Choose folder…**; pick `<work>/folder with spaces`.
 
 **Expect:**
-- No agent starts; `defaultFolder` is that folder; the launch line shows it with the pin.
+- No agent starts; `pinned_folder` is that folder; the launch line shows it with the pin.
 
 ### CARD-20 · Folders with spaces and non-ASCII names
 `P2` · `agent`
@@ -327,9 +332,9 @@ configuration of its own.
 
 **Expect:**
 - Step 1: the app does not check the PATH itself on macOS (an app gets a minimal PATH): a Terminal window opens and
-  prints `agents-tray: Codex (codex) was not found in its install folder or on PATH.` and `Press Enter to close this
-  window.`. The Codex tile stays (its data folder exists).
-- Step 2: the same with `agents-tray: Claude (claude) was not found …`.
+  prints `Codex (codex) was not found in its install folder or on PATH.` and `Press Enter to close this window.`. The
+  Codex tile stays (its data folder exists).
+- Step 2: the same with `Claude (claude) was not found …`.
 
 ### CARD-24 · A missing helper is reported
 `P3` · `system`
@@ -338,7 +343,7 @@ configuration of its own.
    the helper back from the bundle: INS-38).
 
 **Expect:**
-- An alert **Couldn't start the agent** names `<cli>`; `app.log` has `launch: missing …`.
+- An alert **Couldn't start the agent** names `<cli>`; `app-*.log` has `launch: missing <cli>`.
 
 ### CARD-25 · With every tile hidden, "New agent" starts nothing
 `P3` · `config`

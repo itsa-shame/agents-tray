@@ -28,7 +28,8 @@ through AppleScript: they need the README's **Terminal control**.
 ### CFG-02 · Ready-made configurations, none of them the default
 `P1` · `safe`
 
-**Needs:** clean data (or no `launchConfigs` in `<data>/config.json`).
+**Needs:** clean data (or no rows in `launch_agents` of `<data>/agents-tray.db`: `sqlite3 "<data>/agents-tray.db" "select * from
+launch_agents"` prints nothing).
 
 1. Read the table for each agent.
 
@@ -57,7 +58,8 @@ through AppleScript: they need the README's **Terminal control**.
 2. Quit the app (tray menu → **Exit**) and start it again. Open the page for Codex.
 
 **Expect:**
-- `<data>/config.json` `launchConfigs.codex.items` is `[]`.
+- `launch_agents` has the row `codex` (the agent stays listed) and `launch_configs` has no row with `agent` `codex`
+  (`select * from launch_configs where agent = 'codex'` prints nothing).
 - After the restart Codex still has no configurations; the presets do not come back. Claude's and Antigravity's are untouched.
 
 ### CFG-05 · A new empty configuration
@@ -68,7 +70,8 @@ through AppleScript: they need the README's **Terminal control**.
 **Expect:**
 - A row `Configuration <n>` is added and selected; under the table: **Name:**, **Arguments:** (empty), **Environment
   variables:** (empty) and `Starts: claude` (or `codex`, `agy`).
-- Apply is enabled; **OK** writes it to `launchConfigs.<agent>.items` with an id made from the name (`configuration-<n>`).
+- Apply is enabled; **OK** writes it to `launch_configs` (`agent`, `config_id`, `position`, `name`) with an id made from the name
+  (`config_id` `configuration-<n>`).
 
 ### CFG-06 · A copy of a preset
 `P2` · `config`
@@ -109,8 +112,8 @@ through AppleScript: they need the README's **Terminal control**.
 2. Check the radio of **No configuration**, **OK**.
 
 **Expect:**
-- The subscription rows say `Agent default (Plan)`; `launchConfigs.claude.default` is `plan`; the launch line reads `Claude · Main · Plan`.
-- After step 2 `default` is gone, the rows say `Agent default (none)`, the launch line reads `Claude · Main`.
+- The subscription rows say `Agent default (Plan)`; `launch_agents.default_config_id` of `claude` is `plan`; the launch line reads `Claude · Main · Plan`.
+- After step 2 `default_config_id` is empty (NULL), the rows say `Agent default (none)`, the launch line reads `Claude · Main`.
 
 ### CFG-10 · Removing a configuration that is in use
 `P3` · `config`
@@ -121,7 +124,8 @@ through AppleScript: they need the README's **Terminal control**.
 
 **Expect:**
 - **No configuration** becomes the default; the subscription follows the agent's default again (`Agent default (none)`);
-  neither `default` nor that subscription's entry is left in `launchConfigs.claude`.
+  `launch_agents.default_config_id` of `claude` is no longer `plan` and `launch_choices` has no row with `config_id`
+  `plan` for `claude`.
 
 ## Flags
 
@@ -236,7 +240,7 @@ through AppleScript: they need the README's **Terminal control**.
 1. Give a configuration the value `a&b` for `--model`, click **OK**.
 
 **Expect:**
-- The settings close and `config.json` holds the value as typed; the launch refuses it (CFG-31).
+- The settings close and `launch_arguments.value` holds the value as typed (`select flag, value from launch_arguments`); the launch refuses it (CFG-31).
 
 ## Subscriptions and the tray's own variables
 
@@ -250,7 +254,8 @@ through AppleScript: they need the README's **Terminal control**.
 
 **Expect:**
 - The select holds `Agent default (Plan)`, **No configuration**, then every configuration of the agent.
-- `launchConfigs.claude.subscriptions` is `{"<work id>": "accept-edits"}`, then `{"<work id>": ""}`, then has no entry for it.
+- `launch_choices` (`select * from launch_choices`) has the row `claude|<work id>|accept-edits`, then `claude|<work id>|`
+  (empty `config_id` = none), then no row for it.
 
 ### CFG-23 · What the tray sets itself
 `P2` · `safe`
@@ -279,7 +284,7 @@ through AppleScript: they need the README's **Terminal control**.
 **Expect:**
 - The submenu replaces the tile's menu: under the header row `‹ Configuration` it lists `Agent default (none)`
   (checked), **No configuration**, a separator, every configuration, a separator, **Edit configurations…**.
-- Choosing **Plan** saves at once (no settings involved): `launchConfigs.claude.subscriptions` has `"main": "plan"`.
+- Choosing **Plan** saves at once (no settings involved): `launch_choices` has the row `claude|main|plan`.
 - The tile shows a sliders mark next to its name; its tip says `Configuration: Plan`; the details' configuration button reads
   **Plan**; the launch line reads `Claude · Main · Plan`.
 
@@ -358,20 +363,27 @@ sessions of Claude and Codex.
 **Needs:** CFG-21's configuration (`--model a&b`) made Claude's default.
 
 1. Click **New agent** on a Claude tile.
-2. Quit the app. In `<data>/config.json` replace that configuration's `args` with
-   `[{"flag": "--verbose", "value": "x"}, {"flag": "--permission-mode", "value": "yolo"}]`. Start the app and a new agent again.
+2. Quit the app. In `<data>/agents-tray.db` replace that configuration's arguments with `--verbose x` and
+   `--permission-mode yolo`: `sqlite3 "<data>/agents-tray.db" "delete from launch_arguments where agent = 'claude' and
+   config_id = '<id>'; insert into launch_arguments (agent, config_id, position, flag, value) values ('claude', '<id>',
+   0, '--verbose', 'x'), ('claude', '<id>', 1, '--permission-mode', 'yolo')"`. Start the app and a new agent again.
 
 **Expect:**
-- The terminal first prints `agents-tray: the configuration '<name>' has problems (ValueUnsafe --model); starting without
-  it.`, then the agent starts without the configuration's flags.
-- The hand edit is refused the same way (`ValueNotTaken --verbose`, `ValueNotAChoice --permission-mode`).
-- `<data>/logs/cli.log` has `run: configuration <id> of claude has <n> problems`.
+- The terminal first prints `The configuration '<name>' has problems (ValueUnsafe --model); starting without it.`
+  (on stderr), then the agent starts without the configuration's flags.
+- The hand edit is refused the same way (`ValueNotTaken --verbose, ValueNotAChoice --permission-mode`).
+- `<data>/logs/cli-*.log` has the same line as a warning: `… WRN AgentsTray.Cli.Commands.RunCommand: The configuration
+  '<name>' has problems (…); starting without it.`
 
-### CFG-32 · The saved shape of `launchConfigs`
+### CFG-32 · The saved shape of the launch configurations
 `P3` · `config`
 
-1. After CFG-22 and CFG-27, read `launchConfigs` in `<data>/config.json`.
+1. After CFG-22 and CFG-27, read the tables: `sqlite3 "<data>/agents-tray.db" "select * from launch_agents; select *
+   from launch_configs; select * from launch_arguments; select * from launch_variables; select * from launch_choices"`.
 
 **Expect:**
-- Per agent: `{"default": "<id>", "items": [{"id", "name", "args": [{"flag", "value"}], "env": [{"name", "value"}]}],
-  "subscriptions": {"<subscription id>": "<id or empty>"}}`; a switch flag has no `value`; nothing else (no tokens) is in it.
+- Per agent a `launch_agents` row (`agent`, `default_config_id`); its configurations in `launch_configs` (`agent`,
+  `config_id`, `position`, `name`) with their flags in `launch_arguments` (`agent`, `config_id`, `position`, `flag`,
+  `value`) and variables in `launch_variables` (`agent`, `config_id`, `position`, `name`, `value`); the subscriptions'
+  choices in `launch_choices` (`agent`, `account_id`, `config_id`, empty = none); a switch flag has no `value`; nothing
+  else (no tokens) is in them.

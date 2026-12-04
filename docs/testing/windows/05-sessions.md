@@ -219,7 +219,7 @@ IDE's built-in terminal.
 
 **Expect:**
 - Either its own window comes forward, or the alert "Couldn't find the window of this session" with the session's
-  title appears; never another window. `app.log` records "focus: pid <pid> not found".
+  title appears; never another window. `app-*.log` records "focus: pid <pid> not found".
 
 ### SES-18 · Stop a session
 `P1` · `agent`
@@ -234,8 +234,8 @@ that it has children and grandchildren (`cmd` → `powershell` → `PING`); note
 - The alert **Stop session?** reads "“<title>” will be terminated together with its tools. Unsaved work in it is
   lost." After **Cancel** the session runs on.
 - After **Stop** the agent and every process under it are gone, the shell command's grandchildren too (check the
-  noted ids); the row leaves within 15 s; `app.log` has
-  "stop: terminated pid <pid>".
+  noted ids); the row leaves within 15 s; `app-*.log` has
+  "stop: terminated pid <pid> (<session id>) and <n> of <m> processes it started".
 
 ### SES-19 · Stop after the session already ended
 `P3` · `agent`
@@ -285,7 +285,7 @@ that it has children and grandchildren (`cmd` → `powershell` → `PING`); note
 ### SES-23 · Resume a Claude session
 `P1` · `agent` `config`
 
-**Needs:** **finished sessions**; a finished Claude session from `<work>/site-b`; `lastFolder` is `<work>/site-a`.
+**Needs:** **finished sessions**; a finished Claude session from `<work>/site-b`; `general_settings.last_folder` is `<work>/site-a`.
 
 1. Click its resume button. Read the new `claude` process's command line.
 
@@ -293,7 +293,7 @@ that it has children and grandchildren (`cmd` → `powershell` → `PING`); note
 - A terminal opens in `<work>/site-b` (the folder the session started in) running `claude --resume <id>`; the
   conversation continues.
 - It runs on the default Claude subscription (SUB-40), whatever subscription it ran on before.
-- The session moves from **Recent** to **Active sessions**; `lastFolder` stays `<work>/site-a`.
+- The session moves from **Recent** to **Active sessions**; `last_folder` stays `<work>/site-a`.
 
 ### SES-24 · Resume a Codex session on its own subscription
 `P2` · `agent`
@@ -337,9 +337,9 @@ that it has children and grandchildren (`cmd` → `powershell` → `PING`); note
 2. Hover it again, click the pin (tooltip **Unpin**).
 
 **Expect:**
-- Step 1: it moves to the top, its glyph becomes an accent pin, the list keeps 5 rows; `config.json`
-  `pinnedSessions` holds its id, agent, account, title, folder and lastActivity.
-- Step 2: it goes back among the others by time; its entry leaves `pinnedSessions`.
+- Step 1: it moves to the top, its glyph becomes an accent pin, the list keeps 5 rows; `pinned_sessions` has a row
+  with its `session_id`, `agent`, `account_id`, `title`, `folder` and `last_activity`, `position` 0 (the latest pin).
+- Step 2: it goes back among the others by time; its row leaves `pinned_sessions`.
 
 ### SES-28 · Pins outlive newer sessions
 `P3` · `agent` `config`
@@ -448,7 +448,7 @@ that it has children and grandchildren (`cmd` → `powershell` → `PING`); note
 1. Tab menu of `site-b` → **Pin tab**. Type `zzzz`. Close and reopen the history.
 
 **Expect:**
-- The tab moves right after "All" with a pin; `config.json` `history.pinned` holds `<work>/site-b`.
+- The tab moves right after "All" with a pin; `history_folders` has `<work>/site-b` with `kind` `pinned`.
 - It stays with "0" when nothing matches, and after reopening.
 - Its menu now offers **Unpin tab**, which puts it back among the others.
 
@@ -461,7 +461,7 @@ that it has children and grandchildren (`cmd` → `powershell` → `PING`); note
 2. Look at the card's **Recent**.
 
 **Expect:**
-- The tab and every `site-a` session leave the history; "All"'s count drops; `history.hidden` holds `<work>/site-a`.
+- The tab and every `site-a` session leave the history; "All"'s count drops; `history_folders` has `<work>/site-a` with `kind` `hidden`.
 - **Recent** still lists the `site-a` session (hiding is the history's only).
 - The settings' **Session history** page brings it back ([06](06-settings.md)).
 

@@ -3,6 +3,23 @@
 A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and published as one GitHub release,
 `vX.Y.Z`, with the three archives; its notes here cover all three, and the release shows its version's section.
 
+## Unreleased
+
+### Settings storage
+
+- The settings and the subscriptions are kept in one SQLite database, `agents-tray.db` in the data folder, instead of
+  `config.json` and `accounts.json`. A save is all or nothing; a database file that is damaged is moved aside
+  (`agents-tray.db.corrupt-<time>`) and the settings start over.
+- The first start after the update imports `config.json` and `accounts.json` and renames them to `*.imported`: nothing
+  to do by hand. To go back to 0.8.0, rename them back.
+- Linux: the terminal emulator agents start in is set in Settings → Launch → Terminal (it was `terminalApp` in
+  `config.json`); empty, the field names the terminal picked automatically.
+- An agent started from the tray starts as fast as before: `agents-tray-cli run` asks the running app for the
+  subscription, the chosen install and the configuration. Run by hand while the app is not running, it reads them from
+  the database (about 0.3 s longer).
+- The app talks to a second start and to the CLI over a named pipe on Windows (open to your user only) and over a
+  socket only your user can open on macOS and Linux.
+
 ## 0.8.0 — 2026-11-29
 
 ### macOS archive (re-released 2026-11-30)

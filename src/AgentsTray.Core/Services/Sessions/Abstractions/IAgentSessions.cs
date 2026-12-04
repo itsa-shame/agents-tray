@@ -1,0 +1,32 @@
+using AgentsTray.Core.Services.Sessions.Helpers;
+using AgentsTray.Core.Services.Sessions.Models;
+
+namespace AgentsTray.Core.Services.Sessions.Abstractions;
+
+/// <summary>
+///     What an agent brings to the card: its live sessions with the limits they report (one scan), its finished sessions,
+///     the folders it was started in, and the records it leaves to prune. Made by the agent over the app's
+///     <see cref="SessionSources" /> (<see cref="Agents.Abstractions.IAgent.CreateSessions" />).
+/// </summary>
+public interface IAgentSessions
+{
+    /// <summary>
+    ///     Whether the agent is scanned while its executable is not found: Claude's session files are read without
+    ///     listing processes, and a session may run from a claude the search does not find.
+    /// </summary>
+    bool ScannedWhenNotInstalled { get; }
+
+    AgentScan Scan(DateTimeOffset now);
+
+    /// <summary>The newest finished sessions not in <paramref name="excludeIds" />, from what the scan read where it can.</summary>
+    IReadOnlyList<RecentSession> Recent(AgentScan scan, IReadOnlySet<string> excludeIds, int max);
+
+    /// <summary>Every finished session not in <paramref name="excludeIds" />, newest first, at most <paramref name="max" />.</summary>
+    IReadOnlyList<RecentSession> History(IReadOnlySet<string> excludeIds, int max);
+
+    /// <summary>The folders the agent was started in lately, newest first (Claude's prompt history); existing ones only.</summary>
+    IReadOnlyList<string> RecentFolders(int max);
+
+    /// <summary>Drops records older than <paramref name="retention" /> and others left by ended processes; how many.</summary>
+    int Prune(TimeSpan retention, DateTimeOffset now);
+}

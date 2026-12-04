@@ -1,0 +1,20 @@
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Launch;
+
+namespace AgentsTray.Core.Services.Launch.Models;
+
+/// <summary>What <c>agents-tray-cli run</c> was asked to start, in which folder.</summary>
+/// <param name="ResumeId">The session to resume; null for a new one.</param>
+/// <param name="SignIn">Codex: <c>codex login</c> instead of a session.</param>
+/// <param name="ConfigId">The launch configuration to add; null for none.</param>
+public sealed record RunRequest(
+    AgentKind Agent,
+    string AccountId,
+    string? ResumeId,
+    string Folder,
+    bool SignIn,
+    string? ConfigId)
+{
+    /// <summary>What the run asks the tray app (or its database) for.</summary>
+    public LaunchQuery Query => new(Agent, AccountId, ConfigId);
+}

@@ -1,27 +1,28 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <!-- Cross-platform: the pieces that differ per OS sit behind interfaces in Platform\, Accounts\, Launch\ and Sessions\. -->
-    <TargetFramework>net10.0</TargetFramework>
-    <RootNamespace>AgentsTray.Core</RootNamespace>
-  </PropertyGroup>
+    <PropertyGroup>
+        <!--
+          Cross-platform: the pieces that differ per OS sit behind interfaces in Instance\Transports\ and Services\
+          (Subscriptions\Protection\, Launch\Terminals\, Sessions\Processes\); Platform\ says which OS it is.
+        -->
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>AgentsTray.Core</RootNamespace>
+    </PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
-  </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0"/>
+        <!-- Logging: Microsoft.Extensions.Logging in the code, Serilog rolling files underneath (Logging\AppLogging.cs). -->
+        <PackageReference Include="Serilog" Version="4.4.0"/>
+        <PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0"/>
+        <PackageReference Include="Serilog.Sinks.File" Version="7.0.0"/>
+    </ItemGroup>
 
-  <ItemGroup>
-    <InternalsVisibleTo Include="AgentsTray.Core.Tests" />
-  </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\AgentsTray.Domain\AgentsTray.Domain.csproj"/>
+    </ItemGroup>
 
-  <!--
-    The texts (Text\Texts.cs): both languages go into this assembly under fixed names, read through one
-    ResourceManager each. A culture-named resx would become a satellite assembly that needs a CultureInfo
-    for the language, which the CLI's invariant globalization does not create.
-  -->
-  <ItemGroup>
-    <EmbeddedResource Update="Text\Strings.resx" LogicalName="AgentsTray.Core.Text.Strings.resources" />
-    <EmbeddedResource Update="Text\Strings.ru.resx" WithCulture="false" LogicalName="AgentsTray.Core.Text.Strings.ru.resources" />
-  </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="AgentsTray.Core.Tests"/>
+    </ItemGroup>
 
 </Project>

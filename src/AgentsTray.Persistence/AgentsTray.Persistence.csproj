@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!--
+          The settings database (SQLite, EF Core 10): entities, their configurations and the repositories by feature,
+          migrations, the import of the 0.8.0 JSON files. Core keeps the domain types the
+          repositories hand out; nothing in Core knows EF Core.
+        -->
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>AgentsTray.Persistence</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The bundled e_sqlite3 has a native build for every head's RID. -->
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15"/>
+        <!-- dotnet ef (migrations) only: kept out of the projects that reference this one. -->
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="AgentsTray.Persistence.Tests"/>
+    </ItemGroup>
+
+</Project>

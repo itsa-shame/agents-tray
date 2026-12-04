@@ -139,7 +139,7 @@ is no session); Agents Tray allowed to control Terminal (the README's **Terminal
 ### TRAY-12 · New agent in ▸ lists the folders
 `P2` · `agent` `config`
 
-**Needs:** a last folder (`lastFolder`), the **prompt history** fixture, nothing pinned.
+**Needs:** a last folder (`general_settings.last_folder`), the **prompt history** fixture, nothing pinned.
 
 1. Right-click the icon; open **New agent in ▸**; click the second folder.
 
@@ -148,7 +148,8 @@ is no session); Agents Tray allowed to control Terminal (the README's **Terminal
   prompts (`<home>/.claude/history.jsonl`, newest first, existing folders only, each once, 8 in all at most); a
   separator; **Choose folder…**; a separator; **Default folder ▸** with **Last used** (checked while nothing is
   pinned), a separator, the folders to pin, a separator and **Choose folder…**.
-- The click starts the default agent in that folder; `config.json` `lastFolder` becomes it.
+- The click starts the default agent in that folder; `general_settings.last_folder` becomes it
+  (`sqlite3 "<data>/agents-tray.db" "select last_folder from general_settings"`).
 
 ### TRAY-13 · Add subscription… opens Claude's form in the card
 `P2` · `safe`
@@ -179,7 +180,8 @@ is no session); Agents Tray allowed to control Terminal (the README's **Terminal
 **Expect:**
 - The submenu lists **English** and **Русский**, the current one checked.
 - After step 1 the card, the menu and the tooltip are in Russian (the menu starts with **Новый агент**);
-  `<data>/config.json` has `"language": "ru"`. Step 2 brings English back.
+  `general_settings.language` is `ru` (`sqlite3 "<data>/agents-tray.db" "select language from general_settings"`).
+  Step 2 brings English back (`en`).
 
 ### TRAY-16 · Open data folder
 `P2` · `safe`
@@ -197,5 +199,5 @@ is no session); Agents Tray allowed to control Terminal (the README's **Terminal
 1. Right-click the icon; click **Exit**.
 
 **Expect:**
-- The icon leaves the menu bar; no `agents-tray` process remains; `app.log` ends with `exit`.
+- The icon leaves the menu bar; no `agents-tray` process remains; `app-*.log` ends with `exit`.
 - The agent session keeps running in Terminal.

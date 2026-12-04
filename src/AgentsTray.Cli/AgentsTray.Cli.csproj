@@ -1,15 +1,26 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
-    <RootNamespace>AgentsTray.Cli</RootNamespace>
-    <AssemblyName>agents-tray-cli</AssemblyName>
-    <InvariantGlobalization>true</InvariantGlobalization>
-  </PropertyGroup>
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>AgentsTray.Cli</RootNamespace>
+        <AssemblyName>agents-tray-cli</AssemblyName>
+        <InvariantGlobalization>true</InvariantGlobalization>
+    </PropertyGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj" />
-  </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj"/>
+        <ProjectReference Include="..\AgentsTray.Persistence\AgentsTray.Persistence.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="AgentsTray.Cli.Tests"/>
+        <InternalsVisibleTo Include="AgentsTray.Cli.IntegrationTests"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The terminal half of the CLI's log (LoggingConfiguration.cs); the file half comes with Core. -->
+        <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1"/>
+    </ItemGroup>
 
 </Project>

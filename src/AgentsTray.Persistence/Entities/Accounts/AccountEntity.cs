@@ -1,0 +1,51 @@
+using AgentsTray.Domain;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+
+namespace AgentsTray.Persistence.Entities.Accounts;
+
+/// <summary>
+///     accounts: a subscription of Claude, Codex or Antigravity, in the order by <see cref="Position" />. A Claude token
+///     stays encrypted as the token protector wrote it (DPAPI, or <c>v1:</c> AES-GCM).
+/// </summary>
+internal sealed class AccountEntity : IPositionedEntity
+{
+    public required string AccountId { get; set; }
+
+    public int Position { get; set; }
+
+    public required string Agent { get; set; }
+
+    public required string Name { get; set; }
+
+    public bool IsMain { get; set; }
+
+    public string? ProtectedToken { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>
+    ///     The subscription; null for a bad id, an unknown agent or a name that is empty or too long. The rules between
+    ///     subscriptions (main ones, reserved ids, tokens) are the reader's (<see cref="Mapping.AccountsMapper" />).
+    /// </summary>
+    public Account? ToAccount()
+    {
+        return Ids.IsAccountId(AccountId) && AgentKinds.Parse(Agent) is { } agent &&
+               ValueChecks.Trimmed(Name, Account.MaxNameLength) is { } name
+            ? new Account(AccountId, name, IsMain, ProtectedToken, CreatedAt) { Agent = agent }
+            : null;
+    }
+
+    public static AccountEntity From(Account account)
+    {
+        return new AccountEntity
+        {
+            AccountId = account.Id,
+            Agent = AgentKinds.Code(account.Agent),
+            Name = account.Name,
+            IsMain = account.IsMain,
+            ProtectedToken = account.ProtectedToken,
+            CreatedAt = account.CreatedAt
+        };
+    }
+}

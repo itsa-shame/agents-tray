@@ -45,7 +45,9 @@ Shell for the steps: Windows PowerShell 5.1 (`powershell -NoProfile`) unless a s
 Once per run, before any `config` case:
 
 1. Quit the app: tray menu → **Exit**, or `& "$env:LOCALAPPDATA\Programs\AgentsTray\agents-tray.exe" --exit`.
-2. Back up the app's data and the agents' settings:
+2. Back up the app's data (it holds the settings database `agents-tray.db`; copy it with the app quit, so its `-wal` is
+   folded in) and the agents' settings. Reading the database needs `sqlite3` (`winget install SQLite.SQLite` once, then a
+   new terminal), e.g. `sqlite3 "$env:LOCALAPPDATA\AgentsTray\agents-tray.db" "select language, terminal from general_settings"`:
 
    ```powershell
    $b = "$env:USERPROFILE\agents-tray-backup-$(Get-Date -Format yyyyMMdd-HHmm)"
@@ -131,7 +133,7 @@ autologon signs in only at boot. Use a reboot instead: autologon signs in and th
 
 | Fixture | How to reach it |
 |---|---|
-| **clean data** | app quit, `<data>` renamed away, app started: the first-run state (no `config.json` until a setting changes, no `accounts.json` until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts |
+| **clean data** | app quit, `<data>` renamed away, app started: the first-run state (a new `agents-tray.db` with empty tables: no `general_settings` row until a setting changes, no subscription rows until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts |
 | **three agents** | Claude Code, Codex CLI and the Antigravity CLI installed as their documentation describes, each main login signed in (`claude`, `codex login`, `agy`) and past its first-run screens; the card shows three main tiles, and Settings → Agents → Subscriptions lists each agent's main row (Codex's only once it is signed in) |
 | **claude only** | only Claude Code found: on a test machine uninstall the others, or rename their executables and data folders (`~\.codex`, `~\.gemini`) away for the case |
 | **second Claude subscription** | a Claude subscription added with a token from `claude setup-token` (a second account, or the same account's second token) |
@@ -153,5 +155,5 @@ into `<cli> statusline`; the records they write make tiles and sessions show the
 | a process's command line | `Get-CimInstance Win32_Process -Filter "Name='codex.exe'" \| Select ProcessId, CommandLine` |
 | a user variable | `[Environment]::GetEnvironmentVariable('<NAME>', 'User')` |
 | the Startup shortcut (autostart) | `shell:startup` → `Agents tray.lnk` |
-| the app's logs | `<data>\logs\app.log`, `<data>\logs\cli.log` |
-| stored tokens | `<data>\accounts.json`: Claude tokens are DPAPI blobs, never `sk-ant-…` in plain text |
+| the app's logs | `<data>\logs\app-*.log` (the app), `<data>\logs\cli-*.log` (the helper): `app-<yyyyMMdd>.log`, then `app-<yyyyMMdd>_001.log`… past 1 MB, the last 7 of each kind kept; a line is `<yyyy-MM-dd HH:mm:ss.fff zzz> <INF\|WRN\|ERR> <class>: <message>`, an error's stack below it; the newest file: `Get-ChildItem "<data>\logs\app-*.log" \| Sort-Object LastWriteTime \| Select-Object -Last 1 \| Get-Content -Tail 5` |
+| stored tokens | `accounts.protected_token` in `<data>\agents-tray.db`: Claude tokens are DPAPI blobs, never `sk-ant-…` in plain text |

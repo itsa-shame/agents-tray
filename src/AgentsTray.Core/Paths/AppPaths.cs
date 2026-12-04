@@ -1,12 +1,13 @@
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Core.Paths;
 
 /// <summary>The app's own state: settings, subscriptions, status-line records, logs.</summary>
 public sealed record AppPaths(string DataDir)
 {
-    public const string FolderName = "AgentsTray";
-
     public string StatusDir => Path.Combine(DataDir, "status");
 
     public string LaunchDir => Path.Combine(DataDir, "launches");
@@ -14,9 +15,14 @@ public sealed record AppPaths(string DataDir)
     /// <summary>Antigravity status-line records, one per conversation.</summary>
     public string AntigravityDir => Path.Combine(DataDir, "antigravity");
 
+    /// <summary>The settings file of 0.8.0 and before: imported once into <see cref="DatabaseFile" />, then renamed.</summary>
     public string ConfigFile => Path.Combine(DataDir, "config.json");
 
+    /// <summary>The subscriptions file of 0.8.0 and before: imported once into <see cref="DatabaseFile" />, then renamed.</summary>
     public string AccountsFile => Path.Combine(DataDir, "accounts.json");
+
+    /// <summary>The SQLite database of the settings and subscriptions (AgentsTray.Persistence: AppDatabase).</summary>
+    public string DatabaseFile => Path.Combine(DataDir, "agents-tray.db");
 
     public string LogDir => Path.Combine(DataDir, "logs");
 
@@ -29,10 +35,16 @@ public sealed record AppPaths(string DataDir)
     /// <summary>The Codex folders (CODEX_HOME) of the Codex subscriptions besides the main one.</summary>
     public string CodexHomesDir => Path.Combine(DataDir, "codex");
 
-    /// <summary>The folders (--gemini_dir) of the Antigravity subscriptions besides the main one; not <see cref="AntigravityDir"/>, which holds status records.</summary>
+    /// <summary>
+    ///     The folders (--gemini_dir) of the Antigravity subscriptions besides the main one; not
+    ///     <see cref="AntigravityDir" />, which holds status records.
+    /// </summary>
     public string AntigravityHomesDir => Path.Combine(DataDir, "agy");
 
-    /// <summary>The versions page's own files: feeds.json (version lists, an hour), probes.json (<c>--version</c> answers), staging.</summary>
+    /// <summary>
+    ///     The versions page's own files: feeds.json (version lists, an hour), probes.json (<c>--version</c> answers),
+    ///     staging.
+    /// </summary>
     public string VersionsDir => Path.Combine(DataDir, "versions");
 
     public string VersionFeedsFile => Path.Combine(VersionsDir, "feeds.json");
@@ -45,43 +57,65 @@ public sealed record AppPaths(string DataDir)
     /// <summary>The Antigravity CLI binaries the app replaced, one folder per version.</summary>
     public string AgyBackupsDir => Path.Combine(VersionsDir, "antigravity");
 
-    /// <summary>The Codex folder of a Codex subscription; the main one has none here (it is Codex's own folder).</summary>
-    public string CodexHomeFor(string accountId) => FolderFor(Agents.AgentKind.Codex, accountId);
+    public const string FolderName = "AgentsTray";
 
-    /// <summary>The folder of a subscription besides the main one, for an agent whose subscriptions are folders (<see cref="Agents.AgentKinds.HasFolders"/>).</summary>
-    public string FolderFor(Agents.AgentKind agent, string accountId)
+    /// <summary>The Codex folder of a Codex subscription; the main one has none here (it is Codex's own folder).</summary>
+    public string CodexHomeFor(string accountId)
+    {
+        return FolderFor(AgentKind.Codex, accountId);
+    }
+
+    /// <summary>
+    ///     The folder of a subscription besides the main one, for an agent whose subscriptions are folders (
+    ///     <see cref="Domain.Agents.AgentKinds.HasFolders" />).
+    /// </summary>
+    public string FolderFor(AgentKind agent, string accountId)
     {
         var parent = HomesDirOf(agent);
-        return Ids.IsAccountId(accountId) && !Accounts.AccountOps.ReservedIds.Contains(accountId)
+        return Ids.IsAccountId(accountId) && !AccountsState.ReservedIds.Contains(accountId)
             ? Path.Combine(parent, accountId)
-            : throw new ArgumentException($"Not the id of a subscription with a folder of its own: {accountId}", nameof(accountId));
+            : throw new ArgumentException($"Not the id of a subscription with a folder of its own: {accountId}",
+                nameof(accountId));
     }
 
     /// <summary>Where an agent's subscription folders live.</summary>
-    public string HomesDirOf(Agents.AgentKind agent) => agent switch
+    public string HomesDirOf(AgentKind agent)
     {
-        Agents.AgentKind.Codex => CodexHomesDir,
-        Agents.AgentKind.Antigravity => AntigravityHomesDir,
-        _ => throw new ArgumentException($"{Agents.AgentKinds.DisplayName(agent)} subscriptions are not folders.", nameof(agent)),
-    };
+        return agent switch
+        {
+            AgentKind.Codex => CodexHomesDir,
+            AgentKind.Antigravity => AntigravityHomesDir,
+            _ => throw new ArgumentException($"{AgentKinds.DisplayName(agent)} subscriptions are not folders.",
+                nameof(agent))
+        };
+    }
 
     /// <summary>
-    /// Windows: %LOCALAPPDATA%\AgentsTray. macOS: ~/Library/Application Support/AgentsTray (spelled out,
-    /// because a Catalyst app and a plain macOS CLI disagree on special folders). Linux:
-    /// $XDG_DATA_HOME/AgentsTray, else ~/.local/share/AgentsTray.
+    ///     Windows: %LOCALAPPDATA%\AgentsTray. macOS: ~/Library/Application Support/AgentsTray (spelled out,
+    ///     because a Catalyst app and a plain macOS CLI disagree on special folders). Linux:
+    ///     $XDG_DATA_HOME/AgentsTray, else ~/.local/share/AgentsTray.
     /// </summary>
-    public static AppPaths For(HostOs os, string home, string? localAppData, string? xdgDataHome) => os switch
+    public static AppPaths For(HostOs os, string home, string? localAppData, string? xdgDataHome)
     {
-        HostOs.Windows => new(Path.Combine(localAppData ?? Path.Combine(home, "AppData", "Local"), FolderName)),
-        HostOs.MacOS => new(Path.Combine(home, "Library", "Application Support", FolderName)),
-        _ => new(Path.Combine(
-            !string.IsNullOrWhiteSpace(xdgDataHome) && Path.IsPathRooted(xdgDataHome) ? xdgDataHome : Path.Combine(home, ".local", "share"),
-            FolderName)),
-    };
+        return os switch
+        {
+            HostOs.Windows => new AppPaths(Path.Combine(localAppData ?? Path.Combine(home, "AppData", "Local"),
+                FolderName)),
+            HostOs.MacOS => new AppPaths(Path.Combine(home, "Library", "Application Support", FolderName)),
+            _ => new AppPaths(Path.Combine(
+                !string.IsNullOrWhiteSpace(xdgDataHome) && Path.IsPathRooted(xdgDataHome)
+                    ? xdgDataHome
+                    : Path.Combine(home, ".local", "share"),
+                FolderName))
+        };
+    }
 
-    public static AppPaths Default() => For(
-        Host.Current,
-        Host.HomeDirectory(),
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        Environment.GetEnvironmentVariable("XDG_DATA_HOME"));
+    public static AppPaths Default()
+    {
+        return For(
+            Host.Current,
+            Host.HomeDirectory(),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Environment.GetEnvironmentVariable("XDG_DATA_HOME"));
+    }
 }

@@ -41,7 +41,7 @@ Shell for the steps: bash.
   on Linux it is cut at its edge without "…". Read such a bullet as "cut at its edge, never running under its
   neighbours".
 - The card is an undecorated GTK window. On a GNOME Wayland session the app runs on X11 through XWayland (it chooses
-  GTK's X11 backend itself unless `GDK_BACKEND` is set), so the card opens under the tray icon (CARD-01); `app.log`
+  GTK's X11 backend itself unless `GDK_BACKEND` is set), so the card opens under the tray icon (CARD-01); `app-*.log`
   says at start which one it got (`display: X11, …` or `display: Wayland, …`). `GDK_BACKEND=wayland` keeps it on
   Wayland, where GNOME centres the card (CARD-37). On other Wayland compositors the compositor decides where the card
   goes (Hyprland: window rules for class `app.agentstray.tray`, see the project README).
@@ -57,12 +57,12 @@ Shell for the steps: bash.
 - The card's menus ("+", the folder arrow, tiles, view, the configuration button in a tile's details) and the history
   window's tab menu are drawn by the app at the pointer, inside the card or the window, the same on every OS
   (CARD-34). Esc does not reach the card: a submenu's header row goes back, a click beside a menu closes it.
-- There is no Terminal page and no Keyboard shortcuts page; bind `<app> --show` in the compositor instead.
+- There is no Keyboard shortcuts page; bind `<app> --show` in the compositor instead.
 - New agents open in `xdg-terminal-exec`, else `$TERMINAL`, else the first of alacritty, kitty, ghostty, foot, wezterm,
-  ptyxis, gnome-terminal, kgx, konsole, xfce4-terminal, tilix, xterm; `terminalApp` in `config.json` overrides it. The
+  ptyxis, gnome-terminal, kgx, konsole, xfce4-terminal, tilix, xterm; the **Terminal emulator** field of Settings → Launch → Terminal (`general_settings.terminal_app`) overrides it. The
   terminal runs `agents-tray-cli run --cwd <folder> …` directly, without a shell.
 - **Go to window** works only under Hyprland (`hyprctl`); elsewhere it reports that the window was not found.
-- Subscription tokens are AES-GCM encrypted (`v1:` in `accounts.json`) with the key in the Secret Service through
+- Subscription tokens are AES-GCM encrypted (`v1:` in `accounts.protected_token`) with the key in the Secret Service through
   `secret-tool` (package `libsecret-tools` / `libsecret`), attributes `service AgentsTray`, `account token-key`.
 - Autostart is `~/.config/autostart/agents-tray.desktop`; the menu entry is `~/.local/share/applications/agents-tray.desktop`.
 - The Antigravity update freeze writes `~/.config/environment.d/agents-tray.conf`.
@@ -72,7 +72,7 @@ Shell for the steps: bash.
 Once per run, before any `config` case:
 
 1. Quit the app: tray menu → **Exit**, or `~/.local/lib/agents-tray/current/agents-tray --exit`.
-2. Back up the app's data and the agents' settings:
+2. Back up the app's data (the settings database `agents-tray.db` is in it; the app is quit, so its `-wal` is folded in) and the agents' settings:
 
    ```bash
    d="${XDG_DATA_HOME:-$HOME/.local/share}/AgentsTray"
@@ -87,7 +87,8 @@ Once per run, before any `config` case:
    `. /etc/os-release; echo $PRETTY_NAME`, `echo $XDG_CURRENT_DESKTOP $XDG_SESSION_TYPE GDK_BACKEND=$GDK_BACKEND`, the
    terminal used.
 5. Check the prerequisites: `ldconfig -p | grep -q libgtk-4 && echo gtk4`, `command -v secret-tool`, on GNOME
-   `command -v xprop xwininfo` (package `x11-utils`, for CARD-01), and that the panel shows tray icons of other apps.
+   `command -v xprop xwininfo` (package `x11-utils`, for CARD-01), `command -v sqlite3` (`sudo apt install sqlite3`; the cases read
+   the settings database `<data>/agents-tray.db` with it, also while the app runs, but edit it only with the app quit), and that the panel shows tray icons of other apps.
 6. Start the app: from the app menu (Agents tray) or `~/.local/lib/agents-tray/current/agents-tray &` in a terminal of
    the desktop session.
 
@@ -146,7 +147,7 @@ with `sudo mv /usr/bin/xdg-terminal-exec /usr/bin/xdg-terminal-exec.off` (if it 
 
 | Fixture | How to reach it |
 |---|---|
-| **clean data** | app quit, `<data>` renamed away, app started: the first-run state (no `config.json` until a setting changes, no `accounts.json` until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts |
+| **clean data** | app quit, `<data>` renamed away, app started: the first-run state (`agents-tray.db` with empty tables, no `general_settings` row until a setting changes, no `accounts` rows until a subscription changes). The agents' own files stay: Recent and the folder menus still show their finished sessions and prompts |
 | **three agents** | Claude Code, Codex CLI and the Antigravity CLI installed as their documentation describes, each main login signed in and past its first-run screens; the card shows three main tiles |
 | **claude only** | only Claude Code found: rename the other executables and data folders (`~/.codex`, `~/.gemini`) away for the case |
 | **second Claude subscription** | a Claude subscription added with a token from `claude setup-token` |
@@ -170,8 +171,8 @@ Limits and states can be fed without spending quota: [09-cli.md](09-cli.md#paylo
 | the tray registration | `busctl --user call org.kde.StatusNotifierWatcher /StatusNotifierWatcher org.freedesktop.DBus.Properties Get ss org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems` (the app's item is `org.kde.StatusNotifierItem-<pid>-1`) |
 | the tray tooltip (hosts that show none) | `busctl --user get-property org.kde.StatusNotifierItem-<pid>-1 /StatusNotifierItem org.kde.StatusNotifierItem ToolTip` |
 | the tray menu's entries | `busctl --user call org.kde.StatusNotifierItem-<pid>-1 /MenuBar com.canonical.dbusmenu GetLayout iias 0 -1 0` |
-| the app's logs | `<data>/logs/app.log`, `<data>/logs/cli.log` |
-| X11 or Wayland | `app.log` at start: `display: X11, the card goes under the tray icon` or `display: Wayland, the compositor places the card` |
-| where the card went (X11) | `app.log` on each show: `card: placed at <x>,<y> (X11), work area <x>,<y> <w>x<h>, click <x>,<y>` (`click unknown` without a click position) |
+| the app's logs | `<data>/logs/app-<yyyyMMdd>.log` (the app) and `<data>/logs/cli-<yyyyMMdd>.log` (the CLI): a new file each day and past 1 MB (`app-<yyyyMMdd>_001.log`, `_002`, …), the last 7 of each kind kept; a line reads `<yyyy-MM-dd HH:mm:ss.fff zzz> INF\|WRN\|ERR <logging class>: <message>`. The newest from bash: `ls -t <data>/logs/app-*.log \| head -1` |
+| X11 or Wayland | `app-*.log` at start: `display: X11, the card goes under the tray icon` or `display: Wayland, the compositor places the card` |
+| where the card went (X11) | `app-*.log` on each show: `card: placed at <x>,<y> (X11), work area <x>,<y> <w>x<h>, click <x>,<y>` (`click unknown` without a click position) |
 | the active window (X11) | `sleep 5; xprop -root _NET_ACTIVE_WINDOW` with the card opened within the 5 s, then `xprop -id <the id> _NET_WM_NAME` (`"Agents"` for the card, `"Search sessions"` and `"Settings"` for the panel windows) |
-| a panel window's layout running away | `app.log`: `panel layout: "<title>" asked for <n> passes within <ms> ms; stopped until it is quiet`; never during normal use (HIS-14) |
+| a panel window's layout running away | `app-*.log`: `panel layout: "<title>" asked for <n> passes within <ms> ms; stopped until it is quiet`; never during normal use (HIS-14) |

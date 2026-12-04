@@ -1,0 +1,67 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+      The Windows head: .NET MAUI on WinUI 3, an unpackaged exe. The UI is in AgentsTray.UI; this project holds the
+      Windows shell (tray icon, menu, card window, theme, terminal focus, global shortcuts). The other heads are
+      AgentsTray.App.Mac and AgentsTray.App.Linux; what all three share is in ..\AgentsTray.App.props.
+    -->
+    <Import Project="..\AgentsTray.App.props"/>
+
+    <PropertyGroup>
+        <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+        <UseMaui>true</UseMaui>
+        <SingleProject>true</SingleProject>
+        <!-- Not AgentsTray.App.Windows: that namespace would hide WinRT's Windows.* (AGENTS.md, Traps). -->
+        <RootNamespace>AgentsTray.App.WinUI</RootNamespace>
+        <!-- App.xaml, app.manifest and the code sit in the project's root, as in the other heads, not in Platforms\Windows. -->
+        <WindowsProjectFolder>.\</WindowsProjectFolder>
+
+        <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+        <ApplicationVersion>1</ApplicationVersion>
+
+        <!-- An unpackaged exe that carries the Windows App SDK, so nothing has to be installed first. -->
+        <WindowsPackageType>None</WindowsPackageType>
+        <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+
+        <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+        <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <MauiIcon Include="$(AgentsTrayAppIcon)"/>
+    </ItemGroup>
+
+    <!--
+      With the project's root as MAUI's Windows folder the SDK's globs need two corrections: App.xaml is WinUI's
+      application, not a MAUI page (the SDK takes out ".\App.xaml", which does not match the default item "App.xaml"),
+      and the XAML compiler's copies under obj\ are no pages of their own.
+    -->
+    <ItemGroup>
+        <MauiXaml Remove="App.xaml"/>
+        <Page Remove="$(BaseIntermediateOutputPath)**;$(BaseOutputPath)**"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiControlsVersion)"/>
+        <!-- UI Automation (UIAutomationClient) selects the session's Windows Terminal tab. -->
+        <FrameworkReference Include="Microsoft.WindowsDesktop.App"/>
+    </ItemGroup>
+
+    <!--
+      Development runs straight from bin\Debug, and the app starts every agent through agents-tray-cli
+      next to it; a stale copy there ran agents without the newer run options. So a Debug build builds
+      the CLI and copies it beside the app. Releases put both into one folder with
+      scripts\publish-windows.ps1.
+    -->
+    <Target Name="CopyCliNextToApp" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
+        <MSBuild Projects="..\AgentsTray.Cli\AgentsTray.Cli.csproj" Targets="Build" Properties="Configuration=$(Configuration)"
+                 RemoveProperties="TargetFramework;TargetFrameworks;RuntimeIdentifier;Platform">
+            <Output TaskParameter="TargetOutputs" ItemName="AgentsTrayCliAssembly"/>
+        </MSBuild>
+        <ItemGroup>
+            <AgentsTrayCliFiles Include="%(AgentsTrayCliAssembly.RootDir)%(AgentsTrayCliAssembly.Directory)agents-tray-cli.*"/>
+        </ItemGroup>
+        <Copy SourceFiles="@(AgentsTrayCliFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true"/>
+    </Target>
+
+</Project>

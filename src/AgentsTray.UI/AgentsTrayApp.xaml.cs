@@ -1,5 +1,5 @@
+using AgentsTray.UI.Common.Shell;
 using AgentsTray.UI.Design;
-using AgentsTray.UI.Shell;
 
 namespace AgentsTray.UI;
 
@@ -17,16 +17,14 @@ public partial class AgentsTrayApp : Application
     }
 
     /// <summary>
-    /// The card, once. Windows the app opens itself (the settings and history windows) come through OpenWindow, not here; a scene the
-    /// system opens on its own after that (Mac Catalyst restoring a window from the last run) gets an empty window that
-    /// closes again at once, so the card is never made twice.
+    ///     The card, once. Windows the app opens itself (the settings and history windows) come through OpenWindow, not here;
+    ///     a scene the
+    ///     system opens on its own after that (Mac Catalyst restoring a window from the last run) gets an empty window that
+    ///     closes again at once, so the card is never made twice.
     /// </summary>
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        if (_controller.CardWindow is null)
-        {
-            return _controller.CreateWindow();
-        }
+        if (_controller.CardWindow is null) return _controller.CreateWindow();
 
         var stray = new Window(new ContentPage());
         stray.Created += (_, _) => stray.Dispatcher.Dispatch(() => _controller.CloseWindow(stray));

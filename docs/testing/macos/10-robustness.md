@@ -9,57 +9,78 @@ the README's **Terminal control**.
 
 ## Data files
 
-### ROB-01 · A broken `config.json` falls back to the defaults
+Settings and subscriptions are in one SQLite database, `$D/agents-tray.db` (`-wal` and `-shm` beside it while the app
+runs). Read it with the built-in `sqlite3` (reading while the app runs is fine); edit rows only with the app quit.
+
+### ROB-01 · A damaged database is moved aside and the defaults are used
 `P2` · `config`
 
-**Needs:** the app running with some settings changed (language Русский, a pinned default folder).
+**Needs:** the app running with some settings changed (language Русский, a pinned default folder) and the second
+Claude subscription.
 
-1. Quit the app. `printf '{ "language": "ru", ' > "$D/config.json"` (cut-off JSON).
-2. Start the app. Open the card.
-3. Change any setting (menu → **Language** → **English**).
+1. Quit the app. Copy `$D/agents-tray.db` to the backup folder. `printf 'this is not a database' > "$D/agents-tray.db"`;
+   `rm -f "$D/agents-tray.db-wal" "$D/agents-tray.db-shm"`.
+2. Start the app. Open the card. `ls "$D"`; `grep 'settings:' "$D"/logs/app-*.log`
+3. Change any setting (menu → **Language** → **English**); `sqlite3 "$D/agents-tray.db" "select language from general_settings"`
 
 **Expect:**
-- The app starts without an alert; the card is in English and the default folder is the home folder (defaults).
-- After step 3, `config.json` is valid JSON again (`python3 -m json.tool "$D/config.json"` or `jq . "$D/config.json"`).
-- Note for the record: unlike `accounts.json` (ROB-03), the broken `config.json` is not kept aside.
+- The app starts without an alert; the card is in English with the main subscriptions only, and the default folder is
+  the home folder (the defaults).
+- `$D/agents-tray.db.corrupt-<UTC yyyyMMddHHmmss>` holds the text of step 1; a new `agents-tray.db` is there. `app-*.log`
+  has the warning `settings: the database was damaged, moved it to agents-tray.db.corrupt-<time> and started over`.
+- After step 3 the new database holds `en`.
+- Restore: quit the app, put the backed-up `agents-tray.db` back (remove the new one and its `-wal`/`-shm`), start the
+  app; the settings and the second subscription are back.
 
 ### ROB-02 · A bad value falls back on its own, the others stay
 `P3` · `config`
 
-1. Quit the app. In `config.json` set `"subscriptionView": "grid"` and
-   `"tiles": {"<a subscription id>": {"color": "magenta"}}`; keep `"language": "ru"`.
+**Needs:** a row in `general_settings` (change any setting first), `language` `ru`.
+
+1. Quit the app. `sqlite3 "$D/agents-tray.db" "update general_settings set subscription_view = 'grid', terminal =
+   'split', default_agent = 'gemini'; insert into tile_looks (account_id, hidden, color) values ('Bad Id', 0, 'teal');
+   insert into hotkeys (action, hotkey) values ('toggleCard', 'Banana+Q')"`.
 2. Start the app. Open the card.
+3. Quit the app. `sqlite3 "$D/agents-tray.db" "update general_settings set language = 'xx'"`. Start the app.
 
 **Expect:**
-- The interface is Russian (the good value is kept).
-- The subscriptions use the view by their number; the tile has no background.
-- No alert; `$D/logs/app.log` has no unhandled exception.
+- Step 2: the interface is Russian (the good value is kept); the subscriptions use the view by their number; new
+  agents open in a new window (`terminal` falls back to `newWindow`) and the default agent is Claude; the `tile_looks`
+  row with the bad id and the `hotkeys` row with the bad shortcut are skipped.
+- No alert; `$D/logs/app-*.log` has no `unhandled exception` line.
+- Step 3: the interface is English.
 
-### ROB-03 · A broken `accounts.json` is kept aside
+### ROB-03 · A broken `accounts.json` from 0.8.0 is kept aside at the import
 `P2` · `config`
 
-**Needs:** second Claude subscription.
+**Needs:** 0.8.0's data as in INS-41 (`$D/accounts.json` with a second Claude subscription, `config.json`, no
+`agents-tray.db`); the new version not started on it yet.
 
 1. Quit the app. Copy `$D/accounts.json` to the backup folder. `printf '[[[' > "$D/accounts.json"`.
-2. Start the app. Open the card.
+2. Start the app. Open the card. `ls "$D"`
 
 **Expect:**
-- The card shows only the main subscriptions; no alert.
+- The card shows only the main subscriptions; no alert; the main subscriptions are stored in `accounts`.
 - `$D/accounts.json.corrupt-<UTC yyyyMMddHHmmss>` holds the broken text.
-- Restore: quit the app, put the backed-up `accounts.json` back, start the app; the second subscription is back.
+- Restore: quit the app, put the backed-up `accounts.json` back and remove `agents-tray.db` (with `-wal`/`-shm`), start
+  the app; the import runs again and the second subscription is back.
 
-### ROB-04 · An unreadable `accounts.json` is never wiped
+### ROB-04 · An unreadable database is never wiped
 `P3` · `config`
 
 **Needs:** second Claude subscription. The app quit.
 
-1. `shasum -a 256 "$D/accounts.json"`; `chmod 000 "$D/accounts.json"`.
-2. Start the app, open the card, wait 15 s. Open **Settings** → **Agents › Subscriptions**.
-3. `chmod 600 "$D/accounts.json"`. Quit and start the app again.
+1. `shasum -a 256 "$D/agents-tray.db"`; `chmod 000 "$D/agents-tray.db"`.
+2. Start the app, open the card, wait 15 s. Change a setting (menu → **Language**). Open **Settings** → **Agents ›
+   Subscriptions**. `grep 'settings:' "$D"/logs/app-*.log`
+3. Quit the app. `chmod 600 "$D/agents-tray.db"`; `shasum -a 256 "$D/agents-tray.db"`. Start the app again.
 
 **Expect:**
-- While the file is unreadable the app may show an error or no subscriptions; what it shows is written down.
-- After step 3 the hash equals the one from step 1, and the second subscription is back.
+- While the file is unreadable the app starts with the defaults and the main subscriptions and keeps its changes in
+  memory only (nothing is saved); `app-*.log` has the error `settings: could not read the database, changes will not be
+  saved`. What else it shows is written down.
+- After step 3 the hash equals the one from step 1 (nothing was written), and the settings and the second subscription
+  are back.
 
 ### ROB-05 · Old status records are pruned at start
 `P3` · `config`
@@ -71,17 +92,56 @@ the README's **Terminal control**.
 
 **Expect:**
 - Both copies are gone; records observed within the last 14 days stay.
-- `$D/logs/app.log` has `housekeeping: removed <n> status records and <m> launch markers` with n ≥ 1.
+- `$D/logs/app-*.log` has `housekeeping: removed <n> status records and <m> launch markers` with n ≥ 1.
 
 ### ROB-06 · Logs rotate at 1 MB
 `P3` · `config`
 
-1. Quit the app. `for i in $(seq 20000); do echo "padding line $i for the rotation check"; done >> "$D/logs/app.log"`
-2. Start the app.
+**Needs:** no file of today past the first yet: `ls "$D"/logs/app-$(date +%Y%m%d)_*.log` finds nothing.
+
+1. Quit the app. `f="$D/logs/app-$(date +%Y%m%d).log"`;
+   `for i in $(seq 30000); do echo "padding line $i for the rotation check"; done >> "$f"`; `ls -l "$f"`
+2. Start the app; wait 5 s. `ls -l "$D/logs"`; `tail -1 "$f"`; `grep 'started on' "$D/logs/app-$(date +%Y%m%d)_001.log"`
+3. Quit the app. `for d in 01 02 03 04 05 06 07 08; do echo old > "$D/logs/app-202001$d.log"; done`; start the app;
+   wait 5 s; `ls "$D"/logs/app-*.log`. Afterwards remove the dummies that are left: `rm -f "$D"/logs/app-2020*.log`.
 
 **Expect:**
-- `app.log.1` holds the padded log; a new `app.log` starts small with `started on MacOS`.
-- Repeating it replaces `app.log.1`: there is never an `app.log.2`.
+- Step 1: today's `app-<yyyyMMdd>.log` is over 1 000 000 bytes.
+- Step 2: `started on MacOS` lands in a new `app-<yyyyMMdd>_001.log`; the padded file keeps the size step 1 showed
+  and still ends with `padding line 30000 for the rotation check` (nothing was added to it).
+- Step 3: at most 7 `app-*.log` files are left: the oldest dummies are gone (at least `app-20200101.log` and
+  `app-20200102.log`; more when other logs exist, such as step 2's two files of today), the newest files stay.
+  `cli-*.log` files are counted on their own.
+
+### ROB-30 · A save that fails while the app runs shows an error and keeps the old value
+`P3` · `config`
+
+**Needs:** the app running with a row in `general_settings` (change any setting first).
+
+1. In a second Terminal window hold the database's write lock: `sqlite3 "$D/agents-tray.db" "begin exclusive;" ".shell
+   sleep 120"`.
+2. In the app change a setting that saves at once (menu → **Language** → **Русский**), within those 120 s.
+3. After the lock is released (the command ends), look at the setting and `sqlite3 "$D/agents-tray.db" "select language
+   from general_settings"`.
+
+**Expect:**
+- Step 2: after about 5 s (the app waits that long for the lock) an error dialog `The settings database could not be
+  read or written: SQLite Error 5: 'database is locked'.`; the setting stays as it was.
+- Step 3: the language is still the old one in the app and in the table; the next change saves normally.
+
+### ROB-31 · An app that does not answer: run reads the database after a second
+`P3` · `agent`
+
+**Needs:** the app running; Claude's configurations include `plan`.
+
+1. `kill -STOP "$(pgrep -x agents-tray)"`
+2. `"$cli" run --config plan`; `/exit`.
+3. `kill -CONT "$(pgrep -x agents-tray)"`
+
+**Expect:**
+- Step 2: the terminal shows `settings: the tray app did not answer within 1 s; reading the database`, then Claude
+  starts with `--permission-mode plan` (read from the database); the same `WRN` line is in `cli-*.log`.
+- After step 3 the app works as before, and the next `run` prints no warning.
 
 ## Secrets
 
@@ -103,10 +163,13 @@ the README's **Terminal control**.
 **Needs:** ROB-07 done.
 
 1. `grep -rl 'sk-ant-' "$D"`
+2. `sqlite3 "$D/agents-tray.db" "select account_id, substr(protected_token, 1, 3) from accounts"`
 
 **Expect:**
-- No hit: not in `config.json`, `logs/`, `status/`, `launches/`.
-- `accounts.json` holds the token only as a `v1:` value (AES-GCM).
+- No hit: not in `agents-tray.db` (nor its `-wal`/`-shm`), `logs/`, `status/`, `launches/`, nor in a
+  `config.json.imported` / `accounts.json.imported` kept from the upgrade.
+- `accounts.protected_token` holds the token only as a `v1:` value (AES-GCM); step 2 prints `v1:` for each token
+  subscription.
 
 ### ROB-29 · The Keychain key is gone
 `P3` · `system` `account`
@@ -118,8 +181,8 @@ the README's **Terminal control**.
 3. Remove that subscription and add it again with its token.
 
 **Expect:**
-- Step 2: the terminal prints `agents-tray: There is no encryption key in the macOS Keychain; add the subscription
-  again.` and `Press Enter to close this window.`; no `claude` starts.
+- Step 2: the terminal prints `There is no encryption key in the macOS Keychain; add the subscription again.` and
+  `Press Enter to close this window.`; no `claude` starts.
 - Step 3 creates a new key (`security find-generic-password -s AgentsTray -a token-key` finds it) and the subscription
   launches again.
 
@@ -197,7 +260,7 @@ the README's **Terminal control**.
 
 **Expect:**
 - On macOS the app does not check first (an app gets a minimal PATH): a Terminal window opens and prints
-  `agents-tray: Codex (codex) was not found in its install folder or on PATH.` and `Press Enter to close this window.`
+  `Codex (codex) was not found in its install folder or on PATH.` and `Press Enter to close this window.`
 - The tile stays (Codex's data folder still exists). After step 3 **New agent** works again.
 
 ### ROB-17 · Offline
@@ -225,7 +288,7 @@ the README's **Terminal control**.
 - Every text switches at once, without a restart: the menu reads **Новый агент**, **Настройки…**, **Язык**, **Выход**;
   the card **Подписки**, **Активные сессии** / **Нет активных сессий**, **Недавние**, **История**.
 - No English text is left (product names and flag names stay); no text is cut off or overlaps.
-- `config.json` has `"language": "ru"`, then `"en"`.
+- `general_settings.language` is `ru`, then `en` (`sqlite3 "$D/agents-tray.db" "select language from general_settings"`).
 
 ### ROB-19 · Russian plurals and durations
 `P3` · `agent` `config`

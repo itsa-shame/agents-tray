@@ -1,0 +1,24 @@
+using AgentsTray.Core.Processes;
+using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Domain.Config;
+
+namespace AgentsTray.Core.Services.Launch.Terminals;
+
+/// <summary>How a new agent (or <c>claude setup-token</c>) gets a terminal of its own on this OS.</summary>
+public interface ITerminalCommands
+{
+    /// <summary>A terminal running <c>agents-tray-cli run</c> in the request's folder.</summary>
+    ProcessStartSpec ForAgent(LaunchRequest request, string cliPath, TerminalTarget target);
+
+    /// <summary>A terminal running <c>claude setup-token</c> in <paramref name="folder" />.</summary>
+    ProcessStartSpec ForSetupToken(string claudePath, string folder);
+
+    /// <summary>A terminal running <c>agents-tray-cli switch</c>: one install of an agent moved to another version.</summary>
+    ProcessStartSpec ForSwitch(SwitchRequest request, string cliPath);
+
+    /// <summary>A terminal running <c>agents-tray-cli install</c>: an agent installed with one of its documented methods.</summary>
+    ProcessStartSpec ForInstall(InstallRequest request, string cliPath);
+
+    /// <summary>A terminal running <c>agents-tray-cli uninstall</c>: one install of an agent removed.</summary>
+    ProcessStartSpec ForUninstall(UninstallRequest request, string cliPath);
+}

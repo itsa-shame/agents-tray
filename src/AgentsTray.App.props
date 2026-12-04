@@ -1,0 +1,23 @@
+<Project>
+
+  <!--
+    What the three app heads share, imported by each of them: AgentsTray.App.Windows (WinUI 3), AgentsTray.App.Mac
+    (Mac Catalyst) and AgentsTray.App.Linux (GTK4 backend). One executable name and application identity on every
+    system, the XAML source generator, the UI and Core libraries, and one app icon.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>agents-tray</AssemblyName>
+    <ApplicationTitle>Agents Tray</ApplicationTitle>
+    <ApplicationId>app.agentstray.tray</ApplicationId>
+    <MauiXamlInflator>SourceGen</MauiXamlInflator>
+    <!-- The robot mark on a rounded accent square: MauiIcon on Windows and macOS, the icon theme's file on Linux. -->
+    <AgentsTrayAppIcon>$(MSBuildThisFileDirectory)..\assets\appicon.svg</AgentsTrayAppIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)AgentsTray.UI\AgentsTray.UI.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)AgentsTray.Core\AgentsTray.Core.csproj" />
+  </ItemGroup>
+
+</Project>
