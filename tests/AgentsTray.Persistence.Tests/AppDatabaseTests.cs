@@ -1,8 +1,4 @@
-using AgentsTray.Persistence.CompiledModel;
-using AgentsTray.Persistence.Mapping;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace AgentsTray.Persistence.Tests;
 
@@ -54,19 +50,6 @@ public class AppDatabaseTests
     }
 
     [Fact]
-    public void The_compiled_model_matches_the_configurations()
-    {
-        using var dir = new TempDir();
-        using var context = new AppDatabase(dir.Combine("agents-tray.db")).CreateContext();
-        var configured = context.GetService<IDesignTimeModel>().Model;
-
-        // Out of date: dotnet ef dbcontext optimize --project src/AgentsTray.Persistence --startup-project
-        // src/AgentsTray.Persistence --output-dir CompiledModel --namespace AgentsTray.Persistence.CompiledModel
-        Assert.IsType<AppDbContextModel>(context.Model);
-        Assert.Equal(Shape(configured), Shape(context.Model));
-    }
-
-    [Fact]
     public void The_schema_version_counts_the_migrations_and_is_kept_in_the_file()
     {
         using var dir = new TempDir();
@@ -103,25 +86,6 @@ public class AppDatabaseTests
         database.Migrate();
 
         Assert.Equal(["wal"], SqliteProbe.Strings(database.FilePath, "pragma journal_mode"));
-    }
-
-    /// <summary>What a model maps, line by line: entity properties, tables, columns, keys and indexes.</summary>
-    private static List<string> Shape(IModel model)
-    {
-        var properties = model.GetEntityTypes().SelectMany(entity => entity.GetProperties()
-            .Select(property => $"{entity.Name}.{property.Name}: {property.ClrType.Name}"));
-        var tables = model.GetRelationalModel().Tables.SelectMany(table => table.Columns
-            .Select(column => $"{table.Name}.{column.Name} {column.StoreType} {(column.IsNullable ? "null" : "not null")}")
-            .Append($"{table.Name} pk {Names(table.PrimaryKey!.Columns)}")
-            .Concat(table.ForeignKeyConstraints.Select(key =>
-                $"{table.Name} {key.Name} ({Names(key.Columns)}) -> {key.PrincipalTable.Name} {key.OnDeleteAction}"))
-            .Concat(table.Indexes.Select(index => $"{table.Name} {index.Name} ({Names(index.Columns)})")));
-        return properties.Concat(tables).Order(StringComparer.Ordinal).ToList();
-    }
-
-    private static string Names(IEnumerable<IColumn> columns)
-    {
-        return string.Join(",", columns.Select(column => column.Name));
     }
 
     [Fact]

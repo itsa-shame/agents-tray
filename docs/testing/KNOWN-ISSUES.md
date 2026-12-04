@@ -66,6 +66,7 @@ wait for Enter first, and only an unknown command (or none) prints the usage.
 | Found in | Problem | Fix |
 |---|---|---|
 | CLI-* (A10) | `agents-tray-cli statusline --agent agy` printed the usage (only `antigravity` matched), while `run`, `switch` and `install-statusline` accepted `agy`. | 68832e6: every command reads `--agent` through `Arguments.Agent`, which takes the same codes everywhere — verified on Windows (`statusline --agent agy` goes the Antigravity way) |
+| macOS smoke 2026-12-04 (S-M2) | The app with the settings database did not start: first it hung (no menu-bar icon, no log, an empty `agents-tray.db`, the main thread in `Thread.Join` under `AppDatabase.Migrate`); with that out of the way it quit at once with `Design-time DbContext operations are not supported when publishing with NativeAOT` (and, without the compiled model, `Model building is not supported when publishing with NativeAOT`). | A Release Mac Catalyst build runs Mono with AOT only, without dynamic code, which EF Core needs to build its model, migrate and run its queries; the CLI and the other heads run on CoreCLR and were fine. The hang came from EF Core's compiled model (its static constructor joins a thread of its own), now removed. The Mac head turns on Mono's interpreter for run-time code only (`MtouchInterpreter` `-all`); verified on a Mac: a first start from 0.8.0's `config.json` migrates, imports and opens the card |
 
 ## Fixed in 0.8.0
 

@@ -16,7 +16,7 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   `config.json`); empty, the field names the terminal picked automatically.
 - An agent started from the tray starts as fast as before: `agents-tray-cli run` asks the running app for the
   subscription, the chosen install and the configuration. Run by hand while the app is not running, it reads them from
-  the database (about 0.2 s longer).
+  the database (about 0.3 s longer).
 - The app talks to a second start and to the CLI over a named pipe on Windows (open to your user only) and over a
   socket only your user can open on macOS and Linux.
 

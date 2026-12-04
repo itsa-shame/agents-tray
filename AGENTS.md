@@ -133,7 +133,7 @@ src\AgentsTray.Persistence  net10.0: the settings database <data>/agents-tray.db
                           LaunchSettingsMapper (what one launch reads)
   Legacy\                 config.json / accounts.json of 0.8.0 and before: the old readers and JsonImport (once, then
                           renamed *.imported)
-  Migrations\             EF Core migrations (InitialCreate); CompiledModel\ the compiled model (dotnet ef dbcontext optimize)
+  Migrations\             EF Core migrations (InitialCreate)
 src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|antigravity] | run [--agent …] [--sign-in]
                           [--config <id>] | switch --agent … --install <path> --to <version> | install --agent …
                           --method … | uninstall --agent … --install <path> | versions | install-statusline |
@@ -215,7 +215,7 @@ tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return early e
                           lines, installations' feeds and plans) on scratch folders, and everything under them;
                           Services\<Feature>\ mirrors Core's features, the other folders Core's top (Platform, Paths,
                           Processes, Instance, Logging)
-tests\AgentsTray.Persistence.Tests   the database on temp files: schema, constraints, compiled model, entities and
+tests\AgentsTray.Persistence.Tests   the database on temp files: schema, constraints, entities and
                           repositories, mapping and its round trips, the import, the 0.8.0 readers; InMemory\ the
                           repositories over lists (ItemSync's tests)
 tests\AgentsTray.UI.Tests     mirrors the UI's folders: Design (palette, marks, rings, row widths, SVG paths, tile tints,
@@ -548,8 +548,9 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Subscriptions are managed on the settings' agents page, a table per agent type: rename, remove, add, sign in | One place for the default and the names; the select shows which agent a subscription belongs to and "+" what adding means there (Claude: a token; Codex and Antigravity: the main sign-in, then another folder). Rows bind to shared editor objects (`RenameEditor`, `AddSubscriptionEditor`, `AddFolderEditor`) held by their items, so the rename happens in the row and the forms sit under the table without cross-scope bindings, and typing never rebuilds the table; every subscription has a name of its own; Esc stops an edit before it closes the window; confirmations and errors go to the settings window while it is the active one (`ICardHost.DialogPage`), not to the card. The card keeps "+" and remove for quick use. |
 | The settings also show the language, the data folder, the Windows Terminal target and, on Linux, the terminal emulator | They existed only in the tray menu or in config.json; the pages give them a place. The Linux emulator got its page (Launch → Terminal, a field whose empty hint names the terminal picked automatically) when the settings moved into the database, which is not edited by hand. |
 | Settings and subscriptions in SQLite through EF Core 10 with migrations, behind repositories | One store for the app and the CLI with transactions (a save is all or nothing), a schema that evolves by migrations instead of hand-written JSON compatibility, and validation kept per value on read. The repositories (CRUD per entity, a unit of work per save) keep EF Core out of the domain: the app and the CLI see `AppConfig`, `AccountsState` and their items. Cost: about 5.5 MB of EF Core and a native SQLite per platform, and EF Core's start in a CLI process that cannot ask the app (see the next two rows). |
-| The CLI skips EF Core's migration step when `user_version` already equals `AppDatabase.SchemaVersion`, imports only while a JSON file is there, uses the compiled model, and `run` reads only what the launch needs | `run` starts every agent; an unconditional `Migrate()` and import check cost about 360 ms per start. With them skipped and the compiled model, `run` costs about 220 ms more than with the JSON files (Windows, ReadyToRun): EF Core's context and first query. |
-| `run` asks the running app for the launch's settings over the instance channel and reads the database only when no app answers | A launch from the tray finds the app running, which holds the settings in memory: answered from there, `run` loads no EF Core and costs what it did with the JSON files (Windows, ReadyToRun, median of 21: 0.8.0 122 ms, app answering 121 ms, database 318 ms). Run by hand without the app it still works, from the database. The answer is read with the checks of a database row, so it is what the CLI would have read itself (a test compares both for the same saved state); an answer of another shape, about another subscription, or later than 1 s sends the CLI to the database with a warning; an app still starting, of an earlier version, or running without its database (its state is not the saved one) sends it there without one. The protected token travels as stored; the channel is the current user's only. |
+| The CLI skips EF Core's migration step when `user_version` already equals `AppDatabase.SchemaVersion`, imports only while a JSON file is there, and `run` reads only what the launch needs | `run` starts every agent; an unconditional `Migrate()` and import check cost about 360 ms per start. With them skipped, `run` without the app costs about 280 ms more than with the JSON files (Windows, ReadyToRun, median of 21: 403 ms): EF Core builds its model, a context and the first query. |
+| No EF Core compiled model | It saved about 65 ms (339 ms instead of 403) only where `run` reads the database itself, which a launch from the tray no longer does (next row), and once at the app's start; it had to be regenerated with every schema change, and its generated static constructor (the model built on a thread it joins) hung the Mac Catalyst app under Mono. |
+| `run` asks the running app for the launch's settings over the instance channel and reads the database only when no app answers | A launch from the tray finds the app running, which holds the settings in memory: answered from there, `run` loads no EF Core and costs what it did with the JSON files (Windows, ReadyToRun, median of 21: 0.8.0 122 ms, app answering 121 ms, database about 400 ms). Run by hand without the app it still works, from the database. The answer is read with the checks of a database row, so it is what the CLI would have read itself (a test compares both for the same saved state); an answer of another shape, about another subscription, or later than 1 s sends the CLI to the database with a warning; an app still starting, of an earlier version, or running without its database (its state is not the saved one) sends it there without one. The protected token travels as stored; the channel is the current user's only. |
 | The instance channel is a named pipe on Windows and a Unix domain socket on macOS and Linux, behind one interface in Core | Each OS's own mechanism for a local channel with a per-user boundary: the pipe with `PipeOptions.CurrentUserOnly` (only the current user opens it, a client talks only to a pipe the current user made) and `FirstPipeInstance` (a pipe of the name made first by another process is refused); the socket in a 0700 folder, 0600 itself. A client looks the pipe up in `\\.\pipe\` before connecting: connecting waits for a missing pipe as long as for a busy one, and the listener keeps one free instance waiting so a client meets a busy pipe only for a moment. The installers' `--exit` goes through the installed (older) executable, so an update from a version that used a socket on Windows still reaches the running app. |
 | The domain models live in AgentsTray.Domain, which references nothing | One place for what the settings, subscriptions and launch configurations are, with the rules of the values themselves (codes, parsing, ids, the checks a stored value passes, the presets); Core (the logic over them: scanning, launching, versions, the card), Persistence and the heads build on it. Conversions to Core types live with the Core type (`RecentSession.ToPinnedSession` / `From`), and what needs the OS stays behind a port (`ITokenProtector`). The references are Domain ← Core ← Persistence ← UI / CLI. |
 | The database lives in its own project, AgentsTray.Persistence; Core keeps the one port the state saves through (`ISettingsStore`) | Core stays free of EF Core and SQLite, and a reference shows which code may touch the database (the UI and the CLI, not Core). Entities, configurations and repositories sit in folders per feature (Settings, History, Versions, Launch, Accounts). An entity converts itself: `To<Model>()` returns the domain item after checking each value (the checks in Domain's `ValueChecks`, which the CLI also applies to the app's answer about a launch), `From(<model>)` builds the entity; a repository adds only the key. The demo state and a run without its database save through `UnsavedSettingsStore`; the in-memory repositories serve tests only. |
@@ -759,6 +760,12 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   paths in its data needs the trait too.
 - **Unix domain socket paths** may have 104 characters at most on macOS, and its temp folder is long;
   `TempDir` keeps its folder name short (`att-` + 12 hex digits).
+- **The Mac app has no dynamic code unless the interpreter is on.** A Release Mac Catalyst build runs Mono with AOT
+  only (`RuntimeFeature.IsDynamicCodeSupported` false), and EF Core then refuses to build its model, to migrate and to
+  compile queries ("… not supported when publishing with NativeAOT"). `<MtouchInterpreter>-all</MtouchInterpreter>` in
+  the Mac head turns on the interpreter for code made at run time only; keep it. The CLI on macOS and the other heads
+  run on CoreCLR, and so do the unit tests: they cannot show this, so a change around the database (or anything else
+  that emits code: Expression.Compile, Reflection.Emit) needs a start of the Mac app.
 - **Setting a Windows user variable blocks.** `Environment.SetEnvironmentVariable(…, User)` broadcasts
   WM_SETTINGCHANGE to every top-level window and waits; on the UI thread the settings froze for seconds, showed the old
   freeze state and took the next click on it as a second freeze. Freezes are written off the UI thread, and the page
@@ -921,15 +928,14 @@ security find-identity -v -p codesigning                 # "Agents Tray Local Si
 tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to see the question again
 ```
 
-- Changing the settings schema (an entity or its configuration): add a migration, regenerate the compiled model and
-  raise `AppDatabase.SchemaVersion` to the number of migrations; tests fail on each step left out
-  (`Every_model_change_has_a_migration`, `The_compiled_model_matches_the_configurations`,
-  `The_schema_version_counts_the_migrations_and_is_kept_in_the_file`). dotnet-ef is a local tool (`dotnet-tools.json`):
+- Changing the settings schema (an entity or its configuration): add a migration and raise
+  `AppDatabase.SchemaVersion` to the number of migrations; tests fail on each step left out
+  (`Every_model_change_has_a_migration`, `The_schema_version_counts_the_migrations_and_is_kept_in_the_file`).
+  dotnet-ef is a local tool (`dotnet-tools.json`):
 
   ```powershell
   dotnet tool restore
   dotnet ef migrations add <Name> --project src/AgentsTray.Persistence --startup-project src/AgentsTray.Persistence --output-dir Migrations
-  dotnet ef dbcontext optimize --project src/AgentsTray.Persistence --startup-project src/AgentsTray.Persistence --output-dir CompiledModel --namespace AgentsTray.Persistence.CompiledModel
   ```
 
 - Reading the settings database: `sqlite3 <data>/agents-tray.db` (macOS has it; `winget install SQLite.SQLite`,

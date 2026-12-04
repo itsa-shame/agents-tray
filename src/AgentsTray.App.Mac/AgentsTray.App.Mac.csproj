@@ -23,6 +23,16 @@
         <SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
     </PropertyGroup>
 
+    <!--
+      The settings database (EF Core) needs dynamic code: Migrate() builds the design-time model and the queries compile
+      LINQ expressions. A Release Mac Catalyst build runs Mono with AOT only (RuntimeFeature.IsDynamicCodeSupported is
+      false), where EF Core refuses both. "-all" turns on Mono's interpreter for code made at run time only; every
+      assembly stays AOT-compiled.
+    -->
+    <PropertyGroup>
+        <MtouchInterpreter>-all</MtouchInterpreter>
+    </PropertyGroup>
+
     <ItemGroup>
         <MauiIcon Include="$(AgentsTrayAppIcon)"/>
     </ItemGroup>
