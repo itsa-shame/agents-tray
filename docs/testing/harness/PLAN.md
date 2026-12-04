@@ -1,0 +1,148 @@
+# Test harness — plan
+
+Automated end-to-end tests of the real app, the way the manual plans (`docs/testing/<os>/`) check it, but run by
+Playwright against a test build, in a sandbox, with emulated agents and a local stand-in for the internet. The unit
+tests keep covering the logic; the harness covers what only the running app shows and does.
+
+## Goals
+
+- **Isolated.** A run touches no real agent, account, network service or user file: every path, environment
+  variable, URL, process and terminal the app uses comes from the sandbox.
+- **Observable.** Every UI action — a person's or the engine's — is journaled with the control and its properties
+  before and after; so is everything the app and the agents send outward (HTTP, the status-line command, launches,
+  installs).
+- **Automatable.** One action vocabulary drives the app: a Playwright test, a script, or an agent at the keyboard of a
+  live test build.
+- **Same build on every OS.** The engine lives in shared code (MAUI's visual tree), not in a head, so the Windows,
+  Linux and macOS heads are driven alike.
+
+## Parts
+
+```
+tests/e2e  (Playwright, TypeScript)                       test build of the app (-p:TestEngine=true)
+  specs ── fixtures: sandbox, app, hub, agents              ┌──────────────────────────────────────────┐
+             │              │                               │ AgentsTray.TestEngine                    │
+             │              └── JSON-RPC over pipe/socket ──┤  locators, actions, waits, journal,      │
+             │                                              │  tree dump, screenshots, shell decorator │
+             │                                              │ Core reads the machine from the sandbox  │
+             ▼                                              └───────┬──────────────────────────────────┘
+  hub (Node HTTP, one per run)  ◄── feeds, installs, downloads ─────┤ (versions page, install, switch)
+   /feeds    local install sources                                  │
+   /cloud    the agents' backends (scripted replies, limits)        │ starts through the sandbox terminal
+   /sink     every request recorded, queryable by tests             ▼
+   /control  the emulators' scripts  ◄──────────────────────  emulators claude / codex / agy
+                                                               write the files the real agents write,
+                                                               call the status-line command, talk to /cloud
+```
+
+### 1. Test engine — `src/AgentsTray.TestEngine`
+
+Compiled only into test builds (`-p:TestEngine=true`, which defines `AGENTS_TRAY_TEST_ENGINE`); a release build carries
+none of it. The heads add it with `builder.UseTestEngine()` next to `UseAgentsTray`.
+
+- **Locators**: a window (`card`, `history`, `settings`, `dialog`, `menu`) and an `AutomationId` inside it; repeated rows
+  take the domain key (`tile:<subscription-id>`, `session:<id>`). A locator that matches nothing or more than one
+  element fails with the window's tree in the error.
+- **Actions**: `click` (primary / secondary, double), `fill`, `toggle`, `select`, `hover`, `scroll`, `key`; the tray
+  (`tray.activate`, `tray.menu`, `tray.invoke <entry>`), dialogs (`dialog.answer`), the folder picker
+  (`picker.answer`), shortcut recording (`hotkey.record`, `hotkey.press`). A click runs what the control's own tap
+  runs (its `TapGestureRecognizer` command or handler), on the UI thread, and is refused while the control is disabled
+  or hidden, like a real click.
+- **Queries and waits**: an element's properties (text, enabled, visible, selected, bounds, binding context type), the
+  window list, the app state (settings and subscriptions as the app holds them, the card's snapshot), `waitFor` a
+  locator state or a state predicate, with a timeout, evaluated on the UI thread.
+- **Journal**: `ui-actions.jsonl` in the run's artifacts and streamed to the client. One line per action: sequence,
+  time, origin (`user` | `engine`), window, `AutomationId`, element type, action, arguments, properties before and
+  after; plus window opened / closed, menu shown (with its entries), dialog shown / answered, launch requested. Real
+  input is caught by subscribing to the controls' own events (taps, text, toggles, selections) as elements join the
+  visual tree, so a session recorded by hand reads like a script.
+- **Diagnostics**: tree dump of a window (types, ids, texts, visibility, bounds), screenshots of a window (the
+  `--screenshots` capture), the app's log lines since a mark.
+- **Shell decorator**: wraps the head's `IPlatformShell` so the native parts become drivable and journaled: the tray
+  menu's entries are recorded and invoked instead of shown, the folder picker and shortcut recording take the
+  engine's answer, `FocusSession` is recorded. Dialogs go through an `IDialogs` port (today three calls to
+  `DisplayAlertAsync` / `DisplayActionSheetAsync` in `AgentActions`) that the engine answers.
+- **Control channel**: JSON-RPC 2.0, one JSON object per line, on a named pipe (Windows) or a Unix socket (macOS,
+  Linux) given by `--ui-test-control <address>`; requests, answers, and journal notifications on one connection.
+
+Switches: `--ui-test-control <folder>` (the engine listens on that folder's channel and announces its address in
+`engine.json` there), `--ui-test-artifacts-dir <folder>`, `--ui-test-native` (keep the native menu, picker, dialogs and
+shortcuts, for a person driving a test build). Scenarios live in the Playwright project; the app has no built-in
+scenario list.
+
+### 2. Sandbox
+
+One folder per test. What environment variables can redirect, the harness sets in the app's environment: `HOME`,
+`USERPROFILE`, `LOCALAPPDATA`, `APPDATA`, `XDG_*`, `TEMP`, and a `PATH` of the sandbox's `bin` and the system folders
+only (no `CLAUDE_CONFIG_DIR`, `CODEX_HOME` or other variable of the real user). The rest comes from `sandbox.json`,
+named by `AGENTS_TRAY_SANDBOX`, which processes started from the app inherit (the CLI that a status line runs, the
+agents): the known folders (Windows' `GetFolderPath` ignores the environment), the user environment store (a file
+instead of HKCU / shell profiles), URL prefixes redirected to the hub with every other URL blocked (feeds, downloads,
+install scripts), absolute program paths started as stand-ins (macOS' `/usr/bin/osascript`), and no registry reads.
+Agent processes count only when they carry `AGENTS_TRAY_SANDBOX` with the same value, so the scanner never sees a real
+agent session on the machine.
+
+The seam is `Machine` in Core (`Platform\Machine.cs`): `Host.HomeDirectory`, `AppPaths`, `LocatorFolders`,
+`InstallEnvironment`, `UserEnvironments`, `SystemProcessLister`, `HttpText`, the install plans, `ProcessLauncher` and
+`ProcessCommandRunner` read `Machine.Current`. It is this machine in every build; only a test build reads the sandbox
+file (`SandboxFile`). The terminal needs no seam on Windows and Linux (`wt.exe` and `$TERMINAL` come from `PATH`); on
+macOS `/usr/bin/osascript` is mapped. The token key store (Keychain / Secret Service through `security` /
+`secret-tool`) is mapped the same way when the macOS and Linux runs need it.
+
+### 3. Emulators — `tests/harness/emulators`
+
+One .NET console app published three times as `claude`, `codex` and `agy` (its personality from its file name), so
+the app finds, probes, starts and inspects real processes with the real names. Each one:
+
+- answers `--version` from the install it belongs to (a version file the installer wrote); `--help` is not needed
+  (`KnownFlags` is the app's own table);
+- signs in the way the app expects (`claude setup-token`, Codex's `auth.json`, agy's folder) without a browser;
+- in a session, writes what the real agent writes and the app reads: Claude's `sessions/<pid>.json` with its own pid
+  and start time (the app probes that the pid lives and started then) and its transcript
+  `projects/<folder>/<session>.jsonl`; Codex's rollouts with rate limits (Codex is found by its process name, working
+  folder, arguments and `CODEX_HOME`); agy's status records and `last_conversations.json` (agy also by process name);
+  calls the status-line command from its settings like the real agent; and sends its "model" requests to `/cloud`,
+  whose replies carry the limit headers;
+- registers with `/control` (kind, pid, cwd, arguments, environment) and follows the script it gets: work for N s,
+  go idle, set the context fill, rename the thread, exit.
+
+### 4. Hub — `tests/e2e/hub`
+
+A Node HTTP server per run, started by Playwright's global setup:
+
+- `/feeds`: npm registry documents and tarballs, GitHub tag refs, the agy manifest and winget-pkgs files, install
+  scripts that "install" an emulator build into the sandbox, agy build downloads.
+- `/cloud`: the agents' backends (Anthropic messages, the Codex responses API, agy's endpoints) with scripted replies,
+  usage and limit headers, sign-in endpoints.
+- `/sink`: every request to the hub recorded (method, route, headers with secrets removed, body), queryable by tests
+  and written to `sink.jsonl`.
+- `/control`: the emulators' registry and scripts.
+- **Record mode** (opt-in, never in CI): a proxy in front of the real backends for real agents (`ANTHROPIC_BASE_URL`,
+  Codex's base URL settings, an HTTPS proxy with the hub's own CA for the rest) that saves exchanges with secrets
+  removed as fixtures, so the emulators and `/cloud` follow what the real agents send.
+
+### 5. Playwright project — `tests/e2e`
+
+pnpm, `@playwright/test`, Node 24 (its built-in `node:sqlite` reads `agents-tray.db`). Global setup builds the test
+build and the emulators and starts the hub; fixtures give each test a fresh sandbox, the app started in it with a
+connected engine client, and the hub's view of that sandbox. Specs follow the manual plans' areas and IDs
+(`card.spec.ts` covers `CARD-*`, …). Each test keeps its artifacts: app and CLI logs, `ui-actions.jsonl`,
+`sink.jsonl`, screenshots, and on failure the window trees and the sandbox's data folder.
+
+## UI rules
+
+Every control a test or the journal needs carries a stable `AutomationId`: lowercase kebab-case, named after its role,
+never after translated text, a counter or a list index; repeated rows take the domain key. Renaming an id changes the
+specs in the same commit. The ids and their windows are listed in `docs/testing/harness/ui-ids.md`.
+
+## Phases
+
+| Phase | Scope | Done when |
+|---|---|---|
+| 1 ✓ | Sandbox seam (`Machine`); engine: channel, locators, click / fill / toggle / select, waits, journal, input recorder, tree dump, screenshots, shell decorator, dialogs port; ids in the settings window; Playwright project, fixtures | `settings.spec.ts`: choose a language, OK, the database holds it; the journal lists every step and the window opened / closed; Windows |
+| 2 ✓ | Claude emulator, `/control` + `/sink`, the `wt` stand-in, process scope; status line through the real CLI | `sessions.spec.ts`: New agent → wt → `agents-tray-cli run` → claude; the session appears on the card, goes working → idle, title and 40 % context show, the status record is saved, exit removes it (found and fixed: an opened card's first refresh waited for the closed card's 10 s tick) |
+| 3 | Done so far: `/net` (every HTTPS call of the app and the emulators to the hub under its host), the three own-installer chains and their downloads ([agents.md](agents.md)). Left: npm / Homebrew / WinGet channels, the versions page, install, switch, uninstall, freeze in the sandbox's user environment | `VER-*` P1 cases pass without network |
+| 4 | Done so far: the backends' model calls with limits (Claude headers, Codex headers + `codex.rate_limits`, agy quota), telemetry recorded. Left: sign-in (`setup-token`, `codex login`, agy), several subscriptions, launch configurations reaching the agent's arguments and environment | `SUB-*` and `CFG-*` P1 cases pass |
+| 5 ✓ | Codex and agy emulators, installed through their own scripts; each emulator sends what its agent sends ([agents.md](agents.md)) | `sessions.spec.ts`, `codex.spec.ts`, `agy.spec.ts`: each agent started from the card goes working → idle with its title and context; its install chain, model call, limits and telemetry are in the hub's records |
+| 6 | Linux and macOS heads; CI job on the hosted runners | the P1 suite passes on all three systems |
+| 7 | Record mode for real agents' traffic; fixtures from it | a recorded exchange replays through `/cloud` |

@@ -132,7 +132,7 @@ public sealed class SelectPopupLayer : Grid
         hover.GestureRecognizers.Add(tap);
 
         // The selection fill sits under the hover fill, so a chosen row under the pointer still looks chosen.
-        var row = new Grid { Children = { hover } };
+        var row = new Grid { Children = { hover }, AutomationId = SelectOption.IdOf(option.Value) };
         if (Equals(option.Value, owner.SelectedValue))
         {
             var selection = new Border

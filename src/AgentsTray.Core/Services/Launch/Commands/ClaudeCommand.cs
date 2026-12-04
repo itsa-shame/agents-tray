@@ -1,5 +1,6 @@
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
+using AgentsTray.Core.Services.Installations.Freeze;
 using AgentsTray.Domain.Accounts;
 
 namespace AgentsTray.Core.Services.Launch.Commands;
@@ -77,9 +78,16 @@ public static class ClaudeCommand
         return os == HostOs.Windows ? InheritedSessionVariables(names, IsPersistentVariable) : [];
     }
 
-    /// <summary>Whether the user or the machine defines the variable (as Explorer would pass it on). Windows only.</summary>
+    /// <summary>
+    ///     Whether the user or the machine defines the variable (as Explorer would pass it on). Windows only; in a sandbox
+    ///     the user's variables are its file's and the machine defines none.
+    /// </summary>
     public static bool IsPersistentVariable(string name)
     {
+        var machine = Machine.Current;
+        if (!machine.ReadsRegistry)
+            return machine.UserEnvironmentFile is { } file && new FileUserEnvironment(file).Get(name) is not null;
+
         return Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.User) is not null
                || Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.Machine) is not null;
     }

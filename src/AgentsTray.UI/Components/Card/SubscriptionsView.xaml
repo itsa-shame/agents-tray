@@ -59,6 +59,7 @@
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="cardvm:AccountItem">
                                         <Border Style="{StaticResource Tile}"
+                                                AutomationId="{Binding Row.Id, StringFormat='tile:{0}'}"
                                                 ToolTipProperties.Text="{Binding Row.Tooltip}">
                                             <Border.Triggers>
                                                 <DataTrigger TargetType="Border" Binding="{Binding Icon}" Value="True">
@@ -353,6 +354,7 @@
                                     </DataTrigger>
                                 </Grid.Triggers>
                                 <Border Style="{StaticResource HoverRow}" Padding="{StaticResource TileListRowPadding}"
+                                        AutomationId="{Binding Row.Id, StringFormat='tile:{0}'}"
                                         ToolTipProperties.Text="{Binding Row.Tooltip}">
                                     <Border.Behaviors>
                                         <controls:HoverBehavior />

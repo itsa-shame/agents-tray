@@ -73,9 +73,10 @@ public static class InstallPlans
         if (os == HostOs.Windows)
             return SwitchPlans.WithTool(findTool, "powershell", powershell =>
                 SwitchPlans.Run(powershell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
-                    $"irm {scripts.PowerShell} | iex"));
+                    $"irm {Machine.Current.Url(scripts.PowerShell)} | iex"));
 
         return SwitchPlans.WithTool(findTool, "curl", _ => SwitchPlans.WithTool(findTool, scripts.Runner, _ =>
-            SwitchPlans.Run("/bin/sh", "-c", $"curl -fsSL {scripts.Shell} | {scripts.Runner}")));
+            SwitchPlans.Run("/bin/sh", "-c",
+                $"curl -fsSL {Machine.Current.Url(scripts.Shell)} | {scripts.Runner}")));
     }
 }

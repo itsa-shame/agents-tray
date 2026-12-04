@@ -32,6 +32,7 @@ public sealed partial class AgentActions(
     ISubscriptionsService subscriptions,
     ILaunchService launches,
     ICardHost host,
+    IDialogs dialogs,
     ILoggerFactory loggers)
     : ICardActions
 {
@@ -401,7 +402,7 @@ public sealed partial class AgentActions(
     {
         using (host.HoldOpen())
         {
-            await host.DialogPage().DisplayAlertAsync(title, message, "OK");
+            await dialogs.AlertAsync(host.DialogPage(), title, message, "OK");
         }
     }
 
@@ -421,8 +422,8 @@ public sealed partial class AgentActions(
         var keep = string.Format(T.FolderKeep, AgentKinds.DisplayName(row.Agent));
         using (host.HoldOpen())
         {
-            choice = await host.DialogPage().DisplayActionSheetAsync(string.Format(T.FolderRemoveTitle, row.Name),
-                T.Cancel, T.FolderDelete, keep);
+            choice = await dialogs.ChooseAsync(host.DialogPage(), string.Format(T.FolderRemoveTitle, row.Name),
+                T.Cancel, T.FolderDelete, [keep]);
         }
 
         var deleteFolder = choice == T.FolderDelete;
@@ -452,7 +453,7 @@ public sealed partial class AgentActions(
     {
         using (host.HoldOpen())
         {
-            return await host.DialogPage().DisplayAlertAsync(title, message, confirm, T.Cancel);
+            return await dialogs.ConfirmAsync(host.DialogPage(), title, message, confirm, T.Cancel);
         }
     }
 

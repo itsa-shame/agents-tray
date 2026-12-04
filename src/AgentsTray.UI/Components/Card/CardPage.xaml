@@ -112,10 +112,12 @@
                         </VerticalStackLayout>
                         <HorizontalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                             <controls:CardButton Kind="Accent" Icon="{x:Static design:Icons.Plus}"
+                                                 AutomationId="card-new-agent"
                                                  Text="{Binding T.NewAgent}"
                                                  Command="{Binding NewAgentCommand}"
                                                  ToolTipProperties.Text="{Binding NewAgentTip}" />
                             <controls:CardButton Kind="Accent" Icon="{x:Static design:Icons.ChevronDown}"
+                                                 AutomationId="card-new-agent-folders"
                                                  Command="{Binding FoldersMenuCommand}"
                                                  ToolTipProperties.Text="{Binding T.NewAgentIn}" />
                         </HorizontalStackLayout>
@@ -159,6 +161,7 @@
                                             <DataTemplate x:DataType="cardvm:SessionItem">
                                                 <!-- A running session: status dot, title, details, context gauge; actions on hover. -->
                                                 <Border Style="{StaticResource Row}"
+                                                        AutomationId="{Binding Row.SessionId, StringFormat='session:{0}'}"
                                                         tips:HoverTip.Tip="{Binding Row.Tip}">
                                                     <Border.Behaviors>
                                                         <controls:HoverBehavior />

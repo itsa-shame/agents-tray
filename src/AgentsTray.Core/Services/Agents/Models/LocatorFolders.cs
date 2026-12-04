@@ -7,9 +7,7 @@ public sealed record LocatorFolders(string Home, string? LocalAppData, string? A
 {
     public static LocatorFolders Default()
     {
-        return new LocatorFolders(
-            Host.HomeDirectory(),
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
+        var machine = Machine.Current;
+        return new LocatorFolders(machine.Home, machine.LocalAppData, machine.AppData);
     }
 }

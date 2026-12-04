@@ -20,4 +20,9 @@
     <ProjectReference Include="$(MSBuildThisFileDirectory)AgentsTray.Core\AgentsTray.Core.csproj" />
   </ItemGroup>
 
+  <!-- A test build (-p:TestEngine=true, see Directory.Build.props) carries the test engine; a release never does. -->
+  <ItemGroup Condition="'$(TestEngine)' == 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)AgentsTray.TestEngine\AgentsTray.TestEngine.csproj" />
+  </ItemGroup>
+
 </Project>

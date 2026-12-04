@@ -64,6 +64,7 @@ public sealed partial class TrayController : ICardHost
         ISubscriptionsService subscriptions,
         IInstallationService installations,
         ILaunchService launches,
+        IDialogs dialogs,
         ILoggerFactory loggers)
     {
         _shell = shell;
@@ -71,7 +72,7 @@ public sealed partial class TrayController : ICardHost
         _options = Startup.Options;
         _state = state;
         _data = data;
-        _actions = new AgentActions(shell, settings, installations, subscriptions, launches, this, loggers)
+        _actions = new AgentActions(shell, settings, installations, subscriptions, launches, this, dialogs, loggers)
             { InstalledAgents = () => _last?.Agents ?? AgentKinds.All };
         launches.ScriptFailed += _actions.TellScriptFailure;
         _viewModel = new CardViewModel(_actions, _state.Texts, !shell.HistoryInWindow, !shell.SettingsInWindow,
@@ -154,7 +155,7 @@ public sealed partial class TrayController : ICardHost
         // Before the size: the order of the sections follows the tray's side of the screen, which may have changed.
         _viewModel.Direction = _shell.CardDirectionFor(CardWindow);
         _shell.ShowCard(CardWindow, CardSize());
-        if (_timer is not null) _timer.Interval = OpenRefresh;
+        SetRefreshInterval(OpenRefresh);
 
         _ = RefreshAsync();
     }
@@ -169,7 +170,7 @@ public sealed partial class TrayController : ICardHost
         if (_viewModel.SearchInCard) _viewModel.CloseSearch();
 
         _shell.HideCard(CardWindow);
-        if (_timer is not null) _timer.Interval = ClosedRefresh;
+        SetRefreshInterval(ClosedRefresh);
     }
 
     public void Exit()
@@ -294,6 +295,19 @@ public sealed partial class TrayController : ICardHost
         else if (DateTime.UtcNow - _hiddenAtUtc > ReopenGuard)
             // A click on the icon first takes the focus from the card, which hides it; that click must not reopen it.
             ShowCard();
+    }
+
+    /// <summary>
+    ///     A new refresh interval from now: a running timer on Windows keeps the tick it already planned with the old
+    ///     interval, so an opened card waited up to the closed card's 10 s for its first update; it is restarted instead.
+    /// </summary>
+    private void SetRefreshInterval(TimeSpan interval)
+    {
+        if (_timer is null || _exiting) return;
+
+        _timer.Stop();
+        _timer.Interval = interval;
+        _timer.Start();
     }
 
     private async Task RefreshAsync()

@@ -58,8 +58,12 @@
                  RemoveProperties="TargetFramework;TargetFrameworks;RuntimeIdentifier;Platform">
             <Output TaskParameter="TargetOutputs" ItemName="AgentsTrayCliAssembly"/>
         </MSBuild>
+        <!-- The CLI itself, and the libraries only it uses (Serilog.Sinks.Console); the app's own copies stay. -->
         <ItemGroup>
+            <AgentsTrayCliLibraries Include="%(AgentsTrayCliAssembly.RootDir)%(AgentsTrayCliAssembly.Directory)*.dll"/>
             <AgentsTrayCliFiles Include="%(AgentsTrayCliAssembly.RootDir)%(AgentsTrayCliAssembly.Directory)agents-tray-cli.*"/>
+            <AgentsTrayCliFiles Include="@(AgentsTrayCliLibraries)"
+                                Condition="!Exists('$(OutDir)%(AgentsTrayCliLibraries.Filename)%(AgentsTrayCliLibraries.Extension)')"/>
         </ItemGroup>
         <Copy SourceFiles="@(AgentsTrayCliFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true"/>
     </Target>

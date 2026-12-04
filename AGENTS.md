@@ -33,7 +33,11 @@ src\AgentsTray.Core       net10.0, the logic over the domain models + file acces
                           UI\Common\Hosting\AppServices) and the CLI (its Program builds what a command needs); what is
                           particular to an agent is a part the agent hands out (IAgent: Installation, Subscriptions,
                           StatusLine, CreateSessions), so no service branches on the agent's kind
-  Platform\               HostOs + Host: the OS it runs on, the home folder, full-path rules and the PATH separator per OS
+  Platform\               HostOs + Host: the OS it runs on, the home folder, full-path rules and the PATH separator per OS;
+                          Machine: the machine as Core reads it where environment variables cannot redirect it (known
+                          folders, the user environment store, URLs, absolute program paths, registry, which processes
+                          are the user's agents): this machine, or a test build's sandbox (SandboxFile, UrlRewrite,
+                          ProcessScope; docs/testing/harness)
   Paths\                  AppPaths: the app's data folder per OS and what lives in it (database, status records, logs,
                           the instance folder, subscription folders, the versions page's files)
   IO\                     SharedFile (a write replaces the file in one step, a read survives a concurrent replace),
@@ -193,8 +197,18 @@ src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) sh
   Resources\              Texts: every text the app shows, English and Russian from Strings.resx / Strings.ru.resx,
                           embedded under fixed names and picked by the app's language setting, not the culture;
                           SettingsTexts: AppState.Texts / ISettingsService.Texts in the chosen language; Styles.xaml
+src\AgentsTray.TestEngine  net10.0 MAUI library, only in a test build (-p:TestEngine=true): the end-to-end harness's
+                          engine (docs/testing/harness). Channel\: JSON-RPC over the instance transports (ControlServer,
+                          ControlSession, CommandTable); Commands\: the methods (UiCommands, ShellCommands, AppCommands,
+                          WaitCheck); Ui\: VisualTree, ElementFinder (AutomationId paths), ElementProps, Taps (a
+                          recognizer's internal SendTapped), Inputs, Selects; Journal\: ActionJournal (ui-actions.jsonl),
+                          InputRecorder (a person's input from the controls' events); Shell\: EngineShell (the head's
+                          IPlatformShell made drivable), EngineDialogs (IDialogs), PendingAnswers, MenuData;
+                          Diagnostics\: TreeDump, WindowCapture; TestEngineHosting.UseTestEngine, EngineStarter
 src\AgentsTray.App.props  what the three heads share: executable name (agents-tray), application id and title, the XAML
-                          source generator, the UI and Core references, the app icon (assets\appicon.svg)
+                          source generator, the UI and Core references, the app icon (assets\appicon.svg); in a test
+                          build the TestEngine reference (each head's MauiProgram calls UseTestEngine under
+                          AGENTS_TRAY_TEST_ENGINE)
 src\AgentsTray.App.Windows  MAUI head for Windows (net10.0-windows10.0.19041.0, WinUI 3; root namespace
                           AgentsTray.App.WinUI, see Traps): Windows shell, Shell_NotifyIcon tray + Win32 menu, terminal
                           focus (UI Automation), global shortcuts; a Debug build copies the CLI beside the app
@@ -231,6 +245,17 @@ tests\AgentsTray.Cli.Tests    the CLI: Arguments, the Command base (failures, ex
                           process on a scratch home (usage, argument errors, status line)
 tests\AgentsTray.Cli.IntegrationTests   switch's download of an Antigravity build (hash, archive, 404) from an nginx
                           container (Testcontainers): needs a Docker engine that runs Linux containers
+tests\AgentsTray.Emulators   agent-emulator: the stand-ins the end-to-end harness installs into a sandbox through the
+                          agents' own install scripts, playing the program they are named after (claude, codex, agy:
+                          their session files, rollouts, status lines, model calls with limits, telemetry — see
+                          docs/testing/harness/agents.md; wt: Windows Terminal), steered by the hub; shares no code
+                          with the app; tested by tests\AgentsTray.Emulators.Tests
+tests\AgentsTray.TestEngine.Tests   the test engine's plain parts: switches, params, waits, model values, journal, menus
+tests\e2e                 Playwright (TypeScript, pnpm, Node 24): the test build started in a sandbox per test and driven
+                          through its engine; lib\ (sandbox, hub: /control + /sink + /net, net\: the agents' install
+                          sources and backends, agents: installs through the agents' scripts, engineClient, locator,
+                          app, db over node:sqlite, records, expectNet, fixtures), tests\*.spec.ts,
+                          scripts\build-app.mjs (docs/testing/harness/README.md)
 scripts\install.ps1 | install-macos.sh | install-linux.sh   build from this clone, then deploy
 scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI into one folder (Linux publishes inline;
                           macOS: the CLI inside the bundle, Contents/Helpers, signed with it)
@@ -908,7 +933,10 @@ dotnet test tests\AgentsTray.Persistence.Tests
 dotnet test tests\AgentsTray.UI.Tests
 dotnet test tests\AgentsTray.App.Linux.Tests
 dotnet test tests\AgentsTray.Cli.Tests
+dotnet test tests\AgentsTray.TestEngine.Tests
+dotnet test tests\AgentsTray.Emulators.Tests
 dotnet test tests\AgentsTray.Cli.IntegrationTests              # needs Docker with Linux containers
+cd tests\e2e; pnpm install; pnpm test                          # end-to-end: builds the test build, runs the specs
 dotnet build src\AgentsTray.App.Windows
 dotnet build src\AgentsTray.App.Mac                          # type-checks the macOS shell on Windows
 dotnet build src\AgentsTray.App.Linux
@@ -980,4 +1008,10 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
 - Member order in a type: properties first, then the fields (constants and static fields with them), then the
   constructors, the finalizer / `Dispose`, then the methods and the rest; within a group the written order stays. Files
   are brought to this order when they are touched.
+- Core reads the machine through `Machine.Current` wherever an environment variable cannot redirect the read: a known
+  folder (`GetFolderPath`), the registry, a URL written into the code, an absolute program path, the process list. A
+  new read of that kind goes through `Machine`, or the end-to-end sandbox leaks onto the real machine.
+- A control a test or the journal needs carries an `AutomationId` by the rules in `docs/testing/harness/ui-ids.md`
+  (role in kebab-case, a row's domain key after `:`, never translated text or an index); renaming one changes the
+  specs in the same commit.
 - Before a release tag, add the version's section to `CHANGELOG.md` (what changed, for users); the release shows it.

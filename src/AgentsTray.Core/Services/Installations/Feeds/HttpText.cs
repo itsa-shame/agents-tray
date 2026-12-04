@@ -1,10 +1,12 @@
 using System.Net.Http.Headers;
+using AgentsTray.Core.Platform;
 
 namespace AgentsTray.Core.Services.Installations.Feeds;
 
 /// <summary>
 ///     Plain GETs of the public feeds and downloads: a generic User-Agent (GitHub's API requires one; nothing about the
-///     user is sent), a timeout, and a cap on what a feed may weigh.
+///     user is sent), a timeout, and a cap on what a feed may weigh. Every address goes through
+///     <see cref="Machine.Url(Uri)" /> (a test sandbox's local stand-ins).
 /// </summary>
 public sealed class HttpText : IHttpText, IDisposable
 {
@@ -28,7 +30,7 @@ public sealed class HttpText : IHttpText, IDisposable
 
     public async Task<string> GetAsync(Uri uri, IReadOnlyDictionary<string, string> headers, CancellationToken cancel)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        using var request = new HttpRequestMessage(HttpMethod.Get, Machine.Current.Url(uri));
         foreach (var (name, value) in headers) request.Headers.TryAddWithoutValidation(name, value);
 
         using var response = await _client.SendAsync(request, cancel);
@@ -41,7 +43,8 @@ public sealed class HttpText : IHttpText, IDisposable
     {
         using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
         client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue(UserAgent, null));
-        using var response = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancel);
+        using var response = await client.GetAsync(Machine.Current.Url(uri), HttpCompletionOption.ResponseHeadersRead,
+            cancel);
         response.EnsureSuccessStatusCode();
         var total = response.Content.Headers.ContentLength;
         await using var input = await response.Content.ReadAsStreamAsync(cancel);

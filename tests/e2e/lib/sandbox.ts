@@ -1,0 +1,121 @@
+import * as crypto from 'node:crypto';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { isMac, isWindows } from './paths';
+
+/**
+ * One test's machine: a folder tree that stands in for the user's home, application data, program files and temp,
+ * the sandbox file the test build reads (AGENTS_TRAY_SANDBOX, see Machine and SandboxFile in Core), and the
+ * environment the app is started with. Nothing of the real user's profile, PATH or agents is visible inside.
+ */
+export interface Sandbox {
+  readonly root: string;
+  readonly home: string;
+  readonly localAppData: string;
+  readonly appData: string;
+  readonly programFiles: string;
+  readonly temp: string;
+  /** Put first on PATH: the harness's stand-ins (terminal, agents) go here. */
+  readonly bin: string;
+  /** The app's data folder inside the sandbox (AppPaths): the settings database, logs, status records. */
+  readonly dataDir: string;
+  /** Where the engine listens and announces itself (engine.json). */
+  readonly controlDir: string;
+  readonly file: string;
+  readonly userEnvironmentFile: string;
+  readonly env: Readonly<Record<string, string>>;
+}
+
+export interface SandboxOptions {
+  /** The harness hub programs in the sandbox reach (AGENTS_TRAY_HUB). */
+  readonly hubUrl?: string;
+  /** URL prefixes redirected to local stand-ins; every other URL is blocked. */
+  readonly urls?: Readonly<Record<string, string>>;
+  /** Absolute program paths started as another program (macOS: /usr/bin/osascript). */
+  readonly programs?: Readonly<Record<string, string>>;
+}
+
+/** Variables of the real environment a GUI process needs to start on this OS; everything else is left out. */
+const PASSED_THROUGH: readonly string[] = isWindows
+  ? ['SystemRoot', 'SystemDrive', 'windir', 'ComSpec', 'PATHEXT', 'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE',
+    'OS', 'ProgramData', 'ProgramFiles', 'ProgramFiles(x86)', 'ProgramW6432', 'CommonProgramFiles',
+    'CommonProgramFiles(x86)', 'CommonProgramW6432', 'PUBLIC', 'USERNAME', 'USERDOMAIN', 'DOTNET_ROOT']
+  : ['DISPLAY', 'WAYLAND_DISPLAY', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS', 'XDG_CURRENT_DESKTOP',
+    'XDG_SESSION_TYPE', 'XDG_SESSION_DESKTOP', 'LANG', 'LC_ALL', 'USER', 'LOGNAME', 'SHELL', 'DOTNET_ROOT',
+    'GDK_BACKEND'];
+
+/** Root of every sandbox of this run: short, so Unix socket paths stay under the platform's limit. */
+const runRoot = path.join(os.tmpdir(), 'at-e2e', `${process.pid}-${Date.now().toString(36)}`);
+
+export function createSandbox(options: SandboxOptions = {}): Sandbox {
+  const root = path.join(runRoot, crypto.randomBytes(3).toString('hex'));
+  const home = path.join(root, 'home');
+  const localAppData = path.join(home, 'AppData', 'Local');
+  const appData = path.join(home, 'AppData', 'Roaming');
+  const programFiles = path.join(root, 'programs');
+  const temp = path.join(root, 'tmp');
+  const bin = path.join(root, 'bin');
+  const controlDir = path.join(root, 'c');
+  const xdgData = path.join(home, '.local', 'share');
+  const dataDir = isWindows
+    ? path.join(localAppData, 'AgentsTray')
+    : isMac
+      ? path.join(home, 'Library', 'Application Support', 'AgentsTray')
+      : path.join(xdgData, 'AgentsTray');
+  for (const folder of [home, localAppData, appData, programFiles, temp, bin, controlDir]) {
+    fs.mkdirSync(folder, { recursive: true });
+  }
+
+  const file = path.join(root, 'sandbox.json');
+  const userEnvironmentFile = path.join(root, 'user-environment.json');
+  const description = {
+    home,
+    localAppData,
+    appData,
+    programFiles,
+    userEnvironment: userEnvironmentFile,
+    // Every HTTPS call of the app goes to the hub's copy of the internet under its own host (https://H/P → <hub>net/H/P).
+    urls: { ...(options.hubUrl ? { 'https://': `${options.hubUrl}net/` } : {}), ...options.urls },
+    blockOtherUrls: true,
+    programs: options.programs ?? {},
+  };
+  fs.writeFileSync(file, JSON.stringify(description, null, 2));
+
+  return {
+    root, home, localAppData, appData, programFiles, temp, bin, dataDir, controlDir, file, userEnvironmentFile,
+    env: environment({ home, localAppData, appData, temp, bin, xdgData, file }, options.hubUrl),
+  };
+}
+
+function environment(folders: {
+  home: string; localAppData: string; appData: string; temp: string; bin: string; xdgData: string; file: string;
+}, hubUrl: string | undefined): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const name of PASSED_THROUGH) {
+    const value = process.env[name];
+    if (value !== undefined) env[name] = value;
+  }
+
+  env.AGENTS_TRAY_SANDBOX = folders.file;
+  if (hubUrl) env.AGENTS_TRAY_HUB = hubUrl;
+  env.HOME = folders.home;
+  env.TEMP = folders.temp;
+  env.TMP = folders.temp;
+  env.TMPDIR = folders.temp;
+  if (isWindows) {
+    const systemRoot = process.env.SystemRoot ?? 'C:\\Windows';
+    env.USERPROFILE = folders.home;
+    env.LOCALAPPDATA = folders.localAppData;
+    env.APPDATA = folders.appData;
+    env.PATH = [folders.bin, path.join(systemRoot, 'System32'), systemRoot, path.join(systemRoot, 'System32', 'Wbem'),
+      path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0')].join(';');
+  } else {
+    env.XDG_DATA_HOME = folders.xdgData;
+    env.XDG_CONFIG_HOME = path.join(folders.home, '.config');
+    env.XDG_CACHE_HOME = path.join(folders.home, '.cache');
+    env.PATH = [folders.bin, '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(':');
+  }
+
+  return env;
+}

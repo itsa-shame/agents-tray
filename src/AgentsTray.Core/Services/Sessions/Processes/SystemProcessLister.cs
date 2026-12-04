@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Sessions.Models;
 
 namespace AgentsTray.Core.Services.Sessions.Processes;
@@ -11,13 +12,20 @@ public sealed class SystemProcessLister(IProcessInspector inspector) : IProcessL
         return List(names, []);
     }
 
+    /// <summary>
+    ///     With a <see cref="Machine.Processes" /> scope (a test sandbox) only the processes that carry its variable are
+    ///     listed: the machine's other agents are not this app's.
+    /// </summary>
     public IReadOnlyList<AgentProcess> List(IReadOnlyList<string> names, IReadOnlyCollection<string> variables)
     {
+        var scope = Machine.Current.Processes;
         var result = new List<AgentProcess>();
         foreach (var name in names)
         foreach (var process in Process.GetProcessesByName(name))
             using (process)
             {
+                if (scope is not null && !scope.Includes(inspector.Variables(process.Id, [scope.Variable]))) continue;
+
                 result.Add(new AgentProcess(process.Id, StartOf(process),
                     Normalize(inspector.WorkingDirectory(process.Id)), inspector.Arguments(process.Id))
                 {

@@ -23,13 +23,15 @@
             <Grid x:Name="Header" ColumnDefinitions="*,Auto" Margin="{StaticResource SettingsHeaderMargin}">
                 <Label Text="{Binding T.Settings}" Style="{StaticResource TypeBodyStrong}" />
                 <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Static design:Icons.Close}"
-                                     Command="{Binding CloseCommand}" ToolTipProperties.Text="{Binding T.Back}" />
+                                     AutomationId="settings-close" Command="{Binding CloseCommand}"
+                                     ToolTipProperties.Text="{Binding T.Back}" />
             </Grid>
 
             <!-- Columns (window) or rows (card): SettingsView.InWindow. -->
             <Grid x:Name="Body" Grid.Row="1">
                 <Grid x:Name="NavPane" RowDefinitions="Auto,*">
-                    <Entry x:Name="QueryBox" Text="{Binding Query}" Placeholder="{Binding T.SettingsSearch}"
+                    <Entry x:Name="QueryBox" AutomationId="settings-search" Text="{Binding Query}"
+                           Placeholder="{Binding T.SettingsSearch}"
                            PlaceholderColor="{DynamicResource TextTertiaryColor}" ClearButtonVisibility="WhileEditing"
                            Style="{StaticResource Field}" />
 
@@ -82,6 +84,7 @@
                                                     </controls:Glyph>
                                                 </ContentView>
                                                 <ContentView Grid.Column="1"
+                                                             AutomationId="{Binding Page, StringFormat='settings-nav:{0}'}"
                                                              Background="{DynamicResource HitFillBrush}"
                                                              Padding="{StaticResource TreeTitlePadding}">
                                                     <ContentView.GestureRecognizers>
@@ -113,7 +116,8 @@
                         <HorizontalStackLayout Spacing="2" BindableLayout.ItemsSource="{Binding Tabs}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="rows:SettingsNavItem">
-                                    <Border Style="{StaticResource Tab}">
+                                    <Border Style="{StaticResource Tab}"
+                                            AutomationId="{Binding Page, StringFormat='settings-nav:{0}'}">
                                         <Border.Behaviors>
                                             <controls:HoverBehavior />
                                         </Border.Behaviors>
@@ -201,6 +205,7 @@
                                   Margin="{StaticResource SettingsFormMargin}">
                                 <Label Text="{Binding T.LanguageField}" Style="{StaticResource TypeBody}" />
                                 <controls:SelectBox Grid.Column="1" WidthRequest="{StaticResource SelectWidth}"
+                                                    AutomationId="settings-language"
                                                     Options="{Binding LanguageOptions}"
                                                     SelectedValue="{Binding SelectedLanguage}"
                                                     Command="{Binding ChooseLanguageCommand}"
@@ -1661,11 +1666,13 @@
                 <BoxView Style="{StaticResource Divider}" Margin="0" />
                 <HorizontalStackLayout x:Name="FooterButtons" Grid.Row="1" HorizontalOptions="End"
                                        Spacing="{StaticResource FooterButtonSpacing}">
-                    <controls:CardButton Kind="Accent" Text="{Binding T.OkButton}" Command="{Binding OkCommand}"
+                    <controls:CardButton Kind="Accent" AutomationId="settings-ok" Text="{Binding T.OkButton}"
+                                         Command="{Binding OkCommand}"
                                          MinimumWidthRequest="{StaticResource FooterButtonWidth}" />
-                    <controls:CardButton Kind="Standard" Text="{Binding T.Cancel}" Command="{Binding CloseCommand}"
+                    <controls:CardButton Kind="Standard" AutomationId="settings-cancel" Text="{Binding T.Cancel}"
+                                         Command="{Binding CloseCommand}"
                                          MinimumWidthRequest="{StaticResource FooterButtonWidth}" />
-                    <controls:CardButton Kind="Standard" Text="{Binding T.ApplyButton}"
+                    <controls:CardButton Kind="Standard" AutomationId="settings-apply" Text="{Binding T.ApplyButton}"
                                          Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}"
                                          MinimumWidthRequest="{StaticResource FooterButtonWidth}" />
                 </HorizontalStackLayout>

@@ -4,8 +4,11 @@ namespace AgentsTray.Core.Services.Installations.Freeze;
 
 public static class UserEnvironments
 {
+    /// <summary>The user's environment on <paramref name="os" />, or the sandbox's file (<see cref="Machine.UserEnvironmentFile" />).</summary>
     public static IUserEnvironment For(HostOs os, string home)
     {
+        if (Machine.Current.UserEnvironmentFile is { } file) return new FileUserEnvironment(file);
+
         return os switch
         {
             HostOs.Windows => new WindowsUserEnvironment(),

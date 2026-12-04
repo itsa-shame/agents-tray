@@ -1,0 +1,91 @@
+import { test as base, type TestInfo } from '@playwright/test';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { type AgentName, emulatorExecutable, installAgents } from './agents';
+import { TrayApp } from './app';
+import { Hub } from './hub';
+import { type EmulatorBinary, installRoutes, readEmulator } from './net/installs';
+import { createSandbox, type Sandbox } from './sandbox';
+
+interface Options {
+  /** Agents installed into the sandbox before the app starts (`test.use({ agents: ['claude'] })`). */
+  agents: AgentName[];
+}
+
+interface Fixtures {
+  hub: Hub;
+  sandbox: Sandbox;
+  app: TrayApp;
+}
+
+/**
+ * Each test gets its own hub, a fresh sandbox that reaches it (with the agents the test asks for), and the test build
+ * started in it with a connected engine. After the test the app is quit, the emulators are ended, and the journal, the
+ * hub's records, logs and output are attached; on failure the window trees and the data folder are kept too.
+ */
+export const test = base.extend<Fixtures & Options>({
+  agents: [[], { option: true }],
+
+  // eslint-disable-next-line no-empty-pattern
+  hub: async ({}, use, testInfo) => {
+    const hub = await Hub.start();
+    let emulator: EmulatorBinary | undefined;
+    hub.addRoute(installRoutes(() => hub.backends, () => (emulator ??= readEmulator(emulatorExecutable())), hub.url));
+    try {
+      await use(hub);
+    } finally {
+      await hub.stop();
+      const file = testInfo.outputPath('engine', 'sink.jsonl');
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      hub.save(file);
+      await testInfo.attach('sink.jsonl', { path: file });
+    }
+  },
+
+  sandbox: async ({ hub, agents }, use) => {
+    const sandbox = createSandbox({ hubUrl: hub.url });
+    await installAgents(sandbox, hub, agents);
+    await use(sandbox);
+  },
+
+  app: async ({ sandbox }, use, testInfo) => {
+    const artifactsDir = testInfo.outputPath('engine');
+    const app = await TrayApp.launch(sandbox, { artifactsDir });
+    try {
+      await use(app);
+    } finally {
+      const failed = testInfo.status !== testInfo.expectedStatus;
+      if (failed) await saveTrees(app, artifactsDir);
+      await app.stop();
+      await attachArtifacts(testInfo, sandbox, artifactsDir, failed);
+    }
+  },
+});
+
+export { expect } from '@playwright/test';
+
+async function saveTrees(app: TrayApp, artifactsDir: string): Promise<void> {
+  try {
+    const trees = await app.client.call('tree', { hidden: false });
+    fs.writeFileSync(path.join(artifactsDir, 'trees.json'), JSON.stringify(trees, null, 2));
+  } catch {
+    // The app may be gone already; the journal and logs still tell what happened.
+  }
+}
+
+async function attachArtifacts(testInfo: TestInfo, sandbox: Sandbox, artifactsDir: string,
+  failed: boolean): Promise<void> {
+  for (const name of ['ui-actions.jsonl', 'app-output.log', 'trees.json']) {
+    const file = path.join(artifactsDir, name);
+    if (fs.existsSync(file)) await testInfo.attach(name, { path: file });
+  }
+
+  const logs = path.join(sandbox.dataDir, 'logs');
+  if (fs.existsSync(logs)) {
+    for (const name of fs.readdirSync(logs)) await testInfo.attach(`logs/${name}`, { path: path.join(logs, name) });
+  }
+
+  if (failed && fs.existsSync(sandbox.dataDir)) {
+    fs.cpSync(sandbox.dataDir, path.join(artifactsDir, 'data'), { recursive: true });
+  }
+}
