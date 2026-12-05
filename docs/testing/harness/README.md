@@ -28,7 +28,7 @@ the hub), `engine/app-output.log`, the app's logs (attached to the report) and, 
 `dotnet build <head> -p:TestEngine=true` (see `Directory.Build.props`) defines `AGENTS_TRAY_TEST_ENGINE`, adds
 `src\AgentsTray.TestEngine` to the head and builds into `bin\test-engine` / `obj\test-engine`, apart from the ordinary
 build. The CLI must be restored with the same property first; `tests/e2e/scripts/build-app.mjs` does both and publishes
-the emulators (`tests\AgentsTray.Emulators`) as one single-file executable into `tests/e2e/.build/emulators`. Without
+the sandbox's stand-ins (`src\AgentsTray.Sandbox`) as one single-file executable into `tests/e2e/.build/sandbox`. Without
 `--ui-test-control` a test build runs like a release one; a release build has neither the engine nor the sandbox.
 
 ## Sandbox
@@ -36,9 +36,9 @@ the emulators (`tests\AgentsTray.Emulators`) as one single-file executable into 
 `tests/e2e/lib/sandbox.ts` makes one folder per test under the temp folder: `home` (with `AppData\Local` and
 `AppData\Roaming`), `programs`, `tmp`, `bin` (first on `PATH`; the harness's stand-ins go there), `c` (the engine's
 control folder), `sandbox.json` and `user-environment.json`. The app starts with an environment built from scratch: the
-few system variables a GUI process needs, the sandbox's folders, `PATH` of `bin` and the system folders, and
-`AGENTS_TRAY_SANDBOX=<sandbox.json>`. What variables cannot redirect, Core reads from that file through `Machine`
-(`src\AgentsTray.Core\Platform\Machine.cs`, `SandboxFile.cs`):
+few system variables a GUI process needs, the sandbox's folders, `PATH` of `bin`, the tools' folders and the system
+folders, and `AGENTS_TRAY_SANDBOX=<sandbox.json>`. What variables cannot redirect, Core reads from that file through
+`Machine` (`src\AgentsTray.Core\Platform\Machine.cs`, `SandboxFile.cs`):
 
 | Key | Stands in for |
 |---|---|
@@ -48,6 +48,19 @@ few system variables a GUI process needs, the sandbox's folders, `PATH` of `bin`
 | `programs` | absolute program paths (macOS `/usr/bin/osascript`) |
 | `urls` from the harness | `https://` → `<hub>net/`: every HTTPS call of the app reaches the hub under its own host |
 | — | registry reads are off; only processes with the same `AGENTS_TRAY_SANDBOX` count as agents |
+
+`user-environment.json` is the user's own variables, as Windows keeps them in HKCU\Environment: what an installer adds
+(`Path`) and what a freeze writes (`AGY_CLI_DISABLE_AUTO_UPDATE`). A process the harness starts later — the app, an
+installer, npm — gets them the way a process started from the desktop does: the user's variables over the machine's, the
+user's `Path` after the machine's `PATH` (`processEnv`); a process already running keeps its own.
+
+Package managers a test asks for (`test.use({ tools: ['npm', 'winget'] })`, or implied by its agents) are put in place by
+`lib/tools.ts`:
+
+| Tool | In the sandbox | Notes |
+|---|---|---|
+| npm | the real npm: a copy of the Node.js the harness runs on (made once per run), `<programs>\nodejs` a junction to it, `%APPDATA%\npm` the global prefix | `~/.npmrc` makes the hub its registry (`<hub>net/registry.npmjs.org/`) and turns the update check off; cache and logs in the sandbox's app data |
+| WinGet | the sandbox emulator as `%LOCALAPPDATA%\Microsoft\WindowsApps\winget.exe`, `…\WinGet\Links` on PATH | the real WinGet cannot be kept in a sandbox: it installs into the user's own profile and registry, and a source of one's own needs administrator rights and HTTPS |
 
 ## Hub
 
@@ -61,30 +74,43 @@ through `AGENTS_TRAY_HUB`. It keeps every request in `records` (secret headers l
 | `GET /control/agents/<id>/commands` | the emulator, in a loop | the next steps (held up to 15 s; 204 when none) |
 | `POST /control/agents/<id>/events` | the emulator | `done` for each step, with its result |
 | `POST /sink/<kind>` | a stand-in | something sent outward: `terminal` (the command line the app gave `wt.exe`) |
-| `/net/<host>/<path>` | the app, the emulators, the install scripts | the hub's copy of the internet: `https://H/P` goes to `/net/H/P` (the sandbox's URL rewrite for the app, `Cloud` in the emulators). `lib/net`: the agents' install sources (`installs.ts`, `installScripts.ts`) and backends (`anthropic.ts`, `openai.ts`, `google.ts`); anything else is a recorded 404 |
+| `/net/<host>/<path>` | the app, the stand-ins, npm, the install scripts | the hub's copy of the internet: `https://H/P` goes to `/net/H/P` (the sandbox's URL rewrite for the app, `Cloud` in the stand-ins, `~/.npmrc` for npm). `tests/e2e/hub`: the install sources — the agents' installers and downloads (`installs.ts`, `installScripts.ts`), the npm registry (`npm.ts`), WinGet's source (`winget.ts`), GitHub (`github.ts`: Codex's tags and assets, winget-pkgs); `lib/net`: the agents' backends (`anthropic.ts`, `openai.ts`, `google.ts`); anything else is a recorded 404 |
 
 What each agent installs from and sends, and what of it is reproduced: [agents.md](agents.md).
 
 In a test: `hub.waitForAgent('claude')` → an `AgentHandle` (`info`, `events`, `send(step)` waits for `done`,
 `post(step)` does not), `hub.queueFor(kind, steps)` before the agent starts, `hub.sink('terminal')`,
 `hub.net(host?, pathPrefix?)` for what reached the internet (`lib/expectNet.ts`: `netCalls`, `netBodies`), and
-`hub.backends` — the limits, quota, plan and latest versions the backends report — to change at any time.
+`hub.backends` — the limits, quota, plan, and the versions each channel publishes (`latestVersion`, Claude's
+`stableVersion`, `versions`) — to change at any time.
 
-## Emulators
+Every agent download is the sandbox emulator, and each version is told apart the way real builds are: `hub.builds`
+(`lib/net/emulatorBuilds.ts`) appends a little padding and `#sandbox-emulator version=<v>` to the build for a version,
+and the stand-in reads its version from its own last bytes (`EmulatorVersion`). So a binary a switch put in place, a
+build WinGet unpacked or a kept copy all tell the right version, and two versions differ in size as real builds do.
 
-`tests\AgentsTray.Emulators`: one executable that plays the program its file is named after (`claude…`, `codex…`,
-`agy…` / `antigravity…` / `cli_…`, `wt`). It shares no code with the app (it writes the agents' formats as the agents
-do), refuses to run without `AGENTS_TRAY_SANDBOX`, and writes only under the sandbox's home (`USERPROFILE` / `HOME`).
-`lib/agents.ts` installs the agents through their own install scripts served by the hub — the same chain of downloads
-and the same files as the real installers — and `test.use({ agents: ['claude', 'codex', 'agy'] })` does it before the
-app starts. An install's version is the one the hub's release channel names (`hub.backends.*.latestVersion`).
+## Stand-ins
+
+`src\AgentsTray.Sandbox` (`sandbox-emulator`): one executable that plays the program its file is named after — the
+agents (`claude…`, `codex…`, `agy…` / `antigravity…` / `cli_…`; folder `Agents`) and the tools the app drives around
+them (`wt`, `winget`; folder `Tools`). It shares no code with the app (it writes the agents' formats as the agents do),
+refuses to run without `AGENTS_TRAY_SANDBOX`, and writes only under the sandbox's home (`USERPROFILE` / `HOME`); it is
+never part of a release.
+
+`lib/agents.ts` installs the agents before the app starts, named in `test.use({ agents: [...] })` as
+`<agent>[:<how>][@<version>]`: `claude` (its own installer, the latest version), `claude@2.0.8`, `codex:npm@0.171.0`,
+`agy:winget`. Each way walks the same chain of downloads and leaves the same files as the real one: the agent's own
+install script served by the hub, the real npm, or WinGet's stand-in. The folder an agent's own installer runs it from
+joins the user's `Path` (Codex's and agy's installers add it, Claude's tells the person to). The specs are strings
+because Playwright reads an option array whose second item is an object as a `[value, options]` pair.
 
 | Name | Installed by | Plays |
 |---|---|---|
-| `claude` | `claude.ai/install.ps1` → bootstrap → `claude install`: `~/.local/bin/claude(.exe)`, `~/.local/share/claude/versions/<v>`; the status line through `agents-tray-cli install-statusline` | `--version`; `install`; a session in the current folder (`--resume <id>` keeps an id): `sessions/<pid>.json` (pid, `procStart` on Windows, `idle` / `busy`), the transcript `projects/<folder>/<session>.jsonl`, `history.jsonl`; the Messages API, whose limit headers go to the status line; the telemetry; the status-line command from `settings.json` |
+| `claude` | `claude.ai/install.ps1` → bootstrap → `claude install`: `~/.local/bin/claude(.exe)`, `~/.local/share/claude/versions/<v>`; or npm (`%APPDATA%\npm\claude.cmd`), or WinGet; the status line through `agents-tray-cli install-statusline` | `--version`; `install [stable\|latest\|<version>]` (fetches the version, checks its sha256, keeps it, replaces even a running launcher); the background updater of a native install at the start of a session (off with `DISABLE_AUTOUPDATER` in the environment or the settings' `env`); a session in the current folder (`--resume <id>` keeps an id): `sessions/<pid>.json` (pid, `procStart` on Windows, `idle` / `busy`), the transcript `projects/<folder>/<session>.jsonl`, `history.jsonl`; the Messages API, whose limit headers go to the status line; the telemetry; the status-line command from `settings.json` |
 | `codex` | `chatgpt.com/codex/install.ps1` → releases → package: `CODEX_HOME/packages/standalone/releases/<v>`, `current`, `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin`; `auth.json` as `codex login` leaves it | `--version`; the TUI (`resume <id>`): the update check, the rollout `sessions/YYYY/MM/DD/rollout-…-<thread>.jsonl` (meta, turn, `task_started` / `task_complete`, `token_count` with the backend's limits), `session_index.jsonl` names; the Responses API; analytics and OTLP metrics |
 | `agy` | `antigravity.google/cli/install.ps1` → manifest → build → `agy install`: `%LOCALAPPDATA%\agy\bin\agy.exe`; the sign-in token file; the status line | `--version`; `install`; a session (`--conversation`, `--gemini_dir`): the update check, `loadCodeAssist`, every state change to the status-line command through `cmd /c` / `sh -c`, `history.jsonl`, the conversation, `last_conversations.json`; `streamGenerateContent` and `retrieveUserQuota`; usage statistics to Clearcut |
-| `wt` | copied to `<sandbox>/bin/wt.exe` (Windows; first on `PATH`) | Windows Terminal: parses `-w … new-tab -d <folder> <program> <args…>`, records it in `/sink/terminal`, starts the program in that folder with no window, returns at once |
+| `wt` | copied to `<sandbox>/bin/wt.exe` (Windows; first on `PATH`) | Windows Terminal: parses `-w … new-tab -d <folder> <program> <args…>`, records it in `/sink/terminal`, starts the program in that folder with no window and its input closed (a command that waits for Enter at its end sees it pressed), returns at once |
+| `winget` | copied to `%LOCALAPPDATA%\Microsoft\WindowsApps\winget.exe` (`tools: ['winget']`) | WinGet for portable packages: `install --id <id> [--version v] [--force]` reads the version list and the merged manifest from the hub's copy of its CDN, downloads the installer it names, checks its sha256, puts it in `WinGet\Packages\<id>_Microsoft.Winget.Source_8wekyb3d8bbwe` (a zip unpacked), links the command in `WinGet\Links` and adds that folder to the user's `Path`; `uninstall --id <id>`; WinGet's messages and exit codes |
 
 Steps (`AgentHandle.send` / `post`):
 - every agent: `{type: 'prompt', text, reply?, workMs?, contextTokens?, contextWindow?, model?, title?}` — a turn of
@@ -105,7 +131,8 @@ engine writes to `<control folder>/engine.json` once it listens (`{"protocol": 1
 
 A **target** is `{"window": "settings", "path": ["subscription:work", "rename"]}` (each id looked up inside the control
 the previous one found; `window` optional) or just `"settings-ok"`. Where several controls match and exactly one is
-shown, that one is meant; otherwise none or several is an error whose `data` holds the window trees.
+shown, that one is meant; otherwise none or several is an error whose `data` holds the window trees. An id that ends in
+`*` matches every id that starts with the rest: `queryAll` of `["versions-installs", "install:*"]` lists a table's rows.
 
 | Method | Params | Result |
 |---|---|---|
@@ -122,14 +149,15 @@ shown, that one is meant; otherwise none or several is an error whose `data` hol
 | `tray.activate` / `tray.menu` / `tray.invoke` | — / — / `path` (entry texts, submenus first) | — / the menu's entries / — |
 | `hotkey.press` / `hotkey.record` | `action` / `modifiers` + `key`, or `cancel` | — / `{delivered}` |
 | `picker.answer` / `dialog.answer` | `folder` (null cancels) / `button` (its text) | `{delivered}` (kept for the next request when none waits) |
-| `pending` | — | the dialog, folder pick or shortcut recording waiting for an answer |
+| `pending` | — | the dialog (`{dialog, title, message, buttons}`), folder pick or shortcut recording waiting for an answer |
 | `note` | `text` | the journal entry (a mark between a test's phases) |
 | `exit` | — | asks the app to quit, as `agents-tray --exit` does |
 
 A control's **properties**: `type`, `id`, `path`, `window`, `visible`, `enabled`, `bounds`, `text`, `texts` (the labels
-shown inside it), the state properties it has (`isChecked`, `selectedValue`, `placeholder`…), and for an identified
-control `model`: the plain values of the item it is bound to and of the records that item holds (a session row:
-`Row.Title`, `Row.Working`, `Row.PercentText`, `Row.Details`…).
+shown inside it), the state properties it has (`isChecked`, `selectedValue`, `placeholder`…), a select's `options`
+(`[{value, text}]`, the values `select` takes), and for an identified control `model`: the plain values of the item it
+is bound to and of the records that item holds (a session row: `Row.Title`, `Row.Working`, `Row.PercentText`,
+`Row.Details`…; an install row: `Executable`, `Method`, `Version`, `IsTray`, `IsOnPath`, `IsSelected`).
 
 Errors: `-32001` not found, `-32002` ambiguous, `-32003` not actionable (hidden, disabled, wrong kind of control),
 `-32004` timeout, `-32005` wrong state, and JSON-RPC's own codes.
@@ -184,3 +212,11 @@ test('SES: a session goes working, then idle', async ({ app, hub }) => {
 Name tests after the manual plans' case ids (`SET-…`, `CARD-…`) where one exists. Prefer files (the settings database
 through `lib/db.ts`, the data folder) and the journal as evidence over screenshots. A control a test needs gets an id
 first ([ui-ids.md](ui-ids.md)).
+
+More helpers: `lib/versionsPage.ts` (Settings › Installations: `VersionsPage.open(app)`, `rows()`, `waitForRow(match)`,
+the page's locators; `terminalRequests(hub)` — every command line the app gave the terminal; `scriptCommandLine` — an
+installer's command as the app shows it); `lib/logs.ts` (`waitForLog(sandbox, 'app' | 'cli', text)` over the messages of
+`<data>/logs`); `lib/db.ts` (`agentVersion(sandbox, 'codex')` — the tray's install and the pinned version);
+`app.dialogs.waitFor()` / `app.dialogs.answer(button)` for a question the app asks; `runCli(sandbox, args)` and
+`runTool(sandbox, 'npm' | 'winget', args)` (`lib/agents.ts`) for what a person runs in a terminal of their own;
+`userEnvironment(sandbox)` (`lib/sandbox.ts`) for the user's variables.

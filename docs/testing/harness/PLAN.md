@@ -26,13 +26,15 @@ tests/e2e  (Playwright, TypeScript)                       test build of the app 
              │                                              │  tree dump, screenshots, shell decorator │
              │                                              │ Core reads the machine from the sandbox  │
              ▼                                              └───────┬──────────────────────────────────┘
-  hub (Node HTTP, one per run)  ◄── feeds, installs, downloads ─────┤ (versions page, install, switch)
-   /feeds    local install sources                                  │
-   /cloud    the agents' backends (scripted replies, limits)        │ starts through the sandbox terminal
+  hub (Node HTTP, one per test) ◄── feeds, installs, downloads ─────┤ (versions page, install, switch)
+   /net      the hub's copy of the internet:                        │
+             install sources (tests/e2e/hub) and backends            │ starts through the sandbox terminal (wt)
    /sink     every request recorded, queryable by tests             ▼
-   /control  the emulators' scripts  ◄──────────────────────  emulators claude / codex / agy
-                                                               write the files the real agents write,
-                                                               call the status-line command, talk to /cloud
+   /control  the stand-ins' scripts ◄─────────────────────────  sandbox-emulator as claude / codex / agy,
+                                                               wt, winget (src/AgentsTray.Sandbox): write the
+                                                               files the real ones write, call the status-line
+                                                               command, talk to /net; the real npm uses /net
+                                                               as its registry
 ```
 
 ### 1. Test engine — `src/AgentsTray.TestEngine`
@@ -73,8 +75,9 @@ scenario list.
 ### 2. Sandbox
 
 One folder per test. What environment variables can redirect, the harness sets in the app's environment: `HOME`,
-`USERPROFILE`, `LOCALAPPDATA`, `APPDATA`, `XDG_*`, `TEMP`, and a `PATH` of the sandbox's `bin` and the system folders
-only (no `CLAUDE_CONFIG_DIR`, `CODEX_HOME` or other variable of the real user). The rest comes from `sandbox.json`,
+`USERPROFILE`, `LOCALAPPDATA`, `APPDATA`, `XDG_*`, `TEMP`, and a `PATH` of the sandbox's `bin`, the tools a test asks for
+(npm, WinGet) and the system folders, then the user's `Path` from the sandbox's user environment file, as Windows
+composes it for a new process (no `CLAUDE_CONFIG_DIR`, `CODEX_HOME` or other variable of the real user). The rest comes from `sandbox.json`,
 named by `AGENTS_TRAY_SANDBOX`, which processes started from the app inherit (the CLI that a status line runs, the
 agents): the known folders (Windows' `GetFolderPath` ignores the environment), the user environment store (a file
 instead of HKCU / shell profiles), URL prefixes redirected to the hub with every other URL blocked (feeds, downloads,
@@ -89,13 +92,18 @@ file (`SandboxFile`). The terminal needs no seam on Windows and Linux (`wt.exe` 
 macOS `/usr/bin/osascript` is mapped. The token key store (Keychain / Secret Service through `security` /
 `secret-tool`) is mapped the same way when the macOS and Linux runs need it.
 
-### 3. Emulators — `tests/harness/emulators`
+### 3. Stand-ins — `src/AgentsTray.Sandbox`
 
-One .NET console app published three times as `claude`, `codex` and `agy` (its personality from its file name), so
-the app finds, probes, starts and inspects real processes with the real names. Each one:
+One .NET executable (`sandbox-emulator`, never in a release), copied as `claude`, `codex`, `agy`, `wt` or `winget` (its
+personality from its file name), so the app finds, probes, starts and inspects real processes with the real names. The
+tools: `wt` plays Windows Terminal (records the command line, starts the program without a window, input closed);
+`winget` plays WinGet for portable packages from the hub's copy of its source (the real one installs into the user's
+own profile and registry). npm is the real one, with the hub as its registry. Each agent:
 
-- answers `--version` from the install it belongs to (a version file the installer wrote); `--help` is not needed
-  (`KnownFlags` is the app's own table);
+- answers `--version` from its own file: every build the hub serves ends with its version (`--help` is not needed,
+  `KnownFlags` is the app's own table); installs itself and other versions as its installer does (`claude install
+  <version>`, `agy install`), and updates itself where the real agent does (Claude's background updater, with its
+  switches);
 - signs in the way the app expects (`claude setup-token`, Codex's `auth.json`, agy's folder) without a browser;
 - in a session, writes what the real agent writes and the app reads: Claude's `sessions/<pid>.json` with its own pid
   and start time (the app probes that the pid lives and started then) and its transcript
@@ -106,26 +114,28 @@ the app finds, probes, starts and inspects real processes with the real names. E
 - registers with `/control` (kind, pid, cwd, arguments, environment) and follows the script it gets: work for N s,
   go idle, set the context fill, rename the thread, exit.
 
-### 4. Hub — `tests/e2e/hub`
+### 4. Hub — `tests/e2e/lib/hub.ts`, `tests/e2e/hub`
 
-A Node HTTP server per run, started by Playwright's global setup:
+A Node HTTP server per test (the `hub` fixture):
 
-- `/feeds`: npm registry documents and tarballs, GitHub tag refs, the agy manifest and winget-pkgs files, install
-  scripts that "install" an emulator build into the sandbox, agy build downloads.
-- `/cloud`: the agents' backends (Anthropic messages, the Codex responses API, agy's endpoints) with scripted replies,
-  usage and limit headers, sign-in endpoints.
+- `/net/<host>/<path>`, the hub's copy of the internet. The install sources (`tests/e2e/hub`): the agents' install
+  scripts and their downloads, the npm registry's documents and tarballs, WinGet's CDN source, GitHub's tag refs,
+  release assets and winget-pkgs files; every download a build of the stand-in for the version asked for. The
+  backends (`tests/e2e/lib/net`): Anthropic messages, the Codex responses API, agy's endpoints, with scripted replies,
+  usage and limit headers.
 - `/sink`: every request to the hub recorded (method, route, headers with secrets removed, body), queryable by tests
   and written to `sink.jsonl`.
-- `/control`: the emulators' registry and scripts.
+- `/control`: the stand-in agents' registry and scripts.
 - **Record mode** (opt-in, never in CI): a proxy in front of the real backends for real agents (`ANTHROPIC_BASE_URL`,
   Codex's base URL settings, an HTTPS proxy with the hub's own CA for the rest) that saves exchanges with secrets
-  removed as fixtures, so the emulators and `/cloud` follow what the real agents send.
+  removed as fixtures, so the stand-ins and `/net` follow what the real agents send.
 
 ### 5. Playwright project — `tests/e2e`
 
-pnpm, `@playwright/test`, Node 24 (its built-in `node:sqlite` reads `agents-tray.db`). Global setup builds the test
-build and the emulators and starts the hub; fixtures give each test a fresh sandbox, the app started in it with a
-connected engine client, and the hub's view of that sandbox. Specs follow the manual plans' areas and IDs
+pnpm, `@playwright/test`, Node 24 (its built-in `node:sqlite` reads `agents-tray.db`; its npm is copied into sandboxes).
+Global setup builds the test build and the stand-ins; fixtures give each test its own hub, a fresh sandbox with the
+tools and agents it asks for, the app started in it with a connected engine client, and the hub's view of that
+sandbox. Specs follow the manual plans' areas and IDs
 (`card.spec.ts` covers `CARD-*`, …). Each test keeps its artifacts: app and CLI logs, `ui-actions.jsonl`,
 `sink.jsonl`, screenshots, and on failure the window trees and the sandbox's data folder.
 
@@ -141,7 +151,7 @@ specs in the same commit. The ids and their windows are listed in `docs/testing/
 |---|---|---|
 | 1 ✓ | Sandbox seam (`Machine`); engine: channel, locators, click / fill / toggle / select, waits, journal, input recorder, tree dump, screenshots, shell decorator, dialogs port; ids in the settings window; Playwright project, fixtures | `settings.spec.ts`: choose a language, OK, the database holds it; the journal lists every step and the window opened / closed; Windows |
 | 2 ✓ | Claude emulator, `/control` + `/sink`, the `wt` stand-in, process scope; status line through the real CLI | `sessions.spec.ts`: New agent → wt → `agents-tray-cli run` → claude; the session appears on the card, goes working → idle, title and 40 % context show, the status record is saved, exit removes it (found and fixed: an opened card's first refresh waited for the closed card's 10 s tick) |
-| 3 | Done so far: `/net` (every HTTPS call of the app and the emulators to the hub under its host), the three own-installer chains and their downloads ([agents.md](agents.md)). Left: npm / Homebrew / WinGet channels, the versions page, install, switch, uninstall, freeze in the sandbox's user environment | `VER-*` P1 cases pass without network |
+| 3 ✓ | `/net` (every HTTPS call of the app, the stand-ins and npm to the hub under its host), the three own-installer chains, the real npm with the hub as its registry, WinGet's stand-in and source, the versions page's feeds, builds that carry their version, Claude's `install <version>` and updater; ids on the versions page; the sandbox's user environment (installers' `Path`, freezes). Homebrew moves to phase 6 | `versions.*.spec.ts`: P1 `VER-01, 05, 12, 19, 36, 39` and P2 `VER-08, 09, 20, 21, 22, 25, 26, 27, 28, 29, 33, 34, 37, 38, 40` pass without network (found and fixed: the Codex stand-in read only quoted config values) |
 | 4 | Done so far: the backends' model calls with limits (Claude headers, Codex headers + `codex.rate_limits`, agy quota), telemetry recorded. Left: sign-in (`setup-token`, `codex login`, agy), several subscriptions, launch configurations reaching the agent's arguments and environment | `SUB-*` and `CFG-*` P1 cases pass |
 | 5 ✓ | Codex and agy emulators, installed through their own scripts; each emulator sends what its agent sends ([agents.md](agents.md)) | `sessions.spec.ts`, `codex.spec.ts`, `agy.spec.ts`: each agent started from the card goes working → idle with its title and context; its install chain, model call, limits and telemetry are in the hub's records |
 | 6 | Linux and macOS heads; CI job on the hosted runners | the P1 suite passes on all three systems |

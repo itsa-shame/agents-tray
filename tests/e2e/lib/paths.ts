@@ -27,6 +27,21 @@ export function appExecutable(): string {
     'agents-tray');
 }
 
+/**
+ * The sandbox's stand-ins as one single-file build (src/AgentsTray.Sandbox; scripts/build-app.mjs publishes it here):
+ * copied as claude, codex, agy, wt or winget, it plays that program.
+ */
+export function sandboxEmulatorExecutable(): string {
+  return requireFile(path.join(repoRoot, 'tests', 'e2e', '.build', 'sandbox', isWindows ? 'sandbox-emulator.exe' : 'sandbox-emulator'),
+    'Build it with `pnpm build:app`.');
+}
+
+/** agents-tray-cli next to the test build (a Debug build copies it there). */
+export function cliExecutable(): string {
+  return requireFile(path.join(path.dirname(appExecutable()), isWindows ? 'agents-tray-cli.exe' : 'agents-tray-cli'),
+    'The test build has no CLI beside it.');
+}
+
 export function requireFile(file: string, hint: string): string {
   if (!fs.existsSync(file)) throw new Error(`${file} does not exist. ${hint}`);
   return file;

@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import { EngineClient, type JournalEntry } from './engineClient';
 import { AppWindow, Locator } from './locator';
 import { appExecutable, isWindows } from './paths';
-import type { Sandbox } from './sandbox';
+import { processEnv, type Sandbox } from './sandbox';
 
 /** An entry of a menu the app showed (MenuData in AgentsTray.TestEngine). */
 export interface MenuItem {
@@ -13,6 +13,14 @@ export interface MenuItem {
   readonly checked?: boolean;
   readonly enabled?: boolean;
   readonly items?: readonly MenuItem[];
+}
+
+/** A question the app asked (EngineDialogs): its kind (`alert`, `confirm`, `choose`), texts and buttons. */
+export interface DialogInfo {
+  readonly dialog: string;
+  readonly title: string;
+  readonly message: string;
+  readonly buttons: readonly string[];
 }
 
 export interface WindowInfo {
@@ -47,6 +55,16 @@ export class TrayApp {
 
   readonly dialogs = {
     answer: (button: string): Promise<{ delivered: boolean }> => this.client.call('dialog.answer', { button }),
+    /** The dialog the app is waiting on an answer for, once it asks (EngineDialogs). */
+    waitFor: async (timeoutMs = 10_000): Promise<DialogInfo> => {
+      const deadline = Date.now() + timeoutMs;
+      for (;;) {
+        const pending = await this.client.call<{ dialog: DialogInfo | null }>('pending');
+        if (pending.dialog) return pending.dialog;
+        if (Date.now() > deadline) throw new Error(`The app asked no question within ${timeoutMs} ms.`);
+        await sleep(POLL_MS);
+      }
+    },
   };
 
   readonly picker = {
@@ -67,7 +85,7 @@ export class TrayApp {
       ...(options.extraArgs ?? [])];
     const child = spawn(appExecutable(), args, {
       cwd: sandbox.home,
-      env: sandbox.env,
+      env: processEnv(sandbox),
       stdio: ['ignore', output, output],
       windowsHide: false,
     });

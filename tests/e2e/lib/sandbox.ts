@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { isMac, isWindows } from './paths';
+import { toolLayout, type ToolName } from './tools';
 
 /**
  * One test's machine: a folder tree that stands in for the user's home, application data, program files and temp,
@@ -24,6 +25,8 @@ export interface Sandbox {
   readonly controlDir: string;
   readonly file: string;
   readonly userEnvironmentFile: string;
+  /** The package managers the sandbox has (tools.ts puts them in place; their folders are on PATH). */
+  readonly tools: readonly ToolName[];
   readonly env: Readonly<Record<string, string>>;
 }
 
@@ -34,6 +37,8 @@ export interface SandboxOptions {
   readonly urls?: Readonly<Record<string, string>>;
   /** Absolute program paths started as another program (macOS: /usr/bin/osascript). */
   readonly programs?: Readonly<Record<string, string>>;
+  /** Package managers to have (npm, WinGet): their folders join PATH after `bin`. */
+  readonly tools?: readonly ToolName[];
 }
 
 /** Variables of the real environment a GUI process needs to start on this OS; everything else is left out. */
@@ -47,6 +52,11 @@ const PASSED_THROUGH: readonly string[] = isWindows
 
 /** Root of every sandbox of this run: short, so Unix socket paths stay under the platform's limit. */
 const runRoot = path.join(os.tmpdir(), 'at-e2e', `${process.pid}-${Date.now().toString(36)}`);
+
+/** A folder the sandboxes of this run share (a copy of Node.js for npm), created when first asked for. */
+export function runFolder(name: string): string {
+  return path.join(runRoot, name);
+}
 
 export function createSandbox(options: SandboxOptions = {}): Sandbox {
   const root = path.join(runRoot, crypto.randomBytes(3).toString('hex'));
@@ -82,15 +92,48 @@ export function createSandbox(options: SandboxOptions = {}): Sandbox {
   };
   fs.writeFileSync(file, JSON.stringify(description, null, 2));
 
+  const tools = [...new Set(options.tools ?? [])];
+  const toolPath = tools.flatMap((tool) => toolLayout(tool, { programFiles, appData, localAppData, home }).path);
   return {
-    root, home, localAppData, appData, programFiles, temp, bin, dataDir, controlDir, file, userEnvironmentFile,
-    env: environment({ home, localAppData, appData, temp, bin, xdgData, file }, options.hubUrl),
+    root, home, localAppData, appData, programFiles, temp, bin, dataDir, controlDir, file, userEnvironmentFile, tools,
+    env: environment({ home, localAppData, appData, temp, bin, xdgData, file }, toolPath, options.hubUrl),
   };
+}
+
+/**
+ * The user's own variables as the sandbox keeps them (user-environment.json, the stand-in for HKCU\Environment and the
+ * shell profiles): what installers (`Path`) and the app's freeze (`AGY_CLI_DISABLE_AUTO_UPDATE`) wrote.
+ */
+export function userEnvironment(sandbox: Sandbox): Record<string, string> {
+  if (!fs.existsSync(sandbox.userEnvironmentFile)) return {};
+  const text = fs.readFileSync(sandbox.userEnvironmentFile, 'utf8').replace(/^\uFEFF/, '');
+  return text.trim().length === 0 ? {} : JSON.parse(text) as Record<string, string>;
+}
+
+/** Puts a folder on the user's Path, as an installer does (new processes see it; running ones do not). */
+export function addToUserPath(sandbox: Sandbox, folder: string): void {
+  const variables = userEnvironment(sandbox);
+  const separator = isWindows ? ';' : ':';
+  const entries = (variables.Path ?? '').split(separator).filter((entry) => entry.length > 0);
+  if (entries.some((entry) => path.resolve(entry) === path.resolve(folder))) return;
+  fs.writeFileSync(sandbox.userEnvironmentFile, JSON.stringify({ ...variables, Path: [...entries, folder].join(separator) }));
+}
+
+/**
+ * The environment a process started now gets, as one a person starts from the desktop: the sandbox's machine
+ * environment with the user's variables over it, the user's Path after the machine's PATH.
+ */
+export function processEnv(sandbox: Sandbox): Record<string, string> {
+  const { Path: userPath, ...variables } = userEnvironment(sandbox);
+  const separator = isWindows ? ';' : ':';
+  const machine = sandbox.env.PATH.split(separator);
+  const extra = (userPath ?? '').split(separator).filter((entry) => entry.length > 0 && !machine.includes(entry));
+  return { ...sandbox.env, ...variables, PATH: [...machine, ...extra].join(separator) };
 }
 
 function environment(folders: {
   home: string; localAppData: string; appData: string; temp: string; bin: string; xdgData: string; file: string;
-}, hubUrl: string | undefined): Record<string, string> {
+}, toolPath: readonly string[], hubUrl: string | undefined): Record<string, string> {
   const env: Record<string, string> = {};
   for (const name of PASSED_THROUGH) {
     const value = process.env[name];
@@ -108,13 +151,13 @@ function environment(folders: {
     env.USERPROFILE = folders.home;
     env.LOCALAPPDATA = folders.localAppData;
     env.APPDATA = folders.appData;
-    env.PATH = [folders.bin, path.join(systemRoot, 'System32'), systemRoot, path.join(systemRoot, 'System32', 'Wbem'),
-      path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0')].join(';');
+    env.PATH = [folders.bin, ...toolPath, path.join(systemRoot, 'System32'), systemRoot,
+      path.join(systemRoot, 'System32', 'Wbem'), path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0')].join(';');
   } else {
     env.XDG_DATA_HOME = folders.xdgData;
     env.XDG_CONFIG_HOME = path.join(folders.home, '.config');
     env.XDG_CACHE_HOME = path.join(folders.home, '.cache');
-    env.PATH = [folders.bin, '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(':');
+    env.PATH = [folders.bin, ...toolPath, '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(':');
   }
 
   return env;

@@ -38,6 +38,15 @@ export function text(body: string, status = 200, contentType = 'text/plain'): Ne
   return { kind: 'text', status, body, contentType };
 }
 
+export function bytes(body: Buffer, contentType?: string): NetReply {
+  return { kind: 'bytes', status: 200, body, contentType };
+}
+
+/** A redirect to another URL of the internet (`https://…`), which the hub sends as its own copy of that URL. */
+export function redirect(location: string): NetReply {
+  return { kind: 'redirect', status: 302, location };
+}
+
 /** The reply text and context tokens an emulator asked for in its own headers (EmulatorHints). */
 export function hints(request: NetRequest, fallbackTokens: number): { reply: string; tokens: number } {
   const reply = request.headers['x-emulator-reply'];

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+      What the end-to-end harness (docs/testing/harness) puts into a test's sandbox in place of the real programs: one
+      executable, copied under the name of the program it plays — the agents (claude, codex, agy) and the tools the app
+      drives around them (wt, winget) — so the app finds, starts and inspects real processes with the real names. It
+      shares no code with the app: it writes the agents' files the way the agents do, which is what the app's readers
+      are tested against. Every agent download the hub serves is this build, carrying its version at its end
+      (EmulatorVersion). A GUI-subsystem executable on Windows, so neither it nor what it starts opens a console window
+      during a test. Never part of a release: CI and the packaging scripts build only the projects they name.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <OutputType>WinExe</OutputType>
+        <AssemblyName>sandbox-emulator</AssemblyName>
+        <RootNamespace>AgentsTray.Sandbox</RootNamespace>
+        <InvariantGlobalization>true</InvariantGlobalization>
+        <IsPackable>false</IsPackable>
+        <!--
+          No version of its own in the file: an installed copy plays the agent's version (the trailer the hub appends,
+          codex-package.json, a kept version of the same size), and the app must not read the harness's build number
+          from the file's version resource instead.
+        -->
+        <FileVersion>emulator</FileVersion>
+        <InformationalVersion>emulator</InformationalVersion>
+        <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+        <NoWarn>$(NoWarn);CS7035</NoWarn>
+    </PropertyGroup>
+
+</Project>

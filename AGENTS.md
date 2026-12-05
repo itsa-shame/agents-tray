@@ -205,6 +205,13 @@ src\AgentsTray.TestEngine  net10.0 MAUI library, only in a test build (-p:TestEn
                           InputRecorder (a person's input from the controls' events); Shell\: EngineShell (the head's
                           IPlatformShell made drivable), EngineDialogs (IDialogs), PendingAnswers, MenuData;
                           Diagnostics\: TreeDump, WindowCapture; TestEngineHosting.UseTestEngine, EngineStarter
+src\AgentsTray.Sandbox    sandbox-emulator (net10.0 exe, never in a release): what the end-to-end harness puts into a sandbox
+                          in place of the real programs, playing the one its file is named after. Agents\ Claude, Codex,
+                          Agy: their installers, session files, rollouts, status lines, model calls with limits,
+                          telemetry, self-update (docs/testing/harness/agents.md); Tools\ Terminal (wt: Windows
+                          Terminal), WinGet (portable installs from the hub's copy of its source); Hub\ (the hub client,
+                          scripted steps), Net\ (the hub's copy of the internet); every build reads its version from its
+                          own end (EmulatorVersion). Steered by the hub; shares no code with the app
 src\AgentsTray.App.props  what the three heads share: executable name (agents-tray), application id and title, the XAML
                           source generator, the UI and Core references, the app icon (assets\appicon.svg); in a test
                           build the TestEngine reference (each head's MauiProgram calls UseTestEngine under
@@ -245,17 +252,18 @@ tests\AgentsTray.Cli.Tests    the CLI: Arguments, the Command base (failures, ex
                           process on a scratch home (usage, argument errors, status line)
 tests\AgentsTray.Cli.IntegrationTests   switch's download of an Antigravity build (hash, archive, 404) from an nginx
                           container (Testcontainers): needs a Docker engine that runs Linux containers
-tests\AgentsTray.Emulators   agent-emulator: the stand-ins the end-to-end harness installs into a sandbox through the
-                          agents' own install scripts, playing the program they are named after (claude, codex, agy:
-                          their session files, rollouts, status lines, model calls with limits, telemetry — see
-                          docs/testing/harness/agents.md; wt: Windows Terminal), steered by the hub; shares no code
-                          with the app; tested by tests\AgentsTray.Emulators.Tests
+tests\AgentsTray.Sandbox.Tests   the sandbox stand-ins' plain parts: session files, rollouts, status lines, rate limits,
+                          the version trailer, file replacement, the updater's switches, wt's and WinGet's command lines,
+                          WinGet manifests and version lists
 tests\AgentsTray.TestEngine.Tests   the test engine's plain parts: switches, params, waits, model values, journal, menus
 tests\e2e                 Playwright (TypeScript, pnpm, Node 24): the test build started in a sandbox per test and driven
-                          through its engine; lib\ (sandbox, hub: /control + /sink + /net, net\: the agents' install
-                          sources and backends, agents: installs through the agents' scripts, engineClient, locator,
-                          app, db over node:sqlite, records, expectNet, fixtures), tests\*.spec.ts,
-                          scripts\build-app.mjs (docs/testing/harness/README.md)
+                          through its engine; lib\ (sandbox with its user environment, tools: the real npm with the hub
+                          as its registry and WinGet's stand-in, hub: /control + /sink + /net, net\: the agents'
+                          backends and the emulator builds per version, agents: installs by their own scripts, npm or
+                          WinGet, engineClient, locator, versionsPage, app, db over node:sqlite, logs, records,
+                          expectNet, fixtures), hub\ (the hub's copies of the install sources: the agents' installers,
+                          the npm registry, WinGet's source, GitHub), tests\*.spec.ts, scripts\build-app.mjs
+                          (docs/testing/harness/README.md)
 scripts\install.ps1 | install-macos.sh | install-linux.sh   build from this clone, then deploy
 scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI into one folder (Linux publishes inline;
                           macOS: the CLI inside the bundle, Contents/Helpers, signed with it)
@@ -934,7 +942,7 @@ dotnet test tests\AgentsTray.UI.Tests
 dotnet test tests\AgentsTray.App.Linux.Tests
 dotnet test tests\AgentsTray.Cli.Tests
 dotnet test tests\AgentsTray.TestEngine.Tests
-dotnet test tests\AgentsTray.Emulators.Tests
+dotnet test tests\AgentsTray.Sandbox.Tests
 dotnet test tests\AgentsTray.Cli.IntegrationTests              # needs Docker with Linux containers
 cd tests\e2e; pnpm install; pnpm test                          # end-to-end: builds the test build, runs the specs
 dotnet build src\AgentsTray.App.Windows

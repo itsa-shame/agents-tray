@@ -67,6 +67,11 @@ export class Locator {
     return this.client.call('query', { target: this.target });
   }
 
+  /** Every control the path reaches (an id ending in `*` matches every id it starts: `install:*`). */
+  queryAll(): Promise<ElementProps[]> {
+    return this.client.call('queryAll', { target: this.target });
+  }
+
   waitFor(options: WaitOptions = {}): Promise<ElementProps | null> {
     const timeoutMs = options.timeoutMs ?? 10_000;
     return this.client.call('waitFor', { target: this.target, ...options, timeoutMs }, timeoutMs + 5_000);

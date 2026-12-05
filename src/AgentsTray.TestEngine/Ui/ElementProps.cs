@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Reflection;
+using AgentsTray.UI.Common.Controls;
 
 namespace AgentsTray.TestEngine.Ui;
 
@@ -37,6 +39,8 @@ public static class ElementProps
         foreach (var name in StateProperties)
             if (Read(element, name) is { } value)
                 props[Camel(name)] = Plain(value);
+
+        if (element is SelectBox box) props["options"] = Options(box);
 
         var texts = ShownTexts(element);
         if (texts.Count > 0) props["texts"] = texts;
@@ -77,6 +81,17 @@ public static class ElementProps
 
         return new Dictionary<string, double>
             { ["x"] = Math.Round(x, 1), ["y"] = Math.Round(y, 1), ["width"] = visual.Width, ["height"] = visual.Height };
+    }
+
+    /// <summary>A select's options in their order: each value as <c>select</c> takes it (its option row's id after <c>select-option:</c>), and its text.</summary>
+    private static List<Dictionary<string, string>> Options(SelectBox box)
+    {
+        return box.Options
+            .Select(option => new Dictionary<string, string>
+            {
+                ["value"] = Convert.ToString(option.Value, CultureInfo.InvariantCulture) ?? "", ["text"] = option.Text
+            })
+            .ToList();
     }
 
     private static object? Read(IVisualTreeElement element, string name)

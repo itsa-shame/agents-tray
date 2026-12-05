@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { type Backends, defaultBackends } from './net/backends';
+import { EmulatorBuilds } from './net/emulatorBuilds';
 import { NetRouter } from './net/router';
 import type { NetRoute } from './net/types';
 
@@ -31,6 +32,8 @@ export interface AgentInfo {
   readonly account?: string | null;
   readonly hasToken?: boolean;
   readonly executable?: string;
+  /** Claude: the version its background updater installed as the session started; null when there was none. */
+  readonly updatedTo?: string | null;
 }
 
 /** A step of an emulator's script; `type` picks it (prompt, status, statusline, rename, exit). */
@@ -132,26 +135,31 @@ export class AgentHandle {
  * The harness hub of one test: a local HTTP server every program in the sandbox reaches through AGENTS_TRAY_HUB.
  * `/control` registers the emulators and hands them their scripts (long poll); `/sink` records whatever a stand-in
  * sends outward (a terminal's request). Every request is kept in `records` (secret headers left out) and can be saved
- * as sink.jsonl. Later phases add the local install sources (`/feeds`) and the agents' backends (`/cloud`).
+ * as sink.jsonl. `/net/<host>/<path>` is its copy of the internet: the agents' install sources and backends.
  */
 export class Hub {
   readonly records: SinkRecord[] = [];
   readonly agents: AgentHandle[] = [];
   /** What the emulated backends report (limits, quota, plan, latest versions); a test may change it at any time. */
   backends: Backends = defaultBackends();
+  /** Every agent download: the emulator build carrying the version asked for. */
+  readonly builds: EmulatorBuilds;
   private readonly routes: NetRoute[] = [];
   private readonly router = new NetRouter(() => this.backends, this.routes);
   private readonly pending = new Map<string, AgentCommand[]>();
   private readonly agentWaiters: Array<{ kind: string; resolve: (agent: AgentHandle) => void }> = [];
   private seq = 0;
 
-  private constructor(private readonly server: http.Server, readonly url: string) {}
+  private constructor(private readonly server: http.Server, readonly url: string, emulator: () => string) {
+    this.builds = new EmulatorBuilds(emulator);
+  }
 
-  static async start(): Promise<Hub> {
+  /** @param emulator The emulator build every agent download is made of (read when first needed). */
+  static async start(emulator: () => string): Promise<Hub> {
     const server = http.createServer();
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const { port } = server.address() as AddressInfo;
-    const hub = new Hub(server, `http://127.0.0.1:${port}/`);
+    const hub = new Hub(server, `http://127.0.0.1:${port}/`, emulator);
     server.on('request', (request, response) => {
       hub.handle(request, response).catch((error: unknown) => {
         response.writeHead(500, { 'content-type': 'text/plain' });

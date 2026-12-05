@@ -57,10 +57,14 @@ public static class ElementFinder
                 $"No window '{windowName}'; open: {string.Join(", ", windows.Select(item => item.Name))}.");
     }
 
+    /// <summary>The descendants with that id; an id ending in <c>*</c> matches every id that starts with the rest (rows: <c>install:*</c>).</summary>
     private static IEnumerable<IVisualTreeElement> Matches(IVisualTreeElement scope, string id)
     {
-        return VisualTree.Descendants(scope).Where(element => element is Element { AutomationId: var automationId } &&
-                                                               automationId == id);
+        var prefix = id.EndsWith('*') ? id[..^1] : null;
+        return VisualTree.Descendants(scope).Where(element => element is Element { AutomationId: { Length: > 0 } automationId } &&
+                                                               (prefix is null
+                                                                   ? automationId == id
+                                                                   : automationId.StartsWith(prefix, StringComparison.Ordinal)));
     }
 
     private static object Trees(UiTarget target)

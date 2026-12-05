@@ -1,6 +1,6 @@
 // Builds what the end-to-end tests run: the test build of this OS's head (-p:TestEngine=true: the test engine and the
-// sandbox compiled in, output in bin/test-engine) and the emulators as one single-file executable in
-// tests/e2e/.build/emulators. The CLI is restored first: the head's Debug build copies it next to the app without
+// sandbox compiled in, output in bin/test-engine) and the sandbox's stand-ins (src/AgentsTray.Sandbox: the agents, wt,
+// winget) as one single-file executable in tests/e2e/.build/sandbox. The CLI is restored first: the head's Debug build copies it next to the app without
 // restoring it.
 import { spawnSync } from 'node:child_process';
 import * as path from 'node:path';
@@ -24,6 +24,6 @@ function dotnet(...args) {
 
 dotnet('restore', 'src/AgentsTray.Cli/AgentsTray.Cli.csproj', '-p:TestEngine=true');
 dotnet('build', head, '-p:TestEngine=true', '-nologo', '-v', 'minimal');
-dotnet('publish', 'tests/AgentsTray.Emulators/AgentsTray.Emulators.csproj', '-c', 'Release', '-r', rid,
+dotnet('publish', 'src/AgentsTray.Sandbox/AgentsTray.Sandbox.csproj', '-c', 'Release', '-r', rid,
   '--self-contained', 'false', '-p:PublishSingleFile=true', '-nologo', '-v', 'minimal',
-  '-o', 'tests/e2e/.build/emulators');
+  '-o', 'tests/e2e/.build/sandbox');

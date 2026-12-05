@@ -1,15 +1,22 @@
 import { test as base, type TestInfo } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { type AgentName, emulatorExecutable, installAgents } from './agents';
+import { type AgentSpec, installAgents, toolsFor } from './agents';
 import { TrayApp } from './app';
 import { Hub } from './hub';
-import { type EmulatorBinary, installRoutes, readEmulator } from './net/installs';
+import { installSources } from '../hub/sources';
+import { sandboxEmulatorExecutable } from './paths';
 import { createSandbox, type Sandbox } from './sandbox';
+import { installTools, type ToolName } from './tools';
 
 interface Options {
-  /** Agents installed into the sandbox before the app starts (`test.use({ agents: ['claude'] })`). */
-  agents: AgentName[];
+  /**
+   * Agents installed into the sandbox before the app starts: `test.use({ agents: ['claude'] })`, or how and which
+   * version: `'codex:npm@0.171.0'` (lib/agents.ts).
+   */
+  agents: AgentSpec[];
+  /** Package managers the sandbox has besides those the agents' installs need (`['npm', 'winget']`). */
+  tools: ToolName[];
 }
 
 interface Fixtures {
@@ -19,18 +26,19 @@ interface Fixtures {
 }
 
 /**
- * Each test gets its own hub, a fresh sandbox that reaches it (with the agents the test asks for), and the test build
- * started in it with a connected engine. After the test the app is quit, the emulators are ended, and the journal, the
- * hub's records, logs and output are attached; on failure the window trees and the data folder are kept too.
+ * Each test gets its own hub, a fresh sandbox that reaches it (with the tools and agents the test asks for), and the
+ * test build started in it with a connected engine. After the test the app is quit, the emulators are ended, and the
+ * journal, the hub's records, logs and output are attached; on failure the window trees and the data folder are kept
+ * too.
  */
 export const test = base.extend<Fixtures & Options>({
   agents: [[], { option: true }],
+  tools: [[], { option: true }],
 
   // eslint-disable-next-line no-empty-pattern
   hub: async ({}, use, testInfo) => {
-    const hub = await Hub.start();
-    let emulator: EmulatorBinary | undefined;
-    hub.addRoute(installRoutes(() => hub.backends, () => (emulator ??= readEmulator(emulatorExecutable())), hub.url));
+    const hub = await Hub.start(sandboxEmulatorExecutable);
+    for (const route of installSources(() => hub.backends, hub.builds, hub.url)) hub.addRoute(route);
     try {
       await use(hub);
     } finally {
@@ -42,8 +50,9 @@ export const test = base.extend<Fixtures & Options>({
     }
   },
 
-  sandbox: async ({ hub, agents }, use) => {
-    const sandbox = createSandbox({ hubUrl: hub.url });
+  sandbox: async ({ hub, agents, tools }, use) => {
+    const sandbox = createSandbox({ hubUrl: hub.url, tools: [...tools, ...toolsFor(agents)] });
+    installTools(sandbox);
     await installAgents(sandbox, hub, agents);
     await use(sandbox);
   },

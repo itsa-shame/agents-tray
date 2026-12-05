@@ -16,6 +16,13 @@ export function querySettings<T>(sandbox: Sandbox, sql: string, ...params: (stri
   }
 }
 
+/** agent_versions of an agent (`claude`, `codex`, `antigravity`): the tray's chosen install and the pinned version. */
+export function agentVersion(sandbox: Sandbox, agent: string): { install: string | null; pinned: string | null } | null {
+  const rows = querySettings<{ install: string | null; pinned: string | null }>(sandbox,
+    'select av.install, av.pinned from agent_versions av where av.agent = ?', agent);
+  return rows[0] ?? null;
+}
+
 /** general_settings.language: 'en' or 'ru'; null before the database exists. */
 export function savedLanguage(sandbox: Sandbox): string | null {
   const rows = querySettings<{ language: string }>(sandbox, 'select gs.language from general_settings gs');

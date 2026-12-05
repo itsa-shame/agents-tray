@@ -2,22 +2,52 @@ import { spawn } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Hub } from './hub';
-import { appExecutable, isWindows, repoRoot, requireFile } from './paths';
-import type { Sandbox } from './sandbox';
+import { cliExecutable, sandboxEmulatorExecutable, isWindows } from './paths';
+import { addToUserPath, processEnv, type Sandbox } from './sandbox';
+import { toolCommand, type ToolName } from './tools';
 
 /** The agents the harness can put into a sandbox. */
 export type AgentName = 'claude' | 'codex' | 'agy';
 
-/** The emulators' single-file build (scripts/build-app.mjs publishes it here). */
-export function emulatorExecutable(): string {
-  return requireFile(path.join(repoRoot, 'tests', 'e2e', '.build', 'emulators', isWindows ? 'agent-emulator.exe' : 'agent-emulator'),
-    'Build it with `pnpm build:app`.');
+/**
+ * How an agent gets installed: its own installer (the default), npm (the real one, with the hub as its registry), or
+ * WinGet (the sandbox emulator's, from the hub's copy of WinGet's source).
+ */
+export type InstallVia = 'own' | 'npm' | 'winget';
+
+export interface AgentInstallSpec {
+  readonly agent: AgentName;
+  readonly via?: InstallVia;
+  /** The version to install; the channel's latest when left out. */
+  readonly version?: string;
 }
 
-/** agents-tray-cli next to the test build (a Debug build copies it there). */
-export function cliExecutable(): string {
-  return requireFile(path.join(path.dirname(appExecutable()), isWindows ? 'agents-tray-cli.exe' : 'agents-tray-cli'),
-    'The test build has no CLI beside it.');
+/**
+ * An agent as a test names it: `claude` (its own installer, the latest version), `codex:npm`, `agy:winget`,
+ * `claude@2.0.8`, `codex:npm@0.171.0` — a string, because Playwright reads an option array whose second item is an
+ * object as a [value, options] pair.
+ */
+export type AgentSpec = AgentName | `${AgentName}:${InstallVia}` | `${AgentName}@${string}` |
+  `${AgentName}:${InstallVia}@${string}` | AgentInstallSpec;
+
+/** Each agent's package on npm (the Antigravity CLI has none) and on WinGet. */
+export const PACKAGES: Readonly<Record<AgentName, { npm?: string; winget: string }>> = {
+  claude: { npm: '@anthropic-ai/claude-code', winget: 'Anthropic.ClaudeCode' },
+  codex: { npm: '@openai/codex', winget: 'OpenAI.Codex' },
+  agy: { winget: 'Google.AntigravityCLI' },
+};
+
+export function normalise(spec: AgentSpec): Required<Pick<AgentInstallSpec, 'agent' | 'via'>> & AgentInstallSpec {
+  if (typeof spec !== 'string') return { ...spec, via: spec.via ?? 'own' };
+
+  const match = /^(claude|codex|agy)(?::(own|npm|winget))?(?:@(.+))?$/.exec(spec);
+  if (!match) throw new Error(`Not an agent spec: ${spec} (agent[:own|npm|winget][@version]).`);
+  return { agent: match[1] as AgentName, via: (match[2] ?? 'own') as InstallVia, version: match[3] };
+}
+
+/** The package managers the specs install with. */
+export function toolsFor(specs: readonly AgentSpec[]): ToolName[] {
+  return [...new Set(specs.map(normalise).map((spec) => spec.via).filter((via): via is ToolName => via !== 'own'))];
 }
 
 /**
@@ -32,81 +62,137 @@ export async function runInstallScript(sandbox: Sandbox, hub: Hub, original: str
       `& ([scriptblock]::Create((Invoke-RestMethod '${url}'))) ${args.map((arg) => `'${arg}'`).join(' ')}`]] as const
     : ['bash', ['-c', `curl -fsSL '${url}' | bash -s -- ${args.map((arg) => `'${arg}'`).join(' ')}`]] as const;
   // Asynchronously: the hub that serves the script runs in this process.
-  const result = await run(command[0], command[1], { ...sandbox.env, ...env }, sandbox.home);
+  const result = await run(command[0], command[1], { ...processEnv(sandbox), ...env }, sandbox.home);
   if (result.status !== 0) {
     throw new Error(`${original} failed (${result.status}): ${result.stderr || result.stdout}`);
   }
   return result.stdout;
 }
 
+/** A package manager of the sandbox (npm, winget) run with these arguments, as a person runs it in a terminal. */
+export async function runTool(sandbox: Sandbox, tool: ToolName, args: readonly string[]): Promise<string> {
+  const { program, args: prefix } = toolCommand(sandbox, tool);
+  const result = await run(program, [...prefix, ...args], processEnv(sandbox), sandbox.home);
+  if (result.status !== 0) {
+    throw new Error(`${tool} ${args.join(' ')} failed (${result.status}): ${result.stderr || result.stdout}`);
+  }
+  return result.stdout;
+}
+
+/** agents-tray-cli run in the sandbox the way a person runs it in a terminal; its output, whatever its exit code. */
+export async function runCli(sandbox: Sandbox, args: readonly string[]): Promise<RunResult> {
+  return run(cliExecutable(), args, processEnv(sandbox), sandbox.home);
+}
+
 /** `agents-tray-cli install-statusline --agent <agent>` in the sandbox, as the app's installer runs it. */
 export async function installStatusLine(sandbox: Sandbox, agent: 'claude' | 'antigravity'): Promise<void> {
-  const result = await run(cliExecutable(), ['install-statusline', '--agent', agent], sandbox.env, sandbox.home);
+  const result = await run(cliExecutable(), ['install-statusline', '--agent', agent], processEnv(sandbox), sandbox.home);
   if (result.status !== 0) {
     throw new Error(`install-statusline ${agent} failed (${result.status}): ${result.stderr || result.stdout}`);
   }
 }
 
-/** Claude Code through its native installer (claude.ai/install), then the app's status line. */
-export async function installClaude(sandbox: Sandbox, hub: Hub, version?: string): Promise<void> {
-  await runInstallScript(sandbox, hub, isWindows ? 'https://claude.ai/install.ps1' : 'https://claude.ai/install.sh',
-    version ? [version] : []);
-  await installStatusLine(sandbox, 'claude');
+/** Installs one agent the way the spec says, then signs it in and adds the app's status line as its setup leaves it. */
+export async function installAgent(sandbox: Sandbox, hub: Hub, spec: AgentSpec): Promise<void> {
+  const { agent, via, version } = normalise(spec);
+  switch (via) {
+    case 'own':
+      await ownInstaller(sandbox, hub, agent, version);
+      addToUserPath(sandbox, ownBinFolder(sandbox, agent));
+      break;
+    case 'npm': {
+      const npm = PACKAGES[agent].npm;
+      if (!npm) throw new Error(`${agent} is not on npm.`);
+      await runTool(sandbox, 'npm', ['install', '--global', version ? `${npm}@${version}` : npm]);
+      break;
+    }
+    case 'winget':
+      await runTool(sandbox, 'winget', ['install', '--id', PACKAGES[agent].winget, '--exact',
+        ...(version ? ['--version', version] : []), '--accept-package-agreements', '--accept-source-agreements']);
+      break;
+  }
+  await setUp(sandbox, agent);
 }
 
-/** Codex through its standalone installer (chatgpt.com/codex/install), signed in with ChatGPT as `codex login` leaves it. */
-export async function installCodex(sandbox: Sandbox, hub: Hub, version?: string): Promise<void> {
-  await runInstallScript(sandbox, hub,
-    isWindows ? 'https://chatgpt.com/codex/install.ps1' : 'https://chatgpt.com/codex/install.sh', [],
-    version ? { CODEX_RELEASE: version } : {});
-  const auth = path.join(sandbox.home, '.codex', 'auth.json');
-  fs.mkdirSync(path.dirname(auth), { recursive: true });
-  fs.writeFileSync(auth, JSON.stringify({
-    auth_mode: 'chatgpt',
-    OPENAI_API_KEY: null,
-    tokens: { id_token: 'emulated', access_token: 'emulated', refresh_token: 'emulated', account_id: 'emulated-account' },
-    last_refresh: new Date().toISOString(),
-  }, null, 2));
+/** Installs the named agents (and the terminal they start in) before the app starts. */
+export async function installAgents(sandbox: Sandbox, hub: Hub, specs: readonly AgentSpec[]): Promise<void> {
+  installTerminal(sandbox);
+  for (const spec of specs) await installAgent(sandbox, hub, spec);
 }
 
-/** The Antigravity CLI through its install script (antigravity.google/cli/install), signed in, with the app's status line. */
-export async function installAgy(sandbox: Sandbox, hub: Hub): Promise<void> {
-  await runInstallScript(sandbox, hub,
-    isWindows ? 'https://antigravity.google/cli/install.ps1' : 'https://antigravity.google/cli/install.sh');
-  const token = path.join(sandbox.home, '.gemini', 'antigravity-cli', 'antigravity-oauth-token');
-  fs.mkdirSync(path.dirname(token), { recursive: true });
-  fs.writeFileSync(token, JSON.stringify({ access_token: 'emulated', token_type: 'Bearer', expiry: '2099-01-01T00:00:00Z' }));
-  await installStatusLine(sandbox, 'antigravity');
-}
-
-/** The stand-in terminal, first on the sandbox's PATH: wt.exe on Windows. */
+/** The stand-in terminal (the sandbox emulator as wt.exe), first on the sandbox's PATH; Windows only. */
 export function installTerminal(sandbox: Sandbox): string | null {
   if (!isWindows) return null;
 
   const file = path.join(sandbox.bin, 'wt.exe');
-  fs.copyFileSync(emulatorExecutable(), file);
+  if (!fs.existsSync(file)) fs.copyFileSync(sandboxEmulatorExecutable(), file);
   return file;
 }
 
-/** Installs the named agents (and the terminal they start in) before the app starts. */
-export async function installAgents(sandbox: Sandbox, hub: Hub, agents: readonly AgentName[]): Promise<void> {
-  installTerminal(sandbox);
-  for (const agent of agents) {
-    switch (agent) {
-      case 'claude':
-        await installClaude(sandbox, hub);
-        break;
-      case 'codex':
-        await installCodex(sandbox, hub);
-        break;
-      case 'agy':
-        await installAgy(sandbox, hub);
-        break;
+/**
+ * The folder an agent's own installer runs it from, which joins the user's Path: Codex's and the Antigravity CLI's
+ * installers add it themselves, Claude Code's tells the person to.
+ */
+export function ownBinFolder(sandbox: Sandbox, agent: AgentName): string {
+  if (agent === 'codex' && isWindows) return path.join(sandbox.localAppData, 'Programs', 'OpenAI', 'Codex', 'bin');
+  if (agent === 'agy' && isWindows) return path.join(sandbox.localAppData, 'agy', 'bin');
+  return path.join(sandbox.home, '.local', 'bin');
+}
+
+/**
+ * The agent's own installer: Claude Code's native installer (claude.ai/install, a version as its argument), Codex's
+ * standalone installer (chatgpt.com/codex/install, CODEX_RELEASE), the Antigravity CLI's install script
+ * (antigravity.google/cli/install, always the manifest's build).
+ */
+async function ownInstaller(sandbox: Sandbox, hub: Hub, agent: AgentName, version: string | undefined): Promise<void> {
+  const script = isWindows ? 'ps1' : 'sh';
+  switch (agent) {
+    case 'claude':
+      await runInstallScript(sandbox, hub, `https://claude.ai/install.${script}`, version ? [version] : []);
+      break;
+    case 'codex':
+      await runInstallScript(sandbox, hub, `https://chatgpt.com/codex/install.${script}`, [],
+        version ? { CODEX_RELEASE: version } : {});
+      break;
+    case 'agy':
+      if (version) throw new Error('The Antigravity CLI\'s install script always installs the latest build.');
+      await runInstallScript(sandbox, hub, `https://antigravity.google/cli/install.${script}`);
+      break;
+  }
+}
+
+/**
+ * What a person does after installing, once per agent: Claude gets the app's status line; Codex is signed in with
+ * ChatGPT as `codex login` leaves it; agy is signed in (its token file) and gets the status line.
+ */
+async function setUp(sandbox: Sandbox, agent: AgentName): Promise<void> {
+  switch (agent) {
+    case 'claude':
+      await installStatusLine(sandbox, 'claude');
+      break;
+    case 'codex': {
+      const auth = path.join(sandbox.home, '.codex', 'auth.json');
+      if (fs.existsSync(auth)) return;
+      fs.mkdirSync(path.dirname(auth), { recursive: true });
+      fs.writeFileSync(auth, JSON.stringify({
+        auth_mode: 'chatgpt',
+        OPENAI_API_KEY: null,
+        tokens: { id_token: 'emulated', access_token: 'emulated', refresh_token: 'emulated', account_id: 'emulated-account' },
+        last_refresh: new Date().toISOString(),
+      }, null, 2));
+      break;
+    }
+    case 'agy': {
+      const token = path.join(sandbox.home, '.gemini', 'antigravity-cli', 'antigravity-oauth-token');
+      fs.mkdirSync(path.dirname(token), { recursive: true });
+      fs.writeFileSync(token, JSON.stringify({ access_token: 'emulated', token_type: 'Bearer', expiry: '2099-01-01T00:00:00Z' }));
+      await installStatusLine(sandbox, 'antigravity');
+      break;
     }
   }
 }
 
-interface RunResult {
+export interface RunResult {
   readonly status: number | null;
   readonly stdout: string;
   readonly stderr: string;
