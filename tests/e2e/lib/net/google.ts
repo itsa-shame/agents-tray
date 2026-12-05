@@ -4,7 +4,8 @@ import { hints, json, type NetRequest, type NetRoute } from './types';
 /**
  * Google's side of the Antigravity CLI: the Code Assist service (`cloudcode-pa.googleapis.com/v1internal:…` —
  * loadCodeAssist, streamGenerateContent, retrieveUserQuota) and Clearcut's log intake for its usage statistics
- * (`play.googleapis.com/log`). Its updater's manifest is an install source (installs.ts).
+ * (`play.googleapis.com/log`), and the sign-in's code exchange (`oauth2.googleapis.com/token`). Its updater's manifest
+ * is an install source (installs.ts).
  */
 export function googleRoutes(backends: () => Backends): NetRoute {
   return (request: NetRequest) => {
@@ -20,6 +21,15 @@ export function googleRoutes(backends: () => Backends): NetRoute {
       }
     }
     if (host === 'play.googleapis.com' && method === 'POST' && path === '/log') return json({ nextRequestWaitMillis: '10000' });
+    if (host === 'oauth2.googleapis.com' && method === 'POST' && path === '/token') {
+      return json({
+        access_token: `ya29.emulated-${Date.now().toString(36)}`,
+        refresh_token: `1//emulated-${Date.now().toString(36)}`,
+        token_type: 'Bearer',
+        expires_in: 3599,
+        scope: 'openid email profile',
+      });
+    }
     return null;
   };
 }

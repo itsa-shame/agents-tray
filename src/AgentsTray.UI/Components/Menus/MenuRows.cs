@@ -45,8 +45,10 @@ internal static class MenuRows
                 case MenuCommand command:
                     var label = Text(command.Text, command.IsDefault, command.IsEnabled);
                     texts.Add(label);
-                    rows.Add(Row(columns, label, command.IsChecked ? Mark(Icons.Check) : null, null,
-                        command.IsEnabled ? () => choose(command) : null));
+                    var row = Row(columns, label, command.IsChecked ? Mark(Icons.Check) : null, null,
+                        command.IsEnabled ? () => choose(command) : null);
+                    if (command.Id is { } id) row.AutomationId = IdOf(id);
+                    rows.Add(row);
                     break;
                 case SubMenu sub:
                     var subText = Text(sub.Text, false, true);
@@ -77,6 +79,12 @@ internal static class MenuRows
         }
 
         return Math.Max(MinListWidth, Math.Ceiling(widest) + built.FixedWidth);
+    }
+
+    /// <summary>The AutomationId of a command's row: <c>menu-item:</c> and the command's <see cref="MenuCommand.Id" />.</summary>
+    public static string IdOf(string id)
+    {
+        return "menu-item:" + id;
     }
 
     private static Label Text(string text, bool strong, bool enabled)

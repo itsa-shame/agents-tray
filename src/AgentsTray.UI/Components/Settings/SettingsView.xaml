@@ -427,6 +427,7 @@
                                       Margin="{StaticResource SettingsFormMargin}">
                                     <Label Text="{Binding T.AgentField}" Style="{StaticResource TypeBody}" />
                                     <controls:SelectBox Grid.Column="1" WidthRequest="{StaticResource SelectWidth}"
+                                                        AutomationId="subscriptions-agent"
                                                         Options="{Binding AgentTypeOptions}"
                                                         SelectedValue="{Binding SelectedAgentType}"
                                                         Command="{Binding ChooseAgentTypeCommand}" />
@@ -441,14 +442,17 @@
                                         <HorizontalStackLayout Padding="{StaticResource TableToolbarPadding}"
                                                                Spacing="{StaticResource TableToolbarSpacing}">
                                             <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Plus}"
+                                                                 AutomationId="subscriptions-add"
                                                                  Command="{Binding AddRowCommand}"
                                                                  IsEnabled="{Binding CanAddRow}"
                                                                  ToolTipProperties.Text="{Binding AddTip}" />
                                             <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Minus}"
+                                                                 AutomationId="subscriptions-remove"
                                                                  Command="{Binding RemoveRowCommand}"
                                                                  IsEnabled="{Binding CanRemoveRow}"
                                                                  ToolTipProperties.Text="{Binding T.RemoveAccount}" />
                                             <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Rename}"
+                                                                 AutomationId="subscriptions-rename"
                                                                  Command="{Binding RenameRowCommand}"
                                                                  IsEnabled="{Binding CanRenameRow}"
                                                                  ToolTipProperties.Text="{Binding T.RenameAccount}" />
@@ -475,11 +479,12 @@
                                         </Grid>
                                         <BoxView Style="{StaticResource TableLine}" IsVisible="{Binding HasRows}" />
 
-                                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Rows}">
+                                        <VerticalStackLayout AutomationId="subscriptions-rows"
+                                                             BindableLayout.ItemsSource="{Binding Rows}">
                                             <BindableLayout.ItemTemplate>
                                                 <DataTemplate x:DataType="rows:SubscriptionRow">
                                                     <!-- The selection fill under the row's hover fill. -->
-                                                    <Grid>
+                                                    <Grid AutomationId="{Binding Id, StringFormat='subscription:{0}'}">
                                                         <Grid.Triggers>
                                                             <DataTrigger TargetType="Grid"
                                                                          Binding="{Binding IsSelected}" Value="True">
@@ -501,7 +506,7 @@
                                                                         Width="{StaticResource TablePlanColumn}" />
                                                                 </Grid.ColumnDefinitions>
                                                                 <!-- Cells side by side, not nested, so a tap reaches only one of them. -->
-                                                                <ContentView
+                                                                <ContentView AutomationId="default"
                                                                     Background="{DynamicResource HitFillBrush}"
                                                                     Padding="{StaticResource TableCellPadding}">
                                                                     <ContentView.GestureRecognizers>
@@ -512,7 +517,7 @@
                                                                     <controls:RadioMark IsChecked="{Binding IsDefault}"
                                                                             HorizontalOptions="Start" />
                                                                 </ContentView>
-                                                                <ContentView Grid.Column="1"
+                                                                <ContentView Grid.Column="1" AutomationId="name"
                                                                              Background="{DynamicResource HitFillBrush}"
                                                                              Padding="{StaticResource TableCellPadding}">
                                                                     <ContentView.GestureRecognizers>
@@ -527,7 +532,7 @@
                                                                             IsMatch="{Binding IsMatch}"
                                                                             Style="{StaticResource TypeBody}" />
                                                                 </ContentView>
-                                                                <ContentView Grid.Column="2"
+                                                                <ContentView Grid.Column="2" AutomationId="plan"
                                                                              Background="{DynamicResource HitFillBrush}"
                                                                              Padding="{StaticResource TableCellPadding}">
                                                                     <ContentView.GestureRecognizers>
@@ -576,12 +581,13 @@
 
                                         <!-- Nothing listed: an IDE's "Nothing to show", or the agent is not signed in. -->
                                         <Label Text="{Binding EmptyText}" IsVisible="{Binding HasNoRows}"
-                                               Style="{StaticResource TypeBody}"
+                                               AutomationId="subscriptions-empty" Style="{StaticResource TypeBody}"
                                                TextColor="{DynamicResource TextTertiaryColor}"
                                                HorizontalOptions="Center" Margin="{StaticResource TableEmptyMargin}" />
                                     </VerticalStackLayout>
                                 </Border>
-                                <Label Text="{Binding T.SubscriptionsHelp}" Style="{StaticResource TypeCaption}"
+                                <Label Text="{Binding T.SubscriptionsHelp}" AutomationId="subscriptions-help"
+                                       Style="{StaticResource TypeCaption}"
                                        LineBreakMode="WordWrap" MaxLines="-1"
                                        Margin="{StaticResource TableHelpMargin}" />
 
@@ -595,7 +601,8 @@
                                                Margin="{StaticResource SettingsEditorMargin}" />
                                         <Label Text="{Binding T.AddName}" Style="{StaticResource TypeBody}"
                                                Margin="{StaticResource SettingsFieldLabelMargin}" />
-                                        <Entry Text="{Binding Add.Name}" MaxLength="32" Style="{StaticResource Field}">
+                                        <Entry Text="{Binding Add.Name}" MaxLength="32" Style="{StaticResource Field}"
+                                               AutomationId="claude-form-name">
                                             <Entry.Behaviors>
                                                 <controls:FocusOnShowBehavior />
                                             </Entry.Behaviors>
@@ -603,13 +610,16 @@
                                         <Grid Margin="{StaticResource SettingsFieldLabelMargin}">
                                             <Label Text="{Binding T.AddToken}" Style="{StaticResource TypeBody}" />
                                             <controls:CardButton Kind="Text" Text="{Binding T.AddGetToken}"
+                                                                 AutomationId="claude-form-get-token"
                                                                  HorizontalOptions="End"
                                                                  Command="{Binding Add.GetTokenCommand}" />
                                         </Grid>
                                         <Entry Text="{Binding Add.Token}" IsPassword="True"
+                                               AutomationId="claude-form-token"
                                                Style="{StaticResource Field}"
                                                ReturnCommand="{Binding Add.ConfirmCommand}" />
                                         <Label Text="{Binding Add.Error}" IsVisible="{Binding Add.HasError}"
+                                               AutomationId="claude-form-error"
                                                Style="{StaticResource TypeCaption}"
                                                TextColor="{DynamicResource CriticalColor}" LineBreakMode="WordWrap"
                                                MaxLines="-1"
@@ -617,9 +627,11 @@
                                         <HorizontalStackLayout HorizontalOptions="End" Spacing="8"
                                                                Margin="{StaticResource SettingsFormButtonsMargin}">
                                             <controls:CardButton Kind="Accent" Text="{Binding T.AddButton}"
+                                                                 AutomationId="claude-form-confirm"
                                                                  Command="{Binding Add.ConfirmCommand}"
                                                                  MinimumWidthRequest="{StaticResource FormButtonWidth}" />
                                             <controls:CardButton Kind="Standard" Text="{Binding T.Cancel}"
+                                                                 AutomationId="claude-form-cancel"
                                                                  Command="{Binding Add.CancelCommand}"
                                                                  MinimumWidthRequest="{StaticResource FormButtonWidth}" />
                                         </HorizontalStackLayout>
@@ -638,6 +650,7 @@
                                                LineBreakMode="WordWrap" MaxLines="-1"
                                                Margin="{StaticResource SettingsEditorMargin}" />
                                         <Label Text="{Binding AddFolder.Warning}"
+                                               AutomationId="folder-form-warning"
                                                IsVisible="{Binding AddFolder.HasWarning}"
                                                Style="{StaticResource TypeCaption}"
                                                TextColor="{DynamicResource CautionColor}" LineBreakMode="WordWrap"
@@ -646,6 +659,7 @@
                                         <Label Text="{Binding T.AddName}" Style="{StaticResource TypeBody}"
                                                Margin="{StaticResource SettingsFieldLabelMargin}" />
                                         <Entry Text="{Binding AddFolder.Name}" MaxLength="32"
+                                               AutomationId="folder-form-name"
                                                Style="{StaticResource Field}"
                                                ReturnCommand="{Binding AddFolder.ConfirmCommand}">
                                             <Entry.Behaviors>
@@ -660,6 +674,7 @@
                                             <BindableLayout.ItemTemplate>
                                                 <DataTemplate x:DataType="editors:SeedChoice">
                                                     <controls:RadioRow IsCheckBox="True" Text="{Binding Text}"
+                                                                       AutomationId="{Binding Item.Key, StringFormat='seed:{0}'}"
                                                                        IsChecked="{Binding IsChecked}"
                                                                        Command="{Binding ToggleCommand}" />
                                                 </DataTemplate>
@@ -679,9 +694,11 @@
                                         <HorizontalStackLayout HorizontalOptions="End" Spacing="8"
                                                                Margin="{StaticResource SettingsFormButtonsMargin}">
                                             <controls:CardButton Kind="Accent" Text="{Binding T.CodexAddButton}"
+                                                                 AutomationId="folder-form-confirm"
                                                                  Command="{Binding AddFolder.ConfirmCommand}"
                                                                  MinimumWidthRequest="{StaticResource FormButtonWidth}" />
                                             <controls:CardButton Kind="Standard" Text="{Binding T.Cancel}"
+                                                                 AutomationId="folder-form-cancel"
                                                                  Command="{Binding AddFolder.CancelCommand}"
                                                                  MinimumWidthRequest="{StaticResource FormButtonWidth}" />
                                         </HorizontalStackLayout>
@@ -981,6 +998,7 @@
                                       Margin="{StaticResource SettingsFormMargin}">
                                     <Label Text="{Binding T.AgentField}" Style="{StaticResource TypeBody}" />
                                     <controls:SelectBox Grid.Column="1" WidthRequest="{StaticResource SelectWidth}"
+                                                        AutomationId="configurations-agent"
                                                         Options="{Binding LaunchAgentOptions}"
                                                         SelectedValue="{Binding SelectedLaunchAgent}"
                                                         Command="{Binding ChooseLaunchAgentCommand}" />
@@ -996,16 +1014,19 @@
                                                                Spacing="{StaticResource TableToolbarSpacing}">
                                             <!-- "New configuration…": an empty one or a copy of one of the agent's presets. -->
                                             <controls:SelectBox WidthRequest="{StaticResource AddPickerWidth}"
+                                                                AutomationId="configurations-new"
                                                                 PopupWidth="{StaticResource AddPickerListWidth}"
                                                                 Placeholder="{Binding T.NewConfiguration}"
                                                                 Options="{Binding NewConfigOptions}"
                                                                 Command="{Binding AddConfigFromCommand}"
                                                                 ToolTipProperties.Text="{Binding T.AddConfiguration}" />
                                             <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Minus}"
+                                                                 AutomationId="configurations-remove"
                                                                  Command="{Binding RemoveConfigCommand}"
                                                                  IsEnabled="{Binding CanRemoveConfig}"
                                                                  ToolTipProperties.Text="{Binding T.RemoveConfiguration}" />
                                             <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Copy}"
+                                                                 AutomationId="configurations-copy"
                                                                  Command="{Binding CopyConfigCommand}"
                                                                  IsEnabled="{Binding CanRemoveConfig}"
                                                                  ToolTipProperties.Text="{Binding T.CopyConfiguration}" />
@@ -1028,11 +1049,12 @@
                                                    Margin="{StaticResource TableCellPadding}" />
                                         </Grid>
                                         <BoxView Style="{StaticResource TableLine}" />
-                                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding ConfigRows}">
+                                        <VerticalStackLayout AutomationId="configurations-rows"
+                                                             BindableLayout.ItemsSource="{Binding ConfigRows}">
                                             <BindableLayout.ItemTemplate>
                                                 <DataTemplate x:DataType="rows:LaunchConfigRow">
                                                     <!-- The selection fill under the row's hover fill. -->
-                                                    <Grid>
+                                                    <Grid AutomationId="{Binding Key, StringFormat='config:{0}'}">
                                                         <Grid.Triggers>
                                                             <DataTrigger TargetType="Grid"
                                                                          Binding="{Binding IsSelected}" Value="True">
@@ -1053,7 +1075,7 @@
                                                                         Width="{StaticResource TableArgumentsColumn}" />
                                                                 </Grid.ColumnDefinitions>
                                                                 <!-- Cells side by side, not nested, so a tap reaches only one of them. -->
-                                                                <ContentView
+                                                                <ContentView AutomationId="default"
                                                                     Background="{DynamicResource HitFillBrush}"
                                                                     Padding="{StaticResource TableCellPadding}">
                                                                     <ContentView.GestureRecognizers>
@@ -1064,7 +1086,7 @@
                                                                     <controls:RadioMark IsChecked="{Binding IsDefault}"
                                                                             HorizontalOptions="Start" />
                                                                 </ContentView>
-                                                                <ContentView Grid.Column="1"
+                                                                <ContentView Grid.Column="1" AutomationId="name"
                                                                              Background="{DynamicResource HitFillBrush}"
                                                                              Padding="{StaticResource TableCellPadding}">
                                                                     <ContentView.GestureRecognizers>
@@ -1085,7 +1107,7 @@
                                                                         </Label.Triggers>
                                                                     </Label>
                                                                 </ContentView>
-                                                                <ContentView Grid.Column="2"
+                                                                <ContentView Grid.Column="2" AutomationId="arguments"
                                                                              Background="{DynamicResource HitFillBrush}"
                                                                              Padding="{StaticResource TableCellPadding}">
                                                                     <ContentView.GestureRecognizers>
@@ -1107,6 +1129,7 @@
                                     </VerticalStackLayout>
                                 </Border>
                                 <controls:MatchLabel Text="{Binding T.ConfigurationsHelp}"
+                                                     AutomationId="configurations-help"
                                                      IsMatch="{Binding Highlight.Configurations}"
                                                      Style="{StaticResource TypeCaption}"
                                                      LineBreakMode="WordWrap" MaxLines="-1"
@@ -1117,15 +1140,16 @@
                                     <Label Text="{Binding T.SubscriptionsField}" Style="{StaticResource TypeBody}"
                                            Margin="{StaticResource TableLabelMargin}" />
                                     <Border Style="{StaticResource Table}">
-                                        <VerticalStackLayout
+                                        <VerticalStackLayout AutomationId="configurations-subscriptions"
                                             BindableLayout.ItemsSource="{Binding SubscriptionConfigRows}">
                                             <BindableLayout.ItemTemplate>
                                                 <DataTemplate x:DataType="rows:SubscriptionConfigRow">
                                                     <Grid ColumnDefinitions="*,Auto"
+                                                          AutomationId="{Binding Id, StringFormat='subscription-config:{0}'}"
                                                           Padding="{StaticResource TableCellPadding}">
                                                         <Label Text="{Binding Name}" Style="{StaticResource TypeBody}"
                                                                VerticalOptions="Center" LineBreakMode="TailTruncation" />
-                                                        <controls:SelectBox Grid.Column="1"
+                                                        <controls:SelectBox Grid.Column="1" AutomationId="choice"
                                                                             WidthRequest="{StaticResource SelectWidth}"
                                                                             Options="{Binding Options}"
                                                                             SelectedValue="{Binding Selected}"
@@ -1147,7 +1171,7 @@
                                         <Label Text="{Binding T.ConfigNameField}" Style="{StaticResource TypeBody}"
                                                VerticalOptions="Center" />
                                         <Entry Grid.Column="1" Text="{Binding ConfigName}" MaxLength="40"
-                                               Style="{StaticResource Field}" />
+                                               AutomationId="config-name" Style="{StaticResource Field}" />
                                     </Grid>
 
                                     <Label Text="{Binding T.ArgumentsField}" Style="{StaticResource TypeBody}"
@@ -1254,11 +1278,13 @@
                                             <HorizontalStackLayout Padding="{StaticResource TableToolbarPadding}"
                                                                    Spacing="{StaticResource TableToolbarSpacing}">
                                                 <controls:SelectBox WidthRequest="{StaticResource AddPickerWidth}"
+                                                                    AutomationId="config-add-variable"
                                                                     PopupWidth="{StaticResource AddPickerListWidth}"
                                                                     Placeholder="{Binding T.AddVariable}"
                                                                     Options="{Binding EnvOptions}"
                                                                     Command="{Binding AddVariableCommand}" />
                                                 <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Minus}"
+                                                                     AutomationId="config-remove-variable"
                                                                      Command="{Binding RemoveVariableCommand}"
                                                                      IsEnabled="{Binding CanRemoveVariable}"
                                                                      ToolTipProperties.Text="{Binding T.RemoveRow}" />
@@ -1268,7 +1294,7 @@
                                             <VerticalStackLayout BindableLayout.ItemsSource="{Binding EnvRows}">
                                                 <BindableLayout.ItemTemplate>
                                                     <DataTemplate x:DataType="editors:EnvRowEditor">
-                                                        <Grid>
+                                                        <Grid AutomationId="{Binding Name, StringFormat='env:{0}'}">
                                                             <Grid.Triggers>
                                                                 <DataTrigger TargetType="Grid"
                                                                              Binding="{Binding IsSelected}"
@@ -1303,7 +1329,7 @@
                                                                 </ContentView>
                                                                 <ContentView Grid.Column="1"
                                                                              Padding="{StaticResource TableCellPadding}">
-                                                                    <Entry Text="{Binding Value}"
+                                                                    <Entry Text="{Binding Value}" AutomationId="value"
                                                                            Style="{StaticResource Field}" />
                                                                 </ContentView>
                                                             </Grid>
@@ -1315,9 +1341,11 @@
                                     </Border>
 
                                     <Label Text="{Binding ConfigPreview}" Style="{StaticResource TypeCaption}"
+                                           AutomationId="config-preview"
                                            LineBreakMode="WordWrap" MaxLines="-1"
                                            Margin="{StaticResource TableHelpMargin}" />
                                     <Label Text="{Binding ConfigProblems}" IsVisible="{Binding HasConfigProblems}"
+                                           AutomationId="config-problems"
                                            Style="{StaticResource TypeCaption}"
                                            TextColor="{DynamicResource CriticalColor}" LineBreakMode="WordWrap"
                                            MaxLines="-1" Margin="{StaticResource SettingsEditorMargin}" />
@@ -1330,7 +1358,8 @@
                                 <Label Text="{Binding T.TrayVariablesField}" Style="{StaticResource TypeBody}"
                                        Margin="{StaticResource SettingsSectionMargin}" />
                                 <Border Style="{StaticResource Table}">
-                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding TrayVariableRows}">
+                                    <VerticalStackLayout AutomationId="configurations-tray-variables"
+                                                         BindableLayout.ItemsSource="{Binding TrayVariableRows}">
                                         <BindableLayout.ItemTemplate>
                                             <DataTemplate x:DataType="rows:TrayVariableRow">
                                                 <VerticalStackLayout Padding="{StaticResource TableCellPadding}"

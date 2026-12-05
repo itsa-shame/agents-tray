@@ -53,7 +53,7 @@ Linux runs (phase 6).
 | Operational logs | `POST http-intake.logs.us5.datadoghq.com/api/v2/logs` | same switches | ✅ one log line per event |
 | Error reports | `browser-intake-us5-datadoghq.com/api/v2/logs` (some plans, gated) | `DISABLE_ERROR_REPORTING` | ❌ |
 | Feature flags, fast-mode check, WebFetch preflight | `api.anthropic.com` | various | ❌ |
-| Sign-in | `claude.ai` / `claude.com` authorize, `platform.claude.com` token | at login | ❌ (phase 4: `setup-token`) |
+| Sign-in | `claude.ai` / `claude.com` authorize, `platform.claude.com` token | at login | `setup-token` only: prints the authorize URL, exchanges a code pasted on its input at `POST platform.claude.com/v1/oauth/token` and prints the long-lived `sk-ant-oat01-…` token; closed input cancels it. `/login` ❌ |
 | Updates, plugins, release notes | `downloads.claude.ai`, `github.com`, `raw.githubusercontent.com`, `storage.googleapis.com` | on; nonessential-traffic switch | ❌ |
 
 ## Codex CLI
@@ -79,7 +79,7 @@ Linux runs (phase 6).
 | Analytics | `POST chatgpt.com/backend-api/codex/analytics-events/events` | on; `[analytics] enabled = false` | ✅ one event per turn |
 | Metrics | `POST ab.chatgpt.com/otlp/v1/metrics` (OTLP JSON, `statsig-api-key`) | on in release builds; same switch | ✅ |
 | Feedback | Sentry `o33249.ingest.us.sentry.io` on `/feedback` | user-initiated; `[feedback] enabled = false` | ❌ |
-| Sign-in | `auth.openai.com` OAuth / device code | at login | ❌ (the harness writes `auth.json`) |
+| Sign-in | `auth.openai.com` OAuth / device code | at login | ✅ `codex login`: the login server's lines, then (no browser) `POST auth.openai.com/oauth/token`; `auth.json` in CODEX_HOME with the tokens and the account id from the id token's claims (plan from `hub.backends.codex`). Device code ❌. The harness writes `auth.json` for an installed Codex unless the test leaves it `signedOut` |
 | App-server daemon, plugins, remote control | its update loop re-runs the installer; `github.com/openai/plugins`; `wss://chatgpt.com/…/remote/control` | various | ❌ |
 
 ## Antigravity CLI
@@ -103,12 +103,12 @@ Linux runs (phase 6).
 | Quota | per-model buckets → status line `quota.{bucket}.{remaining_fraction,reset_time}`; endpoint `v1internal:retrieveUserQuota` (*binary*, as Google's Code Assist clients use) | after turns, `/usage` | ✅ from `hub.backends.agy` |
 | Usage statistics | host undocumented; Clearcut `POST play.googleapis.com/log` (*binary*) | user's choice per account, always off for business accounts; `/config` | ✅ `agy_cli_session_start`, `agy_cli_api_response`; off with `disable_telemetry` or `--disable-telemetry` |
 | Status line | the `statusLine.command` from `antigravity-cli/settings.json`, through `cmd /c` / `sh -c`, on every state change | when configured | ✅ (the app's CLI finds agy above it) |
-| Sign-in | Google OAuth (endpoints undocumented) | at login | ❌ (the harness writes the token file) |
+| Sign-in | Google OAuth (`accounts.google.com` consent, `oauth2.googleapis.com/token`); in an SSH session (`SSH_CONNECTION`) the login goes to `antigravity-cli/antigravity-oauth-token` in its folder, else to the credential store | at start without a login | ✅ on start when its folder has no token file: (no browser) `POST oauth2.googleapis.com/token`, the token file written, then the session. The harness writes the token file unless the test leaves agy `signedOut` |
 | Remote control, web fetch, feedback survey | `antigravity.google.com`, Google's fetch service | various | ❌ |
 
 ## Not reproduced yet
 
 Homebrew and system-package installs, the macOS and Linux terminals (phase 6); Claude's updates of npm and
-package-manager installs, the agy updater's own download; sign-in flows and `claude setup-token` (phase 4); error
+package-manager installs, the agy updater's own download; Claude's `/login` and Codex's device code; error
 reporting, feature flags, feedback uploads, plugins and remote control. The stand-ins send these when a test needs
 them; until then a call to one of those hosts from the app shows up as a 404 in `sink.jsonl`.

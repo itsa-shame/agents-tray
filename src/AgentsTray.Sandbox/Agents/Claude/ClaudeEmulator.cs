@@ -5,7 +5,8 @@ using AgentsTray.Sandbox.Net;
 namespace AgentsTray.Sandbox.Agents.Claude;
 
 /// <summary>
-///     Plays Claude Code: <c>--version</c>; <c>install [target]</c> (<see cref="ClaudeInstaller" />); otherwise an
+///     Plays Claude Code: <c>--version</c>; <c>install [target]</c> (<see cref="ClaudeInstaller" />); <c>setup-token</c>
+///     (<see cref="ClaudeSetupToken" />); otherwise an
 ///     interactive session in the current folder (a new one, or the one <c>--resume</c> names) that runs the background
 ///     updater (<see cref="ClaudeUpdater" />), registers with the hub and follows its steps — <c>prompt</c>,
 ///     <c>status</c>, <c>statusline</c>, <c>rename</c>, <c>exit</c> — writing the files Claude Code writes and sending
@@ -33,6 +34,7 @@ public sealed class ClaudeEmulator(IReadOnlyList<string> args, HubClient hub) : 
         var version = EmulatorVersion.Of(DefaultVersion);
         var installer = new ClaudeInstaller(_cloud, home);
         if (args.Count > 0 && args[0] == "install") return await installer.RunAsync(version, args.Count > 1 ? args[1] : null);
+        if (args.Count > 0 && args[0] == "setup-token") return await new ClaudeSetupToken(_cloud, Console.In).RunAsync();
 
         _claude = ClaudeHome.For(home);
         _session = new ClaudeSession(_claude, Arguments.ValueAfter(args, "--resume") ??
@@ -137,7 +139,8 @@ public sealed class ClaudeEmulator(IReadOnlyList<string> args, HubClient hub) : 
             ["account"] = Environment.GetEnvironmentVariable("AGENTS_TRAY_ACCOUNT"),
             ["hasToken"] = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CLAUDE_CODE_OAUTH_TOKEN")),
             ["telemetry"] = _backend!.TelemetryEnabled,
-            ["executable"] = Environment.ProcessPath
+            ["executable"] = Environment.ProcessPath,
+            ["env"] = EnvironmentReport.Current()
         };
     }
 }

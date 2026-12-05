@@ -6,10 +6,10 @@ namespace AgentsTray.TestEngine.Ui;
 
 /// <summary>
 ///     What the engine reports about a control and journals before and after an action: its type and id, visible /
-///     enabled, its place in the window, its text, the texts shown inside it, the state properties the app's
-///     controls have (checked, toggled, selected value, placeholder, search match…), and for an identified control the
-///     plain values of the item it shows (<see cref="ModelProps" />: a session row's title, working, context). UI thread
-///     only.
+///     enabled, its place in the window, its text, the texts shown inside it, its tooltip, the state properties the
+///     app's controls have (checked, toggled, selected value, placeholder, search match…), a select's options, and for
+///     an identified control the plain values of the item it shows (<see cref="ModelProps" />: a session row's title,
+///     working, context). UI thread only.
 /// </summary>
 public static class ElementProps
 {
@@ -41,6 +41,8 @@ public static class ElementProps
                 props[Camel(name)] = Plain(value);
 
         if (element is SelectBox box) props["options"] = Options(box);
+        if (element is BindableObject bindable && ToolTipProperties.GetText(bindable) is string { Length: > 0 } tip)
+            props["tooltip"] = tip;
 
         var texts = ShownTexts(element);
         if (texts.Count > 0) props["texts"] = texts;

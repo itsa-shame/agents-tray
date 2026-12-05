@@ -102,7 +102,7 @@
                         </Grid.Triggers>
                         <VerticalStackLayout VerticalOptions="Center" ToolTipProperties.Text="{Binding DefaultFolder}">
                             <Label Text="{Binding LaunchName}" IsVisible="{Binding HasLaunchName}"
-                                   Style="{StaticResource TypeBody}" />
+                                   AutomationId="card-launch-name" Style="{StaticResource TypeBody}" />
                             <Grid ColumnDefinitions="Auto,*">
                                 <controls:Glyph Icon="{x:Static design:Icons.Pin}" IsVisible="{Binding FolderPinned}"
                                                 Margin="{StaticResource PinMargin}" />
@@ -344,21 +344,24 @@
                     <Label Text="{Binding T.AddHelp}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap"
                            MaxLines="-1" Margin="0,12,0,0" />
                     <Label Text="{Binding T.AddName}" Style="{StaticResource TypeBody}" Margin="0,16,0,4" />
-                    <Entry x:Name="NameBox" Text="{Binding AccountName}" MaxLength="32" Style="{StaticResource Field}" />
+                    <Entry x:Name="NameBox" Text="{Binding AccountName}" MaxLength="32" Style="{StaticResource Field}"
+                           AutomationId="card-add-name" />
                     <Grid Margin="0,12,0,4">
                         <Label Text="{Binding T.AddToken}" Style="{StaticResource TypeBody}" />
                         <controls:CardButton Kind="Text" Text="{Binding T.AddGetToken}" HorizontalOptions="End"
+                                             AutomationId="card-add-get-token"
                                              Command="{Binding GetTokenCommand}" />
                     </Grid>
-                    <Entry Text="{Binding AccountToken}" IsPassword="True" Style="{StaticResource Field}" />
-                    <Label Text="{Binding AddError}" IsVisible="{Binding HasAddError}"
+                    <Entry Text="{Binding AccountToken}" IsPassword="True" Style="{StaticResource Field}"
+                           AutomationId="card-add-token" />
+                    <Label Text="{Binding AddError}" IsVisible="{Binding HasAddError}" AutomationId="card-add-error"
                            Style="{StaticResource TypeCaption}"
                            TextColor="{DynamicResource CriticalColor}" LineBreakMode="WordWrap" MaxLines="-1"
                            Margin="0,12,0,0" />
                     <HorizontalStackLayout HorizontalOptions="End" Spacing="8" Margin="0,20,0,0">
-                        <controls:CardButton Kind="Accent" Text="{Binding T.AddButton}"
+                        <controls:CardButton Kind="Accent" Text="{Binding T.AddButton}" AutomationId="card-add-confirm"
                                              Command="{Binding ConfirmAddCommand}" MinimumWidthRequest="96" />
-                        <controls:CardButton Kind="Standard" Text="{Binding T.Cancel}"
+                        <controls:CardButton Kind="Standard" Text="{Binding T.Cancel}" AutomationId="card-add-cancel"
                                              Command="{Binding CancelAddCommand}" MinimumWidthRequest="96" />
                     </HorizontalStackLayout>
                 </VerticalStackLayout>

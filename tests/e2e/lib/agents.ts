@@ -79,9 +79,12 @@ export async function runTool(sandbox: Sandbox, tool: ToolName, args: readonly s
   return result.stdout;
 }
 
-/** agents-tray-cli run in the sandbox the way a person runs it in a terminal; its output, whatever its exit code. */
-export async function runCli(sandbox: Sandbox, args: readonly string[]): Promise<RunResult> {
-  return run(cliExecutable(), args, processEnv(sandbox), sandbox.home);
+/**
+ * agents-tray-cli run in the sandbox the way a person runs it in a terminal (`input` on its stdin, as an agent pipes its
+ * state to the status line); its output, whatever its exit code.
+ */
+export async function runCli(sandbox: Sandbox, args: readonly string[], input?: string): Promise<RunResult> {
+  return run(cliExecutable(), args, processEnv(sandbox), sandbox.home, input);
 }
 
 /** `agents-tray-cli install-statusline --agent <agent>` in the sandbox, as the app's installer runs it. */
@@ -92,8 +95,11 @@ export async function installStatusLine(sandbox: Sandbox, agent: 'claude' | 'ant
   }
 }
 
-/** Installs one agent the way the spec says, then signs it in and adds the app's status line as its setup leaves it. */
-export async function installAgent(sandbox: Sandbox, hub: Hub, spec: AgentSpec): Promise<void> {
+/**
+ * Installs one agent the way the spec says, then signs it in (unless `signedIn` is false) and adds the app's status line
+ * as its setup leaves it.
+ */
+export async function installAgent(sandbox: Sandbox, hub: Hub, spec: AgentSpec, signedIn = true): Promise<void> {
   const { agent, via, version } = normalise(spec);
   switch (via) {
     case 'own':
@@ -111,13 +117,14 @@ export async function installAgent(sandbox: Sandbox, hub: Hub, spec: AgentSpec):
         ...(version ? ['--version', version] : []), '--accept-package-agreements', '--accept-source-agreements']);
       break;
   }
-  await setUp(sandbox, agent);
+  await setUp(sandbox, agent, signedIn);
 }
 
-/** Installs the named agents (and the terminal they start in) before the app starts. */
-export async function installAgents(sandbox: Sandbox, hub: Hub, specs: readonly AgentSpec[]): Promise<void> {
+/** Installs the named agents (and the terminal they start in) before the app starts; `signedOut` ones are not signed in. */
+export async function installAgents(sandbox: Sandbox, hub: Hub, specs: readonly AgentSpec[],
+  signedOut: readonly AgentName[] = []): Promise<void> {
   installTerminal(sandbox);
-  for (const spec of specs) await installAgent(sandbox, hub, spec);
+  for (const spec of specs) await installAgent(sandbox, hub, spec, !signedOut.includes(normalise(spec).agent));
 }
 
 /** The stand-in terminal (the sandbox emulator as wt.exe), first on the sandbox's PATH; Windows only. */
@@ -163,16 +170,17 @@ async function ownInstaller(sandbox: Sandbox, hub: Hub, agent: AgentName, versio
 
 /**
  * What a person does after installing, once per agent: Claude gets the app's status line; Codex is signed in with
- * ChatGPT as `codex login` leaves it; agy is signed in (its token file) and gets the status line.
+ * ChatGPT as `codex login` leaves it; agy is signed in (its token file) and gets the status line. Without the sign-in
+ * Codex has no auth.json and agy no token file (nor any other trace of a signed-in run).
  */
-async function setUp(sandbox: Sandbox, agent: AgentName): Promise<void> {
+async function setUp(sandbox: Sandbox, agent: AgentName, signedIn: boolean): Promise<void> {
   switch (agent) {
     case 'claude':
       await installStatusLine(sandbox, 'claude');
       break;
     case 'codex': {
       const auth = path.join(sandbox.home, '.codex', 'auth.json');
-      if (fs.existsSync(auth)) return;
+      if (!signedIn || fs.existsSync(auth)) return;
       fs.mkdirSync(path.dirname(auth), { recursive: true });
       fs.writeFileSync(auth, JSON.stringify({
         auth_mode: 'chatgpt',
@@ -185,7 +193,7 @@ async function setUp(sandbox: Sandbox, agent: AgentName): Promise<void> {
     case 'agy': {
       const token = path.join(sandbox.home, '.gemini', 'antigravity-cli', 'antigravity-oauth-token');
       fs.mkdirSync(path.dirname(token), { recursive: true });
-      fs.writeFileSync(token, JSON.stringify({ access_token: 'emulated', token_type: 'Bearer', expiry: '2099-01-01T00:00:00Z' }));
+      if (signedIn) fs.writeFileSync(token, JSON.stringify({ access_token: 'emulated', token_type: 'Bearer', expiry: '2099-01-01T00:00:00Z' }));
       await installStatusLine(sandbox, 'antigravity');
       break;
     }
@@ -201,9 +209,10 @@ export interface RunResult {
 const RUN_TIMEOUT_MS = 120_000;
 
 function run(program: string, args: readonly string[], env: Readonly<Record<string, string>>,
-  cwd: string): Promise<RunResult> {
+  cwd: string, input?: string): Promise<RunResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(program, [...args], { env, cwd, windowsHide: true });
+    child.stdin.end(input ?? '');
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk: Buffer) => { stdout += chunk.toString('utf8'); });

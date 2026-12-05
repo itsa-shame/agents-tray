@@ -6,7 +6,8 @@ namespace AgentsTray.Sandbox.Agents.Agy;
 
 /// <summary>
 ///     Plays the Antigravity CLI: <c>--version</c>; otherwise an interactive session in the current folder on its
-///     folder (<c>--gemini_dir</c>) — a new conversation or the one <c>--conversation</c> names — that loads its plan,
+///     folder (<c>--gemini_dir</c>), signed in first when that folder has no login (<see cref="AgySignIn" />) — a new
+///     conversation or the one <c>--conversation</c> names — that loads its plan,
 ///     reports every state change to the status-line command, and follows the hub's steps (<c>prompt</c>, <c>status</c>,
 ///     <c>confirm</c>, <c>exit</c>), writing the CLI's history, conversations and last-conversation cache and sending
 ///     what agy sends (<see cref="AgyBackend" />).
@@ -14,6 +15,7 @@ namespace AgentsTray.Sandbox.Agents.Agy;
 public sealed class AgyEmulator(IReadOnlyList<string> args, HubClient hub) : ScriptedAgent(hub)
 {
     public const string DefaultVersion = "1.5.18";
+    public const int AgySignInFailed = 41;
     private readonly Cloud _cloud = Cloud.FromEnvironment();
     private readonly string _cwd = Environment.CurrentDirectory;
     private AgyBackend? _backend;
@@ -41,6 +43,7 @@ public sealed class AgyEmulator(IReadOnlyList<string> args, HubClient hub) : Scr
         _backend = new AgyBackend(_cloud, _home, _conversationId, _version, Arguments.Has(args, "--disable-telemetry"));
         try
         {
+            if (!await new AgySignIn(_cloud, _home).EnsureAsync()) return AgySignInFailed;
             await _backend.CheckForUpdateAsync();
             var tier = await _backend.LoadCodeAssistAsync();
             await SetStatusAsync(_status with { State = "idle", PlanTier = tier });
@@ -56,7 +59,8 @@ public sealed class AgyEmulator(IReadOnlyList<string> args, HubClient hub) : Scr
                 ["geminiDir"] = _home.GeminiDir,
                 ["signedIn"] = File.Exists(_home.TokenFile),
                 ["telemetry"] = _backend.TelemetryEnabled,
-                ["executable"] = Environment.ProcessPath
+                ["executable"] = Environment.ProcessPath,
+                ["env"] = EnvironmentReport.Current()
             });
         }
         finally

@@ -5,8 +5,9 @@ import { hints, json, type NetRequest, type NetRoute } from './types';
 /**
  * Anthropic's side of Claude Code: the Messages API (`api.anthropic.com/v1/messages`, streamed, with the unified
  * limiter's `anthropic-ratelimit-unified-*` headers), the first-party event logging
- * (`api.anthropic.com/api/event_logging/v2/batch`), the subscription usage (`/api/oauth/usage`) and Datadog's log intake
- * (`http-intake.logs.us5.datadoghq.com/api/v2/logs`).
+ * (`api.anthropic.com/api/event_logging/v2/batch`), the subscription usage (`/api/oauth/usage`), Datadog's log intake
+ * (`http-intake.logs.us5.datadoghq.com/api/v2/logs`), and `claude setup-token`'s code exchange
+ * (`platform.claude.com/v1/oauth/token`), which answers a long-lived subscription token.
  */
 export function anthropicRoutes(backends: () => Backends): NetRoute {
   return (request: NetRequest) => {
@@ -16,6 +17,14 @@ export function anthropicRoutes(backends: () => Backends): NetRoute {
       if (request.method === 'GET' && request.path === '/api/oauth/usage') return usage(backends());
     }
     if (request.host === 'http-intake.logs.us5.datadoghq.com' && request.path === '/api/v2/logs') return json({}, 202);
+    if (request.host === 'platform.claude.com' && request.method === 'POST' && request.path === '/v1/oauth/token') {
+      return json({
+        token_type: 'Bearer',
+        access_token: `sk-ant-oat01-${crypto.randomBytes(60).toString('base64url')}`,
+        expires_in: 31_536_000,
+        scope: 'user:inference',
+      });
+    }
     return null;
   };
 }

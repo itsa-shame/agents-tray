@@ -30,8 +30,10 @@
             <HorizontalStackLayout Grid.Column="1" Spacing="{StaticResource SectionActionSpacing}"
                                    VerticalOptions="Center">
                 <controls:CardButton Kind="Icon" Icon="{Binding ViewIcon}" Command="{Binding ViewMenuCommand}"
+                                     AutomationId="card-view-menu"
                                      ToolTipProperties.Text="{Binding T.SubscriptionViewMenu}" />
                 <controls:CardButton Kind="Icon" Icon="{x:Static design:Icons.Plus}" Command="{Binding AddMenuCommand}"
+                                     AutomationId="card-add-subscription"
                                      ToolTipProperties.Text="{Binding T.AddSubscription}" />
             </HorizontalStackLayout>
         </Grid>
@@ -225,7 +227,8 @@
             </Grid.Triggers>
             <BindableLayout.ItemTemplate>
                 <DataTemplate x:DataType="cardvm:AccountItem">
-                    <VerticalStackLayout Opacity="0" InputTransparent="True">
+                    <VerticalStackLayout Opacity="0" InputTransparent="True"
+                                         AutomationId="{Binding Row.Id, StringFormat='details:{0}'}">
                         <VerticalStackLayout.Triggers>
                             <DataTrigger TargetType="VerticalStackLayout" Binding="{Binding IsSelected}" Value="True">
                                 <Setter Property="Opacity" Value="1" />

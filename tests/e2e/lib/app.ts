@@ -27,6 +27,8 @@ export interface WindowInfo {
   readonly name: string;
   readonly title?: string;
   readonly page?: string;
+  readonly width?: number;
+  readonly height?: number;
 }
 
 export interface LaunchOptions {

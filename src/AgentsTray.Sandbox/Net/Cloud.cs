@@ -74,6 +74,17 @@ public sealed class Cloud : IDisposable
         return await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
     }
 
+    /// <summary>A form post (<c>application/x-www-form-urlencoded</c>), as OAuth token endpoints take it.</summary>
+    public async Task<HttpResponseMessage?> PostFormAsync(Uri? url, IReadOnlyDictionary<string, string> fields,
+        IReadOnlyDictionary<string, string>? headers = null)
+    {
+        if (url is null) return null;
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = new FormUrlEncodedContent(fields) };
+        Add(request, headers);
+        return await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+    }
+
     public async Task<HttpResponseMessage?> GetAsync(Uri? url, IReadOnlyDictionary<string, string>? headers = null)
     {
         if (url is null) return null;

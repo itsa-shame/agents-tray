@@ -126,7 +126,7 @@ public static class TrayMenus
                 AgentKind.Claude => addClaude,
                 _ when signedIn.Contains(agent) => () => addFolder(agent),
                 _ => () => signIn(agent)
-            }))
+            }) { Id = AgentKinds.Code(agent) })
             .ToList();
     }
 

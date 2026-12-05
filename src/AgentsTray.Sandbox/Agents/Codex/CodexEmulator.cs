@@ -5,7 +5,8 @@ using AgentsTray.Sandbox.Net;
 namespace AgentsTray.Sandbox.Agents.Codex;
 
 /// <summary>
-///     Plays the Codex CLI: <c>--version</c> / <c>-V</c>; otherwise an interactive session (the TUI) in the current
+///     Plays the Codex CLI: <c>--version</c> / <c>-V</c>; <c>login</c> (<see cref="CodexLogin" />); otherwise an
+///     interactive session (the TUI) in the current
 ///     folder — a new thread, or the one <c>resume &lt;id&gt;</c> names — whose process the app finds by its name, folder,
 ///     arguments and CODEX_HOME. It checks for an update, then follows the hub's steps — <c>prompt</c>, <c>rename</c>,
 ///     <c>exit</c> — writing the rollout and the thread names as Codex does and sending what Codex sends
@@ -33,6 +34,12 @@ public sealed class CodexEmulator(IReadOnlyList<string> args, HubClient hub) : S
 
         var version = EmulatorVersion.Of(DefaultVersion);
         var codex = CodexHome.For(home);
+        if (args.Count > 0 && args[0] == "login")
+        {
+            using var login = Cloud.FromEnvironment();
+            return await new CodexLogin(login, codex).RunAsync();
+        }
+
         var resumed = args.Count >= 2 && args[0] == "resume" ? args[1] : null;
         _rollout = new CodexRollout(codex, resumed ?? Guid.NewGuid().ToString(), Environment.CurrentDirectory, version);
         _backend = new CodexBackend(_cloud, codex, _rollout.ThreadId, version);
@@ -50,7 +57,8 @@ public sealed class CodexEmulator(IReadOnlyList<string> args, HubClient hub) : S
                 ["codexHome"] = codex.Folder,
                 ["signedIn"] = File.Exists(codex.AuthFile),
                 ["analytics"] = _backend.AnalyticsEnabled,
-                ["executable"] = Environment.ProcessPath
+                ["executable"] = Environment.ProcessPath,
+                ["env"] = EnvironmentReport.Current()
             });
         }
         finally

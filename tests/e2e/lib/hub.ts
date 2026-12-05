@@ -34,6 +34,13 @@ export interface AgentInfo {
   readonly executable?: string;
   /** Claude: the version its background updater installed as the session started; null when there was none. */
   readonly updatedTo?: string | null;
+  /** Codex: the folder it runs on (CODEX_HOME, else ~/.codex); agy: its --gemini_dir folder. */
+  readonly codexHome?: string;
+  readonly geminiDir?: string;
+  /** agy: whether its folder held a login once it started (it signs in first when not). */
+  readonly signedIn?: boolean;
+  /** The agent's environment as the app gave it; a variable named like a secret reads `<set>` (EnvironmentReport). */
+  readonly env?: Readonly<Record<string, string>>;
 }
 
 /** A step of an emulator's script; `type` picks it (prompt, status, statusline, rename, exit). */
@@ -187,6 +194,17 @@ export class Hub {
       }, timeoutMs);
       this.agentWaiters.push(waiter);
     });
+  }
+
+  /** The index-th agent of a kind to register (0 = the first), once it has: for several runs of one agent in a test. */
+  async nthAgent(kind: string, index: number, timeoutMs = 30_000): Promise<AgentHandle> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const found = this.agents.filter((agent) => agent.info.kind === kind)[index];
+      if (found) return found;
+      if (Date.now() > deadline) throw new Error(`No ${kind} agent #${index + 1} registered within ${timeoutMs} ms.`);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
   }
 
   /** Serves more of the internet (install sources) ahead of the built-in backends. */

@@ -1,7 +1,7 @@
 import { test as base, type TestInfo } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { type AgentSpec, installAgents, toolsFor } from './agents';
+import { type AgentName, type AgentSpec, installAgents, toolsFor } from './agents';
 import { TrayApp } from './app';
 import { Hub } from './hub';
 import { installSources } from '../hub/sources';
@@ -17,6 +17,8 @@ interface Options {
   agents: AgentSpec[];
   /** Package managers the sandbox has besides those the agents' installs need (`['npm', 'winget']`). */
   tools: ToolName[];
+  /** Installed agents left signed out: Codex without auth.json, agy without its login (`['codex']`). */
+  signedOut: AgentName[];
 }
 
 interface Fixtures {
@@ -34,6 +36,7 @@ interface Fixtures {
 export const test = base.extend<Fixtures & Options>({
   agents: [[], { option: true }],
   tools: [[], { option: true }],
+  signedOut: [[], { option: true }],
 
   // eslint-disable-next-line no-empty-pattern
   hub: async ({}, use, testInfo) => {
@@ -50,10 +53,10 @@ export const test = base.extend<Fixtures & Options>({
     }
   },
 
-  sandbox: async ({ hub, agents, tools }, use) => {
+  sandbox: async ({ hub, agents, tools, signedOut }, use) => {
     const sandbox = createSandbox({ hubUrl: hub.url, tools: [...tools, ...toolsFor(agents)] });
     installTools(sandbox);
-    await installAgents(sandbox, hub, agents);
+    await installAgents(sandbox, hub, agents, signedOut);
     await use(sandbox);
   },
 

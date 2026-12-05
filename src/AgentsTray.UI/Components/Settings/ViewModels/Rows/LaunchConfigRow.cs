@@ -16,4 +16,7 @@ public sealed record LaunchConfigRow(
     ICommand Select)
 {
     public bool IsNone => Id is null;
+
+    /// <summary>The row's domain key for the test engine (<c>config:&lt;key&gt;</c>): the configuration's id, <c>none</c> for "No configuration".</summary>
+    public string Key => Id ?? "none";
 }

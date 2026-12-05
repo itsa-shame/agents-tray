@@ -7,4 +7,12 @@ public sealed record MenuCommand(
     Action Run,
     bool IsDefault = false,
     bool IsChecked = false,
-    bool IsEnabled = true) : MenuEntry;
+    bool IsEnabled = true) : MenuEntry
+{
+    /// <summary>
+    ///     What the entry stands for, never its translated text (<c>claude</c>, <c>tiles</c>): the app-drawn menu's row
+    ///     carries it as <c>menu-item:&lt;id&gt;</c> for the test engine (docs/testing/harness/ui-ids.md). Null where no test
+    ///     needs the entry.
+    /// </summary>
+    public string? Id { get; init; }
+}
