@@ -4,17 +4,17 @@ import { netCalls } from '../lib/expectNet';
 import { expect, test } from '../lib/fixtures';
 import { waitForLog } from '../lib/logs';
 import { isWindows } from '../lib/paths';
-import { scriptCommandLine, terminalRequests, VersionsPage } from '../lib/versionsPage';
+import { DOWNLOADS, nativeClaude, ownExecutable, scriptCommandLine } from '../lib/platform';
+import { terminalRequests, VersionsPage } from '../lib/versionsPage';
 
 test.describe('Installations: installing and removing from the tray', () => {
-  test.skip(!isWindows, 'Windows paths and tools; Linux and macOS come with their heads (phase 6).');
 
   test.describe('nothing installed', () => {
     test('VER-38: Install… installs the agent in a terminal; the page and the card pick it up', async ({
       app, hub, sandbox,
     }) => {
       test.setTimeout(150_000);
-      const codex = path.join(sandbox.localAppData, 'Programs', 'OpenAI', 'Codex', 'bin', 'codex.exe');
+      const codex = ownExecutable(sandbox, 'codex');
       const page = await VersionsPage.open(app);
       await page.chooseAgent('Codex');
       await page.installMethod.waitFor({ state: 'visible', match: { selectedValue: 'Standalone' } });
@@ -27,13 +27,13 @@ test.describe('Installations: installing and removing from the tray', () => {
       expect(path.resolve(terminal.folder)).toBe(path.resolve(sandbox.home));
       await waitForLog(sandbox, 'app', 'install: codex with standalone');
       await waitForLog(sandbox, 'cli', 'Agents tray: installing Codex (standalone installer)');
-      await waitForLog(sandbox, 'cli', `> ${scriptCommandLine(hub.url, 'https://chatgpt.com/codex/install.ps1')}`);
+      await waitForLog(sandbox, 'cli', `> ${scriptCommandLine(hub.url, 'codex')}`);
       await waitForLog(sandbox, 'cli', `Done: Codex 0.172.0 at ${codex}. The tray shows it within a minute.`, 60_000);
       await waitForLog(sandbox, 'cli', 'Press Enter to close this window.');
       expect(netCalls(hub)).toEqual(expect.arrayContaining([
-        'GET chatgpt.com/codex/install.ps1',
+        DOWNLOADS.installScript('codex'),
         'GET releases.openai.com/codex/channels/latest',
-        'GET releases.openai.com/codex/releases/0.172.0/codex-package-x86_64-pc-windows-msvc.tar.gz',
+        DOWNLOADS.codexPackage('0.172.0'),
       ]));
 
       // Without closing the settings: the install shows, the Version section replaces the Install one.
@@ -56,7 +56,7 @@ test.describe('Installations: installing and removing from the tray', () => {
     test('VER-40: Uninstall… asks first, then removes the install in a terminal; settings and sign-in stay', async ({
       app, hub, sandbox,
     }) => {
-      const native = path.join(sandbox.home, '.local', 'bin', 'claude.exe');
+      const native = nativeClaude(sandbox);
       const versions = path.join(sandbox.home, '.local', 'share', 'claude');
       const page = await VersionsPage.open(app);
       await page.row(native).byId('path').click();
@@ -97,7 +97,8 @@ test.describe('Installations: installing and removing from the tray', () => {
   });
 
   test.describe('nothing installed, WinGet present', () => {
-    test.use({ tools: ['winget'] });
+    test.skip(!isWindows, 'WinGet exists on Windows only.');
+    test.use({ tools: isWindows ? ['winget'] : [] });
 
     test('VER-38, VER-40 with WinGet: the tray installs and removes a WinGet package through winget', async ({
       app, hub, sandbox,

@@ -1,0 +1,146 @@
+# End-to-end tests (docs/testing/harness) on GitHub-hosted runners: the test build of each OS's head driven by
+# Playwright in a sandbox, with the sandbox's stand-in agents and the hub as the internet. Manual runs pick the OSes;
+# pull requests that touch the app or the harness run Windows and Linux (macOS runners cost more: run it by hand).
+# - Windows: the WinUI head on the runner's desktop.
+# - Linux: the GTK 4 head on Xvfb in a D-Bus session (GTK draws with Cairo, no GPU).
+# - macOS: the Mac Catalyst head in the runner's logged-in session; the xcode-27 image, as in ci.yml.
+# The .NET SDK with the OS's MAUI workload comes from the same cache as ci.yml's. On failure the run keeps
+# tests/e2e/test-results (journal, hub records, logs, window trees, the sandbox's data folder) as e2e-<os>.
+name: e2e
+
+on:
+  workflow_dispatch:
+    inputs:
+      os:
+        description: Which OSes to test
+        type: choice
+        options: [all, win, linux, mac]
+        default: all
+  pull_request:
+    paths: ['src/**', 'tests/e2e/**', '.github/workflows/e2e.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.os }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  # The SDK and the MAUI workload set, as in ci.yml; change them together.
+  DOTNET_SDK_VERSION: 10.0.404
+  DOTNET_WORKLOAD_VERSION: 10.0.404
+  NODE_VERSION: '24'
+  PNPM_VERSION: 12.18.0
+
+jobs:
+  # The OSes of this run, as the matrix of the e2e job (a job's own `if` cannot see its matrix).
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          REQUESTED: ${{ inputs.os }}
+        run: |
+          win='{"os":"win","runner":"windows-2025","workload":"maui-windows"}'
+          linux='{"os":"linux","runner":"ubuntu-24.04","workload":""}'
+          mac='{"os":"mac","runner":"xcode-27","workload":"maui-maccatalyst"}'
+          if [[ "$EVENT" == pull_request ]]; then
+            picked="$win,$linux"
+          else
+            case "${REQUESTED:-all}" in
+              win) picked="$win" ;;
+              linux) picked="$linux" ;;
+              mac) picked="$mac" ;;
+              *) picked="$win,$linux,$mac" ;;
+            esac
+          fi
+          echo "matrix={\"include\":[$picked]}" >> "$GITHUB_OUTPUT"
+          echo "Testing: $picked"
+
+  e2e:
+    name: e2e (${{ matrix.os }})
+    needs: [select]
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      MAUI_WORKLOAD: ${{ matrix.workload }}
+      DEVELOPER_DIR: ${{ matrix.os == 'mac' && '/Applications/Xcode_27.2.app/Contents/Developer' || '' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Restore the .NET SDK and the MAUI workload
+        id: dotnet-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/dotnet
+          key: dotnet-${{ runner.os }}-${{ runner.arch }}-sdk${{ env.DOTNET_SDK_VERSION }}-${{ env.MAUI_WORKLOAD || 'none' }}${{ env.DOTNET_WORKLOAD_VERSION }}
+      - name: Set up the .NET SDK
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
+      - name: Install the MAUI workload
+        if: steps.dotnet-cache.outputs.cache-hit != 'true' && env.MAUI_WORKLOAD != ''
+        run: dotnet workload install "$MAUI_WORKLOAD" --version "$DOTNET_WORKLOAD_VERSION"
+      - name: Save the .NET SDK and the MAUI workload
+        if: steps.dotnet-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/dotnet
+          key: ${{ steps.dotnet-cache.outputs.cache-primary-key }}
+
+      - name: Install the Linux head's libraries and a virtual display
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-4-1 libgl1-mesa-dri xvfb xauth dbus-x11
+          echo "GDK_BACKEND=x11" >> "$GITHUB_ENV"
+          echo "GSK_RENDERER=cairo" >> "$GITHUB_ENV"
+          echo "LIBGL_ALWAYS_SOFTWARE=1" >> "$GITHUB_ENV"
+
+      # Node.js 24: its node:sqlite reads the app's database; its npm is copied into the sandboxes.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Set up pnpm
+        run: npm install --global "pnpm@$PNPM_VERSION"
+      - name: Install the harness
+        working-directory: tests/e2e
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the test build and the stand-ins
+        working-directory: tests/e2e
+        run: node scripts/build-app.mjs
+
+      - name: Run the end-to-end tests
+        working-directory: tests/e2e
+        env:
+          E2E_SKIP_BUILD: '1'
+        run: |
+          if [[ "${{ matrix.os }}" == linux ]]; then
+            xvfb-run -a -s '-screen 0 1920x1080x24' dbus-run-session -- pnpm exec playwright test
+          else
+            pnpm exec playwright test
+          fi
+
+      - name: Keep the results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ matrix.os }}
+          path: tests/e2e/test-results
+          retention-days: 14

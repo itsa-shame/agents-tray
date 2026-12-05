@@ -2,7 +2,8 @@ import * as path from 'node:path';
 import { Card } from '../lib/card';
 import { querySettings } from '../lib/db';
 import { expect, test } from '../lib/fixtures';
-import { isWindows } from '../lib/paths';
+import { isMac, isWindows } from '../lib/paths';
+import { runArguments } from '../lib/platform';
 import { Settings } from '../lib/settings';
 import { terminalRequests } from '../lib/versionsPage';
 
@@ -53,7 +54,6 @@ function defaultConfig(sandbox: Parameters<typeof querySettings>[0], agent: stri
 }
 
 test.describe('Launch configurations', () => {
-  test.skip(!isWindows, 'Windows paths and tools; Linux and macOS come with their heads (phase 6).');
   test.use({ agents: ['claude', 'codex', 'agy'] });
 
   test('CFG-01: the page per agent; CFG-02: the ready-made configurations, none of them the default', async ({ app }) => {
@@ -127,7 +127,7 @@ test.describe('Launch configurations', () => {
     await card.tile('main').click();
     await card.newAgent.click();
     const claude = await hub.waitForAgent('claude');
-    expect(terminalRequests(hub)[0].arguments).toEqual(['run', '--account', 'main', '--config', copy.Key]);
+    expect(terminalRequests(hub)[0].arguments).toEqual(runArguments(sandbox.home, '--account', 'main', '--config', copy.Key));
     expect(claude.info.args).toEqual(expect.arrayContaining(['--permission-mode', 'plan']));
     expect(claude.info.env).toMatchObject({ DISABLE_TELEMETRY: '1', AGENTS_TRAY_ACCOUNT: 'main' });
     // The variable took effect: Claude sends no telemetry with DISABLE_TELEMETRY set.
@@ -150,12 +150,12 @@ async function draftDefault(settings: Settings, agent: string, configId: string)
 }
 
 test.describe('Launch configurations reach every agent', () => {
-  test.skip(!isWindows, 'Windows paths and tools; Linux and macOS come with their heads (phase 6).');
   test.use({ agents: ['claude', 'codex', 'agy'] });
 
   test('CFG-28: each agent gets its flags in its own place; CFG-30: a sign-in never uses a configuration', async ({
     app, hub, sandbox,
   }) => {
+    test.fixme(!isWindows && !isMac, 'KNOWN-ISSUES L13: picking an Antigravity configuration hangs the GTK head.');
     let settings = await Settings.open(app, 'Configurations');
     await draftDefault(settings, 'Codex', 'web-search');
     await draftDefault(settings, 'Antigravity', 'plan');
@@ -214,7 +214,6 @@ test.describe('Launch configurations reach every agent', () => {
 });
 
 test.describe('A subscription\'s own choice', () => {
-  test.skip(!isWindows, 'Windows paths and tools; Linux and macOS come with their heads (phase 6).');
   test.use({ agents: ['claude'] });
 
   test('CFG-29: the subscription\'s choice wins over the agent\'s default', async ({ app, hub, sandbox }) => {
@@ -241,14 +240,14 @@ test.describe('A subscription\'s own choice', () => {
     await card.tile('main').click();
     await card.newAgent.click();
     const main = await hub.nthAgent('claude', 0);
-    expect(terminalRequests(hub)[0].arguments).toEqual(['run', '--account', 'main', '--config', 'plan']);
+    expect(terminalRequests(hub)[0].arguments).toEqual(runArguments(sandbox.home, '--account', 'main', '--config', 'plan'));
     expect(inOrder(main.info.args, ['--permission-mode', 'plan'])).toBe(true);
     await main.send({ type: 'exit' });
 
     await card.tile('work').click();
     await card.newAgent.click();
     const work = await hub.nthAgent('claude', 1);
-    expect(terminalRequests(hub)[1].arguments).toEqual(['run', '--account', 'work']);
+    expect(terminalRequests(hub)[1].arguments).toEqual(runArguments(sandbox.home, '--account', 'work'));
     expect(work.info.args).not.toContain('--permission-mode');
     await work.send({ type: 'exit' });
   });

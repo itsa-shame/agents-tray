@@ -22,6 +22,13 @@ public sealed record Machine(string Home, string LocalAppData, string AppData, s
     /// <summary>Where requests to the internet go instead; null for the internet itself.</summary>
     public UrlRewrite? Urls { get; init; }
 
+    /// <summary>
+    ///     The root of the system-wide folders the app looks into on macOS and Linux (<c>/usr/local/bin</c>,
+    ///     <c>/opt/homebrew</c>, <c>/var/lib/dpkg</c>): <c>/</c>, or a sandbox's own folder, so a real agent or package
+    ///     manager installed there stays out of a test.
+    /// </summary>
+    public string SystemRoot { get; init; } = "/";
+
     /// <summary>Programs started under another path (an absolute tool path such as /usr/bin/osascript), by full path.</summary>
     public IReadOnlyDictionary<string, string> Programs { get; init; } = FrozenDictionary<string, string>.Empty;
 

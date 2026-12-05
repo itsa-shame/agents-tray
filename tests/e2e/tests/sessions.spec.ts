@@ -2,6 +2,7 @@ import * as path from 'node:path';
 import { netBodies, netCalls } from '../lib/expectNet';
 import { expect, test } from '../lib/fixtures';
 import { isWindows } from '../lib/paths';
+import { DOWNLOADS, runArguments } from '../lib/platform';
 import { readStatusRecord } from '../lib/records';
 
 interface TerminalRequest {
@@ -25,7 +26,7 @@ test.describe('Claude Code', () => {
       `GET downloads.claude.ai/claude-code-releases/bootstrap.${script}`,
       'GET downloads.claude.ai/claude-code-releases/latest',
       'GET downloads.claude.ai/claude-code-releases/2.1.0/manifest.json',
-      `GET downloads.claude.ai/claude-code-releases/2.1.0/${isWindows ? 'win32-x64/claude.exe' : 'linux-x64/claude'}`,
+      DOWNLOADS.claudeBuild('2.1.0'),
     ]);
 
     await app.tray.activate();
@@ -36,7 +37,7 @@ test.describe('Claude Code', () => {
     const claude = await hub.waitForAgent('claude');
     const [terminal] = hub.sink('terminal').map((record) => record.body as TerminalRequest);
     expect(path.basename(terminal.program)).toMatch(/^agents-tray-cli(\.exe)?$/);
-    expect(terminal.arguments).toEqual(['run', '--account', 'main']);
+    expect(terminal.arguments).toEqual(runArguments(sandbox.home, '--account', 'main'));
     expect(path.resolve(terminal.folder)).toBe(path.resolve(sandbox.home));
     expect(path.resolve(claude.info.cwd ?? '')).toBe(path.resolve(sandbox.home));
     expect(claude.info.account).toBe('main');

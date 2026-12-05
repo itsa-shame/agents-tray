@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace AgentsTray.TestEngine.Ui;
@@ -8,11 +9,32 @@ namespace AgentsTray.TestEngine.Ui;
 /// </summary>
 public static class VisualTree
 {
-    /// <summary>The application's windows with their names (<see cref="WindowName" />).</summary>
+    /// <summary>
+    ///     Windows the system closed while MAUI keeps them in <see cref="Application.Windows" /> (Mac Catalyst raises no
+    ///     Destroying for a panel window closed by performClose:); gone for the user, so gone for locators too.
+    /// </summary>
+    private static readonly ConditionalWeakTable<Window, object> Closed = new();
+
+    /// <summary>The application's open windows with their names (<see cref="WindowName" />).</summary>
     public static IReadOnlyList<(string Name, Window Window)> Windows()
     {
         var app = Application.Current;
-        return app is null ? [] : app.Windows.Select(window => (WindowName(window), window)).ToList();
+        return app is null
+            ? []
+            : app.Windows.Where(window => !Closed.TryGetValue(window, out _))
+                .Select(window => (WindowName(window), window)).ToList();
+    }
+
+    /// <summary>The system closed <paramref name="window" />; MAUI may still list it.</summary>
+    public static void MarkClosed(Window window)
+    {
+        Closed.AddOrUpdate(window, window);
+    }
+
+    /// <summary><paramref name="window" /> is shown (again).</summary>
+    public static void MarkShown(Window window)
+    {
+        Closed.Remove(window);
     }
 
     /// <summary>

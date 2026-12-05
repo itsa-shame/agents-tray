@@ -7,6 +7,7 @@ using AgentsTray.Sandbox.Net;
 
 namespace AgentsTray.Sandbox.Tests.Agents;
 
+[Collection(ConsoleCollection.Name)]
 public class SignInTests
 {
     [Fact]

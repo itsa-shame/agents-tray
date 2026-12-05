@@ -40,13 +40,24 @@ public class CodexAgentTests
         Assert.Equal(
         [
             Path.Combine(home, ".local", "bin", "codex"),
-            Path.Combine("/opt/homebrew/bin", "codex"),
-            Path.Combine("/usr/local/bin", "codex"),
-            Path.Combine("/usr/bin", "codex"),
+            Path.Combine("/", "opt", "homebrew", "bin", "codex"),
+            Path.Combine("/", "usr", "local", "bin", "codex"),
+            Path.Combine("/", "usr", "bin", "codex"),
             Path.Combine(home, ".npm-global", "bin", "codex"),
             Path.Combine(home, ".bun", "bin", "codex")
         ], agent.Candidates());
         Assert.Equal("codex", agent.CommandName);
+    }
+
+    [Fact]
+    public void A_sandbox_s_system_root_moves_the_package_managers_folders()
+    {
+        const string home = "/tmp/sbx/home";
+        const string system = "/tmp/sbx/system";
+        var agent = Agent(HostOs.Linux, new LocatorFolders(home, null, null, system), null);
+
+        Assert.Contains(Path.Combine(system, "usr", "local", "bin", "codex"), agent.Candidates());
+        Assert.DoesNotContain(agent.Candidates(), candidate => candidate.StartsWith("/usr", StringComparison.Ordinal));
     }
 
     [Fact]

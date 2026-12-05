@@ -9,7 +9,7 @@ namespace AgentsTray.Core.Platform;
 ///     <code>
 ///     {
 ///       "home": "/tmp/sbx/home", "localAppData": "...", "appData": "...", "programFiles": "...",
-///       "userEnvironment": "/tmp/sbx/user-environment.json",
+///       "userEnvironment": "/tmp/sbx/user-environment.json", "systemRoot": "/tmp/sbx/system",
 ///       "urls": { "https://registry.npmjs.org/": "http://127.0.0.1:41234/feeds/npm/" },
 ///       "blockOtherUrls": true,
 ///       "programs": { "/usr/bin/osascript": "/tmp/sbx/bin/osascript" }
@@ -52,6 +52,7 @@ public static class SandboxFile
                     !root.TryGetProperty("blockOtherUrls", out var block) || block.ValueKind != JsonValueKind.False),
                 Programs = Map(root, "programs", path).ToFrozenDictionary(StringComparer.Ordinal),
                 UserEnvironmentFile = OptionalFolder(root, "userEnvironment", path),
+                SystemRoot = OptionalFolder(root, "systemRoot", path) ?? "/",
                 Processes = new ProcessScope(Machine.SandboxVariable, path),
                 ReadsRegistry = false
             };

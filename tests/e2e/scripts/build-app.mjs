@@ -27,3 +27,10 @@ dotnet('build', head, '-p:TestEngine=true', '-nologo', '-v', 'minimal');
 dotnet('publish', 'src/AgentsTray.Sandbox/AgentsTray.Sandbox.csproj', '-c', 'Release', '-r', rid,
   '--self-contained', 'false', '-p:PublishSingleFile=true', '-nologo', '-v', 'minimal',
   '-o', 'tests/e2e/.build/sandbox');
+// macOS: a Debug bundle carries no helper, so the test build's CLI is published on its own (the harness installs it
+// into each sandbox's data folder, where the app's helper setup puts it).
+if (process.platform === 'darwin') {
+  dotnet('publish', 'src/AgentsTray.Cli/AgentsTray.Cli.csproj', '-c', 'Debug', '-r', rid, '-p:TestEngine=true',
+    '--self-contained', 'false', '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true', '-nologo',
+    '-v', 'minimal', '-o', 'tests/e2e/.build/cli');
+}

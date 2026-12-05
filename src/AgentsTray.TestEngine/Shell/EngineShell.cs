@@ -1,6 +1,7 @@
 using AgentsTray.Core.Platform;
 using AgentsTray.Domain.Config;
 using AgentsTray.TestEngine.Journal;
+using AgentsTray.TestEngine.Ui;
 using AgentsTray.UI.Common.Platform;
 using AgentsTray.UI.Design;
 
@@ -53,6 +54,12 @@ public sealed class EngineShell : IPlatformShell
         inner.TrayActivated += (sender, e) => TrayActivated?.Invoke(sender, e);
         inner.TrayMenuRequested += (sender, e) => TrayMenuRequested?.Invoke(sender, e);
         inner.HotkeyPressed += (sender, action) => HotkeyPressed?.Invoke(sender, action);
+        // Where the system closes a panel window without MAUI's Destroying (Mac Catalyst), the journal hears of it here.
+        inner.PanelWindowClosed += (_, window) =>
+        {
+            VisualTree.MarkClosed(window);
+            _journal.Append(new JournalEntry(JournalOrigin.App, "window", "closed", VisualTree.WindowName(window)));
+        };
     }
 
     public void Dispose()
@@ -158,6 +165,7 @@ public sealed class EngineShell : IPlatformShell
 
     public void ShowCard(Window window, Size size)
     {
+        VisualTree.MarkShown(window);
         _recorder.AttachWindow(window);
         Note("shell", "card-shown");
         _inner.ShowCard(window, size);
@@ -210,6 +218,7 @@ public sealed class EngineShell : IPlatformShell
 
     public void ShowPanelWindow(Window window, Size size)
     {
+        VisualTree.MarkShown(window);
         _recorder.AttachWindow(window);
         _inner.ShowPanelWindow(window, size);
     }

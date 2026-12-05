@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import { netBodies, netCalls } from '../lib/expectNet';
 import { expect, test } from '../lib/fixtures';
 import { isWindows } from '../lib/paths';
+import { DOWNLOADS } from '../lib/platform';
 
 test.describe('Codex', () => {
   test.use({ agents: ['codex'] });
@@ -16,8 +17,7 @@ test.describe('Codex', () => {
       `GET releases.openai.com/codex/install.${script}`,
       'GET releases.openai.com/codex/channels/latest',
       'GET releases.openai.com/codex/releases/0.172.0/codex-package_SHA256SUMS',
-      `GET releases.openai.com/codex/releases/0.172.0/codex-package-${isWindows
-        ? 'x86_64-pc-windows-msvc' : 'x86_64-unknown-linux-musl'}.tar.gz`,
+      DOWNLOADS.codexPackage('0.172.0'),
     ]);
 
     await app.tray.activate();

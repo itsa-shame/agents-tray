@@ -16,7 +16,8 @@ public sealed record WaitCondition(
     string? Contains,
     IReadOnlyDictionary<string, JsonElement> Match)
 {
-    public static readonly string[] States = ["attached", "detached", "visible", "hidden", "enabled", "disabled"];
+    public static readonly string[] States =
+        ["attached", "detached", "visible", "hidden", "enabled", "disabled", "actionable"];
 
     public static WaitCondition From(RpcParams p)
     {

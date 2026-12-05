@@ -72,6 +72,7 @@ public sealed record InstallEnvironment(
             CodexHome = FullOrNull(Environment.GetEnvironmentVariable("CODEX_HOME")),
             CodexInstallDir = FullOrNull(Environment.GetEnvironmentVariable("CODEX_INSTALL_DIR")),
             XdgDataHome = FullOrNull(Environment.GetEnvironmentVariable("XDG_DATA_HOME")),
+            SystemRoot = machine.SystemRoot,
             AgyBackups = agyBackups
         };
     }

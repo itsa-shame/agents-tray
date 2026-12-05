@@ -5,7 +5,8 @@ into it. The plan and what is still to come: [PLAN.md](PLAN.md). The controls' i
 
 ## Run
 
-Needs the .NET 10 SDK with the head's workload (Windows: the MAUI workload) and Node 24 with pnpm.
+Needs the .NET 10 SDK with the head's workload (Windows: the MAUI workload; macOS: maui-maccatalyst and Xcode; Linux:
+none, GTK 4 at run time) and Node 24 with pnpm.
 
 ```powershell
 cd tests\e2e
@@ -15,11 +16,19 @@ $env:E2E_SKIP_BUILD='1'; pnpm test   # reuse the last test build
 pnpm report                    # the HTML report of the last run
 ```
 
+On Linux from any OS with Docker: `node scripts/linux-docker.mjs [playwright arguments]` builds the image
+(`tests/e2e/docker/linux`: Ubuntu 24.04 as on GitHub's runners, GTK 4, Xvfb, D-Bus, Node 24, `dotnet-stack`), copies the
+working tree into one kept container, builds there and runs the specs under Xvfb in a D-Bus session; the results come
+back to `test-results-linux/` (`--shell` opens a shell instead). On a Linux desktop or a Mac, `pnpm test` as above; on
+macOS start it from a terminal of the logged-in session (an app started over SSH cannot reach the WindowServer). CI:
+`.github/workflows/e2e.yml` (pull requests: Windows and Linux; by hand: any of the three).
+
 `AGENTS_TRAY_E2E_APP=<path to agents-tray[.exe]>` runs a test build from elsewhere (a published one). Tests run one at a
 time: each starts its own app, but the tray, the windows and the focus belong to one desktop. The app shows its tray
 icon and windows while a test runs; the first start after a rebuild takes longer on Windows (new files are scanned).
 
-Each test's folder in `test-results/` keeps `engine/ui-actions.jsonl` (the journal), `engine/sink.jsonl` (what reached
+A test's sandbox is removed after it, and the run's folder at exit (what a failure needs is copied first). Each test's
+folder in `test-results/` keeps `engine/ui-actions.jsonl` (the journal), `engine/sink.jsonl` (what reached
 the hub), `engine/app-output.log`, the app's logs (attached to the report) and, on failure, `engine/trees.json` and
 `engine/data/` (the sandbox's data folder).
 
@@ -28,12 +37,16 @@ the hub), `engine/app-output.log`, the app's logs (attached to the report) and, 
 `dotnet build <head> -p:TestEngine=true` (see `Directory.Build.props`) defines `AGENTS_TRAY_TEST_ENGINE`, adds
 `src\AgentsTray.TestEngine` to the head and builds into `bin\test-engine` / `obj\test-engine`, apart from the ordinary
 build. The CLI must be restored with the same property first; `tests/e2e/scripts/build-app.mjs` does both and publishes
-the sandbox's stand-ins (`src\AgentsTray.Sandbox`) as one single-file executable into `tests/e2e/.build/sandbox`. Without
+the sandbox's stand-ins (`src\AgentsTray.Sandbox`) as one single-file executable into `tests/e2e/.build/sandbox`. A Debug
+build of the Windows and Linux heads copies the CLI beside the app (`CopyCliNextToApp` in `src/AgentsTray.App.props`);
+the Mac bundle carries no helper in Debug, so on macOS the script also publishes the test CLI (`tests/e2e/.build/cli`)
+and the harness installs it into each sandbox's `<data>/bin`, where the app's helper setup puts it. Without
 `--ui-test-control` a test build runs like a release one; a release build has neither the engine nor the sandbox.
 
 ## Sandbox
 
-`tests/e2e/lib/sandbox.ts` makes one folder per test under the temp folder: `home` (with `AppData\Local` and
+`tests/e2e/lib/sandbox.ts` makes one folder per test under the temp folder (on macOS under `/private/tmp/at-e2e` with short
+names: a Unix socket's path is limited to 104 bytes there, and the app's instance socket lies deep in the data folder): `home` (with `AppData\Local` and
 `AppData\Roaming`), `programs`, `tmp`, `bin` (first on `PATH`; the harness's stand-ins go there), `c` (the engine's
 control folder), `sandbox.json` and `user-environment.json`. The app starts with an environment built from scratch: the
 few system variables a GUI process needs, the sandbox's folders, `PATH` of `bin`, the tools' folders and the system
@@ -45,7 +58,8 @@ folders, and `AGENTS_TRAY_SANDBOX=<sandbox.json>`. What variables cannot redirec
 | `home`, `localAppData`, `appData`, `programFiles` | the known folders (Windows' `GetFolderPath` ignores the environment) |
 | `userEnvironment` | HKCU\Environment, `~/.zprofile`, `environment.d` (Settings › Freeze updates) |
 | `urls` + `blockOtherUrls` | the feeds, downloads and install scripts: prefixes mapped to local stand-ins, every other URL refused |
-| `programs` | absolute program paths (macOS `/usr/bin/osascript`) |
+| `programs` | absolute program paths: macOS `/usr/bin/osascript` and `/usr/bin/security`, mapped to the stand-ins in `bin` |
+| `systemRoot` | `/` for the system-wide folders the app looks into on macOS and Linux (`/usr/local/bin`, `/opt/homebrew`, `/var/lib/dpkg`): the sandbox's empty `system` folder, so a real agent or package manager there stays out |
 | `urls` from the harness | `https://` → `<hub>net/`: every HTTPS call of the app reaches the hub under its own host |
 | — | registry reads are off; only processes with the same `AGENTS_TRAY_SANDBOX` count as agents |
 
@@ -112,6 +126,9 @@ install each agent is set up as a person leaves it: Codex and agy signed in, Cla
 | `codex` | `chatgpt.com/codex/install.ps1` → releases → package: `CODEX_HOME/packages/standalone/releases/<v>`, `current`, `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin`; `auth.json` as `codex login` leaves it (unless `signedOut`) | `--version`; `login` (the hub's `auth.openai.com` token exchange, `auth.json` in CODEX_HOME); the TUI (`resume <id>`): the update check, the rollout `sessions/YYYY/MM/DD/rollout-…-<thread>.jsonl` (meta, turn, `task_started` / `task_complete`, `token_count` with the backend's limits), `session_index.jsonl` names; the Responses API; analytics and OTLP metrics |
 | `agy` | `antigravity.google/cli/install.ps1` → manifest → build → `agy install`: `%LOCALAPPDATA%\agy\bin\agy.exe`; the sign-in token file (unless `signedOut`); the status line | `--version`; `install`; a session (`--conversation`, `--gemini_dir`), signed in first when its folder has no token file (the hub's `oauth2.googleapis.com`): the update check, `loadCodeAssist`, every state change to the status-line command through `cmd /c` / `sh -c`, `history.jsonl`, the conversation, `last_conversations.json`; `streamGenerateContent` and `retrieveUserQuota`; usage statistics to Clearcut |
 | `wt` | copied to `<sandbox>/bin/wt.exe` (Windows; first on `PATH`) | Windows Terminal: parses `-w … new-tab -d <folder> <program> <args…>`, records it in `/sink/terminal`, starts the program in that folder with no window and its input closed (a command that waits for Enter at its end sees it pressed), returns at once |
+| `xdg-terminal-exec` | copied to `<sandbox>/bin` (Linux; first on `PATH`, so the app prefers it) | the freedesktop terminal launcher: `<program> <args…>` started in the folder it runs in, recorded in `/sink/terminal` like `wt` |
+| `osascript` | copied to `<sandbox>/bin`, mapped from `/usr/bin/osascript` (macOS) | Terminal's `do script` with the shell command as its argument: recorded (the `cd` folder, program and arguments) and run by `/bin/sh -c` with no window; the variant that closes its window waits for the command; the automation probe answers `granted`; other scripts go to `/sink/osascript` |
+| `security` / `secret-tool` | copied to `<sandbox>/bin` (macOS: mapped from `/usr/bin/security`; Linux: first on `PATH`) | the Keychain's generic passwords (`find-generic-password … -w`, `add-generic-password` also through `security -i`) and the Secret Service (`lookup`, `store` from input, `clear`), kept in `<sandbox>/keyring.json`: the token protector's key |
 | `winget` | copied to `%LOCALAPPDATA%\Microsoft\WindowsApps\winget.exe` (`tools: ['winget']`) | WinGet for portable packages: `install --id <id> [--version v] [--force]` reads the version list and the merged manifest from the hub's copy of its CDN, downloads the installer it names, checks its sha256, puts it in `WinGet\Packages\<id>_Microsoft.Winget.Source_8wekyb3d8bbwe` (a zip unpacked), links the command in `WinGet\Links` and adds that folder to the user's `Path`; `uninstall --id <id>`; WinGet's messages and exit codes |
 
 Steps (`AgentHandle.send` / `post`):
@@ -138,15 +155,15 @@ shown, that one is meant; otherwise none or several is an error whose `data` hol
 
 | Method | Params | Result |
 |---|---|---|
-| `hello` | — | protocol, pid, os, version, artifacts, journal file, whether the UI started, window names |
-| `windows` | — | `[{name, title, page, width, height}]` (`card`, `history`, `settings`) |
+| `hello` | — | protocol, pid, os, version, artifacts, journal file, whether the UI started and whether its first refresh is applied (`loaded`: tiles, the agents in menus, New agent's subscription; the harness waits for both), window names |
+| `windows` | — | `[{name, title, page, width, height}]` (`card`, `history`, `settings`); a panel window the system closed while MAUI still lists it (Mac Catalyst raises no Destroying for it) is left out, as everywhere the engine looks |
 | `query` / `queryAll` | `target` | the control's properties (null / `[]` when none) |
 | `tree` | `window?` or `target?`, `hidden?` | the visual tree: type, id, text, visible, enabled, bounds, children |
 | `click` | `target`, `button?` (`primary` / `secondary`), `taps?` (1 / 2) | properties after |
 | `fill` | `target`, `text`, `submit?` | properties after |
 | `toggle` | `target`, `value?` | properties after |
 | `select` | `target`, `value` (an option's value, e.g. `Ru`) | properties after (opens the app's select and taps the option's row) |
-| `waitFor` | `target`, `state?` (`attached`, `detached`, `visible`, `hidden`, `enabled`, `disabled`), `text?`, `contains?`, `match?` (`{"model.Row.Working": true}`), `timeoutMs?` | properties when reached |
+| `waitFor` | `target`, `state?` (`attached`, `detached`, `visible`, `hidden`, `enabled`, `disabled`, `actionable` = shown and enabled), `text?`, `contains?`, `match?` (`{"model.Row.Working": true}`), `timeoutMs?` | properties when reached; the harness's `click`, `fill`, `toggle` and `select` wait for `actionable` first, as Playwright's actions do |
 | `screenshot` | `window` or `target`, `name?` | `{path}` under `<artifacts>/screenshots` |
 | `tray.activate` / `tray.menu` / `tray.invoke` | — / — / `path` (entry texts, submenus first) | — / the menu's entries / — |
 | `hotkey.press` / `hotkey.record` | `action` / `modifiers` + `key`, or `cancel` | — / `{delivered}` |

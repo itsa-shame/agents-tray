@@ -1,6 +1,6 @@
 import { netBodies, netCalls } from '../lib/expectNet';
 import { expect, test } from '../lib/fixtures';
-import { isWindows } from '../lib/paths';
+import { DOWNLOADS } from '../lib/platform';
 
 test.describe('Antigravity CLI', () => {
   test.use({ agents: ['agy'] });
@@ -8,10 +8,9 @@ test.describe('Antigravity CLI', () => {
   test('SES: an agy session started from its tile shows working, then idle with its context', async ({ app, hub }) => {
     // Installed the way its install script does it: script → the updater's manifest → the build on Google's storage.
     expect(netCalls(hub).slice(0, 3)).toEqual([
-      `GET antigravity.google/cli/install.${isWindows ? 'ps1' : 'sh'}`,
-      `GET antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/${isWindows ? 'windows' : 'linux'}_amd64.json`,
-      `GET storage.googleapis.com/antigravity-public/antigravity-cli/1.5.18-20261201.1/${isWindows
-        ? 'windows-x64/cli_windows_x64.exe' : 'linux-x64/cli_linux_x64.tar.gz'}`,
+      DOWNLOADS.installScript('agy'),
+      DOWNLOADS.agyManifest(),
+      DOWNLOADS.agyBuild('1.5.18'),
     ]);
 
     await app.tray.activate();

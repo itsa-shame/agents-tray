@@ -38,6 +38,13 @@ public sealed partial class SettingsViewModel
     private IReadOnlyList<LaunchConfigRow> _configRows = [];
     private ICommand? _copyConfig;
     private string? _editorFor;
+
+    /// <summary>
+    ///     While the editors are filled from a configuration: what their controls echo back is not an edit. GTK's entry
+    ///     reports a programmatic text change as a deletion and an insertion; taken as edits, the name bounced between
+    ///     the entry and the view model for ever (the settings window hung on Linux at a click on a configuration).
+    /// </summary>
+    private bool _fillingEditors;
     private IReadOnlyList<SelectOption> _envOptions = [];
     private IReadOnlyList<EnvRowEditor> _envRows = [];
     private IReadOnlyList<SelectOption> _flagOptions = [];
@@ -175,6 +182,9 @@ public sealed partial class SettingsViewModel
         get => _configName;
         set
         {
+            // An echo of the entry while the editors are filled is not an edit (see _fillingEditors).
+            if (_fillingEditors) return;
+
             if (Set(ref _configName, value ?? "")) PushEditors();
         }
     }
@@ -291,6 +301,8 @@ public sealed partial class SettingsViewModel
     /// <summary>The editors' state drafted as the selected configuration.</summary>
     private void PushEditors()
     {
+        if (_fillingEditors) return;
+
         if (SelectedConfig is { } config && FromEditors(config) is var edited && edited != config)
             ChangeLaunch(ShownAgentConfigs.Replace(edited));
         else
@@ -395,12 +407,22 @@ public sealed partial class SettingsViewModel
 
     private void RebuildEditors(AgentKind agent, LaunchConfig config)
     {
-        _editorFor = config.Id;
-        _configName = config.Name;
-        Raise(nameof(ConfigName));
-        FlagRows = config.Arguments.Select(argument =>
-            FlagEditor(KnownFlags.Find(agent, argument.Flag), argument.Flag, argument.Value)).ToList();
-        EnvRows = config.Environment.Select(variable => EnvEditor(variable.Name, variable.Value)).ToList();
+        _fillingEditors = true;
+        try
+        {
+            _editorFor = config.Id;
+            _configName = config.Name;
+            Raise(nameof(ConfigName));
+            FlagRows = config.Arguments.Select(argument =>
+                FlagEditor(KnownFlags.Find(agent, argument.Flag), argument.Flag, argument.Value)).ToList();
+            EnvRows = config.Environment.Select(variable => EnvEditor(variable.Name, variable.Value)).ToList();
+        }
+        finally
+        {
+            // The entry may have echoed a step on the way (""): the editors hold the configuration as it is.
+            _configName = config.Name;
+            _fillingEditors = false;
+        }
     }
 
     private FlagRowEditor FlagEditor(FlagSpec? spec, string flag, string? value)

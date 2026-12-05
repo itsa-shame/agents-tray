@@ -6,6 +6,8 @@ using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.TestEngine.Channel;
 using AgentsTray.TestEngine.Journal;
 using AgentsTray.TestEngine.Ui;
+using AgentsTray.UI.Common.Shell;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AgentsTray.TestEngine.Commands;
 
@@ -26,6 +28,8 @@ public static class AppCommands
         var windows = Application.Current is null
             ? []
             : await UiThread.RunAsync(() => VisualTree.Windows().Select(item => item.Name).ToList());
+        var tray = engine.Services.GetService<TrayController>();
+        var loaded = tray is not null && Application.Current is not null && await UiThread.RunAsync(() => tray.HasSnapshot);
         return new
         {
             protocol = ControlServer.ProtocolVersion,
@@ -36,6 +40,8 @@ public static class AppCommands
             artifacts = engine.Options.ArtifactsDir,
             journal = engine.Journal.FilePath,
             started = Application.Current is not null,
+            // The first refresh is applied: tiles, the agents in menus, New agent's subscription (TrayController).
+            loaded,
             windows
         };
     }

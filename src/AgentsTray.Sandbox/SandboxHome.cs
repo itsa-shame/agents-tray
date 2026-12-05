@@ -28,4 +28,20 @@ public static class SandboxHome
 
         return home;
     }
+
+    /// <summary>
+    ///     A file of the sandbox's machine outside the user's home (a key store), next to the sandbox file; null (the reason
+    ///     on stderr) outside a sandbox.
+    /// </summary>
+    public static string? MachineFile(string name)
+    {
+        var sandboxFile = Environment.GetEnvironmentVariable(SandboxVariable);
+        if (string.IsNullOrEmpty(sandboxFile) || !Path.IsPathFullyQualified(sandboxFile))
+        {
+            Console.Error.WriteLine($"sandbox-emulator: {SandboxVariable} names no sandbox file.");
+            return null;
+        }
+
+        return Path.Combine(Path.GetDirectoryName(sandboxFile)!, name);
+    }
 }

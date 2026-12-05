@@ -48,10 +48,43 @@ const PASSED_THROUGH: readonly string[] = isWindows
     'CommonProgramFiles(x86)', 'CommonProgramW6432', 'PUBLIC', 'USERNAME', 'USERDOMAIN', 'DOTNET_ROOT']
   : ['DISPLAY', 'WAYLAND_DISPLAY', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS', 'XDG_CURRENT_DESKTOP',
     'XDG_SESSION_TYPE', 'XDG_SESSION_DESKTOP', 'LANG', 'LC_ALL', 'USER', 'LOGNAME', 'SHELL', 'DOTNET_ROOT',
-    'GDK_BACKEND'];
+    // X11 needs its authority file wherever HOME points; GTK's renderer choice for displays without a GPU (Xvfb).
+    'XAUTHORITY', 'GDK_BACKEND', 'GSK_RENDERER', 'LIBGL_ALWAYS_SOFTWARE'];
 
 /** Root of every sandbox of this run: short, so Unix socket paths stay under the platform's limit. */
-const runRoot = path.join(os.tmpdir(), 'at-e2e', `${process.pid}-${Date.now().toString(36)}`);
+/**
+ * Where this run's sandboxes go. On macOS the real /tmp (/private/tmp: processes see real paths) rather than the
+ * per-user temp folder (/var/folders/…/T), with short names: a Unix socket's path is limited to 104 bytes there, and the
+ * app's instance socket lies deep in the sandbox's data folder (…/home/Library/Application Support/AgentsTray/instance).
+ */
+const runRoot = isMac
+  ? path.join(fs.realpathSync('/tmp'), 'at-e2e', `${process.pid.toString(36)}${Date.now().toString(36).slice(-4)}`)
+  : path.join(os.tmpdir(), 'at-e2e', `${process.pid}-${Date.now().toString(36)}`);
+
+/**
+ * macOS' tools the app starts by absolute path, mapped to the sandbox's stand-ins (installShellTools copies them):
+ * Terminal through osascript, the Keychain through security. Linux and Windows find theirs on PATH.
+ */
+export const MAC_TOOLS: Readonly<Record<string, string>> = { osascript: '/usr/bin/osascript', security: '/usr/bin/security' };
+
+function macTools(bin: string): Record<string, string> {
+  if (!isMac) return {};
+  return Object.fromEntries(Object.entries(MAC_TOOLS).map(([name, real]) => [real, path.join(bin, name)]));
+}
+
+/**
+ * Removes a folder of this run: a test's sandbox once its artifacts are kept, the run's root at exit. Processes that
+ * still hold files there (an agent stopping) get a few retries; what stays is reported, not fatal.
+ */
+export function removeRunFolder(folder: string): void {
+  try {
+    fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch (error) {
+    console.warn(`[e2e] could not remove ${folder}: ${(error as Error).message}`);
+  }
+}
+
+process.on('exit', () => removeRunFolder(runRoot));
 
 /** A folder the sandboxes of this run share (a copy of Node.js for npm), created when first asked for. */
 export function runFolder(name: string): string {
@@ -67,13 +100,16 @@ export function createSandbox(options: SandboxOptions = {}): Sandbox {
   const temp = path.join(root, 'tmp');
   const bin = path.join(root, 'bin');
   const controlDir = path.join(root, 'c');
+  // The system-wide folders the app looks into on macOS and Linux (/usr/local/bin, /opt/homebrew…), empty: a real
+  // agent or package manager installed there stays out (Machine.SystemRoot).
+  const systemRoot = path.join(root, 'system');
   const xdgData = path.join(home, '.local', 'share');
   const dataDir = isWindows
     ? path.join(localAppData, 'AgentsTray')
     : isMac
       ? path.join(home, 'Library', 'Application Support', 'AgentsTray')
       : path.join(xdgData, 'AgentsTray');
-  for (const folder of [home, localAppData, appData, programFiles, temp, bin, controlDir]) {
+  for (const folder of [home, localAppData, appData, programFiles, temp, bin, controlDir, systemRoot]) {
     fs.mkdirSync(folder, { recursive: true });
   }
 
@@ -85,10 +121,11 @@ export function createSandbox(options: SandboxOptions = {}): Sandbox {
     appData,
     programFiles,
     userEnvironment: userEnvironmentFile,
+    systemRoot,
     // Every HTTPS call of the app goes to the hub's copy of the internet under its own host (https://H/P → <hub>net/H/P).
     urls: { ...(options.hubUrl ? { 'https://': `${options.hubUrl}net/` } : {}), ...options.urls },
     blockOtherUrls: true,
-    programs: options.programs ?? {},
+    programs: { ...macTools(bin), ...options.programs },
   };
   fs.writeFileSync(file, JSON.stringify(description, null, 2));
 

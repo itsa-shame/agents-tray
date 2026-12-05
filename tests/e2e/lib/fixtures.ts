@@ -6,7 +6,7 @@ import { TrayApp } from './app';
 import { Hub } from './hub';
 import { installSources } from '../hub/sources';
 import { sandboxEmulatorExecutable } from './paths';
-import { createSandbox, type Sandbox } from './sandbox';
+import { createSandbox, removeRunFolder, type Sandbox } from './sandbox';
 import { installTools, type ToolName } from './tools';
 
 interface Options {
@@ -57,7 +57,12 @@ export const test = base.extend<Fixtures & Options>({
     const sandbox = createSandbox({ hubUrl: hub.url, tools: [...tools, ...toolsFor(agents)] });
     installTools(sandbox);
     await installAgents(sandbox, hub, agents, signedOut);
-    await use(sandbox);
+    try {
+      await use(sandbox);
+    } finally {
+      // The app's teardown has copied what a failure needs (journal, logs, data folder) into the test's results.
+      removeRunFolder(sandbox.root);
+    }
   },
 
   app: async ({ sandbox }, use, testInfo) => {

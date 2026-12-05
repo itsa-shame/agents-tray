@@ -2,8 +2,8 @@ import { spawn } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Hub } from './hub';
-import { cliExecutable, sandboxEmulatorExecutable, isWindows } from './paths';
-import { addToUserPath, processEnv, type Sandbox } from './sandbox';
+import { builtCli, isMac, isWindows, sandboxEmulatorExecutable, trayCli } from './paths';
+import { addToUserPath, MAC_TOOLS, processEnv, type Sandbox } from './sandbox';
 import { toolCommand, type ToolName } from './tools';
 
 /** The agents the harness can put into a sandbox. */
@@ -84,12 +84,12 @@ export async function runTool(sandbox: Sandbox, tool: ToolName, args: readonly s
  * state to the status line); its output, whatever its exit code.
  */
 export async function runCli(sandbox: Sandbox, args: readonly string[], input?: string): Promise<RunResult> {
-  return run(cliExecutable(), args, processEnv(sandbox), sandbox.home, input);
+  return run(trayCli(sandbox.dataDir), args, processEnv(sandbox), sandbox.home, input);
 }
 
 /** `agents-tray-cli install-statusline --agent <agent>` in the sandbox, as the app's installer runs it. */
 export async function installStatusLine(sandbox: Sandbox, agent: 'claude' | 'antigravity'): Promise<void> {
-  const result = await run(cliExecutable(), ['install-statusline', '--agent', agent], processEnv(sandbox), sandbox.home);
+  const result = await run(trayCli(sandbox.dataDir), ['install-statusline', '--agent', agent], processEnv(sandbox), sandbox.home);
   if (result.status !== 0) {
     throw new Error(`install-statusline ${agent} failed (${result.status}): ${result.stderr || result.stdout}`);
   }
@@ -123,16 +123,30 @@ export async function installAgent(sandbox: Sandbox, hub: Hub, spec: AgentSpec, 
 /** Installs the named agents (and the terminal they start in) before the app starts; `signedOut` ones are not signed in. */
 export async function installAgents(sandbox: Sandbox, hub: Hub, specs: readonly AgentSpec[],
   signedOut: readonly AgentName[] = []): Promise<void> {
-  installTerminal(sandbox);
+  installShellTools(sandbox);
   for (const spec of specs) await installAgent(sandbox, hub, spec, !signedOut.includes(normalise(spec).agent));
 }
 
-/** The stand-in terminal (the sandbox emulator as wt.exe), first on the sandbox's PATH; Windows only. */
-export function installTerminal(sandbox: Sandbox): string | null {
-  if (!isWindows) return null;
+/**
+ * The machine's programs the app drives, as copies of the sandbox emulator in the sandbox's `bin`: the terminal
+ * (`wt.exe` on Windows, `xdg-terminal-exec` on Linux — both first on PATH —, `osascript` for Terminal.app on macOS)
+ * and the key store (`secret-tool` on Linux, `security` on macOS; macOS' two are mapped from their absolute paths in
+ * sandbox.json). Returns the files.
+ */
+export function installShellTools(sandbox: Sandbox): string[] {
+  const names = isWindows ? ['wt.exe'] : isMac ? Object.keys(MAC_TOOLS) : ['xdg-terminal-exec', 'secret-tool'];
+  const files = names.map((name) => copyExecutable(sandboxEmulatorExecutable(), path.join(sandbox.bin, name)));
+  // macOS: the helper the app's bundle would install (a Debug bundle has none).
+  if (isMac) files.push(copyExecutable(builtCli(), trayCli(sandbox.dataDir)));
+  return files;
+}
 
-  const file = path.join(sandbox.bin, 'wt.exe');
-  if (!fs.existsSync(file)) fs.copyFileSync(sandboxEmulatorExecutable(), file);
+function copyExecutable(source: string, file: string): string {
+  if (!fs.existsSync(file)) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.copyFileSync(source, file);
+    if (!isWindows) fs.chmodSync(file, 0o755);
+  }
   return file;
 }
 

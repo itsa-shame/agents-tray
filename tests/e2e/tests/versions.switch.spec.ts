@@ -3,28 +3,30 @@ import * as path from 'node:path';
 import { agentVersion } from '../lib/db';
 import { netCalls } from '../lib/expectNet';
 import { expect, test } from '../lib/fixtures';
+import {
+  DOWNLOADS, exe, nativeClaude, npmExecutable, npmPackageFile, npmPrefix, npmShim, ownExecutable, runArguments,
+} from '../lib/platform';
 import { waitForLog } from '../lib/logs';
 import { isWindows } from '../lib/paths';
 import { terminalRequests, VersionsPage } from '../lib/versionsPage';
 
 test.describe('Installations: the tray\'s install and switching', () => {
-  test.skip(!isWindows, 'Windows paths and tools; Linux and macOS come with their heads (phase 6).');
 
   test.describe('Claude installed natively and with npm', () => {
     test.use({ agents: ['claude', 'claude:npm'] });
 
     test('VER-05: the tray\'s install is drafted, saved on OK and used by new agents', async ({ app, hub, sandbox }) => {
-      const native = path.join(sandbox.home, '.local', 'bin', 'claude.exe');
-      const npmShim = path.join(sandbox.appData, 'npm', 'claude.cmd');
+      const native = nativeClaude(sandbox);
+      const npmClaude = npmShim(sandbox, 'claude');
       const page = await VersionsPage.open(app);
 
       // Without a choice the tray runs the agent's own installer's install.
       await page.waitForRow({ Executable: native, IsTray: true });
-      await page.waitForRow({ Executable: npmShim, IsTray: false });
+      await page.waitForRow({ Executable: npmClaude, IsTray: false });
 
       // The radio drafts the choice; checking the saved one again clears the draft.
-      await page.row(npmShim).byId('tray').click();
-      await page.waitForRow({ Executable: npmShim, IsTray: true });
+      await page.row(npmClaude).byId('tray').click();
+      await page.waitForRow({ Executable: npmClaude, IsTray: true });
       expect((await page.rows()).filter((row) => row.IsTray)).toHaveLength(1);
       await page.apply.waitFor({ state: 'enabled' });
       await page.row(native).byId('tray').click();
@@ -32,20 +34,20 @@ test.describe('Installations: the tray\'s install and switching', () => {
       await page.apply.waitFor({ state: 'disabled' });
       expect(agentVersion(sandbox, 'claude')?.install ?? null).toBeNull();
 
-      await page.row(npmShim).byId('tray').click();
+      await page.row(npmClaude).byId('tray').click();
       await page.apply.waitFor({ state: 'enabled' });
       await page.ok.click();
-      await expect.poll(() => agentVersion(sandbox, 'claude')?.install).toBe(npmShim);
+      await expect.poll(() => agentVersion(sandbox, 'claude')?.install).toBe(npmClaude);
 
       // A new agent runs from that install: npm's shim starts the package's own executable.
       await app.tray.activate();
       const card = await app.waitForWindow('card');
       await card.byId('card-new-agent').click();
       const claude = await hub.waitForAgent('claude');
-      expect(path.resolve(claude.info.executable ?? '')).toBe(path.join(sandbox.appData, 'npm', 'node_modules',
-        '@anthropic-ai', 'claude-code', 'bin', 'claude.exe'));
+      expect(path.resolve(claude.info.executable ?? '')).toBe(
+        npmPackageFile(sandbox, '@anthropic-ai', 'claude-code', 'bin', exe('claude')));
       const [terminal] = terminalRequests(hub);
-      expect(terminal.arguments).toEqual(['run', '--account', 'main']);
+      expect(terminal.arguments).toEqual(runArguments(sandbox.home, '--account', 'main'));
       await claude.send({ type: 'exit' });
     });
   });
@@ -56,9 +58,9 @@ test.describe('Installations: the tray\'s install and switching', () => {
     test('VER-19: Switch… moves an npm install to another version and back in a terminal', async ({
       app, hub, sandbox,
     }) => {
-      const shim = path.join(sandbox.appData, 'npm', 'codex.cmd');
-      const npm = path.join(sandbox.programFiles, 'nodejs', 'npm.cmd');
-      const prefix = path.join(sandbox.appData, 'npm');
+      const shim = npmShim(sandbox, 'codex');
+      const npm = npmExecutable(sandbox);
+      const prefix = npmPrefix(sandbox);
       const page = await VersionsPage.open(app);
       await page.chooseAgent('Codex');
       await page.waitForRow({ Executable: shim, Method: 'npm', Version: '0.171.0' });
@@ -67,7 +69,7 @@ test.describe('Installations: the tray\'s install and switching', () => {
 
       // The terminal ran the CLI's switch in the home folder, and the CLI ran npm against the registry.
       const terminals = terminalRequests(hub);
-      expect(path.basename(terminals[0].program)).toBe('agents-tray-cli.exe');
+      expect(path.basename(terminals[0].program)).toBe(exe('agents-tray-cli'));
       expect(terminals[0].arguments).toEqual(['switch', '--agent', 'codex', '--install', shim, '--to', '0.172.0']);
       expect(path.resolve(terminals[0].folder)).toBe(path.resolve(sandbox.home));
       await waitForLog(sandbox, 'app', 'switch: codex Npm 0.171.0 -> 0.172.0');
@@ -86,11 +88,13 @@ test.describe('Installations: the tray\'s install and switching', () => {
 
   test.describe('the Antigravity CLI installed by its script', () => {
     test.use({ agents: ['agy'] });
+    // Elsewhere the list holds only builds seen before (no winget-pkgs): a different setup, not yet in the harness.
+    test.skip(!isWindows, 'Older Antigravity builds come from winget-pkgs on Windows only.');
 
     test('VER-21, VER-22: the tray swaps the binary for another build, keeps the old one, and goes back from it', async ({
       app, hub, sandbox,
     }) => {
-      const agy = path.join(sandbox.localAppData, 'agy', 'bin', 'agy.exe');
+      const agy = ownExecutable(sandbox, 'agy');
       const build = 'https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.12-20261201.1/windows-x64/cli_windows_x64.exe';
       const page = await VersionsPage.open(app);
       await page.chooseAgent('Antigravity');
@@ -134,7 +138,7 @@ test.describe('Installations: the tray\'s install and switching', () => {
     test('VER-12, VER-20: a native install moves to another version with claude install, its launcher replaced', async ({
       app, hub, sandbox,
     }) => {
-      const native = path.join(sandbox.home, '.local', 'bin', 'claude.exe');
+      const native = nativeClaude(sandbox);
       const page = await VersionsPage.open(app);
       await page.row(native).byId('path').click();
       await page.selectTarget('2.0.8');
@@ -147,7 +151,7 @@ test.describe('Installations: the tray\'s install and switching', () => {
       // The running launcher fetched the version from the release bucket, checked it, kept it and took its place.
       expect(netCalls(hub, 'downloads.claude.ai')).toEqual(expect.arrayContaining([
         'GET downloads.claude.ai/claude-code-releases/2.0.8/manifest.json',
-        'GET downloads.claude.ai/claude-code-releases/2.0.8/win32-x64/claude.exe',
+        DOWNLOADS.claudeBuild('2.0.8'),
       ]));
       expect(fs.existsSync(path.join(sandbox.home, '.local', 'share', 'claude', 'versions', '2.0.8'))).toBe(true);
       await page.waitForRow({ Executable: native, Version: '2.0.8' }, 30_000);

@@ -4,14 +4,13 @@ import { runTool } from '../lib/agents';
 import type { TrayApp } from '../lib/app';
 import { agentVersion } from '../lib/db';
 import { expect, test } from '../lib/fixtures';
+import { nativeClaude, npmShim } from '../lib/platform';
 import type { Hub, SinkRecord } from '../lib/hub';
 import { waitForLog } from '../lib/logs';
-import { isWindows } from '../lib/paths';
 import { userEnvironment } from '../lib/sandbox';
 import { type AgentKind, terminalRequests, VersionsPage } from '../lib/versionsPage';
 
 test.describe('Installations: freezing updates', () => {
-  test.skip(!isWindows, 'Windows paths and tools; Linux and macOS come with their heads (phase 6).');
 
   test.describe('Claude installed natively, one version behind', () => {
     test.use({ agents: ['claude@2.0.8'] });
@@ -52,7 +51,7 @@ test.describe('Installations: freezing updates', () => {
       expect(updateChecks(hub)).toHaveLength(1);
       await thawed.send({ type: 'exit' });
       page = await openOn(app, 'Claude');
-      await page.waitForRow({ Executable: path.join(sandbox.home, '.local', 'bin', 'claude.exe'), Version: '2.1.0' }, 20_000);
+      await page.waitForRow({ Executable: nativeClaude(sandbox), Version: '2.1.0' }, 20_000);
     });
   });
 
@@ -112,7 +111,7 @@ test.describe('Installations: freezing updates', () => {
       app, hub, sandbox,
     }) => {
       test.setTimeout(150_000);
-      const shim = path.join(sandbox.appData, 'npm', 'codex.cmd');
+      const shim = npmShim(sandbox, 'codex');
       const page = await openOn(app, 'Codex');
       await freeze(page, true);
       await expect.poll(() => agentVersion(sandbox, 'codex')?.pinned).toBe('0.171.0');

@@ -18,6 +18,7 @@ public sealed record WaitCheck(bool Done, IReadOnlyDictionary<string, object?>? 
             "visible" => shown,
             "hidden" => !shown,
             "enabled" => element is not null && enabled,
+            "actionable" => shown && enabled,
             _ => element is not null && !enabled
         };
         return new WaitCheck(reached && condition.TextMatches(props) && condition.ValuesMatch(props), props);

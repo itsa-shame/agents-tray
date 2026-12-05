@@ -16,7 +16,11 @@ export interface ElementProps {
   readonly [state: string]: unknown;
 }
 
-export type WaitState = 'attached' | 'detached' | 'visible' | 'hidden' | 'enabled' | 'disabled';
+/** `actionable`: shown and enabled, what a click, fill, toggle or select waits for first. */
+export type WaitState = 'attached' | 'detached' | 'visible' | 'hidden' | 'enabled' | 'disabled' | 'actionable';
+
+/** How long an action waits for its control to become actionable, as Playwright's actions do. */
+const ACTION_TIMEOUT_MS = 10_000;
 
 export interface WaitOptions {
   readonly state?: WaitState;
@@ -45,21 +49,30 @@ export class Locator {
     return new Locator(this.client, { window: this.target.window, path: [...this.target.path, id] });
   }
 
-  click(options: { button?: 'primary' | 'secondary'; taps?: 1 | 2 } = {}): Promise<ElementProps> {
+  /** Each action first waits until its control is shown and enabled (`actionable`), as Playwright's do. */
+  async click(options: { button?: 'primary' | 'secondary'; taps?: 1 | 2 } = {}): Promise<ElementProps> {
+    await this.actionable();
     return this.client.call('click', { target: this.target, ...options });
   }
 
-  fill(text: string, options: { submit?: boolean } = {}): Promise<ElementProps> {
+  async fill(text: string, options: { submit?: boolean } = {}): Promise<ElementProps> {
+    await this.actionable();
     return this.client.call('fill', { target: this.target, text, ...options });
   }
 
-  toggle(value?: boolean): Promise<ElementProps> {
+  async toggle(value?: boolean): Promise<ElementProps> {
+    await this.actionable();
     return this.client.call('toggle', { target: this.target, value });
   }
 
   /** Picks an option by its value (a select drawn by the app: opens it and taps the option's row). */
-  select(value: string): Promise<ElementProps> {
+  async select(value: string): Promise<ElementProps> {
+    await this.actionable();
     return this.client.call('select', { target: this.target, value });
+  }
+
+  private async actionable(): Promise<void> {
+    await this.waitFor({ state: 'actionable', timeoutMs: ACTION_TIMEOUT_MS });
   }
 
   /** The control's properties, or null when nothing matches. */

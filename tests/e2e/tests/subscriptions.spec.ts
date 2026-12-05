@@ -7,6 +7,7 @@ import { querySettings } from '../lib/db';
 import { expect, test } from '../lib/fixtures';
 import { logLines } from '../lib/logs';
 import { isWindows } from '../lib/paths';
+import { nativeClaude, runArguments } from '../lib/platform';
 import { Settings } from '../lib/settings';
 import { terminalRequests } from '../lib/versionsPage';
 
@@ -31,7 +32,6 @@ function statusLine(fiveHour: number, fiveHourResetIn: number, weekly: number, w
 }
 
 test.describe('Subscriptions', () => {
-  test.skip(!isWindows, 'Windows paths and tools; Linux and macOS come with their heads (phase 6).');
 
   test.describe('three agents', () => {
     test.use({ agents: ['claude', 'codex', 'agy'] });
@@ -105,7 +105,7 @@ test.describe('Subscriptions', () => {
       await card.addGetToken.click();
       await expect.poll(() => terminalRequests(hub).length).toBe(1);
       const [setup] = terminalRequests(hub);
-      expect(path.resolve(setup.program)).toBe(path.join(sandbox.home, '.local', 'bin', 'claude.exe'));
+      expect(path.resolve(setup.program)).toBe(nativeClaude(sandbox));
       expect(setup.arguments).toEqual(['setup-token']);
 
       // SUB-26: named and pasted, the subscription is added at once.
@@ -121,8 +121,15 @@ test.describe('Subscriptions', () => {
       const [row] = querySettings<{ account_id: string; agent: string; name: string; protected_token: string }>(sandbox,
         'select a.account_id, a.agent, a.name, a.protected_token from accounts a where a.account_id = ?', 'work');
       expect(row).toMatchObject({ account_id: 'work', agent: 'claude', name: 'Work' });
-      // A base64 DPAPI blob: no plain token, no versioned AES prefix.
-      expect(row.protected_token).toMatch(/^[A-Za-z0-9+/]+=*$/);
+      // Windows: a base64 DPAPI blob. macOS and Linux: AES-GCM (`v1:` + base64) under a key the app keeps in the
+      // Keychain / Secret Service (the sandbox's key ring, written through the security / secret-tool stand-ins).
+      if (isWindows) {
+        expect(row.protected_token).toMatch(/^[A-Za-z0-9+/]+=*$/);
+      } else {
+        expect(row.protected_token).toMatch(/^v1:[A-Za-z0-9+/]+=*$/);
+        const ring = JSON.parse(fs.readFileSync(path.join(sandbox.root, 'keyring.json'), 'utf8')) as Record<string, string>;
+        expect(ring['account=token-key;service=AgentsTray']).toMatch(/^[0-9A-F]{64}$/i);
+      }
       expect(row.protected_token).not.toContain('sk-ant-');
       expect(fs.readFileSync(path.join(sandbox.dataDir, 'agents-tray.db')).includes(Buffer.from(token))).toBe(false);
       expect([...logLines(sandbox, 'app'), ...logLines(sandbox, 'cli')].some((line) => line.includes(token))).toBe(false);
@@ -137,7 +144,7 @@ test.describe('Subscriptions', () => {
       expect(claude.info.env?.CLAUDE_CODE_OAUTH_TOKEN).toBe('<set>');
       expect(JSON.stringify(claude.info.args)).not.toContain('sk-ant-');
       const launch = terminalRequests(hub)[1];
-      expect(launch.arguments).toEqual(['run', '--account', 'work']);
+      expect(launch.arguments).toEqual(runArguments(sandbox.home, '--account', 'work'));
       await claude.send({ type: 'exit' });
     });
   });
@@ -275,7 +282,7 @@ test.describe('Subscriptions', () => {
       const cliSettings = path.join(folder, 'antigravity-cli', 'settings.json');
       await expect.poll(() => fs.existsSync(cliSettings), { timeout: 15_000 }).toBe(true);
       const statusLine = JSON.parse(fs.readFileSync(cliSettings, 'utf8')).statusLine as { command?: string };
-      expect(statusLine.command).toMatch(/agents-tray-cli(\.exe)?"? statusline --agent antigravity/);
+      expect(statusLine.command).toMatch(/agents-tray-cli(\.exe)?["']? statusline --agent antigravity/);
       expect(fs.readFileSync(path.join(folder, 'config', 'mcp_config.json'), 'utf8')).toBe('{"mcpServers": {}}');
 
       // The sign-in: agy on that folder, its login kept in a file there; the main login untouched.

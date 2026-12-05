@@ -47,9 +47,7 @@ public sealed class ClaudeAgent(ClaudePaths paths, AgentMachine machine) : Agent
         if (OnWindows) yield break;
 
         yield return Path.Combine(Machine.Folders.Home, ".claude", "local", name);
-        yield return Path.Combine("/opt", "homebrew", "bin", name);
-        yield return Path.Combine("/usr", "local", "bin", name);
-        yield return Path.Combine("/usr", "bin", name);
+        foreach (var folder in UnixBinFolders) yield return Path.Combine(folder, name);
     }
 
     /// <summary>Nothing after PATH: the package managers' folders came first.</summary>

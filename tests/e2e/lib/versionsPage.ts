@@ -1,16 +1,6 @@
-import * as path from 'node:path';
 import type { TrayApp } from './app';
 import type { Hub } from './hub';
 import type { AppWindow, ElementProps, Locator } from './locator';
-
-/** Windows PowerShell as the app finds it on the sandbox's PATH. */
-export const POWERSHELL = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0',
-  'powershell.exe');
-
-/** An agent's own installer as a command line the app shows and runs: the URL is the hub's copy of the vendor's. */
-export function scriptCommandLine(hubUrl: string, url: string): string {
-  return `${POWERSHELL} -NoProfile -ExecutionPolicy Bypass -Command 'irm ${url.replace('https://', `${hubUrl}net/`)} | iex'`;
-}
 
 /** A command line the app gave the terminal (the wt stand-in's record). */
 export interface TerminalRequest {

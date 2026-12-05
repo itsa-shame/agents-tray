@@ -36,10 +36,21 @@ export function sandboxEmulatorExecutable(): string {
     'Build it with `pnpm build:app`.');
 }
 
-/** agents-tray-cli next to the test build (a Debug build copies it there). */
-export function cliExecutable(): string {
-  return requireFile(path.join(path.dirname(appExecutable()), isWindows ? 'agents-tray-cli.exe' : 'agents-tray-cli'),
-    'The test build has no CLI beside it.');
+/**
+ * The test build's agents-tray-cli as built: beside the app on Windows and Linux (a Debug build copies it there); on
+ * macOS the single-file build scripts/build-app.mjs publishes (a Debug bundle carries no helper), which the harness
+ * installs into the sandbox's data folder, where the app's helper setup would put it (`trayCli`).
+ */
+export function builtCli(): string {
+  return isMac
+    ? requireFile(path.join(repoRoot, 'tests', 'e2e', '.build', 'cli', 'agents-tray-cli'), 'Build it with `pnpm build:app`.')
+    : requireFile(path.join(path.dirname(appExecutable()), isWindows ? 'agents-tray-cli.exe' : 'agents-tray-cli'),
+      'The test build has no CLI beside it.');
+}
+
+/** The CLI the app in a sandbox runs: the built one, or on macOS its copy in the data folder's bin (AppPaths.BinDir). */
+export function trayCli(dataDir: string): string {
+  return isMac ? path.join(dataDir, 'bin', 'agents-tray-cli') : builtCli();
 }
 
 export function requireFile(file: string, hint: string): string {

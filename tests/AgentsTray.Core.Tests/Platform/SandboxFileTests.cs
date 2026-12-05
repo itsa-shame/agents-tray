@@ -18,6 +18,7 @@ public class SandboxFileTests
             appData = Path.Combine(Root, "home", "AppData", "Roaming"),
             programFiles = Path.Combine(Root, "programs"),
             userEnvironment = Path.Combine(Root, "user-environment.json"),
+            systemRoot = Path.Combine(Root, "system"),
             urls = new Dictionary<string, string> { ["https://registry.npmjs.org/"] = "http://127.0.0.1:41234/npm/" },
             programs = new Dictionary<string, string> { ["/usr/bin/osascript"] = "/sbx/bin/osascript" }
         }), SandboxPath);
@@ -26,12 +27,19 @@ public class SandboxFileTests
         Assert.Equal(Path.Combine(Root, "home", "AppData", "Local"), machine.LocalAppData);
         Assert.Equal(Path.Combine(Root, "programs"), machine.ProgramFiles);
         Assert.Equal(Path.Combine(Root, "user-environment.json"), machine.UserEnvironmentFile);
+        Assert.Equal(Path.Combine(Root, "system"), machine.SystemRoot);
         Assert.False(machine.ReadsRegistry);
         Assert.Equal(new ProcessScope(Machine.SandboxVariable, SandboxPath), machine.Processes);
         Assert.Equal("http://127.0.0.1:41234/npm/@openai%2Fcodex",
             machine.Url(new Uri("https://registry.npmjs.org/@openai%2Fcodex")).OriginalString);
         Assert.Equal("/sbx/bin/osascript", machine.Program("/usr/bin/osascript"));
         Assert.Equal("wt.exe", machine.Program("wt.exe"));
+    }
+
+    [Fact]
+    public void Without_a_system_root_the_machine_s_own_is_used()
+    {
+        Assert.Equal("/", SandboxFile.Parse(Json(Folders()), SandboxPath).SystemRoot);
     }
 
     [Fact]

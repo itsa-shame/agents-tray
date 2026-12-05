@@ -160,9 +160,12 @@ export class TrayApp {
   private async waitForStarted(timeoutMs: number): Promise<void> {
     const deadline = Date.now() + timeoutMs;
     for (;;) {
-      const hello = await this.client.call<{ started: boolean }>('hello');
-      if (hello.started) return;
-      if (Date.now() > deadline) throw new Error(`The app's UI did not start within ${timeoutMs} ms.`);
+      // Started, and the first refresh applied: before it the card has no tiles and New agent no subscription.
+      const hello = await this.client.call<{ started: boolean; loaded?: boolean }>('hello');
+      if (hello.started && hello.loaded) return;
+      if (Date.now() > deadline) {
+        throw new Error(`The app's UI did not ${hello.started ? 'load its first state' : 'start'} within ${timeoutMs} ms.`);
+      }
       await sleep(POLL_MS);
     }
   }
