@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build:app": "node scripts/build-app.mjs",
+    "record": "tsc -p tsconfig.record.json && node .build/record/cli.js",
     "test": "playwright test",
     "report": "playwright show-report playwright-report",
     "typecheck": "tsc --noEmit"

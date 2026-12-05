@@ -3,12 +3,17 @@ import * as path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Sandbox } from './sandbox';
 
-/** The sandbox's settings database (<data>/agents-tray.db), opened read-only for one query. */
+const BUSY_TIMEOUT_MS = 5_000;
+
+/**
+ * The sandbox's settings database (<data>/agents-tray.db), opened read-only for one query; while the app writes, the
+ * query waits for it (SQLite's busy timeout) instead of failing with "database is locked".
+ */
 export function querySettings<T>(sandbox: Sandbox, sql: string, ...params: (string | number | null)[]): T[] {
   const file = path.join(sandbox.dataDir, 'agents-tray.db');
   if (!fs.existsSync(file)) return [];
 
-  const db = new DatabaseSync(file, { readOnly: true });
+  const db = new DatabaseSync(file, { readOnly: true, timeout: BUSY_TIMEOUT_MS });
   try {
     return db.prepare(sql).all(...params) as T[];
   } finally {

@@ -14,8 +14,10 @@ export interface NetRequest {
 /** What a route answers. */
 export type NetReply =
   | { readonly kind: 'json'; readonly status: number; readonly body: unknown; readonly headers?: Record<string, string> }
-  | { readonly kind: 'text'; readonly status: number; readonly body: string; readonly contentType?: string }
-  | { readonly kind: 'bytes'; readonly status: number; readonly body: Buffer; readonly contentType?: string }
+  | { readonly kind: 'text'; readonly status: number; readonly body: string; readonly contentType?: string;
+    readonly headers?: Record<string, string> }
+  | { readonly kind: 'bytes'; readonly status: number; readonly body: Buffer; readonly contentType?: string;
+    readonly headers?: Record<string, string> }
   /** A redirect to another URL of the internet (`https://…`); the hub sends it as its own copy of that URL. */
   | { readonly kind: 'redirect'; readonly status: 301 | 302 | 307 | 308; readonly location: string }
   | { readonly kind: 'sse'; readonly status: number; readonly events: readonly SseEvent[];
@@ -24,7 +26,9 @@ export type NetReply =
 export interface SseEvent {
   /** The `event:` name; none for a data-only event. */
   readonly event?: string;
+  /** Sent as JSON; with `raw`, a string sent as it is (a recorded stream's `[DONE]`). */
   readonly data: unknown;
+  readonly raw?: boolean;
 }
 
 /** A route of one backend: the hosts it serves and how it answers; null for "not mine". */

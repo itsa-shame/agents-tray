@@ -46,12 +46,13 @@ function write(response: http.ServerResponse, reply: NetReply, hubUrl: string): 
       response.end(JSON.stringify(reply.body));
       return;
     case 'text':
-      response.writeHead(reply.status, { 'content-type': reply.contentType ?? 'text/plain' });
+      response.writeHead(reply.status, { 'content-type': reply.contentType ?? 'text/plain', ...reply.headers });
       response.end(reply.body);
       return;
     case 'bytes':
       response.writeHead(reply.status, {
-        'content-type': reply.contentType ?? 'application/octet-stream', 'content-length': String(reply.body.length),
+        'content-type': reply.contentType ?? 'application/octet-stream', ...reply.headers,
+        'content-length': String(reply.body.length),
       });
       response.end(reply.body);
       return;
@@ -59,7 +60,8 @@ function write(response: http.ServerResponse, reply: NetReply, hubUrl: string): 
       response.writeHead(reply.status, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', ...reply.headers });
       for (const event of reply.events) {
         if (event.event) response.write(`event: ${event.event}\n`);
-        response.write(`data: ${JSON.stringify(event.data)}\n\n`);
+        const data = event.raw && typeof event.data === 'string' ? event.data : JSON.stringify(event.data);
+        response.write(`data: ${data.split('\n').join('\ndata: ')}\n\n`);
       }
       response.end();
   }

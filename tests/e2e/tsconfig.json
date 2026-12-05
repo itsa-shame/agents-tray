@@ -14,5 +14,5 @@
     "resolveJsonModule": true,
     "outDir": "out"
   },
-  "include": ["*.ts", "lib/**/*.ts", "tests/**/*.ts", "hub/**/*.ts"]
+  "include": ["*.ts", "lib/**/*.ts", "tests/**/*.ts", "hub/**/*.ts", "record/**/*.ts"]
 }

@@ -3,6 +3,7 @@ import * as http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { type Backends, defaultBackends } from './net/backends';
 import { EmulatorBuilds } from './net/emulatorBuilds';
+import { replayFile } from './net/replay';
 import { NetRouter } from './net/router';
 import type { NetRoute } from './net/types';
 
@@ -210,6 +211,14 @@ export class Hub {
   /** Serves more of the internet (install sources) ahead of the built-in backends. */
   addRoute(route: NetRoute): void {
     this.routes.push(route);
+  }
+
+  /**
+   * Replays a recorded fixture (record mode, record/fixture.ts) ahead of everything else: the requests it recorded get
+   * the recorded answers; the rest is served as before.
+   */
+  replay(file: string): void {
+    this.routes.unshift(replayFile(file));
   }
 
   /** What programs sent to the internet, optionally only to one host and under one path. */

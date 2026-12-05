@@ -103,6 +103,142 @@ Every agent download is the sandbox emulator, and each version is told apart the
 and the stand-in reads its version from its own last bytes (`EmulatorVersion`). So a binary a switch put in place, a
 build WinGet unpacked or a kept copy all tell the right version, and two versions differ in size as real builds do.
 
+## Record mode
+
+What the stand-ins and `/net` send and answer should follow what the real agents do. Record mode keeps samples of the
+real exchanges; it is opt-in and never runs in CI (the agent talks to the real service with the person's own sign-in).
+There are two ways to record: through Burp Suite, which sees all of an agent's traffic (the way the fixtures in
+`tests/e2e/recorded` were made), and through the harness's own reverse proxy, which sees only the model backends.
+Record on a test machine whose agents are signed in, not on a workstation: Claude Code puts the `CLAUDE.md` files and
+rules of the home folder and of every folder above the working one into its requests, and the raw recording holds the
+credentials.
+
+### Recording through Burp
+
+Burp Suite Community Edition (free; the extension API, Montoya, is available in it) runs headless as an HTTPS proxy
+with its own CA. `record/burp/AgentsTrayRecorder.java` is a Burp extension: every 2 s and when Burp unloads it, it
+appends each HTTP exchange of the proxy's history that has its response, and each WebSocket session when it closes, to
+a raw JSON-lines file (`AGENTS_TRAY_RECORD_RAW`). It reads the history rather than intercepting responses: a streamed
+answer (a model turn) passes straight through to the client, and only its stored copy in the history holds it. An
+exchange that never gets its response (a dropped connection) is skipped without holding back the ones after it.
+
+Setup, once per machine:
+
+1. Install Burp Suite Community (Windows: per user under `%LOCALAPPDATA%\Programs\BurpSuiteCommunity` or per machine
+   under `%ProgramFiles%\BurpSuiteCommunity`; Linux `~/BurpSuiteCommunity`; macOS the app bundle). Its own JRE is used.
+2. Build the extension: `node scripts/build-burp-extension.mjs` (compiles against the Montoya API from Maven Central in
+   an `eclipse-temurin:21-jdk` container) → `record/burp/build/agents-tray-recorder.jar`.
+3. Build the importer: `pnpm exec tsc -p tsconfig.record.json` → `.build/record/import.js` (needs only Node).
+
+On a machine without the checkout, copy these files in the same layout: `record/burp/record.{sh,ps1}`,
+`record/burp/project-options.json`, `record/burp/build/agents-tray-recorder.jar`, `.build/record/*.js`.
+
+Then, one agent per run, from a folder of its own (nothing of the checkout gets into its prompt) and with a neutral
+prompt:
+
+```bash
+record/burp/record.sh claude claude -p 'Reply with exactly one word: ready' --model haiku
+record/burp/record.sh codex codex exec --skip-git-repo-check 'Reply with exactly one word: ready'
+record/burp/record.sh agy agy -p 'Reply with exactly one word: ready'
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File record\burp\record.ps1 claude claude -p 'Reply with exactly one word: ready' --model haiku
+powershell -ExecutionPolicy Bypass -File record\burp\record.ps1 codex codex exec --skip-git-repo-check 'Reply with exactly one word: ready'
+```
+
+The script starts Burp headless (`-Djava.awt.headless=true`, `--disable-auto-update`; a first start reads "y" for the
+licence on its input) with the extension in a user config of its own, so Burp's saved user settings stay as they are,
+and the project settings of `record/burp/project-options.json`. It fetches Burp's CA from `http://burp/cert` through
+the proxy and runs the agent with `HTTPS_PROXY` / `HTTP_PROXY` on `127.0.0.1:8080` and the CA trusted the way each agent
+reads it:
+
+| Agent | Trusts Burp's CA through |
+|---|---|
+| Claude Code (Bun) | `NODE_EXTRA_CA_CERTS` (the CA alone, on top of its own roots) |
+| Codex (Rust) | `SSL_CERT_FILE`: a bundle of the system's roots and the CA (on Windows, the roots of the machine's and the user's certificate stores) |
+| Antigravity CLI (Go) | Linux and macOS: `SSL_CERT_FILE`, the same bundle. Windows: only the Windows certificate store, so the CA would have to be trusted there; the scripts do not change it |
+
+After the agent exits, the script waits for the extension's last write, stops Burp and imports the raw file into
+`$RECORD_DIR/<name>.jsonl` (default `~/agents-tray-recordings`), deleting the raw file. Settings: `BURP_HOME`,
+`BURP_PORT`, `RECORD_DIR`, `RECORDER_JAR`, `RECORD_TIMEOUT` (default 180 s); `RECORD_KEEP_RAW=1` keeps the raw file next
+to the fixture for checking the scrubbing (it holds credentials: delete it). When the agent fails or nothing is
+recorded, Burp's own log is kept as `<name>.burp.log`.
+
+Burp's project settings for recording (Settings → Network → HTTP; in `project-options.json`):
+
+| Setting | Value | Why |
+|---|---|---|
+| HTTP/2 → Default to HTTP/2 if the server supports it | off | With HTTP/2 to the server, a streamed answer reached HTTP/1.1 clients with an `HTTP/2` status line: Go failed with `malformed HTTP version "HTTP/2"`, Bun dropped the stream |
+| Streaming responses → Strip chunked encoding metadata in streaming responses | on (Burp's default) | Off, Claude Code on Windows got `ECONNRESET` before the first event of every stream (on Linux it worked either way) |
+| Streaming responses → Store streaming responses | on | The history then holds the streamed answer, which the extension reads |
+| Streaming responses → Treat `text/event-stream` responses as streaming | on | Model turns and MCP calls stream as server-sent events |
+
+![Burp settings: Network › HTTP › HTTP/2, "Default to HTTP/2 if the server supports it" unchecked](images/burp-http2.png)
+
+In the Burp window the same settings come from the start screen's "Load from configuration file" with
+`project-options.json`, or by hand on that settings page; a temporary project forgets them when Burp closes.
+
+Agent specifics met while recording:
+
+- Antigravity CLI looks for a file token instead of the desktop keyring when `SSH_CONNECTION` is set; `record.sh`
+  unsets the SSH variables and passes the desktop session's D-Bus, so a run over SSH uses the desktop sign-in.
+- On Windows the Antigravity CLI keeps its sign-in in Windows Credential Manager, which an SSH session cannot read: run
+  it in the desktop session (and trust Burp's CA in the Windows store, see above). Claude Code and Codex keep a file
+  (`.credentials.json`, `auth.json`) and record over SSH.
+- Codex's model turn is a WebSocket session (`GET chatgpt.com/backend-api/codex/responses`, upgraded), which a
+  base-URL proxy does not carry: Codex refuses an HTTP `chatgpt_base_url`.
+
+`record/import.ts` turns a raw file into a fixture: lines in time order; chunk sizes removed and gzip, deflate, Brotli or
+zstd undone; streams split into events; the upgrade request carried with its WebSocket session (`messages`, both ways);
+bodies and messages over 32 KB (system prompts, model lists, telemetry batches) kept only by size (`omittedBytes`), as
+are binary bodies (a protobuf log reply sent as `text/plain`). Then everything goes through `record/scrub.ts` as below,
+and answers that describe the account — the profile, account settings, the claude.ai connectors and their MCP calls,
+plugins and skills, Codex's account check, Code Assist's `loadCodeAssist` / `fetchUserInfo`, `fetchLicenses` — keep
+their structure and numbers with every string redacted (keys that are data, such as a tool id with its server, too); the
+attributes sent for feature flags (plan, tier, dates) lose every value. The machine's user name and host name are removed
+unless generic (`user`, `ubuntu`…).
+
+```bash
+node .build/record/import.js <raw.jsonl> <fixture.jsonl> [--home <path>] [--extra <value>]… [--max-body <bytes>] [--keep-raw]
+```
+
+Read a fixture through before it goes into `tests/e2e/recorded`: search it for the names, addresses and ids of the
+person and the machine, and for the plan.
+
+### Recording through the reverse proxy
+
+```powershell
+cd tests\e2e
+pnpm record                    # or: pnpm record --out <file.jsonl> --port <n>
+```
+
+`record/cli.ts` starts `record/recorder.ts`, a reverse proxy on 127.0.0.1: `http://127.0.0.1:<port>/<host>/<path>` goes
+to `https://<host>/<path>` for the agents' backends only (`api.anthropic.com`, `chatgpt.com`, `api.openai.com`,
+`cloudcode-pa.googleapis.com`, `generativelanguage.googleapis.com`; any other host is refused). It prints how to point
+each agent at it through its own base-URL setting — Claude Code `ANTHROPIC_BASE_URL`, Codex `chatgpt_base_url` /
+`openai_base_url`, the Antigravity CLI `CODE_ASSIST_ENDPOINT` (as Gemini CLI reads it) — and records until Ctrl+C.
+Calls an agent makes elsewhere (telemetry, sign-in, updates) do not pass through it. The answer streams back to the agent
+as it comes; once it ends, the exchange is scrubbed (`record/scrub.ts`: credential headers, the values of secret-looking
+JSON keys, tokens by their shape, emails, the home folder and the user name) and appended to the fixture, one JSON object
+per line (`record/fixture.ts`: request and response, a stream event by event). Recordings go to `tests/e2e/.recordings`
+(not committed); read one through before it moves to `tests/e2e/recorded`, and record with neutral prompts.
+
+### Replay
+
+`hub.replay(<fixture>)` replays a fixture ahead of every other route (`lib/net/replay.ts`): a request gets the next
+recorded answer for its method, host and path (the query aside; the last one repeats), with the recorded status, headers
+— the limit headers too — and body or stream; what was not recorded is served as before. A body kept only by size is
+answered empty; WebSocket sessions are not replayed yet. `tests/record.spec.ts` records a Messages API turn through the
+recorder (a local stand-in for the backend) and replays it to the Claude stand-in: the agent gets the recorded reply,
+and the recorded limits reach the app through the status line; it also replays the live recording
+`tests/e2e/recorded/claude.jsonl` the same way (reply `ready`, the recorded weekly limit). `tests/record-import.spec.ts`
+checks the importer on a raw file built in the test.
+
+`tests/e2e/recorded` holds one live recording per agent, made through Burp on Linux (December 2026: Claude Code
+2.1.332, Codex 0.172.0, Antigravity CLI 1.5.25), each the prompt `Reply with exactly one word: ready`. What they show
+about the agents' channels, sign-in and device identification is in [agents.md](agents.md#what-a-live-recording-shows).
+
 ## Stand-ins
 
 `src\AgentsTray.Sandbox` (`sandbox-emulator`): one executable that plays the program its file is named after — the
@@ -135,7 +271,8 @@ Steps (`AgentHandle.send` / `post`):
 - every agent: `{type: 'prompt', text, reply?, workMs?, contextTokens?, contextWindow?, model?, title?}` — a turn of
   at least `workMs`, its reply and context reported by the hub's backend (the emulator passes them along in its own
   `x-emulator-*` headers) — and `{type: 'exit', code?}`;
-- Claude: `{type: 'status', value: 'busy' | 'idle'}`, `{type: 'statusline', limits?}`, `{type: 'rename', name}`;
+- Claude: `{type: 'status', value: 'busy' | 'idle'}`, `{type: 'statusline', limits?}`, `{type: 'rename', name}`; its
+  `prompt` answers with the reply text the backend streamed (`reply`, `apiStatus`);
 - Codex: `{type: 'rename', name}`;
 - agy: `{type: 'status', value}` (an `agent_state`), `{type: 'confirm'}` (a tool confirmation pending).
 

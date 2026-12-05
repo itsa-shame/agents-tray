@@ -106,6 +106,66 @@ Linux runs (phase 6).
 | Sign-in | Google OAuth (`accounts.google.com` consent, `oauth2.googleapis.com/token`); in an SSH session (`SSH_CONNECTION`) the login goes to `antigravity-cli/antigravity-oauth-token` in its folder, else to the credential store | at start without a login | ✅ on start when its folder has no token file: (no browser) `POST oauth2.googleapis.com/token`, the token file written, then the session. The harness writes the token file unless the test leaves agy `signedOut` |
 | Remote control, web fetch, feedback survey | `antigravity.google.com`, Google's fetch service | various | ❌ |
 
+## What a live recording shows
+
+One run of each agent through Burp (README, "Recording through Burp"), signed in with a subscription, the prompt
+`Reply with exactly one word: ready`; Linux, December 2026: Claude Code 2.1.332, Codex 0.172.0, Antigravity CLI 1.5.25
+(Claude Code and Codex also on Windows 11). The fixtures are in `tests/e2e/recorded`. A different plan, account type or
+build may call other hosts; the tables above are the documented and *binary* view, this is what went over the wire.
+
+### Channels
+
+Every channel is HTTPS (TLS) to the vendor; no agent used another protocol or port.
+
+| Agent | Host | What | Protocol |
+|---|---|---|---|
+| Claude Code | `api.anthropic.com` | `POST /v1/messages?beta=true`: the model turn | SSE, gzip |
+| | | `GET /api/claude_cli/bootstrap`, `/api/oauth/account/settings`, `/api/oauth/organizations/<org>/{plugins/list-plugins, marketplaces, skills/list-skills, referral/eligibility}`, `/api/organizations/<org>/model_selector/cc`, `/api/claude_code_penguin_mode`, `/api/directory/server-urls`, `/v1/mcp_servers` (the account's claude.ai connectors) | REST, JSON |
+| | | `POST /api/eval/sdk-<client key>`: feature flags, evaluated for attributes of the account and device | REST, JSON |
+| | | `POST /api/event_logging/v2/batch`: events | REST, JSON |
+| | `mcp-proxy.anthropic.com` | `POST /v1/mcp/<server>`: the claude.ai connectors (MCP, JSON-RPC) | SSE answers, gzip |
+| | `http-intake.logs.us5.datadoghq.com` | `POST /api/v2/logs`: operational logs | REST, JSON |
+| | `platform.claude.com` | `POST /v1/oauth/token`: a new access token when the old one has expired | REST, JSON |
+| Codex | `chatgpt.com` | `GET /backend-api/codex/responses` upgraded to a WebSocket: the model turn (`response.create` from the agent; `response.*` events, `codex.rate_limits`, `codex.response.metadata` from the backend) | WebSocket, JSON messages |
+| | | `GET /backend-api/codex/models`, `/backend-api/wham/accounts/check`, `/backend-api/wham/settings/user`, `/backend-api/ps/plugins/{installed, suggested/codex, tooling-state/…}`; `POST /backend-api/ps/mcp` (plugins' MCP) | REST, JSON |
+| | | `POST /backend-api/codex/analytics-events/events`: analytics | REST, JSON |
+| | `ab.chatgpt.com` | `POST /otlp/v1/metrics`: metrics | OTLP JSON, zstd |
+| Antigravity CLI | `daily-cloudcode-pa.googleapis.com` | `POST /v1internal:{loadCodeAssist, fetchAdminControls, fetchUserInfo, retrieveUserQuotaSummary, fetchAvailableModels, listExperiments, writeTrajectoryAcls}` | REST, JSON |
+| | | `POST /v1internal:streamGenerateContent?alt=sse`: the model turn | SSE |
+| | `aicode.googleapis.com` | `GET /v1alpha:fetchConfig`, `/v1alpha:fetchLicenses` (the account's licence) | REST, JSON |
+| | `www.googleapis.com`, `lh3.googleusercontent.com` | `GET /oauth2/v2/userinfo`: the Google profile; the avatar | REST |
+| | `play.googleapis.com` | `POST /log`: usage statistics (Clearcut) | protobuf, gzip |
+| | `antigravity-cli-auto-updater-…run.app` | `GET /manifests/<os>_<arch>.json`: the update check, without a token | REST, JSON |
+
+Differences from the tables above and from the stand-ins: Codex's model turn is a WebSocket session, not a `POST` with
+SSE; the Antigravity CLI used the `daily-cloudcode-pa` host and `retrieveUserQuotaSummary` (the stand-in:
+`cloudcode-pa`, `retrieveUserQuota`), and also called `aicode.googleapis.com` and the Google profile.
+
+### Sign-in on the wire
+
+| Agent | How requests authenticate |
+|---|---|
+| Claude Code | OAuth 2.0 bearer access token of the claude.ai sign-in (`authorization: Bearer …`; an `oauth` entry in `anthropic-beta` on the model, flag, event and bootstrap calls) on every account call to `api.anthropic.com` and `mcp-proxy`, events included; the organisation in the path or `x-organization-uuid`. The public connector directory (`/api/directory/server-urls`) goes without a token. An expired token is refreshed with the refresh token at `platform.claude.com/v1/oauth/token`. Datadog takes a client key shipped in the program (`dd-api-key`), no user token |
+| Codex | OAuth bearer access token of the ChatGPT sign-in (`auth.json`) with `chatgpt-account-id` on every `chatgpt.com` call including the WebSocket upgrade, and the cookies the backend set earlier in the session. Metrics take a shipped client key (`statsig-api-key`), no user token |
+| Antigravity CLI | Google OAuth 2.0 bearer access token (from the desktop keyring, or the token file under SSH) on every Google call except the avatar; `auth_method=consumer` in the user agent. The update check goes without a token |
+
+### Device identification
+
+| Agent | What identifies the device | Where it goes |
+|---|---|---|
+| Claude Code | A random 64-hex id kept in `~/.claude.json` as `userID` | `metadata.user_id` of every model request (a JSON string: `device_id`, `account_uuid`, `session_id`), `device_id` of every event, `deviceID` in the feature-flag attributes. (`machineID` in the same file was not sent) |
+| | The environment | Headers `x-stainless-os`, `-arch`, `-runtime`, `-runtime-version`, `user-agent: claude-cli/<v> (external, sdk-cli)`; events `env.platform`, `arch`, `linux_distro_id`, `linux_distro_version`, `linux_kernel`; logs the same plus process metrics |
+| | The account and session | `account_uuid`, `organization_uuid` (events, flags), session id per run (`x-claude-code-session-id`) |
+| Codex | A random UUID kept in `~/.codex/installation_id` | `x-codex-installation-id` and `installation_id` in the client metadata of every turn |
+| | The environment | `user-agent: codex_exec/<v> (<OS> <version>; <arch>) <terminal>` on every call (for example `Ubuntu 26.4.0; x86_64`); analytics `runtime_os`, `runtime_os_version`, `runtime_arch`, the client name |
+| | The account and session | `chatgpt-account-id` on every call; `session-id`, `thread-id`, turn ids, `x-codex-window-id` |
+| Antigravity CLI | A random UUID kept in `~/.gemini/antigravity-cli/installation_id` | `installation_id` in the usage statistics |
+| | The environment | `user-agent: antigravity/cli/<v> (aidev_client; os_type=<os>; arch=<arch>; cl=<build>; auth_method=consumer)` on every Code Assist call; the statistics carry product, version, OS and architecture |
+| | The account and session | The Google account behind the token; per run a numeric `sessionId` and cascade / trajectory ids in the model request's labels |
+
+None of the three sent the machine's host name, its user name or a hardware id in these runs; the device is the random id
+each agent created on first run, with OS, version and architecture beside it.
+
 ## Not reproduced yet
 
 Homebrew and system-package installs, the macOS and Linux terminals (phase 6); Claude's updates of npm and

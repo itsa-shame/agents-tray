@@ -1,0 +1,16 @@
+{
+  "project_options": {
+    "http": {
+      "http2": {
+        "enable_http2": false
+      },
+      "streaming_responses": {
+        "scope_advanced_mode": false,
+        "store": true,
+        "strip_chunked_encoding_metadata": true,
+        "urls": [],
+        "use_text_event_stream_header": true
+      }
+    }
+  }
+}

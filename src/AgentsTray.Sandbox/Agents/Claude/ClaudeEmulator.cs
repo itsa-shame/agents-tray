@@ -116,6 +116,7 @@ public sealed class ClaudeEmulator(IReadOnlyList<string> args, HubClient hub) : 
             ["model"] = model, ["inputTokens"] = used, ["status"] = reply.Status
         });
         result["apiStatus"] = reply.Status;
+        result["reply"] = reply.Text;
         result["statusLineExit"] = await StatusLineRunner.RunAsync(_claude!, session, _state);
     }
 
