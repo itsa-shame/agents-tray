@@ -14,10 +14,11 @@ The repository is moving from one cross-platform MAUI app to a backend with a na
 (`docs/native-clients/PLAN.md`). Its top level:
 
 ```
-backend\      the .NET solution of today's app: src\ (Domain, Core, Persistence, Cli, UI, TestEngine, the three MAUI heads),
-              tests\ (their unit and integration tests); the backend process is carved out of it next
+backend\      the .NET solution of today's app: src\ (Domain, Core, Persistence, Backend + BackendHost: the backend process,
+              Cli, UI, TestEngine, the three MAUI heads), tests\ (their unit and integration tests)
 frontend\     the native clients, one per OS (empty until they start)
-common\       what the backend and the clients share: the protocol and its client library (empty until it is defined)
+common\       what the backend and the clients share: Transport (local channels), Protocol (the API, its JSON-RPC),
+              Client (the C# client that starts and talks to the backend), Protocol.Tests
 e2e\          the end-to-end harness: the Playwright project at the top, sandbox\ (the stand-ins and their tests)
 docs\         the manual test plans and the harness's docs (testing\), README screenshots, plans
 scripts\      build, publish, package and install scripts; assets\ the app icon
@@ -60,14 +61,32 @@ backend\src\AgentsTray.Domain     net10.0, no references: the domain models, wit
   Processes\              ProcessStartSpec (a process to start: arguments one by one, variables to set or remove),
                           ShellQuote (POSIX quoting)
   Versions\               SemanticVersion
+common\AgentsTray.Transport  net10.0, no references: local channels between processes of one user: ILocalTransport +
+                          ILocalListener, NamedPipeTransport (Windows: a pipe named after its folder, current user only),
+                          UnixSocketTransport (a socket file, folder 0700, socket 0600), LocalTransports.For. The app's
+                          instance channel and the backend's channel are each one
 common\AgentsTray.Protocol  net10.0, references Domain: the backend as a client sees it (docs/native-clients/PLAN.md).
                           IBackend: IBackendState (the settings and subscriptions as last published, BackendInfo, Changed
                           after the save) + one asynchronous API per area: ISessionsApi (scan, history, recent folders,
                           stop), ISubscriptionsApi, ISettingsApi, IInstallationsApi (snapshot, scans, feeds, plans,
                           freeze), ILaunchApi (the terminals, ScriptFailed); BackendException + BackendErrorCode (storage,
-                          token protection, network, invalid argument, failed) in place of Core's exceptions
-backend\src\AgentsTray.Backend    net10.0: the Protocol's API over Core and Persistence, in the app's process for now (the
-                          backend process next). BackendFactory.Open(BackendOptions: OS, CLI path, demo) opens the state
+                          token protection, network, invalid argument, failed, unavailable) in place of Core's
+                          exceptions. On the wire (BackendProtocol: the method names, the version, the backend's folder
+                          and socket): JSON-RPC 2.0, one message per line, named parameters; Json\: ProtocolJson
+                          (camelCase, enums as strings, nulls and computed properties left out), DomainWire (Domain's
+                          immutable collections), DomainPolymorphism (SwitchPlan, LaunchOutcome, SessionStopOutcome with
+                          a "kind"); Rpc\: RpcConnection (either end: requests handled on the reading thread in the order
+                          they came, what a handler sends goes before its answer, waiting calls fail as unavailable when
+                          the peer goes), LineReader, RpcParams, RpcErrorCodes; Models\: BackendHello / BackendWelcome
+                          (protocol, build, the state), PublishedState (the subscriptions without their tokens),
+                          BackendInfo; BackendBuild (the build a client restarts a backend of another one by)
+common\AgentsTray.Client    net10.0, Protocol + Transport: RemoteBackend (IBackend over the backend's channel: the state
+                          mirrored from the welcome and state.changed, a lost connection made again), BackendConnector
+                          (the channel, else the backend started and waited for; hello; a backend of another protocol or
+                          build told to exit and started again), BackendClientOptions, BackendExecutable; Api\: one proxy
+                          per API. The tray app and the CLI use it
+backend\src\AgentsTray.Backend    net10.0: the Protocol's API over Core and Persistence, served by the backend process
+                          (BackendHost). BackendFactory.Open(BackendOptions: OS, CLI path, demo) opens the state
                           (State\OpenedState: the database, else the defaults in memory, unsaved) and wires Core's
                           services; LocalBackend: the APIs, Start (housekeeping, the installs logged, off the caller's
                           thread), AnswerLaunch (the CLI's `launch` question, from the saved state only); Api\: one class
@@ -75,7 +94,15 @@ backend\src\AgentsTray.Backend    net10.0: the Protocol's API over Core and Pers
                           is published); Sessions\: ISessionSource (LiveSessionSource: the sessions and history services;
                           the demo's), SessionStopper (the process tree, W4); Errors\BackendErrors (Core's failures as
                           BackendException); Demo\: DemoData (made-up sessions, history, state), DemoVersions,
-                          DemoInstallationService (screenshots)
+                          DemoInstallationService (screenshots); Rpc\: BackendMethods (each protocol method one API
+                          call), BackendServer (a connection per client, hello and exit, state.changed and
+                          launch.scriptFailed to every client, counts its clients)
+backend\src\AgentsTray.BackendHost  agents-tray-backend [--cli <path>] [--instance <folder>] [--demo]: the backend
+                          process. BackendLock (<data>/backend/backend.lock: one per data folder), the channel
+                          (<data>/backend/backend.sock, a named pipe on Windows), BackendServer, BackendLifetime (ends
+                          when a client asks, or 3 s after its last client went, 30 s when none came); logs to
+                          backend-*.log. Started by the tray app (beside the CLI; on macOS from the bundle's
+                          Contents/Helpers), never by the CLI
 backend\src\AgentsTray.Core       net10.0, the logic over the domain models + file access, fully unit-tested. A feature is a
                           service with its interface (I<Feature>Service), used by the backend (BackendFactory) and the
                           CLI (its Program builds what a command needs); what is particular to an agent is a part the
@@ -93,11 +120,10 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
                           JSON), JsonOptions (the app's own JSON)
   Processes\              ICommandRunner + ProcessCommandRunner (a helper command run to completion, secrets through
                           stdin; CommandResult), ProcessEnvironment
-  Instance\               single instance (SingleInstance: the lock file, serving the channel; IInstanceRequests +
-                          InstanceMessage: what the app answers) and InstanceClient (a second start, the CLI);
-                          Transports\: IInstanceTransport (NamedPipeTransport on Windows, UnixSocketTransport on
-                          macOS/Linux, InstanceTransports picks one); Protocol\: InstanceProtocol (show / exit / launch,
-                          one line each way, the requests), LaunchWire (the launch question and answer as JSON)
+  Instance\               the tray app's single instance (SingleInstance: the lock file, serving the channel on a
+                          Transport; IInstanceRequests + InstanceMessage) and InstanceClient (a second start, the test
+                          engine's exit); Protocol\: InstanceProtocol (show / exit, one line), LaunchWire (the answer to
+                          the CLI's launch question, which the backend gives as launch.settings)
   Logging\                AppLogging: Serilog rolling files app-yyyyMMdd.log / cli-yyyyMMdd.log (daily and at 1 MB, 7
                           kept, shared by several processes), read through Microsoft.Extensions.Logging (ILogger<T>);
                           WriteFile adds the same file to a configuration of the caller's (the sandbox emulator's)
@@ -233,10 +259,11 @@ backend\src\AgentsTray.UI         net10.0 MAUI library (Controls package, no Use
                           bottom, downward from one at the top; MenuBarPlacement + ScreenRect: the macOS card under its
                           icon in AppKit coordinates, the iPad idiom's scale, plain .NET and tested here because the Mac
                           head has no test project
-    Hosting\              AgentsTrayHosting (UseAgentsTray), AppServices: the backend opened in this process (the saved
-                          state, or a screenshot run's made-up one) as IBackend, started, answering the CLI; the dialogs.
-                          The UI reaches the backend only through IBackend (UI.Tests' ArchitectureTests: no Core service, no
-                          database type)
+    Hosting\              AgentsTrayHosting (UseAgentsTray), AppServices: RemoteBackend connected before the UI is built
+                          (the backend started from IPlatformShell.BackendPath when none runs; a screenshot run starts a
+                          made-up one in a temp folder of its own) as IBackend; the dialogs. The UI reaches the backend
+                          only through IBackend (UI.Tests' ArchitectureTests: no Core service, no database, no backend
+                          type); TrayController.Exit tells the backend to exit
     Text\                 Plural, Formatting (durations, token counts), MiddleEllipsis (the Windows head's labels)
   Design\                 plain .NET, no MAUI types, so the heads and the tests use it as is: Palette (theme + accent ->
                           tokens), TileTints (a tile colour's tint per theme), RobotMark, AgentMarks + SvgPathData/
@@ -295,7 +322,9 @@ backend\tests\AgentsTray.Domain.Tests   the domain models on their own: agent co
                           version prefs, semantic versions, the settings draft and its choices, history pins, recent
                           sessions, the versions snapshot
 backend\tests\AgentsTray.Backend.Tests   the backend's own parts: the made-up backend of screenshots (Demo), Core's failures as
-                          BackendException (Errors)
+                          BackendException (Errors), the protocol end to end (Rpc: the client and the server over a real
+                          channel, the made-up backend behind it; every method served)
+common\AgentsTray.Protocol.Tests   every model the protocol carries written and read back (Json)
 backend\tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return early elsewhere): the agents and their parts,
                           the services (subscriptions, settings, launch and run planning, sessions and history, status
                           lines, installations' feeds and plans) on scratch folders, and everything under them;
@@ -314,8 +343,9 @@ backend\tests\AgentsTray.UI.Tests     mirrors the UI's folders: Design (palette,
 backend\tests\AgentsTray.App.Linux.Tests   the Linux tray's D-Bus layer, its menu (stable ids) and icon, without a bus;
                           LinuxPanels; the card's X11 place (LinuxPlacement)
 backend\tests\AgentsTray.Cli.Tests    the CLI: Arguments, the Command base (failures, exit codes, Enter), PlainConsole, uninstall's file
-                          removal (links as junctions on Windows), and the built CLI run as a
-                          process on a scratch home (usage, argument errors, status line)
+                          removal (links as junctions on Windows), run's question to the backend (FakeBackend: answered,
+                          silent, unusable, none), and the built CLI run as a process on a scratch home (usage, argument
+                          errors, status line, run's settings from a backend or the database)
 backend\tests\AgentsTray.Cli.IntegrationTests   switch's download of an Antigravity build (hash, archive, 404) from an nginx
                           container (Testcontainers): needs a Docker engine that runs Linux containers
 e2e\sandbox\AgentsTray.Sandbox.Tests   mirrors the Sandbox's folders: the roles, the key stores' output byte for byte,
@@ -339,8 +369,9 @@ e2e                 Playwright (TypeScript, pnpm, Node 24): the test build start
                           (db over node:sqlite, logs, records, net records, platform paths, waits, the plans' case
                           catalog), data\, reporters\cases-coverage.ts (pnpm cases), scripts\build-app.mjs
 scripts\install.ps1 | install-macos.sh | install-linux.sh   build from this clone, then deploy
-scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI into one folder (Linux publishes inline;
-                          macOS: the CLI inside the bundle, Contents/Helpers, signed with it)
+scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI + backend into one folder (Linux publishes
+                          inline; macOS: the CLI and the backend inside the bundle, Contents/Helpers, signed with it); the
+                          deploy scripts wait for the backend to go with the app before they replace it
 scripts\deploy.ps1 | deploy-macos.sh | deploy-linux.sh   install a published folder (default: app\ beside the script;
                           deploy-macos.sh: --source, only the source installer runs it); the Windows and Linux release
                           archives carry theirs as install.ps1 / install.sh; deploy.ps1 and
@@ -389,9 +420,10 @@ tray "New agent" -> terminal running: agents-tray-cli run [--cwd <folder>] (--ac
    Windows: wt.exe -w new new-tab -d <folder> <cli> run …
    macOS:   osascript (Terminal.app "do script" with argv) "cd '<folder>' && exec '<cli>' 'run' …"
    Linux:   <terminal> [-e|--|…] <cli> run --cwd <folder> …   (no shell in between)
-   run: asks the running app for the launch's settings (InstanceClient -> `launch {json}` on the instance channel ->
-        Startup's handler -> LocalBackend.AnswerLaunch: LaunchSettings.From the state in use); no app, an app still starting, an app that could
-        not read the database (its state is not the saved one) or no answer within 1 s -> reads them from the database
+   run: asks the running backend for the launch's settings (BackendLaunchSettings -> `launch.settings` over JSON-RPC
+        -> LocalBackend.AnswerLaunch: LaunchSettings.From the state in use, as LaunchWire's JSON); no backend (the CLI
+        never starts one), a backend that could not read the database (its state is not the saved one) or no answer
+        within 1 s -> reads them from the database
         (LaunchSettingsMapper: the agent's version row, the subscription's row, the agent's configurations when
         --config is given)
         drops inherited agent-session variables (Windows), finds the agent (IAgent.FindExecutable); Claude: sets
@@ -472,7 +504,8 @@ State outside the repository (never commit, never reset without asking). `<data>
 | Keychain / Secret Service item `AgentsTray` / `token-key` | the AES key (macOS/Linux) |
 | `<data>/status/`, `launches/` | status-line records (pruned after 14 days), launch markers |
 | `<data>/instance/` | `app.lock` (single instance); `app.sock` (macOS/Linux: the instance channel; folder 0700, socket 0600). On Windows the channel is the named pipe `\\.\pipe\AgentsTray-<16 hex>` (from the SHA-256 of the instance folder's path), open to the current user only |
-| `<data>/logs/app-yyyyMMdd.log`, `cli-yyyyMMdd.log` | logs: a new file each day and at 1 MB (`app-20261202_001.log`), the last 7 of each kind kept; the CLI's file holds what its terminal showed; never tokens |
+| `<data>/backend/` | `backend.lock` (one backend per data folder); `backend.sock` (macOS/Linux: the backend's channel; folder 0700, socket 0600). On Windows the channel is the named pipe `\\.\pipe\AgentsTray-<16 hex>` of this folder |
+| `<data>/logs/app-yyyyMMdd.log`, `backend-yyyyMMdd.log`, `cli-yyyyMMdd.log` | logs: a new file each day and at 1 MB (`app-20261202_001.log`), the last 7 of each kind kept; the CLI's file holds what its terminal showed; never tokens |
 | `<data>/bin/agents-tray-cli` | the CLI on macOS: copied by the app at its start from the bundle's `Contents/Helpers` when missing or of another size or time (`MacHelperSetup`, `HelperCopy`), so terminals and settings keep one path across updates and moves |
 | `<data>/antigravity/` | Antigravity status-line records, one per conversation (pruned after 14 days) |
 | `<data>/agy/<id>/` | the folder (--gemini_dir) of an Antigravity subscription besides the main one: its login (`antigravity-cli/antigravity-oauth-token`), conversations, settings with the status line; deleted only when the subscription is removed with "delete folder" |
@@ -1013,6 +1046,7 @@ dotnet test backend\tests\AgentsTray.Domain.Tests
 dotnet test backend\tests\AgentsTray.Core.Tests --collect:"XPlat Code Coverage"
 dotnet test backend\tests\AgentsTray.Persistence.Tests
 dotnet test backend\tests\AgentsTray.Backend.Tests
+dotnet test common\AgentsTray.Protocol.Tests
 dotnet test backend\tests\AgentsTray.UI.Tests
 dotnet test backend\tests\AgentsTray.App.Linux.Tests
 dotnet test backend\tests\AgentsTray.Cli.Tests

@@ -32,7 +32,7 @@ test.describe('Upgrade from 0.8.0', () => {
           expect(fs.existsSync(`${config}.imported`)).toBe(true);
           expect(fs.existsSync(accountsFile)).toBe(false);
           expect(fs.existsSync(`${accountsFile}.imported`)).toBe(true);
-          expect(logMessages(sandbox, 'app')).toEqual(expect.arrayContaining([
+          expect(logMessages(sandbox, 'backend')).toEqual(expect.arrayContaining([
             expect.stringContaining('settings: imported config.json into the database'),
             expect.stringContaining('settings: imported accounts.json into the database'),
           ]));

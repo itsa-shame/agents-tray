@@ -17,9 +17,8 @@
 
     <ItemGroup>
         <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj"/>
-        <!-- The backend in this process for now; the UI reaches it only through the Protocol's IBackend. -->
-        <ProjectReference Include="..\AgentsTray.Backend\AgentsTray.Backend.csproj"/>
-        <ProjectReference Include="..\..\..\common\AgentsTray.Protocol\AgentsTray.Protocol.csproj"/>
+        <!-- The backend runs as its own process; the UI reaches it only through the Protocol's IBackend. -->
+        <ProjectReference Include="..\..\..\common\AgentsTray.Client\AgentsTray.Client.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

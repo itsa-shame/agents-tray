@@ -18,6 +18,8 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\src\AgentsTray.Backend\AgentsTray.Backend.csproj"/>
+        <ProjectReference Include="..\..\src\AgentsTray.BackendHost\AgentsTray.BackendHost.csproj"/>
+        <ProjectReference Include="..\..\..\common\AgentsTray.Client\AgentsTray.Client.csproj"/>
     </ItemGroup>
 
 </Project>

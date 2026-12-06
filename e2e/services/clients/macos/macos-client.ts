@@ -11,7 +11,8 @@ import type { ClientTarget, DataFolders, LaunchOptions } from '../types';
  * The macOS client (backend/src/AgentsTray.App.Mac, Mac Catalyst through MAUI today): its icon in the menu bar with the card as
  * a panel under it, settings in a window of their own, Terminal through AppleScript (`osascript`), the Keychain
  * (`security`) for the token key, Homebrew after npm. The app bundle carries its CLI as a helper it installs into
- * `<data>/bin`; a Debug bundle has none, so the harness publishes the test CLI and puts it there first.
+ * `<data>/bin` (and the backend beside it); a Debug bundle has neither, so the harness publishes the test builds of
+ * both and puts them there first.
  */
 export const macosClient: ClientTarget = {
   os: 'macos',
@@ -39,6 +40,8 @@ export const macosClient: ClientTarget = {
   dataFolder: (folders: DataFolders) => path.join(folders.home, 'Library', 'Application Support', 'AgentsTray'),
   prepare: (sandbox: Sandbox) => {
     copyExecutable(harnessBuild('cli', 'agents-tray-cli'), macosClient.cli(sandbox.dataDir));
+    copyExecutable(harnessBuild('backend', 'agents-tray-backend'),
+      path.join(path.dirname(macosClient.cli(sandbox.dataDir)), 'agents-tray-backend'));
   },
   launch: (sandbox: Sandbox, options: LaunchOptions) => TrayClient.launch(macosClient, sandbox, options),
   runArguments: (_folder: string, ...rest: string[]) => ['run', ...rest],

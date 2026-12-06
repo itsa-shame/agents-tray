@@ -1,12 +1,12 @@
 using System.Net.Sockets;
 using AgentsTray.Core.Instance.Protocol;
-using AgentsTray.Core.Instance.Transports;
+using AgentsTray.Transport;
 
 namespace AgentsTray.Core.Instance;
 
 /// <summary>
 ///     One tray app per user and data folder. The first instance holds an exclusive lock file in the instance folder and
-///     listens on the instance channel (<see cref="IInstanceTransport" />): a later start sends "show" (open the card) or
+///     listens on the instance channel (<see cref="ILocalTransport" />): a later start sends "show" (open the card) or
 ///     "exit" (the installers use it) and quits, and the CLI asks it for a launch's settings (<see cref="InstanceClient" />).
 ///     Each connection is served on its own, so a client that goes quiet holds up nobody.
 /// </summary>
@@ -20,12 +20,12 @@ public sealed class SingleInstance : IDisposable
     /// <summary>The pause after the listener failed to take a connection, before it tries again.</summary>
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(1);
 
-    private readonly IInstanceListener _listener;
+    private readonly ILocalListener _listener;
     private readonly FileStream _lock;
     private readonly IInstanceRequests _requests;
     private readonly CancellationTokenSource _stop = new();
 
-    private SingleInstance(FileStream fileLock, IInstanceListener listener, IInstanceRequests requests)
+    private SingleInstance(FileStream fileLock, ILocalListener listener, IInstanceRequests requests)
     {
         _lock = fileLock;
         _listener = listener;
@@ -43,7 +43,7 @@ public sealed class SingleInstance : IDisposable
 
     /// <summary>Null when another instance runs.</summary>
     /// <exception cref="IOException">The lock is ours but the channel cannot be listened on.</exception>
-    public static SingleInstance? TryAcquire(string directory, IInstanceTransport transport,
+    public static SingleInstance? TryAcquire(string directory, ILocalTransport transport,
         IInstanceRequests requests)
     {
         Directory.CreateDirectory(directory);
@@ -108,10 +108,6 @@ public sealed class SingleInstance : IDisposable
                 {
                     case MessageRequest request:
                         _requests.Deliver(request.Message);
-                        break;
-                    case LaunchSettingsRequest request:
-                        await InstanceProtocol.WriteLineAsync(connection,
-                            LaunchWire.Encode(_requests.Answer(request.Query)), timeout.Token);
                         break;
                 }
             }

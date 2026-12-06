@@ -1,10 +1,10 @@
 using System.Collections.Concurrent;
 using AgentsTray.Core.Instance;
-using AgentsTray.Core.Instance.Transports;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Transport;
 
 namespace AgentsTray.Core.Tests.Instance;
 
@@ -16,28 +16,20 @@ internal static class Transports
 
     public static TheoryData<string> Kinds => OperatingSystem.IsWindows() ? new() { Socket, Pipe } : new() { Socket };
 
-    public static IInstanceTransport For(string kind, string directory)
+    public static ILocalTransport For(string kind, string directory)
     {
         return kind == Pipe ? new NamedPipeTransport(directory) : new UnixSocketTransport(directory);
     }
 }
 
-/// <summary>An app's request handling: keeps what it was told and answers with <paramref name="answer" />.</summary>
-internal sealed class FakeRequests(LaunchSettings? answer = null) : IInstanceRequests
+/// <summary>An app's request handling: keeps what it was told.</summary>
+internal sealed class FakeRequests : IInstanceRequests
 {
     public BlockingCollection<InstanceMessage> Messages { get; } = new();
-
-    public ConcurrentQueue<LaunchQuery> Queries { get; } = new();
 
     public void Deliver(InstanceMessage message)
     {
         Messages.Add(message);
-    }
-
-    public LaunchSettings? Answer(LaunchQuery query)
-    {
-        Queries.Enqueue(query);
-        return answer;
     }
 }
 

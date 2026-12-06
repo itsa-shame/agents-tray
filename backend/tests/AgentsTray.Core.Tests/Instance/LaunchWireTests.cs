@@ -11,26 +11,6 @@ public class LaunchWireTests
     private static readonly LaunchQuery ClaudeQuery = new(AgentKind.Claude, "team", null);
 
     [Fact]
-    public void A_query_reads_back_as_written()
-    {
-        Assert.Equal(SampleLaunch.CodexQuery, LaunchWire.DecodeQuery(LaunchWire.Encode(SampleLaunch.CodexQuery)));
-        Assert.Equal(ClaudeQuery, LaunchWire.DecodeQuery(LaunchWire.Encode(ClaudeQuery)));
-    }
-
-    [Theory]
-    [InlineData("{\"agent\": \"cursor\", \"account\": \"main\", \"config\": null}")]
-    [InlineData("{\"agent\": \"claude\", \"account\": \"../main\", \"config\": null}")]
-    [InlineData("{\"agent\": \"claude\", \"account\": \"main\", \"config\": \"No Spaces\"}")]
-    [InlineData("{\"agent\": \"claude\", \"account\": \"main\", \"config\": 7}")]
-    [InlineData("{\"agent\": \"claude\", \"account\": \"main\"}")]
-    [InlineData("[\"claude\"]")]
-    [InlineData("not json")]
-    public void A_query_that_is_not_valid_is_no_query(string json)
-    {
-        Assert.Null(LaunchWire.DecodeQuery(json));
-    }
-
-    [Fact]
     public void An_answer_reads_back_as_written()
     {
         var withoutAccount = new LaunchSettings(AgentVersionPref.None, null, null);

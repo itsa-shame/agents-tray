@@ -1,34 +1,25 @@
 using System.Text;
-using AgentsTray.Domain.Launch;
 
 namespace AgentsTray.Core.Instance.Protocol;
 
 /// <summary>
 ///     What goes over the instance channel: one request line from the client, then for some requests one answer line;
 ///     UTF-8, each ended by '\n'. <c>show</c> and <c>exit</c> are the words every version sent (a second start, the
-///     installers) and get no answer; <c>launch {json}</c> asks for a launch's settings and gets one JSON line
-///     (<see cref="LaunchWire" />). A changed format takes a new word: an app that does not know a word closes the
-///     connection without a word, and the CLI then reads the database.
+///     installers) and get no answer. A changed format takes a new word: an app that does not know a word closes the
+///     connection without a word (a CLI of 0.9.0 and before asking <c>launch</c> then reads the database; the backend
+///     answers a launch's settings now).
 /// </summary>
 internal static class InstanceProtocol
 {
     public const int MaxRequestBytes = 4 * 1024;
 
-    public const int MaxAnswerBytes = 256 * 1024;
-
     private const string ShowWord = "show";
     private const string ExitWord = "exit";
-    private const string LaunchWord = "launch";
     private const int ChunkBytes = 4 * 1024;
 
     public static string Encode(InstanceMessage message)
     {
         return message == InstanceMessage.Exit ? ExitWord : ShowWord;
-    }
-
-    public static string Encode(LaunchQuery query)
-    {
-        return LaunchWord + " " + LaunchWire.Encode(query);
     }
 
     /// <summary>The request on a line; null for anything else.</summary>
@@ -41,8 +32,6 @@ internal static class InstanceProtocol
         {
             ShowWord when space < 0 => new MessageRequest(InstanceMessage.Show),
             ExitWord when space < 0 => new MessageRequest(InstanceMessage.Exit),
-            LaunchWord when space > 0 && LaunchWire.DecodeQuery(text[(space + 1)..]) is { } query =>
-                new LaunchSettingsRequest(query),
             _ => null
         };
     }

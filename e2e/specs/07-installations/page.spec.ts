@@ -56,9 +56,11 @@ test.describe('Installations: the page', () => {
           await page.chooseAgent('Antigravity');
           await page.notInstalled.waitFor({ state: 'visible', text: 'Not installed' });
           await page.target.waitFor({ state: 'hidden' });
-          expect(await page.options(page.installMethod)).toEqual(installMethodOptions({ value: 'Script', text: 'install script' }, false));
+          // The methods and their commands come from the backend once the page asks.
+          await expect.poll(() => page.options(page.installMethod))
+            .toEqual(installMethodOptions({ value: 'Script', text: 'install script' }, false));
           expect((await page.installMethod.query())?.selectedValue).toBe('Script');
-          expect(await page.textOf(page.installHelp)).toBe(scriptCommand(hub.url, 'agy'));
+          await expect.poll(() => page.textOf(page.installHelp)).toBe(scriptCommand(hub.url, 'agy'));
           expect((await page.install.query())?.enabled).toBe(true);
 
           // The OS's package manager: WinGet (in this sandbox) runs its install; Homebrew (not here) cannot.
@@ -249,8 +251,9 @@ test.describe('Installations: the page', () => {
 
         await test.step('VER-36: Claude\'s methods, its own installer\'s command', async () => {
           await page.chooseAgent('Claude');
-          expect(await page.options(page.installMethod)).toEqual(installMethodOptions({ value: 'Native', text: 'native installer' }, true));
-          expect(await page.textOf(page.installHelp)).toBe(scriptCommand(hub.url, 'claude'));
+          await expect.poll(() => page.options(page.installMethod))
+            .toEqual(installMethodOptions({ value: 'Native', text: 'native installer' }, true));
+          await expect.poll(() => page.textOf(page.installHelp)).toBe(scriptCommand(hub.url, 'claude'));
         });
 
         await test.step('VER-37: npm without Node.js and the OS\'s package manager missing cannot run', async () => {
@@ -276,7 +279,7 @@ test.describe('Installations: the page', () => {
 
         await test.step('VER-36: Codex\'s methods, its standalone installer\'s command', async () => {
           await page.chooseAgent('Codex');
-          expect(await page.options(page.installMethod))
+          await expect.poll(() => page.options(page.installMethod))
             .toEqual(installMethodOptions({ value: 'Standalone', text: 'standalone installer' }, true));
           await page.installHelp.waitFor({ text: scriptCommand(hub.url, 'codex') });
         });

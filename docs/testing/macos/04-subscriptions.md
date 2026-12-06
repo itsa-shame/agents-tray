@@ -414,7 +414,7 @@ installed with its native installer.
 - `accounts` has a row with `account_id` `work`, `name` `Work` and a `protected_token` that is
   `v1:` followed by base64 and does not contain `sk-ant-`.
 - The Keychain holds the key: `security find-generic-password -s AgentsTray -a token-key` finds the item.
-- Neither `agents-tray.db` (its `grep -c` prints `0`) nor any log contains the token; `app-*.log` has "accounts: added a subscription".
+- Neither `agents-tray.db` (its `grep -c` prints `0`) nor any log contains the token; `backend-*.log` has "accounts: added a subscription".
 
 ### SUB-27 · A token subscription's agent gets the token only in its environment
 `P2` · `agent`

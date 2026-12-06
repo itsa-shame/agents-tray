@@ -1,4 +1,5 @@
-using AgentsTray.Backend;
+using AgentsTray.Client;
+using AgentsTray.Core.Paths;
 using AgentsTray.Protocol;
 using AgentsTray.UI.Common.Platform;
 using AgentsTray.UI.Common.Shell;
@@ -7,35 +8,55 @@ using Microsoft.Extensions.Logging;
 namespace AgentsTray.UI.Common.Hosting;
 
 /// <summary>
-///     What the tray runs on, one of each for the app's life: the backend (in this process for now: the saved state, or
-///     a screenshot run's made-up one) and the dialogs. The UI reaches the backend only through <see cref="IBackend" />.
+///     What the tray runs on, one of each for the app's life: the backend (its own process, started beside the CLI when
+///     it is not running; a screenshot run starts a made-up one of its own) and the dialogs. The UI reaches the backend
+///     only through <see cref="IBackend" />.
 /// </summary>
 public static class AppServices
 {
+    /// <summary>How long the tray's exit waits for the backend to confirm its own.</summary>
+    public static readonly TimeSpan ShutdownWait = TimeSpan.FromSeconds(1);
+
     public static IServiceCollection AddAgentsTrayServices(this IServiceCollection services)
     {
-        services.AddSingleton(OpenBackend);
-        services.AddSingleton<IBackend>(provider => provider.GetRequiredService<LocalBackend>());
+        services.AddSingleton(Connect);
+        services.AddSingleton<IBackend>(provider => provider.GetRequiredService<RemoteBackend>());
         services.AddSingleton<IDialogs, MauiDialogs>();
         return services;
     }
 
     /// <summary>
-    ///     Opens the backend and starts its own work; from here on it answers the CLI's questions about a launch (until
-    ///     then, and whenever its state is not the saved one, the CLI reads the database).
+    ///     Connects before the UI is built (the card's texts need the settings). A backend that cannot be reached ends the
+    ///     start: the log says why.
     /// </summary>
-    private static LocalBackend OpenBackend(IServiceProvider provider)
+    private static RemoteBackend Connect(IServiceProvider provider)
     {
         var shell = provider.GetRequiredService<IPlatformShell>();
-        var loggers = provider.GetRequiredService<ILoggerFactory>();
-        var backend = BackendFactory.Open(new BackendOptions(shell.Os, shell.CliPath, Startup.Options.IsScreenshotRun),
-            loggers);
-        if (!Startup.Options.IsScreenshotRun)
+        var logger = provider.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(AppServices));
+        var options = Options(shell.BackendPath, shell.CliPath, Startup.Options.IsScreenshotRun);
+        try
         {
-            Startup.AnswerLaunches(backend.AnswerLaunch, loggers.CreateLogger(typeof(AppServices)));
-            backend.Start();
+            return RemoteBackend.ConnectAsync(options, logger).GetAwaiter().GetResult();
         }
+        catch (BackendException error)
+        {
+            logger.LogError(error, "backend: could not connect");
+            throw;
+        }
+    }
 
-        return backend;
+    /// <summary>
+    ///     The backend in the data folder's <c>backend</c> folder, started from <paramref name="executable" /> and told where
+    ///     the CLI is; for screenshots a made-up one in a folder of its own, so a running tray's backend is left alone.
+    /// </summary>
+    public static BackendClientOptions Options(string executable, string cliPath, bool screenshots)
+    {
+        if (!screenshots)
+            return new BackendClientOptions(Path.Combine(AppPaths.Default().DataDir, BackendProtocol.InstanceFolder),
+                "agents-tray", executable, ["--cli", cliPath]);
+
+        var folder = Path.Combine(Path.GetTempPath(), "AgentsTray-demo-" + Environment.ProcessId);
+        return new BackendClientOptions(folder, "agents-tray --screenshots", executable,
+            ["--demo", "--instance", folder, "--cli", cliPath]);
     }
 }

@@ -141,6 +141,8 @@ jobs:
         run: dotnet test backend\tests\AgentsTray.Persistence.Tests -c Release
       - name: Backend tests   # the API over Core's services, the made-up backend of screenshots
         run: dotnet test backend\tests\AgentsTray.Backend.Tests -c Release
+      - name: Protocol tests   # the models on the wire, JSON-RPC
+        run: dotnet test common\AgentsTray.Protocol.Tests -c Release
       - name: UI tests   # design, the components' builders (card rows, search, settings), texts
         run: dotnet test backend\tests\AgentsTray.UI.Tests -c Release
       - name: CLI tests
@@ -218,6 +220,8 @@ jobs:
         run: dotnet test backend/tests/AgentsTray.Persistence.Tests -c Release --filter "Paths!=Windows"
       - name: Backend tests   # the API over Core's services, the made-up backend of screenshots
         run: dotnet test backend/tests/AgentsTray.Backend.Tests -c Release --filter "Paths!=Windows"
+      - name: Protocol tests   # the models on the wire, JSON-RPC
+        run: dotnet test common/AgentsTray.Protocol.Tests -c Release
       - name: UI tests   # design, the components' builders (card rows, search, settings), texts
         run: dotnet test backend/tests/AgentsTray.UI.Tests -c Release --filter "Paths!=Windows"
       - name: Linux head tests   # the tray's D-Bus layer, its menu and icon, without a bus
@@ -300,6 +304,8 @@ jobs:
         run: dotnet test backend/tests/AgentsTray.Persistence.Tests -c Release --filter "Paths!=Windows"
       - name: Backend tests   # the API over Core's services, the made-up backend of screenshots
         run: dotnet test backend/tests/AgentsTray.Backend.Tests -c Release --filter "Paths!=Windows"
+      - name: Protocol tests   # the models on the wire, JSON-RPC
+        run: dotnet test common/AgentsTray.Protocol.Tests -c Release
       - name: UI tests   # design, the components' builders (card rows, search, settings), texts
         run: dotnet test backend/tests/AgentsTray.UI.Tests -c Release --filter "Paths!=Windows"
       - name: CLI tests
@@ -332,6 +338,7 @@ jobs:
           test -x "$app/Contents/MacOS/$exe" || { echo "::error::the bundle has no executable $exe"; exit 1; }
           helper="$app/Contents/Helpers/agents-tray-cli"
           test -x "$helper" || { echo "::error::the bundle has no helper Contents/Helpers/agents-tray-cli"; exit 1; }
+          test -x "$app/Contents/Helpers/agents-tray-backend" || { echo "::error::the bundle has no backend Contents/Helpers/agents-tray-backend"; exit 1; }
           codesign --verify --deep --strict --verbose=2 "$app" || { echo "::error::the bundle's signature does not verify"; exit 1; }
           HOME="$home" "$helper" install-statusline --command-path "$home/Library/Application Support/AgentsTray/bin/agents-tray-cli" ||
             { echo "::error::the helper did not run"; exit 1; }

@@ -21,7 +21,7 @@ agents-tray-cli: statusline, run, switch, install, uninstall — asks the backen
 | Stage | What | State |
 |---|---|---|
 | 1.1 | Repository layout: `backend/` (every project of today's app and its tests), `frontend/` (empty), `common/` (empty), `e2e/` (Playwright + the sandbox), `docs/` | done |
-| 1.2 | The backend as a process of its own; the protocol and its client library in `common/` | step 1 (the API in-process) done; next: the backend host |
+| 1.2 | The backend as a process of its own; the protocol and its client library in `common/` | done, except the schema file and the C library (with the first native client) |
 | 1.3 | Tests that pin the backend's behaviour through the protocol | after 1.2's API |
 | 2 | Linux client on native libraries, the GTK head retired | — |
 | 3 | macOS client on native libraries, the Catalyst head retired | — |
@@ -49,16 +49,15 @@ business), and the texts it shows (the backend sends domain data).
 ### Process model
 
 The backend runs as the user, never as a system service: it opens terminals in the user's session and reads the
-user's HKCU, DPAPI keys, Keychain and Secret Service. How it starts is decided in 1.2 (the stage's own question):
-
-- started by the client when it is not running (one process per user, found through the lock and the socket), and
-  ended by it or kept running; or
-- an OS user agent: Task Scheduler at logon / a Run key (Windows), a LaunchAgent (macOS), a systemd user unit
-  (Linux), so the CLI's `run` and the status lines find it without a client.
+user's HKCU, DPAPI keys, Keychain and Secret Service. Decided: `agents-tray-backend`, an executable of its own, started
+by the tray app when its channel is not there (one per user and data folder: `<data>/backend/backend.lock`, its
+channel beside it), ended when the tray asks on its exit or a few seconds after its last client went. The CLI never
+starts it: without one, `run` reads the database as before. An OS user agent (Task Scheduler, a LaunchAgent, a systemd
+user unit) can start the same executable later without a change to it.
 
 ### Protocol (recommendation)
 
-JSON-RPC 2.0 over the transports the app already has (`Core/Instance/Transports`: a named pipe open to the current
+JSON-RPC 2.0 over the transports the app already had (now `common/AgentsTray.Transport`: a named pipe open to the current
 user on Windows, a 0600 Unix socket on macOS/Linux), one message per line:
 
 - requests for actions and reads (`subscriptions.rename`, `settings.apply`, `installations.planSwitch`, …);
@@ -83,12 +82,16 @@ assembly directly.
 1. **API in-process** (done). A backend facade the UI uses instead of the services: the same calls the protocol will
    carry, with serializable models only (no `IAgent`, `Stream`, `ILogger`, `AppPaths` across it). The UI keeps
    running in one process; unit tests and e2e stay green. Most of the work is here.
-2. **Backend host.** `backend/src/AgentsTray.Backend` (an executable): the facade behind a JSON-RPC server on the
-   instance transport; single instance and the CLI's `launch` move into it.
-3. **Protocol and client.** `common/`: the schema, the C# client, the NativeAOT library and its header.
-4. **Today's app as a client.** The MAUI app talks to the backend through the client; it is the first client and
-   proves the protocol with the UI and the e2e suite unchanged.
-5. **The CLI through the backend** (`run`'s launch settings), with its database fallback kept.
+2. **Backend host** (done). `backend/src/AgentsTray.BackendHost` (`agents-tray-backend`): the API behind a JSON-RPC
+   server (`Backend/Rpc`) on a local channel (`common/AgentsTray.Transport`, moved out of Core); the CLI's `launch`
+   question moved into it (`launch.settings`), the app's instance channel keeps show / exit.
+3. **Protocol and client** (done, but the schema and the C library). `common/AgentsTray.Protocol`: the method names,
+   the JSON of every model (round-trip tests), the RPC connection; `common/AgentsTray.Client`: `RemoteBackend`, the
+   backend started on demand, a backend of another protocol or build restarted, a lost connection made again. The
+   schema file (OpenRPC / JSON Schema) and the NativeAOT library with its header come with the first native client.
+4. **Today's app as a client** (done). The MAUI app talks to the backend through the client only; a screenshot run
+   starts a made-up backend (`--demo`) in a folder of its own.
+5. **The CLI through the backend** (done): `run` asks `launch.settings`, the database when no backend answers.
 
 ### Step 1 in detail — the API in-process
 
@@ -127,6 +130,5 @@ platform, paths, logging and instance code stay allowed until step 2 moves the i
 
 ## Open questions
 
-1. How the backend starts and ends (above).
-2. The native clients' languages (stages 2 and 3): a garbage-collected stack is wanted; options to compare when
+1. The native clients' languages (stages 2 and 3): a garbage-collected stack is wanted; options to compare when
    stage 2 starts.

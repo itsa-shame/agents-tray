@@ -11,6 +11,8 @@
     <ItemGroup>
         <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj"/>
         <ProjectReference Include="..\AgentsTray.Persistence\AgentsTray.Persistence.csproj"/>
+        <!-- run asks the running backend first (BackendLaunchSettings). -->
+        <ProjectReference Include="..\..\..\common\AgentsTray.Client\AgentsTray.Client.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

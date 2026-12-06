@@ -2,15 +2,15 @@ using System.IO.Pipes;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace AgentsTray.Core.Instance.Transports;
+namespace AgentsTray.Transport;
 
 /// <summary>
-///     The instance channel on Windows: a named pipe named after the instance folder, so each data folder (a test's
-///     too) has its own. Only the current user may open it, and a client only talks to a pipe the current user made
+///     A local channel on Windows: a named pipe named after its folder, so each folder (a test's data folder too) has
+///     its own. Only the current user may open it, and a client only talks to a pipe the current user made
 ///     (<see cref="PipeOptions.CurrentUserOnly" />); a pipe of that name made by another process first is refused
 ///     (<see cref="PipeOptions.FirstPipeInstance" />). The listener keeps one free instance waiting at all times.
 /// </summary>
-public sealed class NamedPipeTransport(string directory) : IInstanceTransport
+public sealed class NamedPipeTransport(string directory) : ILocalTransport
 {
     public string Name { get; } = NameFor(directory);
 
@@ -27,7 +27,7 @@ public sealed class NamedPipeTransport(string directory) : IInstanceTransport
     /// <summary>How long a client waits for a free instance of a pipe that exists (others are being served).</summary>
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromMilliseconds(500);
 
-    public IInstanceListener Listen()
+    public ILocalListener Listen()
     {
         try
         {
@@ -59,7 +59,7 @@ public sealed class NamedPipeTransport(string directory) : IInstanceTransport
     }
 
     /// <summary>The pipe name of a folder: the same for every spelling of its path (Windows paths ignore case).</summary>
-    internal static string NameFor(string directory)
+    public static string NameFor(string directory)
     {
         var folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)).ToUpperInvariant();
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(folder));
@@ -85,7 +85,7 @@ public sealed class NamedPipeTransport(string directory) : IInstanceTransport
             PipeTransmissionMode.Byte, Options | extra);
     }
 
-    private sealed class Listener(NamedPipeTransport transport, NamedPipeServerStream first) : IInstanceListener
+    private sealed class Listener(NamedPipeTransport transport, NamedPipeServerStream first) : ILocalListener
     {
         private readonly Lock _gate = new();
         private bool _disposed;

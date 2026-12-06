@@ -72,7 +72,7 @@ public class CardRowsTests
     [Fact]
     public void Account_rows_show_the_plan_limits_and_reset_countdowns()
     {
-        var usage = new AccountUsage("main",
+        var usage = AccountUsage.Of("main",
             new WindowState(23.4, Now.AddHours(2).AddMinutes(14), false),
             new WindowState(96, Now.AddDays(3).AddHours(4), false),
             Now.AddMinutes(-3));
@@ -98,7 +98,7 @@ public class CardRowsTests
     [Fact]
     public void A_subscription_names_its_agent_and_its_tooltip_reads_both_rings()
     {
-        var usage = new AccountUsage("main",
+        var usage = AccountUsage.Of("main",
             new WindowState(23.4, Now.AddHours(2), false),
             new WindowState(61, Now.AddDays(3), false),
             Now);
@@ -143,7 +143,7 @@ public class CardRowsTests
     [Fact]
     public void A_reset_window_reads_as_reset_and_levels_follow_thresholds()
     {
-        var usage = new AccountUsage("main", new WindowState(0, null, true), new WindowState(80, Now.AddDays(1), false),
+        var usage = AccountUsage.Of("main", new WindowState(0, null, true), new WindowState(80, Now.AddDays(1), false),
             Now);
 
         var row = CardRows.Account(Account.Main(Now), null, usage, true, En, Now);

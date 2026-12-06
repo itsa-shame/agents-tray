@@ -13,8 +13,8 @@ using AgentsTray.Domain.Versions;
 namespace AgentsTray.Core.Instance.Protocol;
 
 /// <summary>
-///     The JSON of a <c>launch</c> request (<see cref="InstanceProtocol" />), on one line each way. The question:
-///     <c>{"agent": "codex", "account": "work", "config": "plan" | null}</c>. The answer:
+///     The answer to the CLI's question about a launch (the backend's <c>launch.settings</c>, asked with
+///     <c>{"agent": "codex", "account": "work", "config": "plan" | null}</c>):
 ///     <c>
 ///         {"status": "ok", "pref": {"install", "pinned"}, "account": {"id", "agent", "name", "main", "token",
 ///         "created"} | null, "configs": [{"id", "name", "args": [{"flag", "value"}], "env": [{"name", "value"}]}] | null}
@@ -24,34 +24,10 @@ namespace AgentsTray.Core.Instance.Protocol;
 ///     or configuration that fails the checks as missing), so the answer is what the CLI would have read itself. An
 ///     answer of another shape, or about another subscription than the one asked for, is not used.
 /// </summary>
-internal static class LaunchWire
+public static class LaunchWire
 {
     private const string Ok = "ok";
     private const string Unavailable = "unavailable";
-
-    public static string Encode(LaunchQuery query)
-    {
-        return Write(writer =>
-        {
-            writer.WriteStartObject();
-            writer.WriteString("agent", AgentKinds.Code(query.Agent));
-            writer.WriteString("account", query.AccountId);
-            writer.WriteString("config", query.ConfigId);
-            writer.WriteEndObject();
-        });
-    }
-
-    public static LaunchQuery? DecodeQuery(string json)
-    {
-        using var document = JsonRead.TryParse(json);
-        if (document?.RootElement is not { } root || !root.IsObject()) return null;
-
-        var config = NullableString(root, "config", out var configOk);
-        return AgentKinds.Parse(root.Str("agent")) is { } agent && root.Str("account") is { } account &&
-               Ids.IsAccountId(account) && configOk && (config is null || LaunchConfigs.IsId(config))
-            ? new LaunchQuery(agent, account, config)
-            : null;
-    }
 
     /// <param name="settings">Null: the app cannot answer yet.</param>
     public static string Encode(LaunchSettings? settings)

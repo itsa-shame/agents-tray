@@ -57,8 +57,9 @@ test.describe('Subscriptions: a Claude token subscription', () => {
         }
         expect(row?.protected_token).not.toContain('sk-ant-');
         expect(fs.readFileSync(settingsDatabase(sandbox)).includes(Buffer.from(token))).toBe(false);
-        expect([...logLines(sandbox, 'app'), ...logLines(sandbox, 'cli')].some((line) => line.includes(token))).toBe(false);
-        expect(logLines(sandbox, 'app').some((line) => line.includes('accounts: added a subscription'))).toBe(true);
+        expect([...logLines(sandbox, 'app'), ...logLines(sandbox, 'backend'), ...logLines(sandbox, 'cli')]
+          .some((line) => line.includes(token))).toBe(false);
+        expect(logLines(sandbox, 'backend').some((line) => line.includes('accounts: added a subscription'))).toBe(true);
       });
 
       await test.step('SUB-27: New agent on "Work": the token reaches the agent\'s environment only', async () => {

@@ -40,6 +40,10 @@ echo "Bundle: $built"
 # runtime unpacks the library on the first start.
 dotnet publish "$repo/backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "osx-$arch" --self-contained true \
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$work/cli" --nologo -v quiet
+# The backend the same way; the app starts it from the bundle (only the app does, so it needs no path of its own).
+dotnet publish "$repo/backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj" -c Release -r "osx-$arch" \
+  --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$work/backend" \
+  --nologo -v quiet
 
 mkdir -p "$output"
 app="$output/Agents Tray.app"
@@ -47,6 +51,7 @@ rm -rf "$app"
 ditto "$built" "$app"
 mkdir -p "$app/Contents/Helpers"
 install -m 755 "$work/cli/agents-tray-cli" "$app/Contents/Helpers/agents-tray-cli"
+install -m 755 "$work/backend/agents-tray-backend" "$app/Contents/Helpers/agents-tray-backend"
 # A local build carries no Developer ID: an ad-hoc signature lets Apple silicon run it. --deep signs the helper first
 # (nested code in Contents/Helpers), then seals the bundle with it. The release archive stays ad hoc (CI has no
 # identity); deploy-macos.sh signs an installed copy again with the local signing identity.

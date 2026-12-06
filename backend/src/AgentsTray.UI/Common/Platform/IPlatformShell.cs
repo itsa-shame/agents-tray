@@ -1,3 +1,4 @@
+using AgentsTray.Client;
 using AgentsTray.Core.Platform;
 using AgentsTray.Domain.Config;
 using AgentsTray.UI.Design;
@@ -15,6 +16,9 @@ public interface IPlatformShell : IDisposable
 
     /// <summary>Where agents-tray-cli lives.</summary>
     string CliPath { get; }
+
+    /// <summary>The backend the app starts when none runs: agents-tray-backend beside the CLI, unless the head says.</summary>
+    string BackendPath => BackendExecutable.Beside(CliPath);
 
     TrayIconFormat TrayIconFormat { get; }
 

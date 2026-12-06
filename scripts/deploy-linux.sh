@@ -25,8 +25,8 @@ done
 
 # -f, not -x: an archive packed on Windows (GNU tar in Git Bash) loses the executables' mode bits;
 # the installed copies get them below.
-if [[ ! -f "$source_dir/agents-tray" || ! -f "$source_dir/agents-tray-cli" ]]; then
-  echo "No agents-tray and agents-tray-cli in $source_dir" >&2
+if [[ ! -f "$source_dir/agents-tray" || ! -f "$source_dir/agents-tray-cli" || ! -f "$source_dir/agents-tray-backend" ]]; then
+  echo "No agents-tray, agents-tray-cli and agents-tray-backend in $source_dir" >&2
   exit 1
 fi
 if ! ldconfig -p 2>/dev/null | grep -q 'libgtk-4\.so'; then
@@ -40,8 +40,9 @@ current="$root/current"
 # the old process still on the session bus is handed to it by GTK and starts nothing.
 if [[ -x "$current/agents-tray" ]]; then
   "$current/agents-tray" --exit || true
-  app_pattern="^$root/[^ ]*/agents-tray( |\$)"
-  for _ in $(seq 1 20); do
+  app_pattern="^$root/[^ ]*/agents-tray(-backend)?( |\$)"
+  # The backend goes with the app (asked to on its exit, else a few seconds after its last client).
+  for _ in $(seq 1 40); do
     pgrep -u "$(id -u)" -f "$app_pattern" > /dev/null 2>&1 || break
     sleep 0.25
   done
@@ -58,7 +59,7 @@ while [[ -e "$version" ]]; do
 done
 mkdir -p "$version"
 cp -a "$source_dir/." "$version/"
-chmod +x "$version/agents-tray" "$version/agents-tray-cli"
+chmod +x "$version/agents-tray" "$version/agents-tray-cli" "$version/agents-tray-backend"
 ln -sfn "$version" "$current"
 # Keep the two newest installs; older ones are no longer in use once their agents ended. Newest by
 # name (the timestamps sort): cp -a gives every folder the archive's mtime, so times cannot tell them

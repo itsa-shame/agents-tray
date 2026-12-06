@@ -5,6 +5,7 @@
         <Project Path="backend/src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj" />
         <Project Path="backend/src/AgentsTray.App.Windows/AgentsTray.App.Windows.csproj" />
         <Project Path="backend/src/AgentsTray.Backend/AgentsTray.Backend.csproj" />
+        <Project Path="backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj" />
         <Project Path="backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj" />
         <Project Path="backend/src/AgentsTray.Core/AgentsTray.Core.csproj" />
         <Project Path="backend/src/AgentsTray.Domain/AgentsTray.Domain.csproj" />
@@ -24,7 +25,10 @@
         <Project Path="backend/tests/AgentsTray.UI.Tests/AgentsTray.UI.Tests.csproj" />
     </Folder>
     <Folder Name="/common/">
+        <Project Path="common/AgentsTray.Client/AgentsTray.Client.csproj" />
         <Project Path="common/AgentsTray.Protocol/AgentsTray.Protocol.csproj" />
+        <Project Path="common/AgentsTray.Protocol.Tests/AgentsTray.Protocol.Tests.csproj" />
+        <Project Path="common/AgentsTray.Transport/AgentsTray.Transport.csproj" />
     </Folder>
     <Folder Name="/e2e/" />
     <Folder Name="/e2e/sandbox/">

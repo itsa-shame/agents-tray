@@ -42,7 +42,7 @@ end.
   - Antigravity CLI: **install script** `~/.local/bin/agy`; **Homebrew** (cask `antigravity-cli`).
   - Anything else PATH runs for `claude`, `codex` or `agy` is **other**.
 - Each version equals what the install itself reports (`<executable> --version`).
-- The same list is in `<data>/logs/app-*.log` as `versions: …` lines written at start.
+- The same list is in `<data>/logs/backend-*.log` as `versions: …` lines written at start.
 
 ### VER-03 · An agent with a data folder but no executable
 `P3` · `system`
@@ -167,7 +167,7 @@ down what gets installed (agent, method, the path the terminal reports) so it ca
 - Step 1: a new terminal window (`xdg-terminal-exec`, `$TERMINAL`, the Terminal emulator of Settings → Launch → Terminal or a known terminal, as
   for **Switch…**) opens in `<home>`, running
   `<install>/agents-tray-cli install --agent <claude|codex|antigravity> --method <native|standalone|script>` directly;
-  `<data>/logs/app-*.log` has `install: <agent> with <method>`.
+  `<data>/logs/backend-*.log` has `install: <agent> with <method>`.
 - It prints `Agents tray: installing <Agent> (<method name>)` (for example
   `Agents tray: installing Claude (native installer)`), then `> <the command the page showed>`, then the
   installer's own output, questions and progress, in sight (an installer that exits with an error adds

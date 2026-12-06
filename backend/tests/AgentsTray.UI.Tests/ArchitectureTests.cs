@@ -5,35 +5,23 @@ using AgentsTray.UI.Common.Hosting;
 namespace AgentsTray.UI.Tests;
 
 /// <summary>
-///     The UI reaches the backend only through the Protocol's API (docs/native-clients/PLAN.md): no Core service and no
-///     database type, and of the backend only what the hosting needs to open it in this process. Core's platform, paths,
-///     logging and instance code stay allowed until the instance channel moves into the backend.
+///     The UI reaches the backend only through the Protocol's API, over the client (docs/native-clients/PLAN.md): no
+///     Core service, no database type, no backend type: the backend is another process. Core's platform, paths, logging
+///     and instance code (the app's own single instance) stay allowed.
 /// </summary>
 public class ArchitectureTests
 {
-    private static readonly string[] Forbidden = ["AgentsTray.Core.Services.", "AgentsTray.Persistence."];
-
-    private static readonly string[] BackendHosting =
-        ["AgentsTray.Backend.BackendFactory", "AgentsTray.Backend.BackendOptions", "AgentsTray.Backend.LocalBackend"];
+    private static readonly string[] Forbidden =
+        ["AgentsTray.Core.Services.", "AgentsTray.Persistence.", "AgentsTray.Backend."];
 
     [Fact]
-    public void The_ui_uses_no_core_service_and_no_database()
+    public void The_ui_uses_no_core_service_no_database_and_no_backend()
     {
         var used = ReferencedTypes();
 
         Assert.Contains("AgentsTray.Protocol.IBackend", used);
+        Assert.Contains("AgentsTray.Client.RemoteBackend", used);
         Assert.DoesNotContain(used, type => Forbidden.Any(prefix => type.StartsWith(prefix, StringComparison.Ordinal)));
-    }
-
-    [Fact]
-    public void Of_the_backend_the_ui_only_opens_it()
-    {
-        var backend = ReferencedTypes()
-            .Where(type => type.StartsWith("AgentsTray.Backend.", StringComparison.Ordinal))
-            .Distinct()
-            .Order(StringComparer.Ordinal);
-
-        Assert.Equal(BackendHosting, backend);
     }
 
     /// <summary>The full names of the types the UI's assembly refers to in other assemblies.</summary>

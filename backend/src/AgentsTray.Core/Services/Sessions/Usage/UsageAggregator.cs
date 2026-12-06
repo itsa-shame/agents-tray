@@ -21,7 +21,7 @@ public static class UsageAggregator
             if (fiveHour is null && sevenDay is null) continue;
 
             var observed = new[] { fiveHour?.ObservedAt, sevenDay?.ObservedAt }.Max()!.Value;
-            result[group.Key] = new AccountUsage(
+            result[group.Key] = AccountUsage.Of(
                 group.Key,
                 fiveHour is null ? null : State(fiveHour.FiveHour!.UsedPercentage, fiveHour.FiveHour.ResetsAt, now),
                 sevenDay is null ? null : State(sevenDay.SevenDay!.UsedPercentage, sevenDay.SevenDay.ResetsAt, now),

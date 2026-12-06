@@ -3,10 +3,13 @@ import * as path from 'node:path';
 import type { Sandbox } from '../services/sandbox/sandbox';
 import { eventually } from './wait';
 
-/** The app's log (`app-*.log`) or the CLI's (`cli-*.log`). */
-export type LogKind = 'app' | 'cli';
+/**
+ * The app's log (`app-*.log`: what the tray's own UI does), the backend's (`backend-*.log`: the process the app starts,
+ * which keeps the settings, scans, launches) or the CLI's (`cli-*.log`).
+ */
+export type LogKind = 'app' | 'backend' | 'cli';
 
-/** The app's (`app`) or the CLI's (`cli`) log lines in the sandbox's data folder, every file in name order. */
+/** The app's, the backend's or the CLI's log lines in the sandbox's data folder, every file in name order. */
 export function logLines(sandbox: Sandbox, log: LogKind): string[] {
   const folder = path.join(sandbox.dataDir, 'logs');
   if (!fs.existsSync(folder)) return [];

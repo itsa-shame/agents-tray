@@ -19,4 +19,6 @@ dotnet publish "$repo/backend/src/AgentsTray.App.Linux/AgentsTray.App.Linux.cspr
   -o "$build" --nologo -v quiet
 dotnet publish "$repo/backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "$rid" --self-contained false \
   -o "$build" --nologo -v quiet
+dotnet publish "$repo/backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj" -c Release -r "$rid" \
+  --self-contained false -o "$build" --nologo -v quiet
 bash "$repo/scripts/deploy-linux.sh" --source "$build" "$@"

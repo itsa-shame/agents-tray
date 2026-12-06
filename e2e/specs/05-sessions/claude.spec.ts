@@ -126,7 +126,7 @@ test.describe('Sessions: Claude Code', () => {
           await app.dialogs.answer('Stop');
           await expect.poll(() => processes.filter(isAlive), { timeout: 15_000 }).toEqual([]);
           await row.waitFor({ state: 'detached', timeoutMs: 15_000 });
-          const line = await waitForLog(sandbox, 'app', `stop: terminated pid ${claude.info.pid} `);
+          const line = await waitForLog(sandbox, 'backend', `stop: terminated pid ${claude.info.pid} `);
           const counts = new RegExp(`\\(${claude.info.sessionId}\\) and (\\d+) of (\\d+) processes it started`).exec(line);
           expect(counts, line).not.toBeNull();
           // At least the shell and its program (Windows adds the console host of the program).

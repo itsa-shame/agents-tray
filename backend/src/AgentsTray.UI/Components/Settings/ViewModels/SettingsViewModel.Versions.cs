@@ -233,6 +233,8 @@ public sealed partial class SettingsViewModel
     {
         if (!_scanning && (force || DateTime.UtcNow - _scannedAtUtc > RescanEvery)) _ = ScanVersionsAsync(force);
 
+        // Asked for every agent at once: an agent picked later shows its methods without waiting for the backend.
+        foreach (var agent in AgentOrder) InstallMethodsOf(agent);
         EnsureFeed(ShownVersionAgent, force);
     }
 

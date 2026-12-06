@@ -334,7 +334,7 @@ configuration of its own.
 2. Rename it back.
 
 **Expect:**
-- A dialog **Couldn't start the agent** names the missing `<cli>` path; `app-*.log` has `launch: missing <cli>`.
+- A dialog **Couldn't start the agent** names the missing `<cli>` path; `backend-*.log` has `launch: missing <cli>`.
 
 ### CARD-25 · With every tile hidden, "New agent" starts nothing
 `P3` · `config`

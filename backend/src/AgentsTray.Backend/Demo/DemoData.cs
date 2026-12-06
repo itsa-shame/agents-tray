@@ -47,9 +47,9 @@ public sealed class DemoData(HostOs os, DateTimeOffset now) : ISessionSource
         ];
         var usage = new Dictionary<string, AccountUsage>
         {
-            ["main"] = new("main", new WindowState(34, now.AddHours(2).AddMinutes(14), false),
+            ["main"] = AccountUsage.Of("main", new WindowState(34, now.AddHours(2).AddMinutes(14), false),
                 new WindowState(61, now.AddDays(3).AddHours(4), false), now.AddMinutes(-1)),
-            ["work"] = new("work", new WindowState(82, now.AddMinutes(47), false),
+            ["work"] = AccountUsage.Of("work", new WindowState(82, now.AddMinutes(47), false),
                 new WindowState(96, now.AddDays(1).AddHours(6), false), now.AddMinutes(-12)),
             ["codex"] = new("codex",
                 AccountUsage.Pair(null, new WindowState(41, now.AddHours(3).AddMinutes(5), false),

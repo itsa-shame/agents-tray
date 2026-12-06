@@ -16,5 +16,8 @@ public enum BackendErrorCode
     InvalidArgument,
 
     /// <summary>Anything else; the message says what.</summary>
-    Failed
+    Failed,
+
+    /// <summary>The backend could not be reached, or went away before it answered.</summary>
+    Unavailable
 }

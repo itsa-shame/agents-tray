@@ -11,14 +11,16 @@ public sealed record AccountUsage(
     DateTimeOffset ObservedAt,
     string? Plan = null)
 {
-    public AccountUsage(string accountId, WindowState? fiveHour, WindowState? sevenDay, DateTimeOffset observedAt)
-        : this(accountId, Pair(null, fiveHour, sevenDay), observedAt)
-    {
-    }
-
     public WindowState? FiveHour => Find(LimitWindow.FiveHour);
 
     public WindowState? SevenDay => Find(LimitWindow.Weekly);
+
+    /// <summary>A subscription with one 5-hour and one weekly window (Claude's limits).</summary>
+    public static AccountUsage Of(string accountId, WindowState? fiveHour, WindowState? sevenDay,
+        DateTimeOffset observedAt)
+    {
+        return new AccountUsage(accountId, Pair(null, fiveHour, sevenDay), observedAt);
+    }
 
     public static IReadOnlyList<UsageWindow> Pair(string? group, WindowState? fiveHour, WindowState? weekly)
     {

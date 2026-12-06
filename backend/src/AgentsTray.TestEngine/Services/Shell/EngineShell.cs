@@ -23,6 +23,8 @@ public sealed class EngineShell : IPlatformShell
 
     public string CliPath => _inner.CliPath;
 
+    public string BackendPath => _inner.BackendPath;
+
     public TrayIconFormat TrayIconFormat => _inner.TrayIconFormat;
 
     public bool HistoryInWindow => _inner.HistoryInWindow;

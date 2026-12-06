@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 using AgentsTray.Core.Instance;
-using AgentsTray.Core.Instance.Transports;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Launch.Commands;
@@ -12,6 +11,7 @@ using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Persistence;
+using AgentsTray.Transport;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AgentsTray.Cli.Tests;
@@ -109,23 +109,22 @@ public sealed class CliProcessTests : IDisposable
     }
 
     [Fact]
-    public async Task Run_takes_the_settings_from_the_running_app_without_opening_the_database()
+    public async Task Run_takes_the_settings_from_the_running_backend_without_opening_the_database()
     {
         var agent = FakeAgent();
-        var app = new AppRequests(new LaunchSettings(new AgentVersionPref(agent, null), Work, [Plan]));
-        var transport = InstanceTransports.For(Host.Current, _paths.InstanceDir);
-        using var instance = SingleInstance.TryAcquire(_paths.InstanceDir, transport, app);
+        await using var backend = new FakeBackend(_paths.DataDir, _home.Path,
+            new LaunchSettings(new AgentVersionPref(agent, null), Work, [Plan]));
 
         var result = await RunAsync(null, RunWorkWithPlan);
 
         Assert.Equal(new CliResult(0, "", ""), result);
-        Assert.Equal([new LaunchQuery(AgentKind.Codex, "work", "plan")], app.Queries);
+        Assert.Equal([new LaunchQuery(AgentKind.Codex, "work", "plan")], backend.Queries);
         Assert.Equal(["--model gpt-5", _paths.FolderFor(AgentKind.Codex, "work")], AgentSaw());
         Assert.False(File.Exists(_paths.DatabaseFile));
     }
 
     [Fact]
-    public async Task Without_the_app_run_reads_the_database()
+    public async Task Without_the_backend_run_reads_the_database()
     {
         var agent = FakeAgent();
         var defaults = AppConfig.Defaults(_home.Path);
@@ -213,20 +212,4 @@ public sealed class CliProcessTests : IDisposable
     }
 
     private sealed record CliResult(int Code, string Output, string Error);
-
-    /// <summary>The running app's side: answers every launch with <paramref name="answer" /> and keeps the questions.</summary>
-    private sealed class AppRequests(LaunchSettings answer) : IInstanceRequests
-    {
-        public ConcurrentQueue<LaunchQuery> Queries { get; } = new();
-
-        public void Deliver(InstanceMessage message)
-        {
-        }
-
-        public LaunchSettings Answer(LaunchQuery query)
-        {
-            Queries.Enqueue(query);
-            return answer;
-        }
-    }
 }

@@ -77,7 +77,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 
 **Expect:**
 - While the file is unreadable the app starts with the default settings and the main subscriptions and keeps changes in
-  memory only; `$D/logs/app-*.log` has the error `settings: could not read the database, changes will not be saved`.
+  memory only; `$D/logs/backend-*.log` has the error `settings: could not read the database, changes will not be saved`.
 - After step 3 the hash equals the one from step 1, and after the restart the second subscription and the old settings
   are back.
 

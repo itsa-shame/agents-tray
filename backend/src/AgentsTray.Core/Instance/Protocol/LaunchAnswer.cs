@@ -4,7 +4,7 @@ namespace AgentsTray.Core.Instance.Protocol;
 
 /// <summary>A decoded answer: the settings, or none, with the reason when it was not a usable answer.</summary>
 /// <param name="Problem">Null when the app answered, and when it does not answer (starting, an earlier version).</param>
-internal sealed record LaunchAnswer(LaunchSettings? Settings, string? Problem)
+public sealed record LaunchAnswer(LaunchSettings? Settings, string? Problem)
 {
     public static readonly LaunchAnswer None = new(null, null);
 

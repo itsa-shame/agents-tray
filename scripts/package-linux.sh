@@ -26,8 +26,11 @@ dotnet publish "$repo/backend/src/AgentsTray.App.Linux/AgentsTray.App.Linux.cspr
   -o "$stage/$name/app" --nologo -v quiet
 dotnet publish "$repo/backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "linux-$arch" --self-contained true \
   -o "$stage/$name/app" --nologo -v quiet
+dotnet publish "$repo/backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj" -c Release -r "linux-$arch" \
+  --self-contained true -o "$stage/$name/app" --nologo -v quiet
 cp "$repo/scripts/deploy-linux.sh" "$stage/$name/install.sh"
-chmod +x "$stage/$name/install.sh" "$stage/$name/app/agents-tray" "$stage/$name/app/agents-tray-cli"
+chmod +x "$stage/$name/install.sh" "$stage/$name/app/agents-tray" "$stage/$name/app/agents-tray-cli" \
+  "$stage/$name/app/agents-tray-backend"
 
 mkdir -p "$out"
 tar -czf "$out/$name.tar.gz" -C "$stage" "$name"

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!--
+          agents-tray-backend: the backend process. A client starts it when its channel is not there and talks to it
+          over JSON-RPC (common/AgentsTray.Protocol); it ends when no client is left. One per user and data folder.
+        -->
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>AgentsTray.BackendHost</RootNamespace>
+        <AssemblyName>agents-tray-backend</AssemblyName>
+        <InvariantGlobalization>true</InvariantGlobalization>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\AgentsTray.Backend\AgentsTray.Backend.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="AgentsTray.Backend.Tests"/>
+    </ItemGroup>
+
+</Project>

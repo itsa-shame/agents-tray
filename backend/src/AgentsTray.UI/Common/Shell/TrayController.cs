@@ -1,8 +1,10 @@
+using AgentsTray.Client;
 using AgentsTray.Core.Instance;
 using AgentsTray.Core.Platform;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol;
+using AgentsTray.UI.Common.Hosting;
 using AgentsTray.UI.Common.Platform;
 using AgentsTray.UI.Components.Card;
 using AgentsTray.UI.Components.Card.ViewModels;
@@ -177,7 +179,22 @@ public sealed partial class TrayController : ICardHost
         _timer?.Stop();
         _shell.Dispose();
         Startup.Release();
+        // The backend goes with the tray (it would end by itself a few seconds after its last client).
+        if (_backend is RemoteBackend remote) ShutDown(remote);
         Application.Current?.Quit();
+    }
+
+    private void ShutDown(RemoteBackend backend)
+    {
+        try
+        {
+            if (!Task.Run(() => backend.ShutdownAsync(AppServices.ShutdownWait)).Wait(AppServices.ShutdownWait * 2))
+                _logger.LogWarning("exit: the backend did not let go in time");
+        }
+        catch (AggregateException error)
+        {
+            _logger.LogError(error, "exit: could not tell the backend");
+        }
     }
 
     /// <summary>Windows Terminal's window-or-tab choice on Windows, the emulator on Linux; macOS always opens Terminal.</summary>

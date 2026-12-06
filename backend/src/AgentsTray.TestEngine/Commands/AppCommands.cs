@@ -1,6 +1,5 @@
 using System.Reflection;
 using AgentsTray.Core.Instance;
-using AgentsTray.Core.Instance.Transports;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.TestEngine.Channel;
@@ -8,6 +7,7 @@ using AgentsTray.TestEngine.Helpers;
 using AgentsTray.TestEngine.Services;
 using AgentsTray.TestEngine.Services.Ui;
 using AgentsTray.TestEngine.Storage.Models;
+using AgentsTray.Transport;
 using AgentsTray.UI.Common.Shell;
 
 namespace AgentsTray.TestEngine.Commands;
@@ -52,7 +52,7 @@ public static class AppCommands
     {
         var paths = AppPaths.Default();
         engine.Journal.Append(new JournalEntry(JournalOrigin.Engine, "shell", "exit"));
-        var delivered = new InstanceClient(InstanceTransports.For(Host.Current, paths.InstanceDir))
+        var delivered = new InstanceClient(LocalTransports.For(paths.InstanceDir))
             .Signal(InstanceMessage.Exit);
         return new { delivered };
     }

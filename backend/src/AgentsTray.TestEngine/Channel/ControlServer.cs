@@ -1,6 +1,6 @@
-using AgentsTray.Core.Instance.Transports;
 using AgentsTray.Core.Platform;
 using AgentsTray.TestEngine.Storage;
+using AgentsTray.Transport;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.TestEngine.Channel;
@@ -22,8 +22,8 @@ public sealed class ControlServer : IDisposable
     private readonly ActionJournal _journal;
     private readonly ILogger _logger;
     private readonly CancellationTokenSource _stop = new();
-    private readonly IInstanceTransport _transport;
-    private IInstanceListener? _listener;
+    private readonly ILocalTransport _transport;
+    private ILocalListener? _listener;
 
     public ControlServer(string controlDir, CommandTable commands, ActionJournal journal, ILogger logger)
     {
@@ -32,7 +32,7 @@ public sealed class ControlServer : IDisposable
         _journal = journal;
         _logger = logger;
         Directory.CreateDirectory(controlDir);
-        _transport = InstanceTransports.For(Host.Current, controlDir);
+        _transport = LocalTransports.For(controlDir);
     }
 
     public void Dispose()
@@ -52,7 +52,7 @@ public sealed class ControlServer : IDisposable
         _logger.LogInformation("test engine: listening on {Address}", _transport.Address);
     }
 
-    private async Task AcceptLoopAsync(IInstanceListener listener, CancellationToken cancellationToken)
+    private async Task AcceptLoopAsync(ILocalListener listener, CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)
         {

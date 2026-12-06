@@ -1,0 +1,45 @@
+using System.Text.Json.Serialization;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Draft;
+using AgentsTray.Domain.Launch;
+
+namespace AgentsTray.Protocol.Json;
+
+/// <summary>The wire shapes of Domain's immutable collections, each built back through the collection's own methods.</summary>
+public static class DomainWire
+{
+    public static IReadOnlyList<JsonConverter> Converters { get; } =
+    [
+        new WireConverter<TileLooks, Dictionary<string, TileLook>>(
+            looks => looks.Entries.ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.Ordinal),
+            wire => wire.Aggregate(TileLooks.None, (looks, entry) => looks.With(entry.Key, entry.Value))),
+        new WireConverter<HistoryFolders, HistoryFoldersWire>(
+            folders => new HistoryFoldersWire(folders.Pinned, folders.Hidden),
+            wire => new HistoryFolders(wire.Pinned ?? [], wire.Hidden ?? [])),
+        new WireConverter<PinnedSessions, List<PinnedSession>>(
+            pins => pins.Items.ToList(),
+            wire => new PinnedSessions(wire)),
+        new WireConverter<AgentVersionPrefs, Dictionary<AgentKind, AgentVersionPref>>(
+            prefs => prefs.Entries.ToDictionary(),
+            wire => wire.Aggregate(AgentVersionPrefs.None, (prefs, entry) => prefs.With(entry.Key, entry.Value))),
+        new WireConverter<VersionChoices, VersionChoicesWire>(
+            choices => new VersionChoicesWire(choices.Installs.ToDictionary(), choices.Freezes.ToDictionary()),
+            wire => FromWire(wire)),
+        new WireConverter<LaunchConfigs, Dictionary<AgentKind, AgentLaunchConfigs>>(
+            configs => configs.Agents.ToDictionary(),
+            wire => wire.Aggregate(LaunchConfigs.None, (configs, entry) => configs.With(entry.Key, entry.Value)))
+    ];
+
+    private static VersionChoices FromWire(VersionChoicesWire wire)
+    {
+        var choices = VersionChoices.None;
+        foreach (var (agent, executable) in wire.Installs ?? []) choices = choices.WithInstall(agent, executable);
+        foreach (var (agent, frozen) in wire.Freezes ?? []) choices = choices.WithFreeze(agent, frozen);
+        return choices;
+    }
+
+    private sealed record HistoryFoldersWire(IReadOnlyList<string>? Pinned, IReadOnlyList<string>? Hidden);
+
+    private sealed record VersionChoicesWire(Dictionary<AgentKind, string>? Installs, Dictionary<AgentKind, bool>? Freezes);
+}

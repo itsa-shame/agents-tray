@@ -1,17 +1,19 @@
 using System.Net.Sockets;
 
-namespace AgentsTray.Core.Instance.Transports;
+namespace AgentsTray.Transport;
 
 /// <summary>
-///     The instance channel on macOS and Linux: a Unix domain socket file in the instance folder. Only its owner reaches
-///     it: the folder is made 0700 and the socket 0600. AF_UNIX works on Windows 10 1803+ as well; the app uses a named
+///     A local channel on macOS and Linux: a Unix domain socket file in a folder. Only its owner reaches it: the folder
+///     is made 0700 and the socket 0600. AF_UNIX works on Windows 10 1803+ as well; the app uses a named
 ///     pipe there (<see cref="NamedPipeTransport" />), the tests use both.
 /// </summary>
-public sealed class UnixSocketTransport(string directory) : IInstanceTransport
+public sealed class UnixSocketTransport(string directory, string socketName = UnixSocketTransport.DefaultSocketName)
+    : ILocalTransport
 {
-    public string Address { get; } = Path.Combine(directory, SocketName);
+    public string Address { get; } = Path.Combine(directory, socketName);
 
-    public const string SocketName = "app.sock";
+    /// <summary>The tray app's instance channel.</summary>
+    public const string DefaultSocketName = "app.sock";
 
     private const int Backlog = 8;
 
@@ -20,7 +22,7 @@ public sealed class UnixSocketTransport(string directory) : IInstanceTransport
 
     private const UnixFileMode OwnerOnlyFile = UnixFileMode.UserRead | UnixFileMode.UserWrite;
 
-    public IInstanceListener Listen()
+    public ILocalListener Listen()
     {
         var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
         try
@@ -28,7 +30,7 @@ public sealed class UnixSocketTransport(string directory) : IInstanceTransport
             Directory.CreateDirectory(directory);
             if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(directory, OwnerOnlyFolder);
 
-            // The app holds the instance lock, so a socket file left by one that crashed is stale.
+            // The listener holds the folder's lock, so a socket file left by one that crashed is stale.
             File.Delete(Address);
             socket.Bind(new UnixDomainSocketEndPoint(Address));
             if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(Address, OwnerOnlyFile);
@@ -61,7 +63,7 @@ public sealed class UnixSocketTransport(string directory) : IInstanceTransport
         }
     }
 
-    private sealed class Listener(Socket socket, string path) : IInstanceListener
+    private sealed class Listener(Socket socket, string path) : ILocalListener
     {
         public void Dispose()
         {

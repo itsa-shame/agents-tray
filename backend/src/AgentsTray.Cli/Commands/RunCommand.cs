@@ -1,7 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using AgentsTray.Core.Instance;
-using AgentsTray.Core.Instance.Transports;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
@@ -18,6 +16,7 @@ using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Processes;
 using AgentsTray.Persistence.Mapping;
+using AgentsTray.Protocol;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli.Commands;
@@ -67,14 +66,14 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
 
     /// <summary>
     ///     What the launch takes from the tray app's settings (the agent's chosen install, the subscription, the
-    ///     configuration asked for): from the running app when it answers, so a launch from the tray does not start the
+    ///     configuration asked for): from the running backend when it answers, so a launch from the tray does not open the
     ///     database on its way to the agent; else read from the database in one unit of work, closed before the agent
     ///     runs.
     /// </summary>
     private async Task<LaunchSettings> LaunchSettingsFor(LaunchQuery query, ILogger logger)
     {
-        var app = new InstanceClient(InstanceTransports.For(Host.Current, paths.InstanceDir));
-        if (await app.AskAsync(query, logger) is { } answered) return answered;
+        var backendDir = Path.Combine(paths.DataDir, BackendProtocol.InstanceFolder);
+        if (await BackendLaunchSettings.AskAsync(backendDir, query, logger) is { } answered) return answered;
 
         using var work = SettingsFor(paths, logger).Begin();
         return FromSettings(() => LaunchSettingsMapper.Read(work, query));

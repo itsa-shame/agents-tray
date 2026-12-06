@@ -1,3 +1,4 @@
+using AgentsTray.Client;
 using AgentsTray.App.Mac.Card;
 using AgentsTray.App.Mac.Interop;
 using AgentsTray.App.Mac.Panels;
@@ -45,6 +46,19 @@ public sealed class MacShell : IPlatformShell
 
     /// <summary>The copy of the bundle's helper the app installs at its start (<see cref="MacHelperSetup" />).</summary>
     public string CliPath => MacHelperSetup.InstalledPath(AppPaths.Default());
+
+    /// <summary>
+    ///     The backend the bundle carries, started from there (only the app starts it, so it needs no path that outlives
+    ///     an update); a build without it (Debug, a test build) starts the one beside the installed CLI.
+    /// </summary>
+    public string BackendPath
+    {
+        get
+        {
+            var bundled = Path.Combine(NSBundle.MainBundle.BundlePath, "Contents", "Helpers", BackendExecutable.Name);
+            return File.Exists(bundled) ? bundled : BackendExecutable.Beside(CliPath);
+        }
+    }
 
     public TrayIconFormat TrayIconFormat => new(TrayPixels, true);
 
