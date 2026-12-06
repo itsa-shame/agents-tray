@@ -1,5 +1,6 @@
-import { isWindows, trayCli } from '../../helpers/paths';
+import { isWindows } from '../../helpers/paths';
 import { run, type RunResult } from '../../helpers/process';
+import { CLIENT } from '../clients';
 import type { Hub } from '../hub/hub';
 import { processEnv } from './environment';
 import type { Sandbox } from './sandbox';
@@ -15,7 +16,7 @@ import { toolCommand, type ToolName } from './tools';
  * state to the status line); its output, whatever its exit code.
  */
 export function runCli(sandbox: Sandbox, args: readonly string[], input?: string): Promise<RunResult> {
-  return run(trayCli(sandbox.dataDir), args, processEnv(sandbox), sandbox.home, input);
+  return run(CLIENT.cli(sandbox.dataDir), args, processEnv(sandbox), sandbox.home, input);
 }
 
 /** `agents-tray-cli install-statusline --agent <agent>` in the sandbox, as the app's installer runs it. */

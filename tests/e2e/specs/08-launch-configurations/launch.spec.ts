@@ -3,10 +3,9 @@ import { setupToken } from '../../data/claude';
 import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
 import { defaultConfig } from '../../helpers/db';
-import { isMac, isWindows } from '../../helpers/paths';
-import { runArguments } from '../../helpers/platform';
 import { eventually } from '../../helpers/wait';
 import { selectOptions } from '../../pages/settings/settings-window';
+import { CLIENT } from '../../services/clients';
 
 const TILE_TIMEOUT_MS = 20_000;
 
@@ -40,7 +39,7 @@ test.describe('Launch configurations: a new agent', () => {
       await card.newAgentOn('main');
       const claude = await hub.waitForAgent('claude');
       expect(hub.terminalRequests()[0].arguments)
-        .toEqual(runArguments(sandbox.home, '--account', 'main', '--config', copy.Key));
+        .toEqual(CLIENT.runArguments(sandbox.home, '--account', 'main', '--config', copy.Key));
       expect(claude.info.args).toEqual(expect.arrayContaining(['--permission-mode', 'plan']));
       expect(claude.info.env).toMatchObject({ DISABLE_TELEMETRY: '1', AGENTS_TRAY_ACCOUNT: 'main' });
       // The variable took effect: Claude sends no telemetry with DISABLE_TELEMETRY set.
@@ -51,7 +50,7 @@ test.describe('Launch configurations: a new agent', () => {
 
   test('CFG-28 · each agent gets its flags in its own place; a sign-in never uses a configuration',
     cases('CFG-28', 'CFG-30'), async ({ card, configurations, hub, sandbox, subscriptions }) => {
-      test.fixme(!isWindows && !isMac, 'KNOWN-ISSUES L13: picking an Antigravity configuration hangs the GTK head.');
+      test.fixme(CLIENT.knownIssues.L13 !== undefined, CLIENT.knownIssues.L13);
 
       await test.step('each agent\'s default drafted and saved at once', async () => {
         await configurations.open();
@@ -139,13 +138,13 @@ test.describe('Launch configurations: a subscription\'s own choice', () => {
       await card.open();
       await card.newAgentOn('main');
       const main = await hub.nthAgent('claude', 0);
-      expect(hub.terminalRequests()[0].arguments).toEqual(runArguments(sandbox.home, '--account', 'main', '--config', 'plan'));
+      expect(hub.terminalRequests()[0].arguments).toEqual(CLIENT.runArguments(sandbox.home, '--account', 'main', '--config', 'plan'));
       expect(inOrder(main.info.args, ['--permission-mode', 'plan'])).toBe(true);
       await main.send({ type: 'exit' });
 
       await card.newAgentOn('work');
       const work = await hub.nthAgent('claude', 1);
-      expect(hub.terminalRequests()[1].arguments).toEqual(runArguments(sandbox.home, '--account', 'work'));
+      expect(hub.terminalRequests()[1].arguments).toEqual(CLIENT.runArguments(sandbox.home, '--account', 'work'));
       expect(work.info.args).not.toContain('--permission-mode');
       await work.send({ type: 'exit' });
     });

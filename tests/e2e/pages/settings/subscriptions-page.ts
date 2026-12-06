@@ -1,4 +1,4 @@
-import type { TrayApp } from '../../services/app/tray-app';
+import type { TrayClient } from '../../services/clients';
 import type { AppWindow, Locator } from '../../services/engine/locator';
 import type { AgentChoice } from './installations-page';
 import { SettingsWindow } from './settings-window';
@@ -76,7 +76,7 @@ export class SubscriptionsPage {
   readonly claudeForm: ClaudeForm;
   readonly folderForm: FolderForm;
 
-  constructor(app: TrayApp) {
+  constructor(app: TrayClient) {
     this.settings = new SettingsWindow(app);
     const window = this.settings.window;
     this.agent = window.byId('subscriptions-agent');

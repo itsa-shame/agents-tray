@@ -1,3 +1,8 @@
+/**
+ * The values of the engine's protocol 1 (docs/testing/harness/README.md, Engine protocol) that every client's engine
+ * answers with. The wire itself is engine-client.ts; locators are locator.ts.
+ */
+
 /** An entry of a menu the app showed (MenuData in AgentsTray.TestEngine). */
 export interface MenuItem {
   readonly type: 'command' | 'submenu' | 'separator';
@@ -39,9 +44,5 @@ export type WindowName = 'card' | 'history' | 'settings';
 /** A global shortcut's action (HotkeyAction). */
 export type HotkeyAction = 'toggleCard' | 'newAgent' | 'history';
 
-export interface LaunchOptions {
-  /** Where the journal, screenshots and the app's output go. */
-  readonly artifactsDir: string;
-  readonly extraArgs?: readonly string[];
-  readonly startTimeoutMs?: number;
-}
+/** The protocol version this client speaks (`engine.json` announces the engine's). */
+export const ENGINE_PROTOCOL = 1;

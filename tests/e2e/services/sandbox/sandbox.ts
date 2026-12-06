@@ -2,9 +2,9 @@ import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { isMac, isWindows } from '../../helpers/paths';
+import { isMac } from '../../helpers/paths';
+import { CLIENT } from '../clients';
 import { machineEnvironment } from './environment';
-import { MAC_TOOLS } from './shell-tools';
 import { toolLayout, type ToolName } from './tools';
 
 /**
@@ -96,7 +96,7 @@ export function createSandbox(options: SandboxOptions = {}): Sandbox {
   // agent or package manager installed there stays out (Machine.SystemRoot).
   const systemRoot = path.join(root, 'system');
   const xdgData = path.join(home, '.local', 'share');
-  const dataDir = appDataFolder(home, localAppData, xdgData);
+  const dataDir = CLIENT.dataFolder({ home, localAppData, xdgData });
   for (const folder of [home, localAppData, appData, programFiles, temp, bin, controlDir, systemRoot]) {
     fs.mkdirSync(folder, { recursive: true });
   }
@@ -113,7 +113,7 @@ export function createSandbox(options: SandboxOptions = {}): Sandbox {
     // Every HTTPS call of the app goes to the hub's copy of the internet under its own host (https://H/P → <hub>net/H/P).
     urls: { ...(options.hubUrl ? { 'https://': `${options.hubUrl}net/` } : {}), ...options.urls },
     blockOtherUrls: true,
-    programs: { ...macPrograms(bin), ...options.programs },
+    programs: { ...absolutePrograms(bin), ...options.programs },
   }, null, 2));
 
   const tools = [...new Set(options.tools ?? [])];
@@ -124,18 +124,10 @@ export function createSandbox(options: SandboxOptions = {}): Sandbox {
   };
 }
 
-/** The app's data folder on this OS (AppPaths). */
-function appDataFolder(home: string, localAppData: string, xdgData: string): string {
-  if (isWindows) return path.join(localAppData, 'AgentsTray');
-  if (isMac) return path.join(home, 'Library', 'Application Support', 'AgentsTray');
-  return path.join(xdgData, 'AgentsTray');
-}
-
 /**
- * macOS' tools the app starts by absolute path, mapped to the sandbox's stand-ins (installShellTools copies them):
- * Terminal through osascript, the Keychain through security. Linux and Windows find theirs on PATH.
+ * The programs the client starts by absolute path (macOS: /usr/bin/osascript, /usr/bin/security), mapped to the
+ * sandbox's stand-ins that installShellTools copies into `bin`. Clients that find theirs on PATH map none.
  */
-function macPrograms(bin: string): Record<string, string> {
-  if (!isMac) return {};
-  return Object.fromEntries(Object.entries(MAC_TOOLS).map(([name, real]) => [real, path.join(bin, name)]));
+function absolutePrograms(bin: string): Record<string, string> {
+  return Object.fromEntries(Object.entries(CLIENT.shellTools.absolute).map(([real, name]) => [real, path.join(bin, name)]));
 }

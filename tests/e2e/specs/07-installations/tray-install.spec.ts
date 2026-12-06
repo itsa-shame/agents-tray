@@ -2,7 +2,8 @@ import * as path from 'node:path';
 import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
 import { agentVersion } from '../../helpers/db';
-import { exe, nativeClaude, npmPackageFile, npmShim, runArguments } from '../../helpers/platform';
+import { exe, nativeClaude, npmPackageFile, npmShim } from '../../helpers/platform';
+import { CLIENT } from '../../services/clients';
 
 test.describe('Installations: the tray\'s install', () => {
   test.use({ agents: ['claude', 'claude:npm'] });
@@ -43,7 +44,7 @@ test.describe('Installations: the tray\'s install', () => {
       const claude = await hub.waitForAgent('claude');
       expect(path.resolve(claude.info.executable ?? '')).toBe(
         npmPackageFile(sandbox, '@anthropic-ai', 'claude-code', 'bin', exe('claude')));
-      expect(hub.terminalRequests()[0].arguments).toEqual(runArguments(sandbox.home, '--account', 'main'));
+      expect(hub.terminalRequests()[0].arguments).toEqual(CLIENT.runArguments(sandbox.home, '--account', 'main'));
       await claude.send({ type: 'exit' });
     });
   });

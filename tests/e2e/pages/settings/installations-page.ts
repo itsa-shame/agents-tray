@@ -1,4 +1,4 @@
-import type { TrayApp } from '../../services/app/tray-app';
+import type { TrayClient } from '../../services/clients';
 import type { AppWindow, Locator } from '../../services/engine/locator';
 import { eventually } from '../../helpers/wait';
 import { byTop, type SelectOption, selectOptions, SettingsWindow } from './settings-window';
@@ -52,7 +52,7 @@ export class InstallationsPage {
   readonly keep: Locator;
   private readonly window: AppWindow;
 
-  constructor(app: TrayApp) {
+  constructor(app: TrayClient) {
     this.settings = new SettingsWindow(app);
     this.window = this.settings.window;
     const id = (name: string): Locator => this.window.byId(name);

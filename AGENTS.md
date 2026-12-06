@@ -280,8 +280,9 @@ tests\e2e                 Playwright (TypeScript, pnpm, Node 24): the test build
                           through its engine (docs/testing/harness/README.md, Layout); specs\NN-<area>\ (the tests of
                           docs/testing/<os>/NN-<area>.md, tagged with their cases: @SES-09, @P1; specs\harness\ record
                           mode), fixtures\ (hub, sandbox, app + the page objects), pages\ (card, history, settings and
-                          its Installations / Configurations / Subscriptions pages), services\ (engine: client and
-                          locators; app: the test build; hub: /control + /sink + /net, net\backends the agents' model
+                          its Installations / Configurations / Subscriptions pages), services\ (engine: protocol 1's
+                          client and locators; clients: the app under test per OS (windows, macos, linux: build, CLI,
+                          data folder, stand-ins, launch, what differs) + TrayClient over the engine; hub: /control + /sink + /net, net\backends the agents' model
                           APIs, net\sources the install sources, replay, emulator builds per version; sandbox: folders,
                           environment, the real npm and WinGet's stand-in, terminal and key-store stand-ins, commands;
                           agents: specs, installs by their own scripts, npm or WinGet, sessions by hand), helpers\

@@ -1,7 +1,7 @@
 import type { TestInfo } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { TrayApp } from '../services/app/tray-app';
+import type { TrayClient } from '../services/clients';
 import type { Hub } from '../services/hub/hub';
 import type { Sandbox } from '../services/sandbox/sandbox';
 
@@ -17,7 +17,7 @@ export async function saveHubRecords(testInfo: TestInfo, hub: Hub): Promise<void
 }
 
 /** The visual trees of every window (`engine/trees.json`), for a failed test; nothing when the app is gone already. */
-export async function saveTrees(app: TrayApp, artifactsDir: string): Promise<void> {
+export async function saveTrees(app: TrayClient, artifactsDir: string): Promise<void> {
   try {
     const trees = await app.client.call('tree', { hidden: false });
     fs.writeFileSync(path.join(artifactsDir, 'trees.json'), JSON.stringify(trees, null, 2));

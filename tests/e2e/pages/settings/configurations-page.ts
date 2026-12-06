@@ -1,4 +1,4 @@
-import type { TrayApp } from '../../services/app/tray-app';
+import type { TrayClient } from '../../services/clients';
 import type { Locator } from '../../services/engine/locator';
 import type { AgentChoice } from './installations-page';
 import { SettingsWindow } from './settings-window';
@@ -28,7 +28,7 @@ export class ConfigurationsPage {
   readonly trayVariables: Locator;
   readonly addVariable: Locator;
 
-  constructor(app: TrayApp) {
+  constructor(app: TrayClient) {
     this.settings = new SettingsWindow(app);
     const id = (name: string): Locator => this.settings.byId(name);
     this.agent = id('configurations-agent');

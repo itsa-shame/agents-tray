@@ -1,8 +1,8 @@
-import { SETTINGS_TREE } from '../../data/settings-tree';
 import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
 import { savedLanguage } from '../../helpers/db';
 import type { NavRow } from '../../pages/settings/settings-window';
+import { CLIENT } from '../../services/clients';
 
 test.describe('Settings: the window, the tree and the search', () => {
   test('SET-01 · Settings… in the tray menu opens the settings window, Apply greyed out; a language chosen is saved on OK',
@@ -38,7 +38,7 @@ test.describe('Settings: the window, the tree and the search', () => {
     cases('SET-10'), async ({ settings }) => {
       await settings.open('Language');
       const rows = await settings.treeRows();
-      expect(rows.map((row) => row.page)).toEqual(SETTINGS_TREE);
+      expect(rows.map((row) => row.page)).toEqual(CLIENT.settingsPages);
 
       let section: NavRow | undefined;
       for (const row of rows) {

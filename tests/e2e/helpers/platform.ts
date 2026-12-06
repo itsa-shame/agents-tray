@@ -89,41 +89,15 @@ export const INSTALL_SCRIPTS: Readonly<Record<AgentName, { ps1: string; sh: stri
   agy: { ps1: 'https://antigravity.google/cli/install.ps1', sh: 'https://antigravity.google/cli/install.sh', runner: 'bash' },
 };
 
-/** Windows PowerShell, which the app runs install scripts with on Windows. */
-export const POWERSHELL = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0',
-  'powershell.exe');
-
 /** The URL as the sandbox serves it: the hub's copy of the internet. */
 export function hubUrlOf(hubUrl: string, url: string): string {
   return url.replace('https://', `${hubUrl}net/`);
-}
-
-/** The command line of an agent's own install script as the page shows it and the CLI logs it. */
-export function scriptCommandLine(hubUrl: string, agent: AgentName): string {
-  const script = INSTALL_SCRIPTS[agent];
-  return isWindows
-    ? `${POWERSHELL} -NoProfile -ExecutionPolicy Bypass -Command 'irm ${hubUrlOf(hubUrl, script.ps1)} | iex'`
-    : `/bin/sh -c 'curl -fsSL ${hubUrlOf(hubUrl, script.sh)} | ${script.runner}'`;
 }
 
 /** npm in the sandbox: the copy of Node.js under <programs>/nodejs (npm.cmd on Windows, bin/npm elsewhere). */
 export function npmExecutable(sandbox: Sandbox): string {
   const nodejs = path.join(sandbox.programFiles, 'nodejs');
   return isWindows ? path.join(nodejs, 'npm.cmd') : path.join(nodejs, 'bin', 'npm');
-}
-
-/** The OS's package manager the app offers after npm (InstallPlans.Methods): WinGet on Windows, Homebrew on macOS. */
-export const PLATFORM_METHOD: { value: string; text: string; tool: string } | null = isWindows
-  ? { value: 'WinGet', text: 'WinGet', tool: 'winget' }
-  : isMac ? { value: 'Homebrew', text: 'Homebrew', tool: 'brew' } : null;
-
-/** The select options of an agent's install methods: its own installer (recommended), npm when it has a package, then the OS's. */
-export function methodOptions(own: { value: string; text: string }, npm: boolean): Array<{ value: string; text: string }> {
-  return [
-    { value: own.value, text: `${own.text} (recommended)` },
-    ...(npm ? [{ value: 'Npm', text: 'npm' }] : []),
-    ...(PLATFORM_METHOD ? [{ value: PLATFORM_METHOD.value, text: PLATFORM_METHOD.text }] : []),
-  ];
 }
 
 /** This machine's architecture as the agents' downloads name it. */
@@ -159,10 +133,3 @@ export function npmPackageFile(sandbox: Sandbox, ...parts: string[]): string {
     : path.join(npmPrefix(sandbox), 'lib', 'node_modules', ...parts);
 }
 
-/**
- * The CLI's `run` arguments a terminal gets for a new agent in `folder`: Linux terminals start the CLI with no shell,
- * so `--cwd <folder>` follows `run` there (LinuxTerminalCommands).
- */
-export function runArguments(folder: string, ...rest: string[]): string[] {
-  return isWindows || isMac ? ['run', ...rest] : ['run', '--cwd', folder, ...rest];
-}

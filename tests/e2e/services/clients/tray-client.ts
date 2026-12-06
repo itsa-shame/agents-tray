@@ -1,14 +1,16 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { appExecutable } from '../../helpers/paths';
 import { killTree, waitForExit } from '../../helpers/process';
 import { eventually } from '../../helpers/wait';
 import { EngineClient, type JournalEntry } from '../engine/engine-client';
 import { AppWindow, Locator } from '../engine/locator';
 import { processEnv } from '../sandbox/environment';
 import type { Sandbox } from '../sandbox/sandbox';
-import type { DialogInfo, HotkeyAction, LaunchOptions, MenuItem, TrayState, WindowInfo, WindowName } from './types';
+import {
+  type DialogInfo, ENGINE_PROTOCOL, type HotkeyAction, type MenuItem, type TrayState, type WindowInfo, type WindowName,
+} from '../engine/protocol';
+import type { ClientTarget, LaunchOptions } from './types';
 
 const ANNOUNCEMENT = 'engine.json';
 const EXIT_TIMEOUT_MS = 10_000;
@@ -19,8 +21,11 @@ const START_TIMEOUT_MS = 60_000;
 /** Which journal entries to pick: each field given must match. */
 export type JournalFilter = Partial<Pick<JournalEntry, 'origin' | 'kind' | 'action' | 'window'>>;
 
-/** The test build running in a sandbox, driven through its engine. */
-export class TrayApp {
+/**
+ * A client's test build running in a sandbox, driven through its engine (protocol 1, the same for the three clients
+ * today): the tray, shortcuts, dialogs, the folder picker, windows and the journal. Each OS's ClientTarget launches it.
+ */
+export class TrayClient {
   readonly tray = {
     /** A click on the tray icon (opens the card; an open card hides). */
     activate: (): Promise<void> => this.client.call('tray.activate'),
@@ -63,21 +68,27 @@ export class TrayApp {
     answer: (folder: string | null): Promise<{ delivered: boolean }> => this.client.call('picker.answer', { folder }),
   };
 
-  private constructor(
+  protected constructor(
+    /** The OS's client this is a run of. */
+    readonly target: ClientTarget,
     readonly client: EngineClient,
     readonly sandbox: Sandbox,
     readonly process: ChildProcess,
     readonly artifactsDir: string,
   ) {}
 
-  static async launch(sandbox: Sandbox, options: LaunchOptions): Promise<TrayApp> {
+  /**
+   * Starts a client's test build in the sandbox with the engine on (`--ui-test-control`) and waits until its UI has
+   * applied its first state. A client whose engine differs launches its own subclass from its ClientTarget.
+   */
+  static async launch(target: ClientTarget, sandbox: Sandbox, options: LaunchOptions): Promise<TrayClient> {
     fs.mkdirSync(options.artifactsDir, { recursive: true });
     // A start before this one (a test that restarts the app) left its announcement: wait for the new one.
     fs.rmSync(path.join(sandbox.controlDir, ANNOUNCEMENT), { force: true });
     const output = fs.openSync(path.join(options.artifactsDir, 'app-output.log'), 'a');
     const args = ['--ui-test-control', sandbox.controlDir, '--ui-test-artifacts-dir', options.artifactsDir,
       ...(options.extraArgs ?? [])];
-    const child = spawn(appExecutable(), args, {
+    const child = spawn(target.executable(), args, {
       cwd: sandbox.home,
       env: processEnv(sandbox),
       stdio: ['ignore', output, output],
@@ -89,7 +100,7 @@ export class TrayApp {
     try {
       const address = await waitForAnnouncement(sandbox.controlDir, child, startTimeout);
       const client = await EngineClient.connect(address);
-      const app = new TrayApp(client, sandbox, child, options.artifactsDir);
+      const app = new TrayClient(target, client, sandbox, child, options.artifactsDir);
       await app.waitForStarted(startTimeout);
       return app;
     } catch (error) {
@@ -182,7 +193,7 @@ async function waitForAnnouncement(controlDir: string, child: ChildProcess, time
     if (!fs.existsSync(file)) return undefined;
 
     const announcement = JSON.parse(fs.readFileSync(file, 'utf8')) as { address: string; protocol: number };
-    if (announcement.protocol !== 1) throw new Error(`Engine protocol ${announcement.protocol} is not supported.`);
+    if (announcement.protocol !== ENGINE_PROTOCOL) throw new Error(`Engine protocol ${announcement.protocol} is not supported.`);
     return announcement.address;
   }, { timeoutMs, message: () => `The engine did not announce itself in ${file} within ${timeoutMs} ms.` });
 }

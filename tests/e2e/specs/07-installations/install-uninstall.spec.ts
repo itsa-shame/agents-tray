@@ -5,8 +5,9 @@ import { cases } from '../../helpers/cases';
 import { waitForLog } from '../../helpers/logs';
 import { netCalls } from '../../helpers/net';
 import { isWindows } from '../../helpers/paths';
-import { claudeVersionsFolder, DOWNLOADS, nativeClaude, ownExecutable, scriptCommandLine, wingetExecutable } from '../../helpers/platform';
+import { claudeVersionsFolder, DOWNLOADS, nativeClaude, ownExecutable, wingetExecutable } from '../../helpers/platform';
 import { sleep } from '../../helpers/wait';
+import { CLIENT } from '../../services/clients';
 
 const INSTALL_TIMEOUT_MS = 60_000;
 const RESCAN_TIMEOUT_MS = 30_000;
@@ -33,7 +34,7 @@ test.describe('Installations: installing and removing from the tray', () => {
         expect(path.resolve(terminal.folder)).toBe(path.resolve(sandbox.home));
         await waitForLog(sandbox, 'app', 'install: codex with standalone');
         await waitForLog(sandbox, 'cli', 'Agents tray: installing Codex (standalone installer)');
-        await waitForLog(sandbox, 'cli', `> ${scriptCommandLine(hub.url, 'codex')}`);
+        await waitForLog(sandbox, 'cli', `> ${CLIENT.installScriptCommand(hub.url, 'codex')}`);
         await waitForLog(sandbox, 'cli', `Done: Codex 0.172.0 at ${codex}. The tray shows it within a minute.`, INSTALL_TIMEOUT_MS);
         await waitForLog(sandbox, 'cli', 'Press Enter to close this window.');
         expect(netCalls(hub)).toEqual(expect.arrayContaining([

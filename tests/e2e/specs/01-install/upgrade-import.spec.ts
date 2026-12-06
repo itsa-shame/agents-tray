@@ -4,7 +4,7 @@ import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
 import { accounts, generalSettings } from '../../helpers/db';
 import { logMessages } from '../../helpers/logs';
-import { TrayApp } from '../../services/app/tray-app';
+import { CLIENT } from '../../services/clients';
 import { workFolder } from '../../services/sandbox/sandbox';
 
 test.describe('Upgrade from 0.8.0', () => {
@@ -26,7 +26,7 @@ test.describe('Upgrade from 0.8.0', () => {
       }));
 
       await test.step('Steps 1-2: the first start of the new version imports both files', async () => {
-        const first = await TrayApp.launch(sandbox, { artifactsDir: testInfo.outputPath('engine', 'first-start') });
+        const first = await CLIENT.launch(sandbox, { artifactsDir: testInfo.outputPath('engine', 'first-start') });
         try {
           expect(fs.existsSync(config)).toBe(false);
           expect(fs.existsSync(`${config}.imported`)).toBe(true);
@@ -49,7 +49,7 @@ test.describe('Upgrade from 0.8.0', () => {
 
       await test.step('Step 3: a config.json written later is left alone while the database has settings', async () => {
         fs.writeFileSync(config, JSON.stringify({ language: 'en' }));
-        const second = await TrayApp.launch(sandbox, { artifactsDir: testInfo.outputPath('engine', 'second-start') });
+        const second = await CLIENT.launch(sandbox, { artifactsDir: testInfo.outputPath('engine', 'second-start') });
         try {
           expect(fs.existsSync(config)).toBe(true);
           expect(generalSettings(sandbox)?.language).toBe('ru');

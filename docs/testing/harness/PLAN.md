@@ -137,7 +137,8 @@ Global setup builds the test build and the stand-ins; fixtures give each test it
 tools and agents it asks for, the app started in it with a connected engine client, and the hub's view of that
 sandbox. Specs follow the manual plans' areas and IDs: `specs/NN-<area>/` holds the tests of
 `docs/testing/<os>/NN-<area>.md`, each test tagged with its cases (`cases('SES-09')` → `@SES-09`, `@P1`); page
-objects in `pages/`, the drivers of the hub, sandbox, engine and agents in `services/`, plain functions in `helpers/`
+objects in `pages/`, the app under test as one client per OS (`services/clients`), the drivers of the hub, sandbox,
+engine and agents in `services/`, plain functions in `helpers/`
 (layout: [README.md](README.md#layout)). Each test keeps its artifacts: app and CLI logs, `ui-actions.jsonl`,
 `sink.jsonl`, screenshots, and on failure the window trees and the sandbox's data folder.
 

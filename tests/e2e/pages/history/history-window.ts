@@ -1,5 +1,5 @@
-import type { TrayApp } from '../../services/app/tray-app';
-import type { WindowInfo } from '../../services/app/types';
+import type { TrayClient } from '../../services/clients';
+import type { WindowInfo } from '../../services/engine/protocol';
 import type { AppWindow, Locator } from '../../services/engine/locator';
 
 /**
@@ -12,7 +12,7 @@ export class HistoryWindow {
   readonly loading: Locator;
   readonly results: Locator;
 
-  constructor(private readonly app: TrayApp) {
+  constructor(private readonly app: TrayClient) {
     this.window = app.window('history');
     this.search = this.window.byId('history-search');
     this.loading = this.window.byId('history-loading');

@@ -1,5 +1,5 @@
-import type { TrayApp } from '../../services/app/tray-app';
-import type { WindowInfo } from '../../services/app/types';
+import type { TrayClient } from '../../services/clients';
+import type { WindowInfo } from '../../services/engine/protocol';
 import type { AppWindow, ElementProps, Locator } from '../../services/engine/locator';
 import { eventually } from '../../helpers/wait';
 import { FoldersPage, HistoryFoldersPage, LanguagePage, ShortcutsPage, TilesPage } from './general-pages';
@@ -37,7 +37,7 @@ export class SettingsWindow {
   readonly historyFolders: HistoryFoldersPage;
   readonly shortcuts: ShortcutsPage;
 
-  constructor(private readonly app: TrayApp) {
+  constructor(private readonly app: TrayClient) {
     this.window = app.window('settings');
     this.ok = this.window.byId('settings-ok');
     this.apply = this.window.byId('settings-apply');

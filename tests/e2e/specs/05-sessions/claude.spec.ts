@@ -5,10 +5,11 @@ import { lastFolder } from '../../helpers/db';
 import { waitForLog } from '../../helpers/logs';
 import { netBodies, netCalls } from '../../helpers/net';
 import { isWindows } from '../../helpers/paths';
-import { DOWNLOADS, runArguments } from '../../helpers/platform';
+import { DOWNLOADS } from '../../helpers/platform';
 import { isAlive, killQuietly } from '../../helpers/process';
 import { readStatusRecord } from '../../helpers/status-records';
 import { finishedClaudeSession } from '../../services/agents/sessions';
+import { CLIENT } from '../../services/clients';
 import { workFolder } from '../../services/sandbox/sandbox';
 
 const ROW_TIMEOUT_MS = 20_000;
@@ -46,7 +47,7 @@ test.describe('Sessions: Claude Code', () => {
         const agent = await hub.waitForAgent('claude');
         const [terminal] = hub.terminalRequests();
         expect(path.basename(terminal.program)).toMatch(/^agents-tray-cli(\.exe)?$/);
-        expect(terminal.arguments).toEqual(runArguments(sandbox.home, '--account', 'main'));
+        expect(terminal.arguments).toEqual(CLIENT.runArguments(sandbox.home, '--account', 'main'));
         expect(path.resolve(terminal.folder)).toBe(path.resolve(sandbox.home));
         expect(path.resolve(agent.info.cwd ?? '')).toBe(path.resolve(sandbox.home));
         expect(agent.info.account).toBe('main');

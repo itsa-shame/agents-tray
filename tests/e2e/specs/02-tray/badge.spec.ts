@@ -1,14 +1,14 @@
 import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
-import type { TrayApp } from '../../services/app/tray-app';
-import type { TrayState } from '../../services/app/types';
+import type { TrayClient } from '../../services/clients';
+import type { TrayState } from '../../services/engine/protocol';
 import { startByHand } from '../../services/agents/sessions';
 import { workFolder } from '../../services/sandbox/sandbox';
 
 const SESSION_TIMEOUT_MS = 20_000;
 
 /** The sessions the icon counts and its badge, for `expect.poll`. */
-function badgeOf(app: TrayApp): () => Promise<Pick<TrayState, 'sessions' | 'badge'>> {
+function badgeOf(app: TrayClient): () => Promise<Pick<TrayState, 'sessions' | 'badge'>> {
   return async () => {
     const { sessions, badge } = await app.tray.state();
     return { sessions, badge };

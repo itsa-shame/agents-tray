@@ -28,14 +28,14 @@ test.describe('Subscriptions: the tiles', () => {
       });
 
       await test.step('SUB-14: the selection moves, the launch line follows, the card keeps its height', async () => {
-        const height = (await card.info())?.height;
+        const height = await card.settledHeight();
         for (const [id, launch] of [['codex', 'Codex · Main'], ['antigravity', 'Antigravity · Main'], ['main', 'Claude · Main']]) {
           await card.tile(id).click();
           await card.tile(id).waitFor({ match: { 'model.IsSelected': true } });
           await card.launchName.waitFor({ text: launch });
           expect((await card.tiles()).filter((tile) => tile.IsSelected).map((tile) => tile['Row.Id'])).toEqual([id]);
         }
-        expect((await card.info())?.height).toBe(height);
+        expect(await card.settledHeight()).toBe(height);
       });
     });
 

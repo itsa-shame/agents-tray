@@ -1,6 +1,16 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
+/** Copies a program to `file` unless it is there already (made executable outside Windows); the file. */
+export function copyExecutable(source: string, file: string): string {
+  if (!fs.existsSync(file)) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.copyFileSync(source, file);
+    if (process.platform !== 'win32') fs.chmodSync(file, 0o755);
+  }
+  return file;
+}
+
 /** A JSON file's content; an empty object while the file does not exist. */
 export function readJson<T extends object = Record<string, unknown>>(file: string): Partial<T> {
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) as Partial<T> : {};

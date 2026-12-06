@@ -4,15 +4,16 @@ import { cases } from '../../helpers/cases';
 import { netCalls } from '../../helpers/net';
 import { isWindows } from '../../helpers/paths';
 import {
-  claudeVersionsFolder, DOWNLOADS, methodOptions, nativeClaude, npmExecutable, npmPrefix, npmShim, ownExecutable,
-  PLATFORM_METHOD, scriptCommandLine, systemProgram, wingetCommand, wingetExecutable,
+  claudeVersionsFolder, DOWNLOADS, nativeClaude, npmExecutable, npmPrefix, npmShim, ownExecutable, systemProgram,
+  wingetCommand, wingetExecutable,
 } from '../../helpers/platform';
 import { type AgentName, PACKAGES } from '../../services/agents/agent-spec';
+import { CLIENT, installMethodOptions } from '../../services/clients';
 import { runCli } from '../../services/sandbox/commands';
 
 /** An agent's install script as the page shows it. */
 function scriptCommand(hubUrl: string, agent: AgentName): string {
-  return `Opens a terminal running: ${scriptCommandLine(hubUrl, agent)}`;
+  return `Opens a terminal running: ${CLIENT.installScriptCommand(hubUrl, agent)}`;
 }
 
 /** The version list's line once the feed answered. */
@@ -55,7 +56,7 @@ test.describe('Installations: the page', () => {
           await page.chooseAgent('Antigravity');
           await page.notInstalled.waitFor({ state: 'visible', text: 'Not installed' });
           await page.target.waitFor({ state: 'hidden' });
-          expect(await page.options(page.installMethod)).toEqual(methodOptions({ value: 'Script', text: 'install script' }, false));
+          expect(await page.options(page.installMethod)).toEqual(installMethodOptions({ value: 'Script', text: 'install script' }, false));
           expect((await page.installMethod.query())?.selectedValue).toBe('Script');
           expect(await page.textOf(page.installHelp)).toBe(scriptCommand(hub.url, 'agy'));
           expect((await page.install.query())?.enabled).toBe(true);
@@ -66,9 +67,9 @@ test.describe('Installations: the page', () => {
             await page.installHelp.waitFor({
               text: `Opens a terminal running: ${wingetExecutable(sandbox)} install --id Google.AntigravityCLI --exact`,
             });
-          } else if (PLATFORM_METHOD) {
-            await page.installMethod.select(PLATFORM_METHOD.value);
-            await page.installHelp.waitFor({ text: `${PLATFORM_METHOD.tool} was not found.` });
+          } else if (CLIENT.osInstallMethod) {
+            await page.installMethod.select(CLIENT.osInstallMethod.value);
+            await page.installHelp.waitFor({ text: `${CLIENT.osInstallMethod.tool} was not found.` });
           }
           // Picking a method drafts nothing.
           expect((await page.apply.query())?.enabled).toBe(false);
@@ -248,7 +249,7 @@ test.describe('Installations: the page', () => {
 
         await test.step('VER-36: Claude\'s methods, its own installer\'s command', async () => {
           await page.chooseAgent('Claude');
-          expect(await page.options(page.installMethod)).toEqual(methodOptions({ value: 'Native', text: 'native installer' }, true));
+          expect(await page.options(page.installMethod)).toEqual(installMethodOptions({ value: 'Native', text: 'native installer' }, true));
           expect(await page.textOf(page.installHelp)).toBe(scriptCommand(hub.url, 'claude'));
         });
 
@@ -263,9 +264,9 @@ test.describe('Installations: the page', () => {
             await page.installHelp.waitFor({ text: 'npm was not found.' });
             expect((await page.install.query())?.enabled).toBe(false);
           }
-          if (PLATFORM_METHOD) {
-            await page.installMethod.select(PLATFORM_METHOD.value);
-            await page.installHelp.waitFor({ text: `${PLATFORM_METHOD.tool} was not found.` });
+          if (CLIENT.osInstallMethod) {
+            await page.installMethod.select(CLIENT.osInstallMethod.value);
+            await page.installHelp.waitFor({ text: `${CLIENT.osInstallMethod.tool} was not found.` });
             expect((await page.install.query())?.enabled).toBe(false);
           }
           await page.installMethod.select('Native');
@@ -276,7 +277,7 @@ test.describe('Installations: the page', () => {
         await test.step('VER-36: Codex\'s methods, its standalone installer\'s command', async () => {
           await page.chooseAgent('Codex');
           expect(await page.options(page.installMethod))
-            .toEqual(methodOptions({ value: 'Standalone', text: 'standalone installer' }, true));
+            .toEqual(installMethodOptions({ value: 'Standalone', text: 'standalone installer' }, true));
           await page.installHelp.waitFor({ text: scriptCommand(hub.url, 'codex') });
         });
       });

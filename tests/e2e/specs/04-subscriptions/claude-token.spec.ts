@@ -5,8 +5,8 @@ import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
 import { account, settingsDatabase } from '../../helpers/db';
 import { logLines } from '../../helpers/logs';
-import { isWindows } from '../../helpers/paths';
-import { nativeClaude, runArguments } from '../../helpers/platform';
+import { nativeClaude } from '../../helpers/platform';
+import { CLIENT } from '../../services/clients';
 import { keyRing } from '../../services/sandbox/sandbox';
 
 /** A protected token: Windows' DPAPI blob in base64; elsewhere AES-GCM (`v1:` + base64) under the key ring's key. */
@@ -48,7 +48,7 @@ test.describe('Subscriptions: a Claude token subscription', () => {
 
         const row = account(sandbox, 'work');
         expect(row).toMatchObject({ account_id: 'work', agent: 'claude', name: 'Work' });
-        if (isWindows) {
+        if (CLIENT.tokenProtection === 'dpapi') {
           expect(row?.protected_token).toMatch(DPAPI_BLOB);
         } else {
           // The key the app keeps in the Keychain / Secret Service (the sandbox's key ring, through the stand-ins).
@@ -68,7 +68,7 @@ test.describe('Subscriptions: a Claude token subscription', () => {
         expect(claude.info.hasToken).toBe(true);
         expect(claude.info.env?.CLAUDE_CODE_OAUTH_TOKEN).toBe('<set>');
         expect(JSON.stringify(claude.info.args)).not.toContain('sk-ant-');
-        expect(hub.terminalRequests()[1].arguments).toEqual(runArguments(sandbox.home, '--account', 'work'));
+        expect(hub.terminalRequests()[1].arguments).toEqual(CLIENT.runArguments(sandbox.home, '--account', 'work'));
         await claude.send({ type: 'exit' });
       });
     });

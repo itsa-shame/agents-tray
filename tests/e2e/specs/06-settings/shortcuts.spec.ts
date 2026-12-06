@@ -1,10 +1,10 @@
 import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
 import { savedHotkey } from '../../helpers/db';
-import { isWindows } from '../../helpers/paths';
+import { CLIENT } from '../../services/clients';
 
 test.describe('Settings: keyboard shortcuts', () => {
-  test.skip(!isWindows, 'Global shortcuts are a Windows feature (SettingsTree leaves the page out elsewhere).');
+  test.skip(!CLIENT.globalHotkeys, `${CLIENT.head} has no global shortcuts (SettingsTree leaves the page out).`);
 
   test('SET-42 · a double click records a shortcut; OK saves it, and the shortcut opens and closes the card',
     cases('SET-42'), async ({ app, card, sandbox, settings }) => {

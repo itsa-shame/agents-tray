@@ -47,9 +47,9 @@ helpers are plain functions; fixtures put them together for each test.
 | `specs/NN-<area>/` | the tests of one area of the manual plans (`docs/testing/<os>/NN-<area>.md`: `01-install` … `10-robustness`), a spec file per feature; `specs/harness/` the harness's own tests (record mode) |
 | `fixtures/` | `test` and `expect` for the specs (`fixtures/index.ts`): the harness's fixtures (`hub`, `sandbox`, `app`; the options `agents`, `tools`, `signedOut`), the page objects (`card`, `history`, `settings`, `installations`, `configurations`, `subscriptions`), and what a test keeps afterwards |
 | `pages/` | page objects of the app's windows: `card/` (the card and its Claude form), `history/`, `settings/` (the window with its tree, search, breadcrumbs, OK / Apply / Cancel and the small pages; Installations, Configurations and Subscriptions on their own) — locators by the ids of [ui-ids.md](ui-ids.md) and the actions a person takes there |
-| `services/` | what the tests drive besides the UI: `engine/` (the JSON-RPC client and its locators), `app/` (the test build started in a sandbox: tray, shortcuts, dialogs, journal), `hub/` (the hub and the emulators' handles; `net/` its copy of the internet: `backends/` the agents' model APIs, `sources/` the install sources, replay, the emulator builds), `sandbox/` (the folder tree, its environment, the package managers, the terminal and key-store stand-ins, what a person runs in a terminal), `agents/` (the agent specs, the installs, sessions started by hand) |
+| `services/` | what the tests drive besides the UI: `engine/` (protocol 1: the JSON-RPC client, its locators and values), `clients/` (the app under test, one module per OS: see Clients below), `hub/` (the hub and the emulators' handles; `net/` its copy of the internet: `backends/` the agents' model APIs, `sources/` the install sources, replay, the emulator builds), `sandbox/` (the folder tree, its environment, the package managers, the terminal and key-store stand-ins, what a person runs in a terminal), `agents/` (the agent specs, the installs, sessions started by hand) |
 | `helpers/` | plain functions over files and processes: the settings database, logs, status records, the hub's net records, this OS's paths and command lines, waits, the plans' case catalog (`cases.ts`, `plan-catalog.ts`) |
-| `data/` | test data: the settings tree on this OS, the launch presets, Claude's status-line state and setup tokens |
+| `data/` | test data: the launch presets, Claude's status-line state and setup tokens |
 | `reporters/` | `cases-coverage.ts`: the plans' cases the specs check (`pnpm cases`) |
 | `setup/`, `scripts/`, `record/`, `recorded/`, `docker/` | the global setup (builds the test build), the build and container scripts, record mode, the live recordings, the Linux image |
 
@@ -314,12 +314,28 @@ Steps (`AgentHandle.send` / `post`):
 Without a hub an emulator stays an idle session until stopped and sends nothing; when the hub goes away it ends its
 session.
 
+## Clients
+
+The app under test is one client per OS — today the three MAUI heads of one code base, later possibly three
+independent apps — and the tests reach each through `tests/e2e/services/clients`:
+
+| Module | Holds |
+|---|---|
+| `types.ts` | `ClientTarget`: what a client is to the tests — its test build and CLI, its data folder, the OS programs it drives (stand-ins and the absolute paths mapped to them), what it prepares before its first start, how it is launched, and what it offers that differs per OS (tray kind, global shortcuts, settings pages, token protection, the OS's install method, the `run` arguments and install-script command line it shows, its open issues) |
+| `windows/`, `macos/`, `linux/` | one `ClientTarget` per OS (`windowsClient`, `macosClient`, `linuxClient`) |
+| `tray-client.ts` | `TrayClient`: a running client driven through the engine's protocol 1 (tray, shortcuts, dialogs, picker, windows, journal); every client launches it today |
+| `index.ts` | `CLIENT`: the client of the OS the tests run on, and `installMethodOptions` |
+
+The fixtures launch `CLIENT` (`app`), and call its `prepare` and its data folder and shell tools when they build a
+sandbox. A client whose engine or launch comes to differ gets its own `TrayClient` subclass or code in its folder,
+without touching the specs; a spec that checks something one client does differently asks `CLIENT` for it.
+
 ## Engine protocol
 
 JSON-RPC 2.0, one JSON object per line, on the named pipe (Windows) or Unix socket (macOS, Linux) whose address the
 engine writes to `<control folder>/engine.json` once it listens (`{"protocol": 1, "pid", "address", "methods"}`).
-`tests/e2e/services/engine/engine-client.ts` is the client; `services/engine/locator.ts` and
-`services/app/tray-app.ts` wrap it, and the page objects (`pages/`) are built on them.
+`tests/e2e/services/engine/engine-client.ts` is the client, `protocol.ts` its values; `services/engine/locator.ts` and
+`services/clients/tray-client.ts` wrap it, and the page objects (`pages/`) are built on them.
 
 A **target** is `{"window": "settings", "path": ["subscription:work", "rename"]}` (each id looked up inside the control
 the previous one found; `window` optional) or just `"settings-ok"`. Where several controls match and exactly one is
@@ -429,7 +445,10 @@ Where things are:
 - Files: `helpers/db.ts` (`generalSettings`, `agentVersion`, `defaultConfig`, `account(s)`, `savedHotkey`,
   `settingsDump`), `helpers/logs.ts` (`waitForLog(sandbox, 'app' | 'cli', text)` over the messages of `<data>/logs`),
   `helpers/status-records.ts`, `services/sandbox/environment.ts` (`userEnvironment`: the user's variables).
-- This OS: `helpers/platform.ts` (where each agent's files are, the command lines the app shows, the downloads);
-  `helpers/paths.ts` (`isWindows`, `isMac`, the build outputs).
+- The client: `CLIENT` (`services/clients`) — what the app under test does on this OS (its settings pages, global
+  shortcuts, token protection, the OS's install method, the install script and `run` command lines it shows, its open
+  issues): ask it, not `isWindows`, when the difference is the client's.
+- This OS: `helpers/platform.ts` (where each agent's files are, WinGet's and npm's, the downloads); `helpers/paths.ts`
+  (`isWindows`, `isMac`, the stand-ins' build).
 - The app: `app.tray` (`activate`, `menu`, `invoke`, `state`), `app.hotkeys`, `app.dialogs.waitFor()` /
   `app.dialogs.answer(button)`, `app.windowNames()`, `app.note(text)` for a mark in the journal.

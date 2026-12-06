@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process';
 import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
-import { appExecutable } from '../../helpers/paths';
 import { exitCode } from '../../helpers/process';
+import { CLIENT } from '../../services/clients';
 import { processEnv } from '../../services/sandbox/environment';
 
 const SECOND_START_TIMEOUT_MS = 30_000;
@@ -14,7 +14,7 @@ test.describe('Single instance', () => {
     const shown = () => app.journal({ action: 'card-shown' }).length;
     expect(shown()).toBe(0);
 
-    const second = spawn(appExecutable(), [], { cwd: sandbox.home, env: processEnv(sandbox), stdio: 'ignore' });
+    const second = spawn(CLIENT.executable(), [], { cwd: sandbox.home, env: processEnv(sandbox), stdio: 'ignore' });
     expect(await exitCode(second, SECOND_START_TIMEOUT_MS, 'The second start')).toBe(0);
 
     // The running app showed its card; it still runs, the only one.

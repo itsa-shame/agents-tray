@@ -2,7 +2,7 @@ import { test as base } from '@playwright/test';
 import { sandboxEmulatorExecutable } from '../helpers/paths';
 import { type AgentName, type AgentSpec, toolsFor } from '../services/agents/agent-spec';
 import { installAgents } from '../services/agents/installer';
-import { TrayApp } from '../services/app/tray-app';
+import { CLIENT, type TrayClient } from '../services/clients';
 import { Hub } from '../services/hub/hub';
 import { installSources } from '../services/hub/net/sources';
 import { createSandbox, removeRunFolder, type Sandbox } from '../services/sandbox/sandbox';
@@ -27,8 +27,8 @@ export interface HarnessFixtures {
   hub: Hub;
   /** A fresh sandbox that reaches the hub, with the tools and agents the test asked for. */
   sandbox: Sandbox;
-  /** The test build started in the sandbox, with a connected engine. */
-  app: TrayApp;
+  /** This OS's client (CLIENT): its test build started in the sandbox, with a connected engine. */
+  app: TrayClient;
 }
 
 /**
@@ -56,6 +56,7 @@ export const harnessTest = base.extend<HarnessFixtures & HarnessOptions>({
 
   sandbox: async ({ hub, agents, tools, signedOut }, use) => {
     const sandbox = createSandbox({ hubUrl: hub.url, tools: [...tools, ...toolsFor(agents)] });
+    CLIENT.prepare(sandbox);
     installTools(sandbox);
     await installAgents(sandbox, hub, agents, signedOut);
     try {
@@ -70,7 +71,7 @@ export const harnessTest = base.extend<HarnessFixtures & HarnessOptions>({
 
   app: async ({ sandbox }, use, testInfo) => {
     const artifactsDir = testInfo.outputPath('engine');
-    const app = await TrayApp.launch(sandbox, { artifactsDir });
+    const app = await CLIENT.launch(sandbox, { artifactsDir });
     try {
       await use(app);
     } finally {

@@ -1,7 +1,13 @@
-import type { TrayApp } from '../../services/app/tray-app';
-import type { WindowInfo } from '../../services/app/types';
+import { eventually } from '../../helpers/wait';
+import type { TrayClient } from '../../services/clients';
+import type { WindowInfo } from '../../services/engine/protocol';
 import type { AppWindow, ElementProps, Locator } from '../../services/engine/locator';
 import { AddClaudeForm } from './add-claude-form';
+
+/** A size counts as settled after this many equal reads in a row, this far apart. */
+const SETTLED_READS = 3;
+const SETTLE_POLL_MS = 150;
+const SETTLE_TIMEOUT_MS = 5_000;
 
 /** A subscription's tile as the card binds it (AccountItem over AccountRow). */
 export interface TileModel {
@@ -35,7 +41,7 @@ export class CardWindow {
   readonly settings: Locator;
   readonly addForm: AddClaudeForm;
 
-  constructor(private readonly app: TrayApp) {
+  constructor(private readonly app: TrayClient) {
     this.window = app.window('card');
     this.launchName = this.window.byId('card-launch-name');
     this.newAgent = this.window.byId('card-new-agent');
@@ -56,6 +62,21 @@ export class CardWindow {
   /** The card's title and size while it is open. */
   info(): Promise<WindowInfo | undefined> {
     return this.app.windowInfo('card');
+  }
+
+  /**
+   * The card's height once it stopped changing: the card sizes itself to its content after its first layout (and on
+   * macOS the panel grows a moment after it shows), so a height read right after opening may be a passing one.
+   */
+  async settledHeight(timeoutMs = SETTLE_TIMEOUT_MS): Promise<number> {
+    let last: number | undefined;
+    let unchanged = 0;
+    return eventually(async () => {
+      const height = (await this.info())?.height;
+      unchanged = height !== undefined && height === last ? unchanged + 1 : 0;
+      last = height;
+      return unchanged >= SETTLED_READS ? height : undefined;
+    }, { timeoutMs, intervalMs: SETTLE_POLL_MS, message: () => `The card's height kept changing (last ${last}).` });
   }
 
   tile(id: TileId): Locator {
