@@ -60,10 +60,11 @@ test.describe('Launch configurations', () => {
     const settings = await Settings.open(app, 'Configurations');
     for (const agent of ['Claude', 'Codex', 'Antigravity']) {
       await settings.byId('configurations-agent').select(agent);
-      await settings.byId('config:none').waitFor({ state: 'visible' });
+      // The previous agent's table (its "No configuration" row too) shows until the new one replaces it.
+      await expect.poll(async () => (await settings.rows<ConfigRow>('configurations-rows', 'config')).map((row) => row.Name))
+        .toEqual(['No configuration', ...PRESETS[agent].map(([name]) => name)]);
       const rows = await settings.rows<ConfigRow>('configurations-rows', 'config');
       expect(rows[0]).toMatchObject({ Key: 'none', Name: 'No configuration', IsDefault: true });
-      expect(rows.slice(1).map((row) => row.Name)).toEqual(PRESETS[agent].map(([name]) => name));
       for (const [name, args] of PRESETS[agent].filter(([, args]) => args.length > 0)) {
         expect(rows.find((row) => row.Name === name)?.Arguments).toBe(args);
       }

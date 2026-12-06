@@ -60,7 +60,9 @@ export const test = base.extend<Fixtures & Options>({
     try {
       await use(sandbox);
     } finally {
-      // The app's teardown has copied what a failure needs (journal, logs, data folder) into the test's results.
+      // The app's teardown has copied what a failure needs (journal, logs, data folder) into the test's results. The
+      // agents still running end first: one in a project folder of the sandbox keeps it from being removed.
+      hub.endAgents();
       removeRunFolder(sandbox.root);
     }
   },

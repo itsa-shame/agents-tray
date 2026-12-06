@@ -39,7 +39,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <!-- In the history: a click on the glyph or the text resumes; the buttons stay separate. -->
-            <Grid Grid.ColumnSpan="2" BackgroundColor="Transparent" IsVisible="{Binding InHistory}">
+            <Grid Grid.ColumnSpan="2" BackgroundColor="Transparent" IsVisible="{Binding InHistory}"
+                  AutomationId="open">
                 <Grid.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding Commands.Resume}" CommandParameter="{Binding Row}" />
                 </Grid.GestureRecognizers>

@@ -28,6 +28,23 @@ export function agentVersion(sandbox: Sandbox, agent: string): { install: string
   return rows[0] ?? null;
 }
 
+/** The one general_settings row, or null before the database exists. */
+export interface GeneralSettings {
+  readonly language: string;
+  readonly terminal: string;
+  readonly terminal_app: string | null;
+  readonly default_agent: string;
+  readonly pinned_folder: string | null;
+  readonly last_folder: string | null;
+  readonly subscription_view: string | null;
+}
+
+export function generalSettings(sandbox: Sandbox): GeneralSettings | null {
+  return querySettings<GeneralSettings>(sandbox,
+    'select gs.language, gs.terminal, gs.terminal_app, gs.default_agent, gs.pinned_folder, gs.last_folder, ' +
+    'gs.subscription_view from general_settings gs')[0] ?? null;
+}
+
 /** general_settings.language: 'en' or 'ru'; null before the database exists. */
 export function savedLanguage(sandbox: Sandbox): string | null {
   const rows = querySettings<{ language: string }>(sandbox, 'select gs.language from general_settings gs');

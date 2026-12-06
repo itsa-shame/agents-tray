@@ -37,6 +37,9 @@ public sealed partial class TrayController : ICardHost
     /// <summary>Whether the first refresh has been applied, so the card and the menus show the machine as it is.</summary>
     public bool HasSnapshot => _last is not null;
 
+    /// <summary>What the tray icon shows now (the sessions its badge counts); null before the tray started.</summary>
+    public TrayIconState? IconState => _iconState;
+
     private static readonly TimeSpan OpenRefresh = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan ClosedRefresh = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan ReopenGuard = TimeSpan.FromMilliseconds(400);

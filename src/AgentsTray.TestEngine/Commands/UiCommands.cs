@@ -5,8 +5,8 @@ using AgentsTray.TestEngine.Ui;
 namespace AgentsTray.TestEngine.Commands;
 
 /// <summary>
-///     The controls: <c>windows</c>, <c>query</c>, <c>queryAll</c>, <c>tree</c>, <c>click</c>, <c>fill</c>,
-///     <c>toggle</c>, <c>select</c>, <c>waitFor</c>, <c>screenshot</c>.
+///     The controls: <c>windows</c>, <c>query</c>, <c>queryAll</c>, <c>tree</c>, <c>click</c>, <c>hover</c>,
+///     <c>fill</c>, <c>toggle</c>, <c>select</c>, <c>waitFor</c>, <c>screenshot</c>.
 /// </summary>
 public static class UiCommands
 {
@@ -21,6 +21,7 @@ public static class UiCommands
             .Add("queryAll", async (p, _) => await UiThread.RunAsync(() => QueryAll(p.Target())))
             .Add("tree", async (p, _) => await UiThread.RunAsync(() => Tree(p)))
             .Add("click", async (p, _) => await ClickAsync(engine, p))
+            .Add("hover", async (p, _) => await HoverAsync(engine, p))
             .Add("fill", async (p, _) => await FillAsync(engine, p))
             .Add("toggle", async (p, _) => await ToggleAsync(engine, p))
             .Add("select", async (p, _) => await SelectAsync(engine, p))
@@ -76,6 +77,14 @@ public static class UiCommands
         var args = new Dictionary<string, object?>
             { ["button"] = button == ButtonsMask.Secondary ? "secondary" : "primary", ["taps"] = taps };
         return engine.ActAsync(p.Target(), "click", args, element => Taps.Tap(element, button, taps));
+    }
+
+    /// <summary>The pointer over the control (<c>{"leave": true}</c>: away from it), as a mouse resting on it.</summary>
+    private static Task<IReadOnlyDictionary<string, object?>> HoverAsync(Engine engine, RpcParams p)
+    {
+        var leave = p.OptionalBool("leave") == true;
+        var args = new Dictionary<string, object?> { ["leave"] = leave };
+        return engine.ActAsync(p.Target(), "hover", args, element => Hovers.Hover(element, leave));
     }
 
     private static Task<IReadOnlyDictionary<string, object?>> FillAsync(Engine engine, RpcParams p)

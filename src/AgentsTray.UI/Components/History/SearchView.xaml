@@ -23,7 +23,8 @@
                                  Command="{Binding CloseCommand}" ToolTipProperties.Text="{Binding T.Back}" />
         </Grid>
 
-        <Entry x:Name="QueryBox" Grid.Row="1" Text="{Binding Query}" Placeholder="{Binding T.SearchPlaceholder}"
+        <Entry x:Name="QueryBox" Grid.Row="1" AutomationId="history-search" Text="{Binding Query}"
+               Placeholder="{Binding T.SearchPlaceholder}"
                PlaceholderColor="{DynamicResource TextTertiaryColor}" ClearButtonVisibility="WhileEditing"
                Style="{StaticResource Field}" Margin="{StaticResource QueryMargin}" />
 
@@ -31,7 +32,8 @@
             <HorizontalStackLayout Spacing="2" BindableLayout.ItemsSource="{Binding Tabs}">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="historyvm:SearchTabItem">
-                        <Border Style="{StaticResource Tab}" ToolTipProperties.Text="{Binding Folder}">
+                        <Border Style="{StaticResource Tab}" ToolTipProperties.Text="{Binding Folder}"
+                                AutomationId="{Binding Folder, StringFormat='history-tab:{0}', TargetNullValue='history-tab:all'}">
                             <Border.Behaviors>
                                 <controls:HoverBehavior />
                             </Border.Behaviors>
@@ -72,13 +74,13 @@
         <ScrollView x:Name="ResultsScroll" Grid.Row="3" Orientation="Vertical">
             <VerticalStackLayout>
                 <BoxView Style="{StaticResource Divider}" Margin="0,4,0,4" />
-                <Label Text="{Binding T.SearchLoading}" IsVisible="{Binding IsLoading}"
+                <Label Text="{Binding T.SearchLoading}" IsVisible="{Binding IsLoading}" AutomationId="history-loading"
                        Style="{StaticResource TypeCaptionTertiary}" Margin="8,8,0,0" />
                 <Label Text="{Binding Error}" IsVisible="{Binding HasError}" Style="{StaticResource TypeCaption}"
                        TextColor="{DynamicResource CriticalColor}" Margin="8,8,0,0" />
                 <Label Text="{Binding T.SearchNoMatches}" IsVisible="{Binding HasNoResults}"
                        Style="{StaticResource TypeCaptionTertiary}" Margin="8,8,0,0" />
-                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Results}">
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Results}" AutomationId="history-results">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="historyvm:RecentItem">
                             <history:RecentRowView />

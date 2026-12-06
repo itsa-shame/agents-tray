@@ -21,7 +21,9 @@ On Linux from any OS with Docker: `node scripts/linux-docker.mjs [playwright arg
 working tree into one kept container, builds there and runs the specs under Xvfb in a D-Bus session; the results come
 back to `test-results-linux/` (`--shell` opens a shell instead). On a Linux desktop or a Mac, `pnpm test` as above; on
 macOS start it from a terminal of the logged-in session (an app started over SSH cannot reach the WindowServer). CI:
-`.github/workflows/e2e.yml` (pull requests: Windows and Linux; by hand: any of the three).
+`.github/workflows/e2e.yml`, run by hand only (Actions → e2e → Run workflow, or `gh workflow run e2e.yml -f os=win`):
+any of the three OSes or all; hosted runners' minutes are billed, macOS's at about ten times Linux's. GitHub offers the
+manual run once the workflow is on the default branch.
 
 `AGENTS_TRAY_E2E_APP=<path to agents-tray[.exe]>` runs a test build from elsewhere (a published one). Tests run one at a
 time: each starts its own app, but the tray, the windows and the focus belong to one desktop. The app shows its tray
@@ -297,12 +299,14 @@ shown, that one is meant; otherwise none or several is an error whose `data` hol
 | `query` / `queryAll` | `target` | the control's properties (null / `[]` when none) |
 | `tree` | `window?` or `target?`, `hidden?` | the visual tree: type, id, text, visible, enabled, bounds, children |
 | `click` | `target`, `button?` (`primary` / `secondary`), `taps?` (1 / 2) | properties after |
+| `hover` | `target`, `leave?` | properties after: the nearest control at or above the target that reacts to the pointer (`HoverBehavior`) goes to its hovered state, so a session row shows its buttons |
 | `fill` | `target`, `text`, `submit?` | properties after |
 | `toggle` | `target`, `value?` | properties after |
 | `select` | `target`, `value` (an option's value, e.g. `Ru`) | properties after (opens the app's select and taps the option's row) |
 | `waitFor` | `target`, `state?` (`attached`, `detached`, `visible`, `hidden`, `enabled`, `disabled`, `actionable` = shown and enabled), `text?`, `contains?`, `match?` (`{"model.Row.Working": true}`), `timeoutMs?` | properties when reached; the harness's `click`, `fill`, `toggle` and `select` wait for `actionable` first, as Playwright's actions do |
 | `screenshot` | `window` or `target`, `name?` | `{path}` under `<artifacts>/screenshots` |
 | `tray.activate` / `tray.menu` / `tray.invoke` | — / — / `path` (entry texts, submenus first) | — / the menu's entries / — |
+| `tray.state` | — | what the icon shows: `tooltip`, the `sessions` and `working` ones it counts, the badge's label (`badge`, null without one; `9+` from ten), and `drawn`: whether the icon handed to the tray is the one drawn for that state |
 | `hotkey.press` / `hotkey.record` | `action` / `modifiers` + `key`, or `cancel` | — / `{delivered}` |
 | `picker.answer` / `dialog.answer` | `folder` (null cancels) / `button` (its text) | `{delivered}` (kept for the next request when none waits) |
 | `pending` | — | the dialog (`{dialog, title, message, buttons}`), folder pick or shortcut recording waiting for an answer |
@@ -337,7 +341,7 @@ own.
 import { savedLanguage } from '../lib/db';
 import { expect, test } from '../lib/fixtures';
 
-test('SET: language saved on OK', async ({ app, sandbox }) => {
+test('SET-01: language saved on OK', async ({ app, sandbox }) => {
   await app.tray.menu();
   await app.tray.invoke(['Settings…']);
   const settings = await app.waitForWindow('settings');
@@ -353,7 +357,7 @@ With an agent:
 ```ts
 test.use({ agents: ['claude'] });
 
-test('SES: a session goes working, then idle', async ({ app, hub }) => {
+test('SES-01: a session goes working, then idle', async ({ app, hub }) => {
   await app.tray.activate();
   const card = await app.waitForWindow('card');
   await card.byId('card-new-agent').click();          // wt → agents-tray-cli run → claude
@@ -364,6 +368,11 @@ test('SES: a session goes working, then idle', async ({ app, hub }) => {
   await row.waitFor({ match: { 'model.Row.Working': false, 'model.Row.PercentText': '40%' } });
 });
 ```
+
+Sessions a test needs before the app looks: `lib/sessions.ts` starts an agent by hand in a folder of its own
+(`startByHand`: a person's terminal, not the tray) and leaves a finished Claude session behind (`finishedClaudeSession`:
+one prompt with a title, then exit; its transcript makes the Recent row and the history's). The Claude stand-in's
+`shell` step runs a long `!` command (a shell with a program under it) for stopping a session's whole tree.
 
 Name tests after the manual plans' case ids (`SET-…`, `CARD-…`) where one exists. Prefer files (the settings database
 through `lib/db.ts`, the data folder) and the journal as evidence over screenshots. A control a test needs gets an id

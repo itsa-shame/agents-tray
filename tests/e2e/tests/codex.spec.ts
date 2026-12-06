@@ -7,7 +7,7 @@ import { DOWNLOADS } from '../lib/platform';
 test.describe('Codex', () => {
   test.use({ agents: ['codex'] });
 
-  test('SES: a Codex session started from its tile shows working, then idle with its context and limits', async ({
+  test('SES-06: a Codex session started from its tile shows working, then idle with its context and limits', async ({
     app, hub,
   }) => {
     // Installed the way its standalone installer does it: script → latest channel → checksums → the package.

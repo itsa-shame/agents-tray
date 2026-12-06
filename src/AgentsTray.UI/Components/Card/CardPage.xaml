@@ -151,9 +151,11 @@
                                         <Label Text="{Binding T.ActiveSessions}" Style="{StaticResource SectionTitle}"
                                                VerticalOptions="Center" />
                                         <Label Grid.Column="1" Text="{Binding SessionCount}"
+                                               AutomationId="card-session-count"
                                                Style="{StaticResource TypeCaptionTertiary}" VerticalOptions="Center" />
                                     </Grid>
                                     <Label Text="{Binding T.NoSessions}" IsVisible="{Binding HasNoSessions}"
+                                           AutomationId="card-no-sessions"
                                            Style="{StaticResource TypeCaptionTertiary}"
                                            Margin="{StaticResource SectionNoteMargin}" />
                                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sessions}">
@@ -258,16 +260,19 @@
                                                                                VerticalOptions="Center"
                                                                                IsVisible="False">
                                                             <controls:CardButton Kind="Icon"
+                                                                    AutomationId="focus"
                                                                     Icon="{x:Static design:Icons.Window}"
                                                                     Command="{Binding Commands.Focus}"
                                                                     CommandParameter="{Binding Row}"
                                                                     ToolTipProperties.Text="{Binding T.GoToWindow}" />
                                                             <controls:CardButton Kind="Icon"
+                                                                    AutomationId="open-folder"
                                                                     Icon="{x:Static design:Icons.Folder}"
                                                                     Command="{Binding Commands.OpenFolder}"
                                                                     CommandParameter="{Binding Row.Cwd}"
                                                                     ToolTipProperties.Text="{Binding T.OpenFolder}" />
                                                             <controls:CardButton Kind="Icon"
+                                                                    AutomationId="stop"
                                                                     Icon="{x:Static design:Icons.Stop}"
                                                                     Command="{Binding Commands.Stop}"
                                                                     CommandParameter="{Binding Row}"
@@ -290,6 +295,7 @@
                                         <Label Text="{Binding T.RecentSessions}" Style="{StaticResource SectionTitle}"
                                                VerticalOptions="Center" />
                                         <controls:CardButton Grid.Column="1" Kind="Text"
+                                                             AutomationId="card-history"
                                                              Text="{Binding T.HistoryButton}"
                                                              Icon="{x:Static design:Icons.History}"
                                                              Command="{Binding OpenSearchCommand}"
@@ -319,6 +325,7 @@
                         <BoxView Style="{StaticResource SectionDivider}" />
                         <Grid ColumnDefinitions="*,Auto" Padding="{StaticResource SectionInset}">
                             <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Static design:Icons.Settings}"
+                                                 AutomationId="card-settings"
                                                  IconSize="{StaticResource FooterIconSize}"
                                                  Command="{Binding OpenSettingsCommand}"
                                                  ToolTipProperties.Text="{Binding T.Settings}" />

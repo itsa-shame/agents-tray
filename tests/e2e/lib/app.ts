@@ -23,6 +23,16 @@ export interface DialogInfo {
   readonly buttons: readonly string[];
 }
 
+/** What the tray icon shows (`tray.state`): the badge's label (null without one) and the sessions it counts. */
+export interface TrayState {
+  readonly tooltip: string | null;
+  readonly sessions: number;
+  readonly working: number;
+  readonly badge: string | null;
+  /** The icon handed to the tray is the one drawn for this state. */
+  readonly drawn: boolean;
+}
+
 export interface WindowInfo {
   readonly name: string;
   readonly title?: string;
@@ -53,6 +63,26 @@ export class TrayApp {
     menu: (): Promise<MenuItem[]> => this.client.call('tray.menu'),
     /** Chooses an entry of the last tray menu by its texts, submenus first. */
     invoke: (path: readonly string[]): Promise<void> => this.client.call('tray.invoke', { path }),
+    /** What the icon shows now: its badge and tooltip (the engine leaves null values out; they read null here). */
+    state: async (): Promise<TrayState> => {
+      const state = await this.client.call<Partial<TrayState>>('tray.state');
+      return { tooltip: null, badge: null, sessions: 0, working: 0, drawn: false, ...state };
+    },
+  };
+
+  readonly hotkeys = {
+    /** A global shortcut pressed (the engine raises it; a test never takes the desktop's keys). */
+    press: (action: 'toggleCard' | 'newAgent' | 'history'): Promise<void> => this.client.call('hotkey.press', { action }),
+    /** Once the app records a shortcut, the chord it gets: `{ modifiers: 'Ctrl, Alt', key: 'K' }` (HotkeyModifiers). */
+    record: async (chord: { modifiers: string; key: string }, timeoutMs = 10_000): Promise<void> => {
+      const deadline = Date.now() + timeoutMs;
+      while (!(await this.client.call<{ hotkey: unknown }>('pending')).hotkey) {
+        if (Date.now() > deadline) throw new Error(`The app recorded no shortcut within ${timeoutMs} ms.`);
+        await sleep(POLL_MS);
+      }
+      const { delivered } = await this.client.call<{ delivered: boolean }>('hotkey.record', chord);
+      if (!delivered) throw new Error('The shortcut recording ended before it got the chord.');
+    },
   };
 
   readonly dialogs = {
@@ -82,6 +112,8 @@ export class TrayApp {
 
   static async launch(sandbox: Sandbox, options: LaunchOptions): Promise<TrayApp> {
     fs.mkdirSync(options.artifactsDir, { recursive: true });
+    // A start before this one (a test that restarts the app) left its announcement: wait for the new one.
+    fs.rmSync(path.join(sandbox.controlDir, ANNOUNCEMENT), { force: true });
     const output = fs.openSync(path.join(options.artifactsDir, 'app-output.log'), 'a');
     const args = ['--ui-test-control', sandbox.controlDir, '--ui-test-artifacts-dir', options.artifactsDir,
       ...(options.extraArgs ?? [])];

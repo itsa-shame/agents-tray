@@ -36,6 +36,11 @@ public sealed class EngineShell : IPlatformShell
     /// <summary>The tray menu last shown, for <c>tray.menu</c> and <c>tray.invoke</c>.</summary>
     public IReadOnlyList<MenuEntry>? LastTrayMenu { get; private set; }
 
+    /// <summary>The icon and tooltip the tray shows now, for <c>tray.state</c>; null before the tray started.</summary>
+    public IconBitmap? TrayIcon { get; private set; }
+
+    public string? TrayTooltip { get; private set; }
+
     public PendingAnswers<string?> Folders { get; } = new();
 
     public PendingAnswers<KeyChord?> Chords { get; } = new();
@@ -138,6 +143,8 @@ public sealed class EngineShell : IPlatformShell
 
     public void UpdateTray(IconBitmap icon, string tooltip)
     {
+        TrayIcon = icon;
+        TrayTooltip = tooltip;
         _inner.UpdateTray(icon, tooltip);
     }
 

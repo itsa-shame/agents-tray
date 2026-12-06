@@ -161,6 +161,7 @@
                         <HorizontalStackLayout IsVisible="{Binding HasResults}" Spacing="{StaticResource CrumbSpacing}"
                                                VerticalOptions="Center">
                             <Label Text="{Binding SectionCrumb.Title}" IsVisible="{Binding HasSectionCrumb}"
+                                   AutomationId="settings-crumb-section"
                                    Style="{StaticResource TypeBodyStrong}"
                                    TextColor="{DynamicResource TextSecondaryColor}" LineBreakMode="NoWrap">
                                 <Label.GestureRecognizers>
@@ -171,7 +172,7 @@
                             <controls:Glyph Icon="{x:Static design:Icons.ChevronRight}"
                                             IsVisible="{Binding HasSectionCrumb}" />
                             <Label Text="{Binding PageCrumb.Title}" Style="{StaticResource TypeBodyStrong}"
-                                   LineBreakMode="NoWrap" />
+                                   AutomationId="settings-crumb-page" LineBreakMode="NoWrap" />
                         </HorizontalStackLayout>
                         <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Static design:Icons.ArrowLeft}"
                                              Command="{Binding GoBackCommand}"
@@ -225,6 +226,7 @@
                                     <BindableLayout.ItemTemplate>
                                         <DataTemplate x:DataType="rows:ViewOption">
                                             <controls:RadioRow Text="{Binding Text}" Detail="{Binding Detail}"
+                                                               AutomationId="{Binding Mode, StringFormat='tiles-view:{0}', TargetNullValue='tiles-view:auto'}"
                                                                IsChecked="{Binding IsChecked}"
                                                                Command="{Binding Choose}"
                                                                CommandParameter="{Binding Mode}" />
@@ -949,6 +951,7 @@
                                 </VerticalStackLayout>
 
                                 <controls:MatchLabel Text="{Binding T.UpdatesTitle}"
+                                                     AutomationId="versions-updates-title"
                                                      IsMatch="{Binding Highlight.Freeze}"
                                                      Style="{StaticResource SectionTitle}"
                                                      Margin="{StaticResource SettingsSectionMargin}" />
@@ -1397,15 +1400,18 @@
                                                      Style="{StaticResource SectionTitle}"
                                                      Margin="{StaticResource SettingsSectionMargin}" />
                                 <controls:RadioRow Text="{Binding T.LastUsedFolder}" Detail="{Binding LastFolderText}"
+                                                   AutomationId="folders-last"
                                                    IsChecked="{Binding FolderLastUsed}"
                                                    Command="{Binding UseLastFolderCommand}" />
                                 <!-- The button sits beside the row, not in it: a tap on it must not also pin the current folder. -->
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                     <controls:RadioRow Text="{Binding T.AlwaysFolder}"
+                                                       AutomationId="folders-pinned"
                                                        Detail="{Binding PinnedFolderText}"
                                                        IsChecked="{Binding FolderPinned}"
                                                        Command="{Binding PinFolderCommand}" />
                                     <controls:CardButton Grid.Column="1" Kind="Standard"
+                                                         AutomationId="folders-choose"
                                                          Text="{Binding T.ChooseFolder}"
                                                          Command="{Binding ChooseFolderCommand}"
                                                          VerticalOptions="Center" />
@@ -1482,6 +1488,7 @@
                                             <BindableLayout.ItemTemplate>
                                                 <DataTemplate x:DataType="rows:HistoryFolderRow">
                                                     <Border Style="{StaticResource TreeRow}"
+                                                            AutomationId="{Binding Folder, StringFormat='history-folder:{0}'}"
                                                             ToolTipProperties.Text="{Binding Folder}">
                                                         <Border.Behaviors>
                                                             <controls:HoverBehavior />
@@ -1495,6 +1502,7 @@
                                                                 <ColumnDefinition Width="*" />
                                                             </Grid.ColumnDefinitions>
                                                             <ContentView Background="{DynamicResource HitFillBrush}"
+                                                                         AutomationId="pinned"
                                                                          Padding="{StaticResource TableCellPadding}">
                                                                 <ContentView.GestureRecognizers>
                                                                     <TapGestureRecognizer Command="{Binding TogglePin}"
@@ -1504,6 +1512,7 @@
                                                                         HorizontalOptions="Start" />
                                                             </ContentView>
                                                             <ContentView Grid.Column="1"
+                                                                         AutomationId="shown"
                                                                          Background="{DynamicResource HitFillBrush}"
                                                                          Padding="{StaticResource TableCellPadding}">
                                                                 <ContentView.GestureRecognizers>
@@ -1572,7 +1581,7 @@
                                                              IsEnabled="{Binding CanRemoveShortcut}"
                                                              ToolTipProperties.Text="{Binding T.RemoveShortcut}" />
                                     </HorizontalStackLayout>
-                                    <Entry Grid.Column="2" Text="{Binding ShortcutFilter}"
+                                    <Entry Grid.Column="2" Text="{Binding ShortcutFilter}" AutomationId="shortcuts-filter"
                                            Placeholder="{Binding T.ShortcutFilter}"
                                            WidthRequest="{StaticResource KeymapFilterWidth}"
                                            PlaceholderColor="{DynamicResource TextTertiaryColor}"
@@ -1638,6 +1647,7 @@
                                                         <!-- An action: name and keys; a click selects it, a double click records its shortcut. -->
                                                         <Border Style="{StaticResource TreeRow}"
                                                                 IsVisible="{Binding IsAction}"
+                                                                AutomationId="{Binding Action, StringFormat='shortcut:{0}'}"
                                                                 Padding="{StaticResource KeymapActionPadding}">
                                                             <Border.Behaviors>
                                                                 <controls:HoverBehavior />

@@ -1,11 +1,14 @@
 import { netBodies, netCalls } from '../lib/expectNet';
 import { expect, test } from '../lib/fixtures';
 import { DOWNLOADS } from '../lib/platform';
+import { readAgyRecords } from '../lib/records';
 
 test.describe('Antigravity CLI', () => {
   test.use({ agents: ['agy'] });
 
-  test('SES: an agy session started from its tile shows working, then idle with its context', async ({ app, hub }) => {
+  test('SES-09: an agy session started from its tile shows working, then idle with its context; CARD-04: New agent starts the selected tile\'s agent; CLI-07: the status line saves its record', async ({
+    app, hub, sandbox,
+  }) => {
     // Installed the way its install script does it: script → the updater's manifest → the build on Google's storage.
     expect(netCalls(hub).slice(0, 3)).toEqual([
       DOWNLOADS.installScript('agy'),
@@ -32,6 +35,9 @@ test.describe('Antigravity CLI', () => {
       timeoutMs: 20_000,
     });
     expect(idle?.model?.['Row.PercentText']).toBe('50%');
+    expect(readAgyRecords(sandbox)).toEqual([
+      expect.objectContaining({ conversationId: agy.info.sessionId, title: 'Parser refactor' }),
+    ]);
 
     // Code Assist for the plan, the turn and the quota; the usage statistics to Clearcut; the updater's manifest.
     const calls = netCalls(hub, 'cloudcode-pa.googleapis.com');

@@ -26,18 +26,27 @@ needs carries one.
 |---|---|---|
 | card | `card-new-agent` | New agent |
 | card | `card-new-agent-folders` | the arrow beside it (New agent in…) |
-| card | `session:<session id>` | a running session's row (`model`: `Row.Title`, `Row.Working`, `Row.PercentText`, `Row.Details`…); a Codex process without a rollout yet is `session:codex-<pid>` |
+| card | `session:<session id>` | a running session's row (`model`: `Row.Title`, `Row.Working`, `Row.PercentText`, `Row.Details`…); a Codex process without a rollout yet is `session:codex-<pid>`; its buttons `focus`, `open-folder`, `stop` show while the row is hovered (`hover`) |
+| card | `card-session-count`, `card-no-sessions` | the number in the Active sessions header; "No active sessions" |
+| card | `card-history`, `card-settings` | History in the Recent header; the gear in the footer |
 | card | `tile:<subscription id>` | a subscription's tile, icon or list row (`tile:main`, `tile:codex`, `tile:antigravity`…; `model`: `Row.Id`, `Row.Name`, `Row.Plan`, `Row.PlanName`, `Row.IsDefault`, `Row.LaunchName`, `Row.Tooltip`, `IsSelected`, `RingsText`); a click picks its agent for New agent |
 | card | `details:<subscription id>` | the selected tile's details (name, plan, configuration, the windows with their resets; `texts`) |
 | card | `card-launch-name` | the launch line's name (`Claude · Main · Plan`) |
 | card | `card-add-subscription`, `card-view-menu` | "+" and the view button over the tiles |
 | card | `card-add-name`, `card-add-token`, `card-add-get-token`, `card-add-error`, `card-add-confirm`, `card-add-cancel` | Claude's form in the card ("+" → Claude) |
-| card, history | `recent:<session id>` | a finished session's row in Recent (card) and the session history, with its buttons `resume` and `pin` |
+| card, history | `recent:<session id>` | a finished session's row in Recent (card) and the session history, with its buttons `resume` (card) and `pin` (shown while hovered), and in the history `open`, the row's text, whose click resumes (`model`: `Row.Title`, `Row.IsPinned`…) |
+| history | `history-search`, `history-loading`, `history-results` | the query box; "Reading sessions…"; the rows' container |
+| history | `history-tab:<folder>` | a folder's tab; `history-tab:all` is All |
 | card, history | `menu-item:<id>` | a row of a menu the app draws, by its entry's `MenuCommand.Id` (the "+" menu: `claude`, `codex`, `antigravity`) |
 | settings | `settings-close` | close (×) in the header |
 | settings | `settings-search` | search field |
 | settings | `settings-nav:<SettingsPageId>` | a page in the tree (window) or tabs (card) |
+| settings | `settings-crumb-section`, `settings-crumb-page` | the breadcrumbs: the section above the page (hidden for a top-level page), the page |
 | settings | `settings-language` | Language › language select |
+| settings | `tiles-view:<TileMode>` | Tiles › how the card shows the subscriptions: `tiles-view:auto` (by their number), `tiles-view:Row`, `tiles-view:TwoRows` (icons), `tiles-view:List` |
+| settings | `folders-last`, `folders-pinned`, `folders-choose` | Folders › the last used folder, Always this folder (its `detail` is the folder), Choose… |
+| settings | `history-folder:<folder>` | Session history › a folder's row (`model`: `Folder`, `IsPinned`, `IsShown`) with its cells `pinned` and `shown` |
+| settings | `shortcut:<HotkeyAction>` | Keyboard shortcuts › an action's row (`shortcut:ToggleCard`; `model`: `Title`, `Keys`, `IsSet`, `IsRecording`); a double click records; `shortcuts-filter` filters |
 | settings | `settings-ok`, `settings-cancel`, `settings-apply` | OK / Cancel / Apply |
 | settings | `subscriptions-agent` | Subscriptions › Agent: select |
 | settings | `subscriptions-add`, `subscriptions-remove`, `subscriptions-rename` | the table's "+ − ✎" |
@@ -59,6 +68,6 @@ needs carries one.
 | settings | `versions-install-method`, `versions-install`, `versions-install-help` | an agent without installs: **Install with:** select (options `Native`, `Standalone`, `Script`, `Npm`, `WinGet`, `Homebrew`), **Install…**, the command line |
 | settings | `versions-target`, `versions-switch` | **Switch the selected install to:** select (options are versions), **Switch…** |
 | settings | `versions-feed-status`, `versions-switch-help`, `versions-still-updating` | the feed's line (`latest X · checked HH:MM`), what a switch runs, the updates-still-on note |
-| settings | `versions-freeze`, `versions-freeze-help`, `versions-updates-note` | **Freeze updates**, what it writes, who updates the install |
+| settings | `versions-updates-title`, `versions-freeze`, `versions-freeze-help`, `versions-updates-note` | the **Updates** title (`isMatch` when a search hits it), **Freeze updates**, what it writes, who updates the install |
 | settings | `versions-drift`, `versions-drift-text`, `versions-switch-back`, `versions-keep` | a frozen agent that moved on: the warning, **Switch back to …**, **Keep …** |
 | any | `select-option:<value>` | an option's row in an open select's list (`SelectOption.IdOf`) |

@@ -55,6 +55,12 @@ export class Locator {
     return this.client.call('click', { target: this.target, ...options });
   }
 
+  /** The pointer over the control (`leave`: away from it): a hovered session row shows its buttons. */
+  async hover(options: { leave?: boolean } = {}): Promise<ElementProps> {
+    await this.actionable();
+    return this.client.call('hover', { target: this.target, ...options });
+  }
+
   async fill(text: string, options: { submit?: boolean } = {}): Promise<ElementProps> {
     await this.actionable();
     return this.client.call('fill', { target: this.target, text, ...options });

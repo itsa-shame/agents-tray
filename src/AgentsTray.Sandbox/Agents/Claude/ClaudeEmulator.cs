@@ -9,8 +9,9 @@ namespace AgentsTray.Sandbox.Agents.Claude;
 ///     (<see cref="ClaudeSetupToken" />); otherwise an
 ///     interactive session in the current folder (a new one, or the one <c>--resume</c> names) that runs the background
 ///     updater (<see cref="ClaudeUpdater" />), registers with the hub and follows its steps — <c>prompt</c>,
-///     <c>status</c>, <c>statusline</c>, <c>rename</c>, <c>exit</c> — writing the files Claude Code writes and sending
-///     what it sends (<see cref="ClaudeBackend" />), until told to exit or the hub goes away.
+///     <c>status</c>, <c>statusline</c>, <c>rename</c>, <c>shell</c> (a long <c>!</c> command:
+///     <see cref="ShellChildren" />), <c>exit</c> — writing the files Claude Code writes and sending what it sends
+///     (<see cref="ClaudeBackend" />), until told to exit or the hub goes away.
 /// </summary>
 public sealed class ClaudeEmulator(IReadOnlyList<string> args, HubClient hub) : ScriptedAgent(hub)
 {
@@ -76,6 +77,11 @@ public sealed class ClaudeEmulator(IReadOnlyList<string> args, HubClient hub) : 
                 break;
             case "rename":
                 SetState(_state with { Name = command.String("name") });
+                break;
+            case "shell":
+                var (shellPid, programPid) = await ShellChildren.StartAsync((int)(command.Long("seconds") ?? 900));
+                result["shellPid"] = shellPid;
+                result["programPid"] = programPid;
                 break;
             default:
                 throw new InvalidOperationException($"claude emulator: no step '{command.Type}'.");

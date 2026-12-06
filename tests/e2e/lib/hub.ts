@@ -236,8 +236,8 @@ export class Hub {
     fs.writeFileSync(file, this.records.map((record) => JSON.stringify(record)).join('\n') + '\n');
   }
 
-  /** Ends every registered emulator still running, then stops listening. */
-  async stop(): Promise<void> {
+  /** Ends every registered emulator still running (before its sandbox goes: it may hold a folder there). */
+  endAgents(): void {
     for (const agent of this.agents) {
       try {
         process.kill(agent.info.pid);
@@ -245,6 +245,11 @@ export class Hub {
         // Already gone.
       }
     }
+  }
+
+  /** Ends every registered emulator still running, then stops listening. */
+  async stop(): Promise<void> {
+    this.endAgents();
     await new Promise<void>((resolve) => {
       this.server.closeAllConnections();
       this.server.close(() => resolve());

@@ -3,12 +3,15 @@ using AgentsTray.TestEngine.Channel;
 using AgentsTray.TestEngine.Journal;
 using AgentsTray.TestEngine.Shell;
 using AgentsTray.TestEngine.Ui;
+using AgentsTray.UI.Common.Shell;
+using AgentsTray.UI.Design;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AgentsTray.TestEngine.Commands;
 
 /// <summary>
-///     The native parts the engine stands in for: <c>tray.activate</c>, <c>tray.menu</c>, <c>tray.invoke</c>,
-///     <c>hotkey.press</c>, <c>hotkey.record</c>, <c>picker.answer</c>, <c>dialog.answer</c>, <c>pending</c>.
+///     The native parts the engine stands in for: <c>tray.activate</c>, <c>tray.menu</c>, <c>tray.state</c>,
+///     <c>tray.invoke</c>, <c>hotkey.press</c>, <c>hotkey.record</c>, <c>picker.answer</c>, <c>dialog.answer</c>, <c>pending</c>.
 /// </summary>
 public static class ShellCommands
 {
@@ -21,6 +24,7 @@ public static class ShellCommands
                 return null;
             })
             .Add("tray.menu", async (_, _) => await TrayMenuAsync(engine))
+            .Add("tray.state", async (_, _) => await TrayStateAsync(engine))
             .Add("tray.invoke", async (p, _) => await TrayInvokeAsync(engine, p))
             .Add("hotkey.press", async (p, _) => await HotkeyPressAsync(engine, p))
             .Add("hotkey.record", (p, _) => Task.FromResult(HotkeyRecord(engine, p)))
@@ -47,6 +51,30 @@ public static class ShellCommands
         return menu is null
             ? throw new EngineException(RpcErrorCodes.WrongState, "The app showed no tray menu.")
             : MenuData.Of(menu);
+    }
+
+    /// <summary>
+    ///     What the tray icon shows: its tooltip, the sessions and working ones it counts, the badge's label (null without
+    ///     one), and whether the icon handed to the tray is the one drawn for that state.
+    /// </summary>
+    private static async Task<object?> TrayStateAsync(Engine engine)
+    {
+        var tray = engine.Services.GetService<TrayController>()
+                   ?? throw new EngineException(RpcErrorCodes.WrongState, "The app has no tray.");
+        return await UiThread.RunAsync(() =>
+        {
+            var state = tray.IconState
+                        ?? throw new EngineException(RpcErrorCodes.WrongState, "The tray icon is not shown yet.");
+            var shown = engine.Shell.TrayIcon;
+            return new
+            {
+                tooltip = engine.Shell.TrayTooltip,
+                sessions = state.Sessions,
+                working = state.Working,
+                badge = state.Sessions > 0 ? TrayIconRaster.BadgeLabel(state.Sessions) : null,
+                drawn = shown is not null && shown.Rgba.AsSpan().SequenceEqual(TrayIconRaster.Render(state).Rgba)
+            };
+        });
     }
 
     /// <summary>Chooses an entry of the tray menu last shown by its texts (<c>{"path": ["Language", "Русский"]}</c>).</summary>
