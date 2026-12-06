@@ -1,7 +1,6 @@
-using System.Text.Json;
 using AgentsTray.Core.Instance.Transports;
 using AgentsTray.Core.Platform;
-using AgentsTray.TestEngine.Journal;
+using AgentsTray.TestEngine.Storage;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.TestEngine.Channel;
@@ -9,15 +8,14 @@ namespace AgentsTray.TestEngine.Channel;
 /// <summary>
 ///     Listens for clients on the control folder's channel — the same kind the app's single instance uses: a named pipe
 ///     on Windows, a Unix socket on macOS and Linux — and serves each in a <see cref="ControlSession" />. Once it listens
-///     it writes <c>engine.json</c> (protocol, pid, address) into the control folder: the client waits for that file,
+///     it announces itself in the control folder (<see cref="EngineAnnouncement" />): the client waits for that file,
 ///     then connects to the address in it.
 /// </summary>
 public sealed class ControlServer : IDisposable
 {
-    public const int ProtocolVersion = 1;
-    public const string AnnouncementFile = "engine.json";
-
     public string Address => _transport.Address;
+
+    public const int ProtocolVersion = 1;
 
     private readonly CommandTable _commands;
     private readonly string _controlDir;
@@ -49,24 +47,9 @@ public sealed class ControlServer : IDisposable
     public void Start()
     {
         _listener = _transport.Listen();
-        Announce();
+        EngineAnnouncement.Write(_controlDir, ProtocolVersion, _transport.Address, _commands.Methods);
         _ = Task.Run(() => AcceptLoopAsync(_listener, _stop.Token));
         _logger.LogInformation("test engine: listening on {Address}", _transport.Address);
-    }
-
-    private void Announce()
-    {
-        var announcement = new
-        {
-            protocol = ProtocolVersion,
-            pid = Environment.ProcessId,
-            address = _transport.Address,
-            methods = _commands.Methods.Order(StringComparer.Ordinal).ToArray()
-        };
-        var path = Path.Combine(_controlDir, AnnouncementFile);
-        var temporary = path + ".tmp";
-        File.WriteAllText(temporary, JsonSerializer.Serialize(announcement, RpcJson.Options));
-        File.Move(temporary, path, true);
     }
 
     private async Task AcceptLoopAsync(IInstanceListener listener, CancellationToken cancellationToken)

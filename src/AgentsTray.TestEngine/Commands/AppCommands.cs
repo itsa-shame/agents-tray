@@ -4,10 +4,11 @@ using AgentsTray.Core.Instance.Transports;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.TestEngine.Channel;
-using AgentsTray.TestEngine.Journal;
-using AgentsTray.TestEngine.Ui;
+using AgentsTray.TestEngine.Helpers;
+using AgentsTray.TestEngine.Services;
+using AgentsTray.TestEngine.Services.Ui;
+using AgentsTray.TestEngine.Storage.Models;
 using AgentsTray.UI.Common.Shell;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace AgentsTray.TestEngine.Commands;
 

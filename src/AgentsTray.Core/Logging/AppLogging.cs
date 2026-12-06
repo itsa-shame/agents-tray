@@ -36,10 +36,21 @@ public static class AppLogging
     /// <summary>The configuration behind <see cref="Create" />, for a process that adds its own sinks (the CLI's terminal).</summary>
     public static LoggerConfiguration Configure(string logDir, string name, long fileSizeLimit = FileSizeLimit)
     {
-        return new LoggerConfiguration()
+        var configuration = new LoggerConfiguration()
             .MinimumLevel.Information()
             // MAUI reports binding and layout details at Information; only its warnings and errors belong here.
-            .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+            .MinimumLevel.Override("Microsoft", LogEventLevel.Warning);
+        return WriteFile(configuration, logDir, name, fileSizeLimit);
+    }
+
+    /// <summary>
+    ///     Adds the rolling file of <see cref="Configure" /> to <paramref name="configuration" />: for a process that sets
+    ///     its own levels and filters (the sandbox emulator's file takes Debug and leaves secrets out).
+    /// </summary>
+    public static LoggerConfiguration WriteFile(LoggerConfiguration configuration, string logDir, string name,
+        long fileSizeLimit = FileSizeLimit)
+    {
+        return configuration
             .WriteTo.File(
                 Path.Combine(logDir, name + "-.log"),
                 formatProvider: CultureInfo.InvariantCulture,

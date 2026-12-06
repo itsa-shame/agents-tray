@@ -1,7 +1,9 @@
 using AgentsTray.TestEngine.Channel;
 using AgentsTray.TestEngine.Commands;
-using AgentsTray.TestEngine.Journal;
-using AgentsTray.TestEngine.Ui;
+using AgentsTray.TestEngine.Helpers;
+using AgentsTray.TestEngine.Services;
+using AgentsTray.TestEngine.Services.Recording;
+using AgentsTray.TestEngine.Storage.Models;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.TestEngine;

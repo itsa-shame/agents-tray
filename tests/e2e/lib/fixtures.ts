@@ -30,8 +30,8 @@ interface Fixtures {
 /**
  * Each test gets its own hub, a fresh sandbox that reaches it (with the tools and agents the test asks for), and the
  * test build started in it with a connected engine. After the test the app is quit, the emulators are ended, and the
- * journal, the hub's records, logs and output are attached; on failure the window trees and the data folder are kept
- * too.
+ * journal, the hub's records, logs and output are attached; on failure the window trees, the data folder and the
+ * stand-ins' logs are kept too.
  */
 export const test = base.extend<Fixtures & Options>({
   agents: [[], { option: true }],
@@ -106,5 +106,15 @@ async function attachArtifacts(testInfo: TestInfo, sandbox: Sandbox, artifactsDi
 
   if (failed && fs.existsSync(sandbox.dataDir)) {
     fs.cpSync(sandbox.dataDir, path.join(artifactsDir, 'data'), { recursive: true });
+  }
+
+  // The stand-ins' logs (src/AgentsTray.Sandbox, EmulatorLogging): what each played program printed, and their own
+  // trace (the hub, the steps and their failures). Read, not copied: an agent still running holds its file open.
+  const emulatorLogs = path.join(path.dirname(sandbox.file), 'logs');
+  if (failed && fs.existsSync(emulatorLogs)) {
+    for (const name of fs.readdirSync(emulatorLogs)) {
+      await testInfo.attach(`emulator-logs/${name}`,
+        { body: fs.readFileSync(path.join(emulatorLogs, name)), contentType: 'text/plain' });
+    }
   }
 }

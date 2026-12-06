@@ -1,5 +1,6 @@
 using System.Text.Json;
-using AgentsTray.TestEngine.Ui;
+using AgentsTray.TestEngine.Services.Models;
+using AgentsTray.TestEngine.Services.Ui.Models;
 
 namespace AgentsTray.TestEngine.Channel;
 

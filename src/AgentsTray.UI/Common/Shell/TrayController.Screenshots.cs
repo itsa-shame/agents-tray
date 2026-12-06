@@ -132,7 +132,7 @@ public sealed partial class TrayController
             await Task.Delay(LayoutDelay);
         }
 
-        await SaveAsync(_page.Surface, path);
+        await ElementCapture.SaveAsync(_page.Surface, path);
     }
 
     /// <summary>The history window where it has one (opened off-screen), else the card showing it.</summary>
@@ -146,7 +146,7 @@ public sealed partial class TrayController
 
         await Task.Delay(LayoutDelay * 2);
         var page = _historyPage ?? throw new InvalidOperationException("The history window did not open.");
-        await SaveAsync(page.Surface, path);
+        await ElementCapture.SaveAsync(page.Surface, path);
     }
 
     /// <summary>The settings window where it has one (opened off-screen), else the card showing them.</summary>
@@ -160,14 +160,6 @@ public sealed partial class TrayController
 
         await Task.Delay(LayoutDelay * 2);
         var page = _settingsPage ?? throw new InvalidOperationException("The settings window did not open.");
-        await SaveAsync(page.Surface, path);
-    }
-
-    private static async Task SaveAsync(VisualElement element, string path)
-    {
-        var shot = await element.CaptureAsync()
-                   ?? throw new InvalidOperationException("The platform returned no screenshot.");
-        await using var file = File.Create(path);
-        await shot.CopyToAsync(file);
+        await ElementCapture.SaveAsync(page.Surface, path);
     }
 }

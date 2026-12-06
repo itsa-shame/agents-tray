@@ -1,11 +1,12 @@
 using AgentsTray.Domain.Config;
 using AgentsTray.TestEngine.Channel;
-using AgentsTray.TestEngine.Journal;
-using AgentsTray.TestEngine.Shell;
-using AgentsTray.TestEngine.Ui;
+using AgentsTray.TestEngine.Helpers;
+using AgentsTray.TestEngine.Services;
+using AgentsTray.TestEngine.Services.Models;
+using AgentsTray.TestEngine.Services.Shell;
+using AgentsTray.TestEngine.Storage.Models;
 using AgentsTray.UI.Common.Shell;
 using AgentsTray.UI.Design;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace AgentsTray.TestEngine.Commands;
 

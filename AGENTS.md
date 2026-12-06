@@ -52,7 +52,8 @@ src\AgentsTray.Core       net10.0, the logic over the domain models + file acces
                           macOS/Linux, InstanceTransports picks one); Protocol\: InstanceProtocol (show / exit / launch,
                           one line each way, the requests), LaunchWire (the launch question and answer as JSON)
   Logging\                AppLogging: Serilog rolling files app-yyyyMMdd.log / cli-yyyyMMdd.log (daily and at 1 MB, 7
-                          kept, shared by several processes), read through Microsoft.Extensions.Logging (ILogger<T>)
+                          kept, shared by several processes), read through Microsoft.Extensions.Logging (ILogger<T>);
+                          WriteFile adds the same file to a configuration of the caller's (the sandbox emulator's)
   Services\<Feature>\     the service and its interface at the top; Abstractions\ (the part an agent implements),
                           Models\ (records, enums, exceptions), Helpers\ (static helpers) and a folder per group of the
                           rest
@@ -175,7 +176,8 @@ src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) sh
                           TipFact; Helpers\: SessionTooltips
     Menus\                MenuLayer + MenuRows (the card's and the history window's menus); Models\: MenuFrame;
                           Helpers\: MenuPlacement (where the app's own menus open)
-  Common\                 ObservableObject (the view models' base), ValueList (a list with value equality)
+  Common\                 ObservableObject (the view models' base), ValueList (a list with value equality),
+                          ElementCapture (a control's PNG: the --screenshots run, the test engine's screenshot)
     Controls\             LimitRings, AgentMarkView, CardButton, Glyph, RadioMark, RadioRow, ShrinkRow (a row whose
                           marked labels end in "…" instead of overflowing), ReversibleStack (a vertical stack arranged
                           bottom-up on demand: the card's sections), MatchLabel, SelectBox + SelectPopupLayer, behaviours…
@@ -198,20 +200,34 @@ src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) sh
                           embedded under fixed names and picked by the app's language setting, not the culture;
                           SettingsTexts: AppState.Texts / ISettingsService.Texts in the chosen language; Styles.xaml
 src\AgentsTray.TestEngine  net10.0 MAUI library, only in a test build (-p:TestEngine=true): the end-to-end harness's
-                          engine (docs/testing/harness). Channel\: JSON-RPC over the instance transports (ControlServer,
-                          ControlSession, CommandTable); Commands\: the methods (UiCommands, ShellCommands, AppCommands,
-                          WaitCheck); Ui\: VisualTree, ElementFinder (AutomationId paths), ElementProps, Taps (a
-                          recognizer's internal SendTapped), Inputs, Selects; Journal\: ActionJournal (ui-actions.jsonl),
-                          InputRecorder (a person's input from the controls' events); Shell\: EngineShell (the head's
-                          IPlatformShell made drivable), EngineDialogs (IDialogs), PendingAnswers, MenuData;
-                          Diagnostics\: TreeDump, WindowCapture; TestEngineHosting.UseTestEngine, EngineStarter
+                          engine (docs/testing/harness), in the solution's layers. TestEngineHosting.UseTestEngine,
+                          EngineStarter at the top; Commands\ the JSON-RPC methods (UiCommands, ShellCommands,
+                          AppCommands; Models\ WaitCondition, WaitCheck); Services\ Engine (found, checked, acted,
+                          journaled), Ui\ (VisualTree, ElementFinder: AutomationId paths, ElementProps, ModelProps, Taps:
+                          a recognizer's internal SendTapped, Inputs, Selects, Hovers; Models\ UiTarget), Shell\
+                          (EngineShell: the head's IPlatformShell made drivable, EngineDialogs, PendingAnswers, MenuData),
+                          Recording\ InputRecorder (a person's input from the controls' events), Diagnostics\ TreeDump,
+                          Models\ (EngineOptions, EngineException, RpcErrorCodes); Storage\ ActionJournal
+                          (ui-actions.jsonl), EngineAnnouncement (engine.json), Models\ JournalEntry; Channel\ JSON-RPC
+                          over the instance transports (ControlServer, ControlSession, CommandTable, RpcParams);
+                          Helpers\ UiThread, RpcJson. Screenshots through the UI's ElementCapture
 src\AgentsTray.Sandbox    sandbox-emulator (net10.0 exe, never in a release): what the end-to-end harness puts into a sandbox
-                          in place of the real programs, playing the one its file is named after. Agents\ Claude, Codex,
-                          Agy: their installers, session files, rollouts, status lines, model calls with limits,
-                          telemetry, self-update (docs/testing/harness/agents.md); Tools\ Terminal (wt: Windows
-                          Terminal), WinGet (portable installs from the hub's copy of its source); Hub\ (the hub client,
-                          scripted steps), Net\ (the hub's copy of the internet); every build reads its version from its
-                          own end (EmulatorVersion). Steered by the hub; shares no code with the app
+                          in place of the real programs, playing the one its file is named after (Emulators\
+                          EmulatorRoles), in the solution's layers. Emulators\ the played programs (Agents\ Claude,
+                          Codex, Agy + ScriptedAgent: the hub's steps; Tools\ wt, xdg-terminal-exec, osascript, winget,
+                          security, secret-tool): arguments in, output through the logger; Services\<Feature>\ (+
+                          Models\) their logic: installers, sign-ins, setup-token, updater, status lines, terminal
+                          launch, WinGet's source and portable packages; Storage\ the files they keep (the agents'
+                          folders, session files, rollouts, the key ring, the sandbox's home and user environment);
+                          Clients\ Hub (the hub client), Net (the hub's copy of the internet), Backends (model calls
+                          with limits, telemetry); Helpers\ (EmulatorVersion: every build reads its version from its
+                          own end; command lines, files, piped processes); Logging\ EmulatorLogging: the program's
+                          output on the terminal as the real one prints it (Information on stdout, Warning+ on stderr,
+                          secrets and prompts through TerminalOutput), everything plus a Debug trace in
+                          <sandbox>/logs/emulator-<role>-*.log (AppLogging's format, never a secret). Takes Domain and
+                          Core's infrastructure (Logging, IO, Platform, the sandbox's user-environment file), never the
+                          app's knowledge of the agents (Core\Services): it writes the agents' formats as the agents
+                          do (docs/testing/harness/agents.md); Sandbox.Tests' ArchitectureTests keeps it so
 src\AgentsTray.App.props  what the three heads share: executable name (agents-tray), application id and title, the XAML
                           source generator, the UI and Core references, the app icon (assets\appicon.svg); in a test
                           build the TestEngine reference (each head's MauiProgram calls UseTestEngine under
@@ -252,10 +268,14 @@ tests\AgentsTray.Cli.Tests    the CLI: Arguments, the Command base (failures, ex
                           process on a scratch home (usage, argument errors, status line)
 tests\AgentsTray.Cli.IntegrationTests   switch's download of an Antigravity build (hash, archive, 404) from an nginx
                           container (Testcontainers): needs a Docker engine that runs Linux containers
-tests\AgentsTray.Sandbox.Tests   the sandbox stand-ins' plain parts: session files, rollouts, status lines, rate limits,
-                          the version trailer, file replacement, the updater's switches, wt's and WinGet's command lines,
-                          WinGet manifests and version lists
-tests\AgentsTray.TestEngine.Tests   the test engine's plain parts: switches, params, waits, model values, journal, menus
+tests\AgentsTray.Sandbox.Tests   mirrors the Sandbox's folders: the roles, the key stores' output byte for byte,
+                          session files, rollouts, status lines, rate limits, sign-ins and setup-token on a captured
+                          terminal (TerminalCapture: the real loggers), the updater's switches, wt's and WinGet's command
+                          lines, WinGet manifests and version lists, the user's Path, the version trailer, file
+                          replacement; Logging (stdout / stderr / file, secrets, prompts); ArchitectureTests (no app
+                          service, no other layer)
+tests\AgentsTray.TestEngine.Tests   the test engine's plain parts, in its folders: switches, params, waits, model values,
+                          journal, menus, pending answers, hovers
 tests\e2e                 Playwright (TypeScript, pnpm, Node 24): the test build started in a sandbox per test and driven
                           through its engine; lib\ (sandbox with its user environment, tools: the real npm with the hub
                           as its registry and WinGet's stand-in, hub: /control + /sink + /net, net\: the agents'

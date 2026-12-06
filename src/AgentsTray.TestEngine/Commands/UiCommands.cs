@@ -1,6 +1,13 @@
 using AgentsTray.TestEngine.Channel;
-using AgentsTray.TestEngine.Diagnostics;
-using AgentsTray.TestEngine.Ui;
+using AgentsTray.TestEngine.Commands.Models;
+using AgentsTray.TestEngine.Helpers;
+using AgentsTray.TestEngine.Services;
+using AgentsTray.TestEngine.Services.Diagnostics;
+using AgentsTray.TestEngine.Services.Diagnostics.Models;
+using AgentsTray.TestEngine.Services.Models;
+using AgentsTray.TestEngine.Services.Ui;
+using AgentsTray.TestEngine.Services.Ui.Models;
+using AgentsTray.UI.Common;
 
 namespace AgentsTray.TestEngine.Commands;
 
@@ -150,8 +157,15 @@ public static class UiCommands
 
         var path = Path.Combine(engine.Options.ArtifactsDir, "screenshots", name + ".png");
         var element = await UiThread.RunAsync(() => CaptureTarget(p));
-        var saved = await UiThread.RunAsync(() => WindowCapture.SaveAsync(element, path));
-        return new { path = saved };
+        try
+        {
+            var saved = await UiThread.RunAsync(() => ElementCapture.SaveAsync(element, path));
+            return new { path = saved };
+        }
+        catch (InvalidOperationException error)
+        {
+            throw new EngineException(RpcErrorCodes.WrongState, error.Message);
+        }
     }
 
     private static VisualElement CaptureTarget(RpcParams p)

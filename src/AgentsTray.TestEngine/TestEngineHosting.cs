@@ -1,5 +1,8 @@
-using AgentsTray.TestEngine.Journal;
-using AgentsTray.TestEngine.Shell;
+using AgentsTray.TestEngine.Services;
+using AgentsTray.TestEngine.Services.Models;
+using AgentsTray.TestEngine.Services.Recording;
+using AgentsTray.TestEngine.Services.Shell;
+using AgentsTray.TestEngine.Storage;
 using AgentsTray.UI.Common.Platform;
 using AgentsTray.UI.Common.Shell;
 using Microsoft.Extensions.DependencyInjection.Extensions;

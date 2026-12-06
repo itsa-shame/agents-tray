@@ -1,3 +1,5 @@
+using AgentsTray.TestEngine.Services.Models;
+
 namespace AgentsTray.TestEngine.Channel;
 
 /// <summary>The engine's methods by name; a handler's result is the JSON-RPC result.</summary>

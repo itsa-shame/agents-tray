@@ -1,4 +1,5 @@
 using AgentsTray.TestEngine.Channel;
+using AgentsTray.TestEngine.Services.Models;
 
 namespace AgentsTray.TestEngine.Tests.Channel;
 

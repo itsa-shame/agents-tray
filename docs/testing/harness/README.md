@@ -244,10 +244,18 @@ about the agents' channels, sign-in and device identification is in [agents.md](
 ## Stand-ins
 
 `src\AgentsTray.Sandbox` (`sandbox-emulator`): one executable that plays the program its file is named after — the
-agents (`claude…`, `codex…`, `agy…` / `antigravity…` / `cli_…`; folder `Agents`) and the tools the app drives around
-them (`wt`, `winget`; folder `Tools`). It shares no code with the app (it writes the agents' formats as the agents do),
-refuses to run without `AGENTS_TRAY_SANDBOX`, and writes only under the sandbox's home (`USERPROFILE` / `HOME`); it is
-never part of a release.
+agents (`claude…`, `codex…`, `agy…` / `antigravity…` / `cli_…`; `Emulators/Agents`) and the tools the app drives around
+them (`wt`, `xdg-terminal-exec`, `osascript`, `winget`, `security`, `secret-tool`; `Emulators/Tools`), with their logic
+in `Services`, the files they keep in `Storage` and the hub and the network in `Clients`. It takes the solution's
+infrastructure (Domain, Core's logging, files, platform) but none of the app's knowledge of the agents: it writes the
+agents' formats as the agents do (a unit test checks that it uses no Core service). It refuses to run without
+`AGENTS_TRAY_SANDBOX`, writes only under the sandbox's home (`USERPROFILE` / `HOME`), and is never part of a release.
+
+What a stand-in prints is the real program's output, as the app reads it back: on stdout and stderr through Serilog,
+the text alone. Every line also goes to `<sandbox>/logs/emulator-<role>-yyyyMMdd.log` (the app's log format), with the
+stand-in's own trace at Debug — the program's start and exit code, the hub registration, each step and its failure
+with the stack, a hub that stopped answering, the status-line runs — and without the secrets a program prints (a
+token, a keychain secret). A failed test carries these files as `emulator-logs/…` attachments.
 
 `lib/agents.ts` installs the agents before the app starts, named in `test.use({ agents: [...] })` as
 `<agent>[:<how>][@<version>]`: `claude` (its own installer, the latest version), `claude@2.0.8`, `codex:npm@0.171.0`,
