@@ -15,8 +15,8 @@ esac
 
 build="$(mktemp -d)"
 trap 'rm -rf "$build"' EXIT
-dotnet publish "$repo/src/AgentsTray.App.Linux/AgentsTray.App.Linux.csproj" -c Release -r "$rid" --self-contained false \
+dotnet publish "$repo/backend/src/AgentsTray.App.Linux/AgentsTray.App.Linux.csproj" -c Release -r "$rid" --self-contained false \
   -o "$build" --nologo -v quiet
-dotnet publish "$repo/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "$rid" --self-contained false \
+dotnet publish "$repo/backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "$rid" --self-contained false \
   -o "$build" --nologo -v quiet
 bash "$repo/scripts/deploy-linux.sh" --source "$build" "$@"

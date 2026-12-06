@@ -1,7 +1,7 @@
 # The agents: where they install from and what they send
 
 What the real Claude Code, Codex CLI and Antigravity CLI do, and how much of it the stand-ins
-(`src\AgentsTray.Sandbox`) and the hub (`tests/e2e/services/hub/net/sources` for the install sources, `tests/e2e/services/hub/net/backends` for the backends)
+(`e2e\sandbox\AgentsTray.Sandbox`) and the hub (`e2e/services/hub/net/sources` for the install sources, `e2e/services/hub/net/backends` for the backends)
 reproduce. Facts as of December 2026, from the vendors'
 docs and install scripts, Codex's public source, and — where marked *binary* — URL strings found in the released
 executables (not documented by the vendor). Links: Claude Code [setup](https://code.claude.com/docs/en/setup),
@@ -110,7 +110,7 @@ Linux runs (phase 6).
 
 One run of each agent through Burp (README, "Recording through Burp"), signed in with a subscription, the prompt
 `Reply with exactly one word: ready`; Linux, December 2026: Claude Code 2.1.332, Codex 0.172.0, Antigravity CLI 1.5.25
-(Claude Code and Codex also on Windows 11). The fixtures are in `tests/e2e/recorded`. A different plan, account type or
+(Claude Code and Codex also on Windows 11). The fixtures are in `e2e/recorded`. A different plan, account type or
 build may call other hosts; the tables above are the documented and *binary* view, this is what went over the wire.
 
 ### Channels

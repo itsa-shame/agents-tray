@@ -1,0 +1,40 @@
+using AgentsTray.Core.Processes;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Installations;
+using AgentsTray.Domain.Launch;
+
+namespace AgentsTray.Core.Services.Launch;
+
+/// <summary>
+///     Opens terminals: an agent through the tray's CLI (<c>agents-tray-cli run</c>: new, resumed, signing in), Claude's
+///     <c>setup-token</c>, and the CLI's tool windows (install, switch, uninstall). Nothing is waited for.
+/// </summary>
+public interface ILaunchService
+{
+    /// <summary>
+    ///     macOS: osascript, which asks Terminal to run the command, ended with an error (the Automation permission
+    ///     refused or unanswered, …). Raised off the calling thread.
+    /// </summary>
+    event Action<CommandResult>? ScriptFailed;
+
+    /// <summary>
+    ///     The agent in a terminal, with the agent's launch configuration for the subscription (none when signing in);
+    ///     a new agent's folder becomes the last folder.
+    /// </summary>
+    LaunchOutcome Launch(LaunchRequest request);
+
+    /// <summary><c>claude setup-token</c> in a terminal: the token a new Claude subscription is added with.</summary>
+    LaunchOutcome SetupToken();
+
+    LaunchOutcome Install(AgentKind agent, InstallMethod method);
+
+    LaunchOutcome Switch(AgentInstall install, string version);
+
+    LaunchOutcome Uninstall(AgentInstall install);
+
+    /// <summary>The folder in the system's file manager.</summary>
+    LaunchOutcome OpenFolder(string folder);
+
+    /// <summary>The Linux terminal agents start in while none is set: what an empty terminal field picks.</summary>
+    string AutomaticTerminal();
+}

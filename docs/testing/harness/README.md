@@ -9,7 +9,7 @@ Needs the .NET 10 SDK with the head's workload (Windows: the MAUI workload; macO
 none, GTK 4 at run time) and Node 24 with pnpm.
 
 ```powershell
-cd tests\e2e
+cd e2e
 pnpm install
 pnpm test                      # builds the test build first (scripts/build-app.mjs), then runs every spec
 $env:E2E_SKIP_BUILD='1'; pnpm test   # reuse the last test build
@@ -20,7 +20,7 @@ pnpm cases                     # which cases of this OS's plan the specs check (
 ```
 
 On Linux from any OS with Docker: `node scripts/linux-docker.mjs [playwright arguments]` builds the image
-(`tests/e2e/docker/linux`: Ubuntu 24.04 as on GitHub's runners, GTK 4, Xvfb, D-Bus, Node 24, `dotnet-stack`), copies the
+(`e2e/docker/linux`: Ubuntu 24.04 as on GitHub's runners, GTK 4, Xvfb, D-Bus, Node 24, `dotnet-stack`), copies the
 working tree into one kept container, builds there and runs the specs under Xvfb in a D-Bus session; the results come
 back to `test-results-linux/` (`--shell` opens a shell instead). On a Linux desktop or a Mac, `pnpm test` as above; on
 macOS start it from a terminal of the logged-in session (an app started over SSH cannot reach the WindowServer). CI:
@@ -56,23 +56,23 @@ helpers are plain functions; fixtures put them together for each test.
 ## Test build
 
 `dotnet build <head> -p:TestEngine=true` (see `Directory.Build.props`) defines `AGENTS_TRAY_TEST_ENGINE`, adds
-`src\AgentsTray.TestEngine` to the head and builds into `bin\test-engine` / `obj\test-engine`, apart from the ordinary
-build. The CLI must be restored with the same property first; `tests/e2e/scripts/build-app.mjs` does both and publishes
-the sandbox's stand-ins (`src\AgentsTray.Sandbox`) as one single-file executable into `tests/e2e/.build/sandbox`. A Debug
-build of the Windows and Linux heads copies the CLI beside the app (`CopyCliNextToApp` in `src/AgentsTray.App.props`);
-the Mac bundle carries no helper in Debug, so on macOS the script also publishes the test CLI (`tests/e2e/.build/cli`)
+`backend\src\AgentsTray.TestEngine` to the head and builds into `bin\test-engine` / `obj\test-engine`, apart from the ordinary
+build. The CLI must be restored with the same property first; `e2e/scripts/build-app.mjs` does both and publishes
+the sandbox's stand-ins (`e2e\sandbox\AgentsTray.Sandbox`) as one single-file executable into `e2e/.build/sandbox`. A Debug
+build of the Windows and Linux heads copies the CLI beside the app (`CopyCliNextToApp` in `backend/src/AgentsTray.App.props`);
+the Mac bundle carries no helper in Debug, so on macOS the script also publishes the test CLI (`e2e/.build/cli`)
 and the harness installs it into each sandbox's `<data>/bin`, where the app's helper setup puts it. Without
 `--ui-test-control` a test build runs like a release one; a release build has neither the engine nor the sandbox.
 
 ## Sandbox
 
-`tests/e2e/services/sandbox/sandbox.ts` makes one folder per test under the temp folder (on macOS under `/private/tmp/at-e2e` with short
+`e2e/services/sandbox/sandbox.ts` makes one folder per test under the temp folder (on macOS under `/private/tmp/at-e2e` with short
 names: a Unix socket's path is limited to 104 bytes there, and the app's instance socket lies deep in the data folder): `home` (with `AppData\Local` and
 `AppData\Roaming`), `programs`, `tmp`, `bin` (first on `PATH`; the harness's stand-ins go there), `c` (the engine's
 control folder), `sandbox.json` and `user-environment.json`. The app starts with an environment built from scratch: the
 few system variables a GUI process needs, the sandbox's folders, `PATH` of `bin`, the tools' folders and the system
 folders, and `AGENTS_TRAY_SANDBOX=<sandbox.json>`. What variables cannot redirect, Core reads from that file through
-`Machine` (`src\AgentsTray.Core\Platform\Machine.cs`, `SandboxFile.cs`):
+`Machine` (`backend\src\AgentsTray.Core\Platform\Machine.cs`, `SandboxFile.cs`):
 
 | Key | Stands in for |
 |---|---|
@@ -104,7 +104,7 @@ Package managers a test asks for (`test.use({ tools: ['npm', 'winget'] })`, or i
 
 ## Hub
 
-`tests/e2e/services/hub/hub.ts`: one local HTTP server per test (the `hub` fixture), reached by every program in the sandbox
+`e2e/services/hub/hub.ts`: one local HTTP server per test (the `hub` fixture), reached by every program in the sandbox
 through `AGENTS_TRAY_HUB`. It keeps every request in `records` (secret headers left out) and writes them to
 `sink.jsonl` after the test.
 
@@ -135,7 +135,7 @@ build WinGet unpacked or a kept copy all tell the right version, and two version
 What the stand-ins and `/net` send and answer should follow what the real agents do. Record mode keeps samples of the
 real exchanges; it is opt-in and never runs in CI (the agent talks to the real service with the person's own sign-in).
 There are two ways to record: through Burp Suite, which sees all of an agent's traffic (the way the fixtures in
-`tests/e2e/recorded` were made), and through the harness's own reverse proxy, which sees only the model backends.
+`e2e/recorded` were made), and through the harness's own reverse proxy, which sees only the model backends.
 Record on a test machine whose agents are signed in, not on a workstation: Claude Code puts the `CLAUDE.md` files and
 rules of the home folder and of every folder above the working one into its requests, and the raw recording holds the
 credentials.
@@ -230,13 +230,13 @@ unless generic (`user`, `ubuntu`…).
 node .build/record/import.js <raw.jsonl> <fixture.jsonl> [--home <path>] [--extra <value>]… [--max-body <bytes>] [--keep-raw]
 ```
 
-Read a fixture through before it goes into `tests/e2e/recorded`: search it for the names, addresses and ids of the
+Read a fixture through before it goes into `e2e/recorded`: search it for the names, addresses and ids of the
 person and the machine, and for the plan.
 
 ### Recording through the reverse proxy
 
 ```powershell
-cd tests\e2e
+cd e2e
 pnpm record                    # or: pnpm record --out <file.jsonl> --port <n>
 ```
 
@@ -248,8 +248,8 @@ each agent at it through its own base-URL setting — Claude Code `ANTHROPIC_BAS
 Calls an agent makes elsewhere (telemetry, sign-in, updates) do not pass through it. The answer streams back to the agent
 as it comes; once it ends, the exchange is scrubbed (`record/scrub.ts`: credential headers, the values of secret-looking
 JSON keys, tokens by their shape, emails, the home folder and the user name) and appended to the fixture, one JSON object
-per line (`record/fixture.ts`: request and response, a stream event by event). Recordings go to `tests/e2e/.recordings`
-(not committed); read one through before it moves to `tests/e2e/recorded`, and record with neutral prompts.
+per line (`record/fixture.ts`: request and response, a stream event by event). Recordings go to `e2e/.recordings`
+(not committed); read one through before it moves to `e2e/recorded`, and record with neutral prompts.
 
 ### Replay
 
@@ -259,16 +259,16 @@ recorded answer for its method, host and path (the query aside; the last one rep
 answered empty; WebSocket sessions are not replayed yet. `specs/harness/record.spec.ts` records a Messages API turn through the
 recorder (a local stand-in for the backend) and replays it to the Claude stand-in: the agent gets the recorded reply,
 and the recorded limits reach the app through the status line; it also replays the live recording
-`tests/e2e/recorded/claude.jsonl` the same way (reply `ready`, the recorded weekly limit). `specs/harness/record-import.spec.ts`
+`e2e/recorded/claude.jsonl` the same way (reply `ready`, the recorded weekly limit). `specs/harness/record-import.spec.ts`
 checks the importer on a raw file built in the test.
 
-`tests/e2e/recorded` holds one live recording per agent, made through Burp on Linux (December 2026: Claude Code
+`e2e/recorded` holds one live recording per agent, made through Burp on Linux (December 2026: Claude Code
 2.1.332, Codex 0.172.0, Antigravity CLI 1.5.25), each the prompt `Reply with exactly one word: ready`. What they show
 about the agents' channels, sign-in and device identification is in [agents.md](agents.md#what-a-live-recording-shows).
 
 ## Stand-ins
 
-`src\AgentsTray.Sandbox` (`sandbox-emulator`): one executable that plays the program its file is named after — the
+`e2e\sandbox\AgentsTray.Sandbox` (`sandbox-emulator`): one executable that plays the program its file is named after — the
 agents (`claude…`, `codex…`, `agy…` / `antigravity…` / `cli_…`; `Emulators/Agents`) and the tools the app drives around
 them (`wt`, `xdg-terminal-exec`, `osascript`, `winget`, `security`, `secret-tool`; `Emulators/Tools`), with their logic
 in `Services`, the files they keep in `Storage` and the hub and the network in `Clients`. It takes the solution's
@@ -317,7 +317,7 @@ session.
 ## Clients
 
 The app under test is one client per OS — today the three MAUI heads of one code base, later possibly three
-independent apps — and the tests reach each through `tests/e2e/services/clients`:
+independent apps — and the tests reach each through `e2e/services/clients`:
 
 | Module | Holds |
 |---|---|
@@ -334,7 +334,7 @@ without touching the specs; a spec that checks something one client does differe
 
 JSON-RPC 2.0, one JSON object per line, on the named pipe (Windows) or Unix socket (macOS, Linux) whose address the
 engine writes to `<control folder>/engine.json` once it listens (`{"protocol": 1, "pid", "address", "methods"}`).
-`tests/e2e/services/engine/engine-client.ts` is the client, `protocol.ts` its values; `services/engine/locator.ts` and
+`e2e/services/engine/engine-client.ts` is the client, `protocol.ts` its values; `services/engine/locator.ts` and
 `services/clients/tray-client.ts` wrap it, and the page objects (`pages/`) are built on them.
 
 A **target** is `{"window": "settings", "path": ["subscription:work", "rename"]}` (each id looked up inside the control

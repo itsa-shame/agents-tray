@@ -1,7 +1,7 @@
 # Manual test plans
 
 Step-by-step checks of every feature of Agents tray, written so that a person or an agent with computer use
-(screenshots, clicks, typing) can run them without knowing the code. The unit tests (`tests/`)
+(screenshots, clicks, typing) can run them without knowing the code. The unit tests (`backend/tests/`)
 cover the logic; these plans cover what only the running app shows: the tray, the card, the windows, the
 terminals it opens, the files it writes and the agents it starts.
 

@@ -1,0 +1,90 @@
+using AgentsTray.Core.Platform;
+using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Processes;
+
+namespace AgentsTray.Core.Services.Launch.Terminals;
+
+/// <summary>Windows Terminal: <c>wt.exe -w new new-tab -d &lt;folder&gt; &lt;cli&gt; run …</c>.</summary>
+public sealed class WindowsTerminalCommands : ITerminalCommands
+{
+    public const string Terminal = "wt.exe";
+
+    // wt.exe splits its command line into commands at ';' and has its own quoting.
+    private static readonly char[] UnsafeChars = [';', '"'];
+
+    public ProcessStartSpec ForAgent(LaunchRequest request, string cliPath, TerminalTarget target)
+    {
+        RequireSafePath(request.Folder, nameof(request));
+        RequireSafePath(cliPath, nameof(cliPath));
+        List<string> arguments =
+        [
+            .. WindowArguments(target), "new-tab", "-d", request.Folder, cliPath,
+            .. TerminalCommands.RunArguments(HostOs.Windows, request)
+        ];
+        return new ProcessStartSpec(Terminal, arguments, ProcessStartSpec.NoEnvironment, null);
+    }
+
+    public ProcessStartSpec ForSetupToken(string claudePath, string folder)
+    {
+        RequireSafePath(claudePath, nameof(claudePath));
+        RequireSafePath(folder, nameof(folder));
+        return new ProcessStartSpec(
+            Terminal,
+            [.. WindowArguments(TerminalTarget.NewWindow), "new-tab", "-d", folder, claudePath, "setup-token"],
+            ProcessStartSpec.NoEnvironment, null);
+    }
+
+    public ProcessStartSpec ForSwitch(SwitchRequest request, string cliPath)
+    {
+        RequireSafePath(cliPath, nameof(cliPath));
+        RequireSafePath(request.Install, nameof(request));
+        RequireSafePath(request.Folder, nameof(request));
+        return new ProcessStartSpec(
+            Terminal,
+            [
+                .. WindowArguments(TerminalTarget.NewWindow), "new-tab", "-d", request.Folder, cliPath,
+                .. TerminalCommands.SwitchArguments(HostOs.Windows, request)
+            ],
+            ProcessStartSpec.NoEnvironment, null);
+    }
+
+    public ProcessStartSpec ForInstall(InstallRequest request, string cliPath)
+    {
+        RequireSafePath(cliPath, nameof(cliPath));
+        RequireSafePath(request.Folder, nameof(request));
+        return new ProcessStartSpec(
+            Terminal,
+            [
+                .. WindowArguments(TerminalTarget.NewWindow), "new-tab", "-d", request.Folder, cliPath,
+                .. TerminalCommands.InstallArguments(HostOs.Windows, request)
+            ],
+            ProcessStartSpec.NoEnvironment, null);
+    }
+
+    public ProcessStartSpec ForUninstall(UninstallRequest request, string cliPath)
+    {
+        RequireSafePath(cliPath, nameof(cliPath));
+        RequireSafePath(request.Install, nameof(request));
+        RequireSafePath(request.Folder, nameof(request));
+        return new ProcessStartSpec(
+            Terminal,
+            [
+                .. WindowArguments(TerminalTarget.NewWindow), "new-tab", "-d", request.Folder, cliPath,
+                .. TerminalCommands.UninstallArguments(HostOs.Windows, request)
+            ],
+            ProcessStartSpec.NoEnvironment, null);
+    }
+
+    private static string[] WindowArguments(TerminalTarget target)
+    {
+        return target == TerminalTarget.NewTab ? ["-w", "0"] : ["-w", "new"];
+    }
+
+    private static void RequireSafePath(string path, string parameter)
+    {
+        if (!Host.IsFullPath(HostOs.Windows, path) || path.IndexOfAny(UnsafeChars) >= 0)
+            throw new ArgumentException($"Not a full path Windows Terminal can take: {path}", parameter);
+    }
+}

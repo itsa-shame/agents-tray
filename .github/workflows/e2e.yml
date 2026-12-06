@@ -6,7 +6,7 @@
 # - Linux: the GTK 4 head on Xvfb in a D-Bus session (GTK draws with Cairo, no GPU).
 # - macOS: the Mac Catalyst head in the runner's logged-in session; the xcode-27 image, as in ci.yml.
 # The .NET SDK with the OS's MAUI workload comes from the same cache as ci.yml's. On failure the run keeps
-# tests/e2e/test-results (journal, hub records, logs, window trees, the sandbox's data folder) as e2e-<os>.
+# e2e/test-results (journal, hub records, logs, window trees, the sandbox's data folder) as e2e-<os>.
 name: e2e
 
 on:
@@ -113,15 +113,15 @@ jobs:
       - name: Set up pnpm
         run: npm install --global "pnpm@$PNPM_VERSION"
       - name: Install the harness
-        working-directory: tests/e2e
+        working-directory: e2e
         run: pnpm install --frozen-lockfile
 
       - name: Build the test build and the stand-ins
-        working-directory: tests/e2e
+        working-directory: e2e
         run: node scripts/build-app.mjs
 
       - name: Run the end-to-end tests
-        working-directory: tests/e2e
+        working-directory: e2e
         env:
           E2E_SKIP_BUILD: '1'
         run: |
@@ -136,5 +136,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: e2e-${{ matrix.os }}
-          path: tests/e2e/test-results
+          path: e2e/test-results
           retention-days: 14

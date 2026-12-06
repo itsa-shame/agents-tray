@@ -16,9 +16,9 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 # The app bundle comes from a Release build in place: `dotnet publish -o` for Mac Catalyst splits the
 # bundle between the publish folder and bin/ and leaves neither complete.
-bin="$repo/src/AgentsTray.App.Mac/bin/Release/net10.0-maccatalyst/maccatalyst-$arch"
+bin="$repo/backend/src/AgentsTray.App.Mac/bin/Release/net10.0-maccatalyst/maccatalyst-$arch"
 rm -rf "$bin"
-dotnet build "$repo/src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj" -c Release \
+dotnet build "$repo/backend/src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj" -c Release \
   -p:RuntimeIdentifier="maccatalyst-$arch" --nologo -v quiet
 # A complete bundle: its Info.plist names an executable that is there.
 complete() {
@@ -38,7 +38,7 @@ fi
 echo "Bundle: $built"
 # One file, native SQLite (the settings database) inside it: the app copies only this file to <data>/bin, and the
 # runtime unpacks the library on the first start.
-dotnet publish "$repo/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "osx-$arch" --self-contained true \
+dotnet publish "$repo/backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "osx-$arch" --self-contained true \
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$work/cli" --nologo -v quiet
 
 mkdir -p "$output"

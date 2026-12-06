@@ -1,25 +1,34 @@
 <Solution>
-    <Folder Name="/src/">
-        <Project Path="src/AgentsTray.App.Linux/AgentsTray.App.Linux.csproj" />
-        <Project Path="src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj" />
-        <Project Path="src/AgentsTray.App.Windows/AgentsTray.App.Windows.csproj" />
-        <Project Path="src/AgentsTray.Cli/AgentsTray.Cli.csproj" />
-        <Project Path="src/AgentsTray.Core/AgentsTray.Core.csproj" />
-        <Project Path="src/AgentsTray.Domain/AgentsTray.Domain.csproj" />
-        <Project Path="src/AgentsTray.Persistence/AgentsTray.Persistence.csproj" />
-        <Project Path="src/AgentsTray.Sandbox/AgentsTray.Sandbox.csproj" />
-        <Project Path="src/AgentsTray.TestEngine/AgentsTray.TestEngine.csproj" />
-        <Project Path="src/AgentsTray.UI/AgentsTray.UI.csproj" />
+    <Folder Name="/backend/" />
+    <Folder Name="/backend/src/">
+        <Project Path="backend/src/AgentsTray.App.Linux/AgentsTray.App.Linux.csproj" />
+        <Project Path="backend/src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj" />
+        <Project Path="backend/src/AgentsTray.App.Windows/AgentsTray.App.Windows.csproj" />
+        <Project Path="backend/src/AgentsTray.Backend/AgentsTray.Backend.csproj" />
+        <Project Path="backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj" />
+        <Project Path="backend/src/AgentsTray.Core/AgentsTray.Core.csproj" />
+        <Project Path="backend/src/AgentsTray.Domain/AgentsTray.Domain.csproj" />
+        <Project Path="backend/src/AgentsTray.Persistence/AgentsTray.Persistence.csproj" />
+        <Project Path="backend/src/AgentsTray.TestEngine/AgentsTray.TestEngine.csproj" />
+        <Project Path="backend/src/AgentsTray.UI/AgentsTray.UI.csproj" />
     </Folder>
-    <Folder Name="/tests/">
-        <Project Path="tests/AgentsTray.App.Linux.Tests/AgentsTray.App.Linux.Tests.csproj" />
-        <Project Path="tests/AgentsTray.Cli.IntegrationTests/AgentsTray.Cli.IntegrationTests.csproj" />
-        <Project Path="tests/AgentsTray.Cli.Tests/AgentsTray.Cli.Tests.csproj" />
-        <Project Path="tests/AgentsTray.Core.Tests/AgentsTray.Core.Tests.csproj" />
-        <Project Path="tests/AgentsTray.Domain.Tests/AgentsTray.Domain.Tests.csproj" />
-        <Project Path="tests/AgentsTray.Sandbox.Tests/AgentsTray.Sandbox.Tests.csproj" />
-        <Project Path="tests/AgentsTray.Persistence.Tests/AgentsTray.Persistence.Tests.csproj" />
-        <Project Path="tests/AgentsTray.TestEngine.Tests/AgentsTray.TestEngine.Tests.csproj" />
-        <Project Path="tests/AgentsTray.UI.Tests/AgentsTray.UI.Tests.csproj" />
+    <Folder Name="/backend/tests/">
+        <Project Path="backend/tests/AgentsTray.App.Linux.Tests/AgentsTray.App.Linux.Tests.csproj" />
+        <Project Path="backend/tests/AgentsTray.Backend.Tests/AgentsTray.Backend.Tests.csproj" />
+        <Project Path="backend/tests/AgentsTray.Cli.IntegrationTests/AgentsTray.Cli.IntegrationTests.csproj" />
+        <Project Path="backend/tests/AgentsTray.Cli.Tests/AgentsTray.Cli.Tests.csproj" />
+        <Project Path="backend/tests/AgentsTray.Core.Tests/AgentsTray.Core.Tests.csproj" />
+        <Project Path="backend/tests/AgentsTray.Domain.Tests/AgentsTray.Domain.Tests.csproj" />
+        <Project Path="backend/tests/AgentsTray.Persistence.Tests/AgentsTray.Persistence.Tests.csproj" />
+        <Project Path="backend/tests/AgentsTray.TestEngine.Tests/AgentsTray.TestEngine.Tests.csproj" />
+        <Project Path="backend/tests/AgentsTray.UI.Tests/AgentsTray.UI.Tests.csproj" />
+    </Folder>
+    <Folder Name="/common/">
+        <Project Path="common/AgentsTray.Protocol/AgentsTray.Protocol.csproj" />
+    </Folder>
+    <Folder Name="/e2e/" />
+    <Folder Name="/e2e/sandbox/">
+        <Project Path="e2e/sandbox/AgentsTray.Sandbox/AgentsTray.Sandbox.csproj" />
+        <Project Path="e2e/sandbox/AgentsTray.Sandbox.Tests/AgentsTray.Sandbox.Tests.csproj" />
     </Folder>
 </Solution>

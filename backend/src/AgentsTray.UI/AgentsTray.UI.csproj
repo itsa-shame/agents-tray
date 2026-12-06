@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+      The UI every platform head shares: the card (XAML), its view model, the tray controller and the
+      actions. Plain net10.0 with the Controls package (no UseMaui), so the Linux GTK4 head can use it
+      and it builds without the MAUI workload; the Windows and macOS heads reference the same assembly.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>AgentsTray.UI</RootNamespace>
+        <MauiXamlInflator>SourceGen</MauiXamlInflator>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiControlsVersion)"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj"/>
+        <!-- The backend in this process for now; the UI reaches it only through the Protocol's IBackend. -->
+        <ProjectReference Include="..\AgentsTray.Backend\AgentsTray.Backend.csproj"/>
+        <ProjectReference Include="..\..\..\common\AgentsTray.Protocol\AgentsTray.Protocol.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="AgentsTray.UI.Tests"/>
+    </ItemGroup>
+
+    <!--
+      The texts (Resources\Texts.cs): both languages go into this assembly under fixed names, read through one
+      ResourceManager each, since the language is the app's own setting, not the thread's culture. A
+      culture-named resx would become a satellite assembly picked by CultureInfo instead.
+    -->
+    <ItemGroup>
+        <EmbeddedResource Update="Resources\Strings.resx" LogicalName="AgentsTray.UI.Resources.Strings.resources"/>
+        <EmbeddedResource Update="Resources\Strings.ru.resx" WithCulture="false" LogicalName="AgentsTray.UI.Resources.Strings.ru.resources"/>
+    </ItemGroup>
+
+</Project>

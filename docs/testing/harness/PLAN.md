@@ -19,7 +19,7 @@ tests keep covering the logic; the harness covers what only the running app show
 ## Parts
 
 ```
-tests/e2e  (Playwright, TypeScript)                       test build of the app (-p:TestEngine=true)
+e2e  (Playwright, TypeScript)                       test build of the app (-p:TestEngine=true)
   specs ── fixtures: sandbox, app, hub, agents              ┌──────────────────────────────────────────┐
              │              │                               │ AgentsTray.TestEngine                    │
              │              └── JSON-RPC over pipe/socket ──┤  locators, actions, waits, journal,      │
@@ -31,13 +31,13 @@ tests/e2e  (Playwright, TypeScript)                       test build of the app 
              install sources and backends (services/hub/net)         │ starts through the sandbox terminal (wt)
    /sink     every request recorded, queryable by tests             ▼
    /control  the stand-ins' scripts ◄─────────────────────────  sandbox-emulator as claude / codex / agy,
-                                                               wt, winget (src/AgentsTray.Sandbox): write the
+                                                               wt, winget (e2e/sandbox/AgentsTray.Sandbox): write the
                                                                files the real ones write, call the status-line
                                                                command, talk to /net; the real npm uses /net
                                                                as its registry
 ```
 
-### 1. Test engine — `src/AgentsTray.TestEngine`
+### 1. Test engine — `backend/src/AgentsTray.TestEngine`
 
 Compiled only into test builds (`-p:TestEngine=true`, which defines `AGENTS_TRAY_TEST_ENGINE`); a release build carries
 none of it. The heads add it with `builder.UseTestEngine()` next to `UseAgentsTray`.
@@ -92,7 +92,7 @@ file (`SandboxFile`). The terminal needs no seam on Windows and Linux (`wt.exe` 
 macOS `/usr/bin/osascript` is mapped. The token key store (Keychain / Secret Service through `security` /
 `secret-tool`) is mapped the same way when the macOS and Linux runs need it.
 
-### 3. Stand-ins — `src/AgentsTray.Sandbox`
+### 3. Stand-ins — `e2e/sandbox/AgentsTray.Sandbox`
 
 One .NET executable (`sandbox-emulator`, never in a release), copied as `claude`, `codex`, `agy`, `wt` or `winget` (its
 personality from its file name), so the app finds, probes, starts and inspects real processes with the real names. The
@@ -114,7 +114,7 @@ own profile and registry). npm is the real one, with the hub as its registry. Ea
 - registers with `/control` (kind, pid, cwd, arguments, environment) and follows the script it gets: work for N s,
   go idle, set the context fill, rename the thread, exit.
 
-### 4. Hub — `tests/e2e/services/hub`
+### 4. Hub — `e2e/services/hub`
 
 A Node HTTP server per test (the `hub` fixture):
 
@@ -130,7 +130,7 @@ A Node HTTP server per test (the `hub` fixture):
   Codex's base URL settings, an HTTPS proxy with the hub's own CA for the rest) that saves exchanges with secrets
   removed as fixtures, so the stand-ins and `/net` follow what the real agents send.
 
-### 5. Playwright project — `tests/e2e`
+### 5. Playwright project — `e2e`
 
 pnpm, `@playwright/test`, Node 24 (its built-in `node:sqlite` reads `agents-tray.db`; its npm is copied into sandboxes).
 Global setup builds the test build and the stand-ins; fixtures give each test its own hub, a fresh sandbox with the
@@ -158,5 +158,5 @@ specs in the same commit. The ids and their windows are listed in `docs/testing/
 | 4 ✓ | The backends' model calls with limits (Claude headers, Codex headers + `codex.rate_limits`, agy quota), telemetry recorded; sign-in: `claude setup-token`, `codex login`, agy's sign-in on start, with the hub's token endpoints; several subscriptions (token, Codex and agy folders); launch configurations reaching the agent's arguments and environment (registrations carry the environment, secrets hidden); ids on the card, its menus, the subscriptions and configurations pages and Recent | `subscriptions.spec.ts`, `configurations.spec.ts`: P1 `SUB-01, 09, 14, 26, 30, 33`, `CFG-01, 02, 09, 27` and P2 `SUB-24, 27, 28, 29, 32`, `CFG-28, 29, 30` pass |
 | 5 ✓ | Codex and agy emulators, installed through their own scripts; each emulator sends what its agent sends ([agents.md](agents.md)) | `sessions.spec.ts`, `codex.spec.ts`, `agy.spec.ts`: each agent started from the card goes working → idle with its title and context; its install chain, model call, limits and telemetry are in the hub's records |
 | 6 ✓ | Linux and macOS heads; CI job on the hosted runners: the stand-ins `xdg-terminal-exec`, `osascript`, `security`, `secret-tool`; the sandbox's `systemRoot` (no real `/usr/local`, `/opt/homebrew` in a test); macOS sandboxes under `/private/tmp` (socket path limit) and the test CLI in the data folder; the engine's `loaded` (first refresh) and `actionable` waits, system-closed windows left out; specs per OS (`lib/platform.ts`); the Linux container (`scripts/linux-docker.mjs`); `.github/workflows/e2e.yml` (not yet run on GitHub); sandboxes removed after use. Found and fixed: the Linux CLI was not copied beside a Debug build, the configuration editor's name bounced between GTK's entry and the view model, Claude's kept build was not recognised by its path, real machine folders reached the sandbox. Open: KNOWN-ISSUES L13 (CFG-28 on Linux), Antigravity's older builds off Windows (VER-21, 22) | Windows 30/30; Linux 27 + 3 skipped; macOS 28 + 2 skipped: every P1 case passes on all three |
-| 7 ✓ | Record mode for real agents' traffic; fixtures from it: `pnpm record` (a reverse proxy on 127.0.0.1 the agents use as their base URL, streaming through, exchanges scrubbed into `.jsonl` fixtures); recording through headless Burp Suite Community with the recorder extension (`record/burp`: `record.sh`, `record.ps1`, the project settings) and `record/import.ts` (decoding, WebSocket sessions, account data redacted); `hub.replay(<fixture>)` ahead of every route; live recordings of the three agents in `tests/e2e/recorded` (Linux; Claude Code and Codex also checked on Windows); their channels, sign-in and device identification in `agents.md` | `tests/record.spec.ts`: the scrubbing rules; a turn recorded through the recorder; a recorded exchange and the live Claude recording replay through `/net` to the Claude stand-in (reply and limits). `tests/record-import.spec.ts`: the importer |
+| 7 ✓ | Record mode for real agents' traffic; fixtures from it: `pnpm record` (a reverse proxy on 127.0.0.1 the agents use as their base URL, streaming through, exchanges scrubbed into `.jsonl` fixtures); recording through headless Burp Suite Community with the recorder extension (`record/burp`: `record.sh`, `record.ps1`, the project settings) and `record/import.ts` (decoding, WebSocket sessions, account data redacted); `hub.replay(<fixture>)` ahead of every route; live recordings of the three agents in `e2e/recorded` (Linux; Claude Code and Codex also checked on Windows); their channels, sign-in and device identification in `agents.md` | `tests/record.spec.ts`: the scrubbing rules; a turn recorded through the recorder; a recorded exchange and the live Claude recording replay through `/net` to the Claude stand-in (reply and limits). `tests/record-import.spec.ts`: the importer |
 | 8 ✓ | The manual plans' P1 cases that the harness can drive: the tests that already checked a case name it (`SES-01, 06, 09`, `CARD-04`, `CLI-02, 07`, `SET-01`); ids on the card's session actions, session count and Recent header, the session history (query, tabs, rows), the settings' breadcrumbs, Tiles, Folders, Session history and Keyboard shortcuts pages; the engine's `hover` and `tray.state` (the badge the icon shows); the Claude stand-in's `shell` step (a shell with a program under it); `lib/sessions.ts` (agents started by hand, finished sessions); specs for stopping and resuming a session, the history, the settings tree, search, OK, Cancel and shortcut recording, a second start, the import from 0.8.0, the badge. Found and fixed in the harness: a restarted app read the previous start's announcement; agents still running kept their sandbox from being removed; CFG-01 read the previous agent's table. Left manual: installing, updating and removing the app itself (`INS-02, 14`) and what only the OS shell shows — the icon in the notification area, the card's place and closing on a click elsewhere (`TRAY-01, 08, 09`, `CARD-01, 02`). P1: 35 of 42 automated | P1 `SES-18, 23`, `HIS-01, 05`, `SET-10, 14, 23, 25, 42`, `INS-23, 30`, `TRAY-03` pass: Windows 46/46, Linux 42 + 4 skipped (SET-42, the WinGet and older-Antigravity cases, CFG-28 for L13); macOS not run yet |

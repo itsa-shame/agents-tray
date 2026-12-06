@@ -1,0 +1,31 @@
+namespace AgentsTray.Domain.Agents;
+
+/// <summary>
+///     The names an agent's process is started with by the tray: the variables it sets and the flag it adds. The launch
+///     configuration rules keep them out of a configuration; Core's launch commands set them.
+/// </summary>
+public static class AgentLaunchNames
+{
+    /// <summary>A Claude subscription's token, for a subscription besides the main one.</summary>
+    public const string ClaudeTokenVariable = "CLAUDE_CODE_OAUTH_TOKEN";
+
+    /// <summary>The subscription a Claude session runs under, read back by the status line.</summary>
+    public const string TrayAccountVariable = "AGENTS_TRAY_ACCOUNT";
+
+    /// <summary>The Codex folder of a subscription besides the main one.</summary>
+    public const string CodexHomeVariable = "CODEX_HOME";
+
+    /// <summary>
+    ///     What Antigravity reads as an SSH session, so it keeps the login in a file in its folder instead of the
+    ///     one keyring entry every agy of the user shares: a loopback "client port server port" as sshd sets it.
+    /// </summary>
+    public const string SshVariable = "SSH_CONNECTION";
+
+    public const string SshValue = "127.0.0.1 0 127.0.0.1 22";
+
+    /// <summary>Antigravity's flag for its folder (~/.gemini by default); not in its help, but parsed.</summary>
+    public const string GeminiDirFlag = "--gemini_dir";
+
+    /// <summary>The variable that stops the Antigravity CLI's own updates (the update freeze).</summary>
+    public const string AgyAutoUpdateVariable = "AGY_CLI_DISABLE_AUTO_UPDATE";
+}

@@ -22,9 +22,9 @@ fi
 name="agents-tray-$version-linux-$arch"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
-dotnet publish "$repo/src/AgentsTray.App.Linux/AgentsTray.App.Linux.csproj" -c Release -r "linux-$arch" --self-contained true \
+dotnet publish "$repo/backend/src/AgentsTray.App.Linux/AgentsTray.App.Linux.csproj" -c Release -r "linux-$arch" --self-contained true \
   -o "$stage/$name/app" --nologo -v quiet
-dotnet publish "$repo/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "linux-$arch" --self-contained true \
+dotnet publish "$repo/backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "linux-$arch" --self-contained true \
   -o "$stage/$name/app" --nologo -v quiet
 cp "$repo/scripts/deploy-linux.sh" "$stage/$name/install.sh"
 chmod +x "$stage/$name/install.sh" "$stage/$name/app/agents-tray" "$stage/$name/app/agents-tray-cli"

@@ -1,0 +1,53 @@
+<Project>
+
+  <!--
+    What the three app heads share, imported by each of them: AgentsTray.App.Windows (WinUI 3), AgentsTray.App.Mac
+    (Mac Catalyst) and AgentsTray.App.Linux (GTK4 backend). One executable name and application identity on every
+    system, the XAML source generator, the UI and Core libraries, and one app icon.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>agents-tray</AssemblyName>
+    <ApplicationTitle>Agents Tray</ApplicationTitle>
+    <ApplicationId>app.agentstray.tray</ApplicationId>
+    <MauiXamlInflator>SourceGen</MauiXamlInflator>
+    <!-- The robot mark on a rounded accent square: MauiIcon on Windows and macOS, the icon theme's file on Linux. -->
+    <AgentsTrayAppIcon>$(MSBuildThisFileDirectory)..\..\assets\appicon.svg</AgentsTrayAppIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)AgentsTray.UI\AgentsTray.UI.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)AgentsTray.Core\AgentsTray.Core.csproj" />
+  </ItemGroup>
+
+  <!-- A test build (-p:TestEngine=true, see Directory.Build.props) carries the test engine; a release never does. -->
+  <ItemGroup Condition="'$(TestEngine)' == 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)AgentsTray.TestEngine\AgentsTray.TestEngine.csproj" />
+  </ItemGroup>
+
+  <!--
+    Development runs straight from bin/Debug, and the Windows and Linux heads start every agent through
+    agents-tray-cli next to them; a stale copy there ran agents without the newer run options. So a Debug
+    build builds the CLI and copies it beside the app. Releases put both into one folder (the package
+    scripts). The Mac head runs the helper its bundle carries, installed into the data folder instead.
+  -->
+  <Target Name="CopyCliNextToApp" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug' and '$(TargetPlatformIdentifier)' != 'maccatalyst'">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)AgentsTray.Cli\AgentsTray.Cli.csproj" Targets="Build"
+             Properties="Configuration=$(Configuration)"
+             RemoveProperties="TargetFramework;TargetFrameworks;RuntimeIdentifier;Platform">
+      <Output TaskParameter="TargetOutputs" ItemName="AgentsTrayCliAssembly"/>
+    </MSBuild>
+    <!-- The CLI itself (its apphost has no extension on Linux), and the libraries only it uses (Serilog.Sinks.Console);
+         the app's own copies stay. -->
+    <ItemGroup>
+      <AgentsTrayCliLibraries Include="%(AgentsTrayCliAssembly.RootDir)%(AgentsTrayCliAssembly.Directory)*.dll"/>
+      <AgentsTrayCliFiles Include="%(AgentsTrayCliAssembly.RootDir)%(AgentsTrayCliAssembly.Directory)agents-tray-cli.*"/>
+      <AgentsTrayCliFiles Include="%(AgentsTrayCliAssembly.RootDir)%(AgentsTrayCliAssembly.Directory)agents-tray-cli"
+                          Condition="Exists('%(AgentsTrayCliAssembly.RootDir)%(AgentsTrayCliAssembly.Directory)agents-tray-cli')"/>
+      <AgentsTrayCliFiles Include="@(AgentsTrayCliLibraries)"
+                          Condition="!Exists('$(OutDir)%(AgentsTrayCliLibraries.Filename)%(AgentsTrayCliLibraries.Extension)')"/>
+    </ItemGroup>
+    <Copy SourceFiles="@(AgentsTrayCliFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true"/>
+  </Target>
+
+</Project>

@@ -1,0 +1,20 @@
+using AgentsTray.Backend.Sessions;
+using AgentsTray.Core.Services.Installations;
+using AgentsTray.Core.Services.Settings.State;
+using AgentsTray.Protocol;
+using AgentsTray.Protocol.Api;
+
+namespace AgentsTray.Backend;
+
+/// <summary>What <see cref="BackendFactory" /> wires for a <see cref="LocalBackend" />: the APIs and what they run on.</summary>
+internal sealed record BackendParts(
+    IBackendState State,
+    ISessionsApi Sessions,
+    ISubscriptionsApi Subscriptions,
+    ISettingsApi Settings,
+    IInstallationsApi Installations,
+    ILaunchApi Launch,
+    AppState AppState,
+    bool Saved,
+    ISessionSource SessionSource,
+    IInstallationService InstallationService);
