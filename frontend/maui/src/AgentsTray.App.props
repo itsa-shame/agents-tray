@@ -12,15 +12,15 @@
     <ApplicationId>app.agentstray.tray</ApplicationId>
     <MauiXamlInflator>SourceGen</MauiXamlInflator>
     <!-- The robot mark on a rounded accent square: MauiIcon on Windows and macOS, the icon theme's file on Linux. -->
-    <AgentsTrayAppIcon>$(MSBuildThisFileDirectory)..\..\assets\appicon.svg</AgentsTrayAppIcon>
+    <AgentsTrayAppIcon>$(MSBuildThisFileDirectory)..\..\..\assets\appicon.svg</AgentsTrayAppIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="$(MSBuildThisFileDirectory)AgentsTray.UI\AgentsTray.UI.csproj" />
-    <ProjectReference Include="$(MSBuildThisFileDirectory)AgentsTray.Core\AgentsTray.Core.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\..\backend\src\AgentsTray.Core\AgentsTray.Core.csproj" />
   </ItemGroup>
 
-  <!-- A test build (-p:TestEngine=true, see Directory.Build.props) carries the test engine; a release never does. -->
+  <!-- A test build (-p:TestEngine=true, see common/Directory.Build.props) carries the test engine; a release never does. -->
   <ItemGroup Condition="'$(TestEngine)' == 'true'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)AgentsTray.TestEngine\AgentsTray.TestEngine.csproj" />
   </ItemGroup>
@@ -34,8 +34,8 @@
     carries, copied into the data folder instead.
   -->
   <ItemGroup>
-    <AgentsTrayHelperProject Include="$(MSBuildThisFileDirectory)AgentsTray.Cli\AgentsTray.Cli.csproj" Name="agents-tray-cli"/>
-    <AgentsTrayHelperProject Include="$(MSBuildThisFileDirectory)AgentsTray.BackendHost\AgentsTray.BackendHost.csproj" Name="agents-tray-backend"/>
+    <AgentsTrayHelperProject Include="$(MSBuildThisFileDirectory)..\..\..\backend\src\AgentsTray.Cli\AgentsTray.Cli.csproj" Name="agents-tray-cli"/>
+    <AgentsTrayHelperProject Include="$(MSBuildThisFileDirectory)..\..\..\backend\src\AgentsTray.BackendHost\AgentsTray.BackendHost.csproj" Name="agents-tray-backend"/>
   </ItemGroup>
 
   <Target Name="CopyHelpersNextToApp" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug' and '$(TargetPlatformIdentifier)' != 'maccatalyst'">

@@ -1,7 +1,7 @@
 # Agents tray CI/CD on GitHub-hosted runners: only for tags (and manual runs), one OS per tag:
 #   win/X.Y.Z  Windows    linux/X.Y.Z  Linux    mac/X.Y.Z  macOS
 # (a manual run picks the OS from a list). select checks the tag (its version must equal <Version> in
-# Directory.Build.props) and turns that OS's chain on: build -> tests -> package; publish then puts
+# common/Directory.Build.props) and turns that OS's chain on: build -> tests -> package; publish then puts
 # the archive into the version's one release vX.Y.Z ("Agents tray X.Y.Z"), created by the first OS.
 # - build: compiles the platform's app head and the CLI in Release.
 # - tests: the Core unit tests on that OS.
@@ -12,7 +12,7 @@
 # - publish (tags): every archive with a .sha256 goes to the release vX.Y.Z (publish-release.ps1: it
 #   creates the release on this run's commit when the version has none, else adds to it, replacing an
 #   archive of the same name); after a failed job, "Re-run failed jobs" finishes that chain.
-# The tag must equal <Version> in Directory.Build.props (the package scripts check it).
+# The tag must equal <Version> in common/Directory.Build.props (the package scripts check it).
 # macOS uses the xcode-27 preview image: the maui-maccatalyst workload of SDK 10.0.404 needs Xcode
 # 27.2, which no GA image carries yet.
 # Cache (GitHub's dependency cache): the .NET SDK with the OS's MAUI workload, installed into the
@@ -68,9 +68,9 @@ jobs:
               mac/*)   target=mac;   version="${GITHUB_REF_NAME#mac/}" ;;
               *) echo "::error::Tag $GITHUB_REF_NAME is not win/X.Y.Z, linux/X.Y.Z or mac/X.Y.Z"; exit 1 ;;
             esac
-            props="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -n 1)"
+            props="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' common/Directory.Build.props | head -n 1)"
             if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$version" != "$props" ]]; then
-              echo "::error::Tag $GITHUB_REF_NAME: the version must be X.Y.Z and equal <Version>$props</Version> in Directory.Build.props"
+              echo "::error::Tag $GITHUB_REF_NAME: the version must be X.Y.Z and equal <Version>$props</Version> in common/Directory.Build.props"
               exit 1
             fi
           fi
@@ -119,7 +119,7 @@ jobs:
           key: ${{ steps.dotnet-cache.outputs.cache-primary-key }}
       - name: Build
         run: |
-          dotnet build backend\src\AgentsTray.App.Windows -c Release
+          dotnet build frontend\maui\src\AgentsTray.App.Windows -c Release
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet build backend\src\AgentsTray.Cli -c Release
 
@@ -144,7 +144,7 @@ jobs:
       - name: Protocol tests   # the models on the wire, JSON-RPC
         run: dotnet test common\AgentsTray.Protocol.Tests -c Release
       - name: UI tests   # design, the components' builders (card rows, search, settings), texts
-        run: dotnet test backend\tests\AgentsTray.UI.Tests -c Release
+        run: dotnet test frontend\maui\tests\AgentsTray.UI.Tests -c Release
       - name: CLI tests
         run: dotnet test backend\tests\AgentsTray.Cli.Tests -c Release
 
@@ -200,7 +200,7 @@ jobs:
       - *save-sdk
       - name: Build
         run: |
-          dotnet build backend/src/AgentsTray.App.Linux -c Release
+          dotnet build frontend/maui/src/AgentsTray.App.Linux -c Release
           dotnet build backend/src/AgentsTray.Cli -c Release
 
   linux-tests:
@@ -223,9 +223,9 @@ jobs:
       - name: Protocol tests   # the models on the wire, JSON-RPC
         run: dotnet test common/AgentsTray.Protocol.Tests -c Release
       - name: UI tests   # design, the components' builders (card rows, search, settings), texts
-        run: dotnet test backend/tests/AgentsTray.UI.Tests -c Release --filter "Paths!=Windows"
+        run: dotnet test frontend/maui/tests/AgentsTray.UI.Tests -c Release --filter "Paths!=Windows"
       - name: Linux head tests   # the tray's D-Bus layer, its menu and icon, without a bus
-        run: dotnet test backend/tests/AgentsTray.App.Linux.Tests -c Release
+        run: dotnet test frontend/maui/tests/AgentsTray.App.Linux.Tests -c Release
       - name: CLI tests
         run: dotnet test backend/tests/AgentsTray.Cli.Tests -c Release
       - name: CLI integration tests   # Testcontainers: an nginx container; only Linux runners have Docker for it
@@ -282,7 +282,7 @@ jobs:
       - *save-sdk
       - name: Build
         run: |
-          dotnet build backend/src/AgentsTray.App.Mac -c Release -p:RuntimeIdentifier=maccatalyst-arm64
+          dotnet build frontend/maui/src/AgentsTray.App.Mac -c Release -p:RuntimeIdentifier=maccatalyst-arm64
           dotnet build backend/src/AgentsTray.Cli -c Release
 
   macos-tests:
@@ -307,7 +307,7 @@ jobs:
       - name: Protocol tests   # the models on the wire, JSON-RPC
         run: dotnet test common/AgentsTray.Protocol.Tests -c Release
       - name: UI tests   # design, the components' builders (card rows, search, settings), texts
-        run: dotnet test backend/tests/AgentsTray.UI.Tests -c Release --filter "Paths!=Windows"
+        run: dotnet test frontend/maui/tests/AgentsTray.UI.Tests -c Release --filter "Paths!=Windows"
       - name: CLI tests
         run: dotnet test backend/tests/AgentsTray.Cli.Tests -c Release
 

@@ -16,9 +16,9 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj"/>
+        <ProjectReference Include="..\..\..\..\backend\src\AgentsTray.Core\AgentsTray.Core.csproj"/>
         <!-- The backend runs as its own process; the UI reaches it only through the Protocol's IBackend. -->
-        <ProjectReference Include="..\..\..\common\AgentsTray.Client\AgentsTray.Client.csproj"/>
+        <ProjectReference Include="..\..\..\..\common\AgentsTray.Client\AgentsTray.Client.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

@@ -129,7 +129,7 @@ public sealed class RpcConnection : IAsyncDisposable
         }
         finally
         {
-            _pending.TryRemove(id, out _);
+            _pending.TryRemove(KeyValuePair.Create(id, answer));
         }
     }
 

@@ -20,7 +20,7 @@ agents-tray-cli: statusline, run, switch, install, uninstall — asks the backen
 
 | Stage | What | State |
 |---|---|---|
-| 1.1 | Repository layout: `backend/` (every project of today's app and its tests), `frontend/` (empty), `common/` (empty), `e2e/` (Playwright + the sandbox), `docs/` | done |
+| 1.1 | Repository layout: `backend/` (the backend's projects and tests), `frontend/` (the clients: `maui/` today's MAUI client, after 1.2 talks to the backend only through `common/`), `common/` (Transport, Protocol, Client), `e2e/` (Playwright + the sandbox), `docs/`; one solution each for `backend/` and `frontend/` | done |
 | 1.2 | The backend as a process of its own; the protocol and its client library in `common/` | done, except the schema file and the C library (with the first native client) |
 | 1.3 | Tests that pin the backend's behaviour through the protocol | after 1.2's API |
 | 2 | Linux client on native libraries, the GTK head retired | — |

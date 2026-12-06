@@ -55,11 +55,11 @@ helpers are plain functions; fixtures put them together for each test.
 
 ## Test build
 
-`dotnet build <head> -p:TestEngine=true` (see `Directory.Build.props`) defines `AGENTS_TRAY_TEST_ENGINE`, adds
-`backend\src\AgentsTray.TestEngine` to the head and builds into `bin\test-engine` / `obj\test-engine`, apart from the ordinary
+`dotnet build <head> -p:TestEngine=true` (see `common/Directory.Build.props`) defines `AGENTS_TRAY_TEST_ENGINE`, adds
+`frontend\maui\src\AgentsTray.TestEngine` to the head and builds into `bin\test-engine` / `obj\test-engine`, apart from the ordinary
 build. The CLI must be restored with the same property first; `e2e/scripts/build-app.mjs` does both and publishes
 the sandbox's stand-ins (`e2e\sandbox\AgentsTray.Sandbox`) as one single-file executable into `e2e/.build/sandbox`. A Debug
-build of the Windows and Linux heads copies the CLI beside the app (`CopyCliNextToApp` in `backend/src/AgentsTray.App.props`);
+build of the Windows and Linux heads copies the CLI beside the app (`CopyCliNextToApp` in `frontend/maui/src/AgentsTray.App.props`);
 the Mac bundle carries no helper in Debug, so on macOS the script also publishes the test CLI (`e2e/.build/cli`)
 and the harness installs it into each sandbox's `<data>/bin`, where the app's helper setup puts it. Without
 `--ui-test-control` a test build runs like a release one; a release build has neither the engine nor the sandbox.

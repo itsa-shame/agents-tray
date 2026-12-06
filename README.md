@@ -543,9 +543,9 @@ rm -rf ~/.local/lib/agents-tray ~/.local/share/applications/agents-tray.desktop 
 dotnet test backend\tests\AgentsTray.Core.Tests                            # Core: logic, files, commands per OS
 dotnet test backend\tests\AgentsTray.Cli.Tests                             # the CLI, unit and as a process
 dotnet test backend\tests\AgentsTray.Cli.IntegrationTests                  # the CLI's download, needs Docker
-dotnet build backend\src\AgentsTray.App.Windows                            # Windows head
-dotnet build backend\src\AgentsTray.App.Mac                                # macOS head (compiles on Windows too)
-dotnet build backend\src\AgentsTray.App.Linux                              # Linux head (no workload)
+dotnet build frontend\maui\src\AgentsTray.App.Windows                            # Windows head
+dotnet build frontend\maui\src\AgentsTray.App.Mac                                # macOS head (compiles on Windows too)
+dotnet build frontend\maui\src\AgentsTray.App.Linux                              # Linux head (no workload)
 agents-tray --screenshots docs\screenshots                                 # the README images, made-up data
 agents-tray --render-icons <folder>                                        # every tray icon state
 scripts\package-windows.ps1 -OutDir <folder>                               # the Windows release archive
@@ -571,7 +571,7 @@ release, which tags its run's commit `vX.Y.Z`; the others add their archives, an
 name is replaced (a tag moved to a new build). The release's text is the version's section of
 [CHANGELOG.md](CHANGELOG.md) and a table of the three archives, written again at every publish
 (`scripts/publish-release.ps1 -NotesFor X.Y.Z` shows it). The version in the tag must equal `<Version>` in
-`Directory.Build.props`:
+`common/Directory.Build.props`:
 
 ```powershell
 # after setting <Version>0.8.0</Version>, adding "## 0.8.0" to CHANGELOG.md and committing

@@ -3,7 +3,7 @@ import { repoRoot, requireFile } from '../../helpers/paths';
 
 /**
  * A client's test build: AGENTS_TRAY_E2E_APP when set (a published test build elsewhere), else the head's Debug
- * test-engine output (`bin/test-engine`, see Directory.Build.props) under the repository.
+ * test-engine output (`bin/test-engine`, see common/Directory.Build.props) under the repository.
  */
 export function testBuildExecutable(...headOutput: string[]): string {
   const override = process.env.AGENTS_TRAY_E2E_APP;

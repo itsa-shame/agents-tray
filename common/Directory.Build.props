@@ -1,4 +1,8 @@
 <Project>
+    <!--
+      The build properties of every .NET project: common/'s own, and backend/'s, frontend/'s and e2e/sandbox/'s through their
+      Directory.Build.props, which import this file. <Version> is the product's version: CI and the package scripts read it.
+    -->
     <PropertyGroup>
         <LangVersion>latest</LangVersion>
         <Nullable>enable</Nullable>

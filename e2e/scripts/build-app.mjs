@@ -8,10 +8,10 @@ import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const head = process.platform === 'win32'
-  ? 'backend/src/AgentsTray.App.Windows/AgentsTray.App.Windows.csproj'
+  ? 'frontend/maui/src/AgentsTray.App.Windows/AgentsTray.App.Windows.csproj'
   : process.platform === 'darwin'
-    ? 'backend/src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj'
-    : 'backend/src/AgentsTray.App.Linux/AgentsTray.App.Linux.csproj';
+    ? 'frontend/maui/src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj'
+    : 'frontend/maui/src/AgentsTray.App.Linux/AgentsTray.App.Linux.csproj';
 const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
 const rid = process.platform === 'win32' ? `win-${arch}` : process.platform === 'darwin' ? `osx-${arch}` : `linux-${arch}`;
 

@@ -16,9 +16,9 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 # The app bundle comes from a Release build in place: `dotnet publish -o` for Mac Catalyst splits the
 # bundle between the publish folder and bin/ and leaves neither complete.
-bin="$repo/backend/src/AgentsTray.App.Mac/bin/Release/net10.0-maccatalyst/maccatalyst-$arch"
+bin="$repo/frontend/maui/src/AgentsTray.App.Mac/bin/Release/net10.0-maccatalyst/maccatalyst-$arch"
 rm -rf "$bin"
-dotnet build "$repo/backend/src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj" -c Release \
+dotnet build "$repo/frontend/maui/src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj" -c Release \
   -p:RuntimeIdentifier="maccatalyst-$arch" --nologo -v quiet
 # A complete bundle: its Info.plist names an executable that is there.
 complete() {

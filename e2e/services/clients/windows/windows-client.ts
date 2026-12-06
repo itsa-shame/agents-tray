@@ -11,7 +11,7 @@ const POWERSHELL = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32'
   'powershell.exe');
 
 /**
- * The Windows client (backend/src/AgentsTray.App.Windows, WinUI through MAUI today): its icon in the notification area and a
+ * The Windows client (frontend/maui/src/AgentsTray.App.Windows, WinUI through MAUI today): its icon in the notification area and a
  * Win32 tray menu, the card as a flyout, Windows Terminal (`wt`) for agents, global shortcuts, DPAPI for tokens, WinGet
  * after npm. Its stand-ins: `wt.exe`, first on PATH.
  */
@@ -31,7 +31,7 @@ export const windowsClient: ClientTarget = {
   knownIssues: {},
   shellTools: { names: ['wt.exe'], absolute: {} },
 
-  executable: () => testBuildExecutable('backend', 'src', 'AgentsTray.App.Windows', 'bin', 'test-engine', 'Debug',
+  executable: () => testBuildExecutable('frontend', 'maui', 'src', 'AgentsTray.App.Windows', 'bin', 'test-engine', 'Debug',
     'net10.0-windows10.0.19041.0', 'win-x64', 'agents-tray.exe'),
   cli: () => cliBesideApp(windowsClient.executable(), 'agents-tray-cli.exe'),
   dataFolder: (folders: DataFolders) => path.join(folders.localAppData, 'AgentsTray'),

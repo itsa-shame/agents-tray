@@ -7,7 +7,7 @@ import { TrayClient } from '../tray-client';
 import type { ClientTarget, DataFolders, LaunchOptions } from '../types';
 
 /**
- * The Linux client (backend/src/AgentsTray.App.Linux, GTK 4 through MAUI today): a StatusNotifierItem tray icon, its terminal
+ * The Linux client (frontend/maui/src/AgentsTray.App.Linux, GTK 4 through MAUI today): a StatusNotifierItem tray icon, its terminal
  * app setting, `xdg-terminal-exec` (preferred when on PATH) for agents, the Secret Service (`secret-tool`) for the
  * token key, no OS package manager after npm. Its terminals start the CLI with no shell, so `run` takes `--cwd`.
  */
@@ -29,7 +29,7 @@ export const linuxClient: ClientTarget = {
   },
   shellTools: { names: ['xdg-terminal-exec', 'secret-tool'], absolute: {} },
 
-  executable: () => testBuildExecutable('backend', 'src', 'AgentsTray.App.Linux', 'bin', 'test-engine', 'Debug', 'net10.0',
+  executable: () => testBuildExecutable('frontend', 'maui', 'src', 'AgentsTray.App.Linux', 'bin', 'test-engine', 'Debug', 'net10.0',
     'agents-tray'),
   cli: () => cliBesideApp(linuxClient.executable(), 'agents-tray-cli'),
   dataFolder: (folders: DataFolders) => path.join(folders.xdgData, 'AgentsTray'),

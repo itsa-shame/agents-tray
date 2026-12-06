@@ -22,7 +22,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\AgentsTray.UI\AgentsTray.UI.csproj"/>
-        <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj"/>
+        <ProjectReference Include="..\..\..\..\backend\src\AgentsTray.Core\AgentsTray.Core.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

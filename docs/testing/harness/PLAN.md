@@ -37,7 +37,7 @@ e2e  (Playwright, TypeScript)                       test build of the app (-p:Te
                                                                as its registry
 ```
 
-### 1. Test engine — `backend/src/AgentsTray.TestEngine`
+### 1. Test engine — `frontend/maui/src/AgentsTray.TestEngine`
 
 Compiled only into test builds (`-p:TestEngine=true`, which defines `AGENTS_TRAY_TEST_ENGINE`); a release build carries
 none of it. The heads add it with `builder.UseTestEngine()` next to `UseAgentsTray`.

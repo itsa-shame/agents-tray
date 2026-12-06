@@ -2,7 +2,7 @@
 .SYNOPSIS
   Builds the Windows release archive of Agents tray: agents-tray-<version>-win-x64.zip holding the
   published app and CLI in app\ (publish-windows.ps1) and the installer install.ps1 (deploy.ps1, which
-  installs from the app\ beside it). The version is <Version> from Directory.Build.props.
+  installs from the app\ beside it). The version is <Version> from common/Directory.Build.props.
 
 .PARAMETER OutDir
   Where the archive goes (default: out\ in the repository).
@@ -19,12 +19,12 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 
-[xml]$props = Get-Content -Raw (Join-Path $repo 'Directory.Build.props')
+[xml]$props = Get-Content -Raw (Join-Path $repo 'common/Directory.Build.props')
 $version = @($props.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ })[0]
-if (-not $version) { throw 'No <Version> in Directory.Build.props' }
+if (-not $version) { throw 'No <Version> in common/Directory.Build.props' }
 if ($Tag) {
     if ($Tag -notmatch '^win/(\d+\.\d+\.\d+)$') { throw "Tag '$Tag' is not win/X.Y.Z" }
-    if ($Matches[1] -ne $version) { throw "Tag $Tag does not match <Version>$version</Version> in Directory.Build.props" }
+    if ($Matches[1] -ne $version) { throw "Tag $Tag does not match <Version>$version</Version> in common/Directory.Build.props" }
 }
 
 $name = "agents-tray-$version-win-x64"

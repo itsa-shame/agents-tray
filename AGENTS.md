@@ -14,16 +14,23 @@ The repository is moving from one cross-platform MAUI app to a backend with a na
 (`docs/native-clients/PLAN.md`). Its top level:
 
 ```
-backend\      the .NET solution of today's app: src\ (Domain, Core, Persistence, Backend + BackendHost: the backend process,
-              Cli, UI, TestEngine, the three MAUI heads), tests\ (their unit and integration tests)
-frontend\     the native clients, one per OS (empty until they start)
+backend\      src\ (Domain, Core, Persistence, Backend + BackendHost: the backend process, Cli), tests\ (their unit and
+              integration tests); AgentsTray.Backend.slnx: these projects and common\
+frontend\     the clients: maui\ (today's cross-platform client: src\ UI, TestEngine, the three heads and
+              AgentsTray.App.props; tests\ their tests), the native clients beside it, one per OS (when they start);
+              AgentsTray.Frontend.slnx: the MAUI client and what it builds on: common\ (but its tests), Domain and Core
+              (referenced), Cli and BackendHost (copied beside a Debug app) with Backend and Persistence, the sandbox
 common\       what the backend and the clients share: Transport (local channels), Protocol (the API, its JSON-RPC),
-              Client (the C# client that starts and talks to the backend), Protocol.Tests
+              Client (the C# client that starts and talks to the backend), Protocol.Tests; Directory.Build.props: the
+              build properties of every .NET project and the product's <Version> (backend\, frontend\ and e2e\sandbox\
+              import it from their own Directory.Build.props)
 e2e\          the end-to-end harness: the Playwright project at the top, sandbox\ (the stand-ins and their tests)
 docs\         the manual test plans and the harness's docs (testing\), README screenshots, plans
 scripts\      build, publish, package and install scripts; assets\ the app icon
-AgentsTray.slnx, Directory.Build.props   one solution and one set of build properties for every .NET project
 ```
+
+Every project is in one of the two solutions; a project both need (Core, common\) is in both. CI and the scripts
+build projects by path, not a solution.
 
 The projects:
 
@@ -221,7 +228,7 @@ backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|an
                           keypad_xmit ahead of the text); run and switch keep System.Console
   LoggingConfiguration    every line to cli-*.log and, except for the status line, to the terminal as plain text
                           (warnings and errors on stderr)
-backend\src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) shared by all heads
+frontend\maui\src\AgentsTray.UI   net10.0 MAUI library (Controls package, no UseMaui) shared by all heads
   AgentsTrayApp, Startup  the Application (theme resources, Styles); Startup + StartupOptions: switches --show, --exit,
                           --screenshots, --render-icons, --request-automation; single instance
   Components\<Component>\ a window or a layer shared by windows: its XAML views at the top, ViewModels\ (the view models
@@ -272,7 +279,7 @@ backend\src\AgentsTray.UI         net10.0 MAUI library (Controls package, no Use
   Resources\              Texts: every text the app shows, English and Russian from Strings.resx / Strings.ru.resx,
                           embedded under fixed names and picked by the app's language setting, not the culture;
                           SettingsTexts: AppState.Texts / ISettingsService.Texts in the chosen language; Styles.xaml
-backend\src\AgentsTray.TestEngine  net10.0 MAUI library, only in a test build (-p:TestEngine=true): the end-to-end harness's
+frontend\maui\src\AgentsTray.TestEngine  net10.0 MAUI library, only in a test build (-p:TestEngine=true): the end-to-end harness's
                           engine (docs/testing/harness), in the solution's layers. TestEngineHosting.UseTestEngine,
                           EngineStarter at the top; Commands\ the JSON-RPC methods (UiCommands, ShellCommands,
                           AppCommands; Models\ WaitCondition, WaitCheck); Services\ Engine (found, checked, acted,
@@ -301,18 +308,18 @@ e2e\sandbox\AgentsTray.Sandbox    sandbox-emulator (net10.0 exe, never in a rele
                           Core's infrastructure (Logging, IO, Platform, the sandbox's user-environment file), never the
                           app's knowledge of the agents (Core\Services): it writes the agents' formats as the agents
                           do (docs/testing/harness/agents.md); Sandbox.Tests' ArchitectureTests keeps it so
-backend\src\AgentsTray.App.props  what the three heads share: executable name (agents-tray), application id and title, the XAML
+frontend\maui\src\AgentsTray.App.props  what the three heads share: executable name (agents-tray), application id and title, the XAML
                           source generator, the UI and Core references, the app icon (assets\appicon.svg); in a test
                           build the TestEngine reference (each head's MauiProgram calls UseTestEngine under
                           AGENTS_TRAY_TEST_ENGINE)
-backend\src\AgentsTray.App.Windows  MAUI head for Windows (net10.0-windows10.0.19041.0, WinUI 3; root namespace
+frontend\maui\src\AgentsTray.App.Windows  MAUI head for Windows (net10.0-windows10.0.19041.0, WinUI 3; root namespace
                           AgentsTray.App.WinUI, see Traps): Windows shell, Shell_NotifyIcon tray + Win32 menu, terminal
                           focus (UI Automation), global shortcuts; a Debug build copies the CLI beside the app
-backend\src\AgentsTray.App.Mac    MAUI head for macOS (net10.0-maccatalyst): Mac shell, NSStatusItem + NSMenu, card panel, panel
+frontend\maui\src\AgentsTray.App.Mac  MAUI head for macOS (net10.0-maccatalyst): Mac shell, NSStatusItem + NSMenu, card panel, panel
                           windows; AutomationRequest: --request-automation through AEDeterminePermissionToAutomateTarget;
                           MacHelperSetup: at every start the bundle's Contents/Helpers/agents-tray-cli -> <data>/bin,
                           and the status lines when it copied
-backend\src\AgentsTray.App.Linux  MAUI head on the GTK4 backend (net10.0): GTK shell, StatusNotifierItem + DBusMenu over D-Bus
+frontend\maui\src\AgentsTray.App.Linux  MAUI head on the GTK4 backend (net10.0): GTK shell, StatusNotifierItem + DBusMenu over D-Bus
                           (StableMenuIds + MenuLayout: the menu's ids, one id per item and set of properties),
                           LinuxPanels (whether the panel under the tray icon is light, by desktop), Card\ LinuxPlacement
                           (the card's X11 place and direction, PixelRect), workarounds for the backend's gaps (gesture
@@ -333,14 +340,14 @@ backend\tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return
 backend\tests\AgentsTray.Persistence.Tests   the database on temp files: schema, constraints, entities and
                           repositories, mapping and its round trips, the import, the 0.8.0 readers; InMemory\ the
                           repositories over lists (ItemSync's tests)
-backend\tests\AgentsTray.UI.Tests     mirrors the UI's folders: Design (palette, marks, rings, row widths, SVG paths, tile tints,
+frontend\maui\tests\AgentsTray.UI.Tests  mirrors the UI's folders: Design (palette, marks, rings, row widths, SVG paths, tile tints,
                           the tray icon raster), Components\ Card (card rows, tiles, recent list), History (session
                           search), Settings (settings tree and search, shortcuts, versions page), Tips (session tips),
                           Menus (menu placement), Platform (the macOS card's place under its
                           icon), Text (plurals, formatting, middle ellipsis) and Resources (every text and help in both
                           languages, the state's texts); ArchitectureTests (the UI uses no Core service, no database type,
                           and of the backend only what opens it)
-backend\tests\AgentsTray.App.Linux.Tests   the Linux tray's D-Bus layer, its menu (stable ids) and icon, without a bus;
+frontend\maui\tests\AgentsTray.App.Linux.Tests  the Linux tray's D-Bus layer, its menu (stable ids) and icon, without a bus;
                           LinuxPanels; the card's X11 place (LinuxPlacement)
 backend\tests\AgentsTray.Cli.Tests    the CLI: Arguments, the Command base (failures, exit codes, Enter), PlainConsole, uninstall's file
                           removal (links as junctions on Windows), run's question to the backend (FakeBackend: answered,
@@ -354,7 +361,7 @@ e2e\sandbox\AgentsTray.Sandbox.Tests   mirrors the Sandbox's folders: the roles,
                           lines, WinGet manifests and version lists, the user's Path, the version trailer, file
                           replacement; Logging (stdout / stderr / file, secrets, prompts); ArchitectureTests (no app
                           service, no other layer)
-backend\tests\AgentsTray.TestEngine.Tests   the test engine's plain parts, in its folders: switches, params, waits, model values,
+frontend\maui\tests\AgentsTray.TestEngine.Tests  the test engine's plain parts, in its folders: switches, params, waits, model values,
                           journal, menus, pending answers, hovers
 e2e                 Playwright (TypeScript, pnpm, Node 24): the test build started in a sandbox per test and driven
                           through its engine (docs/testing/harness/README.md, Layout); specs\NN-<area>\ (the tests of
@@ -650,7 +657,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 |---|---|
 | .NET MAUI, three heads over one UI library | One XAML card for every OS. MAUI targets Windows and Mac Catalyst; Linux runs on the GTK4 backend from dotnet/maui-labs (experimental, own head on plain net10.0). |
 | UI library without UseMaui (Controls package only) | The Linux head consumes it and it builds without the MAUI workload. |
-| One project per head (`AgentsTray.App.Windows`, `.Mac`, `.Linux`), each with its files in its root | One target framework per project: a publish for a RID restores only that system, the installers pass nothing to pick a target, and no system's files reach another's build (the Mac Catalyst target used to carry Windows' App.xaml and manifest). The three look alike: `WindowsProjectFolder` / `MacCatalystProjectFolder` point at the project's root instead of MAUI's `Platforms\<system>`, and the SDK's globs that then reach `obj\` are corrected in the csproj (see Traps). What they share is in `backend\src\AgentsTray.App.props`. |
+| One project per head (`AgentsTray.App.Windows`, `.Mac`, `.Linux`), each with its files in its root | One target framework per project: a publish for a RID restores only that system, the installers pass nothing to pick a target, and no system's files reach another's build (the Mac Catalyst target used to carry Windows' App.xaml and manifest). The three look alike: `WindowsProjectFolder` / `MacCatalystProjectFolder` point at the project's root instead of MAUI's `Platforms\<system>`, and the SDK's globs that then reach `obj\` are corrected in the csproj (see Traps). What they share is in `frontend\maui\src\AgentsTray.App.props`. |
 | Windows keeps the Main the XAML compiler generates from App.xaml; the single instance is settled in `App.OnLaunched` | A `Program.cs` of its own (as on macOS and Linux) needs `DISABLE_XAML_GENERATED_MAIN`, and Rider's code analysis ignores that symbol: it reported two entry points until `StartupObject` named the class as well. Two workarounds for one file's symmetry; the cost of the generated one is small: a second start (`agents-tray --show`) brings up WinUI before it hands over the message and leaves with `Environment.Exit` (measured: under 0.2 s). |
 | Platform code behind `IPlatformShell`; pure parts in Core, the UI or the Linux head | MAUI has no tray API and no window placement on Linux; the command builders and parsers (Core) and the card's placement (`MenuBarPlacement` in the UI, since the Mac head has no test project; `LinuxPlacement` in the Linux head) stay unit-testable on any OS. |
 | Tray icon rasterized in Core (4×4 supersampling, stroke digits) | Same pixels everywhere: HICON on Windows, PNG template on macOS, ARGB32 IconPixmap for StatusNotifierItem. No graphics stack per platform. |
@@ -1047,16 +1054,16 @@ dotnet test backend\tests\AgentsTray.Core.Tests --collect:"XPlat Code Coverage"
 dotnet test backend\tests\AgentsTray.Persistence.Tests
 dotnet test backend\tests\AgentsTray.Backend.Tests
 dotnet test common\AgentsTray.Protocol.Tests
-dotnet test backend\tests\AgentsTray.UI.Tests
-dotnet test backend\tests\AgentsTray.App.Linux.Tests
+dotnet test frontend\maui\tests\AgentsTray.UI.Tests
+dotnet test frontend\maui\tests\AgentsTray.App.Linux.Tests
 dotnet test backend\tests\AgentsTray.Cli.Tests
-dotnet test backend\tests\AgentsTray.TestEngine.Tests
+dotnet test frontend\maui\tests\AgentsTray.TestEngine.Tests
 dotnet test e2e\sandbox\AgentsTray.Sandbox.Tests
 dotnet test backend\tests\AgentsTray.Cli.IntegrationTests   # needs Docker with Linux containers
 cd e2e; pnpm install; pnpm test                             # end-to-end: builds the test build, runs the specs
-dotnet build backend\src\AgentsTray.App.Windows
-dotnet build backend\src\AgentsTray.App.Mac                 # type-checks the macOS shell on Windows
-dotnet build backend\src\AgentsTray.App.Linux
+dotnet build frontend\maui\src\AgentsTray.App.Windows
+dotnet build frontend\maui\src\AgentsTray.App.Mac                 # type-checks the macOS shell on Windows
+dotnet build frontend\maui\src\AgentsTray.App.Linux
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1 -Target <scratch> -NoStatusLine -NoStart
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Uninstall -Target <scratch>
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -OutDir <scratch>   # Windows archive
@@ -1120,7 +1127,7 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   `history`, `historyvm`, `settingsvm`, `rows`, `editors`, `tips`, `tipmodels`, `menus`, `controls`, `design`,
   `resources`). The UI's tests mirror its folders.
 - One top-level type per file, named after it (a private nested type stays in its owner); the namespace follows the
-  folder (`AgentsTray.App.Linux.Tray.DBus` for `backend\src\AgentsTray.App.Linux\Tray\DBus\`, the Windows head's root namespace
+  folder (`AgentsTray.App.Linux.Tray.DBus` for `frontend\maui\src\AgentsTray.App.Linux\Tray\DBus\`, the Windows head's root namespace
   being `AgentsTray.App.WinUI`).
 - Member order in a type: properties first, then the fields (constants and static fields with them), then the
   constructors, the finalizer / `Dispose`, then the methods and the rest; within a group the written order stays. Files

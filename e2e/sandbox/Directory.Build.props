@@ -1,0 +1,4 @@
+<Project>
+    <!-- The build properties every .NET project shares (version, language, warnings) live in common/. -->
+    <Import Project="$(MSBuildThisFileDirectory)..\..\common\Directory.Build.props" />
+</Project>
