@@ -343,7 +343,7 @@ configuration of its own.
    the helper back from the bundle: INS-38).
 
 **Expect:**
-- An alert **Couldn't start the agent** names `<cli>`; `app-*.log` has `launch: missing <cli>`.
+- An alert **Couldn't start the agent** names `<cli>`; `backend-*.log` has `launch: missing <cli>`.
 
 ### CARD-25 · With every tile hidden, "New agent" starts nothing
 `P3` · `config`

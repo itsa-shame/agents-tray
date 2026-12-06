@@ -1,7 +1,7 @@
 # Manual test plans
 
 Step-by-step checks of every feature of Agents tray, written so that a person or an agent with computer use
-(screenshots, clicks, typing) can run them without knowing the code. The unit tests (`tests/`)
+(screenshots, clicks, typing) can run them without knowing the code. The unit tests (`backend/tests/`)
 cover the logic; these plans cover what only the running app shows: the tray, the card, the windows, the
 terminals it opens, the files it writes and the agents it starts.
 
@@ -134,17 +134,19 @@ Results: `pass`, `fail` (with what was seen), `blocked` (a need could not be met
   and `claude setup-token` ignores Ctrl+C and Esc at "Paste code here".
 - A one-word prompt keeps quota use small, but its reply takes 1–2 s, about one refresh of the card. To see
   "working", open the card right after sending and screenshot at once; agy shows it longer while it runs a command.
-- Prefer files as evidence (the settings database, `status/`, `logs/app-*.log`, `logs/cli-*.log`) over
+- Prefer files as evidence (the settings database, `status/`, `logs/app-*.log`, `logs/backend-*.log`, `logs/cli-*.log`) over
   pixels.
 - The settings and subscriptions are in `<data>/agents-tray.db` (SQLite; tables in README.md, Settings). Read it with
   `sqlite3` (macOS has it; Windows: `winget install SQLite.SQLite`; Linux: `sudo apt install sqlite3`), e.g.
   `sqlite3 <data>/agents-tray.db "select language, last_folder from general_settings"`; reading while the app runs is
   fine, quit the app before editing rows. A backup of the settings is a copy of `agents-tray.db` taken with the app
   quit. `config.json` and `accounts.json` appear only in the import cases (an update from 0.8.0, renamed `*.imported`).
-- Logs: the app writes `<data>/logs/app-yyyyMMdd.log`, the CLI `<data>/logs/cli-yyyyMMdd.log` (`app-20261202.log`).
+- Logs: the app writes `<data>/logs/app-yyyyMMdd.log` (its own UI: the card, the menus, shortcuts, focus), its backend
+  `<data>/logs/backend-yyyyMMdd.log` (the process the app starts: settings, subscriptions, scans, launches, installs), the
+  CLI `<data>/logs/cli-yyyyMMdd.log` (`app-20261202.log`).
   A new file starts every day and when the current one reaches 1 MB (`app-20261202_001.log`, `_002` …); the last 7 of
   each kind are kept. A line reads `<time> <INF|WRN|ERR> <logging class>: <message>`, an exception's stack below it.
-  In the plans `app-*.log` and `cli-*.log` mean the newest file of that kind; a search may cover them all. The CLI
+  In the plans `app-*.log`, `backend-*.log` and `cli-*.log` mean the newest file of that kind; a search may cover them all. The CLI
   writes to its file the same lines it shows in the terminal (the status line only to the file), and opens the file
   at its first line, so a status-line run that saves its record leaves no file behind.
 - After a failed case, write down what was seen and go on; do not fix the app or the data mid-run. Restore from the

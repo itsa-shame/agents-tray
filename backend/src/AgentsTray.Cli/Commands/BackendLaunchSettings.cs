@@ -1,0 +1,69 @@
+using System.Text.Json;
+using AgentsTray.Client;
+using AgentsTray.Core.Instance.Protocol;
+using AgentsTray.Domain.Launch;
+using AgentsTray.Protocol;
+using AgentsTray.Protocol.Rpc;
+using Microsoft.Extensions.Logging;
+
+namespace AgentsTray.Cli.Commands;
+
+/// <summary>
+///     <c>run</c>'s question to the running backend: what the launch reads from the settings in use. Null when no
+///     backend runs (the CLI never starts one), when it does not answer within <see cref="AnswerTimeout" />, or when its
+///     answer is not usable; the CLI reads the database then.
+/// </summary>
+public static class BackendLaunchSettings
+{
+    public static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(1);
+
+    public static async Task<LaunchSettings?> AskAsync(string backendDir, LaunchQuery query, ILogger logger)
+    {
+        using var timeout = new CancellationTokenSource(AnswerTimeout);
+        var connector = new BackendConnector(new BackendClientOptions(backendDir, "agents-tray-cli"), logger);
+        RpcConnection connection;
+        try
+        {
+            (connection, _) = await connector.ConnectAsync(new RpcHandlers(), timeout.Token);
+        }
+        catch (BackendException error) when (error.Code == BackendErrorCode.Unavailable)
+        {
+            logger.LogDebug("settings: no backend runs ({Message}); reading the database", error.Message);
+            return null;
+        }
+        catch (OperationCanceledException)
+        {
+            logger.LogWarning("settings: the backend did not answer within {Seconds} s; reading the database",
+                AnswerTimeout.TotalSeconds);
+            return null;
+        }
+
+        await using (connection)
+        {
+            JsonElement answer;
+            try
+            {
+                answer = await connection.CallAsync<JsonElement>(BackendProtocol.LaunchSettings,
+                    new { agent = query.Agent, account = query.AccountId, config = query.ConfigId }, timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                logger.LogWarning("settings: the backend did not answer within {Seconds} s; reading the database",
+                    AnswerTimeout.TotalSeconds);
+                return null;
+            }
+            catch (BackendException error)
+            {
+                logger.LogWarning("settings: the backend could not answer ({Message}); reading the database",
+                    error.Message);
+                return null;
+            }
+
+            var decoded = LaunchWire.DecodeAnswer(answer.GetRawText(), query);
+            if (decoded.Problem is { } problem)
+                logger.LogWarning("settings: the backend's answer is not usable ({Problem}); reading the database",
+                    problem);
+            return decoded.Settings;
+        }
+    }
+}

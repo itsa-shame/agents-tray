@@ -411,7 +411,7 @@ installed with its native installer.
 - The Secret Service holds the key: `secret-tool lookup service AgentsTray account token-key` prints it.
 - Without `secret-tool` (or with the Secret Service locked and the unlock refused) the form shows "That didn't work: …"
   naming the Secret Service, and nothing is saved.
-- Neither `agents-tray.db` (`grep -c sk-ant- <data>/agents-tray.db` prints 0) nor any log contains the token; `app-*.log` has "accounts: added a subscription".
+- Neither `agents-tray.db` (`grep -c sk-ant- <data>/agents-tray.db` prints 0) nor any log contains the token; `backend-*.log` has "accounts: added a subscription".
 
 ### SUB-27 · A token subscription's agent gets the token only in its environment
 `P2` · `agent`

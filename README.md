@@ -95,8 +95,9 @@ them wait (on macOS, where menu-bar icons are monochrome: a filled disc or a rin
 ## Install
 
 Download the archive for your system from this repository's **Releases** page, check it against its
-`.sha256` file and unpack it. On Windows and Linux, run the install script inside: it installs the app and
-its helper `agents-tray-cli` for the current user (no administrator rights), points Claude Code's status
+`.sha256` file and unpack it. On Windows and Linux, run the install script inside: it installs the app,
+its helper `agents-tray-cli` and its backend `agents-tray-backend` (a process the app starts while it runs and that
+goes with it) for the current user (no administrator rights), points Claude Code's status
 line at the helper — and the Antigravity CLI's, when that is installed — (backing up each `settings.json` as
 `settings.json.bak-agents-tray-*`) and starts the app. Running the script of a newer archive updates the
 installed copy, also while agents started from the tray are running. The macOS archive holds only the app,
@@ -398,9 +399,9 @@ options and keywords, in English and Russian whatever the interface language).
 
 <img src="docs/screenshots/settings-tiles-dark.png" alt="The tiles page: the view, and every subscription with a check box and a background colour" width="760">
 
-The settings and the subscriptions are kept in `agents-tray.db` in the data folder, a SQLite database the app writes;
-change them in the app. `agents-tray-cli run` asks the running app for what a launch needs and reads the database
-itself only when the app is not running. A save is all or nothing; a file that turns out not to be a
+The settings and the subscriptions are kept in `agents-tray.db` in the data folder, a SQLite database the app's
+backend (`agents-tray-backend`, started by the app) writes; change them in the app. `agents-tray-cli run` asks the
+running backend for what a launch needs and reads the database itself only when the app is not running. A save is all or nothing; a file that turns out not to be a
 database is moved aside (`agents-tray.db.corrupt-<time>`) and the settings start over. To look inside:
 `sqlite3 agents-tray.db "select * from general_settings"` (macOS has `sqlite3`; `winget install SQLite.SQLite`,
 `apt install sqlite3`), with the app quit before editing anything.
@@ -539,12 +540,12 @@ rm -rf ~/.local/lib/agents-tray ~/.local/share/applications/agents-tray.desktop 
 ## Development
 
 ```powershell
-dotnet test tests\AgentsTray.Core.Tests                                    # Core: logic, files, commands per OS
-dotnet test tests\AgentsTray.Cli.Tests                                     # the CLI, unit and as a process
-dotnet test tests\AgentsTray.Cli.IntegrationTests                          # the CLI's download, needs Docker
-dotnet build src\AgentsTray.App.Windows                                    # Windows head
-dotnet build src\AgentsTray.App.Mac                                        # macOS head (compiles on Windows too)
-dotnet build src\AgentsTray.App.Linux                                      # Linux head (no workload)
+dotnet test backend\tests\AgentsTray.Core.Tests                            # Core: logic, files, commands per OS
+dotnet test backend\tests\AgentsTray.Cli.Tests                             # the CLI, unit and as a process
+dotnet test backend\tests\AgentsTray.Cli.IntegrationTests                  # the CLI's download, needs Docker
+dotnet build frontend\maui\src\AgentsTray.App.Windows                            # Windows head
+dotnet build frontend\maui\src\AgentsTray.App.Mac                                # macOS head (compiles on Windows too)
+dotnet build frontend\maui\src\AgentsTray.App.Linux                              # Linux head (no workload)
 agents-tray --screenshots docs\screenshots                                 # the README images, made-up data
 agents-tray --render-icons <folder>                                        # every tray icon state
 scripts\package-windows.ps1 -OutDir <folder>                               # the Windows release archive
@@ -570,7 +571,7 @@ release, which tags its run's commit `vX.Y.Z`; the others add their archives, an
 name is replaced (a tag moved to a new build). The release's text is the version's section of
 [CHANGELOG.md](CHANGELOG.md) and a table of the three archives, written again at every publish
 (`scripts/publish-release.ps1 -NotesFor X.Y.Z` shows it). The version in the tag must equal `<Version>` in
-`Directory.Build.props`:
+`common/Directory.Build.props`:
 
 ```powershell
 # after setting <Version>0.8.0</Version>, adding "## 0.8.0" to CHANGELOG.md and committing

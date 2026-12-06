@@ -1,0 +1,20 @@
+using AgentsTray.Domain.Sessions;
+
+namespace AgentsTray.Protocol.Api;
+
+/// <summary>The agents' sessions: a scan of the running ones, the finished ones, stopping one.</summary>
+public interface ISessionsApi
+{
+    /// <summary>Reads every agent now (the client decides how often: the card asks more often while it is open).</summary>
+    Task<SessionsSnapshot> ScanAsync(SessionsQuery query, CancellationToken cancel = default);
+
+    /// <summary>Up to <paramref name="max" /> finished sessions per agent, newest first, without <paramref name="excludeIds" />.</summary>
+    Task<IReadOnlyList<RecentSession>> HistoryAsync(IReadOnlyCollection<string> excludeIds, int max,
+        CancellationToken cancel = default);
+
+    /// <summary>The folders Claude Code was used in last (its history file), before the first detailed scan.</summary>
+    Task<IReadOnlyList<string>> RecentFoldersAsync(int max, CancellationToken cancel = default);
+
+    /// <summary>Ends a session's process and every process it started.</summary>
+    Task<SessionStopOutcome> StopAsync(SessionStop stop);
+}

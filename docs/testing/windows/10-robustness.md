@@ -74,7 +74,7 @@ first start of the new version after 0.8.0.
 
 **Expect:**
 - While the file is locked the app starts with the defaults and the main subscriptions and keeps changes in memory only;
-  `app-*.log` has the error `settings: could not read the database, changes will not be saved`; it does not crash.
+  `backend-*.log` has the error `settings: could not read the database, changes will not be saved`; it does not crash.
 - The CLI's `versions` fails with `The tray app's settings could not be read: …`.
 - After step 4 the hash of `agents-tray.db` equals the one from step 1, and after the restart the second subscription
   is back.
@@ -156,7 +156,7 @@ first start of the new version after 0.8.0.
    `Get-ChildItem "$env:LOCALAPPDATA\AgentsTray" -Recurse -File | Select-String -Pattern 'sk-ant-' -List | Select Path`
 
 **Expect:**
-- No hit: not in `agents-tray.db`, `config.json.imported`, `accounts.json.imported` (where they exist), `logs\app-*.log`, `logs\cli-*.log`, `status\`, `launches\`.
+- No hit: not in `agents-tray.db`, `config.json.imported`, `accounts.json.imported` (where they exist), `logs\app-*.log`, `logs\backend-*.log`, `logs\cli-*.log`, `status\`, `launches\`.
 - `accounts.protected_token` holds the token only as a DPAPI blob (base64, no `sk-ant-`).
 
 ### ROB-09 · An agent started from the tray is not a child of a Claude session

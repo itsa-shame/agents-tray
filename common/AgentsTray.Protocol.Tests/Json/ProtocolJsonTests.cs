@@ -1,0 +1,141 @@
+using System.Text.Json;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Draft;
+using AgentsTray.Domain.Installations;
+using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Sessions;
+using AgentsTray.Protocol.Json;
+using AgentsTray.Protocol.Models;
+
+namespace AgentsTray.Protocol.Tests.Json;
+
+public class ProtocolJsonTests
+{
+    [Fact]
+    public void The_settings_come_back_equal()
+    {
+        var back = RoundTrip(Samples.Config);
+
+        Assert.Equal(Samples.Config, back);
+        Assert.Equal(TileColor.Teal, back.Tiles.For("work").Color);
+        Assert.True(back.History.IsHidden("/tmp/scratch"));
+        Assert.Equal("plan", back.LaunchConfigs.For(AgentKind.Claude).ChoiceOf("work"));
+        Assert.Equal(Samples.Config.LaunchConfigs, back.LaunchConfigs);
+    }
+
+    [Fact]
+    public void The_subscriptions_come_back_equal()
+    {
+        var back = RoundTrip(Samples.Accounts);
+
+        Assert.Equal(Samples.Accounts.Accounts, back.Accounts);
+        Assert.Equal("work", back.DefaultAccountId);
+    }
+
+    [Fact]
+    public void A_sessions_snapshot_keeps_every_part()
+    {
+        var back = RoundTrip(Samples.Sessions);
+
+        Assert.Equal(Samples.Sessions.Sessions, back.Sessions);
+        Assert.Equal(AgentKind.Codex, back.Sessions[1].Agent);
+        Assert.Equal(Samples.Sessions.Recent, back.Recent);
+        Assert.Equal(Samples.Sessions.Usage["main"].Windows, back.Usage["main"].Windows);
+        Assert.Equal([AgentKind.Claude, AgentKind.Codex], back.Installed);
+        Assert.Equal([AgentKind.Claude], back.SignedIn);
+        Assert.Equal(Samples.Sessions.Error, back.Error);
+        Assert.Equal(Samples.Sessions.Now, back.Now);
+    }
+
+    [Fact]
+    public void Installs_feeds_and_freezes_keep_every_part()
+    {
+        var back = RoundTrip(Samples.Versions);
+
+        Assert.Equal(Samples.Install.KeptVersions, back.For(AgentKind.Claude).Installs[0].KeptVersions);
+        Assert.Equal("claude-code", back.For(AgentKind.Claude).Installs[0].PackageId);
+        Assert.Equal("1.0.0", back.For(AgentKind.Claude).DaemonVersion);
+        Assert.True(back.FreezeOf(AgentKind.Claude).IsFrozen);
+        Assert.Equal(Samples.Feed.List.Versions, RoundTrip(Samples.Feed).List.Versions);
+    }
+
+    [Fact]
+    public void Every_case_of_a_closed_hierarchy_comes_back_as_itself()
+    {
+        foreach (var plan in Samples.Plans) Assert.Equal(plan.GetType(), RoundTrip(plan).GetType());
+        foreach (var outcome in Samples.Outcomes) Assert.Equal(outcome, RoundTrip(outcome));
+        foreach (var outcome in Samples.StopOutcomes) Assert.Equal(outcome, RoundTrip(outcome));
+
+        var run = Assert.IsType<SwitchPlan.Run>(RoundTrip(Samples.Plans[0]));
+        Assert.Equal(["install", "-g", "x@1"], run.Spec.Arguments);
+        Assert.Null(run.Spec.Environment["REMOVED"]);
+        Assert.Equal(new SwitchPlan.Unsupported(SwitchBlock.ToolMissing, "npm"), RoundTrip(Samples.Plans[3]));
+    }
+
+    [Fact]
+    public void Every_case_of_every_hierarchy_has_a_sample()
+    {
+        Assert.Equal(DomainPolymorphism.CasesOf(typeof(SwitchPlan)).Count, Samples.Plans.Count);
+        Assert.Equal(DomainPolymorphism.CasesOf(typeof(LaunchOutcome)).Count, Samples.Outcomes.Count);
+        Assert.Equal(DomainPolymorphism.CasesOf(typeof(SessionStopOutcome)).Count, Samples.StopOutcomes.Count);
+    }
+
+    [Fact]
+    public void A_case_says_its_kind()
+    {
+        var json = JsonSerializer.Serialize<LaunchOutcome>(new LaunchOutcome.AgentNotFound(AgentKind.Codex, "codex"),
+            ProtocolJson.Options);
+
+        Assert.Equal("""{"kind":"agentNotFound","agent":"codex","command":"codex"}""", json);
+    }
+
+    [Fact]
+    public void The_draft_and_the_requests_come_back_equal()
+    {
+        Assert.Equal(Samples.Draft, RoundTrip(Samples.Draft));
+        var request = new LaunchRequest("/home/user/Projects/site", "work", "11111111-2222-4333-8444-555555555561",
+            AgentKind.Codex, true, "plan");
+        Assert.Equal(request, RoundTrip(request));
+        var stop = new SessionStop(41_001, 133_000_000_000, Samples.Now, "11111111-2222-4333-8444-555555555551");
+        Assert.Equal(stop, RoundTrip(stop));
+        Assert.Equal(new SessionsQuery(true, 5, 8), RoundTrip(new SessionsQuery(true, 5, 8)));
+        Assert.Equal(new SeedItem("config", "config.toml", false), RoundTrip(new SeedItem("config", "config.toml", false)));
+        Assert.Equal(new ScriptFailure(AutomationPermission.Denied, "not allowed"),
+            RoundTrip(new ScriptFailure(AutomationPermission.Denied, "not allowed")));
+        Assert.Equal(new BackendInfo("/home/user/.local/share/AgentsTray", true),
+            RoundTrip(new BackendInfo("/home/user/.local/share/AgentsTray", true)));
+    }
+
+    [Fact]
+    public void A_change_of_the_subscriptions_keeps_its_error()
+    {
+        var failed = RoundTrip(AccountsChange.Fail(AccountError.NameTaken));
+        var done = RoundTrip(AccountsChange.Ok(Samples.Accounts));
+
+        Assert.Equal(AccountError.NameTaken, failed.Error);
+        Assert.True(done.IsOk);
+        Assert.Equal(Samples.Accounts.Accounts, done.Value!.Accounts);
+    }
+
+    [Fact]
+    public void Computed_properties_and_nulls_stay_off_the_wire()
+    {
+        var json = JsonSerializer.Serialize(Samples.Sessions.Sessions[1], ProtocolJson.Options);
+
+        Assert.DoesNotContain("working", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("folderName", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("contextPercent", json, StringComparison.Ordinal);
+        Assert.Contains("\"status\":\"waiting\"", json, StringComparison.Ordinal);
+    }
+
+    /// <summary>Written, read back, written again: the same JSON, and the value read.</summary>
+    private static T RoundTrip<T>(T value)
+    {
+        var json = JsonSerializer.Serialize(value, ProtocolJson.Options);
+        var back = JsonSerializer.Deserialize<T>(json, ProtocolJson.Options)!;
+        Assert.Equal(json, JsonSerializer.Serialize(back, ProtocolJson.Options));
+        return back;
+    }
+}

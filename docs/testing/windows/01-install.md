@@ -371,7 +371,7 @@ as administrator).
 
 **Expect:**
 - Step 2: `config.json` and `accounts.json` were renamed to `config.json.imported` and `accounts.json.imported`
-  (both kept); `app-*.log` has `settings: imported config.json into the database` and
+  (both kept); `backend-*.log` has `settings: imported config.json into the database` and
   `settings: imported accounts.json into the database`. The queries return `ru`, `newTab` and the pinned folder, and
   the subscriptions as in 0.8.0; the card shows them as before.
 - Step 3: the new `config.json` is not imported while the database has settings: it stays where it is, and

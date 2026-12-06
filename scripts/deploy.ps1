@@ -48,10 +48,11 @@ function Stop-App {
         $exit = Start-Process -FilePath $appExe -ArgumentList '--exit' -PassThru
         [void]$exit.WaitForExit(15000)
     }
-    foreach ($process in Get-Process -Name 'agents-tray' -ErrorAction SilentlyContinue) {
+    # The backend goes with the app (asked to on its exit, else a few seconds after its last client).
+    foreach ($process in Get-Process -Name 'agents-tray', 'agents-tray-backend' -ErrorAction SilentlyContinue) {
         if ($process.Path -and -not $process.Path.StartsWith($Target, [StringComparison]::OrdinalIgnoreCase)) { continue }
         if (-not $process.WaitForExit(5000)) {
-            Write-Warning "agents-tray (pid $($process.Id)) did not exit; stopping it."
+            Write-Warning "$($process.ProcessName) (pid $($process.Id)) did not exit; stopping it."
             $process.Kill()
         }
     }

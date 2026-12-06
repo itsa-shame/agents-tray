@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!--
+          Local channels between processes of one user: a named pipe on Windows, a Unix domain socket on macOS and Linux.
+          No references, so the backend, its clients and the tray app's instance channel all use it.
+        -->
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>AgentsTray.Transport</RootNamespace>
+    </PropertyGroup>
+
+</Project>

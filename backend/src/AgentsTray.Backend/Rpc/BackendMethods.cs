@@ -1,0 +1,159 @@
+using System.Text.Json;
+using AgentsTray.Core.Instance.Protocol;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Draft;
+using AgentsTray.Domain.Installations;
+using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Sessions;
+using AgentsTray.Protocol;
+using AgentsTray.Protocol.Json;
+using AgentsTray.Protocol.Rpc;
+
+namespace AgentsTray.Backend.Rpc;
+
+/// <summary>
+///     The protocol's methods over the backend's API, one call each (<see cref="BackendProtocol" />). A call runs on the
+///     connection's reading thread up to its first wait: a change of the settings or subscriptions is made, saved and
+///     published there, in the order the requests came.
+/// </summary>
+public sealed class BackendMethods
+{
+    private readonly LocalBackend _backend;
+    private readonly Dictionary<string, Func<RpcParams, CancellationToken, Task<JsonElement?>>> _methods =
+        new(StringComparer.Ordinal);
+
+    public BackendMethods(LocalBackend backend)
+    {
+        _backend = backend;
+        AddSessions();
+        AddSubscriptions();
+        AddSettings();
+        AddInstallations();
+        AddLaunch();
+    }
+
+    /// <summary>The methods served, for the protocol's tests.</summary>
+    public IReadOnlyCollection<string> Names => _methods.Keys;
+
+    public Task<JsonElement?> HandleAsync(string method, RpcParams parameters, CancellationToken cancel)
+    {
+        return _methods.TryGetValue(method, out var call)
+            ? call(parameters, cancel)
+            : throw RpcException.UnknownMethod(method);
+    }
+
+    private void AddSessions()
+    {
+        var sessions = _backend.Sessions;
+        Add(BackendProtocol.SessionsScan, (p, c) => sessions.ScanAsync(p.Get<SessionsQuery>("query"), c));
+        Add(BackendProtocol.SessionsHistory,
+            (p, c) => sessions.HistoryAsync(p.Optional<List<string>>("excludeIds") ?? [], p.Get<int>("max"), c));
+        Add(BackendProtocol.SessionsRecentFolders, (p, c) => sessions.RecentFoldersAsync(p.Get<int>("max"), c));
+        Add(BackendProtocol.SessionsStop, (p, _) => sessions.StopAsync(p.Get<SessionStop>("stop")));
+    }
+
+    private void AddSubscriptions()
+    {
+        var subscriptions = _backend.Subscriptions;
+        Add(BackendProtocol.SubscriptionsRename,
+            (p, _) => subscriptions.RenameAsync(p.Get<string>("id"), p.Get<string>("name")));
+        Add(BackendProtocol.SubscriptionsSetDefault, (p, _) => subscriptions.SetDefaultAsync(p.Get<string>("id")));
+        Add(BackendProtocol.SubscriptionsRemove, (p, _) => subscriptions.RemoveAsync(p.Get<string>("id")));
+        AddVoid(BackendProtocol.SubscriptionsDeleteFolder,
+            (p, _) => subscriptions.DeleteFolderAsync(p.Get<AgentKind>("agent"), p.Get<string>("id")));
+        Add(BackendProtocol.SubscriptionsSeedChoices,
+            (p, _) => subscriptions.SeedChoicesAsync(p.Get<AgentKind>("agent")));
+        Add(BackendProtocol.SubscriptionsAddWithFolder, (p, _) => subscriptions.AddWithFolderAsync(
+            p.Get<AgentKind>("agent"), p.Get<string>("name"), p.Get<List<SeedItem>>("items")));
+        Add(BackendProtocol.SubscriptionsAddWithToken,
+            (p, _) => subscriptions.AddWithTokenAsync(p.Get<string>("name"), p.Get<string>("token")));
+    }
+
+    private void AddSettings()
+    {
+        var settings = _backend.Settings;
+        AddVoid(BackendProtocol.SettingsApply, (p, _) => settings.ApplyAsync(p.Get<SettingsDraft>("draft")));
+        AddVoid(BackendProtocol.SettingsSetLanguage, (p, _) => settings.SetLanguageAsync(p.Get<Language>("language")));
+        AddVoid(BackendProtocol.SettingsSetTerminal,
+            (p, _) => settings.SetTerminalAsync(p.Get<TerminalTarget>("terminal")));
+        AddVoid(BackendProtocol.SettingsSetHotkey,
+            (p, _) => settings.SetHotkeyAsync(p.Get<HotkeyAction>("action"), p.Optional<Hotkey>("hotkey")));
+        AddVoid(BackendProtocol.SettingsSetTileLook,
+            (p, _) => settings.SetTileLookAsync(p.Get<string>("id"), p.Get<TileLook>("look")));
+        AddVoid(BackendProtocol.SettingsShowAllTiles, (_, _) => settings.ShowAllTilesAsync());
+        AddVoid(BackendProtocol.SettingsSetSubscriptionView,
+            (p, _) => settings.SetSubscriptionViewAsync(p.Get<TileMode>("view")));
+        AddVoid(BackendProtocol.SettingsPinFolder, (p, _) => settings.PinFolderAsync(p.Optional<string>("folder")));
+        AddVoid(BackendProtocol.SettingsSetDefaultAgent,
+            (p, _) => settings.SetDefaultAgentAsync(p.Get<AgentKind>("agent")));
+        AddVoid(BackendProtocol.SettingsSetHistoryFolders,
+            (p, _) => settings.SetHistoryFoldersAsync(p.Get<HistoryFolders>("folders")));
+        AddVoid(BackendProtocol.SettingsTogglePinnedSession,
+            (p, _) => settings.TogglePinnedSessionAsync(p.Get<RecentSession>("session")));
+        AddVoid(BackendProtocol.SettingsSetSubscriptionConfig, (p, _) => settings.SetSubscriptionConfigAsync(
+            p.Get<AgentKind>("agent"), p.Get<string>("accountId"), p.Optional<string>("choice")));
+        AddVoid(BackendProtocol.SettingsSetVersionPref,
+            (p, _) => settings.SetVersionPrefAsync(p.Get<AgentKind>("agent"), p.Get<AgentVersionPref>("pref")));
+    }
+
+    private void AddInstallations()
+    {
+        var installations = _backend.Installations;
+        Add(BackendProtocol.InstallationsSnapshot, (_, c) => installations.SnapshotAsync(c));
+        Add(BackendProtocol.InstallationsScan, (p, c) => installations.ScanAsync(p.Get<AgentKind>("agent"), c));
+        Add(BackendProtocol.InstallationsCachedFeed,
+            (p, _) => installations.CachedFeedAsync(p.Get<AgentKind>("agent")));
+        Add(BackendProtocol.InstallationsFeed,
+            (p, c) => installations.FeedAsync(p.Get<AgentKind>("agent"), p.Get<bool>("refresh"), c));
+        Add(BackendProtocol.InstallationsInstallMethods,
+            (p, _) => installations.InstallMethodsAsync(p.Get<AgentKind>("agent")));
+        Add(BackendProtocol.InstallationsPlanInstall, (p, _) =>
+            installations.PlanInstallAsync(p.Get<AgentKind>("agent"), p.Get<InstallMethod>("method")));
+        Add(BackendProtocol.InstallationsPlanSwitch, (p, _) =>
+            installations.PlanSwitchAsync(p.Get<AgentInstall>("install"), p.Get<string>("version")));
+        Add(BackendProtocol.InstallationsPlanUninstall,
+            (p, _) => installations.PlanUninstallAsync(p.Get<AgentInstall>("install")));
+        Add(BackendProtocol.InstallationsSetFreeze,
+            (p, _) => installations.SetFreezeAsync(p.Get<AgentKind>("agent"), p.Get<bool>("frozen")));
+    }
+
+    private void AddLaunch()
+    {
+        var launch = _backend.Launch;
+        Add(BackendProtocol.LaunchLaunch, (p, _) => launch.LaunchAsync(p.Get<LaunchRequest>("request")));
+        Add(BackendProtocol.LaunchSetupToken, (_, _) => launch.SetupTokenAsync());
+        Add(BackendProtocol.LaunchInstall,
+            (p, _) => launch.InstallAsync(p.Get<AgentKind>("agent"), p.Get<InstallMethod>("method")));
+        Add(BackendProtocol.LaunchSwitch,
+            (p, _) => launch.SwitchAsync(p.Get<AgentInstall>("install"), p.Get<string>("version")));
+        Add(BackendProtocol.LaunchUninstall, (p, _) => launch.UninstallAsync(p.Get<AgentInstall>("install")));
+        Add(BackendProtocol.LaunchOpenFolder, (p, _) => launch.OpenFolderAsync(p.Get<string>("folder")));
+        Add(BackendProtocol.LaunchOpenDataFolder, (_, _) => launch.OpenDataFolderAsync());
+        Add(BackendProtocol.LaunchAutomaticTerminal, (_, _) => launch.AutomaticTerminalAsync());
+        _methods[BackendProtocol.LaunchSettings] = (p, _) =>
+        {
+            var query = new LaunchQuery(p.Get<AgentKind>("agent"), p.Get<string>("account"), p.Optional<string>("config"));
+            using var answer = JsonDocument.Parse(LaunchWire.Encode(_backend.AnswerLaunch(query)));
+            return Task.FromResult<JsonElement?>(answer.RootElement.Clone());
+        };
+    }
+
+    /// <summary>A method with a result, written as its declared type (a hierarchy with its kind).</summary>
+    private void Add<T>(string name, Func<RpcParams, CancellationToken, Task<T>> call)
+    {
+        _methods[name] = async (parameters, cancel) =>
+            JsonSerializer.SerializeToElement(await call(parameters, cancel).ConfigureAwait(false), ProtocolJson.Options);
+    }
+
+    /// <summary>A method without a result: null once it is done.</summary>
+    private void AddVoid(string name, Func<RpcParams, CancellationToken, Task> call)
+    {
+        _methods[name] = async (parameters, cancel) =>
+        {
+            await call(parameters, cancel).ConfigureAwait(false);
+            return null;
+        };
+    }
+}

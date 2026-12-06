@@ -10,29 +10,111 @@ A tray app for coding agents — Claude Code, OpenAI Codex CLI and Google Antigr
 Windows, macOS and Linux: an agents panel (launch agents, subscriptions with 5-hour/weekly limits)
 and a list of every active session of every agent (title, working/idle, context fill).
 
+The repository is moving from one cross-platform MAUI app to a backend with a native client per OS
+(`docs/native-clients/PLAN.md`). Its top level:
+
 ```
-src\AgentsTray.Domain     net10.0, no references: the domain models, with the rules that belong to the values themselves
+backend\      src\ (Domain, Core, Persistence, Backend + BackendHost: the backend process, Cli), tests\ (their unit and
+              integration tests); AgentsTray.Backend.slnx: these projects and common\
+frontend\     the clients: maui\ (today's cross-platform client: src\ UI, TestEngine, the three heads and
+              AgentsTray.App.props; tests\ their tests), the native clients beside it, one per OS (when they start);
+              AgentsTray.Frontend.slnx: the MAUI client and what it builds on: common\ (but its tests), Domain and Core
+              (referenced), Cli and BackendHost (copied beside a Debug app) with Backend and Persistence, the sandbox
+common\       what the backend and the clients share: Transport (local channels), Protocol (the API, its JSON-RPC),
+              Client (the C# client that starts and talks to the backend), Protocol.Tests; Directory.Build.props: the
+              build properties of every .NET project and the product's <Version> (backend\, frontend\ and e2e\sandbox\
+              import it from their own Directory.Build.props)
+e2e\          the end-to-end harness: the Playwright project at the top, sandbox\ (the stand-ins and their tests)
+docs\         the manual test plans and the harness's docs (testing\), README screenshots, plans
+scripts\      build, publish, package and install scripts; assets\ the app icon
+```
+
+Every project is in one of the two solutions; a project both need (Core, common\) is in both. CI and the scripts
+build projects by path, not a solution.
+
+The projects:
+
+```
+backend\src\AgentsTray.Domain     net10.0, no references: the domain models, with the rules that belong to the values themselves
   Ids, ValueChecks        session and subscription ids (a new subscription's id from its name); the checks a stored value
                           passes (full path, trimmed, cut)
   Agents\                 AgentKind (claude | codex | antigravity): codes, names, command names, login ids, which keep
-                          folders
+                          folders; AgentLaunchNames (the variables and the flag the tray starts an agent with)
   Accounts\               Account (name length, the setup-token check), AccountsState (a default per agent, reserved ids;
                           its changes: add with a token or a folder, rename, remove, default, each a new state or an
                           AccountError, as an AccountsChange), DefaultAccount, ITokenProtector (the port Core's DPAPI /
-                          AES-GCM protectors fill)
+                          AES-GCM protectors fill), SeedItem + SubscriptionFolder (a folder subscription's seed, folder)
   Config\                 AppConfig + its items (GeneralSettings, HotkeyBinding + Hotkey/Hotkeys: parse, format, Windows key
                           codes, checks; AccountTileLook + TileLooks, TileColor; HistoryFolder(s), PinnedSession(s),
                           AgentVersionPref(s), AgentVersionSetting), Language, TerminalTarget, TileMode (the subscription
-                          view) and the codes they are stored as
+                          view) and the codes they are stored as; Draft\: SettingsDraft (OK / Apply: the drafted
+                          changes, Against the saved config, ApplyTo it) and its choices (DefaultChoice, FolderPin,
+                          ViewChoice, TerminalAppChoice, VersionChoices: installs and freezes), FolderChoices (folder
+                          menu lists)
   Launch\                 LaunchConfig (+ arguments, variables), AgentLaunchConfigs (per agent, per subscription),
                           LaunchConfigs, the keys and items the repositories hand out, LaunchPresets, LaunchQuery +
-                          LaunchSettings (what one launch reads, from the app's state or the database)
+                          LaunchSettings (what one launch reads, from the app's state or the database); LaunchRequest,
+                          LaunchOutcome, AutomationPermission + ScriptFailure (macOS: osascript failed after a launch);
+                          Configurations\: KnownFlags (each CLI's --help flags, documented variables, reserved ones),
+                          LaunchConfigRules (checks, command line), TrayVariables (what the tray sets itself), FlagSpec,
+                          EnvSpec, LaunchProblem: what the configuration editor checks while it types
+  Sessions\               what a client shows of the sessions: SessionsSnapshot (one scan: sessions or the error, limits per
+                          subscription, installed and signed-in agents; with Detailed the recent sessions and folders),
+                          SessionsQuery, ActiveSession, RecentSession, AccountUsage + UsageWindow + WindowState +
+                          LimitWindow, SessionStatus; SessionStop + SessionStopOutcome (stopping one)
+  Installations\          AgentInstall(s) (+ InstallMethod, UpdateOwner), VersionsSnapshot (every agent's installs and
+                          freeze, FreezeState), AgentFeed + VersionList (a version list, fresh for an hour), SwitchPlan
+                          (what a switch, install or uninstall runs, or SwitchBlock: why it cannot)
+  Processes\              ProcessStartSpec (a process to start: arguments one by one, variables to set or remove),
+                          ShellQuote (POSIX quoting)
   Versions\               SemanticVersion
-src\AgentsTray.Core       net10.0, the logic over the domain models + file access, fully unit-tested. A feature is a
-                          service with its interface (I<Feature>Service), used by the app (the DI container,
-                          UI\Common\Hosting\AppServices) and the CLI (its Program builds what a command needs); what is
-                          particular to an agent is a part the agent hands out (IAgent: Installation, Subscriptions,
-                          StatusLine, CreateSessions), so no service branches on the agent's kind
+common\AgentsTray.Transport  net10.0, no references: local channels between processes of one user: ILocalTransport +
+                          ILocalListener, NamedPipeTransport (Windows: a pipe named after its folder, current user only),
+                          UnixSocketTransport (a socket file, folder 0700, socket 0600), LocalTransports.For. The app's
+                          instance channel and the backend's channel are each one
+common\AgentsTray.Protocol  net10.0, references Domain: the backend as a client sees it (docs/native-clients/PLAN.md).
+                          IBackend: IBackendState (the settings and subscriptions as last published, BackendInfo, Changed
+                          after the save) + one asynchronous API per area: ISessionsApi (scan, history, recent folders,
+                          stop), ISubscriptionsApi, ISettingsApi, IInstallationsApi (snapshot, scans, feeds, plans,
+                          freeze), ILaunchApi (the terminals, ScriptFailed); BackendException + BackendErrorCode (storage,
+                          token protection, network, invalid argument, failed, unavailable) in place of Core's
+                          exceptions. On the wire (BackendProtocol: the method names, the version, the backend's folder
+                          and socket): JSON-RPC 2.0, one message per line, named parameters; Json\: ProtocolJson
+                          (camelCase, enums as strings, nulls and computed properties left out), DomainWire (Domain's
+                          immutable collections), DomainPolymorphism (SwitchPlan, LaunchOutcome, SessionStopOutcome with
+                          a "kind"); Rpc\: RpcConnection (either end: requests handled on the reading thread in the order
+                          they came, what a handler sends goes before its answer, waiting calls fail as unavailable when
+                          the peer goes), LineReader, RpcParams, RpcErrorCodes; Models\: BackendHello / BackendWelcome
+                          (protocol, build, the state), PublishedState (the subscriptions without their tokens),
+                          BackendInfo; BackendBuild (the build a client restarts a backend of another one by)
+common\AgentsTray.Client    net10.0, Protocol + Transport: RemoteBackend (IBackend over the backend's channel: the state
+                          mirrored from the welcome and state.changed, a lost connection made again), BackendConnector
+                          (the channel, else the backend started and waited for; hello; a backend of another protocol or
+                          build told to exit and started again), BackendClientOptions, BackendExecutable; Api\: one proxy
+                          per API. The tray app and the CLI use it
+backend\src\AgentsTray.Backend    net10.0: the Protocol's API over Core and Persistence, served by the backend process
+                          (BackendHost). BackendFactory.Open(BackendOptions: OS, CLI path, demo) opens the state
+                          (State\OpenedState: the database, else the defaults in memory, unsaved) and wires Core's
+                          services; LocalBackend: the APIs, Start (housekeeping, the installs logged, off the caller's
+                          thread), AnswerLaunch (the CLI's `launch` question, from the saved state only); Api\: one class
+                          per API (reads and scans on the thread pool; a change on the caller's thread, saved before it
+                          is published); Sessions\: ISessionSource (LiveSessionSource: the sessions and history services;
+                          the demo's), SessionStopper (the process tree, W4); Errors\BackendErrors (Core's failures as
+                          BackendException); Demo\: DemoData (made-up sessions, history, state), DemoVersions,
+                          DemoInstallationService (screenshots); Rpc\: BackendMethods (each protocol method one API
+                          call), BackendServer (a connection per client, hello and exit, state.changed and
+                          launch.scriptFailed to every client, counts its clients)
+backend\src\AgentsTray.BackendHost  agents-tray-backend [--cli <path>] [--instance <folder>] [--demo]: the backend
+                          process. BackendLock (<data>/backend/backend.lock: one per data folder), the channel
+                          (<data>/backend/backend.sock, a named pipe on Windows), BackendServer, BackendLifetime (ends
+                          when a client asks, or 3 s after its last client went, 30 s when none came); logs to
+                          backend-*.log. Started by the tray app (beside the CLI; on macOS from the bundle's
+                          Contents/Helpers), never by the CLI
+backend\src\AgentsTray.Core       net10.0, the logic over the domain models + file access, fully unit-tested. A feature is a
+                          service with its interface (I<Feature>Service), used by the backend (BackendFactory) and the
+                          CLI (its Program builds what a command needs); what is particular to an agent is a part the
+                          agent hands out (IAgent: Installation, Subscriptions, StatusLine, CreateSessions), so no service
+                          branches on the agent's kind
   Platform\               HostOs + Host: the OS it runs on, the home folder, full-path rules and the PATH separator per OS;
                           Machine: the machine as Core reads it where environment variables cannot redirect it (known
                           folders, the user environment store, URLs, absolute program paths, registry, which processes
@@ -43,14 +125,12 @@ src\AgentsTray.Core       net10.0, the logic over the domain models + file acces
   IO\                     SharedFile (a write replaces the file in one step, a read survives a concurrent replace),
                           TailReader (the end of a file others append to), JsonRead (lenient reading of other programs'
                           JSON), JsonOptions (the app's own JSON)
-  Processes\              ProcessStartSpec (a process to start: arguments one by one, variables to set or remove),
-                          ICommandRunner + ProcessCommandRunner (a helper command run to completion, secrets through
+  Processes\              ICommandRunner + ProcessCommandRunner (a helper command run to completion, secrets through
                           stdin; CommandResult), ProcessEnvironment
-  Instance\               single instance (SingleInstance: the lock file, serving the channel; IInstanceRequests +
-                          InstanceMessage: what the app answers) and InstanceClient (a second start, the CLI);
-                          Transports\: IInstanceTransport (NamedPipeTransport on Windows, UnixSocketTransport on
-                          macOS/Linux, InstanceTransports picks one); Protocol\: InstanceProtocol (show / exit / launch,
-                          one line each way, the requests), LaunchWire (the launch question and answer as JSON)
+  Instance\               the tray app's single instance (SingleInstance: the lock file, serving the channel on a
+                          Transport; IInstanceRequests + InstanceMessage) and InstanceClient (a second start, the test
+                          engine's exit); Protocol\: InstanceProtocol (show / exit, one line), LaunchWire (the answer to
+                          the CLI's launch question, which the backend gives as launch.settings)
   Logging\                AppLogging: Serilog rolling files app-yyyyMMdd.log / cli-yyyyMMdd.log (daily and at 1 MB, 7
                           kept, shared by several processes), read through Microsoft.Extensions.Logging (ILogger<T>);
                           WriteFile adds the same file to a configuration of the caller's (the sandbox emulator's)
@@ -90,21 +170,20 @@ src\AgentsTray.Core       net10.0, the logic over the domain models + file acces
                           SubscriptionFolders, FolderSeed (copies from the main folder, delete); Protection\: DPAPI |
                           AES-GCM + Keychain / Secret Service key; Helpers\: plan labels
     Launch\               ILaunchService + LaunchService (the terminals the app opens: an agent through run, setup-token,
-                          install / switch / uninstall, a folder; LaunchOutcome; ScriptFailed for osascript); Run\:
+                          install / switch / uninstall, a folder; ScriptFailed for osascript); Run\:
                           RunPlanner (what `run` starts: the chosen install, a subscription's token or folder, the
                           configuration checked again; RunRequest in, refusals as RunRefusedException); Commands\: agent
                           commands (resume flags, a launch configuration's flags and variables), FolderCommand, shell
                           quoting; Terminals\: terminal commands per OS (wt / osascript+Terminal / Linux terminals; run,
                           setup-token, switch); Focus\: session focus (macOS tty + AppleScript, Hyprland);
-                          Configurations\: KnownFlags (each CLI's --help flags, documented variables, reserved ones),
-                          LaunchConfigRules (checks, command line), TrayVariables (what the tray sets itself); Helpers\:
+                          Helpers\:
                           ProcessLauncher, HelperCopy (the CLI the macOS bundle carries -> <data>/bin when missing or
                           older, by rename), AutomationConsent (--request-automation: macOS's Terminal / iTerm2
                           permission per target, read, asked once if undecided, osascript fallback); Models\: TrayCli
                           (the CLI's path), the terminals' requests
     Installations\        IInstallationService + InstallationService (what the versions page and the CLI's switch,
                           install, uninstall and versions use: scans one at a time, feeds, plans, freeze;
-                          DemoInstallationService in the UI for screenshots); Abstractions\: IAgentInstallation (what an
+                          the backend's DemoInstallationService for screenshots); Abstractions\: IAgentInstallation (what an
                           agent brings: FeedSource, InstallerScripts, its scan into a ScanContext); Scan\: InstallScanner
                           (the agent's installs, then the rest of PATH) + InstallFinders + ToolFinder, CachedVersionProbe
                           (--version once per file), VersionFiles; Feeds\: VersionFeeds (npm / GitHub tags / agy
@@ -115,10 +194,9 @@ src\AgentsTray.Core       net10.0, the logic over the domain models + file acces
                           (+ the agents' update settings, the user environment); Helpers\: LaunchChoice
     Settings\             ISettingsService + SettingsService (each settings change saved, then published; a failed save
                           is logged and thrown); State\: AppState (settings + subscriptions in use, save-then-publish
-                          through an ISettingsStore: the database's, or UnsavedSettingsStore); Models\: SettingsDraft
-                          (+ TerminalAppChoice); Helpers\: FolderChoices (folder menu lists), VersionChoices (versions
-                          page)
-src\AgentsTray.Persistence  net10.0: the settings database <data>/agents-tray.db (SQLite, EF Core 10); references Core
+                          through an ISettingsStore: the database's, or UnsavedSettingsStore); the draft and its choices
+                          are Domain's (Config\Draft\)
+backend\src\AgentsTray.Persistence  net10.0: the settings database <data>/agents-tray.db (SQLite, EF Core 10); references Core
                           (and through it Domain, whose models the repositories hand out); neither knows EF Core
   AppDatabase             open, migrate unless user_version = SchemaVersion, WAL, move a damaged file aside
   AppStorage              open + import + read the aggregates (AppConfig, AccountsState), for the app and the CLI
@@ -139,7 +217,7 @@ src\AgentsTray.Persistence  net10.0: the settings database <data>/agents-tray.db
   Legacy\                 config.json / accounts.json of 0.8.0 and before: the old readers and JsonImport (once, then
                           renamed *.imported)
   Migrations\             EF Core migrations (InitialCreate)
-src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|antigravity] | run [--agent …] [--sign-in]
+backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|antigravity] | run [--agent …] [--sign-in]
                           [--config <id>] | switch --agent … --install <path> --to <version> | install --agent …
                           --method … | uninstall --agent … --install <path> | versions | install-statusline |
                           uninstall-statusline (both with [--agent claude|antigravity]) | --help
@@ -150,15 +228,15 @@ src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|antigravit
                           keypad_xmit ahead of the text); run and switch keep System.Console
   LoggingConfiguration    every line to cli-*.log and, except for the status line, to the terminal as plain text
                           (warnings and errors on stderr)
-src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) shared by all heads
+frontend\maui\src\AgentsTray.UI   net10.0 MAUI library (Controls package, no UseMaui) shared by all heads
   AgentsTrayApp, Startup  the Application (theme resources, Styles); Startup + StartupOptions: switches --show, --exit,
                           --screenshots, --render-icons, --request-automation; single instance
   Components\<Component>\ a window or a layer shared by windows: its XAML views at the top, ViewModels\ (the view models
                           and their row and editor items), Models\ (records and enums), Helpers\ (static builders: plain
                           .NET, read from Core, unit-tested)
-    Card\                 CardPage + SubscriptionsView + LimitView; ICardDataSource + CardDataLoader (the card's snapshot
-                          from the sessions and history services); ViewModels\: CardViewModel (+ ICardActions), tile /
-                          session / page items, RowCommands; Models\: CardSnapshot, the rows (LimitRow, LimitGroup,
+    Card\                 CardPage + SubscriptionsView + LimitView (the card shows Domain's SessionsSnapshot, which the
+                          TrayController asks the backend for); ViewModels\: CardViewModel (+ ICardActions), tile /
+                          session / page items, RowCommands; Models\: the rows (LimitRow, LimitGroup,
                           AccountRow, SessionRow, RecentRow), RecentEntry; Helpers\: CardRows (texts/values the card
                           shows), TileLayout, RecentList
     History\              HistoryPage (panel window) + SearchView (also the card's search) + RecentRowView (the card's
@@ -188,9 +266,11 @@ src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) sh
                           bottom, downward from one at the top; MenuBarPlacement + ScreenRect: the macOS card under its
                           icon in AppKit coordinates, the iPad idiom's scale, plain .NET and tested here because the Mac
                           head has no test project
-    Hosting\              AgentsTrayHosting (UseAgentsTray), AppServices: the services registered in the head's
-                          container; AppSession: the state opened, or the demo's
-    Demo\                 DemoData + DemoVersions + DemoInstallationService (screenshots)
+    Hosting\              AgentsTrayHosting (UseAgentsTray), AppServices: RemoteBackend connected before the UI is built
+                          (the backend started from IPlatformShell.BackendPath when none runs; a screenshot run starts a
+                          made-up one in a temp folder of its own) as IBackend; the dialogs. The UI reaches the backend
+                          only through IBackend (UI.Tests' ArchitectureTests: no Core service, no database, no backend
+                          type); TrayController.Exit tells the backend to exit
     Text\                 Plural, Formatting (durations, token counts), MiddleEllipsis (the Windows head's labels)
   Design\                 plain .NET, no MAUI types, so the heads and the tests use it as is: Palette (theme + accent ->
                           tokens), TileTints (a tile colour's tint per theme), RobotMark, AgentMarks + SvgPathData/
@@ -199,7 +279,7 @@ src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) sh
   Resources\              Texts: every text the app shows, English and Russian from Strings.resx / Strings.ru.resx,
                           embedded under fixed names and picked by the app's language setting, not the culture;
                           SettingsTexts: AppState.Texts / ISettingsService.Texts in the chosen language; Styles.xaml
-src\AgentsTray.TestEngine  net10.0 MAUI library, only in a test build (-p:TestEngine=true): the end-to-end harness's
+frontend\maui\src\AgentsTray.TestEngine  net10.0 MAUI library, only in a test build (-p:TestEngine=true): the end-to-end harness's
                           engine (docs/testing/harness), in the solution's layers. TestEngineHosting.UseTestEngine,
                           EngineStarter at the top; Commands\ the JSON-RPC methods (UiCommands, ShellCommands,
                           AppCommands; Models\ WaitCondition, WaitCheck); Services\ Engine (found, checked, acted,
@@ -211,7 +291,7 @@ src\AgentsTray.TestEngine  net10.0 MAUI library, only in a test build (-p:TestEn
                           (ui-actions.jsonl), EngineAnnouncement (engine.json), Models\ JournalEntry; Channel\ JSON-RPC
                           over the instance transports (ControlServer, ControlSession, CommandTable, RpcParams);
                           Helpers\ UiThread, RpcJson. Screenshots through the UI's ElementCapture
-src\AgentsTray.Sandbox    sandbox-emulator (net10.0 exe, never in a release): what the end-to-end harness puts into a sandbox
+e2e\sandbox\AgentsTray.Sandbox    sandbox-emulator (net10.0 exe, never in a release): what the end-to-end harness puts into a sandbox
                           in place of the real programs, playing the one its file is named after (Emulators\
                           EmulatorRoles), in the solution's layers. Emulators\ the played programs (Agents\ Claude,
                           Codex, Agy + ScriptedAgent: the hub's steps; Tools\ wt, xdg-terminal-exec, osascript, winget,
@@ -228,55 +308,62 @@ src\AgentsTray.Sandbox    sandbox-emulator (net10.0 exe, never in a release): wh
                           Core's infrastructure (Logging, IO, Platform, the sandbox's user-environment file), never the
                           app's knowledge of the agents (Core\Services): it writes the agents' formats as the agents
                           do (docs/testing/harness/agents.md); Sandbox.Tests' ArchitectureTests keeps it so
-src\AgentsTray.App.props  what the three heads share: executable name (agents-tray), application id and title, the XAML
+frontend\maui\src\AgentsTray.App.props  what the three heads share: executable name (agents-tray), application id and title, the XAML
                           source generator, the UI and Core references, the app icon (assets\appicon.svg); in a test
                           build the TestEngine reference (each head's MauiProgram calls UseTestEngine under
                           AGENTS_TRAY_TEST_ENGINE)
-src\AgentsTray.App.Windows  MAUI head for Windows (net10.0-windows10.0.19041.0, WinUI 3; root namespace
+frontend\maui\src\AgentsTray.App.Windows  MAUI head for Windows (net10.0-windows10.0.19041.0, WinUI 3; root namespace
                           AgentsTray.App.WinUI, see Traps): Windows shell, Shell_NotifyIcon tray + Win32 menu, terminal
                           focus (UI Automation), global shortcuts; a Debug build copies the CLI beside the app
-src\AgentsTray.App.Mac    MAUI head for macOS (net10.0-maccatalyst): Mac shell, NSStatusItem + NSMenu, card panel, panel
+frontend\maui\src\AgentsTray.App.Mac  MAUI head for macOS (net10.0-maccatalyst): Mac shell, NSStatusItem + NSMenu, card panel, panel
                           windows; AutomationRequest: --request-automation through AEDeterminePermissionToAutomateTarget;
                           MacHelperSetup: at every start the bundle's Contents/Helpers/agents-tray-cli -> <data>/bin,
                           and the status lines when it copied
-src\AgentsTray.App.Linux  MAUI head on the GTK4 backend (net10.0): GTK shell, StatusNotifierItem + DBusMenu over D-Bus
+frontend\maui\src\AgentsTray.App.Linux  MAUI head on the GTK4 backend (net10.0): GTK shell, StatusNotifierItem + DBusMenu over D-Bus
                           (StableMenuIds + MenuLayout: the menu's ids, one id per item and set of properties),
                           LinuxPanels (whether the panel under the tray icon is light, by desktop), Card\ LinuxPlacement
                           (the card's X11 place and direction, PixelRect), workarounds for the backend's gaps (gesture
                           bridge, Border sizes, card surface layout, Quit)
 assets\appicon.svg        the app icon of every head (MauiIcon on Windows and macOS, the icon theme's file on Linux)
-tests\AgentsTray.Domain.Tests   the domain models on their own: agent codes, subscriptions (AccountsState's changes), shortcuts,
-                          version prefs, semantic versions
-tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return early elsewhere): the agents and their parts,
+backend\tests\AgentsTray.Domain.Tests   the domain models on their own: agent codes, subscriptions (AccountsState's changes), shortcuts,
+                          version prefs, semantic versions, the settings draft and its choices, history pins, recent
+                          sessions, the versions snapshot
+backend\tests\AgentsTray.Backend.Tests   the backend's own parts: the made-up backend of screenshots (Demo), Core's failures as
+                          BackendException (Errors), the protocol end to end (Rpc: the client and the server over a real
+                          channel, the made-up backend behind it; every method served)
+common\AgentsTray.Protocol.Tests   every model the protocol carries written and read back (Json)
+backend\tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return early elsewhere): the agents and their parts,
                           the services (subscriptions, settings, launch and run planning, sessions and history, status
                           lines, installations' feeds and plans) on scratch folders, and everything under them;
                           Services\<Feature>\ mirrors Core's features, the other folders Core's top (Platform, Paths,
                           Processes, Instance, Logging)
-tests\AgentsTray.Persistence.Tests   the database on temp files: schema, constraints, entities and
+backend\tests\AgentsTray.Persistence.Tests   the database on temp files: schema, constraints, entities and
                           repositories, mapping and its round trips, the import, the 0.8.0 readers; InMemory\ the
                           repositories over lists (ItemSync's tests)
-tests\AgentsTray.UI.Tests     mirrors the UI's folders: Design (palette, marks, rings, row widths, SVG paths, tile tints,
+frontend\maui\tests\AgentsTray.UI.Tests  mirrors the UI's folders: Design (palette, marks, rings, row widths, SVG paths, tile tints,
                           the tray icon raster), Components\ Card (card rows, tiles, recent list), History (session
                           search), Settings (settings tree and search, shortcuts, versions page), Tips (session tips),
-                          Menus (menu placement), Common\ Demo (demo data), Platform (the macOS card's place under its
+                          Menus (menu placement), Platform (the macOS card's place under its
                           icon), Text (plurals, formatting, middle ellipsis) and Resources (every text and help in both
-                          languages, the state's texts)
-tests\AgentsTray.App.Linux.Tests   the Linux tray's D-Bus layer, its menu (stable ids) and icon, without a bus;
+                          languages, the state's texts); ArchitectureTests (the UI uses no Core service, no database type,
+                          and of the backend only what opens it)
+frontend\maui\tests\AgentsTray.App.Linux.Tests  the Linux tray's D-Bus layer, its menu (stable ids) and icon, without a bus;
                           LinuxPanels; the card's X11 place (LinuxPlacement)
-tests\AgentsTray.Cli.Tests    the CLI: Arguments, the Command base (failures, exit codes, Enter), PlainConsole, uninstall's file
-                          removal (links as junctions on Windows), and the built CLI run as a
-                          process on a scratch home (usage, argument errors, status line)
-tests\AgentsTray.Cli.IntegrationTests   switch's download of an Antigravity build (hash, archive, 404) from an nginx
+backend\tests\AgentsTray.Cli.Tests    the CLI: Arguments, the Command base (failures, exit codes, Enter), PlainConsole, uninstall's file
+                          removal (links as junctions on Windows), run's question to the backend (FakeBackend: answered,
+                          silent, unusable, none), and the built CLI run as a process on a scratch home (usage, argument
+                          errors, status line, run's settings from a backend or the database)
+backend\tests\AgentsTray.Cli.IntegrationTests   switch's download of an Antigravity build (hash, archive, 404) from an nginx
                           container (Testcontainers): needs a Docker engine that runs Linux containers
-tests\AgentsTray.Sandbox.Tests   mirrors the Sandbox's folders: the roles, the key stores' output byte for byte,
+e2e\sandbox\AgentsTray.Sandbox.Tests   mirrors the Sandbox's folders: the roles, the key stores' output byte for byte,
                           session files, rollouts, status lines, rate limits, sign-ins and setup-token on a captured
                           terminal (TerminalCapture: the real loggers), the updater's switches, wt's and WinGet's command
                           lines, WinGet manifests and version lists, the user's Path, the version trailer, file
                           replacement; Logging (stdout / stderr / file, secrets, prompts); ArchitectureTests (no app
                           service, no other layer)
-tests\AgentsTray.TestEngine.Tests   the test engine's plain parts, in its folders: switches, params, waits, model values,
+frontend\maui\tests\AgentsTray.TestEngine.Tests  the test engine's plain parts, in its folders: switches, params, waits, model values,
                           journal, menus, pending answers, hovers
-tests\e2e                 Playwright (TypeScript, pnpm, Node 24): the test build started in a sandbox per test and driven
+e2e                 Playwright (TypeScript, pnpm, Node 24): the test build started in a sandbox per test and driven
                           through its engine (docs/testing/harness/README.md, Layout); specs\NN-<area>\ (the tests of
                           docs/testing/<os>/NN-<area>.md, tagged with their cases: @SES-09, @P1; specs\harness\ record
                           mode), fixtures\ (hub, sandbox, app + the page objects), pages\ (card, history, settings and
@@ -289,8 +376,9 @@ tests\e2e                 Playwright (TypeScript, pnpm, Node 24): the test build
                           (db over node:sqlite, logs, records, net records, platform paths, waits, the plans' case
                           catalog), data\, reporters\cases-coverage.ts (pnpm cases), scripts\build-app.mjs
 scripts\install.ps1 | install-macos.sh | install-linux.sh   build from this clone, then deploy
-scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI into one folder (Linux publishes inline;
-                          macOS: the CLI inside the bundle, Contents/Helpers, signed with it)
+scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI + backend into one folder (Linux publishes
+                          inline; macOS: the CLI and the backend inside the bundle, Contents/Helpers, signed with it); the
+                          deploy scripts wait for the backend to go with the app before they replace it
 scripts\deploy.ps1 | deploy-macos.sh | deploy-linux.sh   install a published folder (default: app\ beside the script;
                           deploy-macos.sh: --source, only the source installer runs it); the Windows and Linux release
                           archives carry theirs as install.ps1 / install.sh; deploy.ps1 and
@@ -339,9 +427,10 @@ tray "New agent" -> terminal running: agents-tray-cli run [--cwd <folder>] (--ac
    Windows: wt.exe -w new new-tab -d <folder> <cli> run …
    macOS:   osascript (Terminal.app "do script" with argv) "cd '<folder>' && exec '<cli>' 'run' …"
    Linux:   <terminal> [-e|--|…] <cli> run --cwd <folder> …   (no shell in between)
-   run: asks the running app for the launch's settings (InstanceClient -> `launch {json}` on the instance channel ->
-        Startup's handler -> LaunchSettings.From the state in use); no app, an app still starting, an app that could
-        not read the database (its state is not the saved one) or no answer within 1 s -> reads them from the database
+   run: asks the running backend for the launch's settings (BackendLaunchSettings -> `launch.settings` over JSON-RPC
+        -> LocalBackend.AnswerLaunch: LaunchSettings.From the state in use, as LaunchWire's JSON); no backend (the CLI
+        never starts one), a backend that could not read the database (its state is not the saved one) or no answer
+        within 1 s -> reads them from the database
         (LaunchSettingsMapper: the agent's version row, the subscription's row, the agent's configurations when
         --config is given)
         drops inherited agent-session variables (Windows), finds the agent (IAgent.FindExecutable); Claude: sets
@@ -351,7 +440,7 @@ tray "New agent" -> terminal running: agents-tray-cli run [--cwd <folder>] (--ac
         and SSH_CONNECTION (login kept in a file there) for a subscription besides the main one; waits
 
 TrayController every 10 s (2 s while the card is open), loading on a background thread:
-   CardDataLoader -> SessionsService -> each agent read (installed, or Claude either way) by its sessions part:
+   IBackend.Sessions.ScanAsync -> LiveSessionSource -> SessionsService -> each agent read (installed, or Claude either way) by its sessions part:
                      Claude: SessionScanner (live session files + process probe + transcript facts + status
                      record + launch marker); Codex: CodexSessionScanner (codex processes ↔ rollouts, per Codex
                      folder: SubscriptionsService.FoldersOf); Antigravity: AgySessionScanner (per folder: live status
@@ -377,7 +466,7 @@ Settings › Agents › Installations -> scan every 5 s while shown + VersionFee
    "Uninstall…" (the selected install, after a question) -> terminal: agents-tray-cli uninstall --agent … --install <path>
                 (the CLI scans again and removes only an install it finds: the package manager's command, or the own
                 installer's files, each checked to lie inside home; scans again, says whether it is gone, waits)
-card without any agent executable (CardSnapshot.AnyAgent false: no agent finds its executable) -> no launch line, no tiles,
+card without any agent executable (SessionsSnapshot.AnyAgent false: no agent finds its executable) -> no launch line, no tiles,
    "Open Installations" -> the settings on that page
    OK / Apply with a freeze -> UpdateFreeze (off the UI thread) -> agent_versions.pinned
 Launch -> LaunchRequest.ConfigId = the subscription's configuration (its own, else the agent's default) -> run --config
@@ -422,7 +511,8 @@ State outside the repository (never commit, never reset without asking). `<data>
 | Keychain / Secret Service item `AgentsTray` / `token-key` | the AES key (macOS/Linux) |
 | `<data>/status/`, `launches/` | status-line records (pruned after 14 days), launch markers |
 | `<data>/instance/` | `app.lock` (single instance); `app.sock` (macOS/Linux: the instance channel; folder 0700, socket 0600). On Windows the channel is the named pipe `\\.\pipe\AgentsTray-<16 hex>` (from the SHA-256 of the instance folder's path), open to the current user only |
-| `<data>/logs/app-yyyyMMdd.log`, `cli-yyyyMMdd.log` | logs: a new file each day and at 1 MB (`app-20261202_001.log`), the last 7 of each kind kept; the CLI's file holds what its terminal showed; never tokens |
+| `<data>/backend/` | `backend.lock` (one backend per data folder); `backend.sock` (macOS/Linux: the backend's channel; folder 0700, socket 0600). On Windows the channel is the named pipe `\\.\pipe\AgentsTray-<16 hex>` of this folder |
+| `<data>/logs/app-yyyyMMdd.log`, `backend-yyyyMMdd.log`, `cli-yyyyMMdd.log` | logs: a new file each day and at 1 MB (`app-20261202_001.log`), the last 7 of each kind kept; the CLI's file holds what its terminal showed; never tokens |
 | `<data>/bin/agents-tray-cli` | the CLI on macOS: copied by the app at its start from the bundle's `Contents/Helpers` when missing or of another size or time (`MacHelperSetup`, `HelperCopy`), so terminals and settings keep one path across updates and moves |
 | `<data>/antigravity/` | Antigravity status-line records, one per conversation (pruned after 14 days) |
 | `<data>/agy/<id>/` | the folder (--gemini_dir) of an Antigravity subscription besides the main one: its login (`antigravity-cli/antigravity-oauth-token`), conversations, settings with the status line; deleted only when the subscription is removed with "delete folder" |
@@ -567,7 +657,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 |---|---|
 | .NET MAUI, three heads over one UI library | One XAML card for every OS. MAUI targets Windows and Mac Catalyst; Linux runs on the GTK4 backend from dotnet/maui-labs (experimental, own head on plain net10.0). |
 | UI library without UseMaui (Controls package only) | The Linux head consumes it and it builds without the MAUI workload. |
-| One project per head (`AgentsTray.App.Windows`, `.Mac`, `.Linux`), each with its files in its root | One target framework per project: a publish for a RID restores only that system, the installers pass nothing to pick a target, and no system's files reach another's build (the Mac Catalyst target used to carry Windows' App.xaml and manifest). The three look alike: `WindowsProjectFolder` / `MacCatalystProjectFolder` point at the project's root instead of MAUI's `Platforms\<system>`, and the SDK's globs that then reach `obj\` are corrected in the csproj (see Traps). What they share is in `src\AgentsTray.App.props`. |
+| One project per head (`AgentsTray.App.Windows`, `.Mac`, `.Linux`), each with its files in its root | One target framework per project: a publish for a RID restores only that system, the installers pass nothing to pick a target, and no system's files reach another's build (the Mac Catalyst target used to carry Windows' App.xaml and manifest). The three look alike: `WindowsProjectFolder` / `MacCatalystProjectFolder` point at the project's root instead of MAUI's `Platforms\<system>`, and the SDK's globs that then reach `obj\` are corrected in the csproj (see Traps). What they share is in `frontend\maui\src\AgentsTray.App.props`. |
 | Windows keeps the Main the XAML compiler generates from App.xaml; the single instance is settled in `App.OnLaunched` | A `Program.cs` of its own (as on macOS and Linux) needs `DISABLE_XAML_GENERATED_MAIN`, and Rider's code analysis ignores that symbol: it reported two entry points until `StartupObject` named the class as well. Two workarounds for one file's symmetry; the cost of the generated one is small: a second start (`agents-tray --show`) brings up WinUI before it hands over the message and leaves with `Environment.Exit` (measured: under 0.2 s). |
 | Platform code behind `IPlatformShell`; pure parts in Core, the UI or the Linux head | MAUI has no tray API and no window placement on Linux; the command builders and parsers (Core) and the card's placement (`MenuBarPlacement` in the UI, since the Mac head has no test project; `LinuxPlacement` in the Linux head) stay unit-testable on any OS. |
 | Tray icon rasterized in Core (4×4 supersampling, stroke digits) | Same pixels everywhere: HICON on Windows, PNG template on macOS, ARGB32 IconPixmap for StatusNotifierItem. No graphics stack per platform. |
@@ -622,7 +712,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Session rows show a tip of their own on hover; the history resumes a session with a click on its row | A row has room for one line of details. MAUI's tooltip is plain text of any width, so the app draws its own (`SessionTipView` on a `TipLayer` over the page, shown by `HoverTip` after 0.5 s): a fixed 320 wide card in sections (the title in strong text, agent · subscription · state, the context with a real bar, the prompts, labelled facts, the folder), every field cut to its lines with "…". The layer asks for no room, so a tip never makes the card taller, and a tip is placed from its laid-out size (MAUI measures a view that has just been made visible again wrongly). The content comes from Core (`SessionTooltips`, tested); finished sessions carry their last context and model from the transcript, rollout or status record. In the history window resuming is what a row is for, so the whole row does it and the play button goes; the card keeps its button (bar and play triangle), since a click there is easy to make by accident. |
 | Sessions pinned to the top of Recent (config `pinnedSessions`, with title, folder, agent and subscription) | A session one returns to often should not sink under newer ones. The pin keeps what resuming needs, so an old session stays one click away without reading the whole history; pins take the places of other sessions, so the card keeps its height unless there are more pins than places. |
 | The search reads every session once per opening and filters in memory | Typing stays instant; the reading reuses the transcript and rollout caches. Prompts beyond the first and last (Claude) or the first (Codex) would mean reading whole transcripts; Antigravity keeps its prompts in internal SQLite, so only its title is searched. |
-| `--screenshots` renders DemoData off-screen | README images without personal data and without driving the desktop. |
+| `--screenshots` renders the backend's DemoData off-screen | README images without personal data and without driving the desktop. |
 | Right click = menu; session actions: go to window, open folder, stop, resume | Platform conventions; the management a running session needs without switching to it. |
 | Stop = the session's process tree from one snapshot, after a confirm and an alive check | No PID reuse accidents (a child must have started after its parent); MCP servers and shells go with the session. .NET's Kill(entireProcessTree) walked the tree while ending it and left a `!` shell command running on Windows; `ProcessTree.KillOrder` (Core, tested) collects the tree first, spares the tray itself (started from a terminal inside the session), then each process is ended. |
 | Releases are archives attached to one GitHub release per version, an archive per platform; Windows and Linux with the published app and the platform's deploy script as `install.ps1` / `install.sh`, macOS with only the app; no package feed | Installing needs no SDK, clone, package manager or administrator rights, and a release costs no package storage. One deploy script per platform serves both the archive and the source installer, so there is one install path (parking or versioned folders, status line, start) to maintain. Updating = running a newer archive's script (macOS: replacing the app). |
@@ -959,19 +1049,21 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 ## Testing and verification
 
 ```powershell
-dotnet test tests\AgentsTray.Domain.Tests
-dotnet test tests\AgentsTray.Core.Tests --collect:"XPlat Code Coverage"
-dotnet test tests\AgentsTray.Persistence.Tests
-dotnet test tests\AgentsTray.UI.Tests
-dotnet test tests\AgentsTray.App.Linux.Tests
-dotnet test tests\AgentsTray.Cli.Tests
-dotnet test tests\AgentsTray.TestEngine.Tests
-dotnet test tests\AgentsTray.Sandbox.Tests
-dotnet test tests\AgentsTray.Cli.IntegrationTests              # needs Docker with Linux containers
-cd tests\e2e; pnpm install; pnpm test                          # end-to-end: builds the test build, runs the specs
-dotnet build src\AgentsTray.App.Windows
-dotnet build src\AgentsTray.App.Mac                          # type-checks the macOS shell on Windows
-dotnet build src\AgentsTray.App.Linux
+dotnet test backend\tests\AgentsTray.Domain.Tests
+dotnet test backend\tests\AgentsTray.Core.Tests --collect:"XPlat Code Coverage"
+dotnet test backend\tests\AgentsTray.Persistence.Tests
+dotnet test backend\tests\AgentsTray.Backend.Tests
+dotnet test common\AgentsTray.Protocol.Tests
+dotnet test frontend\maui\tests\AgentsTray.UI.Tests
+dotnet test frontend\maui\tests\AgentsTray.App.Linux.Tests
+dotnet test backend\tests\AgentsTray.Cli.Tests
+dotnet test frontend\maui\tests\AgentsTray.TestEngine.Tests
+dotnet test e2e\sandbox\AgentsTray.Sandbox.Tests
+dotnet test backend\tests\AgentsTray.Cli.IntegrationTests   # needs Docker with Linux containers
+cd e2e; pnpm install; pnpm test                             # end-to-end: builds the test build, runs the specs
+dotnet build frontend\maui\src\AgentsTray.App.Windows
+dotnet build frontend\maui\src\AgentsTray.App.Mac                 # type-checks the macOS shell on Windows
+dotnet build frontend\maui\src\AgentsTray.App.Linux
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1 -Target <scratch> -NoStatusLine -NoStart
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Uninstall -Target <scratch>
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -OutDir <scratch>   # Windows archive
@@ -995,7 +1087,7 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
 
   ```powershell
   dotnet tool restore
-  dotnet ef migrations add <Name> --project src/AgentsTray.Persistence --startup-project src/AgentsTray.Persistence --output-dir Migrations
+  dotnet ef migrations add <Name> --project backend/src/AgentsTray.Persistence --startup-project backend/src/AgentsTray.Persistence --output-dir Migrations
   ```
 
 - Reading the settings database: `sqlite3 <data>/agents-tray.db` (macOS has it; `winget install SQLite.SQLite`,
@@ -1026,7 +1118,7 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   IO, processes, instance, logging) stays at Core's top, and what only one head or only the UI uses lives there
   (`LinuxPlacement` in the Linux head, `CardDirection` in the UI). The app's texts are the UI's (`UI\Resources\`),
   not Core's: Core returns values and kinds, the UI words them. A feature's tests are in
-  `tests\AgentsTray.Core.Tests\Services\<Feature>\`, the rest mirror Core's top folders.
+  `backend\tests\AgentsTray.Core.Tests\Services\<Feature>\`, the rest mirror Core's top folders.
 - In the UI a window, or a layer that several windows share, is a component in `Components\<Component>\`: its XAML
   views at the top, `ViewModels\` for the view models and the items their lists bind to, `Models\` for records and
   enums, `Helpers\` for static builders (plain .NET, unit-tested); what the components share is in `Common\`
@@ -1035,7 +1127,7 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   `history`, `historyvm`, `settingsvm`, `rows`, `editors`, `tips`, `tipmodels`, `menus`, `controls`, `design`,
   `resources`). The UI's tests mirror its folders.
 - One top-level type per file, named after it (a private nested type stays in its owner); the namespace follows the
-  folder (`AgentsTray.App.Linux.Tray.DBus` for `src\AgentsTray.App.Linux\Tray\DBus\`, the Windows head's root namespace
+  folder (`AgentsTray.App.Linux.Tray.DBus` for `frontend\maui\src\AgentsTray.App.Linux\Tray\DBus\`, the Windows head's root namespace
   being `AgentsTray.App.WinUI`).
 - Member order in a type: properties first, then the fields (constants and static fields with them), then the
   constructors, the finalizer / `Dispose`, then the methods and the rest; within a group the written order stays. Files

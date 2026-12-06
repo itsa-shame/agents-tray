@@ -1,0 +1,85 @@
+namespace AgentsTray.Protocol;
+
+/// <summary>
+///     The protocol between the backend and its clients: JSON-RPC 2.0, one message per line, named parameters in
+///     camelCase (the names of the API's parameters), the models as <see cref="Json.ProtocolJson" /> writes them. A
+///     client says <see cref="Hello" /> first; a backend of another <see cref="Version" /> is told to
+///     <see cref="Exit" /> and started again. The methods follow the API: <c>area.method</c>, the method's name without
+///     <c>Async</c>, in camelCase.
+/// </summary>
+public static class BackendProtocol
+{
+    /// <summary>Raised on any change of a method's name, parameters or result.</summary>
+    public const int Version = 1;
+
+    /// <summary>The folder (in the data folder) of the backend's lock and channel.</summary>
+    public const string InstanceFolder = "backend";
+
+    /// <summary>The channel's socket file on macOS and Linux.</summary>
+    public const string SocketName = "backend.sock";
+
+    // The connection.
+    public const string Hello = "hello";
+    public const string Exit = "backend.exit";
+
+    // Notifications from the backend.
+    public const string StateChanged = "state.changed";
+    public const string ScriptFailed = "launch.scriptFailed";
+
+    // ISessionsApi.
+    public const string SessionsScan = "sessions.scan";
+    public const string SessionsHistory = "sessions.history";
+    public const string SessionsRecentFolders = "sessions.recentFolders";
+    public const string SessionsStop = "sessions.stop";
+
+    // ISubscriptionsApi.
+    public const string SubscriptionsRename = "subscriptions.rename";
+    public const string SubscriptionsSetDefault = "subscriptions.setDefault";
+    public const string SubscriptionsRemove = "subscriptions.remove";
+    public const string SubscriptionsDeleteFolder = "subscriptions.deleteFolder";
+    public const string SubscriptionsSeedChoices = "subscriptions.seedChoices";
+    public const string SubscriptionsAddWithFolder = "subscriptions.addWithFolder";
+    public const string SubscriptionsAddWithToken = "subscriptions.addWithToken";
+
+    // ISettingsApi.
+    public const string SettingsApply = "settings.apply";
+    public const string SettingsSetLanguage = "settings.setLanguage";
+    public const string SettingsSetTerminal = "settings.setTerminal";
+    public const string SettingsSetHotkey = "settings.setHotkey";
+    public const string SettingsSetTileLook = "settings.setTileLook";
+    public const string SettingsShowAllTiles = "settings.showAllTiles";
+    public const string SettingsSetSubscriptionView = "settings.setSubscriptionView";
+    public const string SettingsPinFolder = "settings.pinFolder";
+    public const string SettingsSetDefaultAgent = "settings.setDefaultAgent";
+    public const string SettingsSetHistoryFolders = "settings.setHistoryFolders";
+    public const string SettingsTogglePinnedSession = "settings.togglePinnedSession";
+    public const string SettingsSetSubscriptionConfig = "settings.setSubscriptionConfig";
+    public const string SettingsSetVersionPref = "settings.setVersionPref";
+
+    // IInstallationsApi.
+    public const string InstallationsSnapshot = "installations.snapshot";
+    public const string InstallationsScan = "installations.scan";
+    public const string InstallationsCachedFeed = "installations.cachedFeed";
+    public const string InstallationsFeed = "installations.feed";
+    public const string InstallationsInstallMethods = "installations.installMethods";
+    public const string InstallationsPlanInstall = "installations.planInstall";
+    public const string InstallationsPlanSwitch = "installations.planSwitch";
+    public const string InstallationsPlanUninstall = "installations.planUninstall";
+    public const string InstallationsSetFreeze = "installations.setFreeze";
+
+    // ILaunchApi.
+    public const string LaunchLaunch = "launch.launch";
+    public const string LaunchSetupToken = "launch.setupToken";
+    public const string LaunchInstall = "launch.install";
+    public const string LaunchSwitch = "launch.switch";
+    public const string LaunchUninstall = "launch.uninstall";
+    public const string LaunchOpenFolder = "launch.openFolder";
+    public const string LaunchOpenDataFolder = "launch.openDataFolder";
+    public const string LaunchAutomaticTerminal = "launch.automaticTerminal";
+
+    /// <summary>
+    ///     The CLI's question before <c>run</c>: <c>{agent, account, config}</c>, answered with what that launch reads
+    ///     (the same JSON the CLI checked before), or null when the backend's state is not the saved one.
+    /// </summary>
+    public const string LaunchSettings = "launch.settings";
+}

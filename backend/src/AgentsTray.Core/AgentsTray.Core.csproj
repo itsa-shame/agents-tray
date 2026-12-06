@@ -1,0 +1,29 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!--
+          Cross-platform: the pieces that differ per OS sit behind interfaces in Instance\Transports\ and Services\
+          (Subscriptions\Protection\, Launch\Terminals\, Sessions\Processes\); Platform\ says which OS it is.
+        -->
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>AgentsTray.Core</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0"/>
+        <!-- Logging: Microsoft.Extensions.Logging in the code, Serilog rolling files underneath (Logging\AppLogging.cs). -->
+        <PackageReference Include="Serilog" Version="4.4.0"/>
+        <PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0"/>
+        <PackageReference Include="Serilog.Sinks.File" Version="7.0.0"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\AgentsTray.Domain\AgentsTray.Domain.csproj"/>
+        <ProjectReference Include="..\..\..\common\AgentsTray.Transport\AgentsTray.Transport.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="AgentsTray.Core.Tests"/>
+    </ItemGroup>
+
+</Project>

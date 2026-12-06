@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!--
+          The backend as its clients see it: one interface per area (sessions, subscriptions, settings, installations,
+          launches), the state the backend publishes, its errors. The models are Domain's. The backend implements it
+          (backend/src/AgentsTray.Backend); a client gets it in-process today, over JSON-RPC later
+          (docs/native-clients/PLAN.md).
+        -->
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>AgentsTray.Protocol</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\backend\src\AgentsTray.Domain\AgentsTray.Domain.csproj"/>
+    </ItemGroup>
+
+</Project>

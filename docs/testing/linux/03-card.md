@@ -324,7 +324,7 @@ install `foot`, `kitty`, `xterm`; hide `xdg-terminal-exec`; undo both afterwards
 1. `mv <cli> <cli>.off`; click **New agent**; `mv <cli>.off <cli>`.
 
 **Expect:**
-- An alert **Couldn't start the agent** names the missing path; `app-*.log` has `launch: missing …`.
+- An alert **Couldn't start the agent** names the missing path; `backend-*.log` has `launch: missing …`.
 
 ### CARD-25 · With every tile hidden, "New agent" starts nothing
 `P3` · `config`

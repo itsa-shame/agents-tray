@@ -407,7 +407,7 @@ installed with its native installer.
 - The form closes; a "Work" tile appears after Claude's other tiles, plan "token", no limit data yet.
 - `accounts` has a row with `account_id` `work`, `name` `Work` and a `protected_token` that is
   a base64 DPAPI blob (no `v1:` prefix) and does not contain `sk-ant-`.
-- Neither `agents-tray.db` (`Select-String -Path <db> -Pattern 'sk-ant-' -SimpleMatch`) nor any log contains the token; `app-*.log` has "accounts: added a subscription".
+- Neither `agents-tray.db` (`Select-String -Path <db> -Pattern 'sk-ant-' -SimpleMatch`) nor any log contains the token; `backend-*.log` has "accounts: added a subscription".
 
 ### SUB-27 · A token subscription's agent gets the token only in its environment
 `P2` · `agent`

@@ -308,6 +308,21 @@ wait_until_stopped() {
   done
 }
 
+# Waits up to $2 seconds until no backend runs from the bundle $1 (it goes with the app: asked to on its exit, else a
+# few seconds after its last client); false if one still does.
+wait_until_backend_stopped() {
+  local tries=$(($2 * 5)) pid running
+  while true; do
+    running=''
+    for pid in $(pgrep -x agents-tray-backend 2>/dev/null || true); do
+      [[ "$(ps -o command= -p "$pid" 2>/dev/null)" == "$1/Contents/Helpers/agents-tray-backend"* ]] && running=1
+    done
+    [[ -z "$running" ]] && return 0
+    ((tries-- > 0)) || return 1
+    sleep 0.2
+  done
+}
+
 # Waits up to $1 seconds until the installed app runs.
 wait_until_running() {
   local tries=$(($1 * 5))
@@ -326,6 +341,8 @@ quit_running() {
       "$(executable "$bundle")" --exit || true
       wait_until_stopped "$legacy_app" 10 && wait_until_stopped "$app" 10 ||
         echo "Warning: the running copy has not quit within 10 seconds." >&2
+      wait_until_backend_stopped "$app" 10 ||
+        echo "Warning: the backend of the running copy has not quit within 10 seconds." >&2
       return 0
     fi
   done
@@ -429,8 +446,9 @@ if [[ -z "$source_dir" ]]; then
   echo "Which build to install: --source <folder with \"Agents Tray.app\"> (scripts/install-macos.sh builds one)." >&2
   exit 2
 fi
-if [[ ! -x "$source_dir/Agents Tray.app/Contents/Helpers/agents-tray-cli" ]]; then
-  echo "No \"Agents Tray.app\" with its helper (Contents/Helpers/agents-tray-cli) in $source_dir" >&2
+if [[ ! -x "$source_dir/Agents Tray.app/Contents/Helpers/agents-tray-cli" ||
+      ! -x "$source_dir/Agents Tray.app/Contents/Helpers/agents-tray-backend" ]]; then
+  echo "No \"Agents Tray.app\" with its helpers (Contents/Helpers/agents-tray-cli, agents-tray-backend) in $source_dir" >&2
   exit 1
 fi
 

@@ -16,9 +16,9 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 # The app bundle comes from a Release build in place: `dotnet publish -o` for Mac Catalyst splits the
 # bundle between the publish folder and bin/ and leaves neither complete.
-bin="$repo/src/AgentsTray.App.Mac/bin/Release/net10.0-maccatalyst/maccatalyst-$arch"
+bin="$repo/frontend/maui/src/AgentsTray.App.Mac/bin/Release/net10.0-maccatalyst/maccatalyst-$arch"
 rm -rf "$bin"
-dotnet build "$repo/src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj" -c Release \
+dotnet build "$repo/frontend/maui/src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj" -c Release \
   -p:RuntimeIdentifier="maccatalyst-$arch" --nologo -v quiet
 # A complete bundle: its Info.plist names an executable that is there.
 complete() {
@@ -38,8 +38,12 @@ fi
 echo "Bundle: $built"
 # One file, native SQLite (the settings database) inside it: the app copies only this file to <data>/bin, and the
 # runtime unpacks the library on the first start.
-dotnet publish "$repo/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "osx-$arch" --self-contained true \
+dotnet publish "$repo/backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "osx-$arch" --self-contained true \
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$work/cli" --nologo -v quiet
+# The backend the same way; the app starts it from the bundle (only the app does, so it needs no path of its own).
+dotnet publish "$repo/backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj" -c Release -r "osx-$arch" \
+  --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$work/backend" \
+  --nologo -v quiet
 
 mkdir -p "$output"
 app="$output/Agents Tray.app"
@@ -47,6 +51,7 @@ rm -rf "$app"
 ditto "$built" "$app"
 mkdir -p "$app/Contents/Helpers"
 install -m 755 "$work/cli/agents-tray-cli" "$app/Contents/Helpers/agents-tray-cli"
+install -m 755 "$work/backend/agents-tray-backend" "$app/Contents/Helpers/agents-tray-backend"
 # A local build carries no Developer ID: an ad-hoc signature lets Apple silicon run it. --deep signs the helper first
 # (nested code in Contents/Helpers), then seals the bundle with it. The release archive stays ad hoc (CI has no
 # identity); deploy-macos.sh signs an installed copy again with the local signing identity.

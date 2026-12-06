@@ -77,7 +77,7 @@ Claude subscription.
 
 **Expect:**
 - While the file is unreadable the app starts with the defaults and the main subscriptions and keeps its changes in
-  memory only (nothing is saved); `app-*.log` has the error `settings: could not read the database, changes will not be
+  memory only (nothing is saved); `backend-*.log` has the error `settings: could not read the database, changes will not be
   saved`. What else it shows is written down.
 - After step 3 the hash equals the one from step 1 (nothing was written), and the settings and the second subscription
   are back.
