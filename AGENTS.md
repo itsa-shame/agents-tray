@@ -33,7 +33,11 @@ src\AgentsTray.Core       net10.0, the logic over the domain models + file acces
                           UI\Common\Hosting\AppServices) and the CLI (its Program builds what a command needs); what is
                           particular to an agent is a part the agent hands out (IAgent: Installation, Subscriptions,
                           StatusLine, CreateSessions), so no service branches on the agent's kind
-  Platform\               HostOs + Host: the OS it runs on, the home folder, full-path rules and the PATH separator per OS
+  Platform\               HostOs + Host: the OS it runs on, the home folder, full-path rules and the PATH separator per OS;
+                          Machine: the machine as Core reads it where environment variables cannot redirect it (known
+                          folders, the user environment store, URLs, absolute program paths, registry, which processes
+                          are the user's agents): this machine, or a test build's sandbox (SandboxFile, UrlRewrite,
+                          ProcessScope; docs/testing/harness)
   Paths\                  AppPaths: the app's data folder per OS and what lives in it (database, status records, logs,
                           the instance folder, subscription folders, the versions page's files)
   IO\                     SharedFile (a write replaces the file in one step, a read survives a concurrent replace),
@@ -48,7 +52,8 @@ src\AgentsTray.Core       net10.0, the logic over the domain models + file acces
                           macOS/Linux, InstanceTransports picks one); Protocol\: InstanceProtocol (show / exit / launch,
                           one line each way, the requests), LaunchWire (the launch question and answer as JSON)
   Logging\                AppLogging: Serilog rolling files app-yyyyMMdd.log / cli-yyyyMMdd.log (daily and at 1 MB, 7
-                          kept, shared by several processes), read through Microsoft.Extensions.Logging (ILogger<T>)
+                          kept, shared by several processes), read through Microsoft.Extensions.Logging (ILogger<T>);
+                          WriteFile adds the same file to a configuration of the caller's (the sandbox emulator's)
   Services\<Feature>\     the service and its interface at the top; Abstractions\ (the part an agent implements),
                           Models\ (records, enums, exceptions), Helpers\ (static helpers) and a folder per group of the
                           rest
@@ -171,7 +176,8 @@ src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) sh
                           TipFact; Helpers\: SessionTooltips
     Menus\                MenuLayer + MenuRows (the card's and the history window's menus); Models\: MenuFrame;
                           Helpers\: MenuPlacement (where the app's own menus open)
-  Common\                 ObservableObject (the view models' base), ValueList (a list with value equality)
+  Common\                 ObservableObject (the view models' base), ValueList (a list with value equality),
+                          ElementCapture (a control's PNG: the --screenshots run, the test engine's screenshot)
     Controls\             LimitRings, AgentMarkView, CardButton, Glyph, RadioMark, RadioRow, ShrinkRow (a row whose
                           marked labels end in "…" instead of overflowing), ReversibleStack (a vertical stack arranged
                           bottom-up on demand: the card's sections), MatchLabel, SelectBox + SelectPopupLayer, behaviours…
@@ -193,8 +199,39 @@ src\AgentsTray.UI         net10.0 MAUI library (Controls package, no UseMaui) sh
   Resources\              Texts: every text the app shows, English and Russian from Strings.resx / Strings.ru.resx,
                           embedded under fixed names and picked by the app's language setting, not the culture;
                           SettingsTexts: AppState.Texts / ISettingsService.Texts in the chosen language; Styles.xaml
+src\AgentsTray.TestEngine  net10.0 MAUI library, only in a test build (-p:TestEngine=true): the end-to-end harness's
+                          engine (docs/testing/harness), in the solution's layers. TestEngineHosting.UseTestEngine,
+                          EngineStarter at the top; Commands\ the JSON-RPC methods (UiCommands, ShellCommands,
+                          AppCommands; Models\ WaitCondition, WaitCheck); Services\ Engine (found, checked, acted,
+                          journaled), Ui\ (VisualTree, ElementFinder: AutomationId paths, ElementProps, ModelProps, Taps:
+                          a recognizer's internal SendTapped, Inputs, Selects, Hovers; Models\ UiTarget), Shell\
+                          (EngineShell: the head's IPlatformShell made drivable, EngineDialogs, PendingAnswers, MenuData),
+                          Recording\ InputRecorder (a person's input from the controls' events), Diagnostics\ TreeDump,
+                          Models\ (EngineOptions, EngineException, RpcErrorCodes); Storage\ ActionJournal
+                          (ui-actions.jsonl), EngineAnnouncement (engine.json), Models\ JournalEntry; Channel\ JSON-RPC
+                          over the instance transports (ControlServer, ControlSession, CommandTable, RpcParams);
+                          Helpers\ UiThread, RpcJson. Screenshots through the UI's ElementCapture
+src\AgentsTray.Sandbox    sandbox-emulator (net10.0 exe, never in a release): what the end-to-end harness puts into a sandbox
+                          in place of the real programs, playing the one its file is named after (Emulators\
+                          EmulatorRoles), in the solution's layers. Emulators\ the played programs (Agents\ Claude,
+                          Codex, Agy + ScriptedAgent: the hub's steps; Tools\ wt, xdg-terminal-exec, osascript, winget,
+                          security, secret-tool): arguments in, output through the logger; Services\<Feature>\ (+
+                          Models\) their logic: installers, sign-ins, setup-token, updater, status lines, terminal
+                          launch, WinGet's source and portable packages; Storage\ the files they keep (the agents'
+                          folders, session files, rollouts, the key ring, the sandbox's home and user environment);
+                          Clients\ Hub (the hub client), Net (the hub's copy of the internet), Backends (model calls
+                          with limits, telemetry); Helpers\ (EmulatorVersion: every build reads its version from its
+                          own end; command lines, files, piped processes); Logging\ EmulatorLogging: the program's
+                          output on the terminal as the real one prints it (Information on stdout, Warning+ on stderr,
+                          secrets and prompts through TerminalOutput), everything plus a Debug trace in
+                          <sandbox>/logs/emulator-<role>-*.log (AppLogging's format, never a secret). Takes Domain and
+                          Core's infrastructure (Logging, IO, Platform, the sandbox's user-environment file), never the
+                          app's knowledge of the agents (Core\Services): it writes the agents' formats as the agents
+                          do (docs/testing/harness/agents.md); Sandbox.Tests' ArchitectureTests keeps it so
 src\AgentsTray.App.props  what the three heads share: executable name (agents-tray), application id and title, the XAML
-                          source generator, the UI and Core references, the app icon (assets\appicon.svg)
+                          source generator, the UI and Core references, the app icon (assets\appicon.svg); in a test
+                          build the TestEngine reference (each head's MauiProgram calls UseTestEngine under
+                          AGENTS_TRAY_TEST_ENGINE)
 src\AgentsTray.App.Windows  MAUI head for Windows (net10.0-windows10.0.19041.0, WinUI 3; root namespace
                           AgentsTray.App.WinUI, see Traps): Windows shell, Shell_NotifyIcon tray + Win32 menu, terminal
                           focus (UI Automation), global shortcuts; a Debug build copies the CLI beside the app
@@ -231,6 +268,26 @@ tests\AgentsTray.Cli.Tests    the CLI: Arguments, the Command base (failures, ex
                           process on a scratch home (usage, argument errors, status line)
 tests\AgentsTray.Cli.IntegrationTests   switch's download of an Antigravity build (hash, archive, 404) from an nginx
                           container (Testcontainers): needs a Docker engine that runs Linux containers
+tests\AgentsTray.Sandbox.Tests   mirrors the Sandbox's folders: the roles, the key stores' output byte for byte,
+                          session files, rollouts, status lines, rate limits, sign-ins and setup-token on a captured
+                          terminal (TerminalCapture: the real loggers), the updater's switches, wt's and WinGet's command
+                          lines, WinGet manifests and version lists, the user's Path, the version trailer, file
+                          replacement; Logging (stdout / stderr / file, secrets, prompts); ArchitectureTests (no app
+                          service, no other layer)
+tests\AgentsTray.TestEngine.Tests   the test engine's plain parts, in its folders: switches, params, waits, model values,
+                          journal, menus, pending answers, hovers
+tests\e2e                 Playwright (TypeScript, pnpm, Node 24): the test build started in a sandbox per test and driven
+                          through its engine (docs/testing/harness/README.md, Layout); specs\NN-<area>\ (the tests of
+                          docs/testing/<os>/NN-<area>.md, tagged with their cases: @SES-09, @P1; specs\harness\ record
+                          mode), fixtures\ (hub, sandbox, app + the page objects), pages\ (card, history, settings and
+                          its Installations / Configurations / Subscriptions pages), services\ (engine: protocol 1's
+                          client and locators; clients: the app under test per OS (windows, macos, linux: build, CLI,
+                          data folder, stand-ins, launch, what differs) + TrayClient over the engine; hub: /control + /sink + /net, net\backends the agents' model
+                          APIs, net\sources the install sources, replay, emulator builds per version; sandbox: folders,
+                          environment, the real npm and WinGet's stand-in, terminal and key-store stand-ins, commands;
+                          agents: specs, installs by their own scripts, npm or WinGet, sessions by hand), helpers\
+                          (db over node:sqlite, logs, records, net records, platform paths, waits, the plans' case
+                          catalog), data\, reporters\cases-coverage.ts (pnpm cases), scripts\build-app.mjs
 scripts\install.ps1 | install-macos.sh | install-linux.sh   build from this clone, then deploy
 scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI into one folder (Linux publishes inline;
                           macOS: the CLI inside the bundle, Contents/Helpers, signed with it)
@@ -908,7 +965,10 @@ dotnet test tests\AgentsTray.Persistence.Tests
 dotnet test tests\AgentsTray.UI.Tests
 dotnet test tests\AgentsTray.App.Linux.Tests
 dotnet test tests\AgentsTray.Cli.Tests
+dotnet test tests\AgentsTray.TestEngine.Tests
+dotnet test tests\AgentsTray.Sandbox.Tests
 dotnet test tests\AgentsTray.Cli.IntegrationTests              # needs Docker with Linux containers
+cd tests\e2e; pnpm install; pnpm test                          # end-to-end: builds the test build, runs the specs
 dotnet build src\AgentsTray.App.Windows
 dotnet build src\AgentsTray.App.Mac                          # type-checks the macOS shell on Windows
 dotnet build src\AgentsTray.App.Linux
@@ -980,4 +1040,10 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
 - Member order in a type: properties first, then the fields (constants and static fields with them), then the
   constructors, the finalizer / `Dispose`, then the methods and the rest; within a group the written order stays. Files
   are brought to this order when they are touched.
+- Core reads the machine through `Machine.Current` wherever an environment variable cannot redirect the read: a known
+  folder (`GetFolderPath`), the registry, a URL written into the code, an absolute program path, the process list. A
+  new read of that kind goes through `Machine`, or the end-to-end sandbox leaks onto the real machine.
+- A control a test or the journal needs carries an `AutomationId` by the rules in `docs/testing/harness/ui-ids.md`
+  (role in kebab-case, a row's domain key after `:`, never translated text or an index); renaming one changes the
+  specs in the same commit.
 - Before a release tag, add the version's section to `CHANGELOG.md` (what changed, for users); the release shows it.

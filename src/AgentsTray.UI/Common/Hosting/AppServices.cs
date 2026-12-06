@@ -13,6 +13,7 @@ using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Core.Services.Subscriptions.Protection;
 using AgentsTray.UI.Common.Demo;
 using AgentsTray.UI.Common.Platform;
+using AgentsTray.UI.Common.Shell;
 using AgentsTray.UI.Components.Card;
 using Microsoft.Extensions.Logging;
 
@@ -37,6 +38,7 @@ public static class AppServices
         services.AddSingleton<ISessionsService>(Sessions);
         services.AddSingleton<IHistoryService, HistoryService>();
         services.AddSingleton<ICardDataSource>(CardData);
+        services.AddSingleton<IDialogs, MauiDialogs>();
         return services;
     }
 

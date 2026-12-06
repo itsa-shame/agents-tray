@@ -500,7 +500,7 @@ These steps use a test home through `HOME`, so the real `~/.gemini` stays untouc
 **Expect:**
 - No match: the logs name sessions, commands and errors, never a token or a payload's contents.
 
-### CLI-29 · Commands that need the settings fail on an unreadable database
+### CLI-37 · Commands that need the settings fail on an unreadable database
 `P2` · `config`
 
 **Needs:** the app quit; a copy of `<data>/agents-tray.db` in the backup folder (`$B`).

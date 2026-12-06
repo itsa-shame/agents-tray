@@ -5,6 +5,10 @@ Step-by-step checks of every feature of Agents tray, written so that a person or
 cover the logic; these plans cover what only the running app shows: the tray, the card, the windows, the
 terminals it opens, the files it writes and the agents it starts.
 
+The automated counterpart is the end-to-end harness ([harness/](harness/README.md)): Playwright specs that drive a test
+build in a sandbox (emulated agents and local install sources follow, see its plan); its tests take these plans' case
+ids as tags (`@SES-09`, `@P1`), and `pnpm cases` there lists which cases of a plan they check.
+
 There is one self-contained plan per OS, because the tray, the windows, the terminals, the token store and the
 install differ on each:
 

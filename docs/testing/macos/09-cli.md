@@ -505,7 +505,7 @@ These steps use a test home through `HOME`, so the real `~/.gemini` stays untouc
 **Expect:**
 - No match: the logs name sessions, commands and errors, never a token or a payload's contents.
 
-### CLI-35 · Commands that need the settings fail on an unreadable database
+### CLI-37 · Commands that need the settings fail on an unreadable database
 `P2` · `config`
 
 **Needs:** the app quit; `<data>/agents-tray.db` with settings (a changed setting) and the second Claude subscription.
@@ -519,7 +519,7 @@ These steps use a test home through `HOME`, so the real `~/.gemini` stays untouc
   (non-zero exit); `run` does not start an agent; the same line is in `cli-*.log` as an error.
 - Step 3: the hash equals the one from step 1 (nothing was written or wiped); `versions` works again.
 
-### CLI-36 · run takes the launch from the running app
+### CLI-35 · run takes the launch from the running app
 `P2` · `agent`
 
 **Needs:** the app running; Claude's configurations include `plan`; the second Claude subscription (`<id>`). Change no

@@ -36,8 +36,9 @@ public static class SwitchPlans
                 "--force")),
             InstallMethod.Standalone => os == HostOs.Windows
                 ? Run("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
-                    $"$env:CODEX_RELEASE='{target}'; irm {CodexInstallation.InstallPs1} | iex")
-                : Run("/bin/sh", "-c", $"curl -fsSL {CodexInstallation.InstallSh} | sh -s -- --release {target}"),
+                    $"$env:CODEX_RELEASE='{target}'; irm {Machine.Current.Url(CodexInstallation.InstallPs1)} | iex")
+                : Run("/bin/sh", "-c",
+                    $"curl -fsSL {Machine.Current.Url(CodexInstallation.InstallSh)} | sh -s -- --release {target}"),
             InstallMethod.Script => new SwitchPlan.ReplaceAgy(install.Executable),
             InstallMethod.Homebrew => new SwitchPlan.Unsupported(SwitchBlock.HomebrewKeepsNewest),
             InstallMethod.SystemPackage => new SwitchPlan.Unsupported(SwitchBlock.SystemPackage),

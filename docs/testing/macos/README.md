@@ -55,13 +55,13 @@ Shell for the steps: zsh in Terminal.app. Quote paths with spaces (`"$HOME/Libra
   built in (`/usr/bin/sqlite3`), e.g. `sqlite3 ~/Library/Application\ Support/AgentsTray/agents-tray.db "select * from
   tile_looks"`; reading while the app runs is fine, editing rows only with the app quit. An unreadable database is made
   with `chmod 000` (restore with `chmod 600`). The app imports 0.8.0's `config.json` and `accounts.json` once and keeps
-  them as `*.imported` (INS-41).
+  them as `*.imported` (INS-30).
 - Subscription tokens are AES-GCM encrypted (`v1:` in `accounts.protected_token`) with the key in the login Keychain, item
   `AgentsTray` / `token-key`.
 - The release archive holds only `Agents Tray.app`, signed ad hoc, with its helper inside (`Contents/Helpers`); it is
   moved into `/Applications` by hand. At every start the app copies the helper to `<cli>` when that is missing or
   older, and after each copy points the status lines at it (INS-02, INS-07, INS-38). A browser download is quarantined:
-  the first open needs **Open Anyway** (INS-12). Uninstalling an archive app is by hand (INS-30).
+  the first open needs **Open Anyway** (INS-12). Uninstalling an archive app is by hand (INS-42).
 - The source installer (`scripts/install-macos.sh`, which builds and runs `scripts/deploy-macos.sh`) puts the app into
   `/Applications` and runs as the user: it asks for an administrator password (sudo) only when `/Applications` or an
   older bundle there is not the user's, and refuses to run as root. A copy that 0.7.0 put into `~/Applications` is

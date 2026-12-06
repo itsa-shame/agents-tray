@@ -1,0 +1,73 @@
+# Control ids
+
+The test engine finds controls by `AutomationId`, and the journal names them by it. Every control a test or the journal
+needs carries one.
+
+## Rules
+
+- Named after the control's role, lowercase kebab-case, prefixed with its window or area: `settings-ok`,
+  `settings-language`.
+- Repeated rows: the role, `:`, and the row's domain key as the app spells it — `settings-nav:Language`,
+  `select-option:Ru`, `subscription:<id>`. Never translated text, a counter, a list index or anything that changes
+  while the row means the same thing.
+- A control inside a row keeps a plain role id (`rename`) and is reached through the row:
+  `{"path": ["subscription:work", "rename"]}`.
+- A row's key may be a path (`install:C:\Users\user\.local\bin\claude.exe`); `queryAll` with an id that ends in `*`
+  (`install:*`) lists every row.
+- The same view laid out twice for two layouts (one hidden) may repeat an id; the engine takes the shown one.
+- Composite controls (`CardButton`, `SelectBox`, `RadioRow`) take the id on the control itself; the engine finds the
+  tap inside it. Parts with no id of their own are never targets.
+- Renaming an id changes the specs that use it in the same commit.
+- Windows are named after their page: `card`, `history`, `settings` (`VisualTree.WindowName`).
+
+## Ids
+
+| Window | Id | Control |
+|---|---|---|
+| card | `card-new-agent` | New agent |
+| card | `card-new-agent-folders` | the arrow beside it (New agent in…) |
+| card | `session:<session id>` | a running session's row (`model`: `Row.Title`, `Row.Working`, `Row.PercentText`, `Row.Details`…); a Codex process without a rollout yet is `session:codex-<pid>`; its buttons `focus`, `open-folder`, `stop` show while the row is hovered (`hover`) |
+| card | `card-session-count`, `card-no-sessions` | the number in the Active sessions header; "No active sessions" |
+| card | `card-history`, `card-settings` | History in the Recent header; the gear in the footer |
+| card | `tile:<subscription id>` | a subscription's tile, icon or list row (`tile:main`, `tile:codex`, `tile:antigravity`…; `model`: `Row.Id`, `Row.Name`, `Row.Plan`, `Row.PlanName`, `Row.IsDefault`, `Row.LaunchName`, `Row.Tooltip`, `IsSelected`, `RingsText`); a click picks its agent for New agent |
+| card | `details:<subscription id>` | the selected tile's details (name, plan, configuration, the windows with their resets; `texts`) |
+| card | `card-launch-name` | the launch line's name (`Claude · Main · Plan`) |
+| card | `card-add-subscription`, `card-view-menu` | "+" and the view button over the tiles |
+| card | `card-add-name`, `card-add-token`, `card-add-get-token`, `card-add-error`, `card-add-confirm`, `card-add-cancel` | Claude's form in the card ("+" → Claude) |
+| card, history | `recent:<session id>` | a finished session's row in Recent (card) and the session history, with its buttons `resume` (card) and `pin` (shown while hovered), and in the history `open`, the row's text, whose click resumes (`model`: `Row.Title`, `Row.IsPinned`…) |
+| history | `history-search`, `history-loading`, `history-results` | the query box; "Reading sessions…"; the rows' container |
+| history | `history-tab:<folder>` | a folder's tab; `history-tab:all` is All |
+| card, history | `menu-item:<id>` | a row of a menu the app draws, by its entry's `MenuCommand.Id` (the "+" menu: `claude`, `codex`, `antigravity`) |
+| settings | `settings-close` | close (×) in the header |
+| settings | `settings-search` | search field |
+| settings | `settings-nav:<SettingsPageId>` | a page in the tree (window) or tabs (card) |
+| settings | `settings-crumb-section`, `settings-crumb-page` | the breadcrumbs: the section above the page (hidden for a top-level page), the page |
+| settings | `settings-language` | Language › language select |
+| settings | `tiles-view:<TileMode>` | Tiles › how the card shows the subscriptions: `tiles-view:auto` (by their number), `tiles-view:Row`, `tiles-view:TwoRows` (icons), `tiles-view:List` |
+| settings | `folders-last`, `folders-pinned`, `folders-choose` | Folders › the last used folder, Always this folder (its `detail` is the folder), Choose… |
+| settings | `history-folder:<folder>` | Session history › a folder's row (`model`: `Folder`, `IsPinned`, `IsShown`) with its cells `pinned` and `shown` |
+| settings | `shortcut:<HotkeyAction>` | Keyboard shortcuts › an action's row (`shortcut:ToggleCard`; `model`: `Title`, `Keys`, `IsSet`, `IsRecording`); a double click records; `shortcuts-filter` filters |
+| settings | `settings-ok`, `settings-cancel`, `settings-apply` | OK / Cancel / Apply |
+| settings | `subscriptions-agent` | Subscriptions › Agent: select |
+| settings | `subscriptions-add`, `subscriptions-remove`, `subscriptions-rename` | the table's "+ − ✎" |
+| settings | `subscriptions-rows` | the table's rows; each row `subscription:<id>` (`model`: `Name`, `Plan`, `IsDefault`, `IsSelected`, `IsEditing`) with its cells `default` (the radio), `name` (a tap selects, two rename), `plan` |
+| settings | `subscriptions-empty`, `subscriptions-help` | "Not signed in" / nothing to show; the help under the table |
+| settings | `claude-form-name`, `claude-form-token`, `claude-form-get-token`, `claude-form-error`, `claude-form-confirm`, `claude-form-cancel` | Claude's form under the table |
+| settings | `folder-form-name`, `folder-form-warning`, `seed:<key>` (`codex-config`, `codex-instructions`, `codex-skills`, `agy-settings`, `agy-mcp`…), `folder-form-confirm`, `folder-form-cancel` | the Codex / Antigravity form: the name, Antigravity's risk note, what the folder starts with, Add and sign in |
+| settings | `configurations-agent`, `configurations-new`, `configurations-remove`, `configurations-copy` | Configurations › Agent: select; New configuration… (options: `empty` and the presets' ids), −, copy |
+| settings | `configurations-rows` | the table's rows; each row `config:<id>` (`config:none` for No configuration; `model`: `Key`, `Name`, `Arguments`, `IsDefault`, `IsSelected`) with its cells `default`, `name`, `arguments` |
+| settings | `configurations-help`, `configurations-subscriptions`, `configurations-tray-variables` | the help; the subscriptions' rows `subscription-config:<id>` with their select `choice`; what the tray sets itself |
+| settings | `config-name`, `config-add-variable`, `config-remove-variable`, `config-preview`, `config-problems` | the selected configuration's editor |
+| settings | `env:<name>` | a variable's row in the editor, with its `value` box (a typed name's row follows the name) |
+| settings | `versions-agent` | Installations › Agent: select (options `Claude`, `Codex`, `Antigravity`) |
+| settings | `versions-rescan` | ↻ scan again and reload the versions |
+| settings | `versions-installs` | the table's rows; each row `install:<executable>` (`model`: `Executable`, `Method`, `Version`, `IsTray`, `IsOnPath`, `IsSelected`) with its cells `tray` (the radio: drafts the tray's install), `method`, `version`, `path` (a tap selects the row) |
+| settings | `versions-not-installed` | **Not installed** in the table |
+| settings | `versions-installs-help` | the help under the table |
+| settings | `versions-uninstall-help`, `versions-uninstall` | what removing the selected install does; **Uninstall…** |
+| settings | `versions-install-method`, `versions-install`, `versions-install-help` | an agent without installs: **Install with:** select (options `Native`, `Standalone`, `Script`, `Npm`, `WinGet`, `Homebrew`), **Install…**, the command line |
+| settings | `versions-target`, `versions-switch` | **Switch the selected install to:** select (options are versions), **Switch…** |
+| settings | `versions-feed-status`, `versions-switch-help`, `versions-still-updating` | the feed's line (`latest X · checked HH:MM`), what a switch runs, the updates-still-on note |
+| settings | `versions-updates-title`, `versions-freeze`, `versions-freeze-help`, `versions-updates-note` | the **Updates** title (`isMatch` when a search hits it), **Freeze updates**, what it writes, who updates the install |
+| settings | `versions-drift`, `versions-drift-text`, `versions-switch-back`, `versions-keep` | a frozen agent that moved on: the warning, **Switch back to …**, **Keep …** |
+| any | `select-option:<value>` | an option's row in an open select's list (`SelectOption.IdOf`) |

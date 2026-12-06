@@ -299,7 +299,7 @@ changed (rename one in the settings), some `accounts` rows. `sqlite3` installed 
 - Three lines `versions: claude: …`, `versions: codex: …`, `versions: antigravity: …`, each `not installed` or
   `<Method> <version> <path>` per install, separated by `; ` (distribution packages show as `SystemPackage`).
 
-### INS-29 · Upgrading from 0.8.0 imports config.json and accounts.json once
+### INS-30 · Upgrading from 0.8.0 imports config.json and accounts.json once
 `P1` · `system`
 
 **Needs:** a 0.8.0 data folder: `<data>/config.json` with some settings (language, a pinned folder, a hidden tile, a

@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "outDir": ".build/record", "rootDir": "record" },
+  "include": ["record/**/*.ts"]
+}

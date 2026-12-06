@@ -47,21 +47,4 @@
         <FrameworkReference Include="Microsoft.WindowsDesktop.App"/>
     </ItemGroup>
 
-    <!--
-      Development runs straight from bin\Debug, and the app starts every agent through agents-tray-cli
-      next to it; a stale copy there ran agents without the newer run options. So a Debug build builds
-      the CLI and copies it beside the app. Releases put both into one folder with
-      scripts\publish-windows.ps1.
-    -->
-    <Target Name="CopyCliNextToApp" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
-        <MSBuild Projects="..\AgentsTray.Cli\AgentsTray.Cli.csproj" Targets="Build" Properties="Configuration=$(Configuration)"
-                 RemoveProperties="TargetFramework;TargetFrameworks;RuntimeIdentifier;Platform">
-            <Output TaskParameter="TargetOutputs" ItemName="AgentsTrayCliAssembly"/>
-        </MSBuild>
-        <ItemGroup>
-            <AgentsTrayCliFiles Include="%(AgentsTrayCliAssembly.RootDir)%(AgentsTrayCliAssembly.Directory)agents-tray-cli.*"/>
-        </ItemGroup>
-        <Copy SourceFiles="@(AgentsTrayCliFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true"/>
-    </Target>
-
 </Project>

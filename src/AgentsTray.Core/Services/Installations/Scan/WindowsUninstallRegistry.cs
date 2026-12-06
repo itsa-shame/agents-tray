@@ -1,16 +1,20 @@
 using System.Security;
+using AgentsTray.Core.Platform;
 using Microsoft.Win32;
 
 namespace AgentsTray.Core.Services.Installations.Scan;
 
-/// <summary>The version WinGet's uninstall entry records (HKCU, then HKLM); nothing on other systems.</summary>
+/// <summary>
+///     The version WinGet's uninstall entry records (HKCU, then HKLM); nothing on other systems or in a sandbox
+///     (<see cref="Machine.ReadsRegistry" />).
+/// </summary>
 public sealed class WindowsUninstallRegistry : IUninstallRegistry
 {
     private const string Uninstall = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\";
 
     public string? DisplayVersion(string keyName)
     {
-        if (!OperatingSystem.IsWindows()) return null;
+        if (!OperatingSystem.IsWindows() || !Machine.Current.ReadsRegistry) return null;
 
         foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
             try

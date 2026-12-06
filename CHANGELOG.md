@@ -20,6 +20,11 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - The app talks to a second start and to the CLI over a named pipe on Windows (open to your user only) and over a
   socket only your user can open on macOS and Linux.
 
+### Card
+
+- Windows: an opened card follows its sessions every 2 s from the start; until now its first update could wait up to
+  10 s (a session that started working showed as idle meanwhile).
+
 ## 0.8.0 — 2026-11-29
 
 ### macOS archive (re-released 2026-11-30)

@@ -102,7 +102,7 @@
                         </Grid.Triggers>
                         <VerticalStackLayout VerticalOptions="Center" ToolTipProperties.Text="{Binding DefaultFolder}">
                             <Label Text="{Binding LaunchName}" IsVisible="{Binding HasLaunchName}"
-                                   Style="{StaticResource TypeBody}" />
+                                   AutomationId="card-launch-name" Style="{StaticResource TypeBody}" />
                             <Grid ColumnDefinitions="Auto,*">
                                 <controls:Glyph Icon="{x:Static design:Icons.Pin}" IsVisible="{Binding FolderPinned}"
                                                 Margin="{StaticResource PinMargin}" />
@@ -112,10 +112,12 @@
                         </VerticalStackLayout>
                         <HorizontalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                             <controls:CardButton Kind="Accent" Icon="{x:Static design:Icons.Plus}"
+                                                 AutomationId="card-new-agent"
                                                  Text="{Binding T.NewAgent}"
                                                  Command="{Binding NewAgentCommand}"
                                                  ToolTipProperties.Text="{Binding NewAgentTip}" />
                             <controls:CardButton Kind="Accent" Icon="{x:Static design:Icons.ChevronDown}"
+                                                 AutomationId="card-new-agent-folders"
                                                  Command="{Binding FoldersMenuCommand}"
                                                  ToolTipProperties.Text="{Binding T.NewAgentIn}" />
                         </HorizontalStackLayout>
@@ -149,9 +151,11 @@
                                         <Label Text="{Binding T.ActiveSessions}" Style="{StaticResource SectionTitle}"
                                                VerticalOptions="Center" />
                                         <Label Grid.Column="1" Text="{Binding SessionCount}"
+                                               AutomationId="card-session-count"
                                                Style="{StaticResource TypeCaptionTertiary}" VerticalOptions="Center" />
                                     </Grid>
                                     <Label Text="{Binding T.NoSessions}" IsVisible="{Binding HasNoSessions}"
+                                           AutomationId="card-no-sessions"
                                            Style="{StaticResource TypeCaptionTertiary}"
                                            Margin="{StaticResource SectionNoteMargin}" />
                                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sessions}">
@@ -159,6 +163,7 @@
                                             <DataTemplate x:DataType="cardvm:SessionItem">
                                                 <!-- A running session: status dot, title, details, context gauge; actions on hover. -->
                                                 <Border Style="{StaticResource Row}"
+                                                        AutomationId="{Binding Row.SessionId, StringFormat='session:{0}'}"
                                                         tips:HoverTip.Tip="{Binding Row.Tip}">
                                                     <Border.Behaviors>
                                                         <controls:HoverBehavior />
@@ -255,16 +260,19 @@
                                                                                VerticalOptions="Center"
                                                                                IsVisible="False">
                                                             <controls:CardButton Kind="Icon"
+                                                                    AutomationId="focus"
                                                                     Icon="{x:Static design:Icons.Window}"
                                                                     Command="{Binding Commands.Focus}"
                                                                     CommandParameter="{Binding Row}"
                                                                     ToolTipProperties.Text="{Binding T.GoToWindow}" />
                                                             <controls:CardButton Kind="Icon"
+                                                                    AutomationId="open-folder"
                                                                     Icon="{x:Static design:Icons.Folder}"
                                                                     Command="{Binding Commands.OpenFolder}"
                                                                     CommandParameter="{Binding Row.Cwd}"
                                                                     ToolTipProperties.Text="{Binding T.OpenFolder}" />
                                                             <controls:CardButton Kind="Icon"
+                                                                    AutomationId="stop"
                                                                     Icon="{x:Static design:Icons.Stop}"
                                                                     Command="{Binding Commands.Stop}"
                                                                     CommandParameter="{Binding Row}"
@@ -287,6 +295,7 @@
                                         <Label Text="{Binding T.RecentSessions}" Style="{StaticResource SectionTitle}"
                                                VerticalOptions="Center" />
                                         <controls:CardButton Grid.Column="1" Kind="Text"
+                                                             AutomationId="card-history"
                                                              Text="{Binding T.HistoryButton}"
                                                              Icon="{x:Static design:Icons.History}"
                                                              Command="{Binding OpenSearchCommand}"
@@ -316,6 +325,7 @@
                         <BoxView Style="{StaticResource SectionDivider}" />
                         <Grid ColumnDefinitions="*,Auto" Padding="{StaticResource SectionInset}">
                             <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Static design:Icons.Settings}"
+                                                 AutomationId="card-settings"
                                                  IconSize="{StaticResource FooterIconSize}"
                                                  Command="{Binding OpenSettingsCommand}"
                                                  ToolTipProperties.Text="{Binding T.Settings}" />
@@ -341,21 +351,24 @@
                     <Label Text="{Binding T.AddHelp}" Style="{StaticResource TypeCaption}" LineBreakMode="WordWrap"
                            MaxLines="-1" Margin="0,12,0,0" />
                     <Label Text="{Binding T.AddName}" Style="{StaticResource TypeBody}" Margin="0,16,0,4" />
-                    <Entry x:Name="NameBox" Text="{Binding AccountName}" MaxLength="32" Style="{StaticResource Field}" />
+                    <Entry x:Name="NameBox" Text="{Binding AccountName}" MaxLength="32" Style="{StaticResource Field}"
+                           AutomationId="card-add-name" />
                     <Grid Margin="0,12,0,4">
                         <Label Text="{Binding T.AddToken}" Style="{StaticResource TypeBody}" />
                         <controls:CardButton Kind="Text" Text="{Binding T.AddGetToken}" HorizontalOptions="End"
+                                             AutomationId="card-add-get-token"
                                              Command="{Binding GetTokenCommand}" />
                     </Grid>
-                    <Entry Text="{Binding AccountToken}" IsPassword="True" Style="{StaticResource Field}" />
-                    <Label Text="{Binding AddError}" IsVisible="{Binding HasAddError}"
+                    <Entry Text="{Binding AccountToken}" IsPassword="True" Style="{StaticResource Field}"
+                           AutomationId="card-add-token" />
+                    <Label Text="{Binding AddError}" IsVisible="{Binding HasAddError}" AutomationId="card-add-error"
                            Style="{StaticResource TypeCaption}"
                            TextColor="{DynamicResource CriticalColor}" LineBreakMode="WordWrap" MaxLines="-1"
                            Margin="0,12,0,0" />
                     <HorizontalStackLayout HorizontalOptions="End" Spacing="8" Margin="0,20,0,0">
-                        <controls:CardButton Kind="Accent" Text="{Binding T.AddButton}"
+                        <controls:CardButton Kind="Accent" Text="{Binding T.AddButton}" AutomationId="card-add-confirm"
                                              Command="{Binding ConfirmAddCommand}" MinimumWidthRequest="96" />
-                        <controls:CardButton Kind="Standard" Text="{Binding T.Cancel}"
+                        <controls:CardButton Kind="Standard" Text="{Binding T.Cancel}" AutomationId="card-add-cancel"
                                              Command="{Binding CancelAddCommand}" MinimumWidthRequest="96" />
                     </HorizontalStackLayout>
                 </VerticalStackLayout>

@@ -88,7 +88,7 @@ public sealed class ProcessLauncher(HostOs os, ILogger<ProcessLauncher> logger)
 
     private ProcessStartInfo Info(ProcessStartSpec spec)
     {
-        var info = new ProcessStartInfo(spec.FileName)
+        var info = new ProcessStartInfo(Machine.Current.Program(spec.FileName))
             { UseShellExecute = false, WorkingDirectory = spec.WorkingDirectory ?? "" };
         foreach (var argument in spec.Arguments) info.ArgumentList.Add(argument);
 

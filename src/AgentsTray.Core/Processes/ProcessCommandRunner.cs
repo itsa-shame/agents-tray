@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
+using AgentsTray.Core.Platform;
 
 namespace AgentsTray.Core.Processes;
 
@@ -10,7 +11,7 @@ public sealed class ProcessCommandRunner(TimeSpan? timeout = null) : ICommandRun
 
     public CommandResult Run(ProcessStartSpec spec, string? input = null)
     {
-        var info = new ProcessStartInfo(spec.FileName)
+        var info = new ProcessStartInfo(Machine.Current.Program(spec.FileName))
         {
             UseShellExecute = false,
             RedirectStandardInput = true,

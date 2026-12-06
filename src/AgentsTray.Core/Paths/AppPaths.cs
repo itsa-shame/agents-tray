@@ -115,7 +115,7 @@ public sealed record AppPaths(string DataDir)
         return For(
             Host.Current,
             Host.HomeDirectory(),
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Machine.Current.LocalAppData,
             Environment.GetEnvironmentVariable("XDG_DATA_HOME"));
     }
 }

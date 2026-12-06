@@ -35,8 +35,11 @@ public abstract class AgentBase(AgentMachine machine) : IAgent
         OnWindows ? [CommandName + ".exe", CommandName + ".cmd"] : [CommandName];
 
     /// <summary>Where package managers put executables on macOS and Linux, searched after PATH.</summary>
-    protected static readonly IReadOnlyList<string> UnixBinFolders =
-        ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"];
+    protected IReadOnlyList<string> UnixBinFolders =>
+    [
+        machine.Folders.System("opt", "homebrew", "bin"), machine.Folders.System("usr", "local", "bin"),
+        machine.Folders.System("usr", "bin")
+    ];
 
     public string? FindExecutable()
     {

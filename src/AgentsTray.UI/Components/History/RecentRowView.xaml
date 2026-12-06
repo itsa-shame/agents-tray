@@ -12,7 +12,8 @@
              xmlns:tips="clr-namespace:AgentsTray.UI.Components.Tips"
              x:Class="AgentsTray.UI.Components.History.RecentRowView"
              x:DataType="historyvm:RecentItem">
-    <Border Style="{StaticResource Row}" tips:HoverTip.Tip="{Binding Row.Tip}">
+    <Border Style="{StaticResource Row}" tips:HoverTip.Tip="{Binding Row.Tip}"
+            AutomationId="{Binding Row.SessionId, StringFormat='recent:{0}'}">
         <Border.Behaviors>
             <controls:HoverBehavior />
         </Border.Behaviors>
@@ -38,7 +39,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <!-- In the history: a click on the glyph or the text resumes; the buttons stay separate. -->
-            <Grid Grid.ColumnSpan="2" BackgroundColor="Transparent" IsVisible="{Binding InHistory}">
+            <Grid Grid.ColumnSpan="2" BackgroundColor="Transparent" IsVisible="{Binding InHistory}"
+                  AutomationId="open">
                 <Grid.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding Commands.Resume}" CommandParameter="{Binding Row}" />
                 </Grid.GestureRecognizers>
@@ -54,11 +56,13 @@
                 <Label Text="{Binding Row.Details}" Style="{StaticResource TypeCaption}" Margin="0,2,0,0" />
             </VerticalStackLayout>
             <controls:CardButton x:Name="PinButton" Grid.Column="2" Kind="Icon" Icon="{x:Static design:Icons.Pin}"
+                                 AutomationId="pin"
                                  VerticalOptions="Center"
                                  Opacity="0" InputTransparent="True"
                                  Command="{Binding Commands.TogglePin}" CommandParameter="{Binding Row}"
                                  ToolTipProperties.Text="{Binding PinTip}" />
             <controls:CardButton Grid.Column="3" Kind="Icon" Icon="{x:Static design:Icons.ResumeBar}"
+                                 AutomationId="resume"
                                  VerticalOptions="Center" IsVisible="{Binding ShowResumeButton}"
                                  Command="{Binding Commands.Resume}" CommandParameter="{Binding Row}"
                                  ToolTipProperties.Text="{Binding T.Resume}" />

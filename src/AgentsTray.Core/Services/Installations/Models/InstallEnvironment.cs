@@ -60,17 +60,19 @@ public sealed record InstallEnvironment(
     /// <summary>The running process's environment.</summary>
     public static InstallEnvironment Default(string? agyBackups)
     {
+        var machine = Machine.Current;
         return new InstallEnvironment(
             Host.Current,
-            Host.HomeDirectory(),
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            machine.Home,
+            machine.LocalAppData,
+            machine.AppData,
+            machine.ProgramFiles,
             SplitPath(Host.Current, Environment.GetEnvironmentVariable("PATH")))
         {
             CodexHome = FullOrNull(Environment.GetEnvironmentVariable("CODEX_HOME")),
             CodexInstallDir = FullOrNull(Environment.GetEnvironmentVariable("CODEX_INSTALL_DIR")),
             XdgDataHome = FullOrNull(Environment.GetEnvironmentVariable("XDG_DATA_HOME")),
+            SystemRoot = machine.SystemRoot,
             AgyBackups = agyBackups
         };
     }

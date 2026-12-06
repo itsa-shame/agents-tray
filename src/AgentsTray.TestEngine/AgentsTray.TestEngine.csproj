@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+      The test engine of the end-to-end harness (docs/testing/harness): finds the app's controls by AutomationId in
+      MAUI's visual tree, acts on them, journals every action with its properties, and takes its orders over a
+      JSON-RPC channel (a named pipe or a Unix socket). Only a test build references it (-p:TestEngine=true,
+      ..\AgentsTray.App.props); plain net10.0 with the Controls package, like AgentsTray.UI, so every head uses it.
+
+      Layers as in the rest of the solution: Commands (the JSON-RPC methods: parameters in, services called), Services
+      (the engine's work on the visual tree, the shell and dialogs it stands in for, the input recorder), Storage (the
+      journal and the announcement file), Channel (the JSON-RPC server), Helpers. It logs through the app's loggers and
+      takes the app's own pieces where they exist: the instance transports, SharedFile, the UI's element capture.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>AgentsTray.TestEngine</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiControlsVersion)"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\AgentsTray.UI\AgentsTray.UI.csproj"/>
+        <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="AgentsTray.TestEngine.Tests"/>
+    </ItemGroup>
+
+</Project>

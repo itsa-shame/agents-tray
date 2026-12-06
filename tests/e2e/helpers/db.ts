@@ -1,0 +1,102 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import type { Sandbox } from '../services/sandbox/sandbox';
+
+const BUSY_TIMEOUT_MS = 5_000;
+
+/** The settings database's file in the sandbox's data folder. */
+export function settingsDatabase(sandbox: Sandbox): string {
+  return path.join(sandbox.dataDir, 'agents-tray.db');
+}
+
+/**
+ * The sandbox's settings database (<data>/agents-tray.db), opened read-only for one query; while the app writes, the
+ * query waits for it (SQLite's busy timeout) instead of failing with "database is locked".
+ */
+export function querySettings<T>(sandbox: Sandbox, sql: string, ...params: (string | number | null)[]): T[] {
+  const file = settingsDatabase(sandbox);
+  if (!fs.existsSync(file)) return [];
+
+  const db = new DatabaseSync(file, { readOnly: true, timeout: BUSY_TIMEOUT_MS });
+  try {
+    return db.prepare(sql).all(...params) as T[];
+  } finally {
+    db.close();
+  }
+}
+
+/** The one general_settings row, or null before the database exists. */
+export interface GeneralSettings {
+  readonly language: string;
+  readonly terminal: string;
+  readonly terminal_app: string | null;
+  readonly default_agent: string;
+  readonly pinned_folder: string | null;
+  readonly last_folder: string | null;
+  readonly subscription_view: string | null;
+}
+
+export function generalSettings(sandbox: Sandbox): GeneralSettings | null {
+  return querySettings<GeneralSettings>(sandbox,
+    'select gs.language, gs.terminal, gs.terminal_app, gs.default_agent, gs.pinned_folder, gs.last_folder, ' +
+    'gs.subscription_view from general_settings gs')[0] ?? null;
+}
+
+/** general_settings.language: 'en' or 'ru'; null before the database exists. */
+export function savedLanguage(sandbox: Sandbox): string | null {
+  return generalSettings(sandbox)?.language ?? null;
+}
+
+/** general_settings.last_folder: the folder new agents start in; null before one is saved. */
+export function lastFolder(sandbox: Sandbox): string | null {
+  return generalSettings(sandbox)?.last_folder ?? null;
+}
+
+/** general_settings and history_folders in full, to compare before and after a change that must not save. */
+export function settingsDump(sandbox: Sandbox): unknown {
+  return {
+    general: querySettings(sandbox, 'select * from general_settings gs'),
+    folders: querySettings(sandbox, 'select * from history_folders hf order by hf.folder, hf.kind'),
+  };
+}
+
+/** agent_versions of an agent (`claude`, `codex`, `antigravity`): the tray's chosen install and the pinned version. */
+export function agentVersion(sandbox: Sandbox, agent: string): { install: string | null; pinned: string | null } | null {
+  return querySettings<{ install: string | null; pinned: string | null }>(sandbox,
+    'select av.install, av.pinned from agent_versions av where av.agent = ?', agent)[0] ?? null;
+}
+
+/** launch_agents.default_config_id of an agent: its default launch configuration; null for none. */
+export function defaultConfig(sandbox: Sandbox, agent: string): string | null {
+  return querySettings<{ default_config_id: string | null }>(sandbox,
+    'select la.default_config_id from launch_agents la where la.agent = ?', agent)[0]?.default_config_id ?? null;
+}
+
+/** A row of the accounts table (a subscription). */
+export interface AccountRow {
+  readonly account_id: string;
+  readonly agent: string;
+  readonly name: string;
+  readonly is_main: number;
+  readonly protected_token: string | null;
+}
+
+/** A subscription's row, or undefined while it is not saved. */
+export function account(sandbox: Sandbox, accountId: string): AccountRow | undefined {
+  return querySettings<AccountRow>(sandbox,
+    'select a.account_id, a.agent, a.name, a.is_main, a.protected_token from accounts a where a.account_id = ?',
+    accountId)[0];
+}
+
+/** Every subscription, by agent, the main one of each first. */
+export function accounts(sandbox: Sandbox): AccountRow[] {
+  return querySettings<AccountRow>(sandbox,
+    'select a.account_id, a.agent, a.name, a.is_main, a.protected_token from accounts a ' +
+    'order by a.agent, a.is_main desc, a.account_id');
+}
+
+/** The global shortcut saved for an action (hotkeys.hotkey), or undefined for none. */
+export function savedHotkey(sandbox: Sandbox, action: string): string | undefined {
+  return querySettings<{ hotkey: string }>(sandbox, 'select h.hotkey from hotkeys h where h.action = ?', action)[0]?.hotkey;
+}

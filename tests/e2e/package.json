@@ -1,0 +1,25 @@
+{
+  "name": "agents-tray-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "End-to-end tests of the Agents Tray test build, driven through its test engine (docs/testing/harness)",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build:app": "node scripts/build-app.mjs",
+    "record": "tsc -p tsconfig.record.json && node .build/record/cli.js",
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @P1",
+    "test:regression": "playwright test --grep \"@P1|@P2\"",
+    "cases": "playwright test --list --reporter=./reporters/cases-coverage.ts",
+    "report": "playwright show-report playwright-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.59.1",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

@@ -14,13 +14,12 @@ public static class Host
     }
 
     /// <summary>
-    ///     The user's home folder. On macOS and Linux it is HOME: the special folders of a Mac Catalyst
-    ///     app can point into an app container, while the CLI and Claude Code use the real home.
+    ///     The user's home folder (<see cref="Machine.Home" />). On macOS and Linux it is HOME: the special folders of a
+    ///     Mac Catalyst app can point into an app container, while the CLI and Claude Code use the real home.
     /// </summary>
     public static string HomeDirectory()
     {
-        return HomeDirectory(Current, Environment.GetEnvironmentVariable("HOME"),
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+        return Machine.Current.Home;
     }
 
     public static string HomeDirectory(HostOs os, string? homeVariable, string userProfile)

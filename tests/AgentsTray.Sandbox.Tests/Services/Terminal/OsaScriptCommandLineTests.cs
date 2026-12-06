@@ -1,0 +1,56 @@
+using AgentsTray.Sandbox.Helpers;
+using AgentsTray.Sandbox.Services.Terminal.Models;
+
+namespace AgentsTray.Sandbox.Tests.Services.Terminal;
+
+public class OsaScriptCommandLineTests
+{
+    [Fact]
+    public void Terminal_s_do_script_gives_the_shell_command_s_folder_program_and_arguments()
+    {
+        var request = OsaScriptCommandLine.Parse([
+            "-e", "on run argv", "-e", "tell application \"Terminal\"", "-e", "activate",
+            "-e", "do script (item 1 of argv)", "-e", "end tell", "-e", "end run",
+            "cd '/Users/user/my site' && exec '/Users/user/Applications/Agents Tray.app/Contents/MacOS/agents-tray-cli' 'run' '--account' 'it'\\''s'"
+        ]);
+
+        Assert.True(request.RunsInTerminal);
+        Assert.False(request.ClosesWhenDone);
+        var (folder, program, arguments) = OsaScriptCommandLine.ShellCommand(request.Argv[0]);
+        Assert.Equal("/Users/user/my site", folder);
+        Assert.Equal("/Users/user/Applications/Agents Tray.app/Contents/MacOS/agents-tray-cli", program);
+        Assert.Equal(["run", "--account", "it's"], arguments);
+    }
+
+    [Fact]
+    public void A_command_without_cd_or_exec_has_no_folder()
+    {
+        var (folder, program, arguments) = OsaScriptCommandLine.ShellCommand("'/Users/user/.local/bin/claude' setup-token");
+
+        Assert.Null(folder);
+        Assert.Equal("/Users/user/.local/bin/claude", program);
+        Assert.Equal(["setup-token"], arguments);
+    }
+
+    [Fact]
+    public void The_closing_variant_and_the_permission_probe_are_told_apart()
+    {
+        Assert.True(OsaScriptCommandLine.Parse(["-e", "set t to do script (item 1 of argv)", "-e",
+            "tell application \"Terminal\" to close window id w", "cd '/tmp' && exec '/bin/true'"]).ClosesWhenDone);
+        var probe = OsaScriptCommandLine.Parse(["-e", "tell application id targetId to count windows",
+            "com.apple.Terminal"]);
+        Assert.True(probe.ProbesPermission);
+        Assert.False(probe.RunsInTerminal);
+        Assert.Equal(["com.apple.Terminal"], probe.Argv);
+    }
+
+    [Theory]
+    [InlineData("a 'b c' d", new[] { "a", "b c", "d" })]
+    [InlineData("'it'\\''s'", new[] { "it's" })]
+    [InlineData("\"say \\\"hi\\\"\" x\\ y", new[] { "say \"hi\"", "x y" })]
+    [InlineData("  ", new string[0])]
+    public void Shell_words_split_as_sh_does(string line, string[] words)
+    {
+        Assert.Equal(words, ShellWords.Split(line));
+    }
+}
