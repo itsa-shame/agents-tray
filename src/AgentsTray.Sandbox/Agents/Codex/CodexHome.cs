@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace AgentsTray.Sandbox.Agents.Codex;
 
 /// <summary>Codex's folder: CODEX_HOME, else &lt;home&gt;/.codex, and what lives in it.</summary>
-public sealed partial record CodexHome(string Folder)
+public sealed record CodexHome(string Folder)
 {
     public string SessionsDir => Path.Combine(Folder, "sessions");
 
@@ -14,6 +14,9 @@ public sealed partial record CodexHome(string Folder)
     public string ConfigFile => Path.Combine(Folder, "config.toml");
 
     public string HistoryFile => Path.Combine(Folder, "history.jsonl");
+
+    private static readonly Regex SettingLine =
+        new("""^\s*(?<name>[A-Za-z0-9_]+)\s*=\s*(?:"(?<value>[^"]*)"|(?<value>[^\s"#]+))\s*(?:#.*)?$""");
 
     public static CodexHome For(string home)
     {
@@ -37,7 +40,7 @@ public sealed partial record CodexHome(string Folder)
             {
                 if (line.TrimStart().StartsWith('[')) return null;
 
-                var match = SettingLine().Match(line);
+                var match = SettingLine.Match(line);
                 if (match.Success && match.Groups["name"].Value == name) return match.Groups["value"].Value;
             }
         }
@@ -84,7 +87,4 @@ public sealed partial record CodexHome(string Folder)
             return false;
         }
     }
-
-    [GeneratedRegex("""^\s*(?<name>[A-Za-z0-9_]+)\s*=\s*(?:"(?<value>[^"]*)"|(?<value>[^\s"#]+))\s*(?:#.*)?$""")]
-    private static partial Regex SettingLine();
 }

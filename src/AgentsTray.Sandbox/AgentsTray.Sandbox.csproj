@@ -24,7 +24,11 @@
         <FileVersion>emulator</FileVersion>
         <InformationalVersion>emulator</InformationalVersion>
         <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-        <NoWarn>$(NoWarn);CS7035</NoWarn>
+        <!--
+          SYSLIB1045 (use [GeneratedRegex]): Rider does not see the regex generator's output for this project and marks
+          every generated regex as an error, so the emulator keeps plain Regex fields; it parses a few lines per run.
+        -->
+        <NoWarn>$(NoWarn);CS7035;SYSLIB1045</NoWarn>
     </PropertyGroup>
 
 </Project>

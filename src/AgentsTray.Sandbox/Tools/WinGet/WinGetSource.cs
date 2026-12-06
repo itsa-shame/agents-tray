@@ -9,7 +9,7 @@ namespace AgentsTray.Sandbox.Tools.WinGet;
 ///     version's merged manifest. The real source first syncs an index package (<c>source2.msix</c>) and serves the
 ///     version list compressed; the hub serves both lists as plain YAML and has no index.
 /// </summary>
-public sealed partial class WinGetSource(Cloud cloud)
+public sealed class WinGetSource(Cloud cloud)
 {
     public static IReadOnlyDictionary<string, string> Headers { get; } =
         new Dictionary<string, string> { ["user-agent"] = UserAgent };
@@ -17,6 +17,8 @@ public sealed partial class WinGetSource(Cloud cloud)
     public const string Cdn = "https://cdn.winget.microsoft.com/cache";
     public const string UserAgent =
         "winget-cli WindowsPackageManager/1.12.350 DesktopAppInstaller/Microsoft.DesktopAppInstaller v1.27.350.0";
+    private static readonly Regex VersionLine = new(@"^\s*-?\s*v:\s*(\S+)\s*$");
+    private static readonly Regex PathLine = new(@"^\s*-?\s*rP:\s*(\S+)\s*$");
 
     /// <summary>The manifest of <paramref name="version" /> (the newest when null); null when the source has none.</summary>
     public async Task<WinGetManifest?> ManifestAsync(string id, string? version)
@@ -38,8 +40,8 @@ public sealed partial class WinGetSource(Cloud cloud)
         string? version = null;
         foreach (var line in yaml.ReplaceLineEndings("\n").Split('\n'))
         {
-            if (VersionLine().Match(line) is { Success: true } v) version = v.Groups[1].Value.Trim('"', '\'');
-            else if (PathLine().Match(line) is { Success: true } p && version is not null)
+            if (VersionLine.Match(line) is { Success: true } v) version = v.Groups[1].Value.Trim('"', '\'');
+            else if (PathLine.Match(line) is { Success: true } p && version is not null)
                 found.Add((version, p.Groups[1].Value.Trim('"', '\'')));
         }
 
@@ -54,10 +56,4 @@ public sealed partial class WinGetSource(Cloud cloud)
                 .Select(entry => entry.Path).FirstOrDefault()
             : versions.Where(entry => entry.Version == version).Select(entry => entry.Path).FirstOrDefault();
     }
-
-    [GeneratedRegex(@"^\s*-?\s*v:\s*(\S+)\s*$")]
-    private static partial Regex VersionLine();
-
-    [GeneratedRegex(@"^\s*-?\s*rP:\s*(\S+)\s*$")]
-    private static partial Regex PathLine();
 }

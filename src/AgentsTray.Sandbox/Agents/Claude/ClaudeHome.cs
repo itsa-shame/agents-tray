@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace AgentsTray.Sandbox.Agents.Claude;
 
 /// <summary>Claude Code's folder: CLAUDE_CONFIG_DIR, else &lt;home&gt;/.claude, and what lives in it.</summary>
-public sealed partial record ClaudeHome(string ConfigDir)
+public sealed record ClaudeHome(string ConfigDir)
 {
     public string SessionsDir => Path.Combine(ConfigDir, "sessions");
 
@@ -12,6 +12,8 @@ public sealed partial record ClaudeHome(string ConfigDir)
     public string SettingsFile => Path.Combine(ConfigDir, "settings.json");
 
     public string HistoryFile => Path.Combine(ConfigDir, "history.jsonl");
+
+    private static readonly Regex NotAlphanumeric = new("[^a-zA-Z0-9]");
 
     public static ClaudeHome For(string home)
     {
@@ -29,9 +31,6 @@ public sealed partial record ClaudeHome(string ConfigDir)
     /// <summary>A project's folder: its path with every character but letters and digits as '-'.</summary>
     public string TranscriptFile(string cwd, string sessionId)
     {
-        return Path.Combine(ProjectsDir, NotAlphanumeric().Replace(cwd, "-"), sessionId + ".jsonl");
+        return Path.Combine(ProjectsDir, NotAlphanumeric.Replace(cwd, "-"), sessionId + ".jsonl");
     }
-
-    [GeneratedRegex("[^a-zA-Z0-9]")]
-    private static partial Regex NotAlphanumeric();
 }

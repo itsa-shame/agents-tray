@@ -8,8 +8,10 @@ namespace AgentsTray.Sandbox.Tools.WinGet;
 ///     (architecture, type, URL, sha256, the command it adds, and for a zip the portable file inside and its alias).
 ///     Read line by line from the YAML the source serves; anything else in it is skipped.
 /// </summary>
-public sealed partial record WinGetManifest(string Id, string Version, string Name, IReadOnlyList<WinGetInstaller> Installers)
+public sealed record WinGetManifest(string Id, string Version, string Name, IReadOnlyList<WinGetInstaller> Installers)
 {
+    private static readonly Regex Field = new(@"^([A-Za-z0-9]+):\s*(.*)$");
+
     public static WinGetManifest Parse(string yaml)
     {
         var top = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -24,7 +26,7 @@ public sealed partial record WinGetManifest(string Id, string Version, string Na
             if (indent == 0 && !raw.StartsWith('-'))
             {
                 current = null;
-                if (Field().Match(raw) is { Success: true } field) top[field.Groups[1].Value] = Unquote(field.Groups[2].Value);
+                if (Field.Match(raw) is { Success: true } field) top[field.Groups[1].Value] = Unquote(field.Groups[2].Value);
                 continue;
             }
 
@@ -39,13 +41,13 @@ public sealed partial record WinGetManifest(string Id, string Version, string Na
 
             var text = raw.TrimStart();
             if (text.StartsWith("- ", StringComparison.Ordinal) && indent > 0 && listKey is not null &&
-                Field().Match(text[2..]) is not { Success: true })
+                Field.Match(text[2..]) is not { Success: true })
             {
                 current[listKey].Add(Unquote(text[2..]));
                 continue;
             }
 
-            if (Field().Match(text.TrimStart('-', ' ')) is not { Success: true } entry) continue;
+            if (Field.Match(text.TrimStart('-', ' ')) is not { Success: true } entry) continue;
 
             var (key, value) = (entry.Groups[1].Value, Unquote(entry.Groups[2].Value));
             if (value.Length == 0)
@@ -88,7 +90,4 @@ public sealed partial record WinGetManifest(string Id, string Version, string Na
     {
         return value.Trim().Trim('"', '\'');
     }
-
-    [GeneratedRegex(@"^([A-Za-z0-9]+):\s*(.*)$")]
-    private static partial Regex Field();
 }
