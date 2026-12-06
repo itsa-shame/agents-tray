@@ -28,7 +28,7 @@ tests/e2e  (Playwright, TypeScript)                       test build of the app 
              ▼                                              └───────┬──────────────────────────────────┘
   hub (Node HTTP, one per test) ◄── feeds, installs, downloads ─────┤ (versions page, install, switch)
    /net      the hub's copy of the internet:                        │
-             install sources (tests/e2e/hub) and backends            │ starts through the sandbox terminal (wt)
+             install sources and backends (services/hub/net)         │ starts through the sandbox terminal (wt)
    /sink     every request recorded, queryable by tests             ▼
    /control  the stand-ins' scripts ◄─────────────────────────  sandbox-emulator as claude / codex / agy,
                                                                wt, winget (src/AgentsTray.Sandbox): write the
@@ -114,14 +114,14 @@ own profile and registry). npm is the real one, with the hub as its registry. Ea
 - registers with `/control` (kind, pid, cwd, arguments, environment) and follows the script it gets: work for N s,
   go idle, set the context fill, rename the thread, exit.
 
-### 4. Hub — `tests/e2e/lib/hub.ts`, `tests/e2e/hub`
+### 4. Hub — `tests/e2e/services/hub`
 
 A Node HTTP server per test (the `hub` fixture):
 
-- `/net/<host>/<path>`, the hub's copy of the internet. The install sources (`tests/e2e/hub`): the agents' install
+- `/net/<host>/<path>`, the hub's copy of the internet. The install sources (`services/hub/net/sources`): the agents' install
   scripts and their downloads, the npm registry's documents and tarballs, WinGet's CDN source, GitHub's tag refs,
   release assets and winget-pkgs files; every download a build of the stand-in for the version asked for. The
-  backends (`tests/e2e/lib/net`): Anthropic messages, the Codex responses API, agy's endpoints, with scripted replies,
+  backends (`services/hub/net/backends`): Anthropic messages, the Codex responses API, agy's endpoints, with scripted replies,
   usage and limit headers.
 - `/sink`: every request to the hub recorded (method, route, headers with secrets removed, body), queryable by tests
   and written to `sink.jsonl`.
@@ -135,8 +135,10 @@ A Node HTTP server per test (the `hub` fixture):
 pnpm, `@playwright/test`, Node 24 (its built-in `node:sqlite` reads `agents-tray.db`; its npm is copied into sandboxes).
 Global setup builds the test build and the stand-ins; fixtures give each test its own hub, a fresh sandbox with the
 tools and agents it asks for, the app started in it with a connected engine client, and the hub's view of that
-sandbox. Specs follow the manual plans' areas and IDs
-(`card.spec.ts` covers `CARD-*`, …). Each test keeps its artifacts: app and CLI logs, `ui-actions.jsonl`,
+sandbox. Specs follow the manual plans' areas and IDs: `specs/NN-<area>/` holds the tests of
+`docs/testing/<os>/NN-<area>.md`, each test tagged with its cases (`cases('SES-09')` → `@SES-09`, `@P1`); page
+objects in `pages/`, the drivers of the hub, sandbox, engine and agents in `services/`, plain functions in `helpers/`
+(layout: [README.md](README.md#layout)). Each test keeps its artifacts: app and CLI logs, `ui-actions.jsonl`,
 `sink.jsonl`, screenshots, and on failure the window trees and the sandbox's data folder.
 
 ## UI rules

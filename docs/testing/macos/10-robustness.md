@@ -53,7 +53,7 @@ Claude subscription.
 ### ROB-03 · A broken `accounts.json` from 0.8.0 is kept aside at the import
 `P2` · `config`
 
-**Needs:** 0.8.0's data as in INS-41 (`$D/accounts.json` with a second Claude subscription, `config.json`, no
+**Needs:** 0.8.0's data as in INS-30 (`$D/accounts.json` with a second Claude subscription, `config.json`, no
 `agents-tray.db`); the new version not started on it yet.
 
 1. Quit the app. Copy `$D/accounts.json` to the backup folder. `printf '[[[' > "$D/accounts.json"`.
@@ -113,7 +113,7 @@ Claude subscription.
   `app-20200102.log`; more when other logs exist, such as step 2's two files of today), the newest files stay.
   `cli-*.log` files are counted on their own.
 
-### ROB-30 · A save that fails while the app runs shows an error and keeps the old value
+### ROB-29 · A save that fails while the app runs shows an error and keeps the old value
 `P3` · `config`
 
 **Needs:** the app running with a row in `general_settings` (change any setting first).
@@ -129,7 +129,7 @@ Claude subscription.
   read or written: SQLite Error 5: 'database is locked'.`; the setting stays as it was.
 - Step 3: the language is still the old one in the app and in the table; the next change saves normally.
 
-### ROB-31 · An app that does not answer: run reads the database after a second
+### ROB-30 · An app that does not answer: run reads the database after a second
 `P3` · `agent`
 
 **Needs:** the app running; Claude's configurations include `plan`.
@@ -171,7 +171,7 @@ Claude subscription.
 - `accounts.protected_token` holds the token only as a `v1:` value (AES-GCM); step 2 prints `v1:` for each token
   subscription.
 
-### ROB-29 · The Keychain key is gone
+### ROB-33 · The Keychain key is gone
 `P3` · `system` `account`
 
 **Needs:** second Claude subscription; a test machine (the stored tokens become unreadable).

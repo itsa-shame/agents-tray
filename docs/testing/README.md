@@ -7,7 +7,7 @@ terminals it opens, the files it writes and the agents it starts.
 
 The automated counterpart is the end-to-end harness ([harness/](harness/README.md)): Playwright specs that drive a test
 build in a sandbox (emulated agents and local install sources follow, see its plan); its tests take these plans' case
-ids.
+ids as tags (`@SES-09`, `@P1`), and `pnpm cases` there lists which cases of a plan they check.
 
 There is one self-contained plan per OS, because the tray, the windows, the terminals, the token store and the
 install differ on each:

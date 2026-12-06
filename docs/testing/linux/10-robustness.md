@@ -110,7 +110,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 - Step 4: at most 7 `app-*.log` files are left, today's among them; the oldest dummies (`app-20200101.log` first) are
   gone.
 
-### ROB-32 · An app that does not answer: run reads the database after a second
+### ROB-30 · An app that does not answer: run reads the database after a second
 `P3` · `agent`
 
 **Needs:** the app running; Claude's configurations include `plan`.
@@ -152,7 +152,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
   `launches/`.
 - `accounts.protected_token` holds the token only as a `v1:` value (AES-GCM): `sqlite3 "$D/agents-tray.db" "select account_id, substr(protected_token, 1, 3) from accounts"` shows `v1:` for the token subscription.
 
-### ROB-29 · The Secret Service key is gone
+### ROB-33 · The Secret Service key is gone
 `P3` · `system` `account`
 
 **Needs:** second Claude subscription; a test machine (the stored tokens become unreadable).
@@ -166,7 +166,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
   again.` and `Press Enter to close this window.`; no `claude` starts.
 - Step 3 creates a new key (`secret-tool search service AgentsTray` finds it) and the subscription launches again.
 
-### ROB-30 · No `secret-tool`
+### ROB-34 · No `secret-tool`
 `P3` · `system` `account`
 
 **Needs:** clean data or no Claude token subscription yet; a test machine.
@@ -359,7 +359,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 **Expect:**
 - The icon and the card update within 10 s; the reset times count down from the real time.
 
-### ROB-31 · A save that fails while the app runs shows an error and keeps the old value
+### ROB-29 · A save that fails while the app runs shows an error and keeps the old value
 `P3` · `config`
 
 **Needs:** `sqlite3`; a made-up failure: a trigger that refuses writes to the settings row.

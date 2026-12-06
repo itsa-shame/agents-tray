@@ -277,13 +277,16 @@ tests\AgentsTray.Sandbox.Tests   mirrors the Sandbox's folders: the roles, the k
 tests\AgentsTray.TestEngine.Tests   the test engine's plain parts, in its folders: switches, params, waits, model values,
                           journal, menus, pending answers, hovers
 tests\e2e                 Playwright (TypeScript, pnpm, Node 24): the test build started in a sandbox per test and driven
-                          through its engine; lib\ (sandbox with its user environment, tools: the real npm with the hub
-                          as its registry and WinGet's stand-in, hub: /control + /sink + /net, net\: the agents'
-                          backends and the emulator builds per version, agents: installs by their own scripts, npm or
-                          WinGet, engineClient, locator, versionsPage, app, db over node:sqlite, logs, records,
-                          expectNet, fixtures), hub\ (the hub's copies of the install sources: the agents' installers,
-                          the npm registry, WinGet's source, GitHub), tests\*.spec.ts, scripts\build-app.mjs
-                          (docs/testing/harness/README.md)
+                          through its engine (docs/testing/harness/README.md, Layout); specs\NN-<area>\ (the tests of
+                          docs/testing/<os>/NN-<area>.md, tagged with their cases: @SES-09, @P1; specs\harness\ record
+                          mode), fixtures\ (hub, sandbox, app + the page objects), pages\ (card, history, settings and
+                          its Installations / Configurations / Subscriptions pages), services\ (engine: client and
+                          locators; app: the test build; hub: /control + /sink + /net, net\backends the agents' model
+                          APIs, net\sources the install sources, replay, emulator builds per version; sandbox: folders,
+                          environment, the real npm and WinGet's stand-in, terminal and key-store stand-ins, commands;
+                          agents: specs, installs by their own scripts, npm or WinGet, sessions by hand), helpers\
+                          (db over node:sqlite, logs, records, net records, platform paths, waits, the plans' case
+                          catalog), data\, reporters\cases-coverage.ts (pnpm cases), scripts\build-app.mjs
 scripts\install.ps1 | install-macos.sh | install-linux.sh   build from this clone, then deploy
 scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI into one folder (Linux publishes inline;
                           macOS: the CLI inside the bundle, Contents/Helpers, signed with it)

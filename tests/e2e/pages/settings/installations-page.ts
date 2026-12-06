@@ -1,0 +1,172 @@
+import type { TrayApp } from '../../services/app/tray-app';
+import type { AppWindow, Locator } from '../../services/engine/locator';
+import { eventually } from '../../helpers/wait';
+import { byTop, type SelectOption, selectOptions, SettingsWindow } from './settings-window';
+
+/** An agent as the page's Agent select names it (AgentKind). */
+export type AgentChoice = 'Claude' | 'Codex' | 'Antigravity';
+
+/** A row of the installs table as the page binds it (InstallRow). */
+export interface InstallRowModel {
+  readonly Executable: string;
+  readonly Method: string;
+  readonly Version: string;
+  readonly IsTray: boolean;
+  readonly IsOnPath: boolean;
+  readonly IsSelected: boolean;
+}
+
+const ROW_TIMEOUT_MS = 15_000;
+const FEED_TIMEOUT_MS = 20_000;
+const POLL_MS = 250;
+
+/**
+ * Settings › Agents › Installations, driven by the ids in docs/testing/harness/ui-ids.md: the agent select, the installs
+ * table (`install:<executable>` rows), the install, switch and uninstall lines and buttons, the freeze and the drift
+ * warning of a frozen agent that moved on.
+ */
+export class InstallationsPage {
+  readonly settings: SettingsWindow;
+  readonly agent: Locator;
+  readonly rescan: Locator;
+  readonly notInstalled: Locator;
+  readonly installsHelp: Locator;
+  readonly uninstallHelp: Locator;
+  readonly uninstall: Locator;
+  readonly installMethod: Locator;
+  readonly install: Locator;
+  readonly installHelp: Locator;
+  readonly target: Locator;
+  readonly switchButton: Locator;
+  readonly feedStatus: Locator;
+  readonly switchHelp: Locator;
+  /** The Updates title (`isMatch` while a settings search hits it). */
+  readonly updatesTitle: Locator;
+  readonly freeze: Locator;
+  readonly freezeHelp: Locator;
+  readonly updatesNote: Locator;
+  /** A frozen agent that moved on: the warning, Switch back to …, Keep …. */
+  readonly drift: Locator;
+  readonly driftText: Locator;
+  readonly switchBack: Locator;
+  readonly keep: Locator;
+  private readonly window: AppWindow;
+
+  constructor(app: TrayApp) {
+    this.settings = new SettingsWindow(app);
+    this.window = this.settings.window;
+    const id = (name: string): Locator => this.window.byId(name);
+    this.agent = id('versions-agent');
+    this.rescan = id('versions-rescan');
+    this.notInstalled = id('versions-not-installed');
+    this.installsHelp = id('versions-installs-help');
+    this.uninstallHelp = id('versions-uninstall-help');
+    this.uninstall = id('versions-uninstall');
+    this.installMethod = id('versions-install-method');
+    this.install = id('versions-install');
+    this.installHelp = id('versions-install-help');
+    this.target = id('versions-target');
+    this.switchButton = id('versions-switch');
+    this.feedStatus = id('versions-feed-status');
+    this.switchHelp = id('versions-switch-help');
+    this.updatesTitle = id('versions-updates-title');
+    this.freeze = id('versions-freeze');
+    this.freezeHelp = id('versions-freeze-help');
+    this.updatesNote = id('versions-updates-note');
+    this.drift = id('versions-drift');
+    this.driftText = id('versions-drift-text');
+    this.switchBack = id('versions-switch-back');
+    this.keep = id('versions-keep');
+  }
+
+  get ok(): Locator { return this.settings.ok; }
+  get apply(): Locator { return this.settings.apply; }
+  get cancel(): Locator { return this.settings.cancel; }
+
+  /** Opens the settings from the tray menu and goes to Agents › Installations. */
+  async open(): Promise<this> {
+    await this.settings.open('Versions');
+    await this.agent.waitFor({ state: 'visible' });
+    return this;
+  }
+
+  /** Opens the page on an agent, once its freeze can be changed (the scan is done). */
+  async openOn(agent: AgentChoice): Promise<this> {
+    await this.open();
+    await this.chooseAgent(agent);
+    await this.freeze.waitFor({ state: 'enabled' });
+    return this;
+  }
+
+  async chooseAgent(agent: AgentChoice): Promise<void> {
+    await this.agent.select(agent);
+  }
+
+  /** The agent select's options (value and text). */
+  async agentOptions(): Promise<SelectOption[]> {
+    return selectOptions(await this.agent.query());
+  }
+
+  async options(select: Locator): Promise<SelectOption[]> {
+    return selectOptions(await select.query());
+  }
+
+  /** Picks a version for the selected install once the feed has put it in the list (it loads after the scan). */
+  async selectTarget(version: string, timeoutMs = FEED_TIMEOUT_MS): Promise<void> {
+    await eventually(async () => (await this.options(this.target)).some((option) => option.value === version) || undefined, {
+      timeoutMs,
+      intervalMs: POLL_MS,
+      message: async () => `The version list never offered ${version}: ${JSON.stringify(await this.options(this.target))}`,
+    });
+    await this.target.select(version);
+  }
+
+  row(executable: string): Locator {
+    return this.window.byId(`install:${executable}`);
+  }
+
+  /** Selects an install's row (a tap on its path). */
+  async selectRow(executable: string): Promise<void> {
+    await this.row(executable).byId('path').click();
+  }
+
+  /** The installs table's rows as shown, top to bottom. */
+  async rows(): Promise<InstallRowModel[]> {
+    const rows = await this.window.byId('versions-installs').byId('install:*').queryAll();
+    return byTop(rows).map((row) => row.model as unknown as InstallRowModel);
+  }
+
+  /** Waits until a row of the table matches (each field given equals the row's). */
+  async waitForRow(match: Partial<InstallRowModel>, timeoutMs = ROW_TIMEOUT_MS): Promise<InstallRowModel> {
+    const fields = Object.entries(match) as Array<[keyof InstallRowModel, unknown]>;
+    return eventually(async () => (await this.rows()).find((row) => fields.every(([key, value]) => row[key] === value)), {
+      timeoutMs,
+      intervalMs: POLL_MS,
+      message: async () => `No install row matched ${JSON.stringify(match)} within ${timeoutMs} ms: ` +
+        JSON.stringify(await this.rows()),
+    });
+  }
+
+  /** A label's text once it has one (help lines are filled after the scan and the feed). */
+  async textOf(label: Locator, timeoutMs = 10_000): Promise<string> {
+    const props = await label.waitFor({ state: 'visible', timeoutMs });
+    return props?.text ?? '';
+  }
+
+  /** Selects the install, picks the version, checks the command the line names, clicks Switch… (no wait after). */
+  async startSwitch(executable: string, version: string, expected: { text?: string; contains?: string }): Promise<void> {
+    await this.selectRow(executable);
+    await this.selectTarget(version);
+    await this.switchHelp.waitFor({ state: 'visible', ...expected });
+    await this.switchButton.click();
+  }
+
+  /** Ticks or unticks Freeze updates (drafted: Apply turns on), then OK. */
+  async setFrozen(frozen: boolean): Promise<void> {
+    await this.freeze.waitFor({ match: { isChecked: !frozen } });
+    await this.freeze.click();
+    await this.freeze.waitFor({ match: { isChecked: frozen } });
+    await this.apply.waitFor({ state: 'enabled' });
+    await this.ok.click();
+  }
+}

@@ -14,6 +14,9 @@ pnpm install
 pnpm test                      # builds the test build first (scripts/build-app.mjs), then runs every spec
 $env:E2E_SKIP_BUILD='1'; pnpm test   # reuse the last test build
 pnpm report                    # the HTML report of the last run
+pnpm test:smoke                # the tests of the P1 cases (--grep @P1); test:regression: P1 and P2
+pnpm exec playwright test --grep '@SES-09'   # the tests of one case
+pnpm cases                     # which cases of this OS's plan the specs check (runs nothing)
 ```
 
 On Linux from any OS with Docker: `node scripts/linux-docker.mjs [playwright arguments]` builds the image
@@ -34,6 +37,22 @@ folder in `test-results/` keeps `engine/ui-actions.jsonl` (the journal), `engine
 the hub), `engine/app-output.log`, the app's logs (attached to the report) and, on failure, `engine/trees.json` and
 `engine/data/` (the sandbox's data folder).
 
+## Layout
+
+The specs say what is checked; page objects drive the app's windows; services drive everything around the app;
+helpers are plain functions; fixtures put them together for each test.
+
+| Folder | Holds |
+|---|---|
+| `specs/NN-<area>/` | the tests of one area of the manual plans (`docs/testing/<os>/NN-<area>.md`: `01-install` … `10-robustness`), a spec file per feature; `specs/harness/` the harness's own tests (record mode) |
+| `fixtures/` | `test` and `expect` for the specs (`fixtures/index.ts`): the harness's fixtures (`hub`, `sandbox`, `app`; the options `agents`, `tools`, `signedOut`), the page objects (`card`, `history`, `settings`, `installations`, `configurations`, `subscriptions`), and what a test keeps afterwards |
+| `pages/` | page objects of the app's windows: `card/` (the card and its Claude form), `history/`, `settings/` (the window with its tree, search, breadcrumbs, OK / Apply / Cancel and the small pages; Installations, Configurations and Subscriptions on their own) — locators by the ids of [ui-ids.md](ui-ids.md) and the actions a person takes there |
+| `services/` | what the tests drive besides the UI: `engine/` (the JSON-RPC client and its locators), `app/` (the test build started in a sandbox: tray, shortcuts, dialogs, journal), `hub/` (the hub and the emulators' handles; `net/` its copy of the internet: `backends/` the agents' model APIs, `sources/` the install sources, replay, the emulator builds), `sandbox/` (the folder tree, its environment, the package managers, the terminal and key-store stand-ins, what a person runs in a terminal), `agents/` (the agent specs, the installs, sessions started by hand) |
+| `helpers/` | plain functions over files and processes: the settings database, logs, status records, the hub's net records, this OS's paths and command lines, waits, the plans' case catalog (`cases.ts`, `plan-catalog.ts`) |
+| `data/` | test data: the settings tree on this OS, the launch presets, Claude's status-line state and setup tokens |
+| `reporters/` | `cases-coverage.ts`: the plans' cases the specs check (`pnpm cases`) |
+| `setup/`, `scripts/`, `record/`, `recorded/`, `docker/` | the global setup (builds the test build), the build and container scripts, record mode, the live recordings, the Linux image |
+
 ## Test build
 
 `dotnet build <head> -p:TestEngine=true` (see `Directory.Build.props`) defines `AGENTS_TRAY_TEST_ENGINE`, adds
@@ -47,7 +66,7 @@ and the harness installs it into each sandbox's `<data>/bin`, where the app's he
 
 ## Sandbox
 
-`tests/e2e/lib/sandbox.ts` makes one folder per test under the temp folder (on macOS under `/private/tmp/at-e2e` with short
+`tests/e2e/services/sandbox/sandbox.ts` makes one folder per test under the temp folder (on macOS under `/private/tmp/at-e2e` with short
 names: a Unix socket's path is limited to 104 bytes there, and the app's instance socket lies deep in the data folder): `home` (with `AppData\Local` and
 `AppData\Roaming`), `programs`, `tmp`, `bin` (first on `PATH`; the harness's stand-ins go there), `c` (the engine's
 control folder), `sandbox.json` and `user-environment.json`. The app starts with an environment built from scratch: the
@@ -65,13 +84,18 @@ folders, and `AGENTS_TRAY_SANDBOX=<sandbox.json>`. What variables cannot redirec
 | `urls` from the harness | `https://` → `<hub>net/`: every HTTPS call of the app reaches the hub under its own host |
 | — | registry reads are off; only processes with the same `AGENTS_TRAY_SANDBOX` count as agents |
 
+On macOS and Linux the sandbox's `PATH` keeps the system folders (`/usr/bin`, `/bin`, `/usr/sbin`, `/sbin`): what a
+machine has there — a distribution's `npm` in `/usr/bin` — the app finds too. A step that needs such a program missing
+checks `systemProgram(name)` (`helpers/platform.ts`) and is left out with a `not checked` annotation where it is there
+(VER-37 on a desktop Ubuntu with the distribution's Node.js). Windows' sandbox `PATH` has only `System32`.
+
 `user-environment.json` is the user's own variables, as Windows keeps them in HKCU\Environment: what an installer adds
 (`Path`) and what a freeze writes (`AGY_CLI_DISABLE_AUTO_UPDATE`). A process the harness starts later — the app, an
 installer, npm — gets them the way a process started from the desktop does: the user's variables over the machine's, the
 user's `Path` after the machine's `PATH` (`processEnv`); a process already running keeps its own.
 
 Package managers a test asks for (`test.use({ tools: ['npm', 'winget'] })`, or implied by its agents) are put in place by
-`lib/tools.ts`:
+`services/sandbox/tools.ts`:
 
 | Tool | In the sandbox | Notes |
 |---|---|---|
@@ -80,7 +104,7 @@ Package managers a test asks for (`test.use({ tools: ['npm', 'winget'] })`, or i
 
 ## Hub
 
-`tests/e2e/lib/hub.ts`: one local HTTP server per test (the `hub` fixture), reached by every program in the sandbox
+`tests/e2e/services/hub/hub.ts`: one local HTTP server per test (the `hub` fixture), reached by every program in the sandbox
 through `AGENTS_TRAY_HUB`. It keeps every request in `records` (secret headers left out) and writes them to
 `sink.jsonl` after the test.
 
@@ -90,18 +114,19 @@ through `AGENTS_TRAY_HUB`. It keeps every request in `records` (secret headers l
 | `GET /control/agents/<id>/commands` | the emulator, in a loop | the next steps (held up to 15 s; 204 when none) |
 | `POST /control/agents/<id>/events` | the emulator | `done` for each step, with its result |
 | `POST /sink/<kind>` | a stand-in | something sent outward: `terminal` (the command line the app gave `wt.exe`) |
-| `/net/<host>/<path>` | the app, the stand-ins, npm, the install scripts | the hub's copy of the internet: `https://H/P` goes to `/net/H/P` (the sandbox's URL rewrite for the app, `Cloud` in the stand-ins, `~/.npmrc` for npm). `tests/e2e/hub`: the install sources — the agents' installers and downloads (`installs.ts`, `installScripts.ts`), the npm registry (`npm.ts`), WinGet's source (`winget.ts`), GitHub (`github.ts`: Codex's tags and assets, winget-pkgs); `lib/net`: the agents' backends (`anthropic.ts`, `openai.ts`, `google.ts`); anything else is a recorded 404 |
+| `/net/<host>/<path>` | the app, the stand-ins, npm, the install scripts | the hub's copy of the internet: `https://H/P` goes to `/net/H/P` (the sandbox's URL rewrite for the app, `Cloud` in the stand-ins, `~/.npmrc` for npm). `services/hub/net/sources`: the install sources — the agents' installers and downloads (`installs.ts`, `installScripts.ts`), the npm registry (`npm.ts`), WinGet's source (`winget.ts`), GitHub (`github.ts`: Codex's tags and assets, winget-pkgs); `services/hub/net/backends`: the agents' backends (`anthropic.ts`, `openai.ts`, `google.ts`); anything else is a recorded 404 |
 
 What each agent installs from and sends, and what of it is reproduced: [agents.md](agents.md).
 
 In a test: `hub.waitForAgent('claude')` → an `AgentHandle` (`info`, `events`, `send(step)` waits for `done`,
 `post(step)` does not), `hub.queueFor(kind, steps)` before the agent starts, `hub.sink('terminal')`,
-`hub.net(host?, pathPrefix?)` for what reached the internet (`lib/expectNet.ts`: `netCalls`, `netBodies`), and
+`hub.net(host?, pathPrefix?)` for what reached the internet (`helpers/net.ts`: `netCalls`, `netBodies`),
+`hub.terminalRequests()` for the command lines the app gave the terminal, and
 `hub.backends` — the limits, quota, plan, and the versions each channel publishes (`latestVersion`, Claude's
 `stableVersion`, `versions`) — to change at any time.
 
 Every agent download is the sandbox emulator, and each version is told apart the way real builds are: `hub.builds`
-(`lib/net/emulatorBuilds.ts`) appends a little padding and `#sandbox-emulator version=<v>` to the build for a version,
+(`services/hub/net/emulator-builds.ts`) appends a little padding and `#sandbox-emulator version=<v>` to the build for a version,
 and the stand-in reads its version from its own last bytes (`EmulatorVersion`). So a binary a switch put in place, a
 build WinGet unpacked or a kept copy all tell the right version, and two versions differ in size as real builds do.
 
@@ -228,13 +253,13 @@ per line (`record/fixture.ts`: request and response, a stream event by event). R
 
 ### Replay
 
-`hub.replay(<fixture>)` replays a fixture ahead of every other route (`lib/net/replay.ts`): a request gets the next
+`hub.replay(<fixture>)` replays a fixture ahead of every other route (`services/hub/net/replay.ts`): a request gets the next
 recorded answer for its method, host and path (the query aside; the last one repeats), with the recorded status, headers
 — the limit headers too — and body or stream; what was not recorded is served as before. A body kept only by size is
-answered empty; WebSocket sessions are not replayed yet. `tests/record.spec.ts` records a Messages API turn through the
+answered empty; WebSocket sessions are not replayed yet. `specs/harness/record.spec.ts` records a Messages API turn through the
 recorder (a local stand-in for the backend) and replays it to the Claude stand-in: the agent gets the recorded reply,
 and the recorded limits reach the app through the status line; it also replays the live recording
-`tests/e2e/recorded/claude.jsonl` the same way (reply `ready`, the recorded weekly limit). `tests/record-import.spec.ts`
+`tests/e2e/recorded/claude.jsonl` the same way (reply `ready`, the recorded weekly limit). `specs/harness/record-import.spec.ts`
 checks the importer on a raw file built in the test.
 
 `tests/e2e/recorded` holds one live recording per agent, made through Burp on Linux (December 2026: Claude Code
@@ -257,7 +282,7 @@ stand-in's own trace at Debug — the program's start and exit code, the hub reg
 with the stack, a hub that stopped answering, the status-line runs — and without the secrets a program prints (a
 token, a keychain secret). A failed test carries these files as `emulator-logs/…` attachments.
 
-`lib/agents.ts` installs the agents before the app starts, named in `test.use({ agents: [...] })` as
+`services/agents/installer.ts` installs the agents before the app starts, named in `test.use({ agents: [...] })` as
 `<agent>[:<how>][@<version>]`: `claude` (its own installer, the latest version), `claude@2.0.8`, `codex:npm@0.171.0`,
 `agy:winget`. Each way walks the same chain of downloads and leaves the same files as the real one: the agent's own
 install script served by the hub, the real npm, or WinGet's stand-in. The folder an agent's own installer runs it from
@@ -293,7 +318,8 @@ session.
 
 JSON-RPC 2.0, one JSON object per line, on the named pipe (Windows) or Unix socket (macOS, Linux) whose address the
 engine writes to `<control folder>/engine.json` once it listens (`{"protocol": 1, "pid", "address", "methods"}`).
-`tests/e2e/lib/engineClient.ts` is the client; `lib/app.ts` and `lib/locator.ts` wrap it.
+`tests/e2e/services/engine/engine-client.ts` is the client; `services/engine/locator.ts` and
+`services/app/tray-app.ts` wrap it, and the page objects (`pages/`) are built on them.
 
 A **target** is `{"window": "settings", "path": ["subscription:work", "rename"]}` (each id looked up inside the control
 the previous one found; `window` optional) or just `"settings-ok"`. Where several controls match and exactly one is
@@ -346,16 +372,14 @@ own.
 ## Writing a test
 
 ```ts
-import { savedLanguage } from '../lib/db';
-import { expect, test } from '../lib/fixtures';
+import { expect, test } from '../../fixtures';
+import { cases } from '../../helpers/cases';
+import { savedLanguage } from '../../helpers/db';
 
-test('SET-01: language saved on OK', async ({ app, sandbox }) => {
-  await app.tray.menu();
-  await app.tray.invoke(['Settings…']);
-  const settings = await app.waitForWindow('settings');
-  await settings.byId('settings-nav:Language').click();
-  await settings.byId('settings-language').select('Ru');
-  await settings.byId('settings-ok').click();
+test('SET-01 · a language chosen is saved on OK', cases('SET-01'), async ({ sandbox, settings }) => {
+  await settings.open('Language');
+  await settings.language.select.select('Ru');
+  await settings.ok.click();
   await expect.poll(() => savedLanguage(sandbox)).toBe('ru');
 });
 ```
@@ -365,31 +389,47 @@ With an agent:
 ```ts
 test.use({ agents: ['claude'] });
 
-test('SES-01: a session goes working, then idle', async ({ app, hub }) => {
-  await app.tray.activate();
-  const card = await app.waitForWindow('card');
-  await card.byId('card-new-agent').click();          // wt → agents-tray-cli run → claude
+test('SES-01 · a session goes working, then idle', cases('SES-01'), async ({ card, hub }) => {
+  await card.open();
+  await card.newAgent.click();                         // wt → agents-tray-cli run → claude
   const claude = await hub.waitForAgent('claude');
-  const row = card.byId(`session:${claude.info.sessionId}`);
+  const row = card.session(claude.info.sessionId!);
   claude.post({ type: 'prompt', text: 'Explain the build', workMs: 6_000, contextTokens: 80_000 });
   await row.waitFor({ match: { 'model.Row.Working': true } });
   await row.waitFor({ match: { 'model.Row.Working': false, 'model.Row.PercentText': '40%' } });
 });
 ```
 
-Sessions a test needs before the app looks: `lib/sessions.ts` starts an agent by hand in a folder of its own
-(`startByHand`: a person's terminal, not the tray) and leaves a finished Claude session behind (`finishedClaudeSession`:
-one prompt with a title, then exit; its transcript makes the Recent row and the history's). The Claude stand-in's
-`shell` step runs a long `!` command (a shell with a program under it) for stopping a session's whole tree.
+- Every test names the plan cases it checks with `cases(...)` (`helpers/cases.ts`). The first is the case the test is
+  about and starts its title (`SES-01 · …`); the others are checked along the way. Each id becomes a tag (`@SES-01`),
+  so do the cases' priorities (`@P1`), and each case an annotation in the report with its title, priority, effects and
+  plan file. The ids are read from `docs/testing/<os>/` when the spec loads, this OS's plan first: an id no plan has
+  fails the load, so a renumbered case shows at once. A test of the harness itself takes `harness(...)` (`@harness`).
+- A test that checks several cases, or a case's several steps, splits into `test.step('SUB-26: …')`, so the report
+  shows which part failed.
+- `pnpm cases` lists, per area and priority, the cases of this OS's plan the specs check, the P1 cases left manual, the
+  tests skipped on this OS and the tests that name no case (`E2E_PLAN=linux pnpm cases` for another OS's plan). It runs
+  nothing; PLAN.md quotes its counts.
+- Specs act through page objects and services, not through raw ids or engine calls: a control a test needs gets an id
+  first ([ui-ids.md](ui-ids.md)), then a locator in its page object. A spec keeps only the helpers no other spec needs.
+- Prefer files (the settings database through `helpers/db.ts`, the data folder) and the journal
+  (`app.journal({ action: 'card-hidden' })`) as evidence over screenshots.
 
-Name tests after the manual plans' case ids (`SET-…`, `CARD-…`) where one exists. Prefer files (the settings database
-through `lib/db.ts`, the data folder) and the journal as evidence over screenshots. A control a test needs gets an id
-first ([ui-ids.md](ui-ids.md)).
+Where things are:
 
-More helpers: `lib/versionsPage.ts` (Settings › Installations: `VersionsPage.open(app)`, `rows()`, `waitForRow(match)`,
-the page's locators; `terminalRequests(hub)` — every command line the app gave the terminal; `scriptCommandLine` — an
-installer's command as the app shows it); `lib/logs.ts` (`waitForLog(sandbox, 'app' | 'cli', text)` over the messages of
-`<data>/logs`); `lib/db.ts` (`agentVersion(sandbox, 'codex')` — the tray's install and the pinned version);
-`app.dialogs.waitFor()` / `app.dialogs.answer(button)` for a question the app asks; `runCli(sandbox, args)` and
-`runTool(sandbox, 'npm' | 'winget', args)` (`lib/agents.ts`) for what a person runs in a terminal of their own;
-`userEnvironment(sandbox)` (`lib/sandbox.ts`) for the user's variables.
+- Sessions a test needs before the app looks: `services/agents/sessions.ts` — `startByHand` (an agent started in a
+  person's own terminal, not from the tray) and `finishedClaudeSession` (one prompt with a title, then exit: its
+  transcript makes the Recent row and the history's). The Claude stand-in's `shell` step runs a long `!` command (a
+  shell with a program under it) for stopping a session's whole tree.
+- What a person runs in a terminal of their own: `services/sandbox/commands.ts` — `runCli(sandbox, args, input?)`,
+  `runTool(sandbox, 'npm' | 'winget', args)`; project folders: `workFolder(sandbox, name)`
+  (`services/sandbox/sandbox.ts`).
+- The hub: `hub.terminalRequests()` (every command line the app gave the terminal), `hub.agentsOf(kind)`,
+  `hub.nthAgent(kind, i)`; `helpers/net.ts` — `netCalls`, `netBodies`.
+- Files: `helpers/db.ts` (`generalSettings`, `agentVersion`, `defaultConfig`, `account(s)`, `savedHotkey`,
+  `settingsDump`), `helpers/logs.ts` (`waitForLog(sandbox, 'app' | 'cli', text)` over the messages of `<data>/logs`),
+  `helpers/status-records.ts`, `services/sandbox/environment.ts` (`userEnvironment`: the user's variables).
+- This OS: `helpers/platform.ts` (where each agent's files are, the command lines the app shows, the downloads);
+  `helpers/paths.ts` (`isWindows`, `isMac`, the build outputs).
+- The app: `app.tray` (`activate`, `menu`, `invoke`, `state`), `app.hotkeys`, `app.dialogs.waitFor()` /
+  `app.dialogs.answer(button)`, `app.windowNames()`, `app.note(text)` for a mark in the journal.

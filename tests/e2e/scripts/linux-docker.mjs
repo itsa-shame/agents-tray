@@ -2,7 +2,7 @@
 // keeps one container with the NuGet and pnpm caches in volumes, copies the working tree's files in (tracked and new,
 // as git lists them; build output and node_modules stay in the container), builds the test build there and runs
 // Playwright under Xvfb in a D-Bus session. The results come back to tests/e2e/test-results-linux.
-//   node scripts/linux-docker.mjs [playwright arguments…]     e.g. tests/sessions.spec.ts -g SES
+//   node scripts/linux-docker.mjs [playwright arguments…]     e.g. specs/05-sessions --grep @SES-01
 //   node scripts/linux-docker.mjs --shell                      a shell in the container instead
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';

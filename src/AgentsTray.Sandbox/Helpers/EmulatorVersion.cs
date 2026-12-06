@@ -6,7 +6,7 @@ namespace AgentsTray.Sandbox.Helpers;
 /// <summary>
 ///     The version an installed emulator plays, read from its own file the way a real build carries its version: every
 ///     copy the hub serves for a version ends with <c>#sandbox-emulator version=&lt;version&gt;</c> after a few padding
-///     bytes, so two versions also differ in size as real builds do (tests/e2e/lib/net/emulatorBuilds.ts). A copy without
+///     bytes, so two versions also differ in size as real builds do (tests/e2e/services/hub/net/emulator-builds.ts). A copy without
 ///     it — the plain build, a stand-in the harness copied — plays the role's default.
 /// </summary>
 public static class EmulatorVersion

@@ -181,7 +181,7 @@ marked so with the README's recipe; the app not installed; no `<cli>`.
 `P1` · `system`
 
 **Needs:** an older version installed and running (or the same version for a same-version check) that already uses the
-settings database (for the 0.8.0 JSON files see INS-41); some settings in it (change one first, for example Settings →
+settings database (for the 0.8.0 JSON files see INS-30); some settings in it (change one first, for example Settings →
 Tiles → **Icons** → **OK**) and a changed subscription (rename one in the settings), so `general_settings` and `accounts`
 have rows. The newer archive unpacked.
 
@@ -217,7 +217,7 @@ rebuilt) archive unpacked.
 - The running session keeps working; its reply writes a new record into `<data>/status/`.
 - The new agent starts normally with the new helper.
 
-### INS-41 · Upgrading from 0.8.0: the JSON files move into the database
+### INS-30 · Upgrading from 0.8.0: the JSON files move into the database
 `P1` · `system`
 
 **Needs:** 0.8.0 installed and used: `<data>/config.json` with some settings (language Русский, **Icons** view, a pinned
@@ -247,7 +247,7 @@ Note the pinned folder, the tile id and the subscription names.
   the language stays as in the database.
 - Step 6: 0.8.0 starts with its old settings and subscriptions.
 
-### INS-30 · Uninstall by hand
+### INS-42 · Uninstall by hand
 `P2` · `system`
 
 **Needs:** the app installed from the archive; status lines set for Claude Code and Antigravity; no agent running.

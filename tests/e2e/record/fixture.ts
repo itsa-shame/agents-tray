@@ -3,7 +3,7 @@ import * as path from 'node:path';
 
 /**
  * A recorded exchange between a real agent and its backend, as the recorder writes it: one JSON object per line of a
- * `.jsonl` fixture, secrets already removed (scrub.ts). The hub replays fixtures through `/net` (lib/net/replay.ts).
+ * `.jsonl` fixture, secrets already removed (scrub.ts). The hub replays fixtures through `/net` (services/hub/net/replay.ts).
  */
 export interface Exchange {
   readonly seq: number;
