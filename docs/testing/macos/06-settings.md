@@ -19,7 +19,7 @@ card. There is no Terminal page and no Keyboard shortcuts page.
 1. Right-click (or Control-click) the menu-bar icon, choose **Settings…**.
 
 **Expect:**
-- A window titled **Settings** opens, about 800 × 560, centred on the screen (SET-54).
+- A window titled **Settings** opens, about 860 × 620, centred on the screen (SET-54).
 - The card is hidden; the caret is in the **Search settings** box.
 - On the left the search box and the tree, on the right the page under its breadcrumbs, at the bottom **OK**, **Cancel**,
   **Apply** (Apply greyed out).
@@ -43,8 +43,8 @@ card. There is no Terminal page and no Keyboard shortcuts page.
    button (the red one at the top left).
 
 **Expect:**
-- Step 1: the card hides and a window opens, centred on the screen, 800 × 560 in the app's own points (Catalyst
-  scales it like the card, CARD-01); `app-*.log` has `panel window: shown, <frame> (AppKit)`.
+- Step 1: the card hides and a window opens, centred on the screen, 860 × 620 points; `app-*.log` has
+  `panel window: shown, settings <frame> (AppKit)`.
 - A normal macOS title bar reading **Settings**, with only the close button: no minimise and no zoom button. The app
   draws no header of its own inside the window (no second **Settings** title, no ×).
 - No Dock icon appears; the card stays hidden.

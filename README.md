@@ -84,13 +84,13 @@ them wait (on macOS, where menu-bar icons are monochrome: a filled disc or a rin
 
 | | Windows 10/11 | macOS 14+ | Linux |
 |---|---|---|---|
-| UI | .NET MAUI, WinUI 3 | .NET MAUI, Mac Catalyst | .NET MAUI, [GTK4 backend](https://learn.microsoft.com/dotnet/maui/developer-tools/platform-backends/linux-gtk4) (experimental) |
+| UI | .NET MAUI, WinUI 3 | Swift: AppKit and SwiftUI (`frontend/macos`) | .NET MAUI, [GTK4 backend](https://learn.microsoft.com/dotnet/maui/developer-tools/platform-backends/linux-gtk4) (experimental) |
 | Icon | notification area | menu bar | StatusNotifierItem: Waybar, KDE Plasma, GNOME with the AppIndicator extension |
 | Card | flyout next to the tray, acrylic | panel under the menu-bar icon, no title bar; hides on Esc, a second click or when another app becomes active | GNOME: under the tray icon (the app runs on X11 there); elsewhere where the compositor puts it (see [Linux](#linux)) |
 | Terminal | Windows Terminal | Terminal.app | `xdg-terminal-exec`, `$TERMINAL` or a known terminal |
 | Go to a session's window | Windows Terminal tab (UI Automation) | Terminal.app or iTerm2 tab (AppleScript) | Hyprland (`hyprctl`) |
 | Subscription tokens | DPAPI | AES-GCM, key in the Keychain | AES-GCM, key in the Secret Service |
-| Status | tested | run on macOS 26 (Apple silicon); builds in CI (bundle, signature and helper checked) | run on Ubuntu 26.04 (GNOME on Wayland); builds and installs in CI |
+| Status | tested | run on macOS 26 (Apple silicon), the end-to-end suite green there; builds in CI (bundle, signature and helpers checked) | run on Ubuntu 26.04 (GNOME on Wayland); builds and installs in CI |
 
 ## Install
 
@@ -214,7 +214,7 @@ sets another one. "Go to window" works under Hyprland.
 
 The source installers build the app and install it (on Windows and Linux the same way as the archives'
 scripts, with the same options). They need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and a clone
-of this repository.
+of this repository; on macOS also Swift 6 (Xcode 16 or later, or its Command Line Tools: `xcode-select --install`).
 
 ```powershell
 # Windows
@@ -223,15 +223,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
 ```bash
-# macOS: also the maui-maccatalyst workload and the Xcode it asks for (Xcode 27.2 for SDK 10.0.404)
-sudo dotnet workload install maui-maccatalyst     # once
+# macOS: no workload (the app is Swift; the SDK builds its backend and helper)
 bash scripts/install-macos.sh
 
 # Linux: no workload
 bash scripts/install-linux.sh
 ```
 
-On macOS, `scripts/install-macos.sh` builds `Agents Tray.app` (its helper inside, as in the archive) and installs it
+On macOS, `scripts/install-macos.sh` builds `Agents Tray.app` (its backend and helper inside, as in the archive) and installs it
 with `scripts/deploy-macos.sh`. Run it in Terminal on the Mac (not over SSH): on the first install macOS asks a few
 questions, described below. Run it as yourself, not with `sudo`: when `/Applications` is not writable for you (or an
 older copy there belongs to root), it says so and asks for your password once, and uses `sudo` only to put the bundle
@@ -544,7 +543,6 @@ dotnet test backend\tests\AgentsTray.Core.Tests                            # Cor
 dotnet test backend\tests\AgentsTray.Cli.Tests                             # the CLI, unit and as a process
 dotnet test backend\tests\AgentsTray.Cli.IntegrationTests                  # the CLI's download, needs Docker
 dotnet build frontend\maui\src\AgentsTray.App.Windows                            # Windows head
-dotnet build frontend\maui\src\AgentsTray.App.Mac                                # macOS head (compiles on Windows too)
 dotnet build frontend\maui\src\AgentsTray.App.Linux                              # Linux head (no workload)
 agents-tray --screenshots docs\screenshots                                 # the README images, made-up data
 agents-tray --render-icons <folder>                                        # every tray icon state
@@ -554,6 +552,9 @@ scripts\package-windows.ps1 -OutDir <folder>                               # the
 ```bash
 bash scripts/package-linux.sh <folder> x64       # the Linux release archive (builds on any OS)
 bash scripts/package-macos.sh <folder> arm64     # the macOS release archive (on a Mac)
+swift build --package-path frontend/macos        # macOS client (on a Mac; swift test runs its tests)
+bash frontend/macos/scripts/build-app.sh <folder> debug   # macOS: Agents Tray.app from the package, helpers inside
+bash frontend/macos/scripts/generate-protocol.sh # macOS: the Swift protocol models and texts again from the C# sources
 open -n -W "/Applications/Agents Tray.app" --args --request-automation   # macOS: the Terminal question (answers in app-*.log)
 codesign -d -r- "/Applications/Agents Tray.app"  # macOS: the requirement that permission is tied to
 ```

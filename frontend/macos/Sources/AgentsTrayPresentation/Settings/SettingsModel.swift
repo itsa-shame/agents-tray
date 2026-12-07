@@ -1,0 +1,286 @@
+import AgentsTrayProtocol
+import Foundation
+import Observation
+
+/// A row of the settings tree.
+public struct SettingsNavItem: Sendable, Hashable, Identifiable {
+    public let page: SettingsPage
+    public let title: String
+    public let depth: Int
+    public let isGroup: Bool
+    public let isExpanded: Bool
+    public let isSelected: Bool
+
+    public var id: SettingsPage { page }
+}
+
+/// The settings, like an IDE's: a tree of pages with a search, a draft of changes that Apply or OK saves at once and
+/// Cancel drops; subscriptions and installs have their own confirmations and are not drafted.
+@MainActor
+@Observable
+public final class SettingsModel {
+    // The window.
+    public private(set) var texts = Texts.english
+    public private(set) var nav: [SettingsNavItem] = []
+    public private(set) var selectedPage: SettingsPage
+    public private(set) var sectionCrumb: SettingsPage?
+    public private(set) var pageCrumb: SettingsPage?
+    public private(set) var match = SettingsMatch(pages: [], hits: [], keys: [])
+    public var query = "" { didSet { updateSearch() } }
+    public private(set) var draft = SettingsDraft.none
+    public var canApply: Bool { !draft.isEmpty }
+    public var hasResults: Bool { !match.pages.isEmpty }
+    /// Closes the window (set by the app).
+    public var close: (() -> Void)?
+
+    // The state the pages show.
+    public private(set) var config: AppConfig?
+    public private(set) var dataFolder = ""
+    public private(set) var tiles: [AccountRow] = []
+    public private(set) var installed: [AgentKind] = []
+    public private(set) var signedIn: [AgentKind] = []
+
+    // Tiles and history.
+    var selectedTileId: String?
+    var knownFolders: [String] = []
+    var addedFolders: [String] = []
+
+    // Subscriptions.
+    public internal(set) var agentType: AgentKind?
+    public internal(set) var selectedRowId: String?
+    public internal(set) var renamingId: String?
+    public var renameText = ""
+    public internal(set) var renameError: String?
+    public internal(set) var addingClaude = false
+    public var claudeName = ""
+    public var claudeToken = ""
+    public internal(set) var claudeError: String?
+    public internal(set) var addBusy = false
+    public internal(set) var folderForm: AgentKind?
+    public var folderName = ""
+    public internal(set) var folderError: String?
+    public internal(set) var seeds: [(item: SeedItem, text: String, chosen: Bool)] = []
+
+    // Installations.
+    public internal(set) var versionAgent: AgentKind?
+    public internal(set) var versions = VersionsPageModel()
+    var snapshot = VersionsSnapshot(installs: [], freezes: [:])
+    var feeds: [AgentKind: (view: FeedView, at: Date)] = [:]
+    var plans: [String: SwitchPlan] = [:]
+    var planning = Set<String>()
+    var installMethods: [AgentKind: [InstallMethod]] = [:]
+    var switchInstall: String?
+    var targetVersion: String?
+    var installMethod: InstallMethod?
+    var scanning = false
+    var rescanPending = false
+    var scannedAt = Date.distantPast
+    var freezesInFlight: [AgentKind: Bool]?
+
+    // Configurations.
+    public internal(set) var launchAgent: AgentKind?
+    public internal(set) var selectedConfigId: String?
+    public internal(set) var editorFor: String?
+    public var configName = "" { didSet { if !fillingEditors && configName != oldValue { pushEditors() } } }
+    public internal(set) var flagRows: [FlagRow] = []
+    public internal(set) var envRows: [EnvRow] = []
+    var fillingEditors = false
+
+    let actions: (any CardActions)?
+    let api: BackendAPI
+    let nodes: [SettingsNode]
+
+    public init(actions: any CardActions, api: BackendAPI, shortcuts: Bool = false) {
+        self.actions = actions
+        self.api = api
+        nodes = SettingsTree.nodes(shortcuts: shortcuts)
+        selectedPage = SettingsTree.firstPage(nodes)
+        updateSearch()
+    }
+
+    /// The saved state, published by the backend, and the last scan's subscriptions and agents.
+    public func apply(_ state: PublishedState, info: BackendInfo, snapshot: SessionsSnapshot?) {
+        config = state.config
+        texts = Texts.for(state.config.language)
+        dataFolder = info.dataDir
+        if let snapshot {
+            tiles = CardTiles.rows(snapshot, state: state, texts: texts, showAgent: false)
+            installed = snapshot.installed
+            signedIn = snapshot.signedIn
+        }
+        draft = draft.against(state.config, savedDefault: savedDefaultId)
+        showSettings()
+        if selectedPage == .versions { refreshVersions(force: false) }
+    }
+
+    /// The window opens (or comes forward) on a page; with a folder form for Codex or Antigravity.
+    public func open(page: SettingsPage?, folderForm agent: AgentKind?) {
+        if let page { select(page) }
+        if let agent { beginAddFolder(agent) }
+    }
+
+    /// The window closed: the draft and everything picked on the pages go.
+    public func closed() {
+        draft = .none
+        selectedRowId = nil
+        selectedTileId = nil
+        addedFolders = []
+        cancelEditing()
+        forgetVersionPicks()
+        query = ""
+        showSettings()
+    }
+
+    /// The project folders the history page offers: the card's recent ones and every folder the history read.
+    public func knownFolders(_ folders: [String]) {
+        var seen = Set(knownFolders.map { $0.lowercased() })
+        let added = folders.map(HistoryFolders.key).filter { seen.insert($0.lowercased()).inserted }
+        guard !added.isEmpty else { return }
+        knownFolders += added
+    }
+
+    // MARK: Navigation
+
+    public func select(_ page: SettingsPage) {
+        guard page != selectedPage else { return updateNav() }
+        selectedPage = page
+        updateNav()
+        if page == .versions { refreshVersions(force: false) }
+    }
+
+    func updateNav() {
+        let kept = Set(match.pages)
+        nav = nodes.filter { kept.contains($0.page) }.map { node in
+            SettingsNavItem(page: node.page, title: SettingsTree.title(texts, node.page), depth: node.depth,
+                            isGroup: node.isGroup, isExpanded: true, isSelected: node.page == selectedPage)
+        }
+        let path = SettingsTree.path(nodes, selectedPage)
+        sectionCrumb = path.count > 1 ? path[path.count - 2] : nil
+        pageCrumb = path.last
+    }
+
+    /// The pages right under a section (a section's page lists them).
+    public func children(of page: SettingsPage) -> [SettingsPage] {
+        nodes.filter { $0.parent == page && match.pages.contains($0.page) }.map(\.page)
+    }
+
+    public func isGroup(_ page: SettingsPage) -> Bool {
+        nodes.first { $0.page == page }?.isGroup ?? false
+    }
+
+    func updateSearch() {
+        let index = SettingsSearch.index(nodes, subscriptions: tiles.map { ($0.id, $0.launchName) })
+        match = SettingsSearch.match(nodes, index, query: query)
+        if let first = match.hits.first, !match.hits.contains(selectedPage) {
+            selectedPage = first
+            if first == .versions { refreshVersions(force: false) }
+        }
+        updateNav()
+        followSearchToSubscription()
+    }
+
+    public func isHit(_ key: String) -> Bool { match.keys.contains(key) }
+
+    // MARK: Draft
+
+    var savedDefaultId: String? { tiles.first { $0.isDefault }?.id }
+    var shownDefaultId: String? { draft.default?.id ?? savedDefaultId }
+
+    /// A choice on a page goes into the draft (a change back to the saved value leaves it).
+    func change(_ change: (SettingsDraft) -> SettingsDraft) {
+        let changed = change(draft)
+        draft = config.map { changed.against($0, savedDefault: savedDefaultId) } ?? changed
+        showSettings()
+    }
+
+    public func ok() {
+        applyDraft()
+        close?()
+    }
+
+    public func applyChanges() {
+        applyDraft()
+    }
+
+    public func cancel() {
+        close?()
+    }
+
+    private func applyDraft() {
+        let applied = draft
+        draft = .none
+        if !applied.isEmpty { saveDraft(applied) }
+        if let versions = applied.versions, !(versions.freezes ?? [:]).isEmpty {
+            Task { await applyFreezes(versions) }
+        } else if applied.versions != nil {
+            rescanVersionsNow()
+        }
+        showSettings()
+    }
+
+    private func saveDraft(_ applied: SettingsDraft) {
+        let api = api
+        let accounts = tiles
+        Task {
+            do {
+                try await api.settings.apply(draft: applied)
+                if let choice = applied.default,
+                   accounts.first(where: { $0.agent == choice.agent && $0.isDefault })?.id != choice.id
+                {
+                    _ = try await api.subscriptions.setDefault(id: choice.id)
+                }
+            } catch {
+                await actions?.alert(texts.actionError, error.localizedDescription)
+            }
+        }
+    }
+
+    func showSettings() {
+        updateSearch()
+        updateSubscriptions()
+        updateVersions()
+        updateConfigurations()
+    }
+
+    // MARK: Language, system, folders
+
+    public var shownLanguage: Language { draft.language ?? config?.language ?? .en }
+
+    public func chooseLanguage(_ language: Language) {
+        change { $0.with(language: language) }
+    }
+
+    public var folderPinned: Bool { (draft.folder.map { $0.folder } ?? config?.pinnedFolder) != nil }
+    public var lastFolderText: String { config?.lastFolder ?? config?.home ?? "" }
+    public var pinnedFolderText: String {
+        (draft.folder.map { $0.folder } ?? config?.pinnedFolder) ?? config?.defaultFolder ?? ""
+    }
+
+    public func useLastFolder() { change { $0.with(folder: FolderPin(folder: nil)) } }
+
+    public func pinFolder() {
+        let folder = pinnedFolderText
+        change { $0.with(folder: FolderPin(folder: folder)) }
+    }
+
+    public func chooseFolder() {
+        Task {
+            guard let folder = await actions?.pickFolder(texts.chooseFolder) else { return }
+            change { $0.with(folder: FolderPin(folder: folder)) }
+        }
+    }
+
+    public func openDataFolder() { actions?.openDataFolder() }
+}
+
+extension SettingsDraft {
+    func with(language: Language? = nil, folder: FolderPin? = nil, view: ViewChoice? = nil, tiles: TileLooks? = nil,
+              history: HistoryFolders? = nil, versions: VersionChoices?? = .none, launch: LaunchConfigs? = nil,
+              defaultChoice: DefaultChoice? = nil) -> SettingsDraft
+    {
+        SettingsDraft(language: language ?? self.language, default: defaultChoice ?? self.default,
+                      folder: folder ?? self.folder, terminal: terminal, hotkeys: hotkeys, view: view ?? self.view,
+                      tiles: tiles ?? self.tiles, history: history ?? self.history,
+                      versions: versions ?? self.versions, launch: launch ?? self.launch, terminalApp: terminalApp)
+    }
+}

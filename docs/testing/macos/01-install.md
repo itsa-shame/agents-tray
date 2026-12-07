@@ -274,14 +274,13 @@ Note the pinned folder, the tile id and the subscription names.
 ### INS-21 · The source installer
 `P3` · `system`
 
-**Needs:** a clone, the .NET 10 SDK, the `maui-maccatalyst` workload (`sudo dotnet workload install maui-maccatalyst`)
-and the Xcode version it asks for.
+**Needs:** a clone, the .NET 10 SDK and Swift 6 (Xcode 16 or later, or its Command Line Tools).
 
 1. `bash scripts/install-macos.sh`
 2. `ls "<bundle>/Contents/Helpers"`; `grep -h helper: "<data>/logs"/app-*.log | tail -3`
 
 **Expect:**
-- It builds the app, installs `<bundle>` (the helper inside, the bundle verifies with `codesign --verify --deep
+- It builds the app, installs `<bundle>` (the backend and the helper inside, the bundle verifies with `codesign --verify --deep
   --strict`), asks about Terminal (INS-35) and starts the app; the temporary build folder is gone afterwards.
 - Its last lines say that the app copies its helper to `<cli>` and sets the status lines up when it starts.
 - Step 2: `agents-tray-cli`; the started app installed it: `helper: installed <cli>`.
@@ -507,8 +506,8 @@ running; this version's archive unpacked in `<folder>`.
 
 **Expect:**
 - Step 1: the card opens.
-- Step 2: the app starts and opens its card right away (`app-*.log`: `card: shown with the app; its NSWindow is not
-  there yet`, then `card: NSWindow found after … ms (…)` and `card: shown at …, visible True, …`).
+- Step 2: the app starts and opens its card right away, once the first scan is in (`app-*.log`:
+  `card: shown at …, visible True`).
 
 ### INS-25 · --exit quits the running app
 `P2` · `safe`

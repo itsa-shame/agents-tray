@@ -4,7 +4,8 @@
 # default branch.
 # - Windows: the WinUI head on the runner's desktop.
 # - Linux: the GTK 4 head on Xvfb in a D-Bus session (GTK draws with Cairo, no GPU).
-# - macOS: the Mac Catalyst head in the runner's logged-in session; the xcode-27 image, as in ci.yml.
+# - macOS: the Swift client (its debug build, with its test engine) in the runner's logged-in session; the xcode-27
+#   image, as in ci.yml.
 # The .NET SDK with the OS's MAUI workload comes from the same cache as ci.yml's. On failure the run keeps
 # e2e/test-results (journal, hub records, logs, window trees, the sandbox's data folder) as e2e-<os>.
 name: e2e
@@ -48,7 +49,7 @@ jobs:
         run: |
           win='{"os":"win","runner":"windows-2025","workload":"maui-windows"}'
           linux='{"os":"linux","runner":"ubuntu-24.04","workload":""}'
-          mac='{"os":"mac","runner":"xcode-27","workload":"maui-maccatalyst"}'
+          mac='{"os":"mac","runner":"xcode-27","workload":""}'
           case "${REQUESTED:-all}" in
             win) picked="$win" ;;
             linux) picked="$linux" ;;

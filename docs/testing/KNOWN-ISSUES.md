@@ -36,6 +36,9 @@ click or the menu's **Open card**): those are the host's behaviour, not the app'
 
 ## macOS (0.8.0)
 
+Seen on the Mac Catalyst head (0.8.0). The Swift client that replaced it (frontend/macos, after 0.8.0) shares none of
+its UI code; each row needs a run on the new client before it is closed or kept.
+
 | # | Cases | Problem | Cause / where | Severity |
 |---|---|---|---|---|
 | M3 | SET-* | In Settings › Tiles the Name and Agent columns run together ("MainClaude") — also on Linux. | Column layout of the tiles table. | low |

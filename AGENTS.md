@@ -16,10 +16,12 @@ The repository is moving from one cross-platform MAUI app to a backend with a na
 ```
 backend\      src\ (Domain, Core, Persistence, Backend + BackendHost: the backend process, Cli), tests\ (their unit and
               integration tests); AgentsTray.Backend.slnx: these projects and common\
-frontend\     the clients: maui\ (today's cross-platform client: src\ UI, TestEngine, the three heads and
-              AgentsTray.App.props; tests\ their tests), the native clients beside it, one per OS (when they start);
+frontend\     the clients: maui\ (the MAUI client of Windows and Linux: src\ UI, TestEngine, the two heads and
+              AgentsTray.App.props; tests\ their tests), macos\ (the macOS client, a Swift package; codegen\ its C#
+              code generator), the other native clients beside them, one per OS (when they start);
               AgentsTray.Frontend.slnx: the MAUI client and what it builds on: common\ (but its tests), Domain and Core
-              (referenced), Cli and BackendHost (copied beside a Debug app) with Backend and Persistence, the sandbox
+              (referenced), Cli and BackendHost (copied beside a Debug app) with Backend and Persistence, the sandbox,
+              and the Swift code generator with its tests
 common\       what the backend and the clients share: Transport (local channels), Protocol (the API, its JSON-RPC),
               Client (the C# client that starts and talks to the backend), Protocol.Tests; Directory.Build.props: the
               build properties of every .NET project and the product's <Version> (backend\, frontend\ and e2e\sandbox\
@@ -263,9 +265,7 @@ frontend\maui\src\AgentsTray.UI   net10.0 MAUI library (Controls package, no Use
                           menu's actions over the services: dialogs, texts, nothing of the agents' own), TrayMenus,
                           PanelTitleBars
     Platform\             IPlatformShell: what each head implements, MenuEntry; CardDirection: upward from a tray at the
-                          bottom, downward from one at the top; MenuBarPlacement + ScreenRect: the macOS card under its
-                          icon in AppKit coordinates, the iPad idiom's scale, plain .NET and tested here because the Mac
-                          head has no test project
+                          bottom, downward from one at the top
     Hosting\              AgentsTrayHosting (UseAgentsTray), AppServices: RemoteBackend connected before the UI is built
                           (the backend started from IPlatformShell.BackendPath when none runs; a screenshot run starts a
                           made-up one in a temp folder of its own) as IBackend; the dialogs. The UI reaches the backend
@@ -308,23 +308,48 @@ e2e\sandbox\AgentsTray.Sandbox    sandbox-emulator (net10.0 exe, never in a rele
                           Core's infrastructure (Logging, IO, Platform, the sandbox's user-environment file), never the
                           app's knowledge of the agents (Core\Services): it writes the agents' formats as the agents
                           do (docs/testing/harness/agents.md); Sandbox.Tests' ArchitectureTests keeps it so
-frontend\maui\src\AgentsTray.App.props  what the three heads share: executable name (agents-tray), application id and title, the XAML
+frontend\maui\src\AgentsTray.App.props  what the two heads share: executable name (agents-tray), application id and title, the XAML
                           source generator, the UI and Core references, the app icon (assets\appicon.svg); in a test
                           build the TestEngine reference (each head's MauiProgram calls UseTestEngine under
                           AGENTS_TRAY_TEST_ENGINE)
 frontend\maui\src\AgentsTray.App.Windows  MAUI head for Windows (net10.0-windows10.0.19041.0, WinUI 3; root namespace
                           AgentsTray.App.WinUI, see Traps): Windows shell, Shell_NotifyIcon tray + Win32 menu, terminal
                           focus (UI Automation), global shortcuts; a Debug build copies the CLI beside the app
-frontend\maui\src\AgentsTray.App.Mac  MAUI head for macOS (net10.0-maccatalyst): Mac shell, NSStatusItem + NSMenu, card panel, panel
-                          windows; AutomationRequest: --request-automation through AEDeterminePermissionToAutomateTarget;
-                          MacHelperSetup: at every start the bundle's Contents/Helpers/agents-tray-cli -> <data>/bin,
-                          and the status lines when it copied
 frontend\maui\src\AgentsTray.App.Linux  MAUI head on the GTK4 backend (net10.0): GTK shell, StatusNotifierItem + DBusMenu over D-Bus
                           (StableMenuIds + MenuLayout: the menu's ids, one id per item and set of properties),
                           LinuxPanels (whether the panel under the tray icon is light, by desktop), Card\ LinuxPlacement
                           (the card's X11 place and direction, PixelRect), workarounds for the backend's gaps (gesture
                           bridge, Border sizes, card surface layout, Quit)
-assets\appicon.svg        the app icon of every head (MauiIcon on Windows and macOS, the icon theme's file on Linux)
+assets\appicon.svg        the app icon of every client (MauiIcon on Windows, the macOS bundle's AppIcon.icns made by
+                          frontend\macos\scripts\make-icon.sh, the icon theme's file on Linux)
+frontend\macos            the macOS client: a Swift package (tools 6.0, macOS 14, Swift 6 strict concurrency; built with
+                          `swift build`, not part of a .NET solution) and its bundle (Bundle\Info.plist,
+                          scripts\build-app.sh: the app, the icon, the backend and the CLI in Contents\Helpers, an
+                          ad-hoc signature)
+  AgentsTrayProtocol      the protocol client: Generated\ (the wire models and BackendAPI, from the C# sources), Wire\
+                          (flags, TimeSpan, dates), Rpc\ (RpcConnection, an actor: JSON-RPC over one line per message),
+                          Transport\ (Unix sockets), Client\ (AppPaths, BackendConnector: start or reuse the backend,
+                          restart it when its build differs; RemoteBackend: state and notifications on the main actor),
+                          Logging\ (ClientLog: <data>/logs/app-*.log)
+  AgentsTrayPresentation  what the views show, without AppKit: Generated\ (Texts in both languages from the resx files,
+                          the marks' paths, LaunchData: known flags, presets), Domain\ (the rules over the protocol's
+                          models), Card\ (CardModel, rows, tiles, tips, CardActions: what the card asks of the app),
+                          Menus\ (menus as data: MenuEntry, CardMenus), History\, Settings\ (SettingsModel: the tree,
+                          the draft, OK / Apply / Cancel, each page; launch and version rules)
+  AgentsTrayApp           the app: AppDelegate (single instance over a socket in the data folder, --show / --exit, the
+                          helper and status lines from the bundle, the backend), Tray\ (TrayController: NSStatusItem, the
+                          scan loop; AppActions), Card\ (CardPanel, an NSPanel with SwiftUI content), Windows\
+                          (PanelWindow: the history and the settings), Settings\, History\, Controls\ (ControlRegistry:
+                          `.control(id…)` on every control the e2e specs reach; menus, dialogs), Mac\ (SessionFocus,
+                          AutomationRequest, HelperSetup, SingleInstance), TestEngine\ (debug builds only,
+                          AGENTS_TRAY_TEST_ENGINE: the MAUI engine's protocol over the registry), Screenshots
+                          (--screenshots, made-up data)
+  Tests\                  AgentsTrayProtocolTests (the wire fixtures round-tripped, JSON-RPC against a socket server),
+                          AgentsTrayPresentationTests (texts, plurals, the card's rows)
+  codegen\                AgentsTray.SwiftGen (net10.0: walks ProtocolJson's metadata and the API interfaces and writes
+                          the Swift models, BackendAPI, texts, marks and launch data; scripts\generate-protocol.sh runs
+                          it) and AgentsTray.SwiftGen.Tests (the generated Swift is up to date; writes Tests\Fixtures from
+                          the protocol tests' samples)
 backend\tests\AgentsTray.Domain.Tests   the domain models on their own: agent codes, subscriptions (AccountsState's changes), shortcuts,
                           version prefs, semantic versions, the settings draft and its choices, history pins, recent
                           sessions, the versions snapshot
@@ -524,22 +549,23 @@ State outside the repository (never commit, never reset without asking). `<data>
 ## Platform shells
 
 `IPlatformShell` (AgentsTray.UI/Platform) is everything that differs per desktop. TrayController and
-AgentActions only talk to it.
+AgentActions only talk to it. The macOS column is the Swift client's own shell (frontend\macos, AgentsTrayApp): the same
+behaviour without the MAUI layer.
 
-| | Windows (`WindowsShell`) | macOS (`MacShell`) | Linux (`LinuxShell`) |
+| | Windows (`WindowsShell`) | macOS (Swift client) | Linux (`LinuxShell`) |
 |---|---|---|---|
-| Tray | `Shell_NotifyIcon` v4 on a hidden top-level Win32 window (also gets theme broadcasts) | NSStatusItem via objc_msgSend, template image | StatusNotifierItem + DBusMenu (Tmds.DBus.Protocol), introspectable; registers again when the watcher appears (NameOwnerChanged); takes the panel's xdg-activation token for the card |
-| Menu | Win32 `TrackPopupMenuEx`, uxtheme #135/#136 for dark mode | NSMenu attached for one `performClick:` | DBusMenu; the panel draws it, AboutToShow asks the controller for a fresh one; GNOME's AppIndicator extension opens it on a click and sends Activate (the card) on a double click, so on Linux it starts with "Open card" (`IPlatformShell.TrayMenuOpensCard`; the extension sends an activation token before the item's click, which gives the card the focus) |
-| Card | AppWindow: no title bar, not in switchers, always on top, DWM round corners, DesktopAcrylicBackdrop | a panel (`CardPanel`): the scene's title bar hidden (again before every show), the NSWindow found by its `uiWindows` once Catalyst has made it (looked for every 100 ms after start), floating level, no window buttons, not closable / minimizable / movable, MoveToActiveSpace + Stationary (left alone by Exposé and the desktop reveal) + FullScreenAuxiliary; shown with `makeKeyAndOrderFront:` + `orderFrontRegardless`, hidden with `orderOut:` (then `NSApp hide:` while the app is active, so the focus goes back); hidden when `NSApplicationDidResignActiveNotification` arrives (`CardDeactivated`) and on Esc (a `UIKeyCommand` on the app delegate) | undecorated, non-resizable GTK window sized through the card's surface (`CardSurfaceLayout`); on X11 placed under the clicked icon, else the compositor places it |
-| History, settings | panel windows: second MAUI windows, centred in the work area of the tray's monitor, dark caption per theme, Esc closes | the history and the settings in windows of their own (`PanelWindows`): second Catalyst scenes (Info.plist allows several; File › New Window taken out; a scene the system restores closes at once), 720×600 / 800×560 centred by a geometry request, the system's title bar, no minimize / zoom, Esc / Cmd+W / close button close them, `NSApp hide:` skipped while one is open | the history and the settings in second GTK windows (MAUI `OpenWindow`), sized before they open (`PreparePanelWindow`: GTK maps a new window before Created and Wayland/X11 place it then; GNOME centres new windows), Esc through a key controller, a frame GTK draws (`PanelFrameStyle`: header bar in the page's colour, four rounded corners), laid out again after changes inside (`PanelSurfaceLayout`) |
-| Shortcuts | RegisterHotKey on the tray's hidden window (WM_HOTKEY, `GlobalHotkeys`); recorded with a low-level keyboard hook (`HotkeyRecorder`) | none (Carbon hot keys untested) | none (Wayland): bind `agents-tray --show` in the compositor |
-| Card menus ("+", the arrow's folders, the view button, a tile's, a history tab's) | the app's own (`MenuLayer`, see Decisions), the same on every system | ← | ← |
-| No maximize | card and panel windows subclassed (`NoMaximize`): non-client double clicks and SC_MAXIMIZE swallowed | size restrictions min = max; closable and minimizable taken out of the style mask (Cmd+W, Cmd+M and a title-bar double click do nothing) | — |
-| Place | work-area corner next to the tray (`Shell_NotifyIconGetRect`) | size through UIKit (size restrictions + a geometry request that keeps the scene's origin), place through AppKit: `setFrameTopLeftPoint:` under the status item's window, on the screen of its menu bar (`MenuBarPlacement`), again after every `NSWindowDidResizeNotification` | X11 (GNOME runs the app on XWayland, `LinuxPlacement.PrefersX11`): `LinuxPlacement.TopLeft` under the icon from Activate's (x, y), in the monitor's work area; WM_NORMAL_HINTS with USPosition and an XMoveWindow through GTK's display before every map (`X11Windows`). Wayland: the compositor |
+| Tray | `Shell_NotifyIcon` v4 on a hidden top-level Win32 window (also gets theme broadcasts) | NSStatusItem (`TrayController`), a template image drawn from the sessions (`TrayIcon`) | StatusNotifierItem + DBusMenu (Tmds.DBus.Protocol), introspectable; registers again when the watcher appears (NameOwnerChanged); takes the panel's xdg-activation token for the card |
+| Menu | Win32 `TrackPopupMenuEx`, uxtheme #135/#136 for dark mode | NSMenu built from the menu model (`MenuPresenter`), popped up under the status item | DBusMenu; the panel draws it, AboutToShow asks the controller for a fresh one; GNOME's AppIndicator extension opens it on a click and sends Activate (the card) on a double click, so on Linux it starts with "Open card" (`IPlatformShell.TrayMenuOpensCard`; the extension sends an activation token before the item's click, which gives the card the focus) |
+| Card | AppWindow: no title bar, not in switchers, always on top, DWM round corners, DesktopAcrylicBackdrop | an NSPanel (`CardPanel`): borderless, non-activating, pop-up-menu level, MoveToActiveSpace + Stationary + FullScreenAuxiliary, not in the window cycle; the menus' material with round corners; hides on Esc, a second click or when it stops being key (`resignKey`); SwiftUI content (`CardView`) | undecorated, non-resizable GTK window sized through the card's surface (`CardSurfaceLayout`); on X11 placed under the clicked icon, else the compositor places it |
+| History, settings | panel windows: second MAUI windows, centred in the work area of the tray's monitor, dark caption per theme, Esc closes | `PanelWindow`s: titled NSWindows with SwiftUI content, 720×600 / 860×620, centred, the system's title; Esc and Cmd+W close; opening one hides the card | the history and the settings in second GTK windows (MAUI `OpenWindow`), sized before they open (`PreparePanelWindow`: GTK maps a new window before Created and Wayland/X11 place it then; GNOME centres new windows), Esc through a key controller, a frame GTK draws (`PanelFrameStyle`: header bar in the page's colour, four rounded corners), laid out again after changes inside (`PanelSurfaceLayout`) |
+| Shortcuts | RegisterHotKey on the tray's hidden window (WM_HOTKEY, `GlobalHotkeys`); recorded with a low-level keyboard hook (`HotkeyRecorder`) | none (Carbon hot keys untested; the settings tree leaves the page out) | none (Wayland): bind `agents-tray --show` in the compositor |
+| Card menus ("+", the arrow's folders, the view button, a tile's, a history tab's) | the app's own (`MenuLayer`, see Decisions), the same on every system | native: SwiftUI `Menu` / NSMenu from the same menu model (`CardMenus`, `MenuEntriesView`) | ← |
+| No maximize | card and panel windows subclassed (`NoMaximize`): non-client double clicks and SC_MAXIMIZE swallowed | the card is a borderless panel; panel windows have no zoom, a minimum size | — |
+| Place | work-area corner next to the tray (`Shell_NotifyIconGetRect`) | AppKit points throughout: centred under the status item's button on its screen, kept inside the visible frame, its height fitted to the content again after every scan (`CardPanel.fit`) | X11 (GNOME runs the app on XWayland, `LinuxPlacement.PrefersX11`): `LinuxPlacement.TopLeft` under the icon from Activate's (x, y), in the monitor's work area; WM_NORMAL_HINTS with USPosition and an XMoveWindow through GTK's display before every map (`X11Windows`). Wayland: the compositor |
 | Direction (`CardDirectionFor`, asked before every show) | downward when the taskbar is at the top (`MonitorArea.Edge`, the edge `CardOrigin` places by); a taskbar on the left or right keeps its tray at the bottom: upward | always downward (the menu bar) | X11: from the clicked icon's half of the work area (`LinuxPlacement.Direction`, the side `TopLeft` places on); without a click or on Wayland downward |
-| Theme | registry: AppsUseLightTheme, EnableTransparency, DWM AccentColor, SystemUsesLightTheme | RequestedTheme + NSColor.controlAccentColor | RequestedTheme; the panel by desktop (`LinuxPanels`: GNOME's top bar is always dark) |
-| Focus | AttachConsole → host window, UIA selects the WT tab | `ps -o tty=` → AppleScript over Terminal/iTerm2 tabs | ancestors of the pid ∩ `hyprctl clients` → `focuswindow pid:` |
-| Permissions | none | TCC Automation for Terminal (new agents) and iTerm2 (focus): asked at the first use, or by the source installer right after installing (`--request-automation`, `AutomationRequest`); kept across updates only by the local signing identity of a source install (the archive's ad-hoc app may be asked again after an update) | none |
+| Theme | registry: AppsUseLightTheme, EnableTransparency, DWM AccentColor, SystemUsesLightTheme | the system's appearance and accent through SwiftUI, live | RequestedTheme; the panel by desktop (`LinuxPanels`: GNOME's top bar is always dark) |
+| Focus | AttachConsole → host window, UIA selects the WT tab | `ps -o tty=` → AppleScript over Terminal/iTerm2 tabs (`SessionFocus`) | ancestors of the pid ∩ `hyprctl clients` → `focuswindow pid:` |
+| Permissions | none | TCC Automation for Terminal (new agents) and iTerm2 (focus): asked at the first use, or by the source installer right after installing (`--request-automation`, `AutomationRequest` in Mac\); kept across updates only by the local signing identity of a source install (the archive's ad-hoc app may be asked again after an update) | none |
 
 ## Design code
 
@@ -655,11 +681,14 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 
 | Decision | Why |
 |---|---|
-| .NET MAUI, three heads over one UI library | One XAML card for every OS. MAUI targets Windows and Mac Catalyst; Linux runs on the GTK4 backend from dotnet/maui-labs (experimental, own head on plain net10.0). |
+| .NET MAUI, heads over one UI library (Windows, Linux) | One XAML card for every OS. MAUI targets Windows; Linux runs on the GTK4 backend from dotnet/maui-labs (experimental, own head on plain net10.0). macOS left it for a native client (below). |
+| The macOS client in Swift (AppKit and SwiftUI), not MAUI on Mac Catalyst | Native panel, menus and windows without Catalyst's scenes, its 77 % iPad scaling and its interpreter-only dynamic code; 17–18 MB footprint against the Catalyst head's 99–101 MB, the backend the same (`docs/native-clients/macos.md`). The price is a second language: what both clients need of the C# side is generated, not copied (next row). |
+| The Swift protocol models, texts, marks and launch data generated from the C# sources (`frontend\macos\codegen`) | One source of truth: the generator walks ProtocolJson's metadata (so the Swift follows the wire exactly, polymorphism and flags included), the resx files and the design's paths. Its tests fail when the generated Swift is stale, and the protocol tests' samples become fixtures that the Swift tests round-trip. |
+| The Swift test engine speaks the MAUI engine's protocol | The e2e specs, page objects and journal drive every client unchanged. Controls carry ids through `.control(id…)`, which registers them (texts, state, model, actions) only in a debug build with AGENTS_TRAY_TEST_ENGINE; menus and dialogs reach the engine as data. The card stays listed while hidden, its controls judged by their own views, as in the MAUI engine. |
 | UI library without UseMaui (Controls package only) | The Linux head consumes it and it builds without the MAUI workload. |
-| One project per head (`AgentsTray.App.Windows`, `.Mac`, `.Linux`), each with its files in its root | One target framework per project: a publish for a RID restores only that system, the installers pass nothing to pick a target, and no system's files reach another's build (the Mac Catalyst target used to carry Windows' App.xaml and manifest). The three look alike: `WindowsProjectFolder` / `MacCatalystProjectFolder` point at the project's root instead of MAUI's `Platforms\<system>`, and the SDK's globs that then reach `obj\` are corrected in the csproj (see Traps). What they share is in `frontend\maui\src\AgentsTray.App.props`. |
+| One project per head (`AgentsTray.App.Windows`, `.Linux`), each with its files in its root | One target framework per project: a publish for a RID restores only that system, the installers pass nothing to pick a target, and no system's files reach another's build (the Mac Catalyst target used to carry Windows' App.xaml and manifest). The heads look alike: `WindowsProjectFolder` points at the project's root instead of MAUI's `Platforms\<system>`, and the SDK's globs that then reach `obj\` are corrected in the csproj (see Traps). What they share is in `frontend\maui\src\AgentsTray.App.props`. |
 | Windows keeps the Main the XAML compiler generates from App.xaml; the single instance is settled in `App.OnLaunched` | A `Program.cs` of its own (as on macOS and Linux) needs `DISABLE_XAML_GENERATED_MAIN`, and Rider's code analysis ignores that symbol: it reported two entry points until `StartupObject` named the class as well. Two workarounds for one file's symmetry; the cost of the generated one is small: a second start (`agents-tray --show`) brings up WinUI before it hands over the message and leaves with `Environment.Exit` (measured: under 0.2 s). |
-| Platform code behind `IPlatformShell`; pure parts in Core, the UI or the Linux head | MAUI has no tray API and no window placement on Linux; the command builders and parsers (Core) and the card's placement (`MenuBarPlacement` in the UI, since the Mac head has no test project; `LinuxPlacement` in the Linux head) stay unit-testable on any OS. |
+| Platform code behind `IPlatformShell`; pure parts in Core, the UI or the Linux head | MAUI has no tray API and no window placement on Linux; the command builders and parsers (Core) and the card's placement (`LinuxPlacement` in the Linux head) stay unit-testable on any OS. |
 | Tray icon rasterized in Core (4×4 supersampling, stroke digits) | Same pixels everywhere: HICON on Windows, PNG template on macOS, ARGB32 IconPixmap for StatusNotifierItem. No graphics stack per platform. |
 | Single instance via lock file + Unix domain socket | One mechanism on all three OSes (named events do not exist on Unix); `--show` and `--exit` travel over it. |
 | Subscriptions as `claude setup-token` tokens via `CLAUDE_CODE_OAUTH_TOKEN` | One shared `~/.claude`; official env var; no swapping of credential files. |
@@ -677,14 +706,14 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | An agent counts as installed when its executable is found, Claude included; only installed agents get tiles | The same search as "New agent" (`IAgent.FindExecutable`, kept a minute), so a tile always starts something. A data folder left by an uninstalled agent, or Claude counting always, showed tiles that started nothing. Agents not installed stay out of the card's tiles, "+", the tray menu and the settings' subscription tables; their subscriptions stay in the files and return with a new install. "New agent" without a tile starts the default agent while it is installed, else the first installed one (`AgentKinds.LaunchDefault`), which also gets the default tile's mark. |
 | Linux terminals run the CLI directly (`run --cwd`) | No shell quoting at all; each terminal only differs in how it takes a command (`-e`, `--`, `start --`). |
 | macOS/Linux do not drop CLAUDE_CODE_* variables | Agents start in a new terminal with a fresh login shell; settings from the shell profile look the same as inherited ones. |
-| Card dialogs are alerts and an in-card panel, not extra windows | One window per platform (Catalyst scenes, GTK windows); the card stays open while a dialog or picker is up. |
+| Card dialogs are alerts and an in-card panel, not extra windows | One window per platform (GTK windows); the card stays open while a dialog or picker is up. The Swift client asks with the system's alerts and open panel instead. |
 | Subscriptions as tiles with limit rings around the agent's mark | Limits at a glance for every login; the mark tells the agent apart. The separate agent page this replaced was dropped. |
 | Subscription views: square tiles in a row, square icons in two rows, a searchable list; any view for any number (the view menu, the settings' tiles page), switched once when a limit is reached; tiles past four turn pages, icons past sixteen scroll; the block keeps its size | With several subscriptions per agent the row outgrew the card. Tiles while four fit, icons for up to sixteen, then a list with a search, where finding one beats scrolling; some prefer a view whatever the number, so it is a choice, and reaching a limit changes it once instead of on every refresh. Pages keep the big tiles whole and say how many there are; a thin scroll bar was hard to grab. |
 | Hidden tiles and tile backgrounds, per subscription (config `tiles`) | Not every subscription needs watching, and colours tell same-named ones apart ("Main" of three agents). Hiding is only the card's: the settings list every subscription, so a hidden one comes back there or from the view menu. The colour fills the disc inside the outer ring, not the whole tile: it marks the tile without competing with the rings, and the hue at a partial alpha sits on acrylic in either theme. |
 | The card in sections, actions in their headers, spacing on a golden scale | One right edge for every button and number, one left edge for every text, and dividers between sections replace the loose "+" column, the margin differences and the footer that ran into the list. |
 | The card's order follows the tray's side of the screen: from a tray at the bottom the launch line on top and the gear at the bottom, from a tray at the top the reverse (`CardDirection`) | The gear, the card's own settings, sits next to the tray icon the card came from, and "New agent" at the far end, whichever edge the tray is on; the card is mirrored whole, the title strip included, except on Windows, where the top 32 px are the window caption (no clicks), so the strip stays there and the gear comes right under it. The direction is the shell's (each knows where its tray is) and is asked before every show, since a taskbar or panel can move; the screenshots use it too, so a macOS run shows the reversed card. Only the arrangement changes (`ReversibleStack`, grid rows), so no view is rebuilt. |
 | The arrow next to "New agent" opens a menu, not an in-card panel | Picking a folder must not resize the card; the same entries as the tray's (`TrayMenus.Folders`). |
-| The card's menus are drawn by the app (`MenuLayer` over the card and the history window), on every system; the tray icon's menu stays native | The native ones fitted none of them: Catalyst's action sheet ran across the screen as one row of buttons, GTK's grew past the screen and ignored Esc, both flattened the submenus, and each looked like its toolkit, not the card. The layer opens at the pointer (tracked over the page), placed inside the page by `MenuPlacement` (Core, tested: to the pointer's left or above it without room, a long list scrolls); a submenu replaces the list under a row that goes back; Esc goes back, then closes; a click beside it closes it; the chosen entry runs after it closed. It lives in the card, so a click on another app hides the card with it (nothing holds the card open). Closed, the layer is hidden, never input-transparent (see Traps). |
+| The MAUI client's card menus are drawn by the app (`MenuLayer` over the card and the history window), on every system it runs on; the tray icon's menu stays native | The native ones fitted none of them: Catalyst's action sheet ran across the screen as one row of buttons, GTK's grew past the screen and ignored Esc, both flattened the submenus, and each looked like its toolkit, not the card. The layer opens at the pointer (tracked over the page), placed inside the page by `MenuPlacement` (Core, tested: to the pointer's left or above it without room, a long list scrolls); a submenu replaces the list under a row that goes back; Esc goes back, then closes; a click beside it closes it; the chosen entry runs after it closed. It lives in the card, so a click on another app hides the card with it (nothing holds the card open). Closed, the layer is hidden, never input-transparent. The Swift client's menus are native: AppKit's have submenus, Esc and the system's look, built from the same menu model. |
 | Default folder = pinned (`defaultFolder`), else the last new agent's folder (`lastFolder`), else home | Starting where one last worked needs no setting; a pin keeps one project fixed. The pin keeps the documented `defaultFolder` key, so a hand-set value stays pinned. Resumes and sign-ins do not move the last folder (their folder was not chosen); a last folder that is gone is forgotten on load, a pinned one is kept (starting there says it is gone). The lists come from `FolderChoices` (Core, tested). |
 | "New agent" starts the selected tile; the settings set the default | Picking what to start is one click on its tile; the default (config `defaultAgent` + default subscription) still drives the tray menu, "Resume" of Claude sessions and the tile selected at start, and is chosen rarely, so it moved from a "Use" button on the tiles to the settings. The request comes from `AccountRow.NewAgentRequest`. |
 | Settings in a panel window (every system); opened from the tray menu and a gear in the card's footer | The settings need more room than the card (`IPlatformShell.SettingsInWindow`; the history has its own switch, `HistoryInWindow`: a window on every system now); the gear sits outside the card's scrolling, beside "…", since the title strip cannot take clicks. Windows draws the panel windows' title bar (MAUI's TitleBar with the mark: no packaged icon); macOS and Linux keep their own (`PanelTitleBars.For`). |
@@ -707,7 +736,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | PolyForm Noncommercial 1.0.0 licence | Anyone may use, change and share the code for noncommercial purposes; commercial use needs the licensor's permission; the software comes as is and the licensor is not liable for its use. The text is the official one (SPDX `PolyForm-Noncommercial-1.0.0`); the licensor is the person named in its `Required Notice` line. |
 | An installed agent's main tile shows before it is signed in; "+" signs it in until then | "New agent" on the main tile starts the agent, which asks for its sign-in itself, so hiding the tile left an installed agent unreachable from the card. Signed in = `auth.json` in Codex's own folder; for Antigravity its history, conversations, summaries or token file exist (its keyring entry is not read); either way limit data seen counts too. "+" opens `codex login` / `agy` in a terminal, then adds subscriptions (the settings' form). A subscription besides the main one was added on purpose, so its tile shows before its first limits arrive. |
 | The card corrects its height from the laid-out page | AppWindow's client-size readback right after a resize is off by the caption height in some states, and MAUI's title bar can take 32 px; comparing the page's real height with the wanted one and resizing once by the difference works whatever ate the pixels (`TrayController.Sizing`, also used for screenshots). |
-| Session history in its own centred window on every system | Room for the folder tabs and long titles, and it stays open while terminals come and go. macOS kept it in the card (fixed height 560, or the screen's) until the settings window proved a second Catalyst scene; the history now opens the same way (`PanelWindows`). The in-card panel stays in the code for a shell without windows. A panel that opens in a window is not kept in the card as well (`CardPage` empties its host): a second view bound to the same view model answers every change. |
+| Session history in its own centred window on every system | Room for the folder tabs and long titles, and it stays open while terminals come and go. macOS kept it in the card (fixed height 560, or the screen's) until the settings window proved a second Catalyst scene; the history then opened the same way, and the Swift client keeps both in windows of their own (`PanelWindow`). The in-card panel stays in the code for a shell without windows. A panel that opens in a window is not kept in the card as well (`CardPage` empties its host): a second view bound to the same view model answers every change. |
 | History in pages of 30; project folders pinned (tab first) or hidden (out of the history) per folder (config `history`), from a tab's menu or the settings' history page | A long history scrolled too far and its counter said only "N more"; pages say where you are. Some folders deserve a fixed place, others (scratch folders, experiments) only clutter the tabs and the results; hiding is the history's alone, Recent keeps them. |
 | Session rows show a tip of their own on hover; the history resumes a session with a click on its row | A row has room for one line of details. MAUI's tooltip is plain text of any width, so the app draws its own (`SessionTipView` on a `TipLayer` over the page, shown by `HoverTip` after 0.5 s): a fixed 320 wide card in sections (the title in strong text, agent · subscription · state, the context with a real bar, the prompts, labelled facts, the folder), every field cut to its lines with "…". The layer asks for no room, so a tip never makes the card taller, and a tip is placed from its laid-out size (MAUI measures a view that has just been made visible again wrongly). The content comes from Core (`SessionTooltips`, tested); finished sessions carry their last context and model from the transcript, rollout or status record. In the history window resuming is what a row is for, so the whole row does it and the play button goes; the card keeps its button (bar and play triangle), since a click there is easy to make by accident. |
 | Sessions pinned to the top of Recent (config `pinnedSessions`, with title, folder, agent and subscription) | A session one returns to often should not sink under newer ones. The pin keeps what resuming needs, so an old session stays one click away without reading the whole history; pins take the places of other sessions, so the card keeps its height unless there are more pins than places. |
@@ -716,13 +745,13 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Right click = menu; session actions: go to window, open folder, stop, resume | Platform conventions; the management a running session needs without switching to it. |
 | Stop = the session's process tree from one snapshot, after a confirm and an alive check | No PID reuse accidents (a child must have started after its parent); MCP servers and shells go with the session. .NET's Kill(entireProcessTree) walked the tree while ending it and left a `!` shell command running on Windows; `ProcessTree.KillOrder` (Core, tested) collects the tree first, spares the tray itself (started from a terminal inside the session), then each process is ended. |
 | Releases are archives attached to one GitHub release per version, an archive per platform; Windows and Linux with the published app and the platform's deploy script as `install.ps1` / `install.sh`, macOS with only the app; no package feed | Installing needs no SDK, clone, package manager or administrator rights, and a release costs no package storage. One deploy script per platform serves both the archive and the source installer, so there is one install path (parking or versioned folders, status line, start) to maintain. Updating = running a newer archive's script (macOS: replacing the app). |
-| The macOS archive holds only `Agents Tray.app`; the CLI rides inside it (`Contents/Helpers`, the place Apple gives helper tools, sealed by the bundle's signature) and the app installs it, and the status lines, itself at start | A Mac app is dragged into Applications; a script beside it, and a CLI next to the bundle, were extra steps to run in Terminal. At every start (`MacShell.StartTray`, so not for `--screenshots` or `--request-automation`) a background task compares `<data>/bin/agents-tray-cli` with the bundled one by size and modification time and copies it when it differs: bytes only (no quarantine mark), mode 755, the bundled time kept, written beside it and renamed over it (running agents keep the old file; a signed binary never changes in place). Only after a copy (first start, update) are the status lines written, Claude Code's always and the Antigravity CLI's when its folder or `agy` is there, with the same code as `install-statusline` (`StatusLineFile`): a deliberately removed status line returns only with the next update, like install.sh did, and somebody else's is never replaced. Costs, accepted: the archive's app is ad hoc, so macOS may ask about Terminal again after an update, and a browser download needs "Open Anyway" (or `xattr -dr com.apple.quarantine`) once (an app still marked and moved with `mv` then runs translocated, from a read-only copy: harmless, the helper is copied from wherever the bundle runs); no `--no-statusline`, `--autostart` or uninstall without a clone (README gives the steps). The source installer keeps the local signing identity, sudo handling and the install-time Terminal question. |
+| The macOS archive holds only `Agents Tray.app`; the CLI rides inside it (`Contents/Helpers`, the place Apple gives helper tools, sealed by the bundle's signature) and the app installs it, and the status lines, itself at start | A Mac app is dragged into Applications; a script beside it, and a CLI next to the bundle, were extra steps to run in Terminal. At every start (`HelperSetup`, so not for `--screenshots` or `--request-automation`) a background task compares `<data>/bin/agents-tray-cli` with the bundled one by size and modification time and copies it when it differs: bytes only (no quarantine mark), mode 755, the bundled time kept, written beside it and renamed over it (running agents keep the old file; a signed binary never changes in place). Only after a copy (first start, update) are the status lines written, Claude Code's always and the Antigravity CLI's when its folder or `agy` is there, through the helper's own `install-statusline` (`StatusLineFile`): a deliberately removed status line returns only with the next update, like install.sh did, and somebody else's is never replaced. Costs, accepted: the archive's app is ad hoc, so macOS may ask about Terminal again after an update, and a browser download needs "Open Anyway" (or `xattr -dr com.apple.quarantine`) once (an app still marked and moved with `mv` then runs translocated, from a read-only copy: harmless, the helper is copied from wherever the bundle runs); no `--no-statusline`, `--autostart` or uninstall without a clone (README gives the steps). The source installer keeps the local signing identity, sudo handling and the install-time Terminal question. |
 | Windows archive framework-dependent (needs the .NET 10 Desktop Runtime, checked by `deploy.ps1`); Linux and macOS archives self-contained | The Windows Desktop runtime is a common, one-command install (winget); Linux distributions and macOS have no such standard runtime package, so those archives carry their own. |
 | Builds only from tags, one OS per tag: `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`, the version equal to `<Version>`; all OSes of a version publish into one release, `vX.Y.Z` | A pushed commit never becomes a release by itself, and a fix for one OS ships without building (and paying for) the others. One release per version keeps the releases page at one entry per version instead of three with the same text. The first OS to publish creates it on its run's commit (GitHub tags that commit `vX.Y.Z`; an existing `vX.Y.Z` tag is kept), so another OS's archive may come from a later commit: its own tag says which. An archive of the same name is replaced, so moving one OS's tag to a new build refreshes just its archive; the text (CHANGELOG section + archives table) is written again at every publish. The `select` job checks the tag before any build starts. |
 | CI: the Linux build and the Windows chain (tests, package, publish) do not depend on each other | A Windows release does not wait for the Linux runner, and a broken Linux head does not hold it back. |
 | CI on GitHub-hosted runners, only for tags (and manual runs); per OS a chain of jobs build -> tests -> package, the OSes independent | No own machine has to be up for a release, and pushes cost no runner minutes. Separate jobs show which stage of which OS broke and can be re-run alone; one OS never waits for another. |
 | The SDK + workload folder cached; a chain's build job saves it, its tests and package jobs restore it; NuGet packages not cached | A hosted runner starts empty, so the SDK goes into its own folder that is restored whole (keyed by the SDK and workload set versions): measured on Windows, 12 s instead of 65 s. A tag run reads only its own and the default branch's caches, so the build job fills it for the rest of the chain. Restoring the 1.2 GB NuGet set from the cache took as long as downloading it. |
-| macOS on the `xcode-27` preview image with Xcode 27.2 | The maui-maccatalyst workload of SDK 10.0.404 (Mac Catalyst SDK 27.2) needs Xcode 27.2, which no GA image carries yet; move to a GA image once one does. macOS minutes cost ten times Linux ones in a private repository, another reason to run CI only for tags. |
+| macOS on the `xcode-27` image with Xcode 27.2 | Chosen for the maui-maccatalyst workload of SDK 10.0.404, which needed Xcode 27.2; the Swift client (tools 6.0) builds with any Xcode from 16 on, so a GA image will do. macOS minutes cost ten times Linux ones in a private repository, another reason to run CI only for tags. |
 | Every platform job installs its archive into a scratch home (`HOME` / `-Target`) as a smoke test; the macOS job, whose archive has no script, checks that it holds only the app, that the app has its executable and helper and a signature that verifies (`--deep --strict`), and that the helper writes a status line into a scratch home | Catches a broken archive or install script before a release; the GUI is not started (no display, no GTK on the runner), so the app's own helper setup is covered by Core tests (`HelperCopy`, `StatusLineFile`) and a run on a Mac. |
 | CI keeps one artifact per platform, the newest; older ones are deleted after each upload | Artifacts count against the account's storage in a private repository; every release keeps its files. Artifacts of runs still in progress and of failed tag runs stay, so a publish job can still download (or re-run with) its own. |
 | The source installer puts the macOS app into `/Applications`; sudo only for the steps that write the bundle there, and only when the folder or an older bundle is not the user's; the script refuses to run as root | Where Finder, Spotlight and Launchpad users look for an app. An administrator can usually write `/Applications` without a password; otherwise one prompt covers replacing the bundle (its quarantine mark and signature are dealt with as the user in a temporary copy first, see below). The login item and the app's process stay the user's (as root, HOME would be root's), and so do the CLI and the status lines the app writes. 0.7.0's `~/Applications` copy is quit and removed and its login item repointed, so one copy remains. `--apps <folder>` installs elsewhere (a test into a scratch home). |
@@ -799,7 +828,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **A value set from code outranks a DynamicResource** (MAUI's setter specificity): after
   `Fill = brush`, a later `SetDynamicResource(Fill…)` changes nothing. AgentMarkView fills from
   resources only (`ThemeResources.MarkFillKey`).
-- **A MAUI head's files in its root** (`WindowsProjectFolder` / `MacCatalystProjectFolder` = `.\`): the
+- **A MAUI head's files in its root** (`WindowsProjectFolder` = `.\`): the
   SDK's globs start there and reach `obj\`. WinUI's Page glob took the XAML compiler's copy of App.xaml
   under `obj\`, and the asset-catalog glob the icon's catalog that Resizetizer writes there (and adds
   itself); both are removed in the csproj. The SDK also takes App.xaml out of the MAUI XAML items as
@@ -882,10 +911,6 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   (`CopyCliNextToApp` in AgentsTray.App.Windows.csproj); releases get both from `publish-windows.ps1`.
 - **`$PSScriptRoot` is empty in parameter defaults** under Windows PowerShell 5.1 (`deploy.ps1`
   `-Source` defaulted to a broken path); set such defaults in the script body.
-- **`dotnet publish -o` for Mac Catalyst** (with `CreatePackage=false`) splits the bundle: the publish
-  folder gets `Users/…/Agents Tray.app/Contents/MonoBundle` under the full source path, bin/ keeps an
-  `.app` without `MacOS` and `MonoBundle`. `publish-macos.sh` takes the bundle from a Release
-  `dotnet build` in bin/ and checks that its Info.plist executable exists.
 - **GNU tar in Git Bash** reads `C:/…` as `host:path`; give it `/c/…` paths when running the package
   scripts on Windows.
 - **Reinstall while agents run.** Each agent keeps `agents-tray-cli` (and its DLLs) loaded. Windows
@@ -907,12 +932,6 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   paths in its data needs the trait too.
 - **Unix domain socket paths** may have 104 characters at most on macOS, and its temp folder is long;
   `TempDir` keeps its folder name short (`att-` + 12 hex digits).
-- **The Mac app has no dynamic code unless the interpreter is on.** A Release Mac Catalyst build runs Mono with AOT
-  only (`RuntimeFeature.IsDynamicCodeSupported` false), and EF Core then refuses to build its model, to migrate and to
-  compile queries ("… not supported when publishing with NativeAOT"). `<MtouchInterpreter>-all</MtouchInterpreter>` in
-  the Mac head turns on the interpreter for code made at run time only; keep it. The CLI on macOS and the other heads
-  run on CoreCLR, and so do the unit tests: they cannot show this, so a change around the database (or anything else
-  that emits code: Expression.Compile, Reflection.Emit) needs a start of the Mac app.
 - **Setting a Windows user variable blocks.** `Environment.SetEnvironmentVariable(…, User)` broadcasts
   WM_SETTINGCHANGE to every top-level window and waits; on the UI thread the settings froze for seconds, showed the old
   freeze state and took the next click on it as a second freeze. Freezes are written off the UI thread, and the page
@@ -925,26 +944,11 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **The Antigravity CLI's install script refuses to reinstall** and has no version parameter; its update manifest names
   the latest build only, and its updater writes into the folder its executable lives in, a package manager's copy too.
 - **A Windows Terminal process owns several windows**: a tool that drives them must pick one by its exact title.
-- **The macOS card in 0.7.0** (a tester's report; the causes are reasoned from the code and Apple's documentation, not
-  yet confirmed on a Mac): a click on the icon activated the app but showed no card, and the card that did show was a
-  plain window with traffic lights over an empty strip that stayed on screen when it lost the focus. Causes found:
-  the NSWindow tweaks ran from `Window.Created`, before Catalyst creates the NSWindow (it appears after the scene
-  connects), so they never applied; the card was shown and hidden only through `NSApp unhide:` / `hide:`, which brings
-  back whatever was visible on the Space the window was made on (a window without a collection behaviour stays on
-  that Space, so on another Space or over a full-screen app the click only switched the focus); the place mixed AppKit
-  points (screen and status-item frames) with the scene's own points; and hiding relied on MAUI's `Deactivated`.
 - **MAUI 10 pads layouts by the safe area** (`SafeAreaEdges` Container for every Layout), and a Mac Catalyst window with
   a hidden title bar counts the window-control strip at its top as unsafe: the card's root grid was pushed down under
   an empty strip with the traffic lights. Styles.xaml sets SafeAreaEdges None for every Layout; a layout with an
   explicit Style does not get that implicit one. The page pads too: `CardPage` left a band of about 30 pt above the
   card (the height correction learnt 40) until it got `SafeAreaEdges="None"` itself.
-- **MAUI's Catalyst window controller** (`WindowViewController`, created with the window's content) sets the scene's
-  title visible when the window has no MAUI TitleBar; the shell hides it again before every show.
-- **Mac Catalyst's iPad idiom scales the app to 77 %**: a 380-point card is about 293 AppKit points wide. NSScreen and
-  NSWindow frames are AppKit points; the scene's sizes and MAUI's are the app's own. `MenuBarPlacement.AppKitPerPoint`
-  measures the ratio (NSWindow width over UIWindow width) and falls back to 0.77 (1 for the Mac idiom).
-- **Cmd+W closes a Catalyst scene for good** (and with it the card) if the NSWindow is closable; Catalyst's menu has
-  Close even in a menu-bar app. A new NSWindow style mask also rebuilds the title-bar buttons, so they are hidden after it.
 - **HorizontalStackLayout measures every child with unlimited width** and Grid measures Auto columns the same way, so a
   label there never truncates, whatever its LineBreakMode: it runs under its neighbours. Labels that must end in "…"
   sit in a star column, a `ShrinkRow`, or carry a MaximumWidthRequest (iOS clamps the measure with it).
@@ -956,9 +960,6 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   Text mapping, so a label whose text changed later (the launch line after pinning) kept the end ellipsis.
 - **A GTK ScrollView keeps its content's old size** when the content is refilled in place: the app's menu showed its
   last row blank and dead after a submenu. `MenuLayer` sets the list's height (known exactly) on every level.
-- **Mac Catalyst brings the card back by itself** while it is hidden: a panel window opened again left it on screen.
-  Opening or re-showing a panel window hides the card in the controller, and `MacShell.KeepCardHidden` orders it out
-  again when the app becomes active, the card becomes key or a panel window comes in front (logged).
 - **A start with --show on Linux** showed the card before the new window's own Deactivated, which hid it again; the
   start shows it after `StartupShowDelay` (500 ms).
 - **The GTK4 backend maps no LineBreakMode** (0.1.0-preview.14) and wraps every label: labels never ended in "…", and a
@@ -987,8 +988,6 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   script compares the exact label. A PKCS#12 from OpenSSL 3 (AES, PBKDF2) is refused by some `security import`
   versions; `/usr/bin/openssl` is LibreSSL, whose defaults (3DES, RC2-40, SHA-1 MAC) it reads. `codesign --force`
   drops the old signature's entitlements: the installed app has none, which is fine without the hardened runtime.
-- **Console output of the Mac Catalyst app goes to the system log**, not to its stdout, so `open --stdout <file>` got
-  nothing ("No answer came back"); `--request-automation` writes its answers into the file named by `--answers`.
 - **.NET's console on macOS and Linux** sends the terminal's keypad_xmit (`ESC[?1h ESC=`, from terminfo) before its
   first write and never takes it back: installer lines printed by the CLI started with it. The CLI's printing commands
   write to the raw descriptors (`PlainConsole`); `run` and `switch` keep System.Console.
@@ -996,23 +995,21 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   `--exit`) can be handed to the exiting instance: `_LSOpenURLsWithCompletionHandler() failed with error -600` and no
   app runs. deploy-macos.sh waits until no process runs the app's executable, then opens it and checks that it runs, five
   tries.
+- **`NSApp.terminate` from a main-actor task hangs (Swift client).** `--exit` and `--screenshots` quit from inside a
+  `Task` on the main actor, and termination waited for that actor's queue: the app never ended. It quits through
+  `perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0)` (`AppDelegate.quitSoon`).
+- **SwiftUI in a window that is not drawn** (the hidden card, a locked screen) may hold back its view updates, so a
+  control's registry entry lagged behind the model. The test engine lays out every listed window before it reads the
+  registry.
+- **A control registers again only when its snapshot changes** (`ControlModifier`: id, texts, enabled, state, model, a
+  select's options; closures are not compared). A select whose options came in later kept offering the old list until
+  the options joined the snapshot: whatever the engine reads must be in it.
 - **"Click wallpaper to reveal desktop" (macOS 14+, on by default)** sweeps windows past the screen's edges, and a window
   with the `Transient` collection behaviour ("hidden by Exposé") stays swept: the click that hid the card left it there,
   and the next show opened it above the menu bar. The move is the window server's alone: AppKit's frame, `app-*.log` and
   System Events (which asks the app) all still said "under the icon", so no move notification came either. Only
   `CGWindowListCopyWindowInfo` (e.g. through `osascript -l JavaScript`) showed it. The card is `Stationary` ("unaffected
   by Exposé") instead.
-- **Mac Catalyst and InputTransparent switched at run time.** A layout made input-transparent (with
-  `CascadeInputTransparent`) and later switched back stayed untouchable: the menu drawn on it showed and every click went
-  through to the card. Layers that come and go are hidden instead (`MenuLayer`, `SelectPopupLayer`).
-- **Mac Catalyst and a view removed in its own tap handler.** After a row's `Tapped` handler replaced the list's rows (or
-  the whole list), no row took a click any more: seen in the card's menu (after a submenu and back) and in the
-  settings' selects (after the first choice). The likely cause is the removed view's recognizer still running; the
-  layers now change levels, close and run the choice on the next turn of the UI loop (`Dispatcher.Dispatch`) and keep
-  one scroll view and one stack of rows, swapping only the rows (confirm on a Mac before trusting this note).
-- **MAUI's `Application.CloseWindow` on Mac Catalyst** (a scene-destruction request) took the settings window's content
-  away but left the window on screen, white (OK in the settings). Its own close button worked. Windows the app closes go
-  through `IPlatformShell.CloseWindow`: on macOS `performClose:` on the NSWindow (`PanelWindows.Close`), elsewhere MAUI's.
 - **The GTK backend draws an SVG arc as a straight line and fills every path non-zero.** The clock's face and the cog's ring
   became lines, and Codex's even-odd holes filled in (a black square). `Icons.Parse` turns arcs into cubic curves on every
   system (`SvgPathData.SimplifyXaml`, which keeps a leading `F0`/`F1`), and a hole winds against its outline.
@@ -1038,13 +1035,6 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   `PanelFrameStyle` gives the panel windows a header bar, rounds all four corners and clips the content to them.
 - **GTK shows a new window before MAUI raises Created**, and the window manager places it at that moment: a size set in
   Created comes too late. `IPlatformShell.PreparePanelWindow` sets it on the MAUI window before `OpenWindow` (Linux).
-- **MAUI's TitleBar on a second Mac Catalyst window** sat in a strip too thin for it, above the window's close button.
-  Panel windows get MAUI's TitleBar on Windows only (`PanelTitleBars.For`); macOS shows its own title.
-- **Several scenes on Mac Catalyst** (`UIApplicationSupportsMultipleScenes`) bring File › New Window (Cmd+N) into the
-  menu (its identifier is `UIMenuIdentifier.NewItem` from Mac Catalyst 26 on, `NewScene` before, obsolete there) and let
-  macOS restore last run's windows: both call `Application.CreateWindow` again, which used to build the card. The
-  app delegate takes the menu entry out, and `AgentsTrayApp.CreateWindow` gives any scene after the card an empty
-  window that closes itself. Windows the app opens (the settings, the history) come through `OpenWindow`, not `CreateWindow`.
 
 ## Testing and verification
 
@@ -1062,7 +1052,7 @@ dotnet test e2e\sandbox\AgentsTray.Sandbox.Tests
 dotnet test backend\tests\AgentsTray.Cli.IntegrationTests   # needs Docker with Linux containers
 cd e2e; pnpm install; pnpm test                             # end-to-end: builds the test build, runs the specs
 dotnet build frontend\maui\src\AgentsTray.App.Windows
-dotnet build frontend\maui\src\AgentsTray.App.Mac                 # type-checks the macOS shell on Windows
+dotnet test frontend\macos\codegen\AgentsTray.SwiftGen.Tests     # the generated Swift is up to date (any OS)
 dotnet build frontend\maui\src\AgentsTray.App.Linux
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1 -Target <scratch> -NoStatusLine -NoStart
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Uninstall -Target <scratch>
@@ -1074,6 +1064,9 @@ agents-tray --screenshots docs\screenshots                   # regenerate the RE
 
 ```bash
 # macOS, in Terminal on the Mac
+swift test --package-path frontend/macos                  # the Swift client's tests
+bash frontend/macos/scripts/generate-protocol.sh          # the Swift models and texts again after a C# change
+bash frontend/macos/scripts/build-app.sh <folder> debug   # Agents Tray.app with its helpers (AGENTS_TRAY_TEST_BUILD=1: the e2e build)
 open -n -W "/Applications/Agents Tray.app" --args --request-automation   # the Terminal question; answers in app-*.log
 codesign -d -r- "/Applications/Agents Tray.app"          # identifier + certificate leaf = H"…" (ad hoc: cdhash H"…")
 security find-identity -v -p codesigning                 # "Agents Tray Local Signing" listed = valid
@@ -1094,8 +1087,8 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   `apt install sqlite3`); quit the app before editing rows.
 - Manual test plans, one per OS, for a person or an agent with computer use: `docs/testing/` (`windows/`, `macos/`,
   `linux/`; case format and run rules in its README). A feature change updates its cases in all three plans.
-- The macOS head compiles on Windows against the real Mac Catalyst bindings, but only a Mac can
-  bundle, sign and run it; the Linux head needs GTK 4 and a StatusNotifierItem host to run (run on Ubuntu 26.04,
+- The macOS client builds only on a Mac (Swift, AppKit); its code generator and the generator's tests run
+  anywhere. The Linux head needs GTK 4 and a StatusNotifierItem host to run (run on Ubuntu 26.04,
   GNOME on Wayland, with its AppIndicator extension).
 - Status line by hand: pipe a JSON with `session_id` into `agents-tray-cli statusline`; the record
   appears in `status/`. For Antigravity pipe the documented example payload (with `conversation_id`

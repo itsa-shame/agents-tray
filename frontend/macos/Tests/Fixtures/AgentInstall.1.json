@@ -1,0 +1,11 @@
+{
+  "agent": "claude",
+  "method": "native",
+  "executable": "/home/user/.local/bin/claude",
+  "version": "2.1.332",
+  "keptVersions": [
+    "2.1.332",
+    "2.1.331"
+  ],
+  "packageId": "claude-code"
+}

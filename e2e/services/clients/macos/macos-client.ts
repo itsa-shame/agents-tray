@@ -8,15 +8,15 @@ import { TrayClient } from '../tray-client';
 import type { ClientTarget, DataFolders, LaunchOptions } from '../types';
 
 /**
- * The macOS client (frontend/maui/src/AgentsTray.App.Mac, Mac Catalyst through MAUI today): its icon in the menu bar with the card as
- * a panel under it, settings in a window of their own, Terminal through AppleScript (`osascript`), the Keychain
+ * The macOS client (frontend/macos: Swift, AppKit and SwiftUI): its icon in the menu bar with the card as a panel under
+ * it, settings and history in windows of their own, Terminal through AppleScript (`osascript`), the Keychain
  * (`security`) for the token key, Homebrew after npm. The app bundle carries its CLI as a helper it installs into
- * `<data>/bin` (and the backend beside it); a Debug bundle has neither, so the harness publishes the test builds of
+ * `<data>/bin` (and the backend beside it); the test bundle has neither, so the harness publishes the test builds of
  * both and puts them there first.
  */
 export const macosClient: ClientTarget = {
   os: 'macos',
-  head: 'AgentsTray.App.Mac (Mac Catalyst)',
+  head: 'frontend/macos (Swift)',
   tray: 'menu-bar',
   globalHotkeys: false,
   settingsPages: [
@@ -34,8 +34,7 @@ export const macosClient: ClientTarget = {
     absolute: { '/usr/bin/osascript': 'osascript', '/usr/bin/security': 'security' },
   },
 
-  executable: () => testBuildExecutable('frontend', 'maui', 'src', 'AgentsTray.App.Mac', 'bin', 'test-engine', 'Debug', 'net10.0-maccatalyst',
-    'maccatalyst-arm64', 'Agents Tray.app', 'Contents', 'MacOS', 'agents-tray'),
+  executable: () => testBuildExecutable('e2e', '.build', 'macos', 'Agents Tray.app', 'Contents', 'MacOS', 'agents-tray'),
   cli: (dataDir: string) => path.join(dataDir, 'bin', 'agents-tray-cli'),
   dataFolder: (folders: DataFolders) => path.join(folders.home, 'Library', 'Application Support', 'AgentsTray'),
   prepare: (sandbox: Sandbox) => {

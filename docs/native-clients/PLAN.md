@@ -1,7 +1,8 @@
 # Native clients — plan
 
-Today Agents tray is one MAUI app with three heads (WinUI 3, Mac Catalyst, GTK 4 through a community backend). Each
-head fights the framework for tray icons, borderless panels, placement and focus (`AGENTS.md`, Traps). The plan:
+Agents tray was one MAUI app with three heads (WinUI 3, Mac Catalyst, GTK 4 through a community backend); macOS now
+has its own Swift client (stage 3). Each head fights the framework for tray icons, borderless panels, placement and
+focus (`AGENTS.md`, Traps). The plan:
 keep the logic in one .NET backend, and give each OS a native client that talks to the backend through one protocol.
 
 ```
@@ -24,7 +25,7 @@ agents-tray-cli: statusline, run, switch, install, uninstall — asks the backen
 | 1.2 | The backend as a process of its own; the protocol and its client library in `common/` | done, except the schema file and the C library (with the first native client) |
 | 1.3 | Tests that pin the backend's behaviour through the protocol | after 1.2's API |
 | 2 | Linux client on native libraries, the GTK head retired | — |
-| 3 | macOS client on native libraries, the Catalyst head retired | — |
+| 3 | macOS client on native libraries, the Catalyst head retired | done: Swift, AppKit + SwiftUI (`frontend/macos`), see `macos.md` |
 | — | Windows: keep the MAUI head as a client of the backend, or a native WinUI client | open, after 3 |
 
 ## 1.2 — the backend process (proposal)

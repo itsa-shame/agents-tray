@@ -37,7 +37,7 @@ Shell for the steps: zsh in Terminal.app. Quote paths with spaces (`"$HOME/Libra
   closed (Cmd+W) or minimised (Cmd+M); it hides when the app loses the focus, on Esc and on a second click on the
   icon. Esc closes an open form first, then hides the card. The menu bar is at the top, so the card opens downward:
   the gear first, **New agent** last (CARD-38).
-- The settings and the session history open in **windows of their own** (as on Windows): 800 × 560 and 720 × 600,
+- The settings and the session history open in **windows of their own** (as on Windows): 860 × 620 and 720 × 600,
   centred on the screen, a normal macOS title bar ("Settings", "Search sessions") with only the close button; Cmd+W,
   Esc or the close button closes them; the card hides when one opens (SET-54, HIS-01).
 - The menu-bar icon's menu is a native NSMenu. The card's menus ("+", the folder arrow, tiles, view, the configuration
@@ -133,7 +133,8 @@ light).
   (`peekaboo menubar list`, then `menubar click --index <n>`), and `app-*.log`'s `card: shown at …` confirms the click.
 - Send keys to the app with System Events (`osascript -e 'tell application "System Events" to key code 53'` for Esc,
   `… to keystroke "w" using command down` for Cmd+W), and only while Agents Tray is the front app (`lsappinfo info -only name "$(lsappinfo front)"`).
-  cliclick's key presses (`kp:esc`, `kp:delete`) do not reach the Catalyst window; its typing (`t:`) does.
+  With the Catalyst head cliclick's key presses (`kp:esc`, `kp:delete`) did not reach the window while its typing
+  (`t:`) did; not checked yet with the Swift client.
 - On a Mac that is not a test machine, capture only the card's region (`screencapture -R x,y,w,h`), never the whole
   screen.
 - A click on the wallpaper may trigger "click wallpaper to reveal desktop" (the windows slide away); a second click

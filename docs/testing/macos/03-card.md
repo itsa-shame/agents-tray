@@ -21,12 +21,10 @@ macOS's consent "“Agents Tray” wants access to control “Terminal”").
 2. Move the icon close to the right screen edge (Command-drag it in the menu bar) and click it again.
 
 **Expect:**
-- The card opens just below the icon, centred under it, 380 wide (about 293 AppKit points: Catalyst scales the app to
-  77 %), and takes the focus (typing reaches it).
+- The card opens just below the icon, centred under it, 380 points wide, and takes the focus (typing reaches it).
 - No title bar, no window buttons (traffic lights) and no empty band: the title strip (mark and **Agents**) is the
   card's top edge.
-- `app-*.log` has `card: NSWindow found after … ms (…)` once after the start and `card: shown at <x>,<y> (AppKit, top
-  left) <w>×<h>, visible True, …` on each opening.
+- `app-*.log` has `card: shown at <x>,<y> (AppKit, top left) <w>×<h>, visible True` on each opening.
 - Step 2: the card stays fully on screen (at least 8 pt from the edge), still below the menu bar.
 
 ### CARD-02 · A click elsewhere closes the card

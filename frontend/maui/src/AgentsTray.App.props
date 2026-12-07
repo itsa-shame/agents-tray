@@ -1,9 +1,9 @@
 <Project>
 
   <!--
-    What the three app heads share, imported by each of them: AgentsTray.App.Windows (WinUI 3), AgentsTray.App.Mac
-    (Mac Catalyst) and AgentsTray.App.Linux (GTK4 backend). One executable name and application identity on every
-    system, the XAML source generator, the UI and Core libraries, and one app icon.
+    What the two MAUI heads share, imported by each of them: AgentsTray.App.Windows (WinUI 3) and AgentsTray.App.Linux
+    (GTK4 backend); macOS has its own client, frontend/macos (Swift). One executable name and application identity on
+    every system, the XAML source generator, the UI and Core libraries, and one app icon.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -11,7 +11,7 @@
     <ApplicationTitle>Agents Tray</ApplicationTitle>
     <ApplicationId>app.agentstray.tray</ApplicationId>
     <MauiXamlInflator>SourceGen</MauiXamlInflator>
-    <!-- The robot mark on a rounded accent square: MauiIcon on Windows and macOS, the icon theme's file on Linux. -->
+    <!-- The robot mark on a rounded accent square: MauiIcon on Windows, the icon theme's file on Linux. -->
     <AgentsTrayAppIcon>$(MSBuildThisFileDirectory)..\..\..\assets\appicon.svg</AgentsTrayAppIcon>
   </PropertyGroup>
 
@@ -30,15 +30,14 @@
     next to them (a stale copy there ran agents without the newer run options) and start agents-tray-backend from
     there too. So a Debug build builds both and copies them beside the app: their own files, the libraries the app
     lacks (the database's, Serilog.Sinks.Console) and the native ones under runtimes\ (SQLite); the app's own copies
-    stay. Releases publish all three into one folder (the package scripts). The Mac head runs the helpers its bundle
-    carries, copied into the data folder instead.
+    stay. Releases publish all three into one folder (the package scripts).
   -->
   <ItemGroup>
     <AgentsTrayHelperProject Include="$(MSBuildThisFileDirectory)..\..\..\backend\src\AgentsTray.Cli\AgentsTray.Cli.csproj" Name="agents-tray-cli"/>
     <AgentsTrayHelperProject Include="$(MSBuildThisFileDirectory)..\..\..\backend\src\AgentsTray.BackendHost\AgentsTray.BackendHost.csproj" Name="agents-tray-backend"/>
   </ItemGroup>
 
-  <Target Name="CopyHelpersNextToApp" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug' and '$(TargetPlatformIdentifier)' != 'maccatalyst'">
+  <Target Name="CopyHelpersNextToApp" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
     <MSBuild Projects="@(AgentsTrayHelperProject)" Targets="Build"
              Properties="Configuration=$(Configuration)"
              RemoveProperties="TargetFramework;TargetFrameworks;RuntimeIdentifier;Platform">

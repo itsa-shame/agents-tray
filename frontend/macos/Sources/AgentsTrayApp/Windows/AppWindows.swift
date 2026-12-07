@@ -1,0 +1,100 @@
+import AgentsTrayPresentation
+import AgentsTrayProtocol
+import AppKit
+import SwiftUI
+
+/// The history and settings windows: made when first asked for, brought forward when asked again, let go when closed.
+@MainActor
+final class AppWindows {
+    static let historySize = NSSize(width: 720, height: 600)
+    static let settingsSize = NSSize(width: 860, height: 620)
+
+    let history: HistoryModel
+    let settings: SettingsModel
+    /// The last scan (running sessions are left out of the history; it says whether to name agents).
+    var lastSnapshot: () -> SessionsSnapshot? = { nil }
+
+    private let backend: RemoteBackend
+    private var historyWindow: PanelWindow?
+    private var settingsWindow: PanelWindow?
+    private var historyRequest = 0
+
+    init(backend: RemoteBackend, actions: AppActions) {
+        self.backend = backend
+        history = HistoryModel(actions: actions)
+        settings = SettingsModel(actions: actions, api: backend.api)
+    }
+
+    /// The open windows by the engine's names.
+    var open: [String: NSWindow] {
+        var windows: [String: NSWindow] = [:]
+        if let historyWindow, historyWindow.isVisible { windows["history"] = historyWindow }
+        if let settingsWindow, settingsWindow.isVisible { windows["settings"] = settingsWindow }
+        return windows
+    }
+
+    func stateChanged() {
+        history.apply(backend.state)
+        settings.apply(backend.state, info: backend.info, snapshot: lastSnapshot())
+    }
+
+    /// After every scan: an open settings window takes the fresh subscriptions and agents (and the Installations page
+    /// scans again when its last scan is old).
+    func scanned() {
+        if settingsWindow != nil { settings.apply(backend.state, info: backend.info, snapshot: lastSnapshot()) }
+    }
+
+    func showHistory() {
+        if let historyWindow {
+            historyWindow.present()
+            return
+        }
+        let texts = Texts.for(backend.state.config.language)
+        history.begin(texts)
+        history.apply(backend.state)
+        let instance = UUID().uuidString
+        let window = PanelWindow(name: "history", instance: instance, title: texts.searchSessions, size: Self.historySize,
+                                 content: HistoryView(instance: instance, model: history))
+        window.onClose = { [weak self] in self?.historyWindow = nil }
+        history.close = { [weak window] in window?.close() }
+        historyWindow = window
+        window.present()
+        Task { await loadHistory() }
+    }
+
+    func showSettings(_ page: SettingsPage?, folderForm: AgentKind?) {
+        settings.apply(backend.state, info: backend.info, snapshot: lastSnapshot())
+        settings.open(page: page, folderForm: folderForm)
+        if let settingsWindow {
+            settingsWindow.present()
+            return
+        }
+        let instance = UUID().uuidString
+        let window = PanelWindow(name: "settings", instance: instance, title: settings.texts.settings,
+                                 size: Self.settingsSize, content: SettingsView(instance: instance, model: settings))
+        window.onClose = { [weak self] in
+            self?.settings.closed()
+            self?.settingsWindow = nil
+        }
+        settings.close = { [weak window] in window?.close() }
+        settingsWindow = window
+        window.present()
+    }
+
+    private func loadHistory() async {
+        historyRequest += 1
+        let request = historyRequest
+        let snapshot = lastSnapshot()
+        let running = (snapshot?.sessions ?? []).map(\.sessionId)
+        do {
+            let sessions = try await backend.api.sessions.history(excludeIds: running, max: HistoryModel.sessionCount)
+            guard request == historyRequest, historyWindow != nil else { return }
+            history.load(sessions, texts: Texts.for(backend.state.config.language), now: Date(),
+                         showAgent: (snapshot?.installed.count ?? 1) > 1)
+            settings.knownFolders(history.folders)
+        } catch {
+            ClientLog.shared.error("history: \(error.localizedDescription)")
+            history.fail(Texts.for(backend.state.config.language).readError)
+        }
+    }
+}

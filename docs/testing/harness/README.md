@@ -5,8 +5,8 @@ into it. The plan and what is still to come: [PLAN.md](PLAN.md). The controls' i
 
 ## Run
 
-Needs the .NET 10 SDK with the head's workload (Windows: the MAUI workload; macOS: maui-maccatalyst and Xcode; Linux:
-none, GTK 4 at run time) and Node 24 with pnpm.
+Needs the .NET 10 SDK with the head's workload (Windows: the MAUI workload; macOS: none, but Swift 6 from Xcode or its
+Command Line Tools for the Swift client; Linux: none, GTK 4 at run time) and Node 24 with pnpm.
 
 ```powershell
 cd e2e
@@ -345,7 +345,7 @@ shown, that one is meant; otherwise none or several is an error whose `data` hol
 | Method | Params | Result |
 |---|---|---|
 | `hello` | — | protocol, pid, os, version, artifacts, journal file, whether the UI started and whether its first refresh is applied (`loaded`: tiles, the agents in menus, New agent's subscription; the harness waits for both), window names |
-| `windows` | — | `[{name, title, page, width, height}]` (`card`, `history`, `settings`); a panel window the system closed while MAUI still lists it (Mac Catalyst raises no Destroying for it) is left out, as everywhere the engine looks |
+| `windows` | — | `[{name, title, page, width, height}]` (`card`, `history`, `settings`); a panel window the system closed while the UI still lists it is left out, as everywhere the engine looks; the card is listed while the app runs, shown or hidden |
 | `query` / `queryAll` | `target` | the control's properties (null / `[]` when none) |
 | `tree` | `window?` or `target?`, `hidden?` | the visual tree: type, id, text, visible, enabled, bounds, children |
 | `click` | `target`, `button?` (`primary` / `secondary`), `taps?` (1 / 2) | properties after |

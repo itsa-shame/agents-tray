@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The app bundle's Info.plist; scripts/build-app.sh fills in the version and the build (__VERSION__, __BUILD__). -->
+<plist version="1.0">
+    <dict>
+        <key>CFBundleIdentifier</key>
+        <string>app.agentstray.tray</string>
+        <key>CFBundleName</key>
+        <string>Agents Tray</string>
+        <key>CFBundleDisplayName</key>
+        <string>Agents Tray</string>
+        <key>CFBundleExecutable</key>
+        <string>agents-tray</string>
+        <key>CFBundleIconFile</key>
+        <string>AppIcon</string>
+        <key>CFBundlePackageType</key>
+        <string>APPL</string>
+        <key>CFBundleShortVersionString</key>
+        <string>__VERSION__</string>
+        <key>CFBundleVersion</key>
+        <string>__VERSION__</string>
+        <!-- The build the bundled backend reports (version + commit): a backend of another build is started again. -->
+        <key>AgentsTrayBuild</key>
+        <string>__BUILD__</string>
+        <key>LSMinimumSystemVersion</key>
+        <string>14.0</string>
+        <!-- A menu-bar app: no Dock icon, no app menu. -->
+        <key>LSUIElement</key>
+        <true/>
+        <!-- macOS shows this in its "wants to control Terminal / iTerm2" question: new agents open in Terminal and
+             "Go to window" raises a session's tab, both through AppleScript. -->
+        <key>NSAppleEventsUsageDescription</key>
+        <string>Agents Tray opens Terminal to start your coding agents and brings a session's tab in Terminal or iTerm2 to the front.</string>
+        <key>LSApplicationCategoryType</key>
+        <string>public.app-category.developer-tools</string>
+        <key>NSHighResolutionCapable</key>
+        <true/>
+    </dict>
+</plist>

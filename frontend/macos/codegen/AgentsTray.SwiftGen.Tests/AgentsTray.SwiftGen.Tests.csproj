@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+      The Swift client's contract with the C# protocol: the committed Swift (Sources/AgentsTrayProtocol/Generated) is what
+      swift-gen writes, and Tests/Fixtures holds every sample of the protocol tests as the protocol writes it (the
+      Swift tests read them back). Samples.cs is the protocol tests' own file, compiled in here.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="coverlet.collector" Version="6.0.4"/>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1"/>
+        <PackageReference Include="xunit" Version="2.9.3"/>
+        <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="Xunit"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\..\..\..\common\AgentsTray.Protocol.Tests\Json\Samples.cs" Link="Samples\Samples.cs"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\AgentsTray.SwiftGen\AgentsTray.SwiftGen.csproj"/>
+    </ItemGroup>
+
+</Project>
