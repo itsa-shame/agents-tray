@@ -41,7 +41,7 @@ public readonly struct RpcParams(JsonElement element)
     {
         try
         {
-            return value.Deserialize<T>(ProtocolJson.Options);
+            return value.Deserialize(ProtocolJson.Info<T>());
         }
         catch (Exception error) when (error is JsonException or NotSupportedException or ArgumentException)
         {

@@ -44,7 +44,7 @@ public static class BackendLaunchSettings
             try
             {
                 answer = await connection.CallAsync<JsonElement>(BackendProtocol.LaunchSettings,
-                    new { agent = query.Agent, account = query.AccountId, config = query.ConfigId }, timeout.Token);
+                    RpcArgs.Of("agent", query.Agent, "account", query.AccountId, "config", query.ConfigId), timeout.Token);
             }
             catch (OperationCanceledException)
             {

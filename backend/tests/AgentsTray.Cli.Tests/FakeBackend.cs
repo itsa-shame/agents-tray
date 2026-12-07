@@ -77,7 +77,7 @@ internal sealed class FakeBackend : IAsyncDisposable
             case BackendProtocol.Hello:
                 var welcome = new BackendWelcome(BackendProtocol.Version, new BackendInfo(_home, true),
                     PublishedState.Of(AppConfig.Defaults(_home), AccountsState.Initial(DateTimeOffset.UnixEpoch)));
-                return Task.FromResult<JsonElement?>(JsonSerializer.SerializeToElement(welcome, ProtocolJson.Options));
+                return Task.FromResult<JsonElement?>(JsonSerializer.SerializeToElement(welcome, ProtocolJson.Info<BackendWelcome>()));
             case BackendProtocol.LaunchSettings:
                 Queries.Enqueue(new LaunchQuery(parameters.Get<AgentKind>("agent"), parameters.Get<string>("account"),
                     parameters.Optional<string>("config")));

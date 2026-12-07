@@ -5,33 +5,34 @@ using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Api;
 
+using AgentsTray.Protocol.Rpc;
 namespace AgentsTray.Client.Api;
 
 internal sealed class RemoteSettingsApi(RemoteBackend backend) : ISettingsApi
 {
     public Task ApplyAsync(SettingsDraft draft)
     {
-        return backend.CallAsync(BackendProtocol.SettingsApply, new { draft });
+        return backend.CallAsync(BackendProtocol.SettingsApply, RpcArgs.Of("draft", draft));
     }
 
     public Task SetLanguageAsync(Language language)
     {
-        return backend.CallAsync(BackendProtocol.SettingsSetLanguage, new { language });
+        return backend.CallAsync(BackendProtocol.SettingsSetLanguage, RpcArgs.Of("language", language));
     }
 
     public Task SetTerminalAsync(TerminalTarget terminal)
     {
-        return backend.CallAsync(BackendProtocol.SettingsSetTerminal, new { terminal });
+        return backend.CallAsync(BackendProtocol.SettingsSetTerminal, RpcArgs.Of("terminal", terminal));
     }
 
     public Task SetHotkeyAsync(HotkeyAction action, Hotkey? hotkey)
     {
-        return backend.CallAsync(BackendProtocol.SettingsSetHotkey, new { action, hotkey });
+        return backend.CallAsync(BackendProtocol.SettingsSetHotkey, RpcArgs.Of("action", action, "hotkey", hotkey));
     }
 
     public Task SetTileLookAsync(string id, TileLook look)
     {
-        return backend.CallAsync(BackendProtocol.SettingsSetTileLook, new { id, look });
+        return backend.CallAsync(BackendProtocol.SettingsSetTileLook, RpcArgs.Of("id", id, "look", look));
     }
 
     public Task ShowAllTilesAsync()
@@ -41,36 +42,36 @@ internal sealed class RemoteSettingsApi(RemoteBackend backend) : ISettingsApi
 
     public Task SetSubscriptionViewAsync(TileMode view)
     {
-        return backend.CallAsync(BackendProtocol.SettingsSetSubscriptionView, new { view });
+        return backend.CallAsync(BackendProtocol.SettingsSetSubscriptionView, RpcArgs.Of("view", view));
     }
 
     public Task PinFolderAsync(string? folder)
     {
-        return backend.CallAsync(BackendProtocol.SettingsPinFolder, new { folder });
+        return backend.CallAsync(BackendProtocol.SettingsPinFolder, RpcArgs.Of("folder", folder));
     }
 
     public Task SetDefaultAgentAsync(AgentKind agent)
     {
-        return backend.CallAsync(BackendProtocol.SettingsSetDefaultAgent, new { agent });
+        return backend.CallAsync(BackendProtocol.SettingsSetDefaultAgent, RpcArgs.Of("agent", agent));
     }
 
     public Task SetHistoryFoldersAsync(HistoryFolders folders)
     {
-        return backend.CallAsync(BackendProtocol.SettingsSetHistoryFolders, new { folders });
+        return backend.CallAsync(BackendProtocol.SettingsSetHistoryFolders, RpcArgs.Of("folders", folders));
     }
 
     public Task TogglePinnedSessionAsync(RecentSession session)
     {
-        return backend.CallAsync(BackendProtocol.SettingsTogglePinnedSession, new { session });
+        return backend.CallAsync(BackendProtocol.SettingsTogglePinnedSession, RpcArgs.Of("session", session));
     }
 
     public Task SetSubscriptionConfigAsync(AgentKind agent, string accountId, string? choice)
     {
-        return backend.CallAsync(BackendProtocol.SettingsSetSubscriptionConfig, new { agent, accountId, choice });
+        return backend.CallAsync(BackendProtocol.SettingsSetSubscriptionConfig, RpcArgs.Of("agent", agent, "accountId", accountId, "choice", choice));
     }
 
     public Task SetVersionPrefAsync(AgentKind agent, AgentVersionPref pref)
     {
-        return backend.CallAsync(BackendProtocol.SettingsSetVersionPref, new { agent, pref });
+        return backend.CallAsync(BackendProtocol.SettingsSetVersionPref, RpcArgs.Of("agent", agent, "pref", pref));
     }
 }

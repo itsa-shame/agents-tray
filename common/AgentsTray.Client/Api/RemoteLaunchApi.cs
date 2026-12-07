@@ -4,6 +4,7 @@ using AgentsTray.Domain.Launch;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Api;
 
+using AgentsTray.Protocol.Rpc;
 namespace AgentsTray.Client.Api;
 
 internal sealed class RemoteLaunchApi(RemoteBackend backend) : ILaunchApi
@@ -13,7 +14,7 @@ internal sealed class RemoteLaunchApi(RemoteBackend backend) : ILaunchApi
 
     public Task<LaunchOutcome> LaunchAsync(LaunchRequest request)
     {
-        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchLaunch, new { request });
+        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchLaunch, RpcArgs.Of("request", request));
     }
 
     public Task<LaunchOutcome> SetupTokenAsync()
@@ -23,22 +24,22 @@ internal sealed class RemoteLaunchApi(RemoteBackend backend) : ILaunchApi
 
     public Task<LaunchOutcome> InstallAsync(AgentKind agent, InstallMethod method)
     {
-        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchInstall, new { agent, method });
+        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchInstall, RpcArgs.Of("agent", agent, "method", method));
     }
 
     public Task<LaunchOutcome> SwitchAsync(AgentInstall install, string version)
     {
-        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchSwitch, new { install, version });
+        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchSwitch, RpcArgs.Of("install", install, "version", version));
     }
 
     public Task<LaunchOutcome> UninstallAsync(AgentInstall install)
     {
-        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchUninstall, new { install });
+        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchUninstall, RpcArgs.Of("install", install));
     }
 
     public Task<LaunchOutcome> OpenFolderAsync(string folder)
     {
-        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchOpenFolder, new { folder });
+        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchOpenFolder, RpcArgs.Of("folder", folder));
     }
 
     public Task<LaunchOutcome> OpenDataFolderAsync()

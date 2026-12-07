@@ -39,7 +39,7 @@ public static class DomainWire
         return choices;
     }
 
-    private sealed record HistoryFoldersWire(IReadOnlyList<string>? Pinned, IReadOnlyList<string>? Hidden);
+    internal sealed record HistoryFoldersWire(IReadOnlyList<string>? Pinned, IReadOnlyList<string>? Hidden);
 
-    private sealed record VersionChoicesWire(Dictionary<AgentKind, string>? Installs, Dictionary<AgentKind, bool>? Freezes);
+    internal sealed record VersionChoicesWire(Dictionary<AgentKind, string>? Installs, Dictionary<AgentKind, bool>? Freezes);
 }

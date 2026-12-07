@@ -1,0 +1,88 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Draft;
+using AgentsTray.Domain.Installations;
+using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Sessions;
+using AgentsTray.Protocol.Models;
+
+namespace AgentsTray.Protocol.Json;
+
+/// <summary>
+///     Every type the protocol carries, as compile-time metadata (System.Text.Json source generation): no reflection,
+///     so a NativeAOT client reads and writes the same JSON as the backend. Results, parameters, the notifications, the
+///     wire shapes of <see cref="DomainWire" /> and the cases of <see cref="DomainPolymorphism" />'s hierarchies (Domain
+///     carries no attributes, so the cases are listed here). A type missing here fails at its first use in every process;
+///     the protocol's tests round-trip each one.
+/// </summary>
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web,
+    GenerationMode = JsonSourceGenerationMode.Metadata,
+    IgnoreReadOnlyProperties = true,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+// The handshake, the notifications, an answer read as it is (the CLI's launch.settings).
+[JsonSerializable(typeof(BackendHello))]
+[JsonSerializable(typeof(BackendWelcome))]
+[JsonSerializable(typeof(PublishedState))]
+[JsonSerializable(typeof(ScriptFailure))]
+[JsonSerializable(typeof(JsonElement))]
+// Results.
+[JsonSerializable(typeof(AccountsChange))]
+[JsonSerializable(typeof(AgentFeed))]
+[JsonSerializable(typeof(AgentInstalls))]
+[JsonSerializable(typeof(IReadOnlyList<InstallMethod>))]
+[JsonSerializable(typeof(IReadOnlyList<RecentSession>))]
+[JsonSerializable(typeof(IReadOnlyList<SeedItem>))]
+[JsonSerializable(typeof(IReadOnlyList<string>))]
+[JsonSerializable(typeof(LaunchOutcome))]
+[JsonSerializable(typeof(SessionStopOutcome))]
+[JsonSerializable(typeof(SessionsSnapshot))]
+[JsonSerializable(typeof(SwitchPlan))]
+[JsonSerializable(typeof(VersionsSnapshot))]
+// Parameters.
+[JsonSerializable(typeof(AgentInstall))]
+[JsonSerializable(typeof(AgentKind))]
+[JsonSerializable(typeof(AgentVersionPref))]
+[JsonSerializable(typeof(HistoryFolders))]
+[JsonSerializable(typeof(Hotkey))]
+[JsonSerializable(typeof(HotkeyAction))]
+[JsonSerializable(typeof(Language))]
+[JsonSerializable(typeof(LaunchRequest))]
+[JsonSerializable(typeof(List<SeedItem>))]
+[JsonSerializable(typeof(IReadOnlyCollection<SeedItem>))]
+[JsonSerializable(typeof(List<string>))]
+[JsonSerializable(typeof(IReadOnlyCollection<string>))]
+[JsonSerializable(typeof(RecentSession))]
+[JsonSerializable(typeof(SessionStop))]
+[JsonSerializable(typeof(SessionsQuery))]
+[JsonSerializable(typeof(SettingsDraft))]
+[JsonSerializable(typeof(TerminalTarget))]
+[JsonSerializable(typeof(TileLook))]
+[JsonSerializable(typeof(TileMode))]
+[JsonSerializable(typeof(bool))]
+[JsonSerializable(typeof(int))]
+[JsonSerializable(typeof(string))]
+// The wire shapes of Domain's immutable collections (DomainWire).
+[JsonSerializable(typeof(Dictionary<string, TileLook>))]
+[JsonSerializable(typeof(DomainWire.HistoryFoldersWire))]
+[JsonSerializable(typeof(List<PinnedSession>))]
+[JsonSerializable(typeof(Dictionary<AgentKind, AgentVersionPref>))]
+[JsonSerializable(typeof(DomainWire.VersionChoicesWire))]
+[JsonSerializable(typeof(Dictionary<AgentKind, AgentLaunchConfigs>))]
+// The cases of the closed hierarchies (DomainPolymorphism).
+[JsonSerializable(typeof(SwitchPlan.Run))]
+[JsonSerializable(typeof(SwitchPlan.ReplaceAgy))]
+[JsonSerializable(typeof(SwitchPlan.RemoveFiles))]
+[JsonSerializable(typeof(SwitchPlan.Unsupported))]
+[JsonSerializable(typeof(LaunchOutcome.Started))]
+[JsonSerializable(typeof(LaunchOutcome.FolderMissing))]
+[JsonSerializable(typeof(LaunchOutcome.CliMissing))]
+[JsonSerializable(typeof(LaunchOutcome.AgentNotFound))]
+[JsonSerializable(typeof(LaunchOutcome.ClaudeNotFound))]
+[JsonSerializable(typeof(LaunchOutcome.Failed), TypeInfoPropertyName = "LaunchFailed")]
+[JsonSerializable(typeof(SessionStopOutcome.NotRunning))]
+[JsonSerializable(typeof(SessionStopOutcome.Stopped))]
+[JsonSerializable(typeof(SessionStopOutcome.Failed), TypeInfoPropertyName = "StopFailed")]
+internal sealed partial class ProtocolJsonContext : JsonSerializerContext;

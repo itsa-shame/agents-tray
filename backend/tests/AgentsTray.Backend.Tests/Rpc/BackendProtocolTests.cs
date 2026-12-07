@@ -103,7 +103,7 @@ public sealed class BackendProtocolTests : IAsyncLifetime
         await using (connection)
         {
             var answer = await connection.CallAsync<System.Text.Json.JsonElement>(BackendProtocol.LaunchSettings,
-                new { agent = AgentKind.Claude, account = "main", config = (string?)null });
+                RpcArgs.Of("agent", AgentKind.Claude, "account", "main", "config", (string?)null));
 
             Assert.Equal("unavailable", answer.GetProperty("status").GetString());
         }
@@ -118,7 +118,7 @@ public sealed class BackendProtocolTests : IAsyncLifetime
         {
             var unknown = await Assert.ThrowsAsync<BackendException>(() => connection.CallAsync("sessions.nope", null));
             var missing = await Assert.ThrowsAsync<BackendException>(() =>
-                connection.CallAsync(BackendProtocol.SessionsScan, new { }));
+                connection.CallAsync(BackendProtocol.SessionsScan, RpcArgs.Empty));
 
             Assert.Equal(BackendErrorCode.Failed, unknown.Code);
             Assert.Contains("sessions.nope", unknown.Message, StringComparison.Ordinal);
