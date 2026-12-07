@@ -5,8 +5,9 @@ into it. The plan and what is still to come: [PLAN.md](PLAN.md). The controls' i
 
 ## Run
 
-Needs the .NET 10 SDK with the head's workload (Windows: the MAUI workload; macOS: maui-maccatalyst and Xcode; Linux:
-none, GTK 4 at run time) and Node 24 with pnpm.
+Needs the .NET 10 SDK (no workload) and Node 24 with pnpm; on macOS also Swift 6 from Xcode or its Command Line Tools
+for the Swift client; on Linux the Python client's distribution packages: Python 3 with PyGObject 3.50+, GTK 4 and
+libadwaita, on Debian/Ubuntu `python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1`.
 
 ```powershell
 cd e2e
@@ -20,7 +21,8 @@ pnpm cases                     # which cases of this OS's plan the specs check (
 ```
 
 On Linux from any OS with Docker: `node scripts/linux-docker.mjs [playwright arguments]` builds the image
-(`e2e/docker/linux`: Ubuntu 24.04 as on GitHub's runners, GTK 4, Xvfb, D-Bus, Node 24, `dotnet-stack`), copies the
+(`e2e/docker/linux`: Ubuntu 26.04 as on GitHub's runners, the Python client's packages, Xvfb, D-Bus, Node 24,
+`dotnet-stack`), copies the
 working tree into one kept container, builds there and runs the specs under Xvfb in a D-Bus session; the results come
 back to `test-results-linux/` (`--shell` opens a shell instead). On a Linux desktop or a Mac, `pnpm test` as above; on
 macOS start it from a terminal of the logged-in session (an app started over SSH cannot reach the WindowServer). CI:
@@ -63,6 +65,13 @@ build of the Windows and Linux heads copies the CLI beside the app (`CopyCliNext
 the Mac bundle carries no helper in Debug, so on macOS the script also publishes the test CLI (`e2e/.build/cli`)
 and the harness installs it into each sandbox's `<data>/bin`, where the app's helper setup puts it. Without
 `--ui-test-control` a test build runs like a release one; a release build has neither the engine nor the sandbox.
+
+The Linux client is Python (`frontend/linux`) and its engine is the package `agents_tray/testengine`, a port of the C#
+one (same protocol, methods and journal). `scripts/stage-linux-client.sh --test-engine e2e/.build/linux-app` copies the
+client with that package; a release (`package-linux.sh`, `install-linux.sh`) stages it without, and a client without the
+package started with `--ui-test-control` logs a warning and runs undriven. `build-app.mjs` then publishes the CLI and the
+backend with `-p:TestEngine=true` (Debug, framework-dependent) into the same folder, so the test build is
+`e2e/.build/linux-app/agents-tray`, the CLI beside it.
 
 ## Sandbox
 
@@ -316,8 +325,8 @@ session.
 
 ## Clients
 
-The app under test is one client per OS — today the three MAUI heads of one code base, later possibly three
-independent apps — and the tests reach each through `e2e/services/clients`:
+The app under test is one client per OS — the MAUI heads on Windows and macOS, a Python client on Linux
+(`frontend/linux`), all over the one backend — and the tests reach each through `e2e/services/clients`:
 
 | Module | Holds |
 |---|---|
@@ -345,7 +354,7 @@ shown, that one is meant; otherwise none or several is an error whose `data` hol
 | Method | Params | Result |
 |---|---|---|
 | `hello` | — | protocol, pid, os, version, artifacts, journal file, whether the UI started and whether its first refresh is applied (`loaded`: tiles, the agents in menus, New agent's subscription; the harness waits for both), window names |
-| `windows` | — | `[{name, title, page, width, height}]` (`card`, `history`, `settings`); a panel window the system closed while MAUI still lists it (Mac Catalyst raises no Destroying for it) is left out, as everywhere the engine looks |
+| `windows` | — | `[{name, title, page, width, height}]` (`card`, `history`, `settings`); a panel window the system closed while the UI still lists it is left out, as everywhere the engine looks; the card is listed while the app runs, shown or hidden |
 | `query` / `queryAll` | `target` | the control's properties (null / `[]` when none) |
 | `tree` | `window?` or `target?`, `hidden?` | the visual tree: type, id, text, visible, enabled, bounds, children |
 | `click` | `target`, `button?` (`primary` / `secondary`), `taps?` (1 / 2) | properties after |

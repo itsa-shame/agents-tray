@@ -1,0 +1,389 @@
+# Methods
+
+The backend's methods, by area: `area.method`, the C# API's method name without `Async`, in camelCase. Parameters are
+named (`params` is an object of them, see [README](README.md#messages)); types link to [types.md](types.md). The
+connection's own methods (`hello`, `backend.exit`), the CLI's `launch.settings` and the notifications are in the
+[README](README.md).
+
+## Sessions
+
+### `sessions.scan`
+
+Reads every agent now (the client decides how often: the card asks more often while it is open).
+
+| Parameter | Type |
+|---|---|
+| `query` | [SessionsQuery](types.md#sessionsquery) |
+
+Result: [SessionsSnapshot](types.md#sessionssnapshot).
+
+### `sessions.history`
+
+Up to `max` finished sessions per agent, newest first, without `excludeIds`.
+
+| Parameter | Type |
+|---|---|
+| `excludeIds` | string[] |
+| `max` | integer |
+
+Result: [RecentSession](types.md#recentsession)[].
+
+### `sessions.recentFolders`
+
+The folders Claude Code was used in last (its history file), before the first detailed scan.
+
+| Parameter | Type |
+|---|---|
+| `max` | integer |
+
+Result: string[].
+
+### `sessions.stop`
+
+Ends a session's process and every process it started.
+
+| Parameter | Type |
+|---|---|
+| `stop` | [SessionStop](types.md#sessionstop) |
+
+Result: [SessionStopOutcome](types.md#sessionstopoutcome).
+
+## Subscriptions
+
+### `subscriptions.rename`
+
+| Parameter | Type |
+|---|---|
+| `id` | string |
+| `name` | string |
+
+Result: [AccountsChange](types.md#accountschange).
+
+### `subscriptions.setDefault`
+
+| Parameter | Type |
+|---|---|
+| `id` | string |
+
+Result: [AccountsChange](types.md#accountschange).
+
+### `subscriptions.remove`
+
+| Parameter | Type |
+|---|---|
+| `id` | string |
+
+Result: [AccountsChange](types.md#accountschange).
+
+### `subscriptions.deleteFolder`
+
+Deletes a removed Codex or Antigravity subscription's folder.
+
+| Parameter | Type |
+|---|---|
+| `agent` | [AgentKind](types.md#agentkind) |
+| `id` | string |
+
+Result: `null`.
+
+### `subscriptions.seedChoices`
+
+What the agent's main folder can copy into a new subscription's folder.
+
+| Parameter | Type |
+|---|---|
+| `agent` | [AgentKind](types.md#agentkind) |
+
+Result: [SeedItem](types.md#seeditem)[].
+
+### `subscriptions.addWithFolder`
+
+A Codex or Antigravity subscription in a folder of its own, with the chosen items copied in.
+
+| Parameter | Type |
+|---|---|
+| `agent` | [AgentKind](types.md#agentkind) |
+| `name` | string |
+| `items` | [SeedItem](types.md#seeditem)[] |
+
+Result: [AccountsChange](types.md#accountschange).
+
+### `subscriptions.addWithToken`
+
+A Claude subscription with its setup token (kept protected).
+
+| Parameter | Type |
+|---|---|
+| `name` | string |
+| `token` | string |
+
+Result: [AccountsChange](types.md#accountschange).
+
+## Settings
+
+### `settings.apply`
+
+OK / Apply in the settings: every drafted change in one save.
+
+| Parameter | Type |
+|---|---|
+| `draft` | [SettingsDraft](types.md#settingsdraft) |
+
+Result: `null`.
+
+### `settings.setLanguage`
+
+| Parameter | Type |
+|---|---|
+| `language` | [Language](types.md#language) |
+
+Result: `null`.
+
+### `settings.setTerminal`
+
+| Parameter | Type |
+|---|---|
+| `terminal` | [TerminalTarget](types.md#terminaltarget) |
+
+Result: `null`.
+
+### `settings.setHotkey`
+
+| Parameter | Type |
+|---|---|
+| `action` | [HotkeyAction](types.md#hotkeyaction) |
+| `hotkey` | [Hotkey](types.md#hotkey) \| null |
+
+Result: `null`.
+
+### `settings.setTileLook`
+
+| Parameter | Type |
+|---|---|
+| `id` | string |
+| `look` | [TileLook](types.md#tilelook) |
+
+Result: `null`.
+
+### `settings.showAllTiles`
+
+Parameters: none.
+
+Result: `null`.
+
+### `settings.setSubscriptionView`
+
+| Parameter | Type |
+|---|---|
+| `view` | [TileMode](types.md#tilemode) |
+
+Result: `null`.
+
+### `settings.pinFolder`
+
+New agents start in `folder`; null = in the last folder.
+
+| Parameter | Type |
+|---|---|
+| `folder` | string \| null |
+
+Result: `null`.
+
+### `settings.setDefaultAgent`
+
+| Parameter | Type |
+|---|---|
+| `agent` | [AgentKind](types.md#agentkind) |
+
+Result: `null`.
+
+### `settings.setHistoryFolders`
+
+| Parameter | Type |
+|---|---|
+| `folders` | [HistoryFolders](types.md#historyfolders) |
+
+Result: `null`.
+
+### `settings.togglePinnedSession`
+
+| Parameter | Type |
+|---|---|
+| `session` | [RecentSession](types.md#recentsession) |
+
+Result: `null`.
+
+### `settings.setSubscriptionConfig`
+
+| Parameter | Type |
+|---|---|
+| `agent` | [AgentKind](types.md#agentkind) |
+| `accountId` | string |
+| `choice` | string \| null |
+
+Result: `null`.
+
+### `settings.setVersionPref`
+
+| Parameter | Type |
+|---|---|
+| `agent` | [AgentKind](types.md#agentkind) |
+| `pref` | [AgentVersionPref](types.md#agentversionpref) |
+
+Result: `null`.
+
+## Installations
+
+### `installations.snapshot`
+
+Every agent's installs and freeze.
+
+Parameters: none.
+
+Result: [VersionsSnapshot](types.md#versionssnapshot).
+
+### `installations.scan`
+
+| Parameter | Type |
+|---|---|
+| `agent` | [AgentKind](types.md#agentkind) |
+
+Result: [AgentInstalls](types.md#agentinstalls).
+
+### `installations.cachedFeed`
+
+The version list as last downloaded (kept on disk), without a download.
+
+| Parameter | Type |
+|---|---|
+| `agent` | [AgentKind](types.md#agentkind) |
+
+Result: [AgentFeed](types.md#agentfeed) \| null.
+
+### `installations.feed`
+
+The version list, downloaded when the cached one is old or `refresh` asks.
+
+| Parameter | Type |
+|---|---|
+| `agent` | [AgentKind](types.md#agentkind) |
+| `refresh` | boolean |
+
+Result: [AgentFeed](types.md#agentfeed).
+
+### `installations.installMethods`
+
+The ways the agent can be installed on this system.
+
+| Parameter | Type |
+|---|---|
+| `agent` | [AgentKind](types.md#agentkind) |
+
+Result: [InstallMethod](types.md#installmethod)[].
+
+### `installations.planInstall`
+
+| Parameter | Type |
+|---|---|
+| `agent` | [AgentKind](types.md#agentkind) |
+| `method` | [InstallMethod](types.md#installmethod) |
+
+Result: [SwitchPlan](types.md#switchplan).
+
+### `installations.planSwitch`
+
+| Parameter | Type |
+|---|---|
+| `install` | [AgentInstall](types.md#agentinstall) |
+| `version` | string |
+
+Result: [SwitchPlan](types.md#switchplan).
+
+### `installations.planUninstall`
+
+| Parameter | Type |
+|---|---|
+| `install` | [AgentInstall](types.md#agentinstall) |
+
+Result: [SwitchPlan](types.md#switchplan).
+
+### `installations.setFreeze`
+
+Freezes or thaws the agent's own updates; the agent's installs as scanned after the change.
+
+| Parameter | Type |
+|---|---|
+| `agent` | [AgentKind](types.md#agentkind) |
+| `frozen` | boolean |
+
+Result: [AgentInstalls](types.md#agentinstalls).
+
+## Launch
+
+### `launch.launch`
+
+| Parameter | Type |
+|---|---|
+| `request` | [LaunchRequest](types.md#launchrequest) |
+
+Result: [LaunchOutcome](types.md#launchoutcome).
+
+### `launch.setupToken`
+
+A terminal running `claude setup-token`, for a new Claude subscription.
+
+Parameters: none.
+
+Result: [LaunchOutcome](types.md#launchoutcome).
+
+### `launch.install`
+
+| Parameter | Type |
+|---|---|
+| `agent` | [AgentKind](types.md#agentkind) |
+| `method` | [InstallMethod](types.md#installmethod) |
+
+Result: [LaunchOutcome](types.md#launchoutcome).
+
+### `launch.switch`
+
+| Parameter | Type |
+|---|---|
+| `install` | [AgentInstall](types.md#agentinstall) |
+| `version` | string |
+
+Result: [LaunchOutcome](types.md#launchoutcome).
+
+### `launch.uninstall`
+
+| Parameter | Type |
+|---|---|
+| `install` | [AgentInstall](types.md#agentinstall) |
+
+Result: [LaunchOutcome](types.md#launchoutcome).
+
+### `launch.openFolder`
+
+The folder in the system's file manager.
+
+| Parameter | Type |
+|---|---|
+| `folder` | string |
+
+Result: [LaunchOutcome](types.md#launchoutcome).
+
+### `launch.openDataFolder`
+
+The backend's data folder in the file manager (created when missing).
+
+Parameters: none.
+
+Result: [LaunchOutcome](types.md#launchoutcome).
+
+### `launch.automaticTerminal`
+
+The Linux terminal agents start in while none is set: what an empty terminal field picks.
+
+Parameters: none.
+
+Result: string.

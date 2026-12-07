@@ -1,0 +1,6 @@
+{
+  "kind": "removeFiles",
+  "paths": [
+    "/home/user/.local/bin/claude"
+  ]
+}

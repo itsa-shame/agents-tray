@@ -148,16 +148,16 @@ put them back afterwards.
 - After signing in, the icon appears without starting the app by hand; the `agents-tray` process's parent is
   `explorer.exe`.
 
-### INS-11 · A missing .NET 10 Desktop Runtime stops the install
+### INS-11 · A missing .NET 10 Runtime stops the install
 `P3` · `system`
 
-**Needs:** a test machine without the .NET 10 Desktop Runtime and without the .NET 10 SDK
-(`dotnet --list-runtimes` shows no `Microsoft.WindowsDesktop.App 10.*`, or `dotnet` is missing).
+**Needs:** a test machine without the .NET 10 Runtime (and so without the Desktop Runtime or the SDK)
+(`dotnet --list-runtimes` shows no `Microsoft.NETCore.App 10.*`, or `dotnet` is missing).
 
 1. Run the archive's installer.
 
 **Expect:**
-- It stops with `Agents tray needs the .NET 10 Desktop Runtime: winget install Microsoft.DotNet.DesktopRuntime.10 (or https://dotnet.microsoft.com/download/dotnet/10.0).`
+- It stops with `Agents tray needs the .NET 10 Runtime: winget install Microsoft.DotNet.Runtime.10 (or https://dotnet.microsoft.com/download/dotnet/10.0).`
 - `<install>` was not created or changed; no status line was written.
 
 ### INS-12 · The downloaded app starts without a security prompt

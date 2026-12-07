@@ -1,0 +1,751 @@
+# Types
+
+Every type the methods, the hello and the notifications carry, as the backend writes it ([README](README.md#json)):
+field names on the wire, their types, whether a null is left out, and what they mean. `integer` is a JSON number
+without a fraction (64-bit range), `number` a double, `date-time` and `time span` strings
+([README](README.md#json)); `X[]` is an array, `map<K, V>` an object whose keys are `K` (enum keys as their values).
+
+## Enums
+
+### `AccountError`
+
+Why a change to the subscriptions was refused.
+
+| Value |
+|---|
+| `nameRequired` |
+| `nameTooLong` |
+| `nameTaken` |
+| `tokenInvalid` |
+| `notFound` |
+| `mainImmutable` |
+
+### `AgentKind`
+
+The coding-agent CLIs the tray knows: Claude Code, OpenAI Codex CLI and Google Antigravity CLI.
+
+| Value |
+|---|
+| `claude` |
+| `codex` |
+| `antigravity` |
+
+### `AutomationPermission`
+
+What macOS (TCC, "Automation") answers about the app sending Apple events to a terminal app.
+
+| Value |
+|---|
+| `granted` |
+| `denied` |
+| `notDetermined` |
+| `notRunning` |
+| `noAnswer` |
+| `failed` |
+
+### `HotkeyAction`
+
+What a global shortcut does.
+
+| Value |
+|---|
+| `toggleCard` |
+| `newAgent` |
+| `history` |
+
+### `HotkeyModifiers` (flags)
+
+| Value | Bit |
+|---|---|
+| `none` | 0 |
+| `win` | 1 |
+| `ctrl` | 2 |
+| `alt` | 4 |
+| `shift` | 8 |
+
+### `InstallMethod`
+
+How an agent got onto the machine: each way its official documentation (or its package managers) knows.
+
+| Value |
+|---|
+| `native` |
+| `npm` |
+| `bun` |
+| `legacyLocal` |
+| `homebrew` |
+| `winGet` |
+| `systemPackage` |
+| `standalone` |
+| `script` |
+| `other` |
+
+### `Language`
+
+| Value |
+|---|
+| `en` |
+| `ru` |
+
+### `LimitWindow`
+
+| Value |
+|---|
+| `fiveHour` |
+| `weekly` |
+| `monthly` |
+
+### `SessionStatus`
+
+| Value |
+|---|
+| `unknown` |
+| `busy` |
+| `idle` |
+| `waiting` |
+
+### `SwitchBlock`
+
+Why an install cannot be moved to another version from the app.
+
+| Value |
+|---|
+| `homebrewKeepsNewest` |
+| `systemPackage` |
+| `unknownInstall` |
+| `toolMissing` |
+
+### `TerminalTarget`
+
+| Value |
+|---|
+| `newWindow` |
+| `newTab` |
+
+### `TileColor`
+
+A subscription tile's background: none, or one of a few soft tints.
+
+| Value |
+|---|
+| `none` |
+| `red` |
+| `orange` |
+| `yellow` |
+| `green` |
+| `teal` |
+| `blue` |
+| `purple` |
+| `pink` |
+| `gray` |
+
+### `TileMode`
+
+How the subscriptions are drawn above the selected one's details; the block keeps one size in every view.
+
+| Value |
+|---|
+| `row` |
+| `twoRows` |
+| `list` |
+
+## Closed hierarchies
+
+### `LaunchOutcome`
+
+What starting a terminal came to: started, or why not (the service has logged it).
+
+| `kind` | Case |
+|---|---|
+| `started` | [LaunchOutcome.Started](#launchoutcomestarted) |
+| `folderMissing` | [LaunchOutcome.FolderMissing](#launchoutcomefoldermissing) |
+| `cliMissing` | [LaunchOutcome.CliMissing](#launchoutcomeclimissing) |
+| `agentNotFound` | [LaunchOutcome.AgentNotFound](#launchoutcomeagentnotfound) |
+| `claudeNotFound` | [LaunchOutcome.ClaudeNotFound](#launchoutcomeclaudenotfound) |
+| `failed` | [LaunchOutcome.Failed](#launchoutcomefailed) |
+
+### `SessionStopOutcome`
+
+What stopping a session did.
+
+| `kind` | Case |
+|---|---|
+| `notRunning` | [SessionStopOutcome.NotRunning](#sessionstopoutcomenotrunning) |
+| `stopped` | [SessionStopOutcome.Stopped](#sessionstopoutcomestopped) |
+| `failed` | [SessionStopOutcome.Failed](#sessionstopoutcomefailed) |
+
+### `SwitchPlan`
+
+How an install moves to another version.
+
+| `kind` | Case |
+|---|---|
+| `run` | [SwitchPlan.Run](#switchplanrun) |
+| `replaceAgy` | [SwitchPlan.ReplaceAgy](#switchplanreplaceagy) |
+| `removeFiles` | [SwitchPlan.RemoveFiles](#switchplanremovefiles) |
+| `unsupported` | [SwitchPlan.Unsupported](#switchplanunsupported) |
+
+## Objects
+
+### Account
+
+A subscription of Claude, Codex or Antigravity. Claude's main one is Claude Code's own login (~/.claude); its others are long-lived tokens from `claude setup-token`, stored encrypted. The main Codex and Antigravity ones are their CLI's own login and folder (CODEX_HOME or ~/.codex; ~/.gemini); their others each have a folder of their own in the app's data folder (`AppPaths.FolderFor`) and no token.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  |  |
+| `name` | string |  |  |
+| `isMain` | boolean |  |  |
+| `protectedToken` | string | yes |  |
+| `createdAt` | date-time |  |  |
+| `agent` | [AgentKind](#agentkind) |  |  |
+
+### AccountUsage
+
+The known limits of a subscription or agent login, newest values first observed at `ObservedAt`.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `accountId` | string |  |  |
+| `windows` | [UsageWindow](#usagewindow)[] |  |  |
+| `observedAt` | date-time |  |  |
+| `plan` | string | yes | The plan the source reported (Codex, Antigravity); Claude's comes from its credentials. |
+
+### AccountsChange
+
+A change to the subscriptions: the new state, or why the change was refused.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `value` | [AccountsState](#accountsstate) | yes |  |
+| `error` | [AccountError](#accounterror) | yes |  |
+
+### AccountsState
+
+Every subscription, with the default one of each agent: `DefaultAccountId` for Claude (the name it always had in accounts.json), `DefaultCodexAccountId` and `DefaultAntigravityAccountId`. Ids are unique across agents; names are unique within an agent. Every change returns a new state, or why it was refused (`AccountsChange`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `accounts` | [Account](#account)[] |  |  |
+| `defaultAccountId` | string |  |  |
+| `defaultCodexAccountId` | string |  |  |
+| `defaultAntigravityAccountId` | string |  |  |
+
+### ActiveSession
+
+A running agent session as the card shows it.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `pid` | integer |  |  |
+| `sessionId` | string |  |  |
+| `title` | string |  |  |
+| `status` | [SessionStatus](#sessionstatus) |  |  |
+| `cwd` | string |  |  |
+| `accountId` | string |  |  |
+| `contextPercent` | integer | yes |  |
+| `usedTokens` | integer | yes |  |
+| `windowTokens` | integer | yes |  |
+| `model` | string | yes |  |
+| `startedAt` | date-time |  |  |
+| `procStart` | integer | yes |  |
+| `agent` | [AgentKind](#agentkind) |  |  |
+
+### AgentFeed
+
+One agent's version list and when it was fetched.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `agent` | [AgentKind](#agentkind) |  |  |
+| `list` | [VersionList](#versionlist) |  |  |
+| `fetchedAt` | date-time |  |  |
+
+### AgentInstall
+
+One install of an agent: how it was installed, the file the tray would run, its version (null when unknown), the versions kept on disk next to it (Claude's versions folder, Codex's releases, the app's Antigravity backups) and its package id (npm package, Homebrew cask or WinGet id).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `agent` | [AgentKind](#agentkind) |  |  |
+| `method` | [InstallMethod](#installmethod) |  |  |
+| `executable` | string |  |  |
+| `version` | string | yes |  |
+| `keptVersions` | string[] |  |  |
+| `packageId` | string | yes |  |
+
+### AgentInstalls
+
+Every install of one agent found on the machine, in the order they were found.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `agent` | [AgentKind](#agentkind) |  |  |
+| `installs` | [AgentInstall](#agentinstall)[] |  |  |
+| `onPath` | string | yes | What a terminal runs for the agent's command: the first match on PATH, or null. |
+| `daemonVersion` | string | yes |  |
+
+### AgentLaunchConfigs
+
+One agent's configurations in their order, the agent's default (null = none: a plain launch) and each subscription's own choice (`Subscriptions`: a configuration's id, or `NoneChoice`; a subscription not listed follows the agent's default).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `items` | [LaunchConfig](#launchconfig)[] |  |  |
+| `defaultId` | string | yes |  |
+| `subscriptions` | map&lt;string, string&gt; |  |  |
+
+### AgentVersionPref
+
+One agent's choices on the versions page: the install the tray runs (its executable; null = the one the locator picks) and the version its updates were frozen at (null = not frozen by the app), which tells when it moved on anyway.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `install` | string | yes |  |
+| `pinned` | string | yes |  |
+
+### AppConfig
+
+The app's settings, stored in the settings database (AgentsTray.Persistence): the plain values in general_settings, each collection in a table of its own.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `language` | [Language](#language) |  |  |
+| `home` | string |  | The user's home folder: where agents start until a folder is pinned or used. Not saved. |
+| `terminal` | [TerminalTarget](#terminaltarget) |  | Windows Terminal: a new window or a tab of the last window. |
+| `terminalApp` | string | yes | Linux: the terminal emulator to start agents in; null picks one (see LinuxTerminals). |
+| `defaultAgent` | [AgentKind](#agentkind) |  | The agent "New agent" starts; the card's agent switch changes it. |
+| `pinnedFolder` | string | yes | Where new agents always start; null = the last folder. |
+| `lastFolder` | string | yes | The folder a new agent was last started in from the app. |
+| `hotkeys` | [Hotkeys](#hotkeys) |  |  |
+| `subscriptionView` | [TileMode](#tilemode) | yes |  |
+| `tiles` | map&lt;string, [TileLook](#tilelook)&gt; |  |  |
+| `history` | [HistoryFolders](#historyfolders) |  |  |
+| `pinnedSessions` | [PinnedSession](#pinnedsession)[] |  |  |
+| `versions` | map&lt;[AgentKind](#agentkind), [AgentVersionPref](#agentversionpref)&gt; |  |  |
+| `launchConfigs` | map&lt;[AgentKind](#agentkind), [AgentLaunchConfigs](#agentlaunchconfigs)&gt; |  |  |
+
+### BackendHello
+
+What a client says first: the protocol it speaks, who it is (for the backend's log) and its build.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `protocol` | integer |  |  |
+| `client` | string |  |  |
+| `build` | string | yes |  |
+
+### BackendInfo
+
+What a client learns about the backend once: the data folder it keeps (shown in the settings, opened from them), and whether its changes are saved (false when the settings database could not be read, or for made-up data).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `dataDir` | string |  |  |
+| `savesChanges` | boolean |  |  |
+
+### BackendWelcome
+
+The backend's answer to `BackendHello`: its protocol, its build (`BackendBuild`), what it is, and its state now.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `protocol` | integer |  |  |
+| `info` | [BackendInfo](#backendinfo) |  |  |
+| `state` | [PublishedState](#publishedstate) |  |  |
+| `build` | string | yes |  |
+
+### DefaultChoice
+
+The default subscription or login: its tile's id and its agent.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  |  |
+| `agent` | [AgentKind](#agentkind) |  |  |
+
+### EnvVariable
+
+An environment variable a configuration sets for the agent's process.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `name` | string |  |  |
+| `value` | string |  |  |
+
+### FolderPin
+
+Where new agents start: always `Folder`, or the last used folder when it is null.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folder` | string | yes |  |
+
+### FreezeState
+
+Whether an agent's updates are frozen, and the files or keys that say so (for the settings page's help).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `isFrozen` | boolean |  |  |
+| `places` | string[] |  |  |
+
+### HistoryFolders
+
+Config `history` on the wire: project folders the session history treats apart. A pinned folder's tab comes right after "All", in pin order; a hidden folder leaves the history with its sessions; a folder is pinned or hidden, never both.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `pinned` | string[] | yes |  |
+| `hidden` | string[] | yes |  |
+
+### Hotkey
+
+A global shortcut: modifiers and one key, written as Windows writes them ("Win+Ctrl+Alt+Shift+A"). It needs Ctrl, Alt or Win: Shift alone would only change what a key types.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `modifiers` | [HotkeyModifiers](#hotkeymodifiers) |  |  |
+| `key` | string |  |  |
+
+### Hotkeys
+
+The global shortcuts (config `hotkeys`); each action has at most one, and no two share one.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `toggleCard` | [Hotkey](#hotkey) | yes |  |
+| `newAgent` | [Hotkey](#hotkey) | yes |  |
+| `history` | [Hotkey](#hotkey) | yes |  |
+
+### LaunchArgument
+
+A flag a configuration passes to the agent: `--model opus`, or a switch without a value (`--verbose` ).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `flag` | string |  |  |
+| `value` | string | yes |  |
+
+### LaunchConfig
+
+A named launch configuration of one agent, like an IDE's run configuration: its flags in order and its environment variables. Compared by value.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  |  |
+| `name` | string |  |  |
+| `arguments` | [LaunchArgument](#launchargument)[] |  |  |
+| `environment` | [EnvVariable](#envvariable)[] |  |  |
+
+### LaunchOutcome.AgentNotFound
+
+The agent's executable is nowhere (Windows, Linux; on macOS the CLI looks again with a full PATH).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `agent` | [AgentKind](#agentkind) |  |  |
+| `command` | string |  |  |
+
+### LaunchOutcome.ClaudeNotFound
+
+No claude to run `setup-token` with.
+
+No fields.
+
+### LaunchOutcome.CliMissing
+
+The tray's CLI, which the terminal runs, is not where it should be.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `path` | string |  |  |
+
+### LaunchOutcome.Failed
+
+The terminal did not start, or the request was not one a terminal could take.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `error` | string |  |  |
+
+### LaunchOutcome.FolderMissing
+
+The folder the agent was to start in is gone.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folder` | string |  |  |
+
+### LaunchOutcome.Started
+
+No fields.
+
+### LaunchRequest
+
+Start an agent in `Folder`, optionally resuming a session. The subscription (`AccountId`) matters for Claude and Codex; Antigravity uses its own login.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folder` | string |  |  |
+| `accountId` | string |  |  |
+| `resumeSessionId` | string | yes |  |
+| `agent` | [AgentKind](#agentkind) |  |  |
+| `signIn` | boolean |  | Run the agent's sign-in instead (Codex: `codex login`; Antigravity: `agy`, which asks itself). |
+| `configId` | string | yes | The agent's launch configuration (flags, variables) the CLI looks up in the settings; null = none. |
+
+### PinnedSession
+
+A finished session pinned to the top of Recent, with what showing and resuming it needs when it is no longer among the newest sessions: its agent, subscription (Codex, Antigravity), title, folder and last activity at pin time.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  |  |
+| `agent` | [AgentKind](#agentkind) |  |  |
+| `accountId` | string | yes |  |
+| `title` | string |  |  |
+| `cwd` | string |  |  |
+| `lastActivity` | date-time |  |  |
+
+### ProcessStartSpec
+
+A process to start. Arguments are passed one by one (ProcessStartInfo.ArgumentList quotes them); an environment value of null removes the variable.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `fileName` | string |  |  |
+| `arguments` | string[] |  |  |
+| `environment` | map&lt;string, string \| null&gt; |  |  |
+| `workingDirectory` | string | yes |  |
+
+### PublishedState
+
+The settings and subscriptions as the backend publishes them (`state.changed`, the welcome): the subscriptions without their protected tokens, which only the backend and the CLI read.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `config` | [AppConfig](#appconfig) |  |  |
+| `accounts` | [AccountsState](#accountsstate) |  |  |
+
+### RecentSession
+
+A finished session that can be resumed.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `sessionId` | string |  |  |
+| `title` | string |  |  |
+| `cwd` | string |  |  |
+| `lastActivity` | date-time |  |  |
+| `agent` | [AgentKind](#agentkind) |  |  |
+| `accountId` | string | yes |  |
+| `promptText` | string |  |  |
+| `contextPercent` | integer | yes |  |
+| `usedTokens` | integer | yes |  |
+| `windowTokens` | integer | yes |  |
+| `model` | string | yes |  |
+
+### ScriptFailure
+
+macOS: osascript could not open the terminal for a launch that had already been reported as started. What macOS answers about the permission tells a refusal or an unanswered question apart from any other failure.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `permission` | [AutomationPermission](#automationpermission) |  |  |
+| `error` | string |  |  |
+
+### SeedItem
+
+Something a new subscription's folder can start with, copied from the agent's own folder: a file or a folder at `RelativePath`, without the child named `SkipChild`.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `key` | string |  | Names the item for the texts and the form. |
+| `relativePath` | string |  |  |
+| `isFolder` | boolean |  |  |
+| `skipChild` | string | yes |  |
+
+### SessionStop
+
+A running session to stop: its process, checked to be the same one the card showed (its start), and the processes it started.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `pid` | integer |  |  |
+| `procStart` | integer | yes |  |
+| `startedAt` | date-time |  |  |
+| `sessionId` | string | yes |  |
+
+### SessionStopOutcome.Failed
+
+The terminal did not start, or the request was not one a terminal could take.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `error` | string |  |  |
+
+### SessionStopOutcome.NotRunning
+
+The session's process is gone already, or another process has its id now: nothing was ended.
+
+No fields.
+
+### SessionStopOutcome.Stopped
+
+The session's process ended, and `Ended` of the `Started` processes it started.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `ended` | integer |  |  |
+| `started` | integer |  |  |
+
+### SessionsQuery
+
+What a scan returns: the running sessions and limits always; with `Detailed` also up to `RecentSessions` recent finished sessions and `RecentFolders` recent folders.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `detailed` | boolean |  |  |
+| `recentSessions` | integer |  |  |
+| `recentFolders` | integer |  |  |
+
+### SessionsSnapshot
+
+One scan of every agent as a client shows it: the running sessions (or why they could not be read), each subscription's limits, the agents installed and signed in; with `Detailed` also the recent finished sessions and folders (the open card's Recent and folder menus).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `sessions` | [ActiveSession](#activesession)[] |  |  |
+| `error` | string | yes |  |
+| `usage` | map&lt;string, [AccountUsage](#accountusage)&gt; |  |  |
+| `mainPlan` | string | yes |  |
+| `recent` | [RecentSession](#recentsession)[] |  |  |
+| `recentFolders` | string[] |  |  |
+| `detailed` | boolean |  |  |
+| `now` | date-time |  |  |
+| `installed` | [AgentKind](#agentkind)[] |  |  |
+| `signedIn` | [AgentKind](#agentkind)[] |  |  |
+
+### SettingsDraft
+
+Settings changed in the settings window and not saved yet, like an IDE's: Apply and OK save them all at once, Cancel and closing the window drop them. Null = unchanged; a value equal to the saved one counts as unchanged (`Against`). Subscriptions themselves (add, rename, remove, sign in) are not drafted: they have their own confirmations. `Tiles` holds only the tiles whose look was changed, so a change made meanwhile from the card (hiding a tile) is not undone by saving the draft.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `language` | [Language](#language) | yes |  |
+| `default` | [DefaultChoice](#defaultchoice) | yes |  |
+| `folder` | [FolderPin](#folderpin) | yes |  |
+| `terminal` | [TerminalTarget](#terminaltarget) | yes |  |
+| `hotkeys` | [Hotkeys](#hotkeys) | yes |  |
+| `view` | [ViewChoice](#viewchoice) | yes |  |
+| `tiles` | map&lt;string, [TileLook](#tilelook)&gt; | yes |  |
+| `history` | [HistoryFolders](#historyfolders) | yes |  |
+| `versions` | [VersionChoices](#versionchoices) | yes |  |
+| `launch` | map&lt;[AgentKind](#agentkind), [AgentLaunchConfigs](#agentlaunchconfigs)&gt; | yes |  |
+| `terminalApp` | [TerminalAppChoice](#terminalappchoice) | yes |  |
+
+### SwitchPlan.RemoveFiles
+
+An agent's own installer has no uninstaller: the CLI removes these files and folders itself ( UninstallPlans).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `paths` | string[] |  |  |
+
+### SwitchPlan.ReplaceAgy
+
+The Antigravity CLI's script install: the app downloads the build, checks its hash and swaps the binary.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `executable` | string |  |  |
+
+### SwitchPlan.Run
+
+The method's own command (run in a terminal, so its questions and progress show).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `spec` | [ProcessStartSpec](#processstartspec) |  |  |
+
+### SwitchPlan.Unsupported
+
+The app cannot do it: why, and the missing tool when that is the reason.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `reason` | [SwitchBlock](#switchblock) |  |  |
+| `tool` | string | yes |  |
+
+### TerminalAppChoice
+
+The Linux terminal emulator typed in the settings: `App`, or null to pick one automatically (`Resolve`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `app` | string | yes |  |
+
+### TileLook
+
+How one subscription's tile looks: hidden from the card or shown, and its background.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `hidden` | boolean |  |  |
+| `color` | [TileColor](#tilecolor) |  |  |
+
+### UsageWindow
+
+One limit of a subscription; `Group` names a model pool (Antigravity), null otherwise.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `window` | [LimitWindow](#limitwindow) |  |  |
+| `group` | string | yes |  |
+| `state` | [WindowState](#windowstate) |  |  |
+
+### VersionChoices
+
+The versions page's drafted choices on the wire: the install each agent should run (its executable) and agents whose updates should be frozen (`true`) or thawed (`false`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `installs` | map&lt;[AgentKind](#agentkind), string&gt; | yes |  |
+| `freezes` | map&lt;[AgentKind](#agentkind), boolean&gt; | yes |  |
+
+### VersionList
+
+The versions an agent can be switched to, newest first, with its channels where it has them.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `versions` | string[] |  |  |
+| `latest` | string | yes |  |
+| `stable` | string | yes |  |
+
+### VersionsSnapshot
+
+One scan of the machine: every agent's installs and whether its updates are frozen.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `installs` | [AgentInstalls](#agentinstalls)[] |  |  |
+| `freezes` | map&lt;[AgentKind](#agentkind), [FreezeState](#freezestate)&gt; |  |  |
+
+### ViewChoice
+
+How the card shows the subscriptions: `Mode`, or by their number when it is null.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `mode` | [TileMode](#tilemode) | yes |  |
+
+### WindowState
+
+A rate-limit window as the card shows it; a window past its reset time reads as reset.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `percent` | number |  |  |
+| `resetsAt` | date-time | yes |  |
+| `isReset` | boolean |  |  |

@@ -96,13 +96,13 @@ function Remove-OwnShortcut {
     }
 }
 
-# The app and the CLI are framework-dependent: they need the .NET 10 Windows Desktop runtime (the
-# .NET 10 SDK carries it too).
-function Assert-DesktopRuntime {
-    $help = 'Agents tray needs the .NET 10 Desktop Runtime: winget install Microsoft.DotNet.DesktopRuntime.10 (or https://dotnet.microsoft.com/download/dotnet/10.0).'
+# The client is NativeAOT and needs no runtime; the CLI and the backend are framework-dependent: they need the .NET 10
+# runtime (the .NET 10 SDK and the Desktop Runtime carry it too).
+function Assert-DotnetRuntime {
+    $help = 'Agents tray needs the .NET 10 Runtime: winget install Microsoft.DotNet.Runtime.10 (or https://dotnet.microsoft.com/download/dotnet/10.0).'
     if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw $help }
     $runtimes = & dotnet --list-runtimes 2>$null
-    if (-not ($runtimes -match '^Microsoft\.WindowsDesktop\.App 10\.')) { throw $help }
+    if (-not ($runtimes -match '^Microsoft\.NETCore\.App 10\.')) { throw $help }
 }
 
 function Invoke-Cli([string[]]$Arguments, [string]$What) {
@@ -130,7 +130,7 @@ if ($Uninstall) {
 }
 
 if (-not (Test-Path (Join-Path $Source 'agents-tray.exe'))) { throw "No agents-tray.exe in $Source" }
-Assert-DesktopRuntime
+Assert-DotnetRuntime
 Stop-App
 Clear-Target
 New-Item -ItemType Directory -Force $Target | Out-Null

@@ -1,17 +1,32 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Installations;
+using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Configurations;
+using AgentsTray.Domain.Sessions;
 
 namespace AgentsTray.Protocol.Json;
 
 /// <summary>
 ///     How the protocol writes Domain's models: camelCase names, enums as camelCase strings (also as dictionary keys),
 ///     nulls left out, computed properties (no setter) not written, Domain's collections through
-///     <see cref="DomainWire" />, its closed hierarchies with a <c>"kind"</c> (<see cref="DomainPolymorphism" />).
+///     <see cref="DomainWire" />, its closed hierarchies with a <c>"kind"</c> (<see cref="DomainPolymorphism" />). The
+///     metadata comes from <see cref="ProtocolJsonContext" /> only, never from reflection, so a NativeAOT client and the
+///     backend agree byte for byte.
 /// </summary>
 public static class ProtocolJson
 {
     public static JsonSerializerOptions Options { get; } = Create();
+
+    /// <summary>The metadata of <typeparamref name="T" /> under <see cref="Options" />; a type the protocol does not carry throws.</summary>
+    public static JsonTypeInfo<T> Info<T>()
+    {
+        return (JsonTypeInfo<T>)Options.GetTypeInfo(typeof(T));
+    }
 
     private static JsonSerializerOptions Create()
     {
@@ -19,11 +34,32 @@ public static class ProtocolJson
         {
             IgnoreReadOnlyProperties = true,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-            TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { DomainPolymorphism.Apply } }
+            TypeInfoResolver = ProtocolJsonContext.Default.WithAddedModifier(DomainPolymorphism.Apply)
         };
-        options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+        foreach (var converter in EnumConverters()) options.Converters.Add(converter);
         foreach (var converter in DomainWire.Converters) options.Converters.Add(converter);
         options.MakeReadOnly();
         return options;
+    }
+
+    /// <summary>
+    ///     One converter per enum the protocol carries: the generic converter needs no runtime code generation, the
+    ///     non-generic one does.
+    /// </summary>
+    private static IEnumerable<JsonConverter> EnumConverters()
+    {
+        return
+        [
+            Camel<AccountError>(), Camel<AgentKind>(), Camel<AutomationPermission>(), Camel<BackendErrorCode>(),
+            Camel<FlagKind>(), Camel<HistoryFolderKind>(), Camel<HotkeyAction>(), Camel<HotkeyModifiers>(),
+            Camel<HotkeyProblem>(), Camel<InstallMethod>(), Camel<Language>(), Camel<LaunchProblemKind>(),
+            Camel<LimitWindow>(), Camel<SessionStatus>(), Camel<SwitchBlock>(), Camel<TerminalTarget>(),
+            Camel<TileColor>(), Camel<TileMode>(), Camel<TrayVariableWhen>(), Camel<UpdateOwner>()
+        ];
+    }
+
+    private static JsonConverter Camel<T>() where T : struct, Enum
+    {
+        return new JsonStringEnumConverter<T>(JsonNamingPolicy.CamelCase);
     }
 }

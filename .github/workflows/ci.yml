@@ -3,8 +3,9 @@
 # (a manual run picks the OS from a list). select checks the tag (its version must equal <Version> in
 # common/Directory.Build.props) and turns that OS's chain on: build -> tests -> package; publish then puts
 # the archive into the version's one release vX.Y.Z ("Agents tray X.Y.Z"), created by the first OS.
-# - build: compiles the platform's app head and the CLI in Release.
-# - tests: the Core unit tests on that OS.
+# - build: compiles the platform's client (Windows: the WinUI client; macOS: the Swift client in frontend/macos;
+#   Linux: the Python client's checks) and the CLI in Release.
+# - tests: the Core unit tests on that OS (macOS: also the Swift client's tests).
 # - package: the release archive (package-<os> script: app + install script; on macOS only the app,
 #   its helper inside), a smoke install into a scratch home (macOS: a check of the bundle, its
 #   signature and its helper), and the archive as the run artifact release-<os>. The repository keeps
@@ -13,9 +14,9 @@
 #   creates the release on this run's commit when the version has none, else adds to it, replacing an
 #   archive of the same name); after a failed job, "Re-run failed jobs" finishes that chain.
 # The tag must equal <Version> in common/Directory.Build.props (the package scripts check it).
-# macOS uses the xcode-27 preview image: the maui-maccatalyst workload of SDK 10.0.404 needs Xcode
-# 27.2, which no GA image carries yet.
-# Cache (GitHub's dependency cache): the .NET SDK with the OS's MAUI workload, installed into the
+# macOS uses the xcode-27 image (Xcode 27.2): its Swift toolchain builds the Swift client (the SDK only builds the
+# backend and the CLI there).
+# Cache (GitHub's dependency cache): the .NET SDK (no client needs a MAUI workload any more), installed into the
 # runner's temp folder. A chain's build job installs and saves it; its tests and package jobs restore
 # it (a run can read the caches of its own ref and of the default branch).
 name: ci
@@ -86,7 +87,7 @@ jobs:
     if: needs.select.outputs.win == 'true'
     runs-on: windows-2025
     timeout-minutes: 30
-    env: { MAUI_WORKLOAD: maui-windows }
+    env: { MAUI_WORKLOAD: '' }   # the WinUI client needs no MAUI workload
     defaults: { run: { shell: powershell } }
     steps:
       - uses: actions/checkout@v7
@@ -119,7 +120,7 @@ jobs:
           key: ${{ steps.dotnet-cache.outputs.cache-primary-key }}
       - name: Build
         run: |
-          dotnet build frontend\maui\src\AgentsTray.App.Windows -c Release
+          dotnet build frontend\windows\src\AgentsTray.WinUI -c Release -p:Platform=x64
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet build backend\src\AgentsTray.Cli -c Release
 
@@ -127,7 +128,7 @@ jobs:
     needs: [windows-build]
     runs-on: windows-2025
     timeout-minutes: 30
-    env: { MAUI_WORKLOAD: maui-windows }
+    env: { MAUI_WORKLOAD: '' }
     defaults: { run: { shell: powershell } }
     steps:
       - uses: actions/checkout@v7
@@ -143,8 +144,8 @@ jobs:
         run: dotnet test backend\tests\AgentsTray.Backend.Tests -c Release
       - name: Protocol tests   # the models on the wire, JSON-RPC
         run: dotnet test common\AgentsTray.Protocol.Tests -c Release
-      - name: UI tests   # design, the components' builders (card rows, search, settings), texts
-        run: dotnet test frontend\maui\tests\AgentsTray.UI.Tests -c Release
+      - name: Client tests   # design, the components' builders (card rows, search, settings), texts
+        run: dotnet test frontend\windows\tests\AgentsTray.WinUI.Tests -c Release -p:Platform=x64
       - name: CLI tests
         run: dotnet test backend\tests\AgentsTray.Cli.Tests -c Release
 
@@ -152,7 +153,7 @@ jobs:
     needs: [windows-tests]
     runs-on: windows-2025
     timeout-minutes: 30
-    env: { MAUI_WORKLOAD: maui-windows }
+    env: { MAUI_WORKLOAD: '' }   # NativeAOT links with the image's MSVC tools
     permissions:
       contents: read
       actions: write   # prune-artifacts.ps1 deletes the artifacts of earlier runs
@@ -161,7 +162,6 @@ jobs:
       - uses: actions/checkout@v7
       - *restore-sdk
       - *setup-sdk
-      - *install-workload
       - name: Release archive
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -OutDir out
       - name: Smoke install
@@ -187,12 +187,14 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 
   # ---------------------------------------------------------------- Linux
+  # The Linux client is Python on the system's PyGObject (3.50+: Ubuntu 26.04), GTK 4 and libadwaita (frontend/linux);
+  # the CLI and the backend are .NET.
   linux-build:
     needs: [select]
     if: needs.select.outputs.linux == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
-    env: { MAUI_WORKLOAD: '' }   # the Linux head is plain net10.0
+    env: { MAUI_WORKLOAD: '' }
     steps:
       - uses: actions/checkout@v7
       - *restore-sdk
@@ -200,12 +202,12 @@ jobs:
       - *save-sdk
       - name: Build
         run: |
-          dotnet build frontend/maui/src/AgentsTray.App.Linux -c Release
           dotnet build backend/src/AgentsTray.Cli -c Release
+          dotnet build backend/src/AgentsTray.BackendHost -c Release
 
   linux-tests:
     needs: [linux-build]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     env: { MAUI_WORKLOAD: '' }
     steps:
@@ -224,8 +226,18 @@ jobs:
         run: dotnet test common/AgentsTray.Protocol.Tests -c Release
       - name: UI tests   # design, the components' builders (card rows, search, settings), texts
         run: dotnet test frontend/maui/tests/AgentsTray.UI.Tests -c Release --filter "Paths!=Windows"
-      - name: Linux head tests   # the tray's D-Bus layer, its menu and icon, without a bus
-        run: dotnet test frontend/maui/tests/AgentsTray.App.Linux.Tests -c Release
+      - name: Linux client   # unit tests, strict types, lint
+        working-directory: frontend/linux
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-venv python3-dev pkg-config libcairo2-dev
+          python3 -m venv .venv
+          .venv/bin/pip install -q pytest pyright ruff pycairo
+          .venv/bin/pip install -q --no-deps pygobject-stubs --config-settings=config=Gtk4,Gdk4
+          .venv/bin/python -m pytest
+          .venv/bin/python -m pyright
+          .venv/bin/python -m ruff check
+          .venv/bin/python -m ruff format --check
       - name: CLI tests
         run: dotnet test backend/tests/AgentsTray.Cli.Tests -c Release
       - name: CLI integration tests   # Testcontainers: an nginx container; only Linux runners have Docker for it
@@ -233,7 +245,7 @@ jobs:
 
   linux-package:
     needs: [linux-tests]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     env: { MAUI_WORKLOAD: '' }
     permissions:
@@ -245,12 +257,17 @@ jobs:
       - *setup-sdk
       - name: Release archive
         run: bash scripts/package-linux.sh out x64
-      - name: Smoke install   # into a scratch home; no GTK on the runner, so the app is not started
+      - name: Smoke install   # into a scratch home, with the client's packages; no display, so the app is not started
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1
           home="$(mktemp -d)"; mkdir "$home/x"
           tar -xzf out/*.tar.gz -C "$home/x"
           HOME="$home" bash "$home"/x/*/install.sh --no-start
           test -x "$home/.local/lib/agents-tray/current/agents-tray" || { echo "::error::agents-tray was not installed"; exit 1; }
+          test -f "$home/.local/lib/agents-tray/current/agents_tray/app.py" || { echo "::error::the client package is missing"; exit 1; }
+          python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import agents_tray.startup' \
+            "$home/.local/lib/agents-tray/current" || { echo "::error::the client package does not import"; exit 1; }
           test -f "$home/.local/share/applications/agents-tray.desktop" || { echo "::error::no desktop entry"; exit 1; }
           grep -q agents-tray-cli "$home/.claude/settings.json" || { echo "::error::the status line was not registered"; exit 1; }
       - id: upload
@@ -272,17 +289,16 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     env:
-      MAUI_WORKLOAD: maui-maccatalyst
+      MAUI_WORKLOAD: ''   # the Swift client needs no MAUI workload
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
       - *restore-sdk
       - *setup-sdk
-      - *install-workload
       - *save-sdk
       - name: Build
         run: |
-          dotnet build frontend/maui/src/AgentsTray.App.Mac -c Release -p:RuntimeIdentifier=maccatalyst-arm64
+          swift build --package-path frontend/macos -c release
           dotnet build backend/src/AgentsTray.Cli -c Release
 
   macos-tests:
@@ -290,7 +306,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 30
     env:
-      MAUI_WORKLOAD: maui-maccatalyst
+      MAUI_WORKLOAD: ''
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
@@ -306,8 +322,8 @@ jobs:
         run: dotnet test backend/tests/AgentsTray.Backend.Tests -c Release --filter "Paths!=Windows"
       - name: Protocol tests   # the models on the wire, JSON-RPC
         run: dotnet test common/AgentsTray.Protocol.Tests -c Release
-      - name: UI tests   # design, the components' builders (card rows, search, settings), texts
-        run: dotnet test frontend/maui/tests/AgentsTray.UI.Tests -c Release --filter "Paths!=Windows"
+      - name: Client tests   # the Swift client: protocol models over the fixtures, JSON-RPC, the card's builders, texts
+        run: swift test --package-path frontend/macos
       - name: CLI tests
         run: dotnet test backend/tests/AgentsTray.Cli.Tests -c Release
 
@@ -316,7 +332,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     env:
-      MAUI_WORKLOAD: maui-maccatalyst
+      MAUI_WORKLOAD: ''
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     permissions:
       contents: read
@@ -325,10 +341,9 @@ jobs:
       - uses: actions/checkout@v7
       - *restore-sdk
       - *setup-sdk
-      - *install-workload
       - name: Release archive
         run: bash scripts/package-macos.sh out arm64
-      - name: Check the archive   # only the app, its helper inside, a sealed signature; the helper runs (in a scratch home)
+      - name: Check the archive   # only the app, its helpers inside, a sealed signature; the helper runs (in a scratch home)
         run: |
           home="$(mktemp -d)"; mkdir "$home/x"
           tar -xzf out/*.tar.gz -C "$home/x"

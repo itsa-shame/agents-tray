@@ -144,7 +144,7 @@ public sealed class BackendMethods
     private void Add<T>(string name, Func<RpcParams, CancellationToken, Task<T>> call)
     {
         _methods[name] = async (parameters, cancel) =>
-            JsonSerializer.SerializeToElement(await call(parameters, cancel).ConfigureAwait(false), ProtocolJson.Options);
+            JsonSerializer.SerializeToElement(await call(parameters, cancel).ConfigureAwait(false), ProtocolJson.Info<T>());
     }
 
     /// <summary>A method without a result: null once it is done.</summary>

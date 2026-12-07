@@ -1,0 +1,37 @@
+{
+  "language": "en",
+  "default": {
+    "id": "work",
+    "agent": "claude"
+  },
+  "folder": {},
+  "terminal": "newWindow",
+  "hotkeys": {},
+  "view": {
+    "mode": "twoRows"
+  },
+  "tiles": {
+    "work": {
+      "hidden": true,
+      "color": "none"
+    }
+  },
+  "history": {
+    "pinned": [
+      "/x"
+    ],
+    "hidden": []
+  },
+  "versions": {
+    "installs": {
+      "claude": "/c"
+    },
+    "freezes": {
+      "codex": true
+    }
+  },
+  "launch": {},
+  "terminalApp": {
+    "app": "alacritty"
+  }
+}

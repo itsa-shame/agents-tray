@@ -1,0 +1,79 @@
+{
+  "sessions": [
+    {
+      "pid": 41001,
+      "sessionId": "11111111-2222-4333-8444-555555555551",
+      "title": "Add dark mode",
+      "status": "busy",
+      "cwd": "/home/user/Projects/site",
+      "accountId": "main",
+      "contextPercent": 41,
+      "usedTokens": 412000,
+      "windowTokens": 1000000,
+      "model": "claude-opus-5-5",
+      "startedAt": "2026-11-17T11:53:20+00:00",
+      "procStart": 133000000000,
+      "agent": "claude"
+    },
+    {
+      "pid": 41004,
+      "sessionId": "11111111-2222-4333-8444-555555555554",
+      "title": "Port the importer",
+      "status": "waiting",
+      "cwd": "/home/user/Projects/importer",
+      "accountId": "codex",
+      "startedAt": "2026-11-17T11:45:20+00:00",
+      "agent": "codex"
+    }
+  ],
+  "error": "one agent could not be read",
+  "usage": {
+    "main": {
+      "accountId": "main",
+      "windows": [
+        {
+          "window": "fiveHour",
+          "state": {
+            "percent": 34,
+            "resetsAt": "2026-11-17T14:03:20+00:00",
+            "isReset": false
+          }
+        },
+        {
+          "window": "weekly",
+          "state": {
+            "percent": 61,
+            "isReset": true
+          }
+        }
+      ],
+      "observedAt": "2026-11-17T12:02:20+00:00",
+      "plan": "Max 5x"
+    }
+  },
+  "mainPlan": "Max 5x",
+  "recent": [
+    {
+      "sessionId": "11111111-2222-4333-8444-555555555561",
+      "title": "Migrate the build",
+      "cwd": "/home/user/Projects/api",
+      "lastActivity": "2026-11-17T10:03:20+00:00",
+      "agent": "codex",
+      "accountId": "codex-team",
+      "promptText": "net10",
+      "model": "gpt"
+    }
+  ],
+  "recentFolders": [
+    "/home/user/Projects/site"
+  ],
+  "detailed": true,
+  "now": "2026-11-17T12:03:20+00:00",
+  "installed": [
+    "claude",
+    "codex"
+  ],
+  "signedIn": [
+    "claude"
+  ]
+}

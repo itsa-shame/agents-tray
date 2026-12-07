@@ -2,10 +2,19 @@
 
 The clients, each talking to the backend through the protocol in `common/`:
 
-- `maui/`: today's cross-platform MAUI client. `src/` holds the UI library, the test engine, the three heads
-  (Windows, macOS, Linux) and `AgentsTray.App.props`, what the heads share; `tests/` their tests.
-- The native clients, one per OS, come beside it (see `docs/native-clients/PLAN.md`).
+- `windows/`: the Windows client, WinUI 3 without MAUI, published with NativeAOT. `src/AgentsTray.WinUI` (with its
+  test engine under `TestEngine/`, compiled only with `-p:TestEngine=true`), `tests/AgentsTray.WinUI.Tests`.
+- `macos/`: the macOS client, a Swift package (AppKit and SwiftUI): `Sources/` the protocol client, the presentation
+  (texts, the card's and the settings' builders) and the app with its test engine (debug builds only); `Tests/` their
+  tests and their fixtures; `scripts/` the bundle (`build-app.sh`) and the icon (`docs/native-clients/macos.md`).
+- `linux/`: the Linux client, Python on GTK 4 + libadwaita through PyGObject: its code and tests (`linux/README.md`,
+  `docs/native-clients/linux.md`).
+- `maui/`: the MAUI UI library, its test engine and their tests. No MAUI head is left (each OS has its native client,
+  `docs/native-clients/PLAN.md`); the clients port its view models, texts and marks.
 
-`AgentsTray.Frontend.slnx` is the clients' solution: the MAUI client and the projects it builds on (`common/` without
+Each client implements the backend's protocol by hand from `docs/protocol`; nothing is generated.
+
+`AgentsTray.Frontend.slnx` is the clients' solution: the Windows client, the MAUI UI library and the projects they build on (`common/` without
 its tests, Domain and Core, the CLI and the backend process that a Debug build copies beside the app, the e2e
-sandbox). The backend's own solution is `backend/AgentsTray.Backend.slnx`.
+sandbox); the Swift package builds with `swift build`, the Linux client needs no build. The backend's
+own solution is `backend/AgentsTray.Backend.slnx`.

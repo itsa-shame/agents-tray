@@ -1,0 +1,204 @@
+"""What the parts of the settings' view model share: their state, the draft and the search
+(UI/Components/Settings/ViewModels/SettingsViewModel.cs: its fields; SettingsViewModel.Draft.cs,
+SettingsViewModel.Search.cs).
+
+C#'s SettingsViewModel is one class in partial files; here each part is a mixin over `SettingsBase`, combined by
+view_model.SettingsViewModel. A part calls another through the hooks declared at the bottom, which that part defines.
+
+The draft, like an IDE's: choices (language, default subscription, folder, terminal, shortcuts…) wait in a
+SettingsDraft until Apply or OK saves them all at once; Cancel and closing drop them. The pages show the saved settings
+with the draft over them. The search keeps only the pages with a hit and the sections above them, moves to the first
+hit when the selected page has none, and marks the hits on the page.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+from collections.abc import Callable
+
+from agents_tray.domain import draft as drafts
+from agents_tray.domain import hotkeys as hotkey_rules
+from agents_tray.domain.text import trim
+from agents_tray.presentation.card.models import AccountRow
+from agents_tray.presentation.settings import settings_search, settings_tree
+from agents_tray.presentation.settings.models import NO_MATCH, SettingsHighlight, SettingsMatch, highlight_from
+from agents_tray.presentation.settings.page_ids import SettingsPageId, TerminalSetting
+from agents_tray.presentation.settings.vm_support import NotifyingModel
+from agents_tray.presentation.shell.actions import SettingsActions
+from agents_tray.presentation.texts import Texts
+from agents_tray.protocol.models import AgentKind, AppConfig, Hotkeys, SettingsDraft
+
+AGENT_ORDER: tuple[AgentKind, ...] = (AgentKind.CLAUDE, AgentKind.CODEX, AgentKind.ANTIGRAVITY)
+"""The agents in the order the pages offer them (C#: AgentOrder)."""
+
+
+class SettingsBase(NotifyingModel):
+    def __init__(
+        self,
+        actions: SettingsActions,
+        texts: Texts,
+        terminal: TerminalSetting,
+        show_hotkeys: bool,
+        close: Callable[[], None],
+    ) -> None:
+        super().__init__()
+        self._actions = actions
+        self._close = close
+        self._t = texts
+        self._nodes = settings_tree.nodes_for(terminal, show_hotkeys)
+        self._has_terminal_app = terminal == TerminalSetting.EMULATOR
+        self._selected_page = settings_tree.first_page(self._nodes)
+        self._config: AppConfig | None = None
+        self._draft: SettingsDraft = drafts.NONE
+        self._tiles: tuple[AccountRow, ...] = ()
+        self._installed: tuple[AgentKind, ...] = ()
+        self._signed_in: tuple[AgentKind, ...] = ()
+        self._data_folder = ""
+        self._query = ""
+        self._match: SettingsMatch = NO_MATCH
+        self._highlight: SettingsHighlight = highlight_from(frozenset())
+
+    @property
+    def t(self) -> Texts:
+        return self._t
+
+    @property
+    def data_folder(self) -> str:
+        return self._data_folder
+
+    @property
+    def selected_page(self) -> SettingsPageId:
+        return self._selected_page
+
+    # The draft.
+
+    @property
+    def can_apply(self) -> bool:
+        """Something is drafted: Apply is enabled."""
+        return not drafts.is_empty(self._draft)
+
+    @property
+    def _saved_default_id(self) -> str | None:
+        """The default tile as saved (the card marks it); the draft's choice is compared with it."""
+        return next((tile.id for tile in self._tiles if tile.is_default), None)
+
+    @property
+    def _shown_default_id(self) -> str | None:
+        """The default tile the pages show: the drafted one, else the saved one."""
+        return self._draft.default.id if self._draft.default is not None else self._saved_default_id
+
+    @property
+    def _shown_hotkeys(self) -> Hotkeys:
+        """The shortcuts the page shows: the drafted set, else the saved one."""
+        if self._draft.hotkeys is not None:
+            return self._draft.hotkeys
+        return self._config.hotkeys if self._config is not None else hotkey_rules.NONE
+
+    def _change(self, change: Callable[[SettingsDraft], SettingsDraft]) -> None:
+        """A choice on a page: goes into the draft (a change back to the saved value leaves it)."""
+        changed = change(self._draft)
+        config = self._config
+        self._draft = drafts.against(changed, config, self._saved_default_id) if config is not None else changed
+        self._show_settings()
+
+    def _tile(self, account_id: str) -> AccountRow | None:
+        return next((tile for tile in self._tiles if tile.id == account_id), None)
+
+    # The search.
+
+    @property
+    def query(self) -> str:
+        """The search box; filters on every change."""
+        return self._query
+
+    @query.setter
+    def query(self, value: str) -> None:
+        if self._set("query", value):
+            self._update_search()
+
+    @property
+    def has_results(self) -> bool:
+        """The search left at least one page."""
+        return len(self._match.pages) > 0
+
+    @property
+    def has_no_results(self) -> bool:
+        return not self.has_results
+
+    @property
+    def highlight(self) -> SettingsHighlight:
+        return self._highlight
+
+    @property
+    def _searching(self) -> bool:
+        return trim(self._query) != ""
+
+    def _update_search(self) -> None:
+        """Runs the search over what the pages show now, then rebuilds the navigation and the marked rows."""
+        agents = tuple((tile.id, tile.launch_name) for tile in self._tiles)
+        entries = settings_search.index(self._nodes, agents, self._shown_hotkeys)
+        had_results = self.has_results
+        self._match = settings_search.match(self._nodes, entries, self._query)
+        self._set("highlight", highlight_from(self._match.keys))
+        if self._match.hits and self._selected_page not in self._match.hits:
+            self._navigate(self._match.hits[0])
+        if had_results != self.has_results:
+            self.changed("has_results", "has_no_results")
+        self._raise_pages()
+        self._update_nav()
+        self._update_subscriptions()
+        self._update_tiles()
+        self._update_history()
+        self._update_versions()
+        self._update_configurations()
+        self._update_hotkeys()
+
+    def _with_draft(self, **changes: object) -> Callable[[SettingsDraft], SettingsDraft]:
+        """A change that sets these fields of the draft (C#: `draft with { … }`)."""
+        return lambda current: dataclasses.replace(current, **changes)
+
+    # Hooks: each is defined by the part named.
+
+    def _show_settings(self) -> None:
+        """What the pages show: the saved settings with the draft over them (view_model)."""
+        raise NotImplementedError
+
+    def _navigate(self, page: SettingsPageId) -> None:
+        """Shows another page and remembers the one left for "back" (navigation)."""
+        raise NotImplementedError
+
+    def _select_page(self, page: SettingsPageId) -> None:
+        """Shows a page and opens its sections (navigation)."""
+        raise NotImplementedError
+
+    def _raise_pages(self) -> None:
+        raise NotImplementedError
+
+    def _update_nav(self) -> None:
+        raise NotImplementedError
+
+    def _update_subscriptions(self) -> None:
+        raise NotImplementedError
+
+    def _update_tiles(self) -> None:
+        raise NotImplementedError
+
+    def _update_history(self) -> None:
+        raise NotImplementedError
+
+    def _update_versions(self) -> None:
+        raise NotImplementedError
+
+    def _update_configurations(self) -> None:
+        raise NotImplementedError
+
+    def _update_hotkeys(self) -> None:
+        raise NotImplementedError
+
+    def _refresh_versions(self, force: bool) -> None:
+        """The versions page shows or stays open: scan again and load the version list (version data)."""
+        raise NotImplementedError
+
+    def _found_or_all_agents(self) -> tuple[AgentKind, ...]:
+        """The agents found, else every agent (version data)."""
+        raise NotImplementedError

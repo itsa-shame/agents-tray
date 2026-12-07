@@ -1,0 +1,329 @@
+"""The settings window's view model, laid out like an IDE's (UI/Components/Settings/ViewModels/SettingsViewModel.cs).
+
+A search and the tree of sections and pages on the left (settings_tree: appearance and behavior with the language, the
+tiles and the system settings; agents with subscriptions, versions and configurations; launch with the folder and the
+terminal; the history; keyboard shortcuts where the platform has them), the selected page on the right under its
+breadcrumbs and back / forward buttons, OK / Cancel / Apply at the bottom: choices are drafted until OK or Apply.
+Shown in a window of its own or, narrower, in place of the card's content (tabs instead of the tree). The parts are
+mixins (vm_*.py) over vm_base.SettingsBase. It must be made and used on the running asyncio loop.
+
+What the view binds, by page: properties (each change is announced by `changed` under the property's own name) and
+the methods its controls call. Rows are values with no methods: a row's control calls the method named on its class
+with the row's key (rows.py). Every page reads `t` (the Texts) for its labels.
+
+Window: `query` (two-way), `has_results`, `has_no_results`, `highlight` (SettingsHighlight: which sections a search
+marks), `nav` (SettingsNavItem rows of the tree: select_page(page), tap_chevron(page)), `tabs` (the card's tabs),
+`section_crumb`, `has_section_crumb`, `page_crumb` (SettingsCrumb: select_page(page)), `can_go_back`,
+`can_go_forward`, `can_apply`; go_back(), go_forward(), ok(), apply_draft() (Apply), close() (Cancel, Esc, ×). Which
+page shows: `is_group_page` (a section's page: `links`, SettingsNavItem), `is_language_page`, `is_tiles_page`,
+`is_system_page`, `is_subscriptions_page`, `is_versions_page`, `is_configurations_page`, `is_folders_page`,
+`is_terminal_page`, `is_terminal_app_page`, `is_history_page`, `is_shortcuts_page`. Esc: cancel_editing() first.
+
+Language: `language_options` (SelectOption[Language]), `selected_language`; choose_language(language).
+
+Tiles: `view_options` (ViewOption: choose_view(mode)), `tile_rows` (TileSettingsRow: toggle_tile(id),
+select_tile_row(id)), `has_tile_rows`, `has_no_tile_rows`, `tile_swatches` (TileSwatch: choose_tile_color(color)),
+`tile_background_label`, `has_selected_tile_row`, `can_show_all_tiles`; show_all_tiles().
+
+System: `data_folder`; open_data_folder().
+
+Subscriptions: `agent_type_options` (SelectOption[AgentKind]), `selected_agent_type`, `rows` (SubscriptionRow:
+choose_default(id), select_row(id), start_rename(id); the row being renamed has `editor`, a RenameEditor: `name`,
+`error`, `has_error`, save(), cancel()), `has_rows`, `has_no_rows`, `empty_text`, `can_add_row`, `add_tip`,
+`can_remove_row`, `can_rename_row`, `show_add_form`, `show_folder_add_form`; choose_agent_type(agent), add_row(),
+remove_row(), rename_row(). `add` (AddSubscriptionEditor: `name`, `token`, `error`, `has_error`, `busy`,
+`can_confirm`; confirm(), cancel(), get_token()); `add_folder` (AddFolderEditor: `title`, `help`, `warning`,
+`has_warning`, `copy_field`, `nothing_text`, `name`, `choices` (SeedChoice: `text`, `is_checked`, toggle()),
+`has_choices`, `has_no_choices`, `error`, `has_error`, `busy`, `can_confirm`; confirm(), cancel()).
+
+Versions: `version_agent_options`, `selected_version_agent`, `install_rows` (InstallRow: choose_install(executable),
+select_install(executable)), `has_no_install_rows`, `target_version_options` (SelectOption[str]),
+`selected_target_version`, `install_method_options` (SelectOption[InstallMethod]), `selected_install_method`,
+`versions_view` (VersionsPageView: has_installs, feed_status, has_feed_status, is_feed_error, can_switch,
+switch_help, has_switch_help, show_still_updating, freeze_checked, can_freeze, freeze_help, freeze_places,
+updates_note, has_updates_note, drift_text, has_drift, switch_back_text, keep_text, can_switch_back, can_install,
+install_help, has_install_help, can_uninstall, uninstall_help, has_uninstall_help); choose_version_agent(agent),
+choose_target_version(version), choose_install_method(method), switch_version(), install_agent(), uninstall_agent(),
+rescan(), toggle_freeze(), switch_back(), keep_version().
+
+Configurations: `launch_agent_options`, `selected_launch_agent`, `config_rows` (LaunchConfigRow: choose_config(id),
+select_config(id)), `new_config_options` (SelectOption[str]: add_config_from(value)), `can_remove_config`,
+`has_config_editor`, `config_name` (two-way), `flag_rows` (FlagRowEditor: `flag` and `value` two-way, `is_custom`,
+`is_known`, `is_switch`, `is_choice`, `is_text`, `is_dangerous`, `help`, `tip`, `choices`, `selected_choice`,
+`is_selected`; choose_value(choice), select()), `has_flag_rows`, `flag_options` (add_flag(value)), `can_remove_flag`,
+`env_rows` (EnvRowEditor: `name` and `value` two-way, `is_known`, `is_custom`, `help`, `is_selected`; select()),
+`has_env_rows`, `env_options` (add_variable(value)), `can_remove_variable`, `config_preview`, `config_problems`,
+`has_config_problems`, `subscription_config_rows` (SubscriptionConfigRow: choose_subscription_config(value)),
+`has_subscription_config_rows`, `tray_variable_rows` (TrayVariableRow); choose_launch_agent(agent), remove_config(),
+copy_config(), remove_flag(), move_flag_up(), move_flag_down(), remove_variable().
+
+Folders: `folder_pinned`, `folder_last_used`, `last_folder_text`, `pinned_folder_text`; use_last_folder(),
+pin_folder(), choose_folder().
+
+Terminal (Windows): `terminal_new_window`, `terminal_new_tab`; new_window(), new_tab(). Terminal app (Linux):
+`terminal_app_text` (two-way), `terminal_app_hint`.
+
+History: `history_rows` (HistoryFolderRow: toggle_folder_pin(folder), toggle_folder_shown(folder)),
+`has_history_rows`, `has_no_history_rows`; add_history_folder().
+
+Shortcuts: `shortcut_rows` (ShortcutRow: toggle_shortcut_group(group), select_shortcut(action), record(action)),
+`has_no_shortcut_rows`, `shortcut_filter` (two-way), `is_finding_shortcut`, `can_edit_shortcut`,
+`can_remove_shortcut`; expand_all_shortcuts(), collapse_all_shortcuts(), edit_shortcut(), remove_shortcut(),
+find_shortcut().
+
+The card and the controller call apply(), closed(), show_page(), begin_add_folder(), cancel_editing(), set_taken()
+and set_known_folders() (presentation.card.settings_port.CardSettings).
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable, Sequence
+
+from agents_tray.domain import draft as drafts
+from agents_tray.domain import version_choices
+from agents_tray.domain.config import ALL_LANGUAGES, default_folder
+from agents_tray.presentation.card.models import AccountRow
+from agents_tray.presentation.card.settings_port import PublishedState
+from agents_tray.presentation.settings.page_ids import TerminalSetting
+from agents_tray.presentation.settings.select_option import SelectOption
+from agents_tray.presentation.settings.vm_config_commands import ConfigCommandsPart
+from agents_tray.presentation.settings.vm_history import HistoryPart
+from agents_tray.presentation.settings.vm_hotkeys import NO_PROBLEMS, HotkeysPart
+from agents_tray.presentation.settings.vm_navigation import NavigationPart
+from agents_tray.presentation.settings.vm_subscriptions import SubscriptionsPart
+from agents_tray.presentation.settings.vm_support import start
+from agents_tray.presentation.settings.vm_tiles import TilesPart
+from agents_tray.presentation.settings.vm_versions import VersionsPart
+from agents_tray.presentation.shell.actions import SettingsActions
+from agents_tray.presentation.texts import Texts, texts_for
+from agents_tray.protocol.models import AgentKind, FolderPin, Language, TerminalTarget
+
+_log = logging.getLogger(__name__)
+
+
+class SettingsViewModel(
+    NavigationPart, SubscriptionsPart, TilesPart, HistoryPart, HotkeysPart, VersionsPart, ConfigCommandsPart
+):
+    def __init__(
+        self,
+        actions: SettingsActions,
+        texts: Texts,
+        terminal: TerminalSetting,
+        show_hotkeys: bool,
+        close: Callable[[], None],
+    ) -> None:
+        """`terminal`: the terminal page the platform has (Windows Terminal, a Linux emulator), if any;
+        `show_hotkeys`: the keyboard shortcuts page (where the platform has global shortcuts); `close`: closes the
+        settings (in the card or their window), closed() follows."""
+        super().__init__(actions, texts, terminal, show_hotkeys, close)
+        self._folder_pinned = False
+        self._last_folder_text = ""
+        self._pinned_folder_text = ""
+        self._language = Language.EN
+        self._terminal = TerminalTarget.NEW_WINDOW
+        self._terminal_app_text = ""
+        self._automatic_terminal: str | None = None
+        self._finding_terminal = False
+        self._language_options = tuple(
+            SelectOption(language, texts_for(language).language_name) for language in ALL_LANGUAGES
+        )
+        self._init_navigation()
+        self._init_subscriptions()
+        self._init_tiles()
+        self._init_history()
+        self._init_hotkeys()
+        self._init_versions()
+        self._init_configurations()
+        self._update_search()
+
+    @property
+    def folder_pinned(self) -> bool:
+        """A folder is pinned ("Always this folder" checked), else "Last used" is."""
+        return self._folder_pinned
+
+    @property
+    def folder_last_used(self) -> bool:
+        return not self._folder_pinned
+
+    @property
+    def last_folder_text(self) -> str:
+        """Where "Last used" starts agents now: the last folder, else home."""
+        return self._last_folder_text
+
+    @property
+    def pinned_folder_text(self) -> str:
+        """The pinned folder, or the one "Always this folder" would pin (the current default)."""
+        return self._pinned_folder_text
+
+    @property
+    def language_options(self) -> tuple[SelectOption[Language], ...]:
+        """The languages, each named in itself."""
+        return self._language_options
+
+    @property
+    def selected_language(self) -> Language:
+        return self._language
+
+    @property
+    def terminal_new_window(self) -> bool:
+        return self._terminal == TerminalTarget.NEW_WINDOW
+
+    @property
+    def terminal_new_tab(self) -> bool:
+        return self._terminal == TerminalTarget.NEW_TAB
+
+    @property
+    def terminal_app_text(self) -> str:
+        """Linux: the terminal emulator as typed (drafted as typed); empty picks one automatically."""
+        return self._terminal_app_text
+
+    @terminal_app_text.setter
+    def terminal_app_text(self, value: str) -> None:
+        if self._set("terminal_app_text", value):
+            self._change(self._with_draft(terminal_app=drafts.terminal_app_choice(value)))
+
+    @property
+    def terminal_app_hint(self) -> str:
+        """The empty terminal field's hint: the terminal an empty field picks now (asked once per opening; empty until
+        the backend answers)."""
+        if not self._has_terminal_app:
+            return ""
+        if self._automatic_terminal is not None:
+            return self._t.automatic_terminal(self._automatic_terminal)
+        if not self._finding_terminal:
+            start(self._find_automatic_terminal_async(), _log, "finding the automatic terminal")
+        return ""
+
+    def apply(
+        self,
+        state: PublishedState,
+        tiles: Sequence[AccountRow],
+        installed: Sequence[AgentKind],
+        signed_in: Sequence[AgentKind],
+    ) -> None:
+        """Shows the current settings: called on every refresh and every settings change. `tiles`: the card's tiles
+        (Claude subscriptions, then the signed-in Codex and Antigravity logins); `installed`: the agents found on this
+        machine; `signed_in`: the ones signed in."""
+        self._config = state.config
+        self._tiles = tuple(tiles)
+        self._installed = tuple(installed)
+        self._signed_in = tuple(signed_in)
+        self._set("t", texts_for(state.config.language))
+        self._set("data_folder", state.info.data_dir)
+        self._draft = drafts.against(self._draft, state.config, self._saved_default_id)
+        self._show_settings()
+        if self.is_versions_page:
+            self._refresh_versions(False)
+
+    def closed(self) -> None:
+        """The settings closed: a recording in progress stops; the draft, edits, problems, the history and the search
+        are forgotten (the selected page stays for the next opening)."""
+        self._stop_recording()
+        self._problems = NO_PROBLEMS
+        self._draft = drafts.NONE
+        self._selected_row_id = None
+        self._selected_tile_id = None
+        self._added_folders = ()
+        self._selected_shortcut = None
+        self._found_shortcut = None
+        self._shortcut_filter = ""
+        self.changed("shortcut_filter")
+        self.cancel_editing()
+        self._forget_history()
+        self._forget_version_picks()
+        self._automatic_terminal = None
+        self.query = ""
+        self._show_settings()
+
+    def use_last_folder(self) -> None:
+        self._change(self._with_draft(folder=FolderPin(folder=None)))
+
+    def pin_folder(self) -> None:
+        self._change(self._with_draft(folder=FolderPin(folder=self._pinned_folder_text)))
+
+    def choose_folder(self) -> None:
+        """ "Choose folder…": the picked folder is pinned, drafted."""
+        start(self._choose_folder_async(), _log, "choosing the default folder")
+
+    def choose_language(self, language: Language) -> None:
+        self._change(self._with_draft(language=language))
+
+    def open_data_folder(self) -> None:
+        self._actions.open_data_folder()
+
+    def new_window(self) -> None:
+        self._change(self._with_draft(terminal=TerminalTarget.NEW_WINDOW))
+
+    def new_tab(self) -> None:
+        self._change(self._with_draft(terminal=TerminalTarget.NEW_TAB))
+
+    def ok(self) -> None:
+        """Saves the draft and closes."""
+        self.apply_draft()
+        self._close()
+
+    def apply_draft(self) -> None:
+        """Apply (and OK): a recording in progress stops, then the draft is saved and the pages show the saved
+        settings."""
+        self._stop_recording()
+        pending = self._draft
+        self._draft = drafts.NONE
+        if not drafts.is_empty(pending):
+            self._actions.apply_settings(pending)
+        versions = pending.versions
+        if versions is not None and len(version_choices.freezes_of(versions)) > 0:
+            # Shown as applied at once; read back from the agents' files once written.
+            start(self._apply_freezes_async(versions), _log, "applying the update freezes")
+        elif versions is not None:
+            self._rescan_versions_now()
+        self._show_settings()
+
+    def close(self) -> None:
+        """Closes without saving the draft: Cancel, the card's ×, Esc, the window's close button."""
+        self._close()
+
+    async def _choose_folder_async(self) -> None:
+        folder = await self._actions.pick_folder()
+        if folder is not None:
+            self._change(self._with_draft(folder=FolderPin(folder=folder)))
+
+    async def _find_automatic_terminal_async(self) -> None:
+        """Asks the backend which terminal an empty field picks, then shows it in the hint."""
+        self._finding_terminal = True
+        try:
+            self._automatic_terminal = await self._actions.automatic_terminal()
+        finally:
+            self._finding_terminal = False
+        self.changed("terminal_app_hint")
+
+    def _show_settings(self) -> None:
+        """What the pages show: the saved settings with the draft over them."""
+        config = self._config
+        if config is not None:
+            folder = self._draft.folder
+            pinned = folder.folder if folder is not None else config.pinned_folder
+            if self._set("folder_pinned", pinned is not None):
+                self.changed("folder_last_used")
+            self._set("last_folder_text", config.last_folder if config.last_folder is not None else config.home)
+            self._set("pinned_folder_text", pinned if pinned is not None else default_folder(config))
+            language = self._draft.language if self._draft.language is not None else config.language
+            if self._language != language:
+                self._language = language
+                self.changed("selected_language")
+            terminal = self._draft.terminal if self._draft.terminal is not None else config.terminal
+            if self._terminal != terminal:
+                self._terminal = terminal
+                self.changed("terminal_new_window", "terminal_new_tab")
+            app = self._draft.terminal_app
+            self._show_terminal_app(app.app if app is not None else config.terminal_app)
+        self.changed("can_apply")
+        self._update_search()
+
+    def _show_terminal_app(self, app: str | None) -> None:
+        """The terminal field follows the saved or drafted value, but not while it only differs from it in what typing
+        leaves (spaces around the name): rewriting it then would move the caret."""
+        if drafts.terminal_app_choice(self._terminal_app_text).app != app:
+            self._terminal_app_text = app if app is not None else ""
+            self.changed("terminal_app_text")
+        self.changed("terminal_app_hint")

@@ -1,0 +1,16 @@
+{
+  "kind": "run",
+  "spec": {
+    "fileName": "/usr/bin/npm",
+    "arguments": [
+      "install",
+      "-g",
+      "x@1"
+    ],
+    "environment": {
+      "NPM_CONFIG_PREFIX": "/home/user/.npm",
+      "REMOVED": null
+    },
+    "workingDirectory": "/home/user"
+  }
+}

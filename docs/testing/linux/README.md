@@ -4,9 +4,11 @@ The plan for Linux x64 with GTK 4 and a StatusNotifierItem tray. Case format, ef
 agent are in the [common README](../README.md); this file resolves the placeholders, prepares the machine and lists
 the fixtures.
 
-The GTK 4 backend of MAUI is experimental. The plan has run on Ubuntu 26.04 with GNOME on Wayland (its AppIndicator
-extension as the tray host); the first run on another desktop (KDE Plasma, Hyprland with Waybar) is a **Full** run,
-and a failure early on (the app does not start, no tray icon) blocks most later cases — record it and stop.
+The app on Linux is a Python client (PyGObject: GTK 4 + libadwaita, from the distribution's packages) over the
+backend `agents-tray-backend` and the helper `agents-tray-cli`, which the archive ships as self-contained .NET. The plan
+has run on Ubuntu 26.04 with GNOME on Wayland (its AppIndicator extension as the tray host); the first run on another
+desktop (KDE Plasma, Hyprland with Waybar) is a **Full** run, and a failure early on (the app does not start, no tray
+icon) blocks most later cases — record it and stop.
 
 ## Files
 
@@ -20,7 +22,7 @@ and a failure early on (the app does not start, no tray icon) blocks most later 
 |---|---|
 | `<data>` | `$XDG_DATA_HOME/AgentsTray`, else `~/.local/share/AgentsTray` |
 | `<install>` | `~/.local/lib/agents-tray/current` (a symlink to the installed version's folder) |
-| `<app>` | `<install>/agents-tray` |
+| `<app>` | `<install>/agents-tray` (a shell launcher: the client runs as `python3 -E -s <folder>/agents-tray.py`, `<folder>` the timestamped one `current` points at) |
 | `<cli>` | `<install>/agents-tray-cli` |
 | `<home>` | `~` |
 | `<work>` | `~/agents-tray-test` (made in Preparation) |
@@ -37,26 +39,27 @@ Shell for the steps: bash.
   wherever a case says "click the tray icon" to open the card, double-click it there. It shows no tray tooltips.
 - The tray mark is drawn light on GNOME (and Unity) in both styles, since the top bar is dark in the light style too;
   on KDE it follows the colour scheme, elsewhere the app's style.
-- The GTK backend does not truncate labels: where a case expects a text to end in "…" (a long name, a long folder),
-  on Linux it is cut at its edge without "…". Read such a bullet as "cut at its edge, never running under its
-  neighbours".
-- The card is an undecorated GTK window. On a GNOME Wayland session the app runs on X11 through XWayland (it chooses
-  GTK's X11 backend itself unless `GDK_BACKEND` is set), so the card opens under the tray icon (CARD-01); `app-*.log`
-  says at start which one it got (`display: X11, …` or `display: Wayland, …`). `GDK_BACKEND=wayland` keeps it on
-  Wayland, where GNOME centres the card (CARD-37). On other Wayland compositors the compositor decides where the card
-  goes (Hyprland: window rules for class `app.agentstray.tray`, see the project README).
+- The card is an undecorated libadwaita window; on X11 it is kept out of the dock and the window switcher (skip-taskbar
+  hints). On a GNOME Wayland session the app runs on X11 through XWayland (it chooses GTK's X11 backend itself unless
+  `GDK_BACKEND` is set), so the card opens under the tray icon (CARD-01); `app-*.log` says at start which one it got
+  (`display: X11, …` or `display: Wayland, …`). `GDK_BACKEND=wayland` keeps it on Wayland, where GNOME centres the card
+  (CARD-37). On other Wayland compositors the compositor decides where the card goes (Hyprland: window rules for class
+  `app.agentstray.tray`, see the project README).
+- The card's questions and confirmations are libadwaita alerts inside the card window; the card stays open while one
+  (or the folder picker) is up.
 - The session history and the settings open in **windows of their own**, centred on the screen by GNOME; the card
   hides when one opens. The history (opened only by **History** in the card's **Recent** header: no tray entry, no
   shortcut) is titled "Search sessions", 720 × 600 (HIS-01); the settings "Settings", 800 × 560 (SET-54); each size
-  is also the window's minimum size. Both have a GNOME-style frame that GTK draws itself (client-side): a header bar
+  is also the window's minimum size. Both have libadwaita's frame, drawn by GTK itself (client-side): a header bar
   in the page's colour with the title and the buttons of the desktop's button layout (Ubuntu: minimize, maximize,
-  close; plain GNOME: close only), all four corners rounded (12 px), a shadow.
+  close; plain GNOME: close only), all four corners rounded, a shadow.
 - The close button and Esc close either window. Esc first closes what is open inside: in the history an open tab menu
   (HIS-06); in the settings an open select list, then a rename or an add (SET-07). **OK** and **Cancel** close the
   settings too.
 - The card's menus ("+", the folder arrow, tiles, view, the configuration button in a tile's details) and the history
   window's tab menu are drawn by the app at the pointer, inside the card or the window, the same on every OS
-  (CARD-34). Esc does not reach the card: a submenu's header row goes back, a click beside a menu closes it.
+  (CARD-34). Esc in the card backs out of an open menu (a submenu first), then closes the add form, then hides the
+  card; a submenu's header row goes back, a click beside a menu closes it.
 - There is no Keyboard shortcuts page; bind `<app> --show` in the compositor instead.
 - New agents open in `xdg-terminal-exec`, else `$TERMINAL`, else the first of alacritty, kitty, ghostty, foot, wezterm,
   ptyxis, gnome-terminal, kgx, konsole, xfce4-terminal, tilix, xterm; the **Terminal emulator** field of Settings → Launch → Terminal (`general_settings.terminal_app`) overrides it. The
@@ -86,8 +89,14 @@ Once per run, before any `config` case:
 4. Write down the versions under test: the archive name, `claude --version`, `codex --version`, `agy --version`,
    `. /etc/os-release; echo $PRETTY_NAME`, `echo $XDG_CURRENT_DESKTOP $XDG_SESSION_TYPE GDK_BACKEND=$GDK_BACKEND`, the
    terminal used.
-5. Check the prerequisites: `ldconfig -p | grep -q libgtk-4 && echo gtk4`, `command -v secret-tool`, on GNOME
-   `command -v xprop xwininfo` (package `x11-utils`, for CARD-01), `command -v sqlite3` (`sudo apt install sqlite3`; the cases read
+5. Check the prerequisites: the client's packages (Debian/Ubuntu: `sudo apt install python3-gi python3-gi-cairo
+   gir1.2-gtk-4.0 gir1.2-adw-1`; the installer checks them too)
+
+   ```bash
+   python3 -c 'import gi; gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1"); from gi.repository import Gtk, Adw; from gi.events import GLibEventLoopPolicy; import cairo' && echo ok
+   ```
+
+   and `command -v secret-tool`, on GNOME `command -v xprop xwininfo` (package `x11-utils`, for CARD-01), `command -v sqlite3` (`sudo apt install sqlite3`; the cases read
    the settings database `<data>/agents-tray.db` with it, also while the app runs, but edit it only with the app quit), and that the panel shows tray icons of other apps.
 6. Start the app: from the app menu (Agents tray) or `~/.local/lib/agents-tray/current/agents-tray &` in a terminal of
    the desktop session.
@@ -138,8 +147,11 @@ with `sudo mv /usr/bin/xdg-terminal-exec /usr/bin/xdg-terminal-exec.off` (if it 
   `SSH_CONNECTION` (agy then keeps its login in a file, as for a subscription besides the main one).
 - The card hides when it loses the focus, and a terminal command takes the focus: read what needs the card open with
   a delay (`sleep 5; xprop -root _NET_ACTIVE_WINDOW`, then open the card within the 5 s).
-- The .NET runtime of the running app keeps `clr-debug-pipe-*` and `dotnet-diagnostic-*` files in `/tmp`; they are
-  not files the installer or the app wrote.
+- The app's processes: the client runs as `python3 -E -s <timestamped folder>/agents-tray.py` (its process name is
+  `python3`, so `pgrep` needs `-f`), the backend as `agents-tray-backend`. `pgrep -af agents-tray` also lists the
+  `agents-tray-cli` of agents started from the tray; `pgrep -af 'agents-tray(\.py|-backend)'` lists only the app.
+- The .NET runtime of the backend (and of a running `agents-tray-cli`) keeps `clr-debug-pipe-*` and
+  `dotnet-diagnostic-*` files in `/tmp`; they are not files the installer or the app wrote.
 - Where the panel cannot show a menu entry, its content and its action can be checked over D-Bus (Evidence below) to
   narrow a failure down; the case still fails.
 
@@ -157,7 +169,7 @@ with `sudo mv /usr/bin/xdg-terminal-exec /usr/bin/xdg-terminal-exec.off` (if it 
 | **finished sessions** | at least 3 finished sessions per agent across `site-a`, `site-b` and `folder with spaces` (Claude and Codex keep a session only once it had a prompt) |
 | **prompt history** | Claude prompts in `site-a`, `site-b`, `folder with spaces`, `проект`, `my_project` and a missing folder, without spending quota: see the recipe above |
 | **many subscriptions** | 17 or more subscriptions in total (Claude tokens can repeat under different names) |
-| **demo data** | `<app> --screenshots <folder>` renders the README images from made-up data |
+| **demo data** | not on Linux yet: the Python client has no `--screenshots` run (cases that need it are not run) |
 
 Limits and states can be fed without spending quota: [09-cli.md](09-cli.md#payloads).
 
@@ -171,8 +183,7 @@ Limits and states can be fed without spending quota: [09-cli.md](09-cli.md#paylo
 | the tray registration | `busctl --user call org.kde.StatusNotifierWatcher /StatusNotifierWatcher org.freedesktop.DBus.Properties Get ss org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems` (the app's item is `org.kde.StatusNotifierItem-<pid>-1`) |
 | the tray tooltip (hosts that show none) | `busctl --user get-property org.kde.StatusNotifierItem-<pid>-1 /StatusNotifierItem org.kde.StatusNotifierItem ToolTip` |
 | the tray menu's entries | `busctl --user call org.kde.StatusNotifierItem-<pid>-1 /MenuBar com.canonical.dbusmenu GetLayout iias 0 -1 0` |
-| the app's logs | `<data>/logs/app-<yyyyMMdd>.log` (the app) and `<data>/logs/cli-<yyyyMMdd>.log` (the CLI): a new file each day and past 1 MB (`app-<yyyyMMdd>_001.log`, `_002`, …), the last 7 of each kind kept; a line reads `<yyyy-MM-dd HH:mm:ss.fff zzz> INF\|WRN\|ERR <logging class>: <message>`. The newest from bash: `ls -t <data>/logs/app-*.log \| head -1` |
-| X11 or Wayland | `app-*.log` at start: `display: X11, the card goes under the tray icon` or `display: Wayland, the compositor places the card` |
+| the app's logs | `<data>/logs/app-<yyyyMMdd>.log` (the app), `<data>/logs/backend-<yyyyMMdd>.log` (the backend) and `<data>/logs/cli-<yyyyMMdd>.log` (the CLI): a new file each day and past 1 MB (`app-<yyyyMMdd>_001.log`, `_002`, …), the last 7 of each kind kept; a line reads `<yyyy-MM-dd HH:mm:ss.fff zzz> INF\|WRN\|ERR <source>: <message>` (the source: the Python module in the app's file, e.g. `agents_tray.ui.controller`; the logging class in the others). The newest from bash: `ls -t <data>/logs/app-*.log \| head -1` |
+| X11 or Wayland | `app-*.log` at start: `display: X11, the card goes under the tray icon` or `display: Wayland, the compositor places it` |
 | where the card went (X11) | `app-*.log` on each show: `card: placed at <x>,<y> (X11), work area <x>,<y> <w>x<h>, click <x>,<y>` (`click unknown` without a click position) |
 | the active window (X11) | `sleep 5; xprop -root _NET_ACTIVE_WINDOW` with the card opened within the 5 s, then `xprop -id <the id> _NET_WM_NAME` (`"Agents"` for the card, `"Search sessions"` and `"Settings"` for the panel windows) |
-| a panel window's layout running away | `app-*.log`: `panel layout: "<title>" asked for <n> passes within <ms> ms; stopped until it is quiet`; never during normal use (HIS-14) |

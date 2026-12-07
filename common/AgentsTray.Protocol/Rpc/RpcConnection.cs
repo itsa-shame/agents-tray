@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Threading.Channels;
 using AgentsTray.Protocol.Json;
@@ -63,7 +62,7 @@ public sealed class RpcConnection : IAsyncDisposable
         var result = await CallRawAsync(method, parameters, cancel).ConfigureAwait(false);
         try
         {
-            return result.Deserialize<T>(ProtocolJson.Options)
+            return result.Deserialize(ProtocolJson.Info<T>())
                    ?? throw new BackendException(BackendErrorCode.Failed, $"{method}: the answer is empty.");
         }
         catch (Exception error) when (error is JsonException or NotSupportedException)
@@ -82,7 +81,7 @@ public sealed class RpcConnection : IAsyncDisposable
 
         try
         {
-            return result.Deserialize<T>(ProtocolJson.Options);
+            return result.Deserialize(ProtocolJson.Info<T>());
         }
         catch (Exception error) when (error is JsonException or NotSupportedException)
         {
@@ -294,36 +293,18 @@ public sealed class RpcConnection : IAsyncDisposable
     }
 
     /// <summary>
-    ///     The parameters: an anonymous object (<c>new { agent, id }</c>) one property each, written as the property's
-    ///     declared type in camelCase (the protocol's JSON leaves read-only properties out, which an anonymous type's all
-    ///     are); any other value as it is.
+    ///     The parameters: <see cref="RpcArgs" /> one property each, as the types their caller declared; any other value (a
+    ///     notification's state) as its own type. Both through the protocol's compile-time metadata.
     /// </summary>
     private static void WriteParams(Utf8JsonWriter writer, object? parameters)
     {
         if (parameters is null) return;
 
         writer.WritePropertyName("params");
-        var type = parameters.GetType();
-        if (!IsAnonymous(type))
-        {
-            JsonSerializer.Serialize(writer, parameters, type, ProtocolJson.Options);
-            return;
-        }
-
-        writer.WriteStartObject();
-        foreach (var property in type.GetProperties())
-        {
-            writer.WritePropertyName(JsonNamingPolicy.CamelCase.ConvertName(property.Name));
-            JsonSerializer.Serialize(writer, property.GetValue(parameters), property.PropertyType, ProtocolJson.Options);
-        }
-
-        writer.WriteEndObject();
-    }
-
-    private static bool IsAnonymous(Type type)
-    {
-        return type.IsDefined(typeof(CompilerGeneratedAttribute), false) && type.Name.Contains("AnonymousType",
-            StringComparison.Ordinal);
+        if (parameters is RpcArgs args)
+            args.Write(writer);
+        else
+            JsonSerializer.Serialize(writer, parameters, ProtocolJson.Options.GetTypeInfo(parameters.GetType()));
     }
 
     private static void WriteId(Utf8JsonWriter writer, JsonElement id)

@@ -112,7 +112,7 @@ public sealed class BackendServer : IAsyncDisposable
                     hello.Protocol, hello.Build ?? "?");
                 var welcome = new BackendWelcome(BackendProtocol.Version, _backend.State.Info, Published(),
                     BackendBuild.Current);
-                return Task.FromResult<JsonElement?>(JsonSerializer.SerializeToElement(welcome, ProtocolJson.Options));
+                return Task.FromResult<JsonElement?>(JsonSerializer.SerializeToElement(welcome, ProtocolJson.Info<BackendWelcome>()));
             case BackendProtocol.Exit:
                 _logger.LogInformation("backend: {Client} asked it to exit", _connections.GetValueOrDefault(connection));
                 _exit.TrySetResult();

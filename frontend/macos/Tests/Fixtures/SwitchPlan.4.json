@@ -1,0 +1,5 @@
+{
+  "kind": "unsupported",
+  "reason": "toolMissing",
+  "tool": "npm"
+}

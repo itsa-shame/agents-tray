@@ -1,0 +1,53 @@
+# The Linux client of Agents tray (docs/native-clients/linux.md): Python on GTK 4 and libadwaita through PyGObject.
+# It runs on the distribution's packages only (python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1, python3-gi-cairo); the tools
+# below are for development.
+[project]
+name = "agents-tray"
+dynamic = ["version"]
+description = "Agents tray: the Linux client"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest", "pyright", "ruff", "pygobject-stubs"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests"]
+testpaths = ["tests"]
+addopts = "-q --import-mode=importlib"
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+pythonVersion = "3.12"
+pythonPlatform = "Linux"
+venvPath = "."
+venv = ".venv"
+extraPaths = ["src", "tests"]
+reportMissingModuleSource = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF", "PL", "PERF"]
+ignore = [
+    "PLR0911", # many returns: switch-like mapping functions read better flat
+    "PLR0912",
+    "PLR0913",
+    "PLR0917", # positional arguments: ported signatures keep C#'s parameter order
+    "PLR2004", # magic values: layout numbers are named where they repeat
+    "RUF001",  # ambiguous unicode in strings: the Russian texts
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"src/agents_tray/protocol/models.py" = ["E501"]
+"src/agents_tray/protocol/api.py" = ["E501"]
+"src/agents_tray/presentation/strings_en.py" = ["E501"]
+"src/agents_tray/presentation/strings_ru.py" = ["E501"]
+"tests/**" = ["PLC0415"]
+"src/agents_tray/ui/**" = ["PLR0915"]  # GTK views are built statement by statement

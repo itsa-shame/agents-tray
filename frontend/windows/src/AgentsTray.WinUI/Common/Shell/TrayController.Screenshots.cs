@@ -1,0 +1,114 @@
+using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Sessions;
+using AgentsTray.Protocol;
+using AgentsTray.WinUI.Common.Platform;
+using AgentsTray.WinUI.Components.Settings.Models;
+using AgentsTray.WinUI.Design;
+using Microsoft.Extensions.Logging;
+
+namespace AgentsTray.WinUI.Common.Shell;
+
+/// <summary>
+///     <c>--screenshots &lt;folder&gt;</c>: renders the card with made-up data (the backend's demo) in dark and light (also
+///     with the Antigravity tile selected), the session history, the settings (the subscriptions, tiles, history, versions
+///     and configurations pages, and a search), the add-subscription panel and the tray icons into PNGs for the README, then
+///     quits. The windows open off-screen; nothing is read from or written to the user's data. The MAUI client's card-tip
+///     image is left out: WinUI shows a session's tip as a tooltip outside the card.
+/// </summary>
+internal sealed partial class TrayController
+{
+    private static readonly Rgba ScreenshotAccent = new(0, 120, 212);
+    private static readonly TimeSpan LayoutDelay = TimeSpan.FromMilliseconds(600);
+
+    private async Task RunScreenshotsAsync()
+    {
+        var folder = _options.ScreenshotFolder!;
+        try
+        {
+            Directory.CreateDirectory(folder);
+            IconPreview.Save(folder);
+            _last = await _backend.Sessions.ScanAsync(new SessionsQuery(true));
+            _viewModel.Apply(_last, _state);
+            _cardVisible = true;
+            _viewModel.Direction = _card!.Direction();
+            foreach (var (name, light) in new[] { ("dark", false), ("light", true) })
+            {
+                ApplyColors(new ThemeInfo(light, false, ScreenshotAccent, light));
+                _viewModel.CloseAdd();
+                await CaptureCardAsync(Path.Combine(folder, $"card-{name}.png"));
+                SelectTile("antigravity");
+                await CaptureCardAsync(Path.Combine(folder, $"card-antigravity-{name}.png"));
+                SelectTile("main");
+                _viewModel.OpenSearchCommand.Execute(null);
+                await CapturePanelAsync(() => _historyView, Path.Combine(folder, $"history-{name}.png"));
+                _viewModel.CloseSearch();
+                _viewModel.OpenSettings();
+                await CaptureSettingsPageAsync(SettingsPageId.Subscriptions, Path.Combine(folder, $"settings-{name}.png"));
+                await CaptureSettingsPageAsync(SettingsPageId.Tiles, Path.Combine(folder, $"settings-tiles-{name}.png"));
+                await CaptureSettingsPageAsync(SettingsPageId.History, Path.Combine(folder, $"settings-history-{name}.png"));
+                SelectSettingsPage(SettingsPageId.Versions);
+                await Task.Delay(LayoutDelay);
+                _viewModel.Settings.ChooseTargetVersionCommand.Execute("2.1.330");
+                await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-versions-{name}.png"));
+                SelectSettingsPage(SettingsPageId.Configurations);
+                await Task.Delay(LayoutDelay);
+                _viewModel.Settings.ConfigRows.FirstOrDefault(row => row.Id == "plan")?.Select.Execute("plan");
+                await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-configurations-{name}.png"));
+                _viewModel.Settings.Query = "folder";
+                await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-search-{name}.png"));
+                _viewModel.CloseSettings();
+                _viewModel.StartAddCommand.Execute(null);
+                await CaptureCardAsync(Path.Combine(folder, $"add-subscription-{name}.png"));
+                _viewModel.CloseAdd();
+            }
+
+            await _backend.Settings.SetLanguageAsync(Language.Ru);
+            _viewModel.Apply(await _backend.Sessions.ScanAsync(new SessionsQuery(true)), _state);
+            ApplyColors(new ThemeInfo(false, false, ScreenshotAccent, false));
+            await CaptureCardAsync(Path.Combine(folder, "card-ru.png"));
+            _logger.LogInformation("screenshots saved to {Folder}", folder);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException
+                                          or BackendException)
+        {
+            _logger.LogError(error, "screenshots failed");
+        }
+        finally
+        {
+            Exit();
+        }
+    }
+
+    private async Task CaptureSettingsPageAsync(SettingsPageId page, string path)
+    {
+        SelectSettingsPage(page);
+        await CapturePanelAsync(() => _settingsView, path);
+    }
+
+    private void SelectSettingsPage(SettingsPageId page)
+    {
+        _viewModel.Settings.Nav.FirstOrDefault(item => item.Page == page)?.Select.Execute(page);
+    }
+
+    private void SelectTile(string id)
+    {
+        _viewModel.Accounts.FirstOrDefault(item => item.Row.Id == id)?.Commands.SelectAccount.Execute(id);
+    }
+
+    /// <summary>Shows the card off-screen at the size its content wants, then captures its surface.</summary>
+    private async Task CaptureCardAsync(string path)
+    {
+        await Task.Delay(LayoutDelay);
+        _card!.ShowForCapture(CardSize());
+        await Task.Delay(LayoutDelay);
+        await ElementCapture.SaveAsync(_view!.SurfaceElement, path);
+    }
+
+    /// <summary>A panel window's content (opened off-screen by the controller in a screenshot run) once it is laid out.</summary>
+    private async Task CapturePanelAsync(Func<Microsoft.UI.Xaml.UIElement?> content, string path)
+    {
+        await Task.Delay(LayoutDelay * 2);
+        var view = content() ?? throw new InvalidOperationException("The panel window did not open.");
+        await ElementCapture.SaveAsync(view, path);
+    }
+}

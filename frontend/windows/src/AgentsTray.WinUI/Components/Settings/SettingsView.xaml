@@ -1,0 +1,1398 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  The settings window's content, laid out like an IDE's: on the left a search box and the tree of sections and pages (a
+  section's chevron opens or closes it; the selected row is filled across), on the right the breadcrumbs of the selected
+  page and back / forward buttons over the page, OK / Cancel / Apply at the bottom (choices wait in a draft until OK or
+  Apply). A section's page lists links to the pages under it. The search keeps the pages with a hit (and the sections
+  above them) and marks the hits. The same pages, numbers and AutomationIds as the MAUI client's SettingsView in its
+  window layout. Clickable cells that are not buttons run their commands through controls:Tap / controls:DoubleTap, so the
+  test engine can run them too.
+-->
+<UserControl x:Class="AgentsTray.WinUI.Components.Settings.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:AgentsTray.WinUI.Common.Controls"
+             xmlns:design="using:AgentsTray.WinUI.Design"
+             xmlns:editors="using:AgentsTray.WinUI.Components.Settings.ViewModels.Editors"
+             xmlns:rows="using:AgentsTray.WinUI.Components.Settings.ViewModels.Rows"
+             xmlns:settings="using:AgentsTray.WinUI.Components.Settings">
+    <Grid Background="{StaticResource SurfaceFillBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{StaticResource SettingsNavColumn}" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- The tree: a search box over the sections and pages, indented by depth, top-level titles strong. -->
+            <Grid Padding="{StaticResource SettingsNavPadding}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBox x:Name="QueryBox" AutomationProperties.AutomationId="settings-search"
+                         Text="{x:Bind ViewModel.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         PlaceholderText="{x:Bind ViewModel.T.SettingsSearch, Mode=OneWay}"
+                         Style="{StaticResource Field}" Margin="{StaticResource SettingsQueryMargin}" />
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Nav), Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="rows:SettingsNavItem">
+                                <!-- The selection fill under the row's hover fill. -->
+                                <Border Background="{x:Bind controls:Ui.Selection(IsSelected)}">
+                                    <Border controls:Hover.Enabled="True">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <!-- Chevron cell: opens or closes a section, selects a page; the indent is in it. -->
+                                            <Border Background="{StaticResource HitFillBrush}"
+                                                    Padding="{StaticResource TreeChevronPadding}"
+                                                    controls:Tap.Command="{x:Bind ChevronTap}"
+                                                    controls:Tap.Parameter="{x:Bind settings:SettingsUi.EnumName(Page)}">
+                                                <controls:Glyph Icon="{x:Bind settings:SettingsUi.Chevron(IsExpanded)}"
+                                                                Opacity="{x:Bind controls:Ui.Seen(IsGroup)}"
+                                                                Margin="{x:Bind settings:SettingsUi.TreeIndent(Depth)}" />
+                                            </Border>
+                                            <Border Grid.Column="1" Background="{StaticResource HitFillBrush}"
+                                                    Padding="{StaticResource TreeTitlePadding}"
+                                                    AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.NavId(Page)}"
+                                                    controls:Tap.Command="{x:Bind Select}"
+                                                    controls:Tap.Parameter="{x:Bind settings:SettingsUi.EnumName(Page)}">
+                                                <TextBlock Text="{x:Bind Title}" Style="{StaticResource TypeBody}"
+                                                           FontWeight="{x:Bind controls:Ui.Strong(IsTopLevel)}" />
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.T.SettingsNothingFound, Mode=OneWay}"
+                           Visibility="{x:Bind ViewModel.HasNoResults, Mode=OneWay}"
+                           Style="{StaticResource TypeCaptionTertiary}" VerticalAlignment="Top"
+                           Margin="{StaticResource SettingsQueryMargin}" />
+            </Grid>
+
+            <Rectangle Grid.Column="1" Width="1" Fill="{StaticResource DividerBrush}" />
+
+            <!-- The page under its breadcrumbs and back / forward; only the page scrolls. -->
+            <Grid Grid.Column="2" Padding="{StaticResource SettingsContentPadding}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid Padding="{StaticResource SettingsPagePadding}" Margin="{StaticResource SettingsCrumbsMargin}"
+                      MinHeight="{StaticResource ControlHeight}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!-- The section above the page in the secondary colour (a click opens it), a chevron, the page. -->
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource CrumbSpacing}" VerticalAlignment="Center"
+                                Visibility="{x:Bind ViewModel.HasResults, Mode=OneWay}">
+                        <TextBlock Text="{x:Bind ViewModel.SectionCrumb.Title, Mode=OneWay}"
+                                   Visibility="{x:Bind ViewModel.HasSectionCrumb, Mode=OneWay}"
+                                   AutomationProperties.AutomationId="settings-crumb-section"
+                                   Style="{StaticResource TypeBodyStrong}" Foreground="{StaticResource TextSecondaryBrush}"
+                                   controls:Tap.Command="{x:Bind ViewModel.SectionCrumb.Select, Mode=OneWay}"
+                                   controls:Tap.Parameter="{x:Bind settings:SettingsUi.EnumName(ViewModel.SectionCrumb.Page), Mode=OneWay}" />
+                        <controls:Glyph Icon="{x:Bind design:Icons.ChevronRight}"
+                                        Visibility="{x:Bind ViewModel.HasSectionCrumb, Mode=OneWay}" />
+                        <TextBlock Text="{x:Bind ViewModel.PageCrumb.Title, Mode=OneWay}"
+                                   AutomationProperties.AutomationId="settings-crumb-page"
+                                   Style="{StaticResource TypeBodyStrong}" />
+                    </StackPanel>
+                    <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Bind design:Icons.ArrowLeft}"
+                                         Command="{x:Bind ViewModel.GoBackCommand}"
+                                         IsEnabled="{x:Bind ViewModel.CanGoBack, Mode=OneWay}"
+                                         ToolTipService.ToolTip="{x:Bind ViewModel.T.Back, Mode=OneWay}" />
+                    <controls:CardButton Grid.Column="2" Kind="Icon" Icon="{x:Bind design:Icons.ArrowRight}"
+                                         Command="{x:Bind ViewModel.GoForwardCommand}"
+                                         IsEnabled="{x:Bind ViewModel.CanGoForward, Mode=OneWay}"
+                                         ToolTipService.ToolTip="{x:Bind ViewModel.T.Forward, Mode=OneWay}" />
+                </Grid>
+
+                <ScrollViewer x:Name="PageScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Padding="{StaticResource SettingsPagePadding}">
+                        <!-- A section: links to the pages under it. -->
+                        <ItemsControl Visibility="{x:Bind ViewModel.IsGroupPage, Mode=OneWay}"
+                                      ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Links), Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="rows:SettingsNavItem">
+                                    <controls:CardButton Kind="Text" Text="{x:Bind Title}" HorizontalAlignment="Left"
+                                                         Margin="{StaticResource LinkMargin}" Command="{x:Bind Select}"
+                                                         CommandParameter="{x:Bind settings:SettingsUi.EnumName(Page)}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Language: a select, the languages named in themselves. -->
+                        <Grid Visibility="{x:Bind ViewModel.IsLanguagePage, Mode=OneWay}"
+                              ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFormMargin}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{x:Bind ViewModel.T.LanguageField, Mode=OneWay}" Style="{StaticResource TypeBody}" />
+                            <controls:SelectBox Grid.Column="1" Width="{StaticResource SelectWidth}"
+                                                AutomationProperties.AutomationId="settings-language"
+                                                Options="{x:Bind ViewModel.LanguageOptions, Mode=OneWay}"
+                                                SelectedValue="{x:Bind ViewModel.SelectedLanguage, Mode=OneWay}"
+                                                ChooseCommand="{x:Bind ViewModel.ChooseLanguageCommand}"
+                                                IsMatch="{x:Bind ViewModel.Highlight.Language, Mode=OneWay}" />
+                        </Grid>
+
+                        <!-- Tiles: how the card shows the subscriptions, then a table of every subscription; the colours under it. -->
+                        <StackPanel Visibility="{x:Bind ViewModel.IsTilesPage, Mode=OneWay}">
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.TileViewTitle, Mode=OneWay}"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.TileView, Mode=OneWay}"
+                                                 TextStyle="{StaticResource SectionTitle}"
+                                                 Margin="{StaticResource SettingsSectionMargin}" />
+                            <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.ViewOptions), Mode=OneWay}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="rows:ViewOption">
+                                        <controls:RadioRow Text="{x:Bind Text}" Detail="{x:Bind Detail}"
+                                                           AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.TilesViewId(Mode)}"
+                                                           IsChecked="{x:Bind IsChecked}" Run="{x:Bind Choose}"
+                                                           Parameter="{x:Bind Mode}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.TilesTitle, Mode=OneWay}"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.Tiles, Mode=OneWay}"
+                                                 TextStyle="{StaticResource SectionTitle}"
+                                                 Margin="{StaticResource SettingsSectionMargin}" />
+                            <Border Style="{StaticResource Table}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Padding="{StaticResource TableToolbarPadding}"
+                                                Spacing="{StaticResource TableToolbarSpacing}">
+                                        <controls:CardButton Kind="Text" Text="{x:Bind ViewModel.T.ShowAllTiles, Mode=OneWay}"
+                                                             Command="{x:Bind ViewModel.ShowAllTilesCommand}"
+                                                             IsEnabled="{x:Bind ViewModel.CanShowAllTiles, Mode=OneWay}" />
+                                    </StackPanel>
+                                    <Rectangle Style="{StaticResource TableLine}" />
+                                    <Grid Visibility="{x:Bind ViewModel.HasTileRows, Mode=OneWay}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="{StaticResource TableAgentColumn}" />
+                                            <ColumnDefinition Width="{StaticResource TableColorColumn}" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind ViewModel.T.ColumnShown, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.T.ColumnName, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind ViewModel.T.ColumnAgent, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        <TextBlock Grid.Column="3" Text="{x:Bind ViewModel.T.ColumnBackground, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                    </Grid>
+                                    <Rectangle Style="{StaticResource TableLine}"
+                                               Visibility="{x:Bind ViewModel.HasTileRows, Mode=OneWay}" />
+                                    <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.TileRows), Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="rows:TileSettingsRow">
+                                                <Border Background="{x:Bind controls:Ui.Selection(IsSelected)}">
+                                                    <Border controls:Hover.Enabled="True">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="{StaticResource TableAgentColumn}" />
+                                                                <ColumnDefinition Width="{StaticResource TableColorColumn}" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <!-- Cells side by side, not nested, so a click reaches only one of them. -->
+                                                            <Border Background="{StaticResource HitFillBrush}"
+                                                                    Padding="{StaticResource TableCellPadding}"
+                                                                    controls:Tap.Command="{x:Bind Toggle}"
+                                                                    controls:Tap.Parameter="{x:Bind Id}">
+                                                                <controls:CheckMark IsChecked="{x:Bind IsShown}" />
+                                                            </Border>
+                                                            <Border Grid.Column="1" Background="{StaticResource HitFillBrush}"
+                                                                    Padding="{StaticResource TableCellPadding}"
+                                                                    controls:Tap.Command="{x:Bind Select}"
+                                                                    controls:Tap.Parameter="{x:Bind Id}">
+                                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                    <controls:AgentMarkView Agent="{x:Bind Agent}"
+                                                                                            Size="{StaticResource TileListMarkSize}"
+                                                                                            VerticalAlignment="Center" />
+                                                                    <controls:MatchLabel Text="{x:Bind Name}" IsMatch="{x:Bind IsMatch}"
+                                                                                         TextStyle="{StaticResource TypeBody}" />
+                                                                </StackPanel>
+                                                            </Border>
+                                                            <Border Grid.Column="2" Background="{StaticResource HitFillBrush}"
+                                                                    Padding="{StaticResource TableCellPadding}"
+                                                                    controls:Tap.Command="{x:Bind Select}"
+                                                                    controls:Tap.Parameter="{x:Bind Id}">
+                                                                <TextBlock Text="{x:Bind AgentName}" Style="{StaticResource TypeBody}"
+                                                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                                                            </Border>
+                                                            <Border Grid.Column="3" Background="{StaticResource HitFillBrush}"
+                                                                    Padding="{StaticResource TableCellPadding}"
+                                                                    controls:Tap.Command="{x:Bind Select}"
+                                                                    controls:Tap.Parameter="{x:Bind Id}">
+                                                                <Border Style="{StaticResource SwatchSmall}"
+                                                                        Background="{x:Bind controls:Ui.Tint(Color)}"
+                                                                        HorizontalAlignment="Left" />
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{x:Bind ViewModel.T.NothingToShow, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.HasNoTileRows, Mode=OneWay}"
+                                               Style="{StaticResource TypeBody}" Foreground="{StaticResource TextTertiaryBrush}"
+                                               HorizontalAlignment="Center" Margin="{StaticResource TableEmptyMargin}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- The selected row's background: the colours, its current one ringed. -->
+                            <StackPanel Visibility="{x:Bind ViewModel.HasSelectedTileRow, Mode=OneWay}"
+                                        Margin="{StaticResource TableHelpMargin}">
+                                <TextBlock Text="{x:Bind ViewModel.TileBackgroundLabel, Mode=OneWay}"
+                                           Style="{StaticResource TypeBody}" />
+                                <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.TileSwatches), Mode=OneWay}"
+                                              Margin="{StaticResource SwatchesMargin}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource SwatchSpacing}" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="rows:TileSwatch">
+                                            <!-- A button: its command takes the colour itself (CellButton keeps it managed). -->
+                                            <controls:CellButton Padding="0" CornerRadius="14" Run="{x:Bind Choose}"
+                                                                 Parameter="{x:Bind Color}"
+                                                                 ToolTipService.ToolTip="{x:Bind Name}">
+                                                <Border BorderThickness="2" CornerRadius="14" Padding="2"
+                                                        BorderBrush="{x:Bind settings:SettingsUi.AccentRing(IsChecked)}">
+                                                    <Border Style="{StaticResource Swatch}"
+                                                            Background="{x:Bind controls:Ui.Tint(Color)}">
+                                                        <controls:Glyph Icon="{x:Bind design:Icons.Close}"
+                                                                        Visibility="{x:Bind IsNone}" />
+                                                    </Border>
+                                                </Border>
+                                            </controls:CellButton>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.TilesHelp, Mode=OneWay}"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.Tiles, Mode=OneWay}"
+                                                 TextStyle="{StaticResource TypeCaption}" Wrap="True"
+                                                 Margin="{StaticResource TableHelpMargin}" />
+                        </StackPanel>
+
+                        <!-- System settings: the data folder. -->
+                        <StackPanel Visibility="{x:Bind ViewModel.IsSystemPage, Mode=OneWay}">
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.DataFolder, Mode=OneWay}"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.DataFolder, Mode=OneWay}"
+                                                 TextStyle="{StaticResource SectionTitle}"
+                                                 Margin="{StaticResource SettingsSectionMargin}" />
+                            <TextBlock Text="{x:Bind ViewModel.T.DataFolderHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                       Margin="{StaticResource SettingsHelpMargin}" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Bind ViewModel.DataFolder, Mode=OneWay}" Style="{StaticResource TypeBody}" />
+                                <controls:CardButton Grid.Column="1" Kind="Standard"
+                                                     Text="{x:Bind ViewModel.T.OpenButton, Mode=OneWay}"
+                                                     Command="{x:Bind ViewModel.OpenDataFolderCommand}" />
+                            </Grid>
+                        </StackPanel>
+
+                        <!--
+                          Agents, like an IDE's table settings: the agent type select, then the table of its subscriptions or
+                          login (toolbar "+ − ✎", column headers, rows with the default's radio; a click selects a row, a double
+                          click renames it, Enter saves, Esc cancels), the help, and the new subscription's forms under it.
+                        -->
+                        <StackPanel Visibility="{x:Bind ViewModel.IsSubscriptionsPage, Mode=OneWay}">
+                            <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFormMargin}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Bind ViewModel.T.AgentField, Mode=OneWay}" Style="{StaticResource TypeBody}" />
+                                <controls:SelectBox Grid.Column="1" Width="{StaticResource SelectWidth}"
+                                                    AutomationProperties.AutomationId="subscriptions-agent"
+                                                    Options="{x:Bind ViewModel.AgentTypeOptions, Mode=OneWay}"
+                                                    SelectedValue="{x:Bind ViewModel.SelectedAgentType, Mode=OneWay}"
+                                                    ChooseCommand="{x:Bind ViewModel.ChooseAgentTypeCommand}" />
+                            </Grid>
+
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.SubscriptionsField, Mode=OneWay}"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.Subscriptions, Mode=OneWay}"
+                                                 TextStyle="{StaticResource TypeBody}" Margin="{StaticResource TableLabelMargin}" />
+                            <Border Style="{StaticResource Table}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Padding="{StaticResource TableToolbarPadding}"
+                                                Spacing="{StaticResource TableToolbarSpacing}">
+                                        <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Plus}"
+                                                             AutomationProperties.AutomationId="subscriptions-add"
+                                                             Command="{x:Bind ViewModel.AddRowCommand}"
+                                                             IsEnabled="{x:Bind ViewModel.CanAddRow, Mode=OneWay}"
+                                                             ToolTipService.ToolTip="{x:Bind ViewModel.AddTip, Mode=OneWay}" />
+                                        <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Minus}"
+                                                             AutomationProperties.AutomationId="subscriptions-remove"
+                                                             Command="{x:Bind ViewModel.RemoveRowCommand}"
+                                                             IsEnabled="{x:Bind ViewModel.CanRemoveRow, Mode=OneWay}"
+                                                             ToolTipService.ToolTip="{x:Bind ViewModel.T.RemoveAccount, Mode=OneWay}" />
+                                        <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Rename}"
+                                                             AutomationProperties.AutomationId="subscriptions-rename"
+                                                             Command="{x:Bind ViewModel.RenameRowCommand}"
+                                                             IsEnabled="{x:Bind ViewModel.CanRenameRow, Mode=OneWay}"
+                                                             ToolTipService.ToolTip="{x:Bind ViewModel.T.RenameAccount, Mode=OneWay}" />
+                                    </StackPanel>
+                                    <Rectangle Style="{StaticResource TableLine}" />
+
+                                    <!-- The column headers: each pads itself like a row's cell, so the columns line up. -->
+                                    <Grid Visibility="{x:Bind ViewModel.HasRows, Mode=OneWay}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="{StaticResource TableDefaultColumn}" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="{StaticResource TablePlanColumn}" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind ViewModel.T.ColumnDefault, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.T.ColumnName, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind ViewModel.T.ColumnPlan, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                    </Grid>
+                                    <Rectangle Style="{StaticResource TableLine}" Visibility="{x:Bind ViewModel.HasRows, Mode=OneWay}" />
+
+                                    <ItemsControl AutomationProperties.AutomationId="subscriptions-rows"
+                                                  ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Rows), Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="rows:SubscriptionRow">
+                                                <Grid AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.SubscriptionId(Id)}"
+                                                      Background="{x:Bind controls:Ui.Selection(IsSelected)}">
+                                                    <Border controls:Hover.Enabled="True" Visibility="{x:Bind IsShown}">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="{StaticResource TableDefaultColumn}" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="{StaticResource TablePlanColumn}" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Border AutomationProperties.AutomationId="default"
+                                                                    Background="{StaticResource HitFillBrush}"
+                                                                    Padding="{StaticResource TableCellPadding}"
+                                                                    controls:Tap.Command="{x:Bind Choose}"
+                                                                    controls:Tap.Parameter="{x:Bind Id}">
+                                                                <controls:RadioMark IsChecked="{x:Bind IsDefault}"
+                                                                                    HorizontalAlignment="Left" />
+                                                            </Border>
+                                                            <Border Grid.Column="1" AutomationProperties.AutomationId="name"
+                                                                    Background="{StaticResource HitFillBrush}"
+                                                                    Padding="{StaticResource TableCellPadding}"
+                                                                    controls:Tap.Command="{x:Bind Select}"
+                                                                    controls:Tap.Parameter="{x:Bind Id}"
+                                                                    controls:DoubleTap.Action="{x:Bind Rename}"
+                                                                    controls:DoubleTap.Argument="{x:Bind Id}">
+                                                                <controls:MatchLabel Text="{x:Bind Name}" IsMatch="{x:Bind IsMatch}"
+                                                                                     TextStyle="{StaticResource TypeBody}" />
+                                                            </Border>
+                                                            <Border Grid.Column="2" AutomationProperties.AutomationId="plan"
+                                                                    Background="{StaticResource HitFillBrush}"
+                                                                    Padding="{StaticResource TableCellPadding}"
+                                                                    controls:Tap.Command="{x:Bind Select}"
+                                                                    controls:Tap.Parameter="{x:Bind Id}">
+                                                                <TextBlock Text="{x:Bind Plan}" Style="{StaticResource TypeBody}"
+                                                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+
+                                                    <!-- Renamed: the name becomes a text box with Save and Cancel. -->
+                                                    <StackPanel Visibility="{x:Bind IsEditing}" Padding="{StaticResource TableCellPadding}">
+                                                        <Grid ColumnSpacing="8">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBox Text="{x:Bind Editor.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                     MaxLength="32" Style="{StaticResource Field}"
+                                                                     controls:FocusOnShow.Enabled="True"
+                                                                     controls:Submit.Command="{x:Bind Editor.SaveCommand}" />
+                                                            <controls:CardButton Grid.Column="1" Kind="Accent" Text="{x:Bind T.SaveButton}"
+                                                                                 Command="{x:Bind Editor.SaveCommand}"
+                                                                                 MinWidth="{StaticResource FormButtonWidth}" />
+                                                            <controls:CardButton Grid.Column="2" Kind="Standard" Text="{x:Bind T.Cancel}"
+                                                                                 Command="{x:Bind Editor.CancelCommand}"
+                                                                                 MinWidth="{StaticResource FormButtonWidth}" />
+                                                        </Grid>
+                                                        <TextBlock Text="{x:Bind Editor.Error, Mode=OneWay}"
+                                                                   Visibility="{x:Bind Editor.HasError, Mode=OneWay}"
+                                                                   Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}"
+                                                                   Margin="{StaticResource SettingsEditorMargin}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- Nothing listed: an IDE's "Nothing to show", or the agent is not signed in. -->
+                                    <TextBlock Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.HasNoRows, Mode=OneWay}"
+                                               AutomationProperties.AutomationId="subscriptions-empty"
+                                               Style="{StaticResource TypeBody}" Foreground="{StaticResource TextTertiaryBrush}"
+                                               HorizontalAlignment="Center" Margin="{StaticResource TableEmptyMargin}" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{x:Bind ViewModel.T.SubscriptionsHelp, Mode=OneWay}"
+                                       AutomationProperties.AutomationId="subscriptions-help"
+                                       Style="{StaticResource TypeWrap}" Margin="{StaticResource TableHelpMargin}" />
+
+                            <!-- A new Claude subscription: name and setup token. -->
+                            <Border x:Name="ClaudeForm" Visibility="{x:Bind ViewModel.ShowAddForm, Mode=OneWay}"
+                                    Style="{StaticResource TreeForm}">
+                                <StackPanel>
+                                    <TextBlock Text="{x:Bind ViewModel.T.AddTitle, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}" />
+                                    <TextBlock Text="{x:Bind ViewModel.T.AddHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                               Margin="{StaticResource SettingsEditorMargin}" />
+                                    <TextBlock Text="{x:Bind ViewModel.T.AddName, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                               Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                    <TextBox Text="{x:Bind ViewModel.Add.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             MaxLength="32" Style="{StaticResource Field}"
+                                             AutomationProperties.AutomationId="claude-form-name"
+                                             controls:FocusOnShow.Enabled="True" />
+                                    <Grid Margin="{StaticResource SettingsFieldLabelMargin}">
+                                        <TextBlock Text="{x:Bind ViewModel.T.AddToken, Mode=OneWay}" Style="{StaticResource TypeBody}" />
+                                        <controls:CardButton Kind="Text" Text="{x:Bind ViewModel.T.AddGetToken, Mode=OneWay}"
+                                                             AutomationProperties.AutomationId="claude-form-get-token"
+                                                             HorizontalAlignment="Right"
+                                                             Command="{x:Bind ViewModel.Add.GetTokenCommand, Mode=OneWay}" />
+                                    </Grid>
+                                    <PasswordBox Password="{x:Bind ViewModel.Add.Token, Mode=TwoWay}"
+                                                 AutomationProperties.AutomationId="claude-form-token"
+                                                 controls:Submit.Command="{x:Bind ViewModel.Add.ConfirmCommand, Mode=OneWay}" />
+                                    <TextBlock Text="{x:Bind ViewModel.Add.Error, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.Add.HasError, Mode=OneWay}"
+                                               AutomationProperties.AutomationId="claude-form-error"
+                                               Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}"
+                                               Margin="{StaticResource SettingsEditorMargin}" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"
+                                                Margin="{StaticResource SettingsFormButtonsMargin}">
+                                        <controls:CardButton Kind="Accent" Text="{x:Bind ViewModel.T.AddButton, Mode=OneWay}"
+                                                             AutomationProperties.AutomationId="claude-form-confirm"
+                                                             Command="{x:Bind ViewModel.Add.ConfirmCommand, Mode=OneWay}"
+                                                             MinWidth="{StaticResource FormButtonWidth}" />
+                                        <controls:CardButton Kind="Standard" Text="{x:Bind ViewModel.T.Cancel, Mode=OneWay}"
+                                                             AutomationProperties.AutomationId="claude-form-cancel"
+                                                             Command="{x:Bind ViewModel.Add.CancelCommand, Mode=OneWay}"
+                                                             MinWidth="{StaticResource FormButtonWidth}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!--
+                              A new Codex or Antigravity subscription: name, the risk (Antigravity), and what its folder starts
+                              with, copied from the main one. The texts come from the form, which knows its agent.
+                            -->
+                            <Border x:Name="FolderForm" Visibility="{x:Bind ViewModel.ShowFolderAddForm, Mode=OneWay}"
+                                    Style="{StaticResource TreeForm}">
+                                <StackPanel>
+                                    <TextBlock Text="{x:Bind ViewModel.AddFolder.Title, Mode=OneWay}"
+                                               Style="{StaticResource TypeBodyStrong}" />
+                                    <TextBlock Text="{x:Bind ViewModel.AddFolder.Help, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                               Margin="{StaticResource SettingsEditorMargin}" />
+                                    <TextBlock Text="{x:Bind ViewModel.AddFolder.Warning, Mode=OneWay}"
+                                               AutomationProperties.AutomationId="folder-form-warning"
+                                               Visibility="{x:Bind ViewModel.AddFolder.HasWarning, Mode=OneWay}"
+                                               Style="{StaticResource TypeWrap}" Foreground="{StaticResource CautionBrush}"
+                                               Margin="{StaticResource SettingsEditorMargin}" />
+                                    <TextBlock Text="{x:Bind ViewModel.T.AddName, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                               Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                    <TextBox Text="{x:Bind ViewModel.AddFolder.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             MaxLength="32" Style="{StaticResource Field}"
+                                             AutomationProperties.AutomationId="folder-form-name"
+                                             controls:FocusOnShow.Enabled="True"
+                                             controls:Submit.Command="{x:Bind ViewModel.AddFolder.ConfirmCommand, Mode=OneWay}" />
+                                    <TextBlock Text="{x:Bind ViewModel.AddFolder.CopyField, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.AddFolder.HasChoices, Mode=OneWay}"
+                                               Style="{StaticResource TypeBody}" Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                    <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.AddFolder.Choices), Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="editors:SeedChoice">
+                                                <controls:RadioRow IsCheckBox="True" Text="{x:Bind Text}"
+                                                                   AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.SeedId(Item.Key)}"
+                                                                   IsChecked="{x:Bind IsChecked, Mode=OneWay}"
+                                                                   Run="{x:Bind ToggleCommand}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{x:Bind ViewModel.AddFolder.NothingText, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.AddFolder.HasNoChoices, Mode=OneWay}"
+                                               Style="{StaticResource TypeWrap}" Margin="{StaticResource SettingsFieldLabelMargin}" />
+                                    <TextBlock Text="{x:Bind ViewModel.AddFolder.Error, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.AddFolder.HasError, Mode=OneWay}"
+                                               Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}"
+                                               Margin="{StaticResource SettingsEditorMargin}" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"
+                                                Margin="{StaticResource SettingsFormButtonsMargin}">
+                                        <controls:CardButton Kind="Accent" Text="{x:Bind ViewModel.T.CodexAddButton, Mode=OneWay}"
+                                                             AutomationProperties.AutomationId="folder-form-confirm"
+                                                             Command="{x:Bind ViewModel.AddFolder.ConfirmCommand, Mode=OneWay}"
+                                                             MinWidth="{StaticResource FormButtonWidth}" />
+                                        <controls:CardButton Kind="Standard" Text="{x:Bind ViewModel.T.Cancel, Mode=OneWay}"
+                                                             AutomationProperties.AutomationId="folder-form-cancel"
+                                                             Command="{x:Bind ViewModel.AddFolder.CancelCommand, Mode=OneWay}"
+                                                             MinWidth="{StaticResource FormButtonWidth}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!--
+                          Agent versions: the agent select, a table of its installs (the radio drafts the one the tray runs, PATH
+                          marks what a terminal runs, a click selects the row a switch acts on), the version select with
+                          "Switch…", the feed's state and what a switch runs, then the freeze (drafted), who else updates the
+                          install, and a frozen agent that moved on.
+                        -->
+                        <StackPanel Visibility="{x:Bind ViewModel.IsVersionsPage, Mode=OneWay}">
+                            <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFormMargin}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Bind ViewModel.T.AgentField, Mode=OneWay}" Style="{StaticResource TypeBody}" />
+                                <controls:SelectBox Grid.Column="1" Width="{StaticResource SelectWidth}"
+                                                    AutomationProperties.AutomationId="versions-agent"
+                                                    Options="{x:Bind ViewModel.VersionAgentOptions, Mode=OneWay}"
+                                                    SelectedValue="{x:Bind ViewModel.SelectedVersionAgent, Mode=OneWay}"
+                                                    ChooseCommand="{x:Bind ViewModel.ChooseVersionAgentCommand}" />
+                            </Grid>
+
+                            <!-- The label and "scan again" on one line: the page has to fit the window without scrolling. -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <controls:MatchLabel Text="{x:Bind ViewModel.T.InstallsField, Mode=OneWay}"
+                                                     IsMatch="{x:Bind ViewModel.Highlight.Installs, Mode=OneWay}"
+                                                     TextStyle="{StaticResource TypeBody}" VerticalAlignment="Center" />
+                                <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Bind design:Icons.Refresh}"
+                                                     AutomationProperties.AutomationId="versions-rescan"
+                                                     Command="{x:Bind ViewModel.RescanCommand}"
+                                                     ToolTipService.ToolTip="{x:Bind ViewModel.T.RescanTip, Mode=OneWay}" />
+                            </Grid>
+                            <Border Style="{StaticResource Table}">
+                                <StackPanel>
+                                    <Grid Visibility="{x:Bind ViewModel.VersionsView.HasInstalls, Mode=OneWay}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                            <ColumnDefinition Width="{StaticResource TableMethodColumn}" />
+                                            <ColumnDefinition Width="{StaticResource TableVersionColumn}" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind ViewModel.T.ColumnTray, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.T.ColumnMethod, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind ViewModel.T.ColumnVersion, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        <TextBlock Grid.Column="3" Text="{x:Bind ViewModel.T.ColumnPath, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                    </Grid>
+                                    <Rectangle Style="{StaticResource TableLine}"
+                                               Visibility="{x:Bind ViewModel.VersionsView.HasInstalls, Mode=OneWay}" />
+
+                                    <ItemsControl AutomationProperties.AutomationId="versions-installs"
+                                                  ItemsSource="{x:Bind controls:Ui.Items(ViewModel.InstallRows), Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="rows:InstallRow">
+                                                <Grid AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.InstallId(Executable)}"
+                                                      Background="{x:Bind controls:Ui.Selection(IsSelected)}">
+                                                    <Border controls:Hover.Enabled="True"
+                                                            ToolTipService.ToolTip="{x:Bind Executable}">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                                <ColumnDefinition Width="{StaticResource TableMethodColumn}" />
+                                                                <ColumnDefinition Width="{StaticResource TableVersionColumn}" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Border AutomationProperties.AutomationId="tray"
+                                                                    Background="{StaticResource HitFillBrush}"
+                                                                    Padding="{StaticResource TableCellPadding}"
+                                                                    controls:Tap.Command="{x:Bind Choose}"
+                                                                    controls:Tap.Parameter="{x:Bind Executable}">
+                                                                <controls:RadioMark IsChecked="{x:Bind IsTray}"
+                                                                                    HorizontalAlignment="Left" />
+                                                            </Border>
+                                                            <Border Grid.Column="1" AutomationProperties.AutomationId="method"
+                                                                    Background="{StaticResource HitFillBrush}"
+                                                                    Padding="{StaticResource TableCellPadding}"
+                                                                    controls:Tap.Command="{x:Bind Select}"
+                                                                    controls:Tap.Parameter="{x:Bind Executable}">
+                                                                <TextBlock Text="{x:Bind Method}" Style="{StaticResource TypeBody}" />
+                                                            </Border>
+                                                            <Border Grid.Column="2" AutomationProperties.AutomationId="version"
+                                                                    Background="{StaticResource HitFillBrush}"
+                                                                    Padding="{StaticResource TableCellPadding}"
+                                                                    controls:Tap.Command="{x:Bind Select}"
+                                                                    controls:Tap.Parameter="{x:Bind Executable}">
+                                                                <TextBlock Text="{x:Bind Version}" Style="{StaticResource TypeBody}" />
+                                                            </Border>
+                                                            <Border Grid.Column="3" AutomationProperties.AutomationId="path"
+                                                                    Background="{StaticResource HitFillBrush}"
+                                                                    Padding="{StaticResource TableCellPadding}"
+                                                                    controls:Tap.Command="{x:Bind Select}"
+                                                                    controls:Tap.Parameter="{x:Bind Executable}">
+                                                                <Grid ColumnSpacing="6">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*" />
+                                                                        <ColumnDefinition Width="Auto" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="{x:Bind Executable}" Style="{StaticResource TypeBody}" controls:Ellipsis.Middle="True"
+                                                                               Foreground="{StaticResource TextSecondaryBrush}" />
+                                                                    <TextBlock Grid.Column="1" Text="{x:Bind OnPathText}"
+                                                                               Visibility="{x:Bind IsOnPath}"
+                                                                               Style="{StaticResource TypeCaption}"
+                                                                               Foreground="{StaticResource AccentTextBrush}" />
+                                                                </Grid>
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock Text="{x:Bind ViewModel.T.AgentNotInstalled, Mode=OneWay}"
+                                               AutomationProperties.AutomationId="versions-not-installed"
+                                               Visibility="{x:Bind ViewModel.HasNoInstallRows, Mode=OneWay}"
+                                               Style="{StaticResource TypeBody}" Foreground="{StaticResource TextTertiaryBrush}"
+                                               HorizontalAlignment="Center" Margin="{StaticResource TableEmptyMargin}" />
+                                </StackPanel>
+                            </Border>
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.InstallsHelp, Mode=OneWay}"
+                                                 AutomationProperties.AutomationId="versions-installs-help"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.Installs, Mode=OneWay}"
+                                                 TextStyle="{StaticResource TypeCaption}" Wrap="True"
+                                                 Margin="{StaticResource TableHelpMargin}" />
+                            <!-- The selected install: what removing it runs or removes (or why it cannot), and "Uninstall…". -->
+                            <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsEditorMargin}"
+                                  Visibility="{x:Bind ViewModel.VersionsView.HasInstalls, Mode=OneWay}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Bind ViewModel.VersionsView.UninstallHelp, Mode=OneWay}"
+                                           AutomationProperties.AutomationId="versions-uninstall-help"
+                                           Style="{StaticResource TypeWrap}" VerticalAlignment="Center" />
+                                <controls:CardButton Grid.Column="1" Kind="Standard"
+                                                     AutomationProperties.AutomationId="versions-uninstall"
+                                                     Text="{x:Bind ViewModel.T.UninstallButton, Mode=OneWay}"
+                                                     Command="{x:Bind ViewModel.UninstallAgentCommand}"
+                                                     IsEnabled="{x:Bind ViewModel.VersionsView.CanUninstall, Mode=OneWay}"
+                                                     MinWidth="{StaticResource FormButtonWidth}" VerticalAlignment="Center" />
+                            </Grid>
+
+                            <!-- Not installed: the methods to install the agent with, and the command the picked one runs. -->
+                            <StackPanel Visibility="{x:Bind ViewModel.HasNoInstallRows, Mode=OneWay}">
+                                <TextBlock Text="{x:Bind ViewModel.T.InstallTitle, Mode=OneWay}" Style="{StaticResource SectionTitle}"
+                                           Margin="{StaticResource SettingsSectionMargin}" />
+                                <Grid ColumnSpacing="{StaticResource FormLabelSpacing}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{x:Bind ViewModel.T.InstallField, Mode=OneWay}" Style="{StaticResource TypeBody}" />
+                                    <controls:SelectBox Grid.Column="1" Width="{StaticResource SelectWidth}"
+                                                        AutomationProperties.AutomationId="versions-install-method"
+                                                        Options="{x:Bind ViewModel.InstallMethodOptions, Mode=OneWay}"
+                                                        SelectedValue="{x:Bind ViewModel.SelectedInstallMethod, Mode=OneWay}"
+                                                        ChooseCommand="{x:Bind ViewModel.ChooseInstallMethodCommand}" />
+                                    <controls:CardButton Grid.Column="2" Kind="Accent"
+                                                         AutomationProperties.AutomationId="versions-install"
+                                                         Text="{x:Bind ViewModel.T.InstallButton, Mode=OneWay}"
+                                                         Command="{x:Bind ViewModel.InstallAgentCommand}"
+                                                         IsEnabled="{x:Bind ViewModel.VersionsView.CanInstall, Mode=OneWay}"
+                                                         MinWidth="{StaticResource FormButtonWidth}" />
+                                </Grid>
+                                <TextBlock Text="{x:Bind ViewModel.VersionsView.InstallHelp, Mode=OneWay}"
+                                           AutomationProperties.AutomationId="versions-install-help"
+                                           Visibility="{x:Bind ViewModel.VersionsView.HasInstallHelp, Mode=OneWay}"
+                                           Style="{StaticResource TypeWrap}" Margin="{StaticResource SettingsEditorMargin}" />
+                            </StackPanel>
+
+                            <!-- Installed: the version the selected install moves to. -->
+                            <StackPanel Visibility="{x:Bind ViewModel.VersionsView.HasInstalls, Mode=OneWay}">
+                                <TextBlock Text="{x:Bind ViewModel.T.VersionTitle, Mode=OneWay}" Style="{StaticResource SectionTitle}"
+                                           Margin="{StaticResource SettingsSectionMargin}" />
+                                <Grid ColumnSpacing="{StaticResource FormLabelSpacing}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{x:Bind ViewModel.T.SwitchField, Mode=OneWay}" Style="{StaticResource TypeBody}" />
+                                    <controls:SelectBox Grid.Column="1" Width="{StaticResource SelectWidth}"
+                                                        AutomationProperties.AutomationId="versions-target"
+                                                        Options="{x:Bind ViewModel.TargetVersionOptions, Mode=OneWay}"
+                                                        SelectedValue="{x:Bind ViewModel.SelectedTargetVersion, Mode=OneWay}"
+                                                        ChooseCommand="{x:Bind ViewModel.ChooseTargetVersionCommand}" />
+                                    <controls:CardButton Grid.Column="2" Kind="Accent"
+                                                         AutomationProperties.AutomationId="versions-switch"
+                                                         Text="{x:Bind ViewModel.T.SwitchButton, Mode=OneWay}"
+                                                         Command="{x:Bind ViewModel.SwitchVersionCommand}"
+                                                         IsEnabled="{x:Bind ViewModel.VersionsView.CanSwitch, Mode=OneWay}"
+                                                         MinWidth="{StaticResource FormButtonWidth}" />
+                                </Grid>
+                                <TextBlock Text="{x:Bind ViewModel.VersionsView.FeedStatus, Mode=OneWay}"
+                                           AutomationProperties.AutomationId="versions-feed-status"
+                                           Visibility="{x:Bind ViewModel.VersionsView.HasFeedStatus, Mode=OneWay}"
+                                           Style="{StaticResource TypeWrap}"
+                                           Foreground="{x:Bind settings:SettingsUi.FeedText(ViewModel.VersionsView.IsFeedError), Mode=OneWay}"
+                                           Margin="{StaticResource TableHelpMargin}" />
+                                <TextBlock Text="{x:Bind ViewModel.VersionsView.SwitchHelp, Mode=OneWay}"
+                                           AutomationProperties.AutomationId="versions-switch-help"
+                                           Visibility="{x:Bind ViewModel.VersionsView.HasSwitchHelp, Mode=OneWay}"
+                                           Style="{StaticResource TypeWrap}" Margin="{StaticResource SettingsEditorMargin}" />
+                                <TextBlock Text="{x:Bind ViewModel.T.SwitchStillUpdating, Mode=OneWay}"
+                                           AutomationProperties.AutomationId="versions-still-updating"
+                                           Visibility="{x:Bind ViewModel.VersionsView.ShowStillUpdating, Mode=OneWay}"
+                                           Style="{StaticResource TypeWrap}" Foreground="{StaticResource CautionBrush}"
+                                           Margin="{StaticResource SettingsEditorMargin}" />
+                            </StackPanel>
+
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.UpdatesTitle, Mode=OneWay}"
+                                                 AutomationProperties.AutomationId="versions-updates-title"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.Freeze, Mode=OneWay}"
+                                                 TextStyle="{StaticResource SectionTitle}"
+                                                 Margin="{StaticResource SettingsSectionMargin}" />
+                            <controls:RadioRow IsCheckBox="True" Text="{x:Bind ViewModel.T.FreezeUpdates, Mode=OneWay}"
+                                               AutomationProperties.AutomationId="versions-freeze"
+                                               IsChecked="{x:Bind ViewModel.VersionsView.FreezeChecked, Mode=OneWay}"
+                                               Run="{x:Bind ViewModel.ToggleFreezeCommand}"
+                                               IsEnabled="{x:Bind ViewModel.VersionsView.CanFreeze, Mode=OneWay}" />
+                            <TextBlock Text="{x:Bind ViewModel.VersionsView.FreezeHelp, Mode=OneWay}"
+                                       AutomationProperties.AutomationId="versions-freeze-help"
+                                       ToolTipService.ToolTip="{x:Bind ViewModel.VersionsView.FreezePlaces, Mode=OneWay}"
+                                       Style="{StaticResource TypeWrap}" Margin="{StaticResource SettingsEditorMargin}" />
+                            <TextBlock Text="{x:Bind ViewModel.VersionsView.UpdatesNote, Mode=OneWay}"
+                                       AutomationProperties.AutomationId="versions-updates-note"
+                                       Visibility="{x:Bind ViewModel.VersionsView.HasUpdatesNote, Mode=OneWay}"
+                                       Style="{StaticResource TypeWrap}" Margin="{StaticResource SettingsEditorMargin}" />
+                            <StackPanel AutomationProperties.AutomationId="versions-drift"
+                                        Visibility="{x:Bind ViewModel.VersionsView.HasDrift, Mode=OneWay}"
+                                        Margin="{StaticResource SettingsEditorMargin}">
+                                <TextBlock Text="{x:Bind ViewModel.VersionsView.DriftText, Mode=OneWay}"
+                                           AutomationProperties.AutomationId="versions-drift-text"
+                                           Style="{StaticResource TypeWrap}" Foreground="{StaticResource CautionBrush}" />
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="{StaticResource SettingsFormButtonsMargin}">
+                                    <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="versions-switch-back"
+                                                         Text="{x:Bind ViewModel.VersionsView.SwitchBackText, Mode=OneWay}"
+                                                         Command="{x:Bind ViewModel.SwitchBackCommand}"
+                                                         IsEnabled="{x:Bind ViewModel.VersionsView.CanSwitchBack, Mode=OneWay}" />
+                                    <controls:CardButton Kind="Text" AutomationProperties.AutomationId="versions-keep"
+                                                         Text="{x:Bind ViewModel.VersionsView.KeepText, Mode=OneWay}"
+                                                         Command="{x:Bind ViewModel.KeepVersionCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!--
+                          Launch configurations, like an IDE's run configurations: the agent select, the table of its
+                          configurations ("without configuration" first; the radio drafts the one "New agent" uses; + − ⧉),
+                          then the selected one's editor: name, flags (− ↑ ↓), environment variables (−), the command line it
+                          adds and its problems. The row editors are objects of their own, so typing never rebuilds a row.
+                        -->
+                        <StackPanel Visibility="{x:Bind ViewModel.IsConfigurationsPage, Mode=OneWay}">
+                            <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFormMargin}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Bind ViewModel.T.AgentField, Mode=OneWay}" Style="{StaticResource TypeBody}" />
+                                <controls:SelectBox Grid.Column="1" Width="{StaticResource SelectWidth}"
+                                                    AutomationProperties.AutomationId="configurations-agent"
+                                                    Options="{x:Bind ViewModel.LaunchAgentOptions, Mode=OneWay}"
+                                                    SelectedValue="{x:Bind ViewModel.SelectedLaunchAgent, Mode=OneWay}"
+                                                    ChooseCommand="{x:Bind ViewModel.ChooseLaunchAgentCommand}" />
+                            </Grid>
+
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.ConfigurationsField, Mode=OneWay}"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.Configurations, Mode=OneWay}"
+                                                 TextStyle="{StaticResource TypeBody}" Margin="{StaticResource TableLabelMargin}" />
+                            <Border Style="{StaticResource Table}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Padding="{StaticResource TableToolbarPadding}"
+                                                Spacing="{StaticResource TableToolbarSpacing}">
+                                        <!-- "New configuration…": an empty one or a copy of one of the agent's presets. -->
+                                        <controls:SelectBox Width="{StaticResource AddPickerWidth}"
+                                                            AutomationProperties.AutomationId="configurations-new"
+                                                            PopupWidth="{StaticResource AddPickerListWidth}"
+                                                            Placeholder="{x:Bind ViewModel.T.NewConfiguration, Mode=OneWay}"
+                                                            Options="{x:Bind ViewModel.NewConfigOptions, Mode=OneWay}"
+                                                            ChooseCommand="{x:Bind ViewModel.AddConfigFromCommand}"
+                                                            ToolTipService.ToolTip="{x:Bind ViewModel.T.AddConfiguration, Mode=OneWay}" />
+                                        <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Minus}"
+                                                             AutomationProperties.AutomationId="configurations-remove"
+                                                             Command="{x:Bind ViewModel.RemoveConfigCommand}"
+                                                             IsEnabled="{x:Bind ViewModel.CanRemoveConfig, Mode=OneWay}"
+                                                             ToolTipService.ToolTip="{x:Bind ViewModel.T.RemoveConfiguration, Mode=OneWay}" />
+                                        <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Copy}"
+                                                             AutomationProperties.AutomationId="configurations-copy"
+                                                             Command="{x:Bind ViewModel.CopyConfigCommand}"
+                                                             IsEnabled="{x:Bind ViewModel.CanRemoveConfig, Mode=OneWay}"
+                                                             ToolTipService.ToolTip="{x:Bind ViewModel.T.CopyConfiguration, Mode=OneWay}" />
+                                    </StackPanel>
+                                    <Rectangle Style="{StaticResource TableLine}" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="{StaticResource TableArgumentsColumn}" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind ViewModel.T.ColumnDefault, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.T.ColumnName, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind ViewModel.T.ColumnArguments, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                    </Grid>
+                                    <Rectangle Style="{StaticResource TableLine}" />
+                                    <ItemsControl AutomationProperties.AutomationId="configurations-rows"
+                                                  ItemsSource="{x:Bind controls:Ui.Items(ViewModel.ConfigRows), Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="rows:LaunchConfigRow">
+                                                <Grid AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.ConfigId(Key)}"
+                                                      Background="{x:Bind controls:Ui.Selection(IsSelected)}">
+                                                    <Border controls:Hover.Enabled="True">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="{StaticResource TableArgumentsColumn}" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Border AutomationProperties.AutomationId="default"
+                                                                    Background="{StaticResource HitFillBrush}"
+                                                                    Padding="{StaticResource TableCellPadding}"
+                                                                    controls:Tap.Command="{x:Bind Choose}"
+                                                                    controls:Tap.Parameter="{x:Bind Id}">
+                                                                <controls:RadioMark IsChecked="{x:Bind IsDefault}"
+                                                                                    HorizontalAlignment="Left" />
+                                                            </Border>
+                                                            <Border Grid.Column="1" AutomationProperties.AutomationId="name"
+                                                                    Background="{StaticResource HitFillBrush}"
+                                                                    Padding="{StaticResource TableCellPadding}"
+                                                                    controls:Tap.Command="{x:Bind Select}"
+                                                                    controls:Tap.Parameter="{x:Bind Id}">
+                                                                <TextBlock Text="{x:Bind Name}" Style="{StaticResource TypeBody}"
+                                                                           Foreground="{x:Bind settings:SettingsUi.Secondary(IsNone)}" />
+                                                            </Border>
+                                                            <Border Grid.Column="2" AutomationProperties.AutomationId="arguments"
+                                                                    Background="{StaticResource HitFillBrush}"
+                                                                    Padding="{StaticResource TableCellPadding}"
+                                                                    controls:Tap.Command="{x:Bind Select}"
+                                                                    controls:Tap.Parameter="{x:Bind Id}">
+                                                                <TextBlock Text="{x:Bind Arguments}" Style="{StaticResource TypeBody}"
+                                                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.ConfigurationsHelp, Mode=OneWay}"
+                                                 AutomationProperties.AutomationId="configurations-help"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.Configurations, Mode=OneWay}"
+                                                 TextStyle="{StaticResource TypeCaption}" Wrap="True"
+                                                 Margin="{StaticResource TableHelpMargin}" />
+
+                            <!-- The agent's subscriptions: each starts with its own configuration or the agent's default. -->
+                            <StackPanel Visibility="{x:Bind ViewModel.HasSubscriptionConfigRows, Mode=OneWay}">
+                                <TextBlock Text="{x:Bind ViewModel.T.SubscriptionsField, Mode=OneWay}"
+                                           Style="{StaticResource TypeBody}" Margin="{StaticResource TableLabelMargin}" />
+                                <Border Style="{StaticResource Table}">
+                                    <ItemsControl AutomationProperties.AutomationId="configurations-subscriptions"
+                                                  ItemsSource="{x:Bind controls:Ui.Items(ViewModel.SubscriptionConfigRows), Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="rows:SubscriptionConfigRow">
+                                                <Grid AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.SubscriptionConfigId(Id)}"
+                                                      Padding="{StaticResource TableCellPadding}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{x:Bind Name}" Style="{StaticResource TypeBody}" />
+                                                    <controls:SelectBox Grid.Column="1" AutomationProperties.AutomationId="choice"
+                                                                        Width="{StaticResource SelectWidth}"
+                                                                        Options="{x:Bind Options}"
+                                                                        SelectedValue="{x:Bind Selected}"
+                                                                        ChooseCommand="{x:Bind Choose}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                                <TextBlock Text="{x:Bind ViewModel.T.SubscriptionsConfigHelp, Mode=OneWay}"
+                                           Style="{StaticResource TypeWrap}" Margin="{StaticResource TableHelpMargin}" />
+                            </StackPanel>
+
+                            <!-- The selected configuration. -->
+                            <StackPanel Visibility="{x:Bind ViewModel.HasConfigEditor, Mode=OneWay}">
+                                <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsSectionMargin}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{x:Bind ViewModel.T.ConfigNameField, Mode=OneWay}"
+                                               Style="{StaticResource TypeBody}" />
+                                    <TextBox Grid.Column="1"
+                                             Text="{x:Bind ViewModel.ConfigName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             MaxLength="40" AutomationProperties.AutomationId="config-name"
+                                             Style="{StaticResource Field}" />
+                                </Grid>
+
+                                <TextBlock Text="{x:Bind ViewModel.T.ArgumentsField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                           Margin="{StaticResource TableLabelMargin}" />
+                                <Border Style="{StaticResource Table}">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Padding="{StaticResource TableToolbarPadding}"
+                                                    Spacing="{StaticResource TableToolbarSpacing}">
+                                            <controls:SelectBox Width="{StaticResource AddPickerWidth}"
+                                                                AutomationProperties.AutomationId="config-add-flag"
+                                                                PopupWidth="{StaticResource AddPickerListWidth}"
+                                                                Placeholder="{x:Bind ViewModel.T.AddFlag, Mode=OneWay}"
+                                                                Options="{x:Bind ViewModel.FlagOptions, Mode=OneWay}"
+                                                                ChooseCommand="{x:Bind ViewModel.AddFlagCommand}" />
+                                            <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Minus}"
+                                                                 Command="{x:Bind ViewModel.RemoveFlagCommand}"
+                                                                 IsEnabled="{x:Bind ViewModel.CanRemoveFlag, Mode=OneWay}"
+                                                                 ToolTipService.ToolTip="{x:Bind ViewModel.T.RemoveRow, Mode=OneWay}" />
+                                            <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.ArrowUp}"
+                                                                 Command="{x:Bind ViewModel.MoveFlagUpCommand}"
+                                                                 IsEnabled="{x:Bind ViewModel.CanRemoveFlag, Mode=OneWay}"
+                                                                 ToolTipService.ToolTip="{x:Bind ViewModel.T.MoveUp, Mode=OneWay}" />
+                                            <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.ArrowDown}"
+                                                                 Command="{x:Bind ViewModel.MoveFlagDownCommand}"
+                                                                 IsEnabled="{x:Bind ViewModel.CanRemoveFlag, Mode=OneWay}"
+                                                                 ToolTipService.ToolTip="{x:Bind ViewModel.T.MoveDown, Mode=OneWay}" />
+                                        </StackPanel>
+                                        <Rectangle Style="{StaticResource TableLine}"
+                                                   Visibility="{x:Bind ViewModel.HasFlagRows, Mode=OneWay}" />
+                                        <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.FlagRows), Mode=OneWay}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="editors:FlagRowEditor">
+                                                    <Grid Background="{x:Bind controls:Ui.Selection(IsSelected), Mode=OneWay}"
+                                                          ToolTipService.ToolTip="{x:Bind Tip, Mode=OneWay}">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="{StaticResource TableFlagColumn}" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Background="{StaticResource HitFillBrush}"
+                                                                Padding="{StaticResource TableCellPadding}"
+                                                                controls:Tap.Command="{x:Bind SelectCommand}">
+                                                            <Grid>
+                                                                <TextBlock Text="{x:Bind Flag, Mode=OneWay}"
+                                                                           Visibility="{x:Bind IsKnown, Mode=OneWay}"
+                                                                           Style="{StaticResource TypeBody}"
+                                                                           Foreground="{x:Bind settings:SettingsUi.CautionIf(IsDangerous), Mode=OneWay}" />
+                                                                <TextBox Text="{x:Bind Flag, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                         Visibility="{x:Bind IsCustom, Mode=OneWay}"
+                                                                         Style="{StaticResource Field}" />
+                                                            </Grid>
+                                                        </Border>
+                                                        <Border Grid.Column="1" Padding="{StaticResource TableCellPadding}">
+                                                            <Grid>
+                                                                <TextBlock Text="—" Visibility="{x:Bind IsSwitch, Mode=OneWay}"
+                                                                           Style="{StaticResource TypeBody}"
+                                                                           Foreground="{StaticResource TextTertiaryBrush}" />
+                                                                <controls:SelectBox Visibility="{x:Bind IsChoice, Mode=OneWay}"
+                                                                                    HorizontalAlignment="Stretch"
+                                                                                    Options="{x:Bind Choices, Mode=OneWay}"
+                                                                                    SelectedValue="{x:Bind SelectedChoice, Mode=OneWay}"
+                                                                                    ChooseCommand="{x:Bind ChooseValueCommand}" />
+                                                                <TextBox Text="{x:Bind Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                         Visibility="{x:Bind IsText, Mode=OneWay}"
+                                                                         Style="{StaticResource Field}" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="{x:Bind ViewModel.T.EnvironmentField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                           Margin="{StaticResource TableLabelMargin}" />
+                                <Border Style="{StaticResource Table}">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Padding="{StaticResource TableToolbarPadding}"
+                                                    Spacing="{StaticResource TableToolbarSpacing}">
+                                            <controls:SelectBox Width="{StaticResource AddPickerWidth}"
+                                                                AutomationProperties.AutomationId="config-add-variable"
+                                                                PopupWidth="{StaticResource AddPickerListWidth}"
+                                                                Placeholder="{x:Bind ViewModel.T.AddVariable, Mode=OneWay}"
+                                                                Options="{x:Bind ViewModel.EnvOptions, Mode=OneWay}"
+                                                                ChooseCommand="{x:Bind ViewModel.AddVariableCommand}" />
+                                            <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Minus}"
+                                                                 AutomationProperties.AutomationId="config-remove-variable"
+                                                                 Command="{x:Bind ViewModel.RemoveVariableCommand}"
+                                                                 IsEnabled="{x:Bind ViewModel.CanRemoveVariable, Mode=OneWay}"
+                                                                 ToolTipService.ToolTip="{x:Bind ViewModel.T.RemoveRow, Mode=OneWay}" />
+                                        </StackPanel>
+                                        <Rectangle Style="{StaticResource TableLine}"
+                                                   Visibility="{x:Bind ViewModel.HasEnvRows, Mode=OneWay}" />
+                                        <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.EnvRows), Mode=OneWay}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="editors:EnvRowEditor">
+                                                    <Grid AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.EnvId(Name), Mode=OneWay}"
+                                                          Background="{x:Bind controls:Ui.Selection(IsSelected), Mode=OneWay}"
+                                                          ToolTipService.ToolTip="{x:Bind Help, Mode=OneWay}">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="{StaticResource TableFlagColumn}" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Background="{StaticResource HitFillBrush}"
+                                                                Padding="{StaticResource TableCellPadding}"
+                                                                controls:Tap.Command="{x:Bind SelectCommand}">
+                                                            <Grid>
+                                                                <TextBlock Text="{x:Bind Name, Mode=OneWay}"
+                                                                           Visibility="{x:Bind IsKnown, Mode=OneWay}"
+                                                                           Style="{StaticResource TypeBody}" />
+                                                                <TextBox Text="{x:Bind Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                         Visibility="{x:Bind IsCustom, Mode=OneWay}"
+                                                                         Style="{StaticResource Field}" />
+                                                            </Grid>
+                                                        </Border>
+                                                        <Border Grid.Column="1" Padding="{StaticResource TableCellPadding}">
+                                                            <TextBox Text="{x:Bind Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                     AutomationProperties.AutomationId="value"
+                                                                     Style="{StaticResource Field}" />
+                                                        </Border>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="{x:Bind ViewModel.ConfigPreview, Mode=OneWay}"
+                                           AutomationProperties.AutomationId="config-preview"
+                                           Style="{StaticResource TypeWrap}" Margin="{StaticResource TableHelpMargin}" />
+                                <TextBlock Text="{x:Bind ViewModel.ConfigProblems, Mode=OneWay}"
+                                           Visibility="{x:Bind ViewModel.HasConfigProblems, Mode=OneWay}"
+                                           AutomationProperties.AutomationId="config-problems"
+                                           Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}"
+                                           Margin="{StaticResource SettingsEditorMargin}" />
+                            </StackPanel>
+
+                            <!-- What the tray itself sets in the agent's process (read-only): name, value, a tag, what it is for. -->
+                            <TextBlock Text="{x:Bind ViewModel.T.TrayVariablesField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                       Margin="{StaticResource SettingsSectionMargin}" />
+                            <Border Style="{StaticResource Table}">
+                                <ItemsControl AutomationProperties.AutomationId="configurations-tray-variables"
+                                              ItemsSource="{x:Bind controls:Ui.Items(ViewModel.TrayVariableRows), Mode=OneWay}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="rows:TrayVariableRow">
+                                            <StackPanel Padding="{StaticResource TableCellPadding}"
+                                                        ToolTipService.ToolTip="{x:Bind Help}">
+                                                <Grid ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{x:Bind Name}" Style="{StaticResource TypeBody}"
+                                                               Foreground="{StaticResource TextSecondaryBrush}" />
+                                                    <TextBlock Grid.Column="1" Text="{x:Bind Value}" Style="{StaticResource TypeBody}"
+                                                               Foreground="{StaticResource TextTertiaryBrush}" />
+                                                    <TextBlock Grid.Column="2" Text="{x:Bind Tag}" Style="{StaticResource TypeCaption}"
+                                                               Foreground="{StaticResource CautionBrush}" />
+                                                </Grid>
+                                                <TextBlock Text="{x:Bind Help}" Style="{StaticResource TypeWrap}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                            <TextBlock Text="{x:Bind ViewModel.T.TrayVariablesHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                       Margin="{StaticResource TableHelpMargin}" />
+                        </StackPanel>
+
+                        <!-- Folders: the default one. -->
+                        <StackPanel Visibility="{x:Bind ViewModel.IsFoldersPage, Mode=OneWay}">
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.DefaultFolderMenu, Mode=OneWay}"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.DefaultFolder, Mode=OneWay}"
+                                                 TextStyle="{StaticResource SectionTitle}"
+                                                 Margin="{StaticResource SettingsSectionMargin}" />
+                            <controls:RadioRow Text="{x:Bind ViewModel.T.LastUsedFolder, Mode=OneWay}"
+                                               Detail="{x:Bind ViewModel.LastFolderText, Mode=OneWay}"
+                                               AutomationProperties.AutomationId="folders-last"
+                                               IsChecked="{x:Bind ViewModel.FolderLastUsed, Mode=OneWay}"
+                                               Run="{x:Bind ViewModel.UseLastFolderCommand}" />
+                            <!-- The button sits beside the row, not in it: a click on it must not also pin the current folder. -->
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <controls:RadioRow Text="{x:Bind ViewModel.T.AlwaysFolder, Mode=OneWay}"
+                                                   AutomationProperties.AutomationId="folders-pinned"
+                                                   Detail="{x:Bind ViewModel.PinnedFolderText, Mode=OneWay}"
+                                                   IsChecked="{x:Bind ViewModel.FolderPinned, Mode=OneWay}"
+                                                   Run="{x:Bind ViewModel.PinFolderCommand}" />
+                                <controls:CardButton Grid.Column="1" Kind="Standard"
+                                                     AutomationProperties.AutomationId="folders-choose"
+                                                     Text="{x:Bind ViewModel.T.ChooseFolder, Mode=OneWay}"
+                                                     Command="{x:Bind ViewModel.ChooseFolderCommand}" />
+                            </Grid>
+                        </StackPanel>
+
+                        <!-- Terminal: a new Windows Terminal window or a tab of the last one. -->
+                        <StackPanel Visibility="{x:Bind ViewModel.IsTerminalPage, Mode=OneWay}">
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.WindowsTerminal, Mode=OneWay}"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.Terminal, Mode=OneWay}"
+                                                 TextStyle="{StaticResource SectionTitle}"
+                                                 Margin="{StaticResource SettingsSectionMargin}" />
+                            <TextBlock Text="{x:Bind ViewModel.T.TerminalHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                       Margin="{StaticResource SettingsHelpMargin}" />
+                            <controls:RadioRow Text="{x:Bind ViewModel.T.TerminalNewWindow, Mode=OneWay}"
+                                               IsChecked="{x:Bind ViewModel.TerminalNewWindow, Mode=OneWay}"
+                                               Run="{x:Bind ViewModel.NewWindowCommand}" />
+                            <controls:RadioRow Text="{x:Bind ViewModel.T.TerminalNewTab, Mode=OneWay}"
+                                               IsChecked="{x:Bind ViewModel.TerminalNewTab, Mode=OneWay}"
+                                               Run="{x:Bind ViewModel.NewTabCommand}" />
+                        </StackPanel>
+
+                        <!--
+                          Session history: the project folders, each with a check box to pin its tab (right after "All") and one
+                          to show it (unticked, it leaves the history with its sessions).
+                        -->
+                        <StackPanel Visibility="{x:Bind ViewModel.IsHistoryPage, Mode=OneWay}">
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.HistoryFoldersTitle, Mode=OneWay}"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.HistoryFolders, Mode=OneWay}"
+                                                 TextStyle="{StaticResource SectionTitle}"
+                                                 Margin="{StaticResource SettingsSectionMargin}" />
+                            <Border Style="{StaticResource Table}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Padding="{StaticResource TableToolbarPadding}"
+                                                Spacing="{StaticResource TableToolbarSpacing}">
+                                        <controls:CardButton Kind="Text" Text="{x:Bind ViewModel.T.AddHistoryFolder, Mode=OneWay}"
+                                                             Command="{x:Bind ViewModel.AddHistoryFolderCommand}" />
+                                    </StackPanel>
+                                    <Rectangle Style="{StaticResource TableLine}" />
+                                    <Grid Visibility="{x:Bind ViewModel.HasHistoryRows, Mode=OneWay}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                            <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind ViewModel.T.ColumnPinned, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.T.ColumnShown, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind ViewModel.T.ColumnFolder, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                    </Grid>
+                                    <Rectangle Style="{StaticResource TableLine}"
+                                               Visibility="{x:Bind ViewModel.HasHistoryRows, Mode=OneWay}" />
+                                    <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.HistoryRows), Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="rows:HistoryFolderRow">
+                                                <Border controls:Hover.Enabled="True"
+                                                        AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.HistoryFolderId(Folder)}"
+                                                        ToolTipService.ToolTip="{x:Bind Folder}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                            <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border AutomationProperties.AutomationId="pinned"
+                                                                Background="{StaticResource HitFillBrush}"
+                                                                Padding="{StaticResource TableCellPadding}"
+                                                                controls:Tap.Command="{x:Bind TogglePin}"
+                                                                controls:Tap.Parameter="{x:Bind Folder}">
+                                                            <controls:CheckMark IsChecked="{x:Bind IsPinned}" />
+                                                        </Border>
+                                                        <Border Grid.Column="1" AutomationProperties.AutomationId="shown"
+                                                                Background="{StaticResource HitFillBrush}"
+                                                                Padding="{StaticResource TableCellPadding}"
+                                                                controls:Tap.Command="{x:Bind ToggleShown}"
+                                                                controls:Tap.Parameter="{x:Bind Folder}">
+                                                            <controls:CheckMark IsChecked="{x:Bind IsShown}" />
+                                                        </Border>
+                                                        <TextBlock Grid.Column="2" Text="{x:Bind Folder}" Style="{StaticResource TypeBody}" controls:Ellipsis.Middle="True"
+                                                                   Foreground="{x:Bind settings:SettingsUi.TertiaryUnless(IsShown)}"
+                                                                   Margin="{StaticResource TableCellPadding}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{x:Bind ViewModel.T.NothingToShow, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.HasNoHistoryRows, Mode=OneWay}"
+                                               Style="{StaticResource TypeBody}" Foreground="{StaticResource TextTertiaryBrush}"
+                                               HorizontalAlignment="Center" Margin="{StaticResource TableEmptyMargin}" />
+                                </StackPanel>
+                            </Border>
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.HistoryFoldersHelp, Mode=OneWay}"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.HistoryFolders, Mode=OneWay}"
+                                                 TextStyle="{StaticResource TypeCaption}" Wrap="True"
+                                                 Margin="{StaticResource TableHelpMargin}" />
+                        </StackPanel>
+
+                        <!--
+                          Keyboard shortcuts, like an IDE's keymap: a toolbar (expand all, collapse all, record the selected
+                          action's shortcut, remove it; the filter and "find by shortcut" on the right), then the actions in
+                          folders, each with its keys as a key cap.
+                        -->
+                        <StackPanel Visibility="{x:Bind ViewModel.IsShortcutsPage, Mode=OneWay}">
+                            <Grid ColumnSpacing="{StaticResource TableToolbarSpacing}" Margin="{StaticResource KeymapToolbarMargin}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" Spacing="{StaticResource TableToolbarSpacing}"
+                                            VerticalAlignment="Center">
+                                    <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.ExpandAll}"
+                                                         Command="{x:Bind ViewModel.ExpandAllShortcutsCommand}"
+                                                         ToolTipService.ToolTip="{x:Bind ViewModel.T.ExpandAll, Mode=OneWay}" />
+                                    <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.CollapseAll}"
+                                                         Command="{x:Bind ViewModel.CollapseAllShortcutsCommand}"
+                                                         ToolTipService.ToolTip="{x:Bind ViewModel.T.CollapseAll, Mode=OneWay}" />
+                                    <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Rename}"
+                                                         Command="{x:Bind ViewModel.EditShortcutCommand}"
+                                                         IsEnabled="{x:Bind ViewModel.CanEditShortcut, Mode=OneWay}"
+                                                         ToolTipService.ToolTip="{x:Bind ViewModel.T.EditShortcut, Mode=OneWay}" />
+                                    <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Minus}"
+                                                         Command="{x:Bind ViewModel.RemoveShortcutCommand}"
+                                                         IsEnabled="{x:Bind ViewModel.CanRemoveShortcut, Mode=OneWay}"
+                                                         ToolTipService.ToolTip="{x:Bind ViewModel.T.RemoveShortcut, Mode=OneWay}" />
+                                </StackPanel>
+                                <TextBox Grid.Column="2"
+                                         Text="{x:Bind ViewModel.ShortcutFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.AutomationId="shortcuts-filter"
+                                         PlaceholderText="{x:Bind ViewModel.T.ShortcutFilter, Mode=OneWay}"
+                                         Width="{StaticResource KeymapFilterWidth}" Style="{StaticResource Field}" />
+                                <controls:CardButton Grid.Column="3" Icon="{x:Bind design:Icons.Keyboard}"
+                                                     Kind="{x:Bind settings:SettingsUi.FindKind(ViewModel.IsFindingShortcut), Mode=OneWay}"
+                                                     Command="{x:Bind ViewModel.FindShortcutCommand}"
+                                                     ToolTipService.ToolTip="{x:Bind ViewModel.T.FindByShortcut, Mode=OneWay}"
+                                                     VerticalAlignment="Center" />
+                            </Grid>
+
+                            <Border Style="{StaticResource Table}">
+                                <StackPanel Padding="{StaticResource KeymapTreePadding}">
+                                    <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.ShortcutRows), Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="rows:ShortcutRow">
+                                                <!-- The selection fill under the row's hover fill. -->
+                                                <Grid Background="{x:Bind controls:Ui.Selection(IsSelected)}">
+                                                    <!-- A folder: chevron, folder icon, name; a click opens or closes it. -->
+                                                    <Border controls:Hover.Enabled="True" Visibility="{x:Bind IsGroup}"
+                                                            Padding="{StaticResource KeymapGroupPadding}"
+                                                            controls:Tap.Command="{x:Bind Toggle}"
+                                                            controls:Tap.Parameter="{x:Bind settings:SettingsUi.EnumName(Group)}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource KeymapIconSpacing}">
+                                                            <controls:Glyph Icon="{x:Bind settings:SettingsUi.Chevron(IsExpanded)}" />
+                                                            <controls:Glyph Icon="{x:Bind design:Icons.Folder}" />
+                                                            <TextBlock Text="{x:Bind Title}" Style="{StaticResource TypeBody}" />
+                                                        </StackPanel>
+                                                    </Border>
+
+                                                    <!-- An action: name and keys; a click selects it, a double click records its shortcut. -->
+                                                    <Border controls:Hover.Enabled="True" Visibility="{x:Bind IsAction}"
+                                                            AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.ShortcutId(Action)}"
+                                                            Padding="{StaticResource KeymapActionPadding}"
+                                                            controls:Tap.Command="{x:Bind Select}"
+                                                            controls:Tap.Parameter="{x:Bind settings:SettingsUi.ActionName(Action)}"
+                                                            controls:DoubleTap.Action="{x:Bind Record}"
+                                                            controls:DoubleTap.Argument="{x:Bind settings:SettingsUi.ActionName(Action)}">
+                                                        <Grid ColumnSpacing="{StaticResource FormLabelSpacing}">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="Auto" />
+                                                                <RowDefinition Height="Auto" />
+                                                            </Grid.RowDefinitions>
+                                                            <controls:MatchLabel Text="{x:Bind Title}" IsMatch="{x:Bind IsMatch}"
+                                                                                 TextStyle="{StaticResource TypeBody}"
+                                                                                 VerticalAlignment="Center" />
+                                                            <Border Grid.Column="1" Style="{StaticResource KeyCap}"
+                                                                    BorderBrush="{x:Bind settings:SettingsUi.KeyCapStroke(IsRecording)}"
+                                                                    Visibility="{x:Bind ShowKeys}">
+                                                                <TextBlock Text="{x:Bind Keys}" Style="{StaticResource TitleBarText}" />
+                                                            </Border>
+                                                            <TextBlock Grid.Column="1" Text="{x:Bind Keys}" Visibility="{x:Bind ShowNotSet}"
+                                                                       Style="{StaticResource TypeCaptionTertiary}" />
+                                                            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{x:Bind Problem}"
+                                                                       Visibility="{x:Bind HasProblem}" Style="{StaticResource TypeWrap}"
+                                                                       Foreground="{StaticResource CriticalBrush}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{x:Bind ViewModel.T.NothingToShow, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.HasNoShortcutRows, Mode=OneWay}"
+                                               Style="{StaticResource TypeBody}" Foreground="{StaticResource TextTertiaryBrush}"
+                                               HorizontalAlignment="Center" Margin="{StaticResource TableEmptyMargin}" />
+                                </StackPanel>
+                            </Border>
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.HotkeysHelp, Mode=OneWay}"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.Shortcuts, Mode=OneWay}"
+                                                 TextStyle="{StaticResource TypeCaption}" Wrap="True"
+                                                 Margin="{StaticResource TableHelpMargin}" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <!-- OK / Cancel / Apply, like an IDE's: choices wait in the draft until OK or Apply; Cancel drops them. -->
+        <Grid Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Rectangle Style="{StaticResource TableLine}" />
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right"
+                        Spacing="{StaticResource FooterButtonSpacing}" Margin="{StaticResource SettingsFooterPadding}">
+                <controls:CardButton Kind="Accent" AutomationProperties.AutomationId="settings-ok"
+                                     Text="{x:Bind ViewModel.T.OkButton, Mode=OneWay}" Command="{x:Bind ViewModel.OkCommand}"
+                                     MinWidth="{StaticResource FooterButtonWidth}" />
+                <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="settings-cancel"
+                                     Text="{x:Bind ViewModel.T.Cancel, Mode=OneWay}" Command="{x:Bind ViewModel.CloseCommand}"
+                                     MinWidth="{StaticResource FooterButtonWidth}" />
+                <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="settings-apply"
+                                     Text="{x:Bind ViewModel.T.ApplyButton, Mode=OneWay}"
+                                     Command="{x:Bind ViewModel.ApplyCommand}"
+                                     IsEnabled="{x:Bind ViewModel.CanApply, Mode=OneWay}"
+                                     MinWidth="{StaticResource FooterButtonWidth}" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

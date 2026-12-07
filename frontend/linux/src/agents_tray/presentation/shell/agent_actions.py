@@ -1,0 +1,346 @@
+"""What the card, the tray menu and the settings can do, over the backend (UI/Common/Shell/AgentActions.cs).
+
+Failures are logged and told to the user; an action without a result starts its call (presentation.tasks.spawn) and
+tells its outcome when it arrives. AgentActions satisfies presentation.shell.actions.CardActions (and so
+SettingsActions). C#'s overloads have names of their own: NewAgent(tile, folder) is `new_agent_on`, NewAgent(folder,
+agent) `new_agent_with`, ChooseFolderAsync(tile) `choose_folder_for`.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Sequence
+
+from agents_tray.domain import accounts, agents
+from agents_tray.domain.config import default_folder
+from agents_tray.domain.hotkeys import KeyChord
+from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
+from agents_tray.presentation.shell.agent_actions_versions import VersionActions
+from agents_tray.presentation.tasks import spawn
+from agents_tray.protocol.models import (
+    AgentKind,
+    AutomationPermission,
+    HistoryFolders,
+    Hotkey,
+    HotkeyAction,
+    Language,
+    LaunchRequest,
+    ScriptFailure,
+    SeedItem,
+    SessionStop,
+    SessionStopOutcomeFailed,
+    SettingsDraft,
+    TerminalTarget,
+    TileLook,
+    TileMode,
+)
+from agents_tray.protocol.rpc import BackendError, BackendErrorCode
+
+_log = logging.getLogger(__name__)
+
+
+class AgentActions(VersionActions):
+    """AgentActions(platform, backend, host, dialogs, installed_agents): see AgentActionsCore's constructor."""
+
+    def new_agent_on(self, tile: AccountRow, folder: str | None) -> None:
+        """ "New agent" with a tile selected: its agent, on that subscription."""
+        self._launch(tile.new_agent_request(folder if folder is not None else default_folder(self._state.config)))
+
+    def apply_settings(self, draft: SettingsDraft) -> None:
+        """OK / Apply in the settings: saves every drafted change at once (the controller then registers changed
+        shortcuts), then makes a drafted subscription its agent's default one."""
+        spawn(self._apply_settings(draft), _log, "settings: apply")
+
+    async def record_hotkey(self) -> KeyChord | None:
+        return await self._platform.record_hotkey()
+
+    def cancel_hotkey_recording(self) -> None:
+        self._platform.cancel_hotkey_recording()
+
+    def sign_in(self, agent: AgentKind) -> None:
+        """Signs the main Codex or Antigravity subscription in, in a terminal in the default folder: `codex login`, or
+        `agy`, which asks to sign in on start. The tile appears once the card sees the login."""
+        self._launch(
+            LaunchRequest(
+                folder=default_folder(self._state.config),
+                account_id=accounts.main_id_of(agent),
+                agent=agent,
+                sign_in=True,
+            )
+        )
+
+    def resume(self, row: RecentRow) -> None:
+        """A Claude session resumes on the default subscription; a Codex or Antigravity one in the folder of the
+        subscription that holds it."""
+        if agents.has_folders(row.agent):
+            account_id = row.account_id if row.account_id is not None else accounts.main_id_of(row.agent)
+        else:
+            account_id = accounts.default(self._state.accounts).id
+        self._launch(
+            LaunchRequest(
+                folder=row.cwd, account_id=account_id, resume_session_id=row.session_id, agent=row.agent, sign_in=False
+            )
+        )
+
+    async def focus(self, row: SessionRow) -> None:
+        try:
+            focused = await self._platform.focus_session(row.pid)
+        except (OSError, RuntimeError):
+            _log.exception("focus: pid %s", row.pid)
+            focused = False
+
+        _log.info("focus: pid %s %s", row.pid, "brought forward" if focused else "not found")
+        if not focused:
+            await self.info(self._texts.window_not_found, row.title)
+
+    def open_folder(self, folder: str | None) -> None:
+        if not folder:
+            spawn(self.info(self._texts.action_error, ""), _log, "open folder: tell")
+            return
+
+        spawn(self._tell(self._backend.launch.open_folder(folder), self._texts.action_error), _log, "open folder")
+
+    async def stop(self, row: SessionRow) -> None:
+        texts = self._texts
+        if not await self._confirm(texts.stop_title, texts.format_with(texts.stop_text, row.title), texts.stop_session):
+            return
+
+        try:
+            outcome = await self._backend.sessions.stop(
+                SessionStop(
+                    pid=row.pid, proc_start=row.proc_start, started_at=row.started_at, session_id=row.session_id
+                )
+            )
+            match outcome:
+                case SessionStopOutcomeFailed(error=failure):
+                    await self.info(self._texts.action_error, failure)
+                case _:
+                    pass
+        except BackendError as error:
+            _log.exception("stop: pid %s", row.pid)
+            await self.info(self._texts.action_error, error.message)
+
+    def open_setup_token(self) -> None:
+        spawn(self._tell(self._backend.launch.setup_token(), self._texts.launch_error), _log, "setup token")
+
+    async def rename_account(self, account_id: str, name: str) -> str | None:
+        """Renames a subscription (the settings); the error text, or None when it was renamed and saved."""
+        try:
+            result = await self._backend.subscriptions.rename(account_id, name)
+            return None if result.error is None else self._texts.error_text(result.error)
+        except BackendError as error:
+            _log.exception("accounts: could not save")
+            return f"{self._texts.action_error}: {error.message}"
+
+    async def remove_account(self, row: AccountRow) -> None:
+        """Removes a subscription after asking; for a Codex or Antigravity one the answer also says whether its folder
+        goes too."""
+        if agents.has_folders(row.agent):
+            await self._remove_folder_account(row)
+            return
+
+        texts = self._texts
+        if await self._confirm(
+            texts.remove_title, texts.format_with(texts.remove_text, row.name), texts.remove_account
+        ):
+            await self._apply(lambda: self._backend.subscriptions.remove(row.id))
+
+    async def seed_choices(self, agent: AgentKind) -> tuple[SeedItem, ...]:
+        """What the agent's main folder has to copy into a new subscription's folder (Codex, Antigravity)."""
+        try:
+            return await self._backend.subscriptions.seed_choices(agent)
+        except BackendError:
+            _log.exception("accounts: could not read the %s folder", agents.code(agent))
+            return ()
+
+    async def add_folder_account(self, agent: AgentKind, name: str, items: Sequence[SeedItem]) -> str | None:
+        """Adds a Codex or Antigravity subscription: creates its folder with the chosen items copied from the main one
+        (for Antigravity also the status line), saves it, then opens its sign-in there (`codex login`; `agy`, which
+        asks on start). Returns the error text, or None when it was added."""
+        try:
+            result = await self._backend.subscriptions.add_with_folder(agent, name, tuple(items))
+        except BackendError as error:
+            _log.exception("accounts: could not set up the %s folder", agents.code(agent))
+            return f"{self._texts.action_error}: {error.message}"
+
+        if result.error is not None:
+            return self._texts.error_text(result.error)
+        if result.value is None or not result.value.accounts:
+            # C# reads result.Value!.Accounts[^1] (an accepted change always carries the new state).
+            _log.error("accounts: the %s subscription was added without the new state", agents.code(agent))
+            return self._texts.action_error
+
+        self._launch(
+            LaunchRequest(
+                folder=default_folder(self._state.config),
+                account_id=result.value.accounts[-1].id,
+                agent=agent,
+                sign_in=True,
+            )
+        )
+        return None
+
+    async def add_account(self, name: str, token: str) -> str | None:
+        try:
+            result = await self._backend.subscriptions.add_with_token(name, token)
+        except BackendError as error:
+            _log.exception(
+                "accounts: could not protect the token"
+                if error.code == BackendErrorCode.TOKEN_PROTECTION
+                else "accounts: could not save"
+            )
+            return f"{self._texts.action_error}: {error.message}"
+
+        return None if result.error is None else self._texts.error_text(result.error)
+
+    def set_tile_look(self, account_id: str, look: TileLook) -> None:
+        """A tile's menu: hides the tile or sets its background (tile_looks)."""
+        self._change(lambda: self._backend.settings.set_tile_look(account_id, look))
+
+    def toggle_pinned_session(self, row: RecentRow) -> None:
+        """A recent session's pin (pinned_sessions): to the top of Recent, or off it."""
+        self._change(lambda: self._backend.settings.toggle_pinned_session(row.to_session()))
+
+    def set_history_folders(self, folders: HistoryFolders) -> None:
+        """A history tab's menu (history_folders): pins, unpins or hides a project folder."""
+        self._change(lambda: self._backend.settings.set_history_folders(folders))
+
+    def show_all_tiles(self) -> None:
+        """The view menu's "Show hidden tiles": every hidden tile back, backgrounds kept."""
+        self._change(self._backend.settings.show_all_tiles)
+
+    def set_subscription_view(self, view: TileMode) -> None:
+        """The subscriptions as tiles, icons or a list (general_settings.subscription_view)."""
+        self._change(lambda: self._backend.settings.set_subscription_view(view))
+
+    def open_data_folder(self) -> None:
+        spawn(self._tell(self._backend.launch.open_data_folder(), self._texts.action_error), _log, "open data folder")
+
+    async def pick_folder(self) -> str | None:
+        with self._host.hold_open():
+            owner = self._host.picker_owner
+            if owner is None:
+                return None
+            return await self._platform.pick_folder(owner, default_folder(self._state.config))
+
+    def new_agent(self, folder: str | None) -> None:
+        """The default agent (an installed one, agents.launch_default) on its default subscription."""
+        self.new_agent_with(folder, agents.launch_default(self._state.config.default_agent, self._installed_agents()))
+
+    def new_agent_with(self, folder: str | None, agent: AgentKind) -> None:
+        """The agent on its default subscription."""
+        self._launch(
+            LaunchRequest(
+                folder=folder if folder is not None else default_folder(self._state.config),
+                account_id=self._default_account_id(agent),
+                agent=agent,
+                sign_in=False,
+            )
+        )
+
+    async def choose_folder(self) -> None:
+        """The tray menu's "Choose folder…": the default agent there."""
+        folder = await self.pick_folder()
+        if folder is not None:
+            self.new_agent(folder)
+
+    async def choose_folder_for(self, tile: AccountRow) -> None:
+        """The card's folder menu's "Choose folder…": the tile's agent there."""
+        folder = await self.pick_folder()
+        if folder is not None:
+            self.new_agent_on(tile, folder)
+
+    def pin_folder(self, folder: str | None) -> None:
+        """ "Default folder": new agents always start in `folder` (config defaultFolder); None = in the last folder."""
+        self._change(lambda: self._backend.settings.pin_folder(folder))
+
+    async def choose_pinned_folder(self) -> None:
+        """ "Default folder" → "Choose folder…": pins the picked folder."""
+        folder = await self.pick_folder()
+        if folder is not None:
+            self.pin_folder(folder)
+
+    def set_hotkey(self, action: HotkeyAction, hotkey: Hotkey | None) -> None:
+        """Saves a global shortcut (None clears it); the controller registers the new set."""
+        self._change(lambda: self._backend.settings.set_hotkey(action, hotkey))
+
+    def use_account(self, row: AccountRow) -> None:
+        """ "Default agent" in the settings: its agent becomes the default agent, and a subscription that agent's
+        default one."""
+        self._select_agent(row.agent)
+        if agents.has_subscriptions(row.agent) and accounts.default_for(self._state.accounts, row.agent).id != row.id:
+            spawn(self._apply(lambda: self._backend.subscriptions.set_default(row.id)), _log, "accounts: set default")
+
+    def set_language(self, language: Language) -> None:
+        self._change(lambda: self._backend.settings.set_language(language))
+
+    def set_terminal(self, terminal: TerminalTarget) -> None:
+        """Windows Terminal: new agents and resumed sessions in a new window or a tab of the last one."""
+        self._change(lambda: self._backend.settings.set_terminal(terminal))
+
+    async def automatic_terminal(self) -> str:
+        """The Linux terminal agents start in while none is set: what an empty terminal field picks."""
+        try:
+            return await self._backend.launch.automatic_terminal()
+        except BackendError:
+            _log.exception("launch: could not find a terminal")
+            return ""
+
+    def tell_script_failure(self, failure: ScriptFailure) -> None:
+        """macOS: osascript could not open Terminal (the backend's launch.scriptFailed notification). C# dispatched to
+        the UI thread; here the notification already arrives on the main loop."""
+        texts = self._texts
+        match failure.permission:
+            case AutomationPermission.DENIED:
+                title, message = texts.terminal_not_allowed, texts.terminal_not_allowed_text
+            case AutomationPermission.NO_ANSWER:
+                title, message = texts.terminal_no_answer, texts.terminal_no_answer_text
+            case _:
+                title, message = texts.launch_error, failure.error
+        spawn(self.info(title, message), _log, "launch: tell the failed osascript")
+
+    async def _apply_settings(self, draft: SettingsDraft) -> None:
+        if not await self._try_change(lambda: self._backend.settings.apply(draft)):
+            return
+
+        choice = draft.default
+        if (
+            choice is not None
+            and agents.has_subscriptions(choice.agent)
+            and accounts.default_for(self._state.accounts, choice.agent).id != choice.id
+        ):
+            await self._apply(lambda: self._backend.subscriptions.set_default(choice.id))
+
+    async def _remove_folder_account(self, row: AccountRow) -> None:
+        """Remove and keep the folder, remove and delete it, or cancel; a folder that cannot go is reported, the
+        subscription is gone either way."""
+        texts = self._texts
+        keep = texts.format_with(texts.folder_keep, agents.display_name(row.agent))
+        with self._host.hold_open():
+            choice = await self._dialogs.choose(
+                self._host.dialog_owner(),
+                texts.format_with(texts.folder_remove_title, row.name),
+                texts.cancel,
+                texts.folder_delete,
+                (keep,),
+            )
+
+        delete_folder = choice == texts.folder_delete
+        if not delete_folder and choice != keep:
+            return
+
+        await self._apply(lambda: self._backend.subscriptions.remove(row.id))
+        if not delete_folder or accounts.find(self._state.accounts, row.id) is not None:
+            return
+
+        try:
+            await self._backend.subscriptions.delete_folder(row.agent, row.id)
+        except BackendError as error:
+            _log.exception("accounts: could not delete the subscription folder")
+            await self.info(
+                self._texts.action_error, self._texts.format_with(self._texts.folder_not_deleted, error.message)
+            )
+
+    def _select_agent(self, agent: AgentKind) -> None:
+        """Makes `agent` the one "New agent" starts (saved in the settings)."""
+        self._change(lambda: self._backend.settings.set_default_agent(agent))

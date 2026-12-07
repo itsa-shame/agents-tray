@@ -1,0 +1,236 @@
+"""The card's rows (UI/Components/Card/Models: AccountRow, LimitRow, LimitGroup, LimitLevel, RecentEntry, RecentRow,
+SessionRow). C#'s ValueList (a list with value equality) is a tuple here."""
+
+from __future__ import annotations
+
+import enum
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+
+from agents_tray.domain import agents
+from agents_tray.presentation.tips.models import EMPTY_TIP, SessionTip
+from agents_tray.protocol.models import AgentKind, LaunchRequest, LimitWindow, RecentSession
+
+_SEPARATOR = " · "
+
+
+class LimitLevel(enum.Enum):
+    NORMAL = "normal"
+    CAUTION = "caution"
+    CRITICAL = "critical"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LimitRow:
+    """A limit window of a subscription. group: its model pool (Antigravity), shown above the pool's first window.
+
+    show_group: whether this row opens its group and shows the group's name.
+    reset_short: the time until the reset alone ("1h 32m"), for a pool's narrow column; "reset" once reset, "" unknown.
+    """
+
+    label: str
+    percent: float
+    percent_text: str
+    reset_text: str
+    level: LimitLevel
+    group: str | None = None
+    window: LimitWindow = LimitWindow.FIVE_HOUR
+    show_group: bool = False
+    reset_short: str = ""
+
+    @property
+    def is_caution(self) -> bool:
+        return self.level is LimitLevel.CAUTION
+
+    @property
+    def is_critical(self) -> bool:
+        return self.level is LimitLevel.CRITICAL
+
+
+@dataclass(frozen=True, slots=True)
+class LimitGroup:
+    """A model pool's windows (its name None when the agent has one pool) and its cell in the details' grid."""
+
+    name: str | None
+    rows: tuple[LimitRow, ...]
+    column: int = 0
+    grid_row: int = 0
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AccountRow:
+    """A subscription of Claude, Codex or Antigravity: a tile of the card.
+
+    is_default: its agent is the default agent (the tray menu's "New agent") and its subscription that agent's default.
+    plan_name: the plan alone ("Max 5x", "token", "Plus"), without the agent `plan` may carry.
+    config_name: the launch configuration a launch on this subscription uses ("" = none).
+    config_tip: the tooltip's line naming the configuration ("Configuration: Plan"); "" without one.
+    """
+
+    id: str
+    name: str
+    plan: str
+    is_default: bool
+    can_remove: bool
+    limits: tuple[LimitRow, ...]
+    no_data_text: str | None
+    updated_text: str
+    agent: AgentKind = AgentKind.CLAUDE
+    plan_name: str = ""
+    config_name: str = ""
+    config_tip: str = ""
+
+    @property
+    def has_config(self) -> bool:
+        return bool(self.config_name)
+
+    @property
+    def launch_name(self) -> str:
+        """What "New agent" starts with this tile selected: "Claude · Work" (· the configuration when there is one)."""
+        tail = _SEPARATOR + self.config_name if self.has_config else ""
+        return agents.display_name(self.agent) + _SEPARATOR + self.name + tail
+
+    @property
+    def five_hour(self) -> LimitRow | None:
+        return next((r for r in self.limits if r.group is None and r.window is LimitWindow.FIVE_HOUR), None)
+
+    @property
+    def weekly(self) -> LimitRow | None:
+        return next((r for r in self.limits if r.group is None and r.window is LimitWindow.WEEKLY), None)
+
+    @property
+    def limit_groups(self) -> tuple[LimitGroup, ...]:
+        """The windows by model pool, in order of first appearance, each with its place in a two-column grid."""
+        order: list[str | None] = []
+        rows: dict[str | None, list[LimitRow]] = {}
+        for limit in self.limits:
+            if limit.group not in rows:
+                order.append(limit.group)
+                rows[limit.group] = []
+            rows[limit.group].append(limit)
+        return tuple(
+            LimitGroup(name, tuple(rows[name]), column=index % 2, grid_row=index // 2)
+            for index, name in enumerate(order)
+        )
+
+    @property
+    def has_pools(self) -> bool:
+        """More than one named pool: the details show them as columns."""
+        return any(limit.group is not None for limit in self.limits) and len(self.limit_groups) > 1
+
+    @property
+    def has_one_pool(self) -> bool:
+        return not self.has_pools
+
+    @property
+    def five_hour_ring(self) -> LimitRow | None:
+        """The outer ring: the busiest 5-hour window, of any model pool."""
+        return self._busiest(LimitWindow.FIVE_HOUR)
+
+    @property
+    def long_ring(self) -> LimitRow | None:
+        """The inner ring: the busiest weekly window of any pool, else the monthly one (Codex's free plan)."""
+        return self._busiest(LimitWindow.WEEKLY) or self._busiest(LimitWindow.MONTHLY)
+
+    @property
+    def tooltip(self) -> str:
+        """The tile's tooltip: name and plan, then what both rings show, then the configuration."""
+        title = self.name + _SEPARATOR + self.plan if self.has_plan else self.name
+        rings = _SEPARATOR.join(
+            f"{ring.label} {ring.percent_text}"
+            if ring.group is None
+            else f"{ring.label} {ring.percent_text} ({ring.group})"
+            for ring in (self.five_hour_ring, self.long_ring)
+            if ring is not None
+        )
+        tip = title + "\n" + rings if rings else title
+        return tip + "\n" + self.config_tip if self.config_tip else tip
+
+    @property
+    def has_no_data(self) -> bool:
+        return self.no_data_text is not None
+
+    @property
+    def has_updated(self) -> bool:
+        return bool(self.updated_text)
+
+    @property
+    def has_plan(self) -> bool:
+        return bool(self.plan)
+
+    def new_agent_request(self, folder: str) -> LaunchRequest:
+        """ "New agent" with this tile selected: its agent, on this subscription."""
+        return LaunchRequest(folder=folder, account_id=self.id, agent=self.agent, sign_in=False)
+
+    def _busiest(self, window: LimitWindow) -> LimitRow | None:
+        """The window's row with the highest percent; the first of equals, as LINQ's MaxBy."""
+        best: LimitRow | None = None
+        for limit in self.limits:
+            if limit.window is window and (best is None or limit.percent > best.percent):
+                best = limit
+        return best
+
+
+@dataclass(frozen=True, slots=True)
+class RecentEntry:
+    """A line of Recent: the session and whether it is pinned."""
+
+    session: RecentSession
+    is_pinned: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RecentRow:
+    """A finished session.
+
+    account_id: the Codex subscription whose folder holds the thread; resuming runs there.
+    last_activity: when the session was last active: a pin remembers it.
+    is_pinned: pinned to the top of Recent (config pinned_sessions): a pin replaces the history glyph.
+    """
+
+    session_id: str
+    title: str
+    details: str
+    cwd: str
+    agent: AgentKind = AgentKind.CLAUDE
+    account_id: str | None = None
+    last_activity: datetime = field(default_factory=lambda: datetime.min.replace(tzinfo=UTC))
+    tip: SessionTip = EMPTY_TIP
+    is_pinned: bool = False
+
+    @property
+    def is_not_pinned(self) -> bool:
+        return not self.is_pinned
+
+    def to_session(self) -> RecentSession:
+        """The session back from the row, for a pin."""
+        return RecentSession(
+            session_id=self.session_id,
+            title=self.title,
+            cwd=self.cwd,
+            last_activity=self.last_activity,
+            agent=self.agent,
+            account_id=self.account_id,
+            prompt_text="",
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SessionRow:
+    """A running session. waiting: the agent waits for a tool call to be approved."""
+
+    pid: int
+    proc_start: int | None
+    started_at: datetime
+    session_id: str
+    title: str
+    details: str
+    working: bool
+    has_percent: bool
+    percent: float
+    percent_text: str
+    warn: bool
+    cwd: str
+    agent: AgentKind = AgentKind.CLAUDE
+    waiting: bool = False
+    tip: SessionTip = EMPTY_TIP

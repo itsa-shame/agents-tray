@@ -82,6 +82,17 @@ public class ProtocolJsonTests
         Assert.Equal(DomainPolymorphism.CasesOf(typeof(SessionStopOutcome)).Count, Samples.StopOutcomes.Count);
     }
 
+    /// <summary>The compile-time metadata (ProtocolJsonContext) lists every case: a missing one fails in every process.</summary>
+    [Fact]
+    public void Every_case_has_compile_time_metadata()
+    {
+        var cases = DomainPolymorphism.CasesOf(typeof(SwitchPlan))
+            .Concat(DomainPolymorphism.CasesOf(typeof(LaunchOutcome)))
+            .Concat(DomainPolymorphism.CasesOf(typeof(SessionStopOutcome)));
+
+        Assert.All(cases, type => Assert.NotNull(ProtocolJson.Options.GetTypeInfo(type)));
+    }
+
     [Fact]
     public void A_case_says_its_kind()
     {

@@ -1,0 +1,157 @@
+import AgentsTrayPresentation
+import AgentsTrayProtocol
+import AppKit
+
+/// The menu-bar icon over the backend: a click opens the card under it, a right click the menu. The sessions are scanned
+/// every 10 s, every 2 s while the card is open (then in detail: recent sessions and folders too); the icon shows them.
+@MainActor
+final class TrayController: NSObject {
+    private static let scanEvery: Duration = .seconds(10)
+    private static let scanEveryWhileOpen: Duration = .seconds(2)
+    /// A click on the icon this soon after the card closed itself is the click that closed it.
+    private static let reopenGuard: TimeInterval = 0.3
+
+    let backend: RemoteBackend
+    let actions: AppActions
+    let model: CardModel
+    let windows: AppWindows
+    let panel: CardPanel
+    private let statusItem: NSStatusItem
+    private(set) var snapshot: SessionsSnapshot?
+    private var scanning: Task<Void, Never>?
+    private var wakeRequested = false
+    private var showAfterScan = false
+    /// Set by the engine: the tray menu goes to it instead of on screen.
+    var engineMenu: (([MenuEntry]) -> Void)?
+
+    init(backend: RemoteBackend) {
+        self.backend = backend
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        actions = AppActions(backend: backend)
+        model = CardModel(actions: actions)
+        windows = AppWindows(backend: backend, actions: actions)
+        panel = CardPanel(model: model)
+        super.init()
+        actions.hideCard = { [weak self] in self?.panel.hide() }
+        actions.showHistory = { [weak self] in self?.windows.showHistory() }
+        actions.showSettings = { [weak self] page, agent in self?.windows.showSettings(page, folderForm: agent) }
+        windows.lastSnapshot = { [weak self] in self?.snapshot }
+    }
+
+    /// - Parameter showCard: open the card once the first scan is in (`--show`).
+    func start(showCard: Bool = false) {
+        showAfterScan = showCard
+        if let button = statusItem.button {
+            button.image = TrayIcon.image(sessions: 0, working: 0)
+            button.target = self
+            button.action = #selector(iconClicked)
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            button.setAccessibilityIdentifier("TrayIcon")
+        }
+        backend.onStateChanged = { [weak self] in
+            self?.applyLast()
+            self?.windows.stateChanged()
+        }
+        scanning = Task { [weak self] in await self?.scanLoop() }
+    }
+
+    func stop() {
+        scanning?.cancel()
+        panel.hide()
+        NSStatusBar.system.removeStatusItem(statusItem)
+    }
+
+    @objc func iconClicked() {
+        if NSApp.currentEvent?.type == .rightMouseUp {
+            showMenu()
+        } else {
+            toggleCard()
+        }
+    }
+
+    /// A click on the icon: the card opens, or closes when it is open.
+    func toggleCard(force: Bool = false) {
+        if panel.isVisible {
+            panel.hide()
+        } else if force || Date().timeIntervalSince(panel.closedAt) > Self.reopenGuard {
+            showCard()
+        }
+    }
+
+    func showCard() {
+        guard let button = statusItem.button, let window = button.window else { return }
+        let anchor = window.convertToScreen(button.convert(button.bounds, to: nil))
+        panel.show(under: anchor, on: window.screen)
+        wakeScanner()
+    }
+
+    /// The right-click menu: on screen, or handed to the engine.
+    func showMenu() {
+        let entries = model.trayMenu()
+        if let engineMenu {
+            engineMenu(entries)
+            return
+        }
+        guard let button = statusItem.button else { return }
+        MenuPresenter.shared.build(entries).popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 4),
+                                                 in: button)
+    }
+
+    /// What the icon shows now (the engine's `tray.state`).
+    var iconState: (tooltip: String?, sessions: Int, working: Int) {
+        let sessions = snapshot?.sessions ?? []
+        return (statusItem.button?.toolTip, sessions.count, sessions.filter(\.working).count)
+    }
+
+    private func scanLoop() async {
+        while !Task.isCancelled {
+            await scan()
+            let pause = panel.isVisible ? Self.scanEveryWhileOpen : Self.scanEvery
+            await sleep(pause)
+        }
+    }
+
+    func scan() async {
+        let open = panel.isVisible
+        let query = SessionsQuery(detailed: open, recentSessions: CardModel.recentSessionCount,
+                                  recentFolders: CardModel.recentFolderCount)
+        do {
+            snapshot = try await backend.api.sessions.scan(query: query)
+            applyLast()
+            windows.scanned()
+            if showAfterScan {
+                showAfterScan = false
+                showCard()
+            }
+        } catch {
+            ClientLog.shared.error("tray: the scan failed: \(error.localizedDescription)")
+        }
+    }
+
+    private func applyLast() {
+        guard let snapshot else { return }
+        model.apply(snapshot, state: backend.state)
+        windows.settings.knownFolders(model.recentFolders)
+        let working = snapshot.sessions.filter(\.working).count
+        statusItem.button?.image = TrayIcon.image(sessions: snapshot.sessions.count, working: working)
+        statusItem.button?.toolTip = model.texts.tooltip(sessions: snapshot.sessions.count, working: working)
+        if panel.isVisible, let button = statusItem.button, let window = button.window {
+            DispatchQueue.main.async { [panel] in
+                panel.fit(under: window.convertToScreen(button.convert(button.bounds, to: nil)), on: window.screen)
+            }
+        }
+    }
+
+    /// Waits `pause`, or less when the card opens (it wants fresh, detailed sessions at once).
+    private func sleep(_ pause: Duration) async {
+        let deadline = ContinuousClock.now + pause
+        while ContinuousClock.now < deadline, !wakeRequested, !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        wakeRequested = false
+    }
+
+    func wakeScanner() {
+        wakeRequested = true
+    }
+}

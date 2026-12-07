@@ -7,6 +7,8 @@
           the tray app and the CLI; the native clients get a C library built from it later.
         -->
         <TargetFramework>net10.0</TargetFramework>
+        <!-- The WinUI client is published with NativeAOT: trim and AOT analysis on every build. -->
+        <IsAotCompatible>true</IsAotCompatible>
         <RootNamespace>AgentsTray.Client</RootNamespace>
     </PropertyGroup>
 

@@ -115,9 +115,9 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 
 **Needs:** the app running; Claude's configurations include `plan`.
 
-1. `kill -STOP "$(pgrep -x agents-tray)"`
+1. `kill -STOP "$(pgrep -f 'agents-tray\.py' | head -1)"`
 2. `"$cli" run --config plan`; `/exit`.
-3. `kill -CONT "$(pgrep -x agents-tray)"`
+3. `kill -CONT "$(pgrep -f 'agents-tray\.py' | head -1)"`
 
 **Expect:**
 - Step 2: the terminal shows `settings: the tray app did not answer within 1 s; reading the database`, then Claude
@@ -335,7 +335,7 @@ the tray host restarting is in [02-tray.md](02-tray.md).
 ### ROB-26 · Idle cost
 `P3` · `safe`
 
-1. With live sessions and the card closed, watch `agents-tray` in `top -p $(pgrep -x agents-tray)` for 2 minutes; open
+1. With live sessions and the card closed, watch the app in `top -p $(pgrep -f 'agents-tray\.py' | head -1)` for 2 minutes; open
    the card for 1 minute; leave it 30 minutes and compare RES memory.
 
 **Expect:**

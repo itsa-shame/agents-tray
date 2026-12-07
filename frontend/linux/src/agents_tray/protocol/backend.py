@@ -1,0 +1,126 @@
+"""The backend in another process (common/AgentsTray.Client/RemoteBackend.cs, RemoteState.cs).
+
+A call to a backend that has gone connects again first (starting it, when the options name an executable), and the
+state it then publishes replaces the mirror. `state.changed` fires before the call that made the change completes.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+from collections.abc import Mapping
+
+from agents_tray.events import Event, Signal
+from agents_tray.protocol import api
+from agents_tray.protocol._wire import NONE, Codec, WireError, from_json, obj
+from agents_tray.protocol.connector import BackendClientOptions, BackendConnector
+from agents_tray.protocol.models import (
+    AccountsState,
+    AppConfig,
+    BackendInfo,
+    BackendWelcome,
+    PublishedState,
+    ScriptFailure,
+)
+from agents_tray.protocol.rpc import BackendError, BackendErrorCode, RpcConnection
+
+_log = logging.getLogger(__name__)
+
+
+class BackendState:
+    """The settings and subscriptions as the backend last published them, read without a call."""
+
+    def __init__(self, welcome: BackendWelcome) -> None:
+        self._state = welcome.state
+        self._info = welcome.info
+        self.changed = Signal()
+
+    @property
+    def config(self) -> AppConfig:
+        return self._state.config
+
+    @property
+    def accounts(self) -> AccountsState:
+        return self._state.accounts
+
+    @property
+    def info(self) -> BackendInfo:
+        return self._info
+
+    def publish(self, state: PublishedState, info: BackendInfo | None = None) -> None:
+        self._state = state
+        if info is not None:
+            self._info = info
+        self.changed.emit()
+
+
+class RemoteBackend:
+    def __init__(self, connector: BackendConnector, connection: RpcConnection, welcome: BackendWelcome) -> None:
+        self._connector = connector
+        self._connection = connection
+        self._connecting = asyncio.Lock()
+        self._disposed = False
+        self.state = BackendState(welcome)
+        self.script_failed = Event[ScriptFailure]()
+        self.sessions = api.SessionsApi(self._call)
+        self.subscriptions = api.SubscriptionsApi(self._call)
+        self.settings = api.SettingsApi(self._call)
+        self.installations = api.InstallationsApi(self._call)
+        self.launch = api.LaunchApi(self._call)
+
+    @classmethod
+    async def connect(cls, options: BackendClientOptions, connector: BackendConnector | None = None) -> RemoteBackend:
+        """Connects (starting the backend when the options say how) and mirrors its state."""
+        connector = connector or BackendConnector(options)
+        backend: RemoteBackend | None = None
+
+        def on_notification(method: str, params: object) -> None:
+            if backend is not None:
+                backend.on_notification(method, params)
+
+        connection, welcome = await connector.connect(on_notification)
+        backend = cls(connector, connection, welcome)
+        return backend
+
+    async def shutdown(self, wait: float) -> None:
+        """Asks the backend to exit (the tray quits) and lets the connection go; a silent one exits by itself."""
+        try:
+            if not self._connection.closed:
+                await asyncio.wait_for(self._connection.call(api.EXIT, None, NONE), wait)
+        except (BackendError, TimeoutError) as error:
+            _log.info("backend: it did not confirm the exit (%s)", error)
+        await self.close()
+
+    async def close(self) -> None:
+        self._disposed = True
+        with contextlib.suppress(Exception):
+            await self._connection.close()
+
+    async def _call[T](self, method: str, params: Mapping[str, object] | None, result: Codec[T]) -> T:
+        connection = await self._ready()
+        return await connection.call(method, params, result)
+
+    async def _ready(self) -> RpcConnection:
+        """The connection, made again when the backend has gone."""
+        if not self._connection.closed:
+            return self._connection
+        if self._disposed:
+            raise BackendError(BackendErrorCode.UNAVAILABLE, "The client has closed its backend connection.")
+        async with self._connecting:
+            if not self._connection.closed:
+                return self._connection
+            _log.warning("backend: the connection was lost; connecting again")
+            connection, welcome = await self._connector.connect(self.on_notification)
+            self._connection = connection
+            self.state.publish(welcome.state, welcome.info)
+            return connection
+
+    def on_notification(self, method: str, params: object) -> None:
+        try:
+            if method == api.STATE_CHANGED:
+                self.state.publish(from_json(obj(PublishedState), params))
+            elif method == api.SCRIPT_FAILED:
+                self.script_failed.emit(from_json(obj(ScriptFailure), params))
+        except WireError:
+            _log.exception("backend: a %s notification does not read", method)
