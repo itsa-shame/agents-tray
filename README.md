@@ -2,8 +2,8 @@
 
 A tray icon for coding agents — Claude Code, OpenAI Codex CLI and Google Antigravity CLI — on
 Windows, macOS and Linux: start agents, watch subscription limits and every active session.
-Built with .NET: WinUI 3 on Windows (published with NativeAOT), .NET MAUI on macOS; on Linux with Python on GTK 4 and
-libadwaita; one .NET backend under all three.
+A native client on each system: WinUI 3 on Windows (.NET, published with NativeAOT), Swift with AppKit and SwiftUI
+on macOS, Python on GTK 4 and libadwaita on Linux; one .NET backend under all three.
 
 > [!WARNING]
 > **A fully vibe-coded product.** Every line of code, every script and this README were written by
@@ -85,13 +85,13 @@ them wait (on macOS, where menu-bar icons are monochrome: a filled disc or a rin
 
 | | Windows 10/11 | macOS 14+ | Linux |
 |---|---|---|---|
-| UI | WinUI 3 (Windows App SDK), NativeAOT | .NET MAUI, Mac Catalyst | Python, PyGObject: GTK 4 + libadwaita |
+| UI | WinUI 3 (Windows App SDK), NativeAOT | Swift: AppKit and SwiftUI (`frontend/macos`) | Python, PyGObject: GTK 4 + libadwaita |
 | Icon | notification area | menu bar | StatusNotifierItem: Waybar, KDE Plasma, GNOME with the AppIndicator extension |
 | Card | flyout next to the tray, acrylic | panel under the menu-bar icon, no title bar; hides on Esc, a second click or when another app becomes active | GNOME: under the tray icon (the app runs on X11 there); elsewhere where the compositor puts it (see [Linux](#linux)) |
 | Terminal | Windows Terminal | Terminal.app | `xdg-terminal-exec`, `$TERMINAL` or a known terminal |
 | Go to a session's window | Windows Terminal tab (UI Automation) | Terminal.app or iTerm2 tab (AppleScript) | Hyprland (`hyprctl`) |
 | Subscription tokens | DPAPI | AES-GCM, key in the Keychain | AES-GCM, key in the Secret Service |
-| Status | tested | run on macOS 26 (Apple silicon); builds in CI (bundle, signature and helper checked) | run on Ubuntu 26.04 (GNOME on Wayland); builds and installs in CI |
+| Status | tested | run on macOS 26 (Apple silicon), the end-to-end suite green there; builds in CI (bundle, signature and helpers checked) | run on Ubuntu 26.04 (GNOME on Wayland); builds and installs in CI |
 
 ## Install
 
@@ -225,7 +225,8 @@ sets another one. "Go to window" works under Hyprland.
 
 The source installers build the app and install it (on Windows and Linux the same way as the archives'
 scripts, with the same options). They need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and a clone
-of this repository; on Linux also the packages listed under [Linux](#linux).
+of this repository; on Linux also the packages listed under [Linux](#linux); on macOS also Swift 6 (Xcode 16 or
+later, or its Command Line Tools: `xcode-select --install`).
 
 ```powershell
 # Windows: no workload; the client is published with NativeAOT, which needs Visual Studio's C++ build tools
@@ -234,15 +235,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
 ```bash
-# macOS: also the maui-maccatalyst workload and the Xcode it asks for (Xcode 27.2 for SDK 10.0.404)
-sudo dotnet workload install maui-maccatalyst     # once
+# macOS: no workload (the app is Swift; the SDK builds its backend and helper)
 bash scripts/install-macos.sh
 
 # Linux: no workload; copies the Python client and builds the helper and the backend
 bash scripts/install-linux.sh
 ```
 
-On macOS, `scripts/install-macos.sh` builds `Agents Tray.app` (its helper inside, as in the archive) and installs it
+On macOS, `scripts/install-macos.sh` builds `Agents Tray.app` (its backend and helper inside, as in the archive) and installs it
 with `scripts/deploy-macos.sh`. Run it in Terminal on the Mac (not over SSH): on the first install macOS asks a few
 questions, described below. Run it as yourself, not with `sudo`: when `/Applications` is not writable for you (or an
 older copy there belongs to root), it says so and asks for your password once, and uses `sudo` only to put the bundle
@@ -556,7 +556,7 @@ dotnet test backend\tests\AgentsTray.Cli.Tests                             # the
 dotnet test backend\tests\AgentsTray.Cli.IntegrationTests                  # the CLI's download, needs Docker
 dotnet build frontend\windows\src\AgentsTray.WinUI -p:Platform=x64              # Windows client (WinUI 3)
 dotnet test frontend\windows\tests\AgentsTray.WinUI.Tests -p:Platform=x64       # its unit tests
-dotnet build frontend\maui\src\AgentsTray.App.Mac                                # macOS head (compiles on Windows too)
+dotnet test frontend\macos\codegen\AgentsTray.SwiftGen.Tests                     # the generated Swift is up to date
 agents-tray --screenshots docs\screenshots                                 # the README images, made-up data (Windows, macOS)
 agents-tray --render-icons <folder>                                        # every tray icon state
 scripts\package-windows.ps1 -OutDir <folder>                               # the Windows release archive
@@ -582,6 +582,9 @@ AGENTS_TRAY_BIN=<bin> PYTHONPATH=src python3 -m agents_tray
 ```bash
 bash scripts/package-linux.sh <folder> x64       # the Linux release archive (builds on any OS)
 bash scripts/package-macos.sh <folder> arm64     # the macOS release archive (on a Mac)
+swift build --package-path frontend/macos        # macOS client (on a Mac; swift test runs its tests)
+bash frontend/macos/scripts/build-app.sh <folder> debug   # macOS: Agents Tray.app from the package, helpers inside
+bash frontend/macos/scripts/generate-protocol.sh # macOS: the Swift protocol models and texts again from the C# sources
 open -n -W "/Applications/Agents Tray.app" --args --request-automation   # macOS: the Terminal question (answers in app-*.log)
 codesign -d -r- "/Applications/Agents Tray.app"  # macOS: the requirement that permission is tied to
 ```

@@ -3,9 +3,9 @@
 # (a manual run picks the OS from a list). select checks the tag (its version must equal <Version> in
 # common/Directory.Build.props) and turns that OS's chain on: build -> tests -> package; publish then puts
 # the archive into the version's one release vX.Y.Z ("Agents tray X.Y.Z"), created by the first OS.
-# - build: compiles the platform's client (Windows: the WinUI client; macOS, Linux: the MAUI head) and the CLI in
-#   Release.
-# - tests: the Core unit tests on that OS.
+# - build: compiles the platform's client (Windows: the WinUI client; macOS: the Swift client in frontend/macos;
+#   Linux: the Python client's checks) and the CLI in Release.
+# - tests: the Core unit tests on that OS (macOS: also the Swift client's tests and its code generator's).
 # - package: the release archive (package-<os> script: app + install script; on macOS only the app,
 #   its helper inside), a smoke install into a scratch home (macOS: a check of the bundle, its
 #   signature and its helper), and the archive as the run artifact release-<os>. The repository keeps
@@ -14,9 +14,9 @@
 #   creates the release on this run's commit when the version has none, else adds to it, replacing an
 #   archive of the same name); after a failed job, "Re-run failed jobs" finishes that chain.
 # The tag must equal <Version> in common/Directory.Build.props (the package scripts check it).
-# macOS uses the xcode-27 preview image: the maui-maccatalyst workload of SDK 10.0.404 needs Xcode
-# 27.2, which no GA image carries yet.
-# Cache (GitHub's dependency cache): the .NET SDK with the OS's MAUI workload (Windows needs none), installed into the
+# macOS uses the xcode-27 image (Xcode 27.2): its Swift toolchain builds the Swift client (the SDK only builds the
+# backend, the CLI and the code generator there).
+# Cache (GitHub's dependency cache): the .NET SDK (no client needs a MAUI workload any more), installed into the
 # runner's temp folder. A chain's build job installs and saves it; its tests and package jobs restore
 # it (a run can read the caches of its own ref and of the default branch).
 name: ci
@@ -291,17 +291,16 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     env:
-      MAUI_WORKLOAD: maui-maccatalyst
+      MAUI_WORKLOAD: ''   # the Swift client needs no MAUI workload
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
       - *restore-sdk
       - *setup-sdk
-      - *install-workload
       - *save-sdk
       - name: Build
         run: |
-          dotnet build frontend/maui/src/AgentsTray.App.Mac -c Release -p:RuntimeIdentifier=maccatalyst-arm64
+          swift build --package-path frontend/macos -c release
           dotnet build backend/src/AgentsTray.Cli -c Release
 
   macos-tests:
@@ -309,7 +308,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 30
     env:
-      MAUI_WORKLOAD: maui-maccatalyst
+      MAUI_WORKLOAD: ''
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
@@ -325,8 +324,10 @@ jobs:
         run: dotnet test backend/tests/AgentsTray.Backend.Tests -c Release --filter "Paths!=Windows"
       - name: Protocol tests   # the models on the wire, JSON-RPC
         run: dotnet test common/AgentsTray.Protocol.Tests -c Release
-      - name: UI tests   # design, the components' builders (card rows, search, settings), texts
-        run: dotnet test frontend/maui/tests/AgentsTray.UI.Tests -c Release --filter "Paths!=Windows"
+      - name: Code generator tests   # the generated Swift matches the C# sources; the wire fixtures the client tests read
+        run: dotnet test frontend/macos/codegen/AgentsTray.SwiftGen.Tests -c Release
+      - name: Client tests   # the Swift client: protocol models over the fixtures, JSON-RPC, the card's builders, texts
+        run: swift test --package-path frontend/macos
       - name: CLI tests
         run: dotnet test backend/tests/AgentsTray.Cli.Tests -c Release
 
@@ -335,7 +336,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     env:
-      MAUI_WORKLOAD: maui-maccatalyst
+      MAUI_WORKLOAD: ''
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     permissions:
       contents: read
@@ -344,10 +345,9 @@ jobs:
       - uses: actions/checkout@v7
       - *restore-sdk
       - *setup-sdk
-      - *install-workload
       - name: Release archive
         run: bash scripts/package-macos.sh out arm64
-      - name: Check the archive   # only the app, its helper inside, a sealed signature; the helper runs (in a scratch home)
+      - name: Check the archive   # only the app, its helpers inside, a sealed signature; the helper runs (in a scratch home)
         run: |
           home="$(mktemp -d)"; mkdir "$home/x"
           tar -xzf out/*.tar.gz -C "$home/x"

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+      swift-gen: writes the Swift client's protocol (frontend/macos/Sources/AgentsTrayProtocol/Generated) from the C# types
+      the backend writes: the models as System.Text.Json walks them with ProtocolJson.Options, the method names and the
+      typed API. Run it after a change of a model or a method (frontend/macos/scripts/generate-protocol.sh);
+      AgentsTray.SwiftGen.Tests fails while the committed Swift is stale.
+    -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>AgentsTray.SwiftGen</RootNamespace>
+        <AssemblyName>swift-gen</AssemblyName>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\common\AgentsTray.Protocol\AgentsTray.Protocol.csproj"/>
+    </ItemGroup>
+
+    <!-- The marks' geometry (the robot, the agents' marks) and the SVG simplifier, from the MAUI client's Design: plain
+         .NET, compiled in here so the Swift marks are the same shapes, their arcs already turned into curves. -->
+    <ItemGroup>
+        <Compile Include="$(DesignFolder)SvgPathData.cs;$(DesignFolder)SvgPathSimplifier.cs;$(DesignFolder)PathSegment.cs;$(DesignFolder)AgentMark.cs;$(DesignFolder)AgentMarks.cs;$(DesignFolder)Rgba.cs;$(DesignFolder)RobotMark.cs;$(DesignFolder)MarkGeometry.cs"
+                 LinkBase="Design"/>
+    </ItemGroup>
+
+    <PropertyGroup>
+        <DesignFolder>..\..\..\maui\src\AgentsTray.UI\Design\</DesignFolder>
+    </PropertyGroup>
+
+</Project>

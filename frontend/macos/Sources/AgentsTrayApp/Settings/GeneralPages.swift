@@ -1,0 +1,146 @@
+import AgentsTrayPresentation
+import AgentsTrayProtocol
+import SwiftUI
+
+struct LanguagePage: View {
+    let model: SettingsModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PageHeading(text: model.texts.languageMenu, isMatch: model.isHit(SettingsKey.language))
+            HStack {
+                Text(model.texts.languageField)
+                ChoiceSelect(id: "settings-language",
+                             options: [Language.en, .ru].map { (wireName($0.rawValue), Texts.for($0).languageName) },
+                             selected: wireName(model.shownLanguage.rawValue)) { value in
+                    if let language = Language(rawValue: value.lowercased()) { model.chooseLanguage(language) }
+                }
+            }
+        }
+    }
+}
+
+struct TilesPage: View {
+    let model: SettingsModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PageHeading(text: model.texts.tileViewTitle, isMatch: model.isHit(SettingsKey.tileView))
+            RadioChoice(id: "tiles-view:auto", text: model.texts.viewAuto, detail: model.texts.viewAutoDetail,
+                        isChecked: model.shownView == nil) { model.chooseView(nil) }
+            ForEach([TileMode.row, .twoRows, .list], id: \.self) { view in
+                RadioChoice(id: "tiles-view:\(wireName(view.rawValue))", text: model.texts.viewName(view),
+                            isChecked: model.shownView == view) { model.chooseView(view) }
+            }
+            Divider().padding(.vertical, 4)
+            PageHeading(text: model.texts.tilesTitle, isMatch: model.isHit(SettingsKey.tiles))
+            HelpText(id: "tiles-help", text: model.texts.tilesHelp)
+            VStack(spacing: 0) {
+                ForEach(model.tileRows) { row in
+                    HStack {
+                        CheckChoice(id: "shown", text: "", isChecked: row.isShown) { model.toggleTile(row.id) }
+                        AgentMarkView(agent: row.agent, size: 14)
+                        Text(row.name).fontWeight(row.isSelected ? .semibold : .regular)
+                        Text(row.agent.displayName).foregroundStyle(.secondary)
+                        Spacer()
+                        if let tint = CardStyle.tint(row.color) { Circle().fill(tint).frame(width: 12, height: 12) }
+                    }
+                    .padding(.vertical, 3).padding(.horizontal, 6)
+                    .background(row.isSelected ? Color.accentColor.opacity(0.15) : .clear)
+                    .contentShape(Rectangle())
+                    .onTapGesture { model.selectTileRow(row.id) }
+                    .control("tile-row:\(row.id)", text: row.name,
+                             model: ["Id": .string(row.id), "Name": .string(row.name), "IsShown": .bool(row.isShown),
+                                     "Color": .string(wireName(row.color.rawValue)), "IsSelected": .bool(row.isSelected)],
+                             actions: ControlActions(click: { model.selectTileRow(row.id) }))
+                }
+            }
+            .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
+            if !model.tileBackgroundLabel.isEmpty {
+                Text(model.tileBackgroundLabel)
+                HStack(spacing: 6) {
+                    ForEach(TileColor.allCases, id: \.self) { color in
+                        Button { model.chooseTileColor(color) } label: {
+                            Circle().fill(CardStyle.tint(color) ?? Color.clear)
+                                .overlay(Circle().stroke(color == model.selectedTileColor ? Color.accentColor : .secondary,
+                                                         lineWidth: color == model.selectedTileColor ? 2 : 1))
+                                .frame(width: 20, height: 20)
+                        }
+                        .buttonStyle(.plain)
+                        .help(model.texts.tileColorName(color))
+                        .control("tile-color:\(wireName(color.rawValue))",
+                                 state: ["isChecked": .bool(color == model.selectedTileColor)],
+                                 actions: ControlActions(click: { model.chooseTileColor(color) }))
+                    }
+                }
+            }
+            Button(model.texts.showAllTiles) { model.showAllTiles() }
+                .disabled(!model.canShowAllTiles)
+                .control("tiles-show-all", text: model.texts.showAllTiles, enabled: model.canShowAllTiles, actions: ControlActions(click: { model.showAllTiles() }))
+        }
+    }
+}
+
+struct SystemPage: View {
+    let model: SettingsModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PageHeading(text: model.texts.dataFolder, isMatch: model.isHit(SettingsKey.dataFolder))
+            HelpText(id: "data-folder-help", text: model.texts.dataFolderHelp)
+            HStack {
+                Text(model.dataFolder).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
+                    .control("data-folder", text: model.dataFolder)
+                Button(model.texts.openButton) { model.openDataFolder() }
+                    .control("data-folder-open", text: model.texts.openButton, actions: ControlActions(click: { model.openDataFolder() }))
+            }
+        }
+    }
+}
+
+struct FoldersPage: View {
+    let model: SettingsModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PageHeading(text: model.texts.defaultFolderMenu, isMatch: model.isHit(SettingsKey.defaultFolder))
+            RadioChoice(id: "folders-last", text: model.texts.lastUsedFolder, detail: model.lastFolderText,
+                        isChecked: !model.folderPinned) { model.useLastFolder() }
+            RadioChoice(id: "folders-pinned", text: model.texts.alwaysFolder, detail: model.pinnedFolderText,
+                        isChecked: model.folderPinned) { model.pinFolder() }
+            Button(model.texts.chooseFolder) { model.chooseFolder() }
+                .control("folders-choose", text: model.texts.chooseFolder, actions: ControlActions(click: { model.chooseFolder() }))
+        }
+    }
+}
+
+struct HistoryFoldersPage: View {
+    let model: SettingsModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PageHeading(text: model.texts.historyFoldersTitle, isMatch: model.isHit(SettingsKey.historyFolders))
+            HelpText(id: "history-folders-help", text: model.texts.historyFoldersHelp)
+            HStack {
+                Text(model.texts.columnPinned).frame(width: 60)
+                Text(model.texts.columnShown).frame(width: 60)
+                Spacer()
+            }
+            .font(.caption).foregroundStyle(.secondary)
+            ForEach(model.historyRows) { row in
+                HStack {
+                    CheckChoice(id: "pinned", text: "", isChecked: row.isPinned) { model.toggleFolderPin(row.folder) }
+                        .frame(width: 60)
+                    CheckChoice(id: "shown", text: "", isChecked: row.isShown) { model.toggleFolderShown(row.folder) }
+                        .frame(width: 60)
+                    Text(row.folder).lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                }
+                .control("history-folder:\(row.folder)", text: row.folder,
+                         model: ["Folder": .string(row.folder), "IsPinned": .bool(row.isPinned), "IsShown": .bool(row.isShown)])
+            }
+            Button(model.texts.addHistoryFolder) { model.addHistoryFolder() }
+                .control("history-folder-add", text: model.texts.addHistoryFolder, actions: ControlActions(click: { model.addHistoryFolder() }))
+        }
+    }
+}

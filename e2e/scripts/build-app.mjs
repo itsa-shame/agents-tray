@@ -1,11 +1,12 @@
 // Builds what the end-to-end tests run: the test build of this OS's client and the sandbox's stand-ins
 // (e2e/sandbox/AgentsTray.Sandbox: the agents, wt, winget) as one single-file executable in e2e/.build/sandbox.
 //
-// Windows: the WinUI client; macOS: the MAUI head; both built with -p:TestEngine=true (the test engine and the sandbox
-// compiled in, output in bin/test-engine); the CLI and the backend are restored first, since the client's Debug build
-// copies them next to the app without restoring them. Linux: the Python client (frontend/linux) staged with its test
-// engine into e2e/.build/linux-app (scripts/stage-linux-client.sh --test-engine), and the test builds of the CLI and the
-// backend published beside its agents-tray launcher, where an installed client finds them.
+// Windows: the WinUI client built with -p:TestEngine=true (the test engine and the sandbox compiled in, output in
+// bin/test-engine); the CLI and the backend are restored first, since its Debug build copies them next to the app
+// without restoring them. macOS: the Swift client (frontend/macos), a debug bundle with its test engine in
+// e2e/.build/macos. Linux: the Python client (frontend/linux) staged with its test engine into e2e/.build/linux-app
+// (scripts/stage-linux-client.sh --test-engine), and the test builds of the CLI and the backend published beside its
+// agents-tray launcher, where an installed client finds them.
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -27,11 +28,22 @@ function dotnet(...args) {
   run('dotnet', ...args);
 }
 
-/** The test build of a .NET client (Windows: the WinUI client; macOS: the MAUI head). */
-function buildDotnetClient(project, ...extra) {
+/** The WinUI client's test build, per platform (x64, ARM64), not AnyCPU. */
+function buildWindowsClient() {
   dotnet('restore', 'backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj', '-p:TestEngine=true');
   dotnet('restore', 'backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj', '-p:TestEngine=true');
-  dotnet('build', project, '-p:TestEngine=true', ...extra, '-nologo', '-v', 'minimal');
+  dotnet('build', 'frontend/windows/src/AgentsTray.WinUI/AgentsTray.WinUI.csproj', '-p:TestEngine=true',
+    `-p:Platform=${arch === 'arm64' ? 'ARM64' : 'x64'}`, '-nologo', '-v', 'minimal');
+}
+
+/** The Swift client's debug bundle with its test engine. */
+function buildMacClient() {
+  console.log('[build-app] frontend/macos/scripts/build-app.sh e2e/.build/macos debug (test build)');
+  const swift = spawnSync('bash', ['frontend/macos/scripts/build-app.sh', 'e2e/.build/macos', 'debug'], {
+    cwd: repoRoot, stdio: 'inherit', env: { ...process.env, AGENTS_TRAY_TEST_BUILD: '1' },
+  });
+  if (swift.error) throw swift.error;
+  if (swift.status !== 0) process.exit(swift.status ?? 1);
 }
 
 /** The Python client with its engine, and the test builds of the CLI and the backend beside its launcher. */
@@ -46,18 +58,16 @@ function buildLinuxClient() {
 }
 
 if (process.platform === 'win32') {
-  // The WinUI client builds per platform (x64, ARM64), not AnyCPU.
-  buildDotnetClient('frontend/windows/src/AgentsTray.WinUI/AgentsTray.WinUI.csproj',
-    `-p:Platform=${arch === 'arm64' ? 'ARM64' : 'x64'}`);
+  buildWindowsClient();
 } else if (process.platform === 'darwin') {
-  buildDotnetClient('frontend/maui/src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj');
+  buildMacClient();
 } else {
   buildLinuxClient();
 }
 dotnet('publish', 'e2e/sandbox/AgentsTray.Sandbox/AgentsTray.Sandbox.csproj', '-c', 'Release', '-r', rid,
   '--self-contained', 'false', '-p:PublishSingleFile=true', '-nologo', '-v', 'minimal',
   '-o', 'e2e/.build/sandbox');
-// macOS: a Debug bundle carries no helpers, so the test build's CLI and backend are published on their own (the harness
+// macOS: the test bundle carries no helpers, so the test build's CLI and backend are published on their own (the harness
 // installs them into each sandbox's data folder, where the app's helper setup puts them).
 if (process.platform === 'darwin') {
   dotnet('publish', 'backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj', '-c', 'Debug', '-r', rid, '-p:TestEngine=true',

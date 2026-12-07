@@ -254,8 +254,8 @@ remove_signing_identity() {
 # macOS asks now whether the app may control Terminal (and iTerm2), not at the first "New agent" or "Go to window".
 # The app starts through LaunchServices (`open`) so that macOS names Agents Tray in the question (started from this
 # shell it would count as Terminal); a new instance (-n) asks about each target not decided yet, writes a line per
-# target into the answers file and quits; -W waits for it. (Not `open --stdout`: Mac Catalyst sends an app's Console
-# output to the system log.) Whether macOS asks is known only to the app, so the text before it says "if".
+# target into the answers file and quits; -W waits for it. Whether macOS asks is known only to the app, so the text
+# before it says "if".
 request_automation() {
   local answers="$work/automation.txt" targets="Terminal"
   [[ -d /Applications/iTerm.app ]] && targets="Terminal and iTerm2"

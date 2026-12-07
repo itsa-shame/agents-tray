@@ -1,0 +1,49 @@
+import AgentsTrayProtocol
+
+/// What the card, its menus and the tray menu ask the app to do: the app talks to the backend, the OS and its windows.
+@MainActor
+public protocol CardActions: AnyObject {
+    // Terminals and folders.
+    func newAgent(_ tile: AccountRow, folder: String?)
+    /// The tray menu's "New agent": the agent on its default subscription.
+    func newAgent(folder: String?, agent: AgentKind)
+    /// "Choose folder…": a folder picked, then New agent there (the tile's agent, else the default one).
+    func chooseFolderAndStart(_ tile: AccountRow?)
+    func resume(_ recent: RecentRow)
+    func focus(_ session: SessionRow)
+    func stop(_ session: SessionRow)
+    func openFolder(_ path: String)
+    func openDataFolder()
+    /// Signs the main Codex or Antigravity subscription in, in a terminal.
+    func signIn(_ agent: AgentKind)
+    /// A terminal running `claude setup-token`.
+    func openSetupToken()
+
+    // Settings changed from the card.
+    func setSubscriptionView(_ view: TileMode)
+    func pinFolder(_ folder: String?)
+    func choosePinnedFolder()
+    func togglePinned(_ recent: RecentRow)
+    func setTileLook(_ id: String, _ look: TileLook)
+    func showAllTiles()
+    func setTileConfig(agent: AgentKind, accountId: String, choice: String?)
+    func setLanguage(_ language: Language)
+    func setHistoryFolders(_ folders: HistoryFolders)
+    /// A Claude subscription from a setup token: the error to show, or nil when it was added.
+    func addClaude(name: String, token: String) async -> String?
+
+    // Questions (the test engine answers them while it drives).
+    func alert(_ title: String, _ message: String) async
+    func confirm(_ title: String, _ message: String, accept: String, cancel: String) async -> Bool
+    /// The chosen button's text; nil when cancelled.
+    func choose(_ title: String, _ message: String, buttons: [String], cancel: String) async -> String?
+    func pickFolder(_ title: String) async -> String?
+
+    // Windows and menus.
+    func openSettings(_ page: SettingsPage?)
+    /// The settings' Subscriptions page with the agent's folder form open (Codex, Antigravity).
+    func openFolderForm(_ agent: AgentKind)
+    func openHistory()
+    func showMenu(_ entries: [MenuEntry], window: String)
+    func exit()
+}

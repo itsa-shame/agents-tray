@@ -1,11 +1,12 @@
-# End-to-end tests (docs/testing/harness) on GitHub-hosted runners: the test build of each OS's head driven by
+# End-to-end tests (docs/testing/harness) on GitHub-hosted runners: the test build of each OS's client driven by
 # Playwright in a sandbox, with the sandbox's stand-in agents and the hub as the internet. Run by hand only (hosted
 # runner minutes, macOS's above all, are billed): pick the OSes. GitHub offers a manual run once this file is on the
 # default branch.
-# - Windows: the WinUI head on the runner's desktop.
-# - Linux: the GTK 4 head on Xvfb in a D-Bus session (GTK draws with Cairo, no GPU).
-# - macOS: the Mac Catalyst head in the runner's logged-in session; the xcode-27 image, as in ci.yml.
-# The .NET SDK with the OS's MAUI workload comes from the same cache as ci.yml's. On failure the run keeps
+# - Windows: the WinUI client on the runner's desktop.
+# - Linux: the Python client (GTK 4) on Xvfb in a D-Bus session (GTK draws with Cairo, no GPU).
+# - macOS: the Swift client (its debug build, with its test engine) in the runner's logged-in session; the xcode-27
+#   image, as in ci.yml.
+# The .NET SDK comes from the same cache as ci.yml's (no OS needs a MAUI workload any more). On failure the run keeps
 # e2e/test-results (journal, hub records, logs, window trees, the sandbox's data folder) as e2e-<os>.
 name: e2e
 
@@ -48,7 +49,7 @@ jobs:
         run: |
           win='{"os":"win","runner":"windows-2025","workload":""}'   # the WinUI client needs no MAUI workload
           linux='{"os":"linux","runner":"ubuntu-24.04","workload":""}'
-          mac='{"os":"mac","runner":"xcode-27","workload":"maui-maccatalyst"}'
+          mac='{"os":"mac","runner":"xcode-27","workload":""}'
           case "${REQUESTED:-all}" in
             win) picked="$win" ;;
             linux) picked="$linux" ;;

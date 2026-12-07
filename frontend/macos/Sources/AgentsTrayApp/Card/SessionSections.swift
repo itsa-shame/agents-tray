@@ -1,0 +1,173 @@
+import AgentsTrayPresentation
+import AgentsTrayProtocol
+import SwiftUI
+
+/// The running sessions: a line each with its state, details and context fill; a click brings its terminal forward,
+/// the hovered line shows its buttons (go to window, open folder, stop).
+struct SessionsSection: View {
+    let model: CardModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: CardStyle.small) {
+            SectionHeader(title: model.texts.activeSessions) {
+                let count = model.sessions.isEmpty ? "" : String(model.sessions.count)
+                Text(count).font(CardStyle.caption).foregroundStyle(.secondary)
+                    .control("card-session-count", text: count)
+            }
+            .padding(.horizontal, CardStyle.gap)
+            if let error = model.error {
+                Label(error, systemImage: "exclamationmark.triangle").font(CardStyle.caption).foregroundStyle(.orange)
+                    .padding(.horizontal, CardStyle.gap)
+            }
+            if model.sessions.isEmpty {
+                Text(model.texts.noSessions).font(CardStyle.caption).foregroundStyle(.secondary)
+                    .padding(.horizontal, CardStyle.gap)
+                    .control("card-no-sessions", text: model.texts.noSessions)
+            }
+            ForEach(model.sessions) { row in
+                SessionLine(row: row, model: model)
+            }
+        }
+        .padding(.horizontal, CardStyle.small)
+        .padding(.vertical, CardStyle.gap)
+    }
+}
+
+struct SessionLine: View {
+    let row: SessionRow
+    let model: CardModel
+    @State var hovered = false
+
+    var body: some View {
+        HStack(alignment: .top, spacing: CardStyle.small) {
+            Circle().fill(CardStyle.status(row)).frame(width: 6, height: 6).padding(.top, 6)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(row.title).font(CardStyle.body).lineLimit(1)
+                Text(row.details).font(CardStyle.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: CardStyle.gap)
+            if hovered {
+                RowButton(id: "focus", symbol: "macwindow", help: model.texts.goToWindow) { model.focus(row) }
+                RowButton(id: "open-folder", symbol: "folder", help: model.texts.openFolder) { model.openFolder(row.cwd) }
+                RowButton(id: "stop", symbol: "stop.circle", help: model.texts.stopSession) { model.stop(row) }
+            }
+            VStack(alignment: .trailing, spacing: 3) {
+                Text(row.percentText).font(CardStyle.body).foregroundStyle(row.warn ? Color.red : Color.primary)
+                if row.hasPercent {
+                    Meter(fraction: row.percent / 100, color: row.warn ? .red : .accentColor).frame(width: 56)
+                }
+            }
+        }
+        .padding(.horizontal, CardStyle.tiny)
+        .padding(.vertical, 3)
+        .background(RoundedRectangle(cornerRadius: 5).fill(hovered ? Color.primary.opacity(0.08) : .clear))
+        .contentShape(Rectangle())
+        .onTapGesture { model.focus(row) }
+        .onHover { hovered = $0 }
+        .help(row.tip)
+        .contextMenu {
+            Button(model.texts.goToWindow) { model.focus(row) }
+            Button(model.texts.openFolder) { model.openFolder(row.cwd) }
+            Divider()
+            Button(model.texts.stopSession) { model.stop(row) }
+        }
+        .control("session:\(row.sessionId.isEmpty ? "codex-\(row.pid)" : row.sessionId)", text: row.title,
+                 model: [
+                     "Row.Title": .string(row.title), "Row.Working": .bool(row.working),
+                     "Row.PercentText": .string(row.percentText), "Row.Details": .string(row.details),
+                     "Row.Waiting": .bool(row.waiting), "Row.Pid": .of(row.pid), "Row.Cwd": .string(row.cwd),
+                     "Row.SessionId": .string(row.sessionId), "Row.HasPercent": .bool(row.hasPercent),
+                     "Row.Percent": .of(row.percent), "Row.Warn": .bool(row.warn), "Row.Agent": .string(wireName(row.agent.rawValue))
+                 ],
+                 actions: ControlActions(click: { model.focus(row) }, hover: { hovered = $0 }))
+    }
+}
+
+/// A small icon button of a row (its id plain, reached through the row: `["session:…", "stop"]`).
+struct RowButton: View {
+    let id: String
+    let symbol: String
+    let help: String
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        Button(action: action) { Image(systemName: symbol) }
+            .buttonStyle(.borderless)
+            .help(help)
+            .control(id, actions: ControlActions(click: action))
+    }
+}
+
+/// The recent finished sessions (pins first) and the way to the history.
+struct RecentSection: View {
+    let model: CardModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: CardStyle.small) {
+            SectionHeader(title: model.texts.recentSessions) {
+                Button {
+                    model.openHistory()
+                } label: {
+                    Label(model.texts.historyButton, systemImage: "clock")
+                }
+                .buttonStyle(.borderless)
+                .font(CardStyle.caption)
+                .control("card-history", text: model.texts.historyButton, actions: ControlActions(click: { model.openHistory() }))
+            }
+            .padding(.horizontal, CardStyle.gap)
+            ForEach(model.recent) { row in
+                RecentLine(row: row, texts: model.texts, inHistory: false,
+                           resume: { model.resume(row) }, togglePin: { model.togglePinned(row) })
+            }
+        }
+        .padding(.horizontal, CardStyle.small)
+        .padding(.vertical, CardStyle.gap)
+    }
+}
+
+/// A finished session's line: in the card with Resume, in the history the line itself resumes (`open`); the pin
+/// shows while it is hovered or pinned.
+struct RecentLine: View {
+    let row: RecentRow
+    let texts: Texts
+    let inHistory: Bool
+    let resume: @MainActor () -> Void
+    let togglePin: @MainActor () -> Void
+    @State var hovered = false
+
+    var body: some View {
+        HStack(alignment: .top, spacing: CardStyle.small) {
+            Image(systemName: row.isPinned ? "pin.fill" : "clock").font(.system(size: 10)).foregroundStyle(.secondary)
+                .frame(width: 12).padding(.top, 3)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(row.title).font(CardStyle.body).lineLimit(1)
+                Text(row.details).font(CardStyle.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { if inHistory { resume() } }
+            .control("open", text: row.title, actions: ControlActions(click: resume))
+            Spacer(minLength: CardStyle.gap)
+            if hovered || row.isPinned {
+                RowButton(id: "pin", symbol: row.isPinned ? "pin.slash" : "pin", help: row.isPinned ? texts.unpinSession : texts.pinSession,
+                          action: togglePin)
+            }
+            if !inHistory {
+                RowButton(id: "resume", symbol: "play", help: texts.resume, action: resume)
+            }
+        }
+        .padding(.horizontal, CardStyle.tiny)
+        .padding(.vertical, 3)
+        .background(RoundedRectangle(cornerRadius: 5).fill(hovered ? Color.primary.opacity(0.08) : .clear))
+        .onHover { hovered = $0 }
+        .help(row.tip)
+        .contextMenu {
+            Button(texts.resume, action: resume)
+            Button(row.isPinned ? texts.unpinSession : texts.pinSession, action: togglePin)
+        }
+        .control("recent:\(row.sessionId)", text: row.title,
+                 model: ["Row.Title": .string(row.title), "Row.IsPinned": .bool(row.isPinned),
+                         "Row.Details": .string(row.details), "Row.SessionId": .string(row.sessionId),
+                         "Row.Cwd": .string(row.cwd)],
+                 actions: ControlActions(click: resume, hover: { hovered = $0 }))
+    }
+}

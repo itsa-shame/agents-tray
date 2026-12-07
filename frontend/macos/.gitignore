@@ -1,0 +1,4 @@
+# SwiftPM's build folder and Xcode's view of the package.
+.build/
+.swiftpm/
+*.xcodeproj/

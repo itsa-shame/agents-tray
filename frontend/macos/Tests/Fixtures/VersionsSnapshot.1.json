@@ -1,0 +1,30 @@
+{
+  "installs": [
+    {
+      "agent": "claude",
+      "installs": [
+        {
+          "agent": "claude",
+          "method": "native",
+          "executable": "/home/user/.local/bin/claude",
+          "version": "2.1.332",
+          "keptVersions": [
+            "2.1.332",
+            "2.1.331"
+          ],
+          "packageId": "claude-code"
+        }
+      ],
+      "onPath": "/home/user/.local/bin/claude",
+      "daemonVersion": "1.0.0"
+    }
+  ],
+  "freezes": {
+    "claude": {
+      "isFrozen": true,
+      "places": [
+        "/home/user/.claude/settings.json"
+      ]
+    }
+  }
+}

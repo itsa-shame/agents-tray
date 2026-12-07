@@ -1,7 +1,9 @@
 # Native clients — plan
 
-Agents tray was one MAUI app with three heads (WinUI 3, Mac Catalyst, GTK 4 through a community backend); Windows now
-has its own WinUI client (stage W below). Each head fights the framework for tray icons, borderless panels, placement and focus (`AGENTS.md`, Traps). The plan:
+Agents tray was one MAUI app with three heads (WinUI 3, Mac Catalyst, GTK 4 through a community backend); each OS now
+has a native client: WinUI 3 without MAUI on Windows (stage W), Python on GTK 4 on Linux (stage 2), Swift on macOS
+(stage 3). Each head fought the framework for tray icons, borderless panels, placement and focus (`AGENTS.md`, Traps).
+The plan:
 keep the logic in one .NET backend, and give each OS a native client that talks to the backend through one protocol.
 
 ```
@@ -23,8 +25,8 @@ agents-tray-cli: statusline, run, switch, install, uninstall — asks the backen
 | 1.1 | Repository layout: `backend/` (the backend's projects and tests), `frontend/` (the clients: `maui/` today's MAUI client, after 1.2 talks to the backend only through `common/`), `common/` (Transport, Protocol, Client), `e2e/` (Playwright + the sandbox), `docs/`; one solution each for `backend/` and `frontend/` | done |
 | 1.2 | The backend as a process of its own; the protocol and its client library in `common/` | done, except the schema file and the C library (with the first native client) |
 | 1.3 | Tests that pin the backend's behaviour through the protocol | after 1.2's API |
-| 2 | Linux client on native libraries, the GTK head retired | — |
-| 3 | macOS client on native libraries, the Catalyst head retired | — |
+| 2 | Linux client on native libraries, the GTK head retired | done: Python, PyGObject on GTK 4 + libadwaita (`frontend/linux`), see `linux.md` (its e2e run on the test VM still open) |
+| 3 | macOS client on native libraries, the Catalyst head retired | done: Swift, AppKit + SwiftUI (`frontend/macos`), see `macos.md` |
 | W | Windows client on WinUI 3 without MAUI (`frontend/windows`), the MAUI Windows head retired | done, see below |
 
 ## 1.2 — the backend process (proposal)
