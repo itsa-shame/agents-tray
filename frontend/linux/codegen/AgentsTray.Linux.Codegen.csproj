@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+      Writes the Linux client's protocol models (src/agents_tray/protocol/models.py, api.py) from the C# Protocol and
+      Domain types as ProtocolJson sees them, and the JSON fixtures of the protocol's samples for the client's tests.
+      Run it after a change of the protocol: dotnet run -project frontend/linux/codegen (tools/gen_models.py does it).
+    -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>AgentsTray.Linux.Codegen</RootNamespace>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\common\AgentsTray.Protocol\AgentsTray.Protocol.csproj"/>
+        <!-- The samples every model's JSON is checked with (internal: read through reflection). -->
+        <ProjectReference Include="..\..\..\common\AgentsTray.Protocol.Tests\AgentsTray.Protocol.Tests.csproj"/>
+    </ItemGroup>
+
+</Project>

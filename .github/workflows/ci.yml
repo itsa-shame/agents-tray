@@ -187,12 +187,14 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 
   # ---------------------------------------------------------------- Linux
+  # The Linux client is Python on the system's PyGObject (3.50+: Ubuntu 26.04), GTK 4 and libadwaita (frontend/linux);
+  # the CLI and the backend are .NET.
   linux-build:
     needs: [select]
     if: needs.select.outputs.linux == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
-    env: { MAUI_WORKLOAD: '' }   # the Linux head is plain net10.0
+    env: { MAUI_WORKLOAD: '' }
     steps:
       - uses: actions/checkout@v7
       - *restore-sdk
@@ -200,12 +202,12 @@ jobs:
       - *save-sdk
       - name: Build
         run: |
-          dotnet build frontend/maui/src/AgentsTray.App.Linux -c Release
           dotnet build backend/src/AgentsTray.Cli -c Release
+          dotnet build backend/src/AgentsTray.BackendHost -c Release
 
   linux-tests:
     needs: [linux-build]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     env: { MAUI_WORKLOAD: '' }
     steps:
@@ -224,8 +226,20 @@ jobs:
         run: dotnet test common/AgentsTray.Protocol.Tests -c Release
       - name: UI tests   # design, the components' builders (card rows, search, settings), texts
         run: dotnet test frontend/maui/tests/AgentsTray.UI.Tests -c Release --filter "Paths!=Windows"
-      - name: Linux head tests   # the tray's D-Bus layer, its menu and icon, without a bus
-        run: dotnet test frontend/maui/tests/AgentsTray.App.Linux.Tests -c Release
+      - name: Linux client   # unit tests, strict types, lint, and the generated models and texts current
+        working-directory: frontend/linux
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-venv python3-dev pkg-config libcairo2-dev
+          python3 -m venv .venv
+          .venv/bin/pip install -q pytest pyright ruff pycairo
+          .venv/bin/pip install -q --no-deps pygobject-stubs --config-settings=config=Gtk4,Gdk4
+          .venv/bin/python -m pytest
+          .venv/bin/python -m pyright
+          .venv/bin/python -m ruff check
+          .venv/bin/python -m ruff format --check
+          .venv/bin/python tools/gen_texts.py --check
+          .venv/bin/python tools/gen_models.py --check
       - name: CLI tests
         run: dotnet test backend/tests/AgentsTray.Cli.Tests -c Release
       - name: CLI integration tests   # Testcontainers: an nginx container; only Linux runners have Docker for it
@@ -233,7 +247,7 @@ jobs:
 
   linux-package:
     needs: [linux-tests]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     env: { MAUI_WORKLOAD: '' }
     permissions:
@@ -245,12 +259,17 @@ jobs:
       - *setup-sdk
       - name: Release archive
         run: bash scripts/package-linux.sh out x64
-      - name: Smoke install   # into a scratch home; no GTK on the runner, so the app is not started
+      - name: Smoke install   # into a scratch home, with the client's packages; no display, so the app is not started
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1
           home="$(mktemp -d)"; mkdir "$home/x"
           tar -xzf out/*.tar.gz -C "$home/x"
           HOME="$home" bash "$home"/x/*/install.sh --no-start
           test -x "$home/.local/lib/agents-tray/current/agents-tray" || { echo "::error::agents-tray was not installed"; exit 1; }
+          test -f "$home/.local/lib/agents-tray/current/agents_tray/app.py" || { echo "::error::the client package is missing"; exit 1; }
+          python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import agents_tray.startup' \
+            "$home/.local/lib/agents-tray/current" || { echo "::error::the client package does not import"; exit 1; }
           test -f "$home/.local/share/applications/agents-tray.desktop" || { echo "::error::no desktop entry"; exit 1; }
           grep -q agents-tray-cli "$home/.claude/settings.json" || { echo "::error::the status line was not registered"; exit 1; }
       - id: upload

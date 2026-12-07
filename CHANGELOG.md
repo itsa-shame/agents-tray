@@ -25,6 +25,21 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - Windows: an opened card follows its sessions every 2 s from the start; until now its first update could wait up to
   10 s (a session that started working showed as idle meanwhile).
 
+### Linux
+
+- The Linux app is a new native client: Python on the desktop's own GTK 4 and libadwaita, in place of the .NET MAUI
+  app on the experimental GTK backend. The card, its menus and tips, the session history and the settings look and
+  work as before, and it uses the same data folder, settings and logs, so nothing needs to be set up again.
+- New requirements: Python 3.12+, PyGObject 3.50+, GTK 4, libadwaita and pycairo from the distribution (Ubuntu 26.04
+  and later; Debian/Ubuntu: `sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1`). The installer
+  checks them and, when one is missing, prints the install command for apt, dnf or pacman and stops; nothing is
+  installed with pip. The helper and the backend in the archive still need no .NET.
+- Memory with the card open is about a third of what it was (91 MB instead of 287 MB on GNOME): the client draws with
+  GTK's software renderer unless `GSK_RENDERER` says otherwise, and agents' terminals do not inherit that setting.
+- Esc in the card backs out of an open menu (a submenu first) or the add form, then closes the card.
+- On GNOME the card no longer shows up in the dock or the window switcher.
+- `--screenshots` is not available on Linux yet.
+
 ## 0.8.0 — 2026-11-29
 
 ### macOS archive (re-released 2026-11-30)

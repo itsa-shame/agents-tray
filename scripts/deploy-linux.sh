@@ -2,8 +2,8 @@
 # Installs an already published Agents tray for Linux (the app/ folder of a release archive, or what
 # install-linux.sh builds) into ~/.local/lib/agents-tray, adds a desktop entry, registers the
 # status-line helper in Claude Code's settings.json (and the Antigravity CLI's, when installed) and
-# starts it. In the release archive this script is install.sh. The tray icon needs GTK 4 and a
-# StatusNotifierItem host; see README.md.
+# starts it. In the release archive this script is install.sh. The client needs Python 3.12+, PyGObject,
+# GTK 4 and libadwaita (checked below); the tray icon a StatusNotifierItem host; see README.md.
 #
 #   install.sh [--source <folder>] [--autostart] [--no-statusline] [--no-start]
 set -euo pipefail
@@ -29,18 +29,32 @@ if [[ ! -f "$source_dir/agents-tray" || ! -f "$source_dir/agents-tray-cli" || ! 
   echo "No agents-tray, agents-tray-cli and agents-tray-backend in $source_dir" >&2
   exit 1
 fi
-if ! ldconfig -p 2>/dev/null | grep -q 'libgtk-4\.so'; then
-  echo "GTK 4 was not found; the app needs it (Debian/Ubuntu: sudo apt install libgtk-4-1, Fedora: sudo dnf install gtk4, Arch: sudo pacman -S gtk4)." >&2
+# The client is Python on the system's PyGObject, GTK 4 and libadwaita; it starts only with all of them.
+deps_check='import sys, gi
+assert sys.version_info >= (3, 12)
+gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
+from gi.repository import Gtk, Adw
+from gi.events import GLibEventLoopPolicy
+import cairo
+gi.require_foreign("cairo")'
+if ! python3 -c "$deps_check" > /dev/null 2>&1; then
+  echo "The app needs Python 3.12+, PyGObject 3.50+, GTK 4, libadwaita and pycairo (Ubuntu 26.04 and later have them):" >&2
+  echo "  Debian/Ubuntu: sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1" >&2
+  echo "  Fedora:        sudo dnf install python3-gobject gtk4 libadwaita" >&2
+  echo "  Arch:          sudo pacman -S python-gobject python-cairo gtk4 libadwaita" >&2
+  exit 1
 fi
 
 root="$HOME/.local/lib/agents-tray"
 current="$root/current"
 
 # Ask a running copy to quit (it removes its tray icon), then wait until it has gone: a start that meets
-# the old process still on the session bus is handed to it by GTK and starts nothing.
+# the old process still holding the instance lock hands itself to it and starts nothing.
 if [[ -x "$current/agents-tray" ]]; then
   "$current/agents-tray" --exit || true
-  app_pattern="^$root/[^ ]*/agents-tray(-backend)?( |\$)"
+  # The backend runs as itself; the client as python3 with its install folder's agents-tray.py (the MAUI client
+  # of 0.8.0 and before as agents-tray).
+  app_pattern="(^| )$root/[^ ]*/agents-tray(-backend|\.py)?( |\$)"
   # The backend goes with the app (asked to on its exit, else a few seconds after its last client).
   for _ in $(seq 1 40); do
     pgrep -u "$(id -u)" -f "$app_pattern" > /dev/null 2>&1 || break
@@ -60,6 +74,8 @@ done
 mkdir -p "$version"
 cp -a "$source_dir/." "$version/"
 chmod +x "$version/agents-tray" "$version/agents-tray-cli" "$version/agents-tray-backend"
+# The client's bytecode now, so its first start does not write into the install folder.
+python3 -m compileall -q "$version/agents_tray" > /dev/null 2>&1 || true
 ln -sfn "$version" "$current"
 # Keep the two newest installs; older ones are no longer in use once their agents ended. Newest by
 # name (the timestamps sort): cp -a gives every folder the archive's mtime, so times cannot tell them

@@ -19,14 +19,16 @@ terminal of the desktop session (see the README's notes for an agent).
 
 **Expect:**
 - Step 1 prints `agents-tray-<version>-linux-x64.tar.gz: OK`.
-- The folder holds an executable `install.sh` and `app/`; `app/` holds the executables `agents-tray` and
-  `agents-tray-cli` with their own .NET runtime (no system .NET needed).
+- The folder holds an executable `install.sh` and `app/`; `app/` holds the client (the launcher `agents-tray`,
+  `agents-tray.py` and the Python package `agents_tray/`, without `agents_tray/testengine`), the icon under `hicolor/`,
+  and the executables `agents-tray-cli` and `agents-tray-backend` with their own .NET runtime (no system .NET needed).
 
 ### INS-02 · A fresh install with the defaults
 `P1` · `system`
 
-**Needs:** the app not installed (`~/.local/lib/agents-tray` absent); GTK 4; a StatusNotifierItem host; Claude Code
-installed; INS-01 done.
+**Needs:** the app not installed (`~/.local/lib/agents-tray` absent); the client's packages (Python 3.12+, PyGObject
+3.50+, GTK 4, libadwaita, pycairo: see the README's Preparation); a StatusNotifierItem host; Claude Code installed;
+INS-01 done.
 
 1. `bash agents-tray-<version>-linux-x64/install.sh`
 
@@ -50,8 +52,8 @@ installed; INS-01 done.
 - The desktop entry has `Name=Agents Tray`, `Exec=<home>/.local/lib/agents-tray/current/agents-tray`,
   `Icon=<home>/.local/lib/agents-tray/current/hicolor/scalable/apps/agents-tray.svg`,
   `StartupWMClass=app.agentstray.tray`, `Terminal=false`, `Categories=Development;`; the app shows up in the
-  desktop's app launcher with the robot icon (and the dock shows that icon while the card is open).
-- No `sudo` was asked for; nothing was written outside `~` (the running app's .NET runtime keeps its own
+  desktop's app launcher with the robot icon (on GNOME the card itself stays out of the dock).
+- No `sudo` was asked for; nothing was written outside `~` (the backend's .NET runtime keeps its own
   `clr-debug-pipe-*` and `dotnet-diagnostic-*` files in `/tmp`; they do not count).
 
 ### INS-04 · Claude Code's status line is set through the stable path, with a backup
@@ -124,7 +126,7 @@ keeps the real install alone: `s=~/agents-tray-test/scratch-home; mkdir -p "$s"`
 1. Quit the app; `bash agents-tray-<version>-linux-x64/install.sh --no-start`
 
 **Expect:**
-- `pgrep -a agents-tray` prints nothing afterwards; no tray icon. Starting `<app> &` afterwards works.
+- `pgrep -af 'agents-tray(\.py|-backend)'` prints nothing afterwards; no tray icon. Starting `<app> &` afterwards works.
 
 ### INS-10 · --autostart starts the app with the session
 `P2` · `system`
@@ -141,16 +143,19 @@ the project README); no `~/.config/autostart/agents-tray.desktop`.
 - The autostart file is a copy of the desktop entry (`Exec=<install>/agents-tray`).
 - After logging in, the tray icon appears without starting the app by hand.
 
-### INS-13 · Missing GTK 4 gives a warning, not a failure
+### INS-13 · Missing client packages stop the install with the command that installs them
 `P3` · `system`
 
-**Needs:** a test machine without GTK 4 (`ldconfig -p | grep libgtk-4` prints nothing).
+**Needs:** a test machine without one of the client's packages, e.g. libadwaita's typelib (Debian/Ubuntu:
+`gir1.2-adw-1` not installed; `python3 -c 'import gi; gi.require_version("Adw", "1")'` fails).
 
-1. Run the installer with `--no-start`.
+1. Run the installer with `--no-start`; `echo $?`.
 
 **Expect:**
-- It prints `GTK 4 was not found; the app needs it (Debian/Ubuntu: sudo apt install libgtk-4-1, Fedora: sudo dnf install gtk4, Arch: sudo pacman -S gtk4).`
-  and still installs.
+- It prints `The app needs Python 3.12+, PyGObject 3.50+, GTK 4, libadwaita and pycairo (Ubuntu 26.04 and later have them):`
+  and the install command for Debian/Ubuntu (`sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1`),
+  Fedora and Arch, on stderr; exit code 1.
+- Nothing was installed or stopped: no new folder under `~/.local/lib/agents-tray`, a running app keeps running.
 
 ### INS-14 · Updating while the app runs
 `P1` · `system`
@@ -212,20 +217,21 @@ changed (rename one in the settings), some `accounts` rows. `sqlite3` installed 
 **Expect:**
 - The first two print `Status line removed from …`; each file gets a backup and has no `statusLine` any more. (Without
   `--command-path` they would print `The status line is not this helper's; nothing removed.`, see CLI-26.)
-- `--exit` removes the tray icon; no `agents-tray` process is left.
+- `--exit` removes the tray icon; no app process is left (`pgrep -af 'agents-tray(\.py|-backend)'` prints nothing).
 - `<data>` stays; the app is gone from the launcher.
 
 ### INS-21 · The source installer
 `P3` · `system`
 
-**Needs:** a clone and the .NET 10 SDK (no workload); GTK 4.
+**Needs:** a clone and the .NET 10 SDK (no workload); the client's packages (as for INS-02).
 
 1. `bash scripts/install-linux.sh --no-statusline`
 
 **Expect:**
-- It builds for this CPU (`linux-x64` or `linux-arm64`) and installs exactly as the archive does (timestamped folder,
+- It copies the Python client (`scripts/stage-linux-client.sh`, without the test engine), builds the helper and the
+  backend for this CPU (`linux-x64` or `linux-arm64`) and installs exactly as the archive does (timestamped folder,
   `current`, desktop entry) and starts the app; the temporary build folder is gone afterwards.
-- This build is not self-contained: it runs on the .NET 10 runtime of the SDK.
+- The helper and the backend of this build are not self-contained: they run on the .NET 10 runtime of the SDK.
 
 ### INS-22 · An unknown installer option is refused
 `P3` · `safe`
@@ -243,7 +249,8 @@ changed (rename one in the settings), some `accounts` rows. `sqlite3` installed 
 1. `<app> &`, or start Agents Tray again from the launcher.
 
 **Expect:**
-- The running app's card opens; no second tray icon; `pgrep -a agents-tray` lists one app process after a moment.
+- The running app's card opens; no second tray icon; after a moment `pgrep -af 'agents-tray(\.py|-backend)'` lists one
+  client (`python3 -E -s …/agents-tray.py`) and one `agents-tray-backend`.
 
 ### INS-24 · --show opens the card
 `P2` · `safe`
@@ -265,8 +272,8 @@ changed (rename one in the settings), some `accounts` rows. `sqlite3` installed 
 2. Run it again with nothing running.
 
 **Expect:**
-- Step 1: the tray icon goes away; no `agents-tray` process remains; `app-*.log` ends with `exit`. Agents started from the
-  tray keep running.
+- Step 1: the tray icon goes away; no app process remains (`pgrep -af 'agents-tray(\.py|-backend)'` prints nothing);
+  `app-*.log` ends with `exit`. Agents started from the tray keep running.
 - Step 2: returns at once; no app starts.
 
 ### INS-26 · --render-icons writes every icon state
@@ -282,12 +289,14 @@ changed (rename one in the settings), some `accounts` rows. `sqlite3` installed 
 ### INS-27 · --screenshots renders the README images from made-up data
 `P3` · `safe`
 
+**Not on Linux yet:** the Python client parses `--screenshots` but renders nothing; it starts as a normal tray app
+without its single-instance lock. Do not run the step; record the case as not run.
+
 1. `<app> --screenshots ~/agents-tray-test/shots` (a card window shows while it runs).
 
 **Expect:**
-- `tray-icons.png` is written; the process quits by itself within a minute; `<data>/agents-tray.db` is unchanged (`.dump general_settings` and `.dump accounts` print the same as before).
-- `app-*.log` says either `screenshots saved to …` (then the card PNGs exist too) or `screenshots failed`: the GTK backend
-  has no view capture yet (AGENTS.md, Traps). Record which.
+- `tray-icons.png` and the card PNGs are written; the process quits by itself within a minute; `<data>/agents-tray.db`
+  is unchanged (`.dump general_settings` and `.dump accounts` print the same as before).
 
 ### INS-28 · The startup log names the OS and every agent install
 `P2` · `safe`

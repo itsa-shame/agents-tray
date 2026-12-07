@@ -2,8 +2,8 @@
 
     <!--
       The Windows head: .NET MAUI on WinUI 3, an unpackaged exe. The UI is in AgentsTray.UI; this project holds the
-      Windows shell (tray icon, menu, card window, theme, terminal focus, global shortcuts). The other heads are
-      AgentsTray.App.Mac and AgentsTray.App.Linux; what all three share is in ..\AgentsTray.App.props.
+      Windows shell (tray icon, menu, card window, theme, terminal focus, global shortcuts). The other MAUI head is
+      AgentsTray.App.Mac (Linux has its own client, frontend/linux); what both share is in ..\AgentsTray.App.props.
     -->
     <Import Project="..\AgentsTray.App.props"/>
 

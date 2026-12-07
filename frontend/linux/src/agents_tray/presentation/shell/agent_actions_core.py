@@ -1,0 +1,132 @@
+"""The shared part of AgentActions: the backend, the card host, the dialogs, and how a call's outcome or failure is
+told to the user (the constructor and the private members of UI/Common/Shell/AgentActions.cs).
+
+C#'s partial class is split by subject: this core, the Installations page's actions (agent_actions_versions.py,
+AgentActions.Versions.cs) and the card's, the tray's and the settings' actions (agent_actions.py, AgentActions.cs).
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Awaitable, Callable, Sequence
+
+from agents_tray.domain import accounts, agents
+from agents_tray.presentation.shell.ports import CardHost, Dialogs, PlatformActions
+from agents_tray.presentation.tasks import spawn
+from agents_tray.presentation.texts import Texts, state_texts
+from agents_tray.protocol.backend import BackendState, RemoteBackend
+from agents_tray.protocol.models import (
+    AccountsChange,
+    AgentKind,
+    LaunchOutcome,
+    LaunchOutcomeAgentNotFound,
+    LaunchOutcomeClaudeNotFound,
+    LaunchOutcomeCliMissing,
+    LaunchOutcomeFailed,
+    LaunchOutcomeFolderMissing,
+    LaunchOutcomeStarted,
+    LaunchRequest,
+)
+from agents_tray.protocol.rpc import BackendError
+
+_log = logging.getLogger(__name__)
+
+OK_BUTTON = "OK"
+"""The alert's only button (not translated, as in the MAUI client)."""
+
+
+def every_agent() -> Sequence[AgentKind]:
+    """InstalledAgents' default: until the card's first snapshot, every agent counts as installed."""
+    return agents.ALL
+
+
+class AgentActionsCore:
+    """What every action of AgentActions builds on. Failures are logged and told to the user; an action without a
+    result starts its call and tells its outcome when it arrives."""
+
+    def __init__(
+        self,
+        platform: PlatformActions,
+        backend: RemoteBackend,
+        host: CardHost,
+        dialogs: Dialogs,
+        installed_agents: Callable[[], Sequence[AgentKind]] = every_agent,
+    ) -> None:
+        """installed_agents: the installed agents, from the card's last snapshot (C#'s InstalledAgents)."""
+        self._platform = platform
+        self._backend = backend
+        self._host = host
+        self._dialogs = dialogs
+        self._installed_agents = installed_agents
+
+    @property
+    def _state(self) -> BackendState:
+        return self._backend.state
+
+    @property
+    def _texts(self) -> Texts:
+        return state_texts(self._backend.state)
+
+    async def info(self, title: str, message: str = "") -> None:
+        """An alert over the card (or the active settings window), which stays open meanwhile."""
+        with self._host.hold_open():
+            await self._dialogs.alert(self._host.dialog_owner(), title, message, OK_BUTTON)
+
+    async def _confirm(self, title: str, message: str, confirm: str) -> bool:
+        with self._host.hold_open():
+            return await self._dialogs.confirm(self._host.dialog_owner(), title, message, confirm, self._texts.cancel)
+
+    async def _tell(self, launch: Awaitable[LaunchOutcome], error_title: str) -> bool:
+        """Tells why a terminal did not open; True when it did."""
+        try:
+            outcome = await launch
+        except BackendError as error:
+            _log.exception("launch failed")
+            outcome = LaunchOutcomeFailed(error=error.message)
+
+        texts = self._texts
+        match outcome:
+            case LaunchOutcomeStarted():
+                return True
+            case LaunchOutcomeAgentNotFound(agent=agent, command=command):
+                await self.info(texts.format_with(texts.agent_not_found, agents.display_name(agent)), command)
+            case LaunchOutcomeClaudeNotFound():
+                await self.info(texts.claude_not_found)
+            case LaunchOutcomeFolderMissing(folder=folder):
+                await self.info(error_title, folder)
+            case LaunchOutcomeCliMissing(path=path):
+                await self.info(error_title, path)
+            case LaunchOutcomeFailed(error=failure):
+                await self.info(error_title, failure)
+        return False
+
+    def _change(self, change: Callable[[], Awaitable[None]]) -> None:
+        """A change to the settings, started now; one that cannot be saved is told in a dialog."""
+        spawn(self._try_change(change), _log, "settings: change")
+
+    async def _try_change(self, change: Callable[[], Awaitable[None]]) -> bool:
+        """A change to the settings; one that cannot be saved is told in a dialog (the backend logged it)."""
+        try:
+            await change()
+            return True
+        except BackendError as error:
+            await self.info(self._texts.action_error, error.message)
+            return False
+
+    async def _apply(self, change: Callable[[], Awaitable[AccountsChange]]) -> None:
+        """A change to the subscriptions: a rule's refusal or a failed save is told in a dialog."""
+        try:
+            result = await change()
+            if result.error is not None:
+                await self.info(self._texts.error_text(result.error))
+        except BackendError as error:
+            _log.exception("accounts: could not save")
+            await self.info(self._texts.action_error, error.message)
+
+    def _launch(self, request: LaunchRequest) -> None:
+        spawn(self._tell(self._backend.launch.launch(request), self._texts.launch_error), _log, "launch")
+
+    def _default_account_id(self, agent: AgentKind) -> str:
+        """The subscription a request for the agent carries: its default one."""
+        state = self._state.accounts
+        return accounts.default_for(state, agent).id if agents.has_subscriptions(agent) else accounts.default(state).id

@@ -7,13 +7,16 @@ import { TrayClient } from '../tray-client';
 import type { ClientTarget, DataFolders, LaunchOptions } from '../types';
 
 /**
- * The Linux client (frontend/maui/src/AgentsTray.App.Linux, GTK 4 through MAUI today): a StatusNotifierItem tray icon, its terminal
- * app setting, `xdg-terminal-exec` (preferred when on PATH) for agents, the Secret Service (`secret-tool`) for the
- * token key, no OS package manager after npm. Its terminals start the CLI with no shell, so `run` takes `--cwd`.
+ * The Linux client (frontend/linux: Python on GTK 4 and libadwaita, its test engine in `agents_tray/testengine`): a
+ * StatusNotifierItem tray icon, its terminal app setting, `xdg-terminal-exec` (preferred when on PATH) for agents, the
+ * Secret Service (`secret-tool`) for the token key, no OS package manager after npm. Its terminals start the CLI with
+ * no shell, so `run` takes `--cwd`. The test build is the app folder `scripts/build-app.mjs` stages into
+ * `e2e/.build/linux-app` (`scripts/stage-linux-client.sh --test-engine`): the `agents-tray` launcher, the package, and
+ * the test builds of the CLI and the backend beside them.
  */
 export const linuxClient: ClientTarget = {
   os: 'linux',
-  head: 'AgentsTray.App.Linux (GTK 4)',
+  head: 'frontend/linux (Python, GTK 4)',
   tray: 'status-notifier',
   globalHotkeys: false,
   settingsPages: [
@@ -24,13 +27,10 @@ export const linuxClient: ClientTarget = {
   ],
   tokenProtection: 'aes-gcm-keyring',
   osInstallMethod: null,
-  knownIssues: {
-    L13: 'KNOWN-ISSUES L13: picking an Antigravity configuration hangs the GTK head.',
-  },
+  knownIssues: {},
   shellTools: { names: ['xdg-terminal-exec', 'secret-tool'], absolute: {} },
 
-  executable: () => testBuildExecutable('frontend', 'maui', 'src', 'AgentsTray.App.Linux', 'bin', 'test-engine', 'Debug', 'net10.0',
-    'agents-tray'),
+  executable: () => testBuildExecutable('e2e', '.build', 'linux-app', 'agents-tray'),
   cli: () => cliBesideApp(linuxClient.executable(), 'agents-tray-cli'),
   dataFolder: (folders: DataFolders) => path.join(folders.xdgData, 'AgentsTray'),
   prepare: () => undefined,
