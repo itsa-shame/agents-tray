@@ -1,0 +1,111 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+      The Windows client: WinUI 3 without MAUI, an unpackaged exe that carries the Windows App SDK. It talks to the
+      backend process through common\AgentsTray.Client only. Its view models, texts and drawing math are copied from the
+      MAUI client (frontend\maui\src\AgentsTray.UI), which keeps serving macOS and Linux; docs\native-clients\PLAN.md,
+      stage W.
+    -->
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+        <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+        <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+        <!-- Not AgentsTray.Windows: that namespace would hide WinRT's Windows.* (AGENTS.md, Traps). -->
+        <RootNamespace>AgentsTray.WinUI</RootNamespace>
+        <AssemblyName>agents-tray</AssemblyName>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+        <!-- assets\appicon.svg as an .ico (the robot mark on the accent square, 16 to 256 px): the exe's and the shortcuts' icon. -->
+        <ApplicationIcon>..\..\..\..\assets\appicon.ico</ApplicationIcon>
+        <UseWinUI>true</UseWinUI>
+        <Platforms>x64;ARM64</Platforms>
+        <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+
+        <!-- An unpackaged exe that carries the Windows App SDK, so nothing has to be installed first. -->
+        <WindowsPackageType>None</WindowsPackageType>
+        <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+        <!-- Without it a publish leaves out agents-tray.pri and the compiled XAML: the card fails to load. -->
+        <EnableMsixTooling>true</EnableMsixTooling>
+
+        <!-- Program.Main starts the app: the single-instance check runs before WinUI does. -->
+        <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+
+        <!-- Only the app's two languages from the Windows App SDK's resources. -->
+        <SatelliteResourceLanguages>en;ru</SatelliteResourceLanguages>
+
+        <!--
+          Published with NativeAOT: no JIT and no .NET runtime to load, the point of this client (docs\native-clients\PLAN.md,
+          stage W). The analyzers run on every build (warnings are errors, common\Directory.Build.props).
+        -->
+        <IsAotCompatible>true</IsAotCompatible>
+        <PublishAot>true</PublishAot>
+        <!-- LibraryImport and source-generated COM interop. -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    </PropertyGroup>
+
+    <!--
+      A test build (-p:TestEngine=true, common\Directory.Build.props) carries the e2e harness's engine (TestEngine\): a
+      JIT build that drives the app over JSON-RPC and reads its controls by reflection, so the AOT analysis is off there.
+      A release never contains it.
+    -->
+    <PropertyGroup Condition="'$(TestEngine)' == 'true'">
+        <IsAotCompatible>false</IsAotCompatible>
+        <PublishAot>false</PublishAot>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(TestEngine)' != 'true'">
+        <Compile Remove="TestEngine\**"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\backend\src\AgentsTray.Core\AgentsTray.Core.csproj"/>
+        <!-- The backend runs as its own process; the client reaches it only through the Protocol's IBackend. -->
+        <ProjectReference Include="..\..\..\..\common\AgentsTray.Client\AgentsTray.Client.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="AgentsTray.WinUI.Tests"/>
+    </ItemGroup>
+
+    <!--
+      The texts (Resources\Texts.cs): both languages go into this assembly under fixed names, read through one
+      ResourceManager each, since the language is the app's own setting, not the thread's culture.
+    -->
+    <ItemGroup>
+        <EmbeddedResource Update="Resources\Strings.resx" LogicalName="AgentsTray.WinUI.Resources.Strings.resources"/>
+        <EmbeddedResource Update="Resources\Strings.ru.resx" WithCulture="false" LogicalName="AgentsTray.WinUI.Resources.Strings.ru.resources"/>
+    </ItemGroup>
+
+    <!--
+      Development runs straight from bin\Debug: the app starts every agent through agents-tray-cli next to it and starts
+      agents-tray-backend from there too. A Debug build builds both and copies them beside the app (the same as the
+      MAUI heads' CopyHelpersNextToApp): their own files, the libraries the app lacks and the native ones under runtimes\.
+    -->
+    <ItemGroup>
+        <AgentsTrayHelperProject Include="..\..\..\..\backend\src\AgentsTray.Cli\AgentsTray.Cli.csproj" Name="agents-tray-cli"/>
+        <AgentsTrayHelperProject Include="..\..\..\..\backend\src\AgentsTray.BackendHost\AgentsTray.BackendHost.csproj" Name="agents-tray-backend"/>
+    </ItemGroup>
+
+    <Target Name="CopyHelpersNextToApp" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
+        <MSBuild Projects="@(AgentsTrayHelperProject)" Targets="Build"
+                 Properties="Configuration=$(Configuration)"
+                 RemoveProperties="TargetFramework;TargetFrameworks;RuntimeIdentifier;Platform">
+            <Output TaskParameter="TargetOutputs" ItemName="AgentsTrayHelperAssembly"/>
+        </MSBuild>
+        <ItemGroup>
+            <AgentsTrayHelperFolder Include="@(AgentsTrayHelperAssembly->'%(RootDir)%(Directory)')"/>
+            <AgentsTrayHelperFiles Include="%(AgentsTrayHelperFolder.Identity)agents-tray-cli*;%(AgentsTrayHelperFolder.Identity)agents-tray-backend*"/>
+            <AgentsTrayHelperLibraries Include="%(AgentsTrayHelperFolder.Identity)*.dll"/>
+            <AgentsTrayHelperFiles Include="@(AgentsTrayHelperLibraries)"
+                                   Condition="!Exists('$(OutDir)%(AgentsTrayHelperLibraries.Filename)%(AgentsTrayHelperLibraries.Extension)')"/>
+            <AgentsTrayHelperNatives Include="%(AgentsTrayHelperFolder.Identity)runtimes\**\*.*" Base="%(AgentsTrayHelperFolder.Identity)"/>
+        </ItemGroup>
+        <Copy SourceFiles="@(AgentsTrayHelperFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true"/>
+        <Copy SourceFiles="@(AgentsTrayHelperNatives)" DestinationFiles="@(AgentsTrayHelperNatives->'$(OutDir)runtimes\%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true"/>
+    </Target>
+
+</Project>

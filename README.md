@@ -2,7 +2,7 @@
 
 A tray icon for coding agents — Claude Code, OpenAI Codex CLI and Google Antigravity CLI — on
 Windows, macOS and Linux: start agents, watch subscription limits and every active session.
-Built with .NET MAUI.
+Built with .NET: WinUI 3 on Windows (published with NativeAOT), .NET MAUI on macOS and Linux.
 
 > [!WARNING]
 > **A fully vibe-coded product.** Every line of code, every script and this README were written by
@@ -84,7 +84,7 @@ them wait (on macOS, where menu-bar icons are monochrome: a filled disc or a rin
 
 | | Windows 10/11 | macOS 14+ | Linux |
 |---|---|---|---|
-| UI | .NET MAUI, WinUI 3 | .NET MAUI, Mac Catalyst | .NET MAUI, [GTK4 backend](https://learn.microsoft.com/dotnet/maui/developer-tools/platform-backends/linux-gtk4) (experimental) |
+| UI | WinUI 3 (Windows App SDK), NativeAOT | .NET MAUI, Mac Catalyst | .NET MAUI, [GTK4 backend](https://learn.microsoft.com/dotnet/maui/developer-tools/platform-backends/linux-gtk4) (experimental) |
 | Icon | notification area | menu bar | StatusNotifierItem: Waybar, KDE Plasma, GNOME with the AppIndicator extension |
 | Card | flyout next to the tray, acrylic | panel under the menu-bar icon, no title bar; hides on Esc, a second click or when another app becomes active | GNOME: under the tray icon (the app runs on X11 there); elsewhere where the compositor puts it (see [Linux](#linux)) |
 | Terminal | Windows Terminal | Terminal.app | `xdg-terminal-exec`, `$TERMINAL` or a known terminal |
@@ -105,7 +105,7 @@ which sets up its helper and the status lines itself when it starts (see [macOS]
 
 | Archive | System | Needs |
 |---|---|---|
-| `agents-tray-<version>-win-x64.zip` | Windows 10/11, x64 | the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (`winget install Microsoft.DotNet.DesktopRuntime.10`) |
+| `agents-tray-<version>-win-x64.zip` | Windows 10/11, x64 | the [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (`winget install Microsoft.DotNet.Runtime.10`) |
 | `agents-tray-<version>-macos-arm64.tar.gz` | macOS 14+, Apple silicon | nothing else |
 | `agents-tray-<version>-linux-x64.tar.gz` | Linux, x64 | GTK 4 and a tray (see [Linux](#linux)); no .NET |
 
@@ -217,8 +217,8 @@ scripts, with the same options). They need the [.NET 10 SDK](https://dotnet.micr
 of this repository.
 
 ```powershell
-# Windows
-dotnet workload install maui     # once, from an administrator terminal
+# Windows: no workload; the client is published with NativeAOT, which needs Visual Studio's C++ build tools
+# (the "Desktop development with C++" workload)
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
@@ -543,7 +543,8 @@ rm -rf ~/.local/lib/agents-tray ~/.local/share/applications/agents-tray.desktop 
 dotnet test backend\tests\AgentsTray.Core.Tests                            # Core: logic, files, commands per OS
 dotnet test backend\tests\AgentsTray.Cli.Tests                             # the CLI, unit and as a process
 dotnet test backend\tests\AgentsTray.Cli.IntegrationTests                  # the CLI's download, needs Docker
-dotnet build frontend\maui\src\AgentsTray.App.Windows                            # Windows head
+dotnet build frontend\windows\src\AgentsTray.WinUI -p:Platform=x64              # Windows client (WinUI 3)
+dotnet test frontend\windows\tests\AgentsTray.WinUI.Tests -p:Platform=x64       # its unit tests
 dotnet build frontend\maui\src\AgentsTray.App.Mac                                # macOS head (compiles on Windows too)
 dotnet build frontend\maui\src\AgentsTray.App.Linux                              # Linux head (no workload)
 agents-tray --screenshots docs\screenshots                                 # the README images, made-up data

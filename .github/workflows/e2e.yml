@@ -46,7 +46,7 @@ jobs:
         env:
           REQUESTED: ${{ inputs.os }}
         run: |
-          win='{"os":"win","runner":"windows-2025","workload":"maui-windows"}'
+          win='{"os":"win","runner":"windows-2025","workload":""}'   # the WinUI client needs no MAUI workload
           linux='{"os":"linux","runner":"ubuntu-24.04","workload":""}'
           mac='{"os":"mac","runner":"xcode-27","workload":"maui-maccatalyst"}'
           case "${REQUESTED:-all}" in

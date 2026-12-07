@@ -3,8 +3,8 @@
     <!--
       The Linux head: .NET MAUI on the experimental GTK4 backend (dotnet/maui-labs, not officially
       supported by Microsoft). Plain net10.0, no MAUI workload. The tray icon is a StatusNotifierItem
-      over D-Bus (Waybar, KDE Plasma, GNOME with the AppIndicator extension). The other heads are
-      AgentsTray.App.Windows and AgentsTray.App.Mac; what all three share is in ..\AgentsTray.App.props.
+      over D-Bus (Waybar, KDE Plasma, GNOME with the AppIndicator extension). The other head is
+      AgentsTray.App.Mac (Windows has its own client); what both share is in ..\AgentsTray.App.props.
     -->
     <Import Project="..\AgentsTray.App.props"/>
 

@@ -38,7 +38,7 @@ Shell for the steps: Windows PowerShell 5.1 (`powershell -NoProfile`) unless a s
 - **Go to window** selects the session's Windows Terminal tab (UI Automation).
 - Global keyboard shortcuts exist (Settings → Keyboard shortcuts).
 - Subscription tokens are encrypted with DPAPI (readable by the same Windows user only).
-- The archive needs the .NET 10 Desktop Runtime; the installer checks for it.
+- The archive needs the .NET 10 Runtime (for the CLI and the backend; the client itself is NativeAOT); the installer checks for it.
 
 ## Preparation
 

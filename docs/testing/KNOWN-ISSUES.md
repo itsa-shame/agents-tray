@@ -8,6 +8,9 @@ Builds: **0.7.0** = that release; **0.8.0** = this release (the Linux and macOS 
 
 ## Windows
 
+Seen on the MAUI Windows head (0.7.0, 0.8.0). The WinUI client that replaced it (frontend/windows, after 0.8.0) keeps
+W2's picker code and W8's script; W3, W5, W6 and W7 need a run on the new client before they are closed or kept.
+
 | # | Cases | Build | Problem | Cause / where | Severity |
 |---|---|---|---|---|---|
 | W2 | CARD-18 | 0.7.0, 0.8.0 | "Choose folder…" never opens the picker in the default folder: the first time at "This PC", later in the folder last picked in that dialog (Windows remembers it per app). | `WindowsShell.PickFolderAsync` takes `initialFolder` but sets `SuggestedStartLocation = ComputerFolder` and never uses it. | low |

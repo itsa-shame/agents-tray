@@ -1,7 +1,7 @@
 # Native clients — plan
 
-Today Agents tray is one MAUI app with three heads (WinUI 3, Mac Catalyst, GTK 4 through a community backend). Each
-head fights the framework for tray icons, borderless panels, placement and focus (`AGENTS.md`, Traps). The plan:
+Agents tray was one MAUI app with three heads (WinUI 3, Mac Catalyst, GTK 4 through a community backend); Windows now
+has its own WinUI client (stage W below). Each head fights the framework for tray icons, borderless panels, placement and focus (`AGENTS.md`, Traps). The plan:
 keep the logic in one .NET backend, and give each OS a native client that talks to the backend through one protocol.
 
 ```
@@ -25,7 +25,7 @@ agents-tray-cli: statusline, run, switch, install, uninstall — asks the backen
 | 1.3 | Tests that pin the backend's behaviour through the protocol | after 1.2's API |
 | 2 | Linux client on native libraries, the GTK head retired | — |
 | 3 | macOS client on native libraries, the Catalyst head retired | — |
-| — | Windows: keep the MAUI head as a client of the backend, or a native WinUI client | open, after 3 |
+| W | Windows client on WinUI 3 without MAUI (`frontend/windows`), the MAUI Windows head retired | done, see below |
 
 ## 1.2 — the backend process (proposal)
 
@@ -114,6 +114,40 @@ Sessions stay pulled in step 1: the UI's timer (10 s, 2 s with the card open) as
 recent folders, history, stopping a session (the process tree) and housekeeping are the backend's. The UI ends with
 no reference to `AgentsTray.Core.Services.*` or Persistence: an architecture test in UI.Tests checks it (Core's
 platform, paths, logging and instance code stay allowed until step 2 moves the instance channel).
+
+## W — the Windows client (WinUI 3, no MAUI)
+
+Why: the MAUI head is the heaviest process of the app (about 340 MB private, 190 MB private working set with the card
+closed: WinUI's XAML, the GPU stack, MAUI's own layer, the JIT and the .NET runtime). A WinUI 3 app without MAUI,
+published with NativeAOT, keeps WinUI and drops MAUI, the JIT and most of the runtime.
+
+Decided:
+
+- `frontend/windows/src/AgentsTray.WinUI` (`agents-tray.exe`; not `AgentsTray.Windows`, which would hide WinRT's
+  `Windows.*`), tests in `frontend/windows/tests`, both in
+  `AgentsTray.Frontend.slnx`. Windows App SDK 2.x, unpackaged (`WindowsPackageType=None`), the SDK carried in the app
+  (`WindowsAppSDKSelfContained`), x64.
+- The client copies what it needs from `frontend/maui/src/AgentsTray.UI` (view models, texts, formatting, the drawing
+  math of `Design`, the menu model) instead of sharing a library with it: the MAUI client keeps serving macOS and Linux
+  unchanged until stages 2 and 3 replace it, and the copy is free to drop MAUI's types (`Command`, `Window`, `Page`,
+  `Dispatcher`) for its own.
+- From the Windows head it takes the plain Win32 and WinUI code: the tray icon, the popup menu, global hotkeys and the
+  recorder, terminal focus, screen geometry, theme, DWM styling.
+- NativeAOT: the trim and AOT analyzers are on from the first commit (warnings are errors), `PublishAot` comes as soon
+  as the tray and the card work, and the memory is measured against the MAUI head before the rest is written. This
+  needs the protocol's JSON on source generation (a `JsonSerializerContext`, named parameter records instead of
+  anonymous objects) and UI Automation through COM interfaces instead of the managed `System.Windows.Automation`.
+- Bindings are `x:Bind` only (compiled, no reflection); MAUI's triggers become view-model properties or visual states.
+- The test engine keeps its protocol (methods, locators by AutomationId, window names, the journal) so the e2e specs run
+  unchanged against the new client.
+
+| Step | What | State |
+|---|---|---|
+| W1 | Project, backend connection, single instance, tray icon and menu, hotkeys, the card; the protocol on source-generated JSON; `PublishAot`; memory measured against the MAUI head | done: 72 MB private working set at rest against MAUI's 128 (82 against 136 with the card open), same machine, fresh starts |
+| W2 | Card menus, tips, the history window, dialogs, the folder picker | done (card menus are WinUI menu flyouts) |
+| W3 | The settings window | done |
+| W4 | The test engine for WinUI; the e2e suite green on Windows (host and VM) | done on the host (46 of 46); not run on a VM |
+| W5 | Publish, package, deploy and CI build the new client; the MAUI Windows head removed; docs | done; CI not run yet |
 
 ## 1.3 — tests
 

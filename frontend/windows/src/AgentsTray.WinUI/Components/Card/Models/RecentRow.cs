@@ -1,0 +1,34 @@
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Sessions;
+using AgentsTray.WinUI.Components.Tips.Helpers;
+using AgentsTray.WinUI.Components.Tips.Models;
+
+namespace AgentsTray.WinUI.Components.Card.Models;
+
+public sealed record RecentRow(string SessionId, string Title, string Details, string Cwd)
+{
+    public AgentKind Agent { get; init; } = AgentKind.Claude;
+
+    /// <summary>The Codex subscription whose folder holds the thread; resuming runs there.</summary>
+    public string? AccountId { get; init; }
+
+    /// <summary>When the session was last active: a pin remembers it.</summary>
+    public DateTimeOffset LastActivity { get; init; }
+
+    /// <summary>
+    ///     The hover tip: full title, agent, context, prompts, model, last activity, folder (
+    ///     <see cref="SessionTooltips" />).
+    /// </summary>
+    public SessionTip Tip { get; init; } = SessionTip.Empty;
+
+    /// <summary>Pinned to the top of Recent (config <c>pinnedSessions</c>): a pin replaces the history glyph.</summary>
+    public bool IsPinned { get; init; }
+
+    public bool IsNotPinned => !IsPinned;
+
+    /// <summary>The session back from the row, for a pin.</summary>
+    public RecentSession ToSession()
+    {
+        return new RecentSession(SessionId, Title, Cwd, LastActivity) { Agent = Agent, AccountId = AccountId };
+    }
+}

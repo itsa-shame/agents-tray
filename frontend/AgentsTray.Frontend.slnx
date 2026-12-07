@@ -3,7 +3,6 @@
     <Folder Name="/maui/src/">
         <Project Path="maui/src/AgentsTray.App.Linux/AgentsTray.App.Linux.csproj" />
         <Project Path="maui/src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj" />
-        <Project Path="maui/src/AgentsTray.App.Windows/AgentsTray.App.Windows.csproj" />
         <Project Path="maui/src/AgentsTray.TestEngine/AgentsTray.TestEngine.csproj" />
         <Project Path="maui/src/AgentsTray.UI/AgentsTray.UI.csproj" />
     </Folder>
@@ -11,6 +10,13 @@
         <Project Path="maui/tests/AgentsTray.App.Linux.Tests/AgentsTray.App.Linux.Tests.csproj" />
         <Project Path="maui/tests/AgentsTray.TestEngine.Tests/AgentsTray.TestEngine.Tests.csproj" />
         <Project Path="maui/tests/AgentsTray.UI.Tests/AgentsTray.UI.Tests.csproj" />
+    </Folder>
+    <Folder Name="/windows/" />
+    <Folder Name="/windows/src/">
+        <Project Path="windows/src/AgentsTray.WinUI/AgentsTray.WinUI.csproj" />
+    </Folder>
+    <Folder Name="/windows/tests/">
+        <Project Path="windows/tests/AgentsTray.WinUI.Tests/AgentsTray.WinUI.Tests.csproj" />
     </Folder>
     <Folder Name="/common/">
         <Project Path="../common/AgentsTray.Client/AgentsTray.Client.csproj" />

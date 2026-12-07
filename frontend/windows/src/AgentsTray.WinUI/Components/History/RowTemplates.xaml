@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+  Rows the card and the history window share. A finished session (RecentRowTemplate): history glyph (a pin in the accent
+  when pinned to the top of Recent), title, details, the pin button (shown on hover; its place kept, so nothing shifts)
+  and, in the card, the resume button; in the history a click on the row resumes instead. Resting the pointer on a row
+  shows its tip (SessionTipTemplate, built only when it opens): the full title, the context, the prompts, the last
+  activity and the folder.
+-->
+<ResourceDictionary x:Class="AgentsTray.WinUI.Components.History.RowTemplates"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:AgentsTray.WinUI.Common.Controls"
+                    xmlns:design="using:AgentsTray.WinUI.Design"
+                    xmlns:historyvm="using:AgentsTray.WinUI.Components.History.ViewModels"
+                    xmlns:tips="using:AgentsTray.WinUI.Components.Tips"
+                    xmlns:tipmodels="using:AgentsTray.WinUI.Components.Tips.Models">
+
+    <DataTemplate x:Key="SessionTipTemplate" x:DataType="tipmodels:SessionTip">
+        <tips:SessionTipView Tip="{x:Bind}" />
+    </DataTemplate>
+
+    <DataTemplate x:Key="RecentRowTemplate" x:DataType="historyvm:RecentItem">
+        <Border CornerRadius="4" Padding="{StaticResource RowPadding}" controls:Hover.Enabled="True"
+                AutomationProperties.AutomationId="{x:Bind controls:Ui.RecentId(Row.SessionId)}">
+            <ToolTipService.ToolTip>
+                <ToolTip Content="{x:Bind Row.Tip}" ContentTemplate="{StaticResource SessionTipTemplate}"
+                         MaxWidth="340" Padding="16,10,16,10" />
+            </ToolTipService.ToolTip>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{StaticResource RowLeadColumn}" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <!-- In the history: a click on the glyph or the text resumes; the buttons stay separate. -->
+                <Grid Grid.ColumnSpan="2" Background="{StaticResource ClearBrush}" Visibility="{x:Bind InHistory}"
+                      AutomationProperties.AutomationId="open" controls:Tap.Command="{x:Bind Commands.Resume}" controls:Tap.Parameter="{x:Bind Row}" />
+                <controls:Glyph Icon="{x:Bind design:Icons.History}" Visibility="{x:Bind Row.IsNotPinned}"
+                                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,3,0,0" />
+                <controls:Glyph Icon="{x:Bind design:Icons.Pin}" Visibility="{x:Bind Row.IsPinned}"
+                                Stroke="{StaticResource AccentFillBrush}" HorizontalAlignment="Left"
+                                VerticalAlignment="Top" Margin="0,3,0,0" />
+                <StackPanel Grid.Column="1" Margin="0,0,8,0" IsHitTestVisible="False">
+                    <TextBlock Text="{x:Bind Row.Title}" Style="{StaticResource TypeBody}" />
+                    <TextBlock Text="{x:Bind Row.Details}" Style="{StaticResource TypeCaption}" Margin="0,2,0,0" />
+                </StackPanel>
+                <controls:CardButton Grid.Column="2" Kind="Icon" Icon="{x:Bind design:Icons.Pin}"
+                                     AutomationProperties.AutomationId="pin" controls:Hover.Role="Show"
+                                     Command="{x:Bind Commands.TogglePin}" CommandParameter="{x:Bind Row}"
+                                     ToolTipService.ToolTip="{x:Bind PinTip}" />
+                <controls:CardButton Grid.Column="3" Kind="Icon" Icon="{x:Bind design:Icons.ResumeBar}"
+                                     AutomationProperties.AutomationId="resume"
+                                     Visibility="{x:Bind ShowResumeButton}"
+                                     Command="{x:Bind Commands.Resume}" CommandParameter="{x:Bind Row}"
+                                     ToolTipService.ToolTip="{x:Bind T.Resume}" />
+            </Grid>
+        </Border>
+    </DataTemplate>
+</ResourceDictionary>

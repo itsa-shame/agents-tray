@@ -16,10 +16,12 @@ The repository is moving from one cross-platform MAUI app to a backend with a na
 ```
 backend\      src\ (Domain, Core, Persistence, Backend + BackendHost: the backend process, Cli), tests\ (their unit and
               integration tests); AgentsTray.Backend.slnx: these projects and common\
-frontend\     the clients: maui\ (today's cross-platform client: src\ UI, TestEngine, the three heads and
-              AgentsTray.App.props; tests\ their tests), the native clients beside it, one per OS (when they start);
-              AgentsTray.Frontend.slnx: the MAUI client and what it builds on: common\ (but its tests), Domain and Core
-              (referenced), Cli and BackendHost (copied beside a Debug app) with Backend and Persistence, the sandbox
+frontend\     the clients: windows\ (the Windows client, WinUI 3 without MAUI, NativeAOT: src\ AgentsTray.WinUI,
+              tests\ AgentsTray.WinUI.Tests), maui\ (the macOS and Linux client: src\ UI, TestEngine, the two heads and
+              AgentsTray.App.props; tests\ their tests), the native macOS and Linux clients beside them (when they
+              start); AgentsTray.Frontend.slnx: the clients and what they build on: common\ (but its tests), Domain and
+              Core (referenced), Cli and BackendHost (copied beside a Debug app) with Backend and Persistence, the
+              sandbox
 common\       what the backend and the clients share: Transport (local channels), Protocol (the API, its JSON-RPC),
               Client (the C# client that starts and talks to the backend), Protocol.Tests; Directory.Build.props: the
               build properties of every .NET project and the product's <Version> (backend\, frontend\ and e2e\sandbox\
@@ -308,13 +310,23 @@ e2e\sandbox\AgentsTray.Sandbox    sandbox-emulator (net10.0 exe, never in a rele
                           Core's infrastructure (Logging, IO, Platform, the sandbox's user-environment file), never the
                           app's knowledge of the agents (Core\Services): it writes the agents' formats as the agents
                           do (docs/testing/harness/agents.md); Sandbox.Tests' ArchitectureTests keeps it so
-frontend\maui\src\AgentsTray.App.props  what the three heads share: executable name (agents-tray), application id and title, the XAML
+frontend\maui\src\AgentsTray.App.props  what the two MAUI heads share: executable name (agents-tray), application id and title, the XAML
                           source generator, the UI and Core references, the app icon (assets\appicon.svg); in a test
                           build the TestEngine reference (each head's MauiProgram calls UseTestEngine under
                           AGENTS_TRAY_TEST_ENGINE)
-frontend\maui\src\AgentsTray.App.Windows  MAUI head for Windows (net10.0-windows10.0.19041.0, WinUI 3; root namespace
-                          AgentsTray.App.WinUI, see Traps): Windows shell, Shell_NotifyIcon tray + Win32 menu, terminal
-                          focus (UI Automation), global shortcuts; a Debug build copies the CLI beside the app
+frontend\windows\src\AgentsTray.WinUI  the Windows client (agents-tray.exe; net10.0-windows10.0.19041.0, WinUI 3 without
+                          MAUI, Windows App SDK carried, unpackaged, published with NativeAOT; root namespace AgentsTray.WinUI,
+                          see Traps). Program.Main (the single instance before WinUI starts), App (logging, the backend,
+                          TrayController). Common\ (Mvvm: RelayCommand; Controls: the card's controls, x:Bind's functions
+                          in Ui, Hover, Tap/Submit, BindableItems; Platform: IPlatformShell and the menu model; Shell:
+                          TrayController with its partials Menus, History, Settings, Panels, AgentActions, TrayMenus,
+                          ContentDialogs, OpenWindows), Components\ (Card, History, Settings, Tips, Menus: XAML views over
+                          the view models), Design\, Resources\ (Theme.xaml, the texts) — view models, texts and drawing
+                          math copied from the MAUI UI (docs/native-clients/PLAN.md, stage W); Platform\ (Windows: the
+                          shell, CardWindow, PanelWindow, the tray icon and its Win32 menu, global shortcuts, terminal focus
+                          through UI Automation's COM API, screen geometry, theme). TestEngine\ only in a test build
+                          (-p:TestEngine=true): the e2e engine on WinUI's tree (the MAUI engine's protocol, locators,
+                          window names and journal). A Debug build copies the CLI and the backend beside the app
 frontend\maui\src\AgentsTray.App.Mac  MAUI head for macOS (net10.0-maccatalyst): Mac shell, NSStatusItem + NSMenu, card panel, panel
                           windows; AutomationRequest: --request-automation through AEDeterminePermissionToAutomateTarget;
                           MacHelperSetup: at every start the bundle's Contents/Helpers/agents-tray-cli -> <data>/bin,
@@ -324,7 +336,8 @@ frontend\maui\src\AgentsTray.App.Linux  MAUI head on the GTK4 backend (net10.0):
                           LinuxPanels (whether the panel under the tray icon is light, by desktop), Card\ LinuxPlacement
                           (the card's X11 place and direction, PixelRect), workarounds for the backend's gaps (gesture
                           bridge, Border sizes, card surface layout, Quit)
-assets\appicon.svg        the app icon of every head (MauiIcon on Windows and macOS, the icon theme's file on Linux)
+assets\appicon.svg        the app icon (MauiIcon on macOS, the icon theme's file on Linux); assets\appicon.ico the same
+                          drawing at 16 to 256 px, the Windows client's ApplicationIcon
 backend\tests\AgentsTray.Domain.Tests   the domain models on their own: agent codes, subscriptions (AccountsState's changes), shortcuts,
                           version prefs, semantic versions, the settings draft and its choices, history pins, recent
                           sessions, the versions snapshot
@@ -340,6 +353,8 @@ backend\tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return
 backend\tests\AgentsTray.Persistence.Tests   the database on temp files: schema, constraints, entities and
                           repositories, mapping and its round trips, the import, the 0.8.0 readers; InMemory\ the
                           repositories over lists (ItemSync's tests)
+frontend\windows\tests\AgentsTray.WinUI.Tests  the Windows client's copy of the UI tests (the logic it copied:
+                          design, the components' builders, texts, menus) and its ArchitectureTests; starts no XAML
 frontend\maui\tests\AgentsTray.UI.Tests  mirrors the UI's folders: Design (palette, marks, rings, row widths, SVG paths, tile tints,
                           the tray icon raster), Components\ Card (card rows, tiles, recent list), History (session
                           search), Settings (settings tree and search, shortcuts, versions page), Tips (session tips),
@@ -524,16 +539,17 @@ State outside the repository (never commit, never reset without asking). `<data>
 ## Platform shells
 
 `IPlatformShell` (AgentsTray.UI/Platform) is everything that differs per desktop. TrayController and
-AgentActions only talk to it.
+AgentActions only talk to it. The Windows client (frontend\windows) has its own `IPlatformShell` for what lies outside
+its windows (tray, theme, shortcuts, focus, picker); its windows place themselves (`CardWindow`, `PanelWindow`).
 
 | | Windows (`WindowsShell`) | macOS (`MacShell`) | Linux (`LinuxShell`) |
 |---|---|---|---|
 | Tray | `Shell_NotifyIcon` v4 on a hidden top-level Win32 window (also gets theme broadcasts) | NSStatusItem via objc_msgSend, template image | StatusNotifierItem + DBusMenu (Tmds.DBus.Protocol), introspectable; registers again when the watcher appears (NameOwnerChanged); takes the panel's xdg-activation token for the card |
 | Menu | Win32 `TrackPopupMenuEx`, uxtheme #135/#136 for dark mode | NSMenu attached for one `performClick:` | DBusMenu; the panel draws it, AboutToShow asks the controller for a fresh one; GNOME's AppIndicator extension opens it on a click and sends Activate (the card) on a double click, so on Linux it starts with "Open card" (`IPlatformShell.TrayMenuOpensCard`; the extension sends an activation token before the item's click, which gives the card the focus) |
-| Card | AppWindow: no title bar, not in switchers, always on top, DWM round corners, DesktopAcrylicBackdrop | a panel (`CardPanel`): the scene's title bar hidden (again before every show), the NSWindow found by its `uiWindows` once Catalyst has made it (looked for every 100 ms after start), floating level, no window buttons, not closable / minimizable / movable, MoveToActiveSpace + Stationary (left alone by Exposé and the desktop reveal) + FullScreenAuxiliary; shown with `makeKeyAndOrderFront:` + `orderFrontRegardless`, hidden with `orderOut:` (then `NSApp hide:` while the app is active, so the focus goes back); hidden when `NSApplicationDidResignActiveNotification` arrives (`CardDeactivated`) and on Esc (a `UIKeyCommand` on the app delegate) | undecorated, non-resizable GTK window sized through the card's surface (`CardSurfaceLayout`); on X11 placed under the clicked icon, else the compositor places it |
-| History, settings | panel windows: second MAUI windows, centred in the work area of the tray's monitor, dark caption per theme, Esc closes | the history and the settings in windows of their own (`PanelWindows`): second Catalyst scenes (Info.plist allows several; File › New Window taken out; a scene the system restores closes at once), 720×600 / 800×560 centred by a geometry request, the system's title bar, no minimize / zoom, Esc / Cmd+W / close button close them, `NSApp hide:` skipped while one is open | the history and the settings in second GTK windows (MAUI `OpenWindow`), sized before they open (`PreparePanelWindow`: GTK maps a new window before Created and Wayland/X11 place it then; GNOME centres new windows), Esc through a key controller, a frame GTK draws (`PanelFrameStyle`: header bar in the page's colour, four rounded corners), laid out again after changes inside (`PanelSurfaceLayout`) |
+| Card | `CardWindow`, a WinUI window: its own OverlappedPresenter without a title bar, not in switchers, always on top, DWM round corners, `FlyoutAcrylic` (acrylic that stays active without the focus); hidden, never closed | a panel (`CardPanel`): the scene's title bar hidden (again before every show), the NSWindow found by its `uiWindows` once Catalyst has made it (looked for every 100 ms after start), floating level, no window buttons, not closable / minimizable / movable, MoveToActiveSpace + Stationary (left alone by Exposé and the desktop reveal) + FullScreenAuxiliary; shown with `makeKeyAndOrderFront:` + `orderFrontRegardless`, hidden with `orderOut:` (then `NSApp hide:` while the app is active, so the focus goes back); hidden when `NSApplicationDidResignActiveNotification` arrives (`CardDeactivated`) and on Esc (a `UIKeyCommand` on the app delegate) | undecorated, non-resizable GTK window sized through the card's surface (`CardSurfaceLayout`); on X11 placed under the clicked icon, else the compositor places it |
+| History, settings | `PanelWindow`s (WinUI windows without minimize or maximize), centred in the work area of the tray's monitor, Mica when transparency is on, dark caption per theme, the robot mark as their icon, Esc closes | the history and the settings in windows of their own (`PanelWindows`): second Catalyst scenes (Info.plist allows several; File › New Window taken out; a scene the system restores closes at once), 720×600 / 800×560 centred by a geometry request, the system's title bar, no minimize / zoom, Esc / Cmd+W / close button close them, `NSApp hide:` skipped while one is open | the history and the settings in second GTK windows (MAUI `OpenWindow`), sized before they open (`PreparePanelWindow`: GTK maps a new window before Created and Wayland/X11 place it then; GNOME centres new windows), Esc through a key controller, a frame GTK draws (`PanelFrameStyle`: header bar in the page's colour, four rounded corners), laid out again after changes inside (`PanelSurfaceLayout`) |
 | Shortcuts | RegisterHotKey on the tray's hidden window (WM_HOTKEY, `GlobalHotkeys`); recorded with a low-level keyboard hook (`HotkeyRecorder`) | none (Carbon hot keys untested) | none (Wayland): bind `agents-tray --show` in the compositor |
-| Card menus ("+", the arrow's folders, the view button, a tile's, a history tab's) | the app's own (`MenuLayer`, see Decisions), the same on every system | ← | ← |
+| Card menus ("+", the arrow's folders, the view button, a tile's, a history tab's) | WinUI's MenuFlyout (`CardMenus`), built from the same menu model | the app's own (`MenuLayer`, see Decisions) | ← |
 | No maximize | card and panel windows subclassed (`NoMaximize`): non-client double clicks and SC_MAXIMIZE swallowed | size restrictions min = max; closable and minimizable taken out of the style mask (Cmd+W, Cmd+M and a title-bar double click do nothing) | — |
 | Place | work-area corner next to the tray (`Shell_NotifyIconGetRect`) | size through UIKit (size restrictions + a geometry request that keeps the scene's origin), place through AppKit: `setFrameTopLeftPoint:` under the status item's window, on the screen of its menu bar (`MenuBarPlacement`), again after every `NSWindowDidResizeNotification` | X11 (GNOME runs the app on XWayland, `LinuxPlacement.PrefersX11`): `LinuxPlacement.TopLeft` under the icon from Activate's (x, y), in the monitor's work area; WM_NORMAL_HINTS with USPosition and an XMoveWindow through GTK's display before every map (`X11Windows`). Wayland: the compositor |
 | Direction (`CardDirectionFor`, asked before every show) | downward when the taskbar is at the top (`MonitorArea.Edge`, the edge `CardOrigin` places by); a taskbar on the left or right keeps its tray at the bottom: upward | always downward (the menu bar) | X11: from the clicked icon's half of the work area (`LinuxPlacement.Direction`, the side `TopLeft` places on); without a click or on Wayland downward |
@@ -655,9 +671,9 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 
 | Decision | Why |
 |---|---|
-| .NET MAUI, three heads over one UI library | One XAML card for every OS. MAUI targets Windows and Mac Catalyst; Linux runs on the GTK4 backend from dotnet/maui-labs (experimental, own head on plain net10.0). |
+| .NET MAUI, two heads over one UI library (macOS, Linux) | One XAML card for both systems. MAUI targets Mac Catalyst; Linux runs on the GTK4 backend from dotnet/maui-labs (experimental, own head on plain net10.0). Windows had a MAUI head too until the WinUI client replaced it (see below). |
 | UI library without UseMaui (Controls package only) | The Linux head consumes it and it builds without the MAUI workload. |
-| One project per head (`AgentsTray.App.Windows`, `.Mac`, `.Linux`), each with its files in its root | One target framework per project: a publish for a RID restores only that system, the installers pass nothing to pick a target, and no system's files reach another's build (the Mac Catalyst target used to carry Windows' App.xaml and manifest). The three look alike: `WindowsProjectFolder` / `MacCatalystProjectFolder` point at the project's root instead of MAUI's `Platforms\<system>`, and the SDK's globs that then reach `obj\` are corrected in the csproj (see Traps). What they share is in `frontend\maui\src\AgentsTray.App.props`. |
+| One project per MAUI head (`AgentsTray.App.Mac`, `.Linux`), each with its files in its root | One target framework per project: a publish for a RID restores only that system, the installers pass nothing to pick a target, and no system's files reach another's build (the Mac Catalyst target used to carry Windows' App.xaml and manifest). The two look alike: `WindowsProjectFolder` / `MacCatalystProjectFolder` point at the project's root instead of MAUI's `Platforms\<system>`, and the SDK's globs that then reach `obj\` are corrected in the csproj (see Traps). What they share is in `frontend\maui\src\AgentsTray.App.props`. |
 | Windows keeps the Main the XAML compiler generates from App.xaml; the single instance is settled in `App.OnLaunched` | A `Program.cs` of its own (as on macOS and Linux) needs `DISABLE_XAML_GENERATED_MAIN`, and Rider's code analysis ignores that symbol: it reported two entry points until `StartupObject` named the class as well. Two workarounds for one file's symmetry; the cost of the generated one is small: a second start (`agents-tray --show`) brings up WinUI before it hands over the message and leaves with `Environment.Exit` (measured: under 0.2 s). |
 | Platform code behind `IPlatformShell`; pure parts in Core, the UI or the Linux head | MAUI has no tray API and no window placement on Linux; the command builders and parsers (Core) and the card's placement (`MenuBarPlacement` in the UI, since the Mac head has no test project; `LinuxPlacement` in the Linux head) stay unit-testable on any OS. |
 | Tray icon rasterized in Core (4×4 supersampling, stroke digits) | Same pixels everywhere: HICON on Windows, PNG template on macOS, ARGB32 IconPixmap for StatusNotifierItem. No graphics stack per platform. |
@@ -684,7 +700,8 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | The card in sections, actions in their headers, spacing on a golden scale | One right edge for every button and number, one left edge for every text, and dividers between sections replace the loose "+" column, the margin differences and the footer that ran into the list. |
 | The card's order follows the tray's side of the screen: from a tray at the bottom the launch line on top and the gear at the bottom, from a tray at the top the reverse (`CardDirection`) | The gear, the card's own settings, sits next to the tray icon the card came from, and "New agent" at the far end, whichever edge the tray is on; the card is mirrored whole, the title strip included, except on Windows, where the top 32 px are the window caption (no clicks), so the strip stays there and the gear comes right under it. The direction is the shell's (each knows where its tray is) and is asked before every show, since a taskbar or panel can move; the screenshots use it too, so a macOS run shows the reversed card. Only the arrangement changes (`ReversibleStack`, grid rows), so no view is rebuilt. |
 | The arrow next to "New agent" opens a menu, not an in-card panel | Picking a folder must not resize the card; the same entries as the tray's (`TrayMenus.Folders`). |
-| The card's menus are drawn by the app (`MenuLayer` over the card and the history window), on every system; the tray icon's menu stays native | The native ones fitted none of them: Catalyst's action sheet ran across the screen as one row of buttons, GTK's grew past the screen and ignored Esc, both flattened the submenus, and each looked like its toolkit, not the card. The layer opens at the pointer (tracked over the page), placed inside the page by `MenuPlacement` (Core, tested: to the pointer's left or above it without room, a long list scrolls); a submenu replaces the list under a row that goes back; Esc goes back, then closes; a click beside it closes it; the chosen entry runs after it closed. It lives in the card, so a click on another app hides the card with it (nothing holds the card open). Closed, the layer is hidden, never input-transparent (see Traps). |
+| The Windows client is WinUI 3 without MAUI, published with NativeAOT; its view models, texts and drawing math are copied from the MAUI UI, not shared | The MAUI head was the heaviest process (about 340 MB private, 190 MB private working set): WinUI's XAML, the GPU stack, MAUI's layer, the JIT and the runtime. Without MAUI and the JIT, a fresh client measured 72 MB private working set at rest against 128 MB (82 against 136 with the card open) on the same machine; WinUI's XAML and the GPU driver are most of the rest. The copy keeps the MAUI client untouched while it serves macOS and Linux, and lets the Windows client drop MAUI's types. NativeAOT asks: x:Bind only, the protocol's JSON on source generation (`ProtocolJsonContext`, `RpcArgs`), UI Automation through COM, partial classes for what reaches WinRT (see Traps). |
+| The MAUI client's card menus are drawn by the app (`MenuLayer` over the card and the history window); the Windows client uses WinUI's MenuFlyout, which fits the card; the tray icon's menu stays native | The native ones fitted none of them: Catalyst's action sheet ran across the screen as one row of buttons, GTK's grew past the screen and ignored Esc, both flattened the submenus, and each looked like its toolkit, not the card. The layer opens at the pointer (tracked over the page), placed inside the page by `MenuPlacement` (Core, tested: to the pointer's left or above it without room, a long list scrolls); a submenu replaces the list under a row that goes back; Esc goes back, then closes; a click beside it closes it; the chosen entry runs after it closed. It lives in the card, so a click on another app hides the card with it (nothing holds the card open). Closed, the layer is hidden, never input-transparent (see Traps). |
 | Default folder = pinned (`defaultFolder`), else the last new agent's folder (`lastFolder`), else home | Starting where one last worked needs no setting; a pin keeps one project fixed. The pin keeps the documented `defaultFolder` key, so a hand-set value stays pinned. Resumes and sign-ins do not move the last folder (their folder was not chosen); a last folder that is gone is forgotten on load, a pinned one is kept (starting there says it is gone). The lists come from `FolderChoices` (Core, tested). |
 | "New agent" starts the selected tile; the settings set the default | Picking what to start is one click on its tile; the default (config `defaultAgent` + default subscription) still drives the tray menu, "Resume" of Claude sessions and the tile selected at start, and is chosen rarely, so it moved from a "Use" button on the tiles to the settings. The request comes from `AccountRow.NewAgentRequest`. |
 | Settings in a panel window (every system); opened from the tray menu and a gear in the card's footer | The settings need more room than the card (`IPlatformShell.SettingsInWindow`; the history has its own switch, `HistoryInWindow`: a window on every system now); the gear sits outside the card's scrolling, beside "…", since the title strip cannot take clicks. Windows draws the panel windows' title bar (MAUI's TitleBar with the mark: no packaged icon); macOS and Linux keep their own (`PanelTitleBars.For`). |
@@ -717,7 +734,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Stop = the session's process tree from one snapshot, after a confirm and an alive check | No PID reuse accidents (a child must have started after its parent); MCP servers and shells go with the session. .NET's Kill(entireProcessTree) walked the tree while ending it and left a `!` shell command running on Windows; `ProcessTree.KillOrder` (Core, tested) collects the tree first, spares the tray itself (started from a terminal inside the session), then each process is ended. |
 | Releases are archives attached to one GitHub release per version, an archive per platform; Windows and Linux with the published app and the platform's deploy script as `install.ps1` / `install.sh`, macOS with only the app; no package feed | Installing needs no SDK, clone, package manager or administrator rights, and a release costs no package storage. One deploy script per platform serves both the archive and the source installer, so there is one install path (parking or versioned folders, status line, start) to maintain. Updating = running a newer archive's script (macOS: replacing the app). |
 | The macOS archive holds only `Agents Tray.app`; the CLI rides inside it (`Contents/Helpers`, the place Apple gives helper tools, sealed by the bundle's signature) and the app installs it, and the status lines, itself at start | A Mac app is dragged into Applications; a script beside it, and a CLI next to the bundle, were extra steps to run in Terminal. At every start (`MacShell.StartTray`, so not for `--screenshots` or `--request-automation`) a background task compares `<data>/bin/agents-tray-cli` with the bundled one by size and modification time and copies it when it differs: bytes only (no quarantine mark), mode 755, the bundled time kept, written beside it and renamed over it (running agents keep the old file; a signed binary never changes in place). Only after a copy (first start, update) are the status lines written, Claude Code's always and the Antigravity CLI's when its folder or `agy` is there, with the same code as `install-statusline` (`StatusLineFile`): a deliberately removed status line returns only with the next update, like install.sh did, and somebody else's is never replaced. Costs, accepted: the archive's app is ad hoc, so macOS may ask about Terminal again after an update, and a browser download needs "Open Anyway" (or `xattr -dr com.apple.quarantine`) once (an app still marked and moved with `mv` then runs translocated, from a read-only copy: harmless, the helper is copied from wherever the bundle runs); no `--no-statusline`, `--autostart` or uninstall without a clone (README gives the steps). The source installer keeps the local signing identity, sudo handling and the install-time Terminal question. |
-| Windows archive framework-dependent (needs the .NET 10 Desktop Runtime, checked by `deploy.ps1`); Linux and macOS archives self-contained | The Windows Desktop runtime is a common, one-command install (winget); Linux distributions and macOS have no such standard runtime package, so those archives carry their own. |
+| Windows archive: the client NativeAOT, the CLI and the backend framework-dependent (they need the .NET 10 Runtime, checked by `deploy.ps1`); Linux and macOS archives self-contained | The .NET runtime is a common, one-command install on Windows (winget) and the helpers share it; the client needs none, which keeps the always-running process small. Linux distributions and macOS have no such standard runtime package, so those archives carry their own. |
 | Builds only from tags, one OS per tag: `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`, the version equal to `<Version>`; all OSes of a version publish into one release, `vX.Y.Z` | A pushed commit never becomes a release by itself, and a fix for one OS ships without building (and paying for) the others. One release per version keeps the releases page at one entry per version instead of three with the same text. The first OS to publish creates it on its run's commit (GitHub tags that commit `vX.Y.Z`; an existing `vX.Y.Z` tag is kept), so another OS's archive may come from a later commit: its own tag says which. An archive of the same name is replaced, so moving one OS's tag to a new build refreshes just its archive; the text (CHANGELOG section + archives table) is written again at every publish. The `select` job checks the tag before any build starts. |
 | CI: the Linux build and the Windows chain (tests, package, publish) do not depend on each other | A Windows release does not wait for the Linux runner, and a broken Linux head does not hold it back. |
 | CI on GitHub-hosted runners, only for tags (and manual runs); per OS a chain of jobs build -> tests -> package, the OSes independent | No own machine has to be up for a release, and pushes cost no runner minutes. Separate jobs show which stage of which OS broke and can be re-run alone; one OS never waits for another. |
@@ -775,36 +792,23 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   `agy --version` returns before flags are parsed (an unknown flag passes); check a flag with `agy <flag> help`.
   agys, a third-party profile switcher for macOS/Linux, strips the SSH variables because in SSH mode agy probes
   the terminal and escape sequences can leak into the output.
-- **MAUI's title bar on Windows.** MAUI draws its own title bar (`AppTitleBarContainer`, 32 px) and
-  keeps the page's NavigationView `ContentGrid` 32 px below it, even with the presenter's title bar
-  off. `WindowRoot.HideMauiTitleBar` collapses the one and zeroes the other's margin, and watches
-  both properties: MAUI sets them again later (activation, resizing), which left an empty strip
-  above the card and its bottom scrolled out of view.
 - **AppWindow.ResizeClient without a title bar** makes the client 31 px taller than asked (it still
-  counts a caption); `WindowsShell.Place` measures and takes the difference back off.
-- **MAUI activates its first window on Windows.** The card is moved off-screen when it is styled,
-  then hidden on the first activation, so nothing flashes at startup.
-- **Acrylic needs transparent WinUI backgrounds** down to the page; stop at MAUI's `ContentPanel`, or
-  the card's own veil disappears.
-- **Semibold:** WinUI does not resolve "Segoe UI Variable Text Semibold" and MAUI has no 600 weight;
-  strong text uses the Segoe UI Semibold family.
-- **Name clashes in WinUI code:** MAUI's global usings bring `Border`, `Brush`, `Visibility`,
-  `PropertyCondition`…; use aliases. A namespace `AgentsTray.App.Windows` (the project's name) would
-  hide WinRT's `Windows.*`, hence the root namespace `AgentsTray.App.WinUI`.
-- **Shapes.Path is sealed**; Glyph, MarkView and AgentMarkView wrap one in a ContentView.
+  counts a caption); `CardWindow.ResizeClientExactly` measures and takes the difference back off.
+- **Shapes.Path is sealed** (MAUI); Glyph, MarkView and AgentMarkView wrap one in a ContentView. In WinUI code `Path`
+  also means System.IO.Path: the Windows client's controls alias it.
+- **A namespace `AgentsTray.Windows`** (or `AgentsTray.App.Windows`) would hide WinRT's `Windows.*`, hence the Windows
+  client's root namespace `AgentsTray.WinUI`.
 - **Arcs on Windows:** MAUI flattens an SVG arc whose radius is a hair too small for its end point
   (the spec says to scale it up) into NaN; Direct2D then fails with `D2DERR_BAD_NUMBER` (0x88990011)
   and the app dies with 0xC000027B in Microsoft.UI.Xaml.dll. An earlier Codex mark had such an arc,
-  hence `SvgPathData.Simplify` (arcs become cubic curves before MAUI sees them); keep it for any mark.
+  hence `SvgPathData.Simplify` (arcs become cubic curves before XAML sees them; the Windows client's `Icons.Parse`
+  too); keep it for any mark.
 - **A value set from code outranks a DynamicResource** (MAUI's setter specificity): after
   `Fill = brush`, a later `SetDynamicResource(Fill…)` changes nothing. AgentMarkView fills from
   resources only (`ThemeResources.MarkFillKey`).
-- **A MAUI head's files in its root** (`WindowsProjectFolder` / `MacCatalystProjectFolder` = `.\`): the
-  SDK's globs start there and reach `obj\`. WinUI's Page glob took the XAML compiler's copy of App.xaml
-  under `obj\`, and the asset-catalog glob the icon's catalog that Resizetizer writes there (and adds
-  itself); both are removed in the csproj. The SDK also takes App.xaml out of the MAUI XAML items as
-  `.\App.xaml`, which misses the default item `App.xaml`: the XAML source generator then made a second
-  `InitializeComponent` (CS0111), so the Windows csproj removes `App.xaml` itself.
+- **A MAUI head's files in its root** (`MacCatalystProjectFolder` = `.\`): the SDK's globs start there and reach
+  `obj\`; the asset-catalog glob took the icon's catalog that Resizetizer writes there (and adds itself), so the csproj
+  removes it. (The MAUI Windows head, now gone, also had to take the XAML compiler's copy of App.xaml out.)
 - **GTK backend:** no `Window.X/Y` (Wayland), no `CaptureAsync`, no Essentials unless its package is
   added — use the window's dispatcher, not `MainThread`.
 - **GTK4 backend gaps (maui-labs 0.1.0-preview.14), worked around in the Linux head:**
@@ -862,9 +866,9 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **Linux CLI path:** `Environment.ProcessPath` resolves the `current` symlink; the installer passes
   `--command-path` so the status line survives later installs.
 - **Maximize on Windows.** A double click on the card's top edge maximized it although the presenter
-  says IsMaximizable = false (MAUI's caption region or the top border take it as a title-bar double
+  says IsMaximizable = false (the caption region or the top border take it as a title-bar double
   click). `NoMaximize` subclasses the card and the panel windows and swallows WM_NCLBUTTONDBLCLK and
-  SC_MAXIMIZE.
+  SC_MAXIMIZE (kept in the Windows client's CardWindow and PanelWindow).
 - **Caption strip over the card's top (Windows).** MAUI extends AppWindow's title bar, and Windows
   App SDK keeps a child window (class `InputNonClientPointerSource`, "Non Client Input Sink Window")
   over the top 32 px of the client, with or without a title bar; it answers HTCAPTION, so the upper
@@ -875,11 +879,44 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   subclassing the sink to answer HTTRANSPARENT (WM_NCHITTEST probes then say -1, clicks still drag).
   Turning `AppWindow.TitleBar.ExtendsContentIntoTitleBar` off brings back a 31 px system caption with
   a close button. So the card's top is a 32 px title strip (`CaptionHeight`: mark and title, nothing
-  clickable) that also drags the card; everything that takes clicks starts below it.
+  clickable) that also drags the card; everything that takes clicks starts below it. The Windows client does not extend
+  the title bar and keeps the strip (`CaptionFixedOnTop`); whether the sink is still there without MAUI was not
+  checked with real clicks.
 - **Running from bin\Debug.** The app starts agents through `agents-tray-cli` next to it, which the
   app project never built: a copy left there from an older build answered "Unexpected argument:
-  --agent". A Debug build of the Windows head now builds the CLI and copies it beside the app
-  (`CopyCliNextToApp` in AgentsTray.App.Windows.csproj); releases get both from `publish-windows.ps1`.
+  --agent". A Debug build of the Windows client builds the CLI and the backend and copies them beside the app
+  (`CopyHelpersNextToApp` in AgentsTray.WinUI.csproj); releases get all three from `publish-windows.ps1`.
+- **NativeAOT publish of the Windows client:** the IL compiler finds the MSVC linker through vswhere, which it calls from
+  PATH; without the Visual Studio Installer folder there, the link command came out as "'vswhere.exe' is not recognized…"
+  glued to link.exe's path (exit 123). `publish-windows.ps1` puts the folder on PATH.
+- **An unpackaged WinUI publish needs `EnableMsixTooling`:** without it the publish leaves out `agents-tray.pri` and the
+  compiled XAML, and the first window fails with a XamlParseException. Its message only says "XAML parsing failed";
+  C#/WinRT puts WinRT's own text in `Exception.Data["RestrictedDescription"]` ("Cannot locate resource from
+  'ms-appx:///Components/Card/CardView.xaml'"), which App logs with every unhandled exception.
+- **Lists for XAML under NativeAOT.** `ItemsControl.ItemsSource` set to a view model's `List<T>` failed with
+  ArgumentException (E_INVALIDARG): C#/WinRT has no bindable-vector table for a generic .NET list in an AOT build. It
+  generates one for a partial, non-generic class of the project: every ItemsSource goes through `controls:Ui.Items`
+  (`BindableItems`). Likewise anything else handed to WinRT (a command: `RelayCommand`) must be a partial class of the
+  project, or "Failed to create a CCW for object of type … for interface …" follows.
+- **`AppWindow.Presenter is OverlappedPresenter` is false under NativeAOT** (the JIT build says true): the card kept its
+  title bar and its maximize button. CardWindow and PanelWindow create their own `OverlappedPresenter` and set it.
+- **WinUI's DesktopAcrylicBackdrop follows the window's activation:** a card shown without the focus (`--show` from
+  another process, the test engine) lost its acrylic and looked dimmed under its veil. The card's `FlyoutAcrylic` runs a
+  DesktopAcrylicController with `IsInputActive` always true, as the system's flyouts look; the panel windows keep the
+  standard Mica, which turns solid while they are inactive, as other windows do. The card's WinUI theme is set once the
+  view exists (theme applied before it left WinUI's own controls dark in the light theme).
+- **x:Bind binds static properties, not constants**: the Windows client's `Icons` are static get-only properties.
+- **XAML resources keep their types:** a `ColumnDefinition.Width` from an `x:Double` resource compiles and fails at run
+  time ("Double cannot be assigned to GridLength"); column widths are `GridLength` resources.
+- **Two attached properties of the same name on one element** (`Tap.Command` and `DoubleTap.Command`) break the XAML
+  compiler: the double click's are `DoubleTap.Action` / `DoubleTap.Argument`.
+- **WinUI builds what a change just showed in its next layout pass** (a settings page's rows); MAUI built it at once, and
+  the specs ask right after the change. The Windows test engine runs `UpdateLayout` on the windows before it looks.
+  A control an action took out of the window throws COMException on every property; the engine reports it detached.
+- **WinUI cannot raise Tapped from code:** what a click on a non-button does is `controls:Tap.Command` (and
+  `Submit.Command` for Enter), which the test engine runs; buttons are clicked through their UI Automation peers.
+- **The Windows client's test project** gets the Windows App SDK's start-up sources a second time (they are in the
+  client's assembly already, CS0436); they are turned off there (`WindowsAppSdk*Initialize`).
 - **`$PSScriptRoot` is empty in parameter defaults** under Windows PowerShell 5.1 (`deploy.ps1`
   `-Source` defaulted to a broken path); set such defaults in the script body.
 - **`dotnet publish -o` for Mac Catalyst** (with `CreatePackage=false`) splits the bundle: the publish
@@ -949,7 +986,8 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   label there never truncates, whatever its LineBreakMode: it runs under its neighbours. Labels that must end in "…"
   sit in a star column, a `ShrinkRow`, or carry a MaximumWidthRequest (iOS clamps the measure with it).
 - **WinUI has no middle ellipsis.** `LineBreakMode.MiddleTruncation` becomes an end ellipsis, so paths lost the
-  folder's name (W1). `MiddleEllipsisLabels` (Windows head) fits such a label's TextBlock text to the width MAUI gave
+  folder's name (W1). The Windows client fits such a TextBlock with `controls:Ellipsis.Middle` (Common\Text's
+  MiddleEllipsis); the MAUI Windows head did it with `MiddleEllipsisLabels`, which fitted a label's TextBlock text to the width MAUI gave
   the label (`Label.Width`; the TextBlock's ActualWidth is its current text's width, which shrank the text at every fit),
   measured by a TextBlock in the same font; the label's Text stays whole. Text and font changes are followed on the
   TextBlock (property callbacks): mapper entries appended for `Text` were dropped when MAUI Controls replaced its own
@@ -1054,6 +1092,7 @@ dotnet test backend\tests\AgentsTray.Core.Tests --collect:"XPlat Code Coverage"
 dotnet test backend\tests\AgentsTray.Persistence.Tests
 dotnet test backend\tests\AgentsTray.Backend.Tests
 dotnet test common\AgentsTray.Protocol.Tests
+dotnet test frontend\windows\tests\AgentsTray.WinUI.Tests -p:Platform=x64
 dotnet test frontend\maui\tests\AgentsTray.UI.Tests
 dotnet test frontend\maui\tests\AgentsTray.App.Linux.Tests
 dotnet test backend\tests\AgentsTray.Cli.Tests
@@ -1061,7 +1100,7 @@ dotnet test frontend\maui\tests\AgentsTray.TestEngine.Tests
 dotnet test e2e\sandbox\AgentsTray.Sandbox.Tests
 dotnet test backend\tests\AgentsTray.Cli.IntegrationTests   # needs Docker with Linux containers
 cd e2e; pnpm install; pnpm test                             # end-to-end: builds the test build, runs the specs
-dotnet build frontend\maui\src\AgentsTray.App.Windows
+dotnet build frontend\windows\src\AgentsTray.WinUI -p:Platform=x64   # the Windows client (no workload)
 dotnet build frontend\maui\src\AgentsTray.App.Mac                 # type-checks the macOS shell on Windows
 dotnet build frontend\maui\src\AgentsTray.App.Linux
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1 -Target <scratch> -NoStatusLine -NoStart
@@ -1127,8 +1166,8 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   `history`, `historyvm`, `settingsvm`, `rows`, `editors`, `tips`, `tipmodels`, `menus`, `controls`, `design`,
   `resources`). The UI's tests mirror its folders.
 - One top-level type per file, named after it (a private nested type stays in its owner); the namespace follows the
-  folder (`AgentsTray.App.Linux.Tray.DBus` for `frontend\maui\src\AgentsTray.App.Linux\Tray\DBus\`, the Windows head's root namespace
-  being `AgentsTray.App.WinUI`).
+  folder (`AgentsTray.App.Linux.Tray.DBus` for `frontend\maui\src\AgentsTray.App.Linux\Tray\DBus\`, the Windows
+  client's root namespace being `AgentsTray.WinUI`).
 - Member order in a type: properties first, then the fields (constants and static fields with them), then the
   constructors, the finalizer / `Dispose`, then the methods and the rest; within a group the written order stays. Files
   are brought to this order when they are touched.

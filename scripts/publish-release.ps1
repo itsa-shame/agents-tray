@@ -38,7 +38,7 @@ function Get-Body([string]$Version) {
         ''
         '| System | Archive | Install |'
         '|---|---|---|'
-        "| Windows 10/11, x64 | ``agents-tray-$Version-win-x64.zip`` | unpack, run ``install.ps1`` (needs the .NET 10 Desktop Runtime) |"
+        "| Windows 10/11, x64 | ``agents-tray-$Version-win-x64.zip`` | unpack, run ``install.ps1`` (needs the .NET 10 Runtime) |"
         "| Linux, x64 | ``agents-tray-$Version-linux-x64.tar.gz`` | unpack, run ``install.sh`` |"
         "| macOS 14+, Apple silicon | ``agents-tray-$Version-macos-arm64.tar.gz`` | holds ``Agents Tray.app``: move it into Applications and open it |"
         ''
