@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Builds Agents tray for Linux (GTK4 backend) from this clone and installs it with deploy-linux.sh
-# (into ~/.local/lib/agents-tray, desktop entry, status line, start). Needs the .NET 10 SDK and GTK 4;
-# the tray icon needs a StatusNotifierItem host. See README.md.
+# Builds Agents tray for Linux (the Python client in frontend/linux, the CLI and the backend) from this
+# clone and installs it with deploy-linux.sh (into ~/.local/lib/agents-tray, desktop entry, status line,
+# start). Needs the .NET 10 SDK, Python 3.12+, PyGObject, GTK 4 and libadwaita; the tray icon needs a
+# StatusNotifierItem host. See README.md.
 #
 #   scripts/install-linux.sh [--autostart] [--no-statusline] [--no-start]
 set -euo pipefail
@@ -15,8 +16,7 @@ esac
 
 build="$(mktemp -d)"
 trap 'rm -rf "$build"' EXIT
-dotnet publish "$repo/frontend/maui/src/AgentsTray.App.Linux/AgentsTray.App.Linux.csproj" -c Release -r "$rid" --self-contained false \
-  -o "$build" --nologo -v quiet
+bash "$repo/scripts/stage-linux-client.sh" "$build"
 dotnet publish "$repo/backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "$rid" --self-contained false \
   -o "$build" --nologo -v quiet
 dotnet publish "$repo/backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj" -c Release -r "$rid" \

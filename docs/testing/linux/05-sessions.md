@@ -550,7 +550,7 @@ history window.
 ### HIS-14 · Typing, deleting and typing again keeps the window responsive
 `P1` · `safe`
 
-**Needs:** HIS-01, with the sessions listed. Note the app's memory (`ps -o rss= -p $(pgrep -x agents-tray)`, in KB)
+**Needs:** HIS-01, with the sessions listed. Note the app's memory (`ps -o rss= -p $(pgrep -f 'agents-tray\.py' | head -1)`, in KB)
 and the newest log with its length (`f=$(ls -t <data>/logs/app-*.log | head -1); wc -l < "$f"`).
 
 1. Type `site` one letter at a time. Delete it with Backspace one letter at a time. Type `site` again, then `-a`.
@@ -563,4 +563,4 @@ and the newest log with its length (`f=$(ls -t <data>/logs/app-*.log | head -1);
 - The window never stops responding (no "not responding" dialog from GNOME), and the app's memory after step 2 is
   within about 100 MB of the noted value. (A build that bound two query boxes to one query hung after the second
   keystroke and grew by gigabytes.)
-- The new lines of `app-*.log` hold no line `panel layout: "Search sessions" asked for … passes`.
+- The new lines of `app-*.log` hold no `ERR` line and no Python traceback.

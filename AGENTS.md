@@ -17,11 +17,11 @@ The repository is moving from one cross-platform MAUI app to a backend with a na
 backend\      src\ (Domain, Core, Persistence, Backend + BackendHost: the backend process, Cli), tests\ (their unit and
               integration tests); AgentsTray.Backend.slnx: these projects and common\
 frontend\     the clients: windows\ (the Windows client, WinUI 3 without MAUI, NativeAOT: src\ AgentsTray.WinUI,
-              tests\ AgentsTray.WinUI.Tests), maui\ (the macOS and Linux client: src\ UI, TestEngine, the two heads and
-              AgentsTray.App.props; tests\ their tests), the native macOS and Linux clients beside them (when they
-              start); AgentsTray.Frontend.slnx: the clients and what they build on: common\ (but its tests), Domain and
-              Core (referenced), Cli and BackendHost (copied beside a Debug app) with Backend and Persistence, the
-              sandbox
+              tests\ AgentsTray.WinUI.Tests), maui\ (the MAUI client of macOS: src\ UI, TestEngine, the Mac head and
+              AgentsTray.App.props; tests\ their tests), linux\ (the Linux client: Python on GTK 4 + libadwaita), the
+              native macOS client beside them as it starts; AgentsTray.Frontend.slnx: the .NET clients and what they
+              build on: common\ (but its tests), Domain and Core (referenced), Cli and BackendHost (copied beside a
+              Debug app) with Backend and Persistence, the sandbox
 common\       what the backend and the clients share: Transport (local channels), Protocol (the API, its JSON-RPC),
               Client (the C# client that starts and talks to the backend), Protocol.Tests; Directory.Build.props: the
               build properties of every .NET project and the product's <Version> (backend\, frontend\ and e2e\sandbox\
@@ -31,8 +31,8 @@ docs\         the manual test plans and the harness's docs (testing\), README sc
 scripts\      build, publish, package and install scripts; assets\ the app icon
 ```
 
-Every project is in one of the two solutions; a project both need (Core, common\) is in both. CI and the scripts
-build projects by path, not a solution.
+Every .NET project is in one of the two solutions, but frontend\linux\codegen, which its tool runs by path; a project
+both need (Core, common\) is in both. CI and the scripts build projects by path, not a solution.
 
 The projects:
 
@@ -230,7 +230,8 @@ backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|an
                           keypad_xmit ahead of the text); run and switch keep System.Console
   LoggingConfiguration    every line to cli-*.log and, except for the status line, to the terminal as plain text
                           (warnings and errors on stderr)
-frontend\maui\src\AgentsTray.UI   net10.0 MAUI library (Controls package, no UseMaui) shared by all heads
+frontend\maui\src\AgentsTray.UI   net10.0 MAUI library (Controls package, no UseMaui) shared by the Windows and macOS heads;
+                          the Linux client ports its logic and generates its text tables from Resources\Strings*.resx
   AgentsTrayApp, Startup  the Application (theme resources, Styles); Startup + StartupOptions: switches --show, --exit,
                           --screenshots, --render-icons, --request-automation; single instance
   Components\<Component>\ a window or a layer shared by windows: its XAML views at the top, ViewModels\ (the view models
@@ -310,7 +311,7 @@ e2e\sandbox\AgentsTray.Sandbox    sandbox-emulator (net10.0 exe, never in a rele
                           Core's infrastructure (Logging, IO, Platform, the sandbox's user-environment file), never the
                           app's knowledge of the agents (Core\Services): it writes the agents' formats as the agents
                           do (docs/testing/harness/agents.md); Sandbox.Tests' ArchitectureTests keeps it so
-frontend\maui\src\AgentsTray.App.props  what the two MAUI heads share: executable name (agents-tray), application id and title, the XAML
+frontend\maui\src\AgentsTray.App.props  what the MAUI head imports: executable name (agents-tray), application id and title, the XAML
                           source generator, the UI and Core references, the app icon (assets\appicon.svg); in a test
                           build the TestEngine reference (each head's MauiProgram calls UseTestEngine under
                           AGENTS_TRAY_TEST_ENGINE)
@@ -331,13 +332,45 @@ frontend\maui\src\AgentsTray.App.Mac  MAUI head for macOS (net10.0-maccatalyst):
                           windows; AutomationRequest: --request-automation through AEDeterminePermissionToAutomateTarget;
                           MacHelperSetup: at every start the bundle's Contents/Helpers/agents-tray-cli -> <data>/bin,
                           and the status lines when it copied
-frontend\maui\src\AgentsTray.App.Linux  MAUI head on the GTK4 backend (net10.0): GTK shell, StatusNotifierItem + DBusMenu over D-Bus
-                          (StableMenuIds + MenuLayout: the menu's ids, one id per item and set of properties),
-                          LinuxPanels (whether the panel under the tray icon is light, by desktop), Card\ LinuxPlacement
-                          (the card's X11 place and direction, PixelRect), workarounds for the backend's gaps (gesture
-                          bridge, Border sizes, card surface layout, Quit)
-assets\appicon.svg        the app icon (MauiIcon on macOS, the icon theme's file on Linux); assets\appicon.ico the same
-                          drawing at 16 to 256 px, the Windows client's ApplicationIcon
+frontend\linux            the Linux client (docs/native-clients/linux.md; its conventions in frontend\linux\README.md): Python
+                          ≥ 3.12 on GTK 4 + libadwaita through PyGObject ≥ 3.50 (asyncio on GLib's loop), distribution
+                          packages only, a client of agents-tray-backend like the others; each module a port of the C#
+                          file its docstring names. pyproject.toml (pytest, pyright strict, ruff; no run-time dependencies);
+                          launcher\ agents-tray (shell: python3 -E -s agents-tray.py) + agents-tray.py
+  src\agents_tray\        app.py + startup.py (--show, --exit, --render-icons, --ui-test-control; --screenshots parsed, not
+                          ported; the single instance, GTK's display backend and renderer settled before Gtk is imported),
+                          paths.py (Core's AppPaths), logs.py (app-*.log in Serilog's text format)
+    instance\             one client per user and data folder: flock on <data>/instance/app.lock (the lock a .NET
+                          client takes too) + app.sock, show / exit
+    protocol\             models.py + api.py (generated, never edited), _wire.py (their JSON), rpc.py (JSON-RPC 2.0, a
+                          line per message; BackendError), connector.py (the channel, else the backend started detached
+                          and waited for; hello; one of another protocol or build retired; variables the client set for
+                          itself kept from it), backend.py (the API's areas, the state mirror, the notifications)
+    domain\               the C# Domain's rules over the generated models (accounts, tile looks, history folders, launch
+                          configurations and rules, hotkeys, versions…)
+    presentation\         what the UI library computes without drawing: view models (card, history, settings, shell
+                          actions), card rows, menus and their placement, tips, texts (strings_en/ru.py generated),
+                          formatting; no gi
+    design\               palette, tile tints, ring arcs, agent and robot marks, icons, the tray icon's raster, PNG
+    ui\                   GTK: TrayApplication (Adw.Application, NON_UNIQUE), TrayController (+ menus, panels), LinuxShell,
+                          CardWindow, PanelWindow, the card and settings views, history, MenuLayer and TipLayer
+                          (overlays), AdwDialogs, the theme's CSS
+    tray\                 StatusNotifierItem + DBusMenu over Gio.DBus; layout.py (stable menu ids), menu_properties.py
+    platform\             placement.py (top_left, direction, panel_is_light, prefers_x11), x11.py (work area,
+                          USPosition + XMoveWindow, wait until managed, skip hints: ctypes on GTK's display),
+                          display_backend.py (X11 on GNOME, the cairo renderer), theme.py (Adw.StyleManager),
+                          focus.py (Hyprland)
+    testengine\           the e2e harness's engine, a port of AgentsTray.TestEngine (protocol 1, same methods and
+                          journal; gtk\ the widget tree, driver, recorder); staged only into test builds
+  tests\                  pytest, mirroring src\agents_tray (fixtures\protocol.json: the C# samples); pure modules on
+                          any OS, GTK tests skip without gi, the instance's on Windows
+  codegen\                C# (net10.0, Protocol + Protocol.Tests): models.py, api.py and the fixtures from the types as
+                          ProtocolJson.Options' contracts describe them
+  tools\                  gen_models.py (runs codegen, then ruff), gen_texts.py (Strings*.resx -> strings_*.py), both
+                          with --check
+assets\appicon.svg        the app icon of every client (MauiIcon on macOS; on Linux the icon theme's file
+                          hicolor/scalable/apps/agents-tray.svg in the install folder, which the desktop entry names);
+                          assets\appicon.ico the same drawing at 16 to 256 px, the Windows client's ApplicationIcon
 backend\tests\AgentsTray.Domain.Tests   the domain models on their own: agent codes, subscriptions (AccountsState's changes), shortcuts,
                           version prefs, semantic versions, the settings draft and its choices, history pins, recent
                           sessions, the versions snapshot
@@ -362,8 +395,6 @@ frontend\maui\tests\AgentsTray.UI.Tests  mirrors the UI's folders: Design (palet
                           icon), Text (plurals, formatting, middle ellipsis) and Resources (every text and help in both
                           languages, the state's texts); ArchitectureTests (the UI uses no Core service, no database type,
                           and of the backend only what opens it)
-frontend\maui\tests\AgentsTray.App.Linux.Tests  the Linux tray's D-Bus layer, its menu (stable ids) and icon, without a bus;
-                          LinuxPanels; the card's X11 place (LinuxPlacement)
 backend\tests\AgentsTray.Cli.Tests    the CLI: Arguments, the Command base (failures, exit codes, Enter), PlainConsole, uninstall's file
                           removal (links as junctions on Windows), run's question to the backend (FakeBackend: answered,
                           silent, unusable, none), and the built CLI run as a process on a scratch home (usage, argument
@@ -391,12 +422,17 @@ e2e                 Playwright (TypeScript, pnpm, Node 24): the test build start
                           (db over node:sqlite, logs, records, net records, platform paths, waits, the plans' case
                           catalog), data\, reporters\cases-coverage.ts (pnpm cases), scripts\build-app.mjs
 scripts\install.ps1 | install-macos.sh | install-linux.sh   build from this clone, then deploy
-scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI + backend into one folder (Linux publishes
-                          inline; macOS: the CLI and the backend inside the bundle, Contents/Helpers, signed with it); the
+scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI + backend into one folder (Linux: the
+                          package and source installers stage the client and publish the CLI and the backend beside it;
+                          macOS: the CLI and the backend inside the bundle, Contents/Helpers, signed with it); the
                           deploy scripts wait for the backend to go with the app before they replace it
+scripts\stage-linux-client.sh  [--test-engine] <folder>: the Linux client into an app folder: agents_tray (testengine\ only
+                          with --test-engine, for e2e\scripts\build-app.mjs), the launcher, the icon under hicolor\
 scripts\deploy.ps1 | deploy-macos.sh | deploy-linux.sh   install a published folder (default: app\ beside the script;
                           deploy-macos.sh: --source, only the source installer runs it); the Windows and Linux release
-                          archives carry theirs as install.ps1 / install.sh; deploy.ps1 and
+                          archives carry theirs as install.ps1 / install.sh; deploy-linux.sh first checks the Linux
+                          client's packages with one python3 import and, when one is missing, prints the apt / dnf /
+                          pacman command and stops, and compiles the client's bytecode after copying; deploy.ps1 and
                           deploy-macos.sh also uninstall; deploy-macos.sh puts the app into /Applications (sudo only
                           for the bundle, when needed; an update swaps the new bundle in by rename, the old one put
                           back if that fails, and a bundle with another identifier is never touched), removes 0.7.0's
@@ -413,10 +449,11 @@ scripts\publish-release.ps1  CI only (PowerShell 7; runs in Windows PowerShell 5
                           (`-NotesFor X.Y.Z` prints it without GitHub)
 scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest artifact of each platform
 .github\workflows\ci.yml  tags win/X.Y.Z | linux/X.Y.Z | mac/X.Y.Z (and manual runs) only: select picks the OS, then its
-                          chain build -> tests -> package (archive + smoke install; macOS: a check of the bundle, its
-                          signature and helper) on GitHub-hosted runners; publish
-                          puts the archive into the version's release vX.Y.Z
-docs\screenshots\         README images, made with --screenshots (made-up data)
+                          chain build -> tests -> package (archive + smoke install; Linux's tests also run the client's
+                          pytest, pyright, ruff and both generators' --check, its smoke install the client's packages
+                          first; macOS: a check of the bundle, its signature and helper) on GitHub-hosted runners;
+                          publish puts the archive into the version's release vX.Y.Z
+docs\screenshots\         README images, made with --screenshots (made-up data; the MAUI client)
 ```
 
 ## Data flow
@@ -538,23 +575,27 @@ State outside the repository (never commit, never reset without asking). `<data>
 
 ## Platform shells
 
-`IPlatformShell` (AgentsTray.UI/Platform) is everything that differs per desktop. TrayController and
-AgentActions only talk to it. The Windows client (frontend\windows) has its own `IPlatformShell` for what lies outside
-its windows (tray, theme, shortcuts, focus, picker); its windows place themselves (`CardWindow`, `PanelWindow`).
+`IPlatformShell` (AgentsTray.UI/Platform) is everything that differs per desktop in the MAUI client; TrayController
+and AgentActions only talk to it. The Windows client (frontend\windows) has its own `IPlatformShell` for what lies
+outside its windows (tray, theme, shortcuts, focus, picker); its windows place themselves (`CardWindow`,
+`PanelWindow`). The Linux client's `LinuxShell` (Python, `frontend/linux/src/agents_tray/ui/shell.py`) plays the same
+part for its own TrayController (`ui/controller.py`), with the same members in Python's spelling (`history_in_window`,
+`tray_menu_opens_card`, `show_card`, `pick_folder`…).
 
-| | Windows (`WindowsShell`) | macOS (`MacShell`) | Linux (`LinuxShell`) |
+| | Windows (`WindowsShell`) | macOS (`MacShell`) | Linux (`LinuxShell`, Python) |
 |---|---|---|---|
-| Tray | `Shell_NotifyIcon` v4 on a hidden top-level Win32 window (also gets theme broadcasts) | NSStatusItem via objc_msgSend, template image | StatusNotifierItem + DBusMenu (Tmds.DBus.Protocol), introspectable; registers again when the watcher appears (NameOwnerChanged); takes the panel's xdg-activation token for the card |
-| Menu | Win32 `TrackPopupMenuEx`, uxtheme #135/#136 for dark mode | NSMenu attached for one `performClick:` | DBusMenu; the panel draws it, AboutToShow asks the controller for a fresh one; GNOME's AppIndicator extension opens it on a click and sends Activate (the card) on a double click, so on Linux it starts with "Open card" (`IPlatformShell.TrayMenuOpensCard`; the extension sends an activation token before the item's click, which gives the card the focus) |
-| Card | `CardWindow`, a WinUI window: its own OverlappedPresenter without a title bar, not in switchers, always on top, DWM round corners, `FlyoutAcrylic` (acrylic that stays active without the focus); hidden, never closed | a panel (`CardPanel`): the scene's title bar hidden (again before every show), the NSWindow found by its `uiWindows` once Catalyst has made it (looked for every 100 ms after start), floating level, no window buttons, not closable / minimizable / movable, MoveToActiveSpace + Stationary (left alone by Exposé and the desktop reveal) + FullScreenAuxiliary; shown with `makeKeyAndOrderFront:` + `orderFrontRegardless`, hidden with `orderOut:` (then `NSApp hide:` while the app is active, so the focus goes back); hidden when `NSApplicationDidResignActiveNotification` arrives (`CardDeactivated`) and on Esc (a `UIKeyCommand` on the app delegate) | undecorated, non-resizable GTK window sized through the card's surface (`CardSurfaceLayout`); on X11 placed under the clicked icon, else the compositor places it |
-| History, settings | `PanelWindow`s (WinUI windows without minimize or maximize), centred in the work area of the tray's monitor, Mica when transparency is on, dark caption per theme, the robot mark as their icon, Esc closes | the history and the settings in windows of their own (`PanelWindows`): second Catalyst scenes (Info.plist allows several; File › New Window taken out; a scene the system restores closes at once), 720×600 / 800×560 centred by a geometry request, the system's title bar, no minimize / zoom, Esc / Cmd+W / close button close them, `NSApp hide:` skipped while one is open | the history and the settings in second GTK windows (MAUI `OpenWindow`), sized before they open (`PreparePanelWindow`: GTK maps a new window before Created and Wayland/X11 place it then; GNOME centres new windows), Esc through a key controller, a frame GTK draws (`PanelFrameStyle`: header bar in the page's colour, four rounded corners), laid out again after changes inside (`PanelSurfaceLayout`) |
+| Tray | `Shell_NotifyIcon` v4 on a hidden top-level Win32 window (also gets theme broadcasts) | NSStatusItem via objc_msgSend, template image | StatusNotifierItem + DBusMenu over Gio.DBus (`tray/`), introspectable; registers again whenever the watcher's name appears; takes the panel's xdg-activation token for the card; no session bus: no icon, logged |
+| Menu | Win32 `TrackPopupMenuEx`, uxtheme #135/#136 for dark mode | NSMenu attached for one `performClick:` | DBusMenu; the panel draws it, AboutToShow asks the controller for a fresh one (waits up to 1 s); GNOME's AppIndicator extension opens it on a click and sends Activate (the card) on a double click, so on Linux it starts with "Open card" (`tray_menu_opens_card`; the extension sends an activation token before the item's click, which gives the card the focus); a host without dbusmenu that asks for a context menu gets the card |
+| Card | `CardWindow`, a WinUI window: its own OverlappedPresenter without a title bar, not in switchers, always on top, DWM round corners, `FlyoutAcrylic` (acrylic that stays active without the focus); hidden, never closed | a panel (`CardPanel`): the scene's title bar hidden (again before every show), the NSWindow found by its `uiWindows` once Catalyst has made it (looked for every 100 ms after start), floating level, no window buttons, not closable / minimizable / movable, MoveToActiveSpace + Stationary (left alone by Exposé and the desktop reveal) + FullScreenAuxiliary; shown with `makeKeyAndOrderFront:` + `orderFrontRegardless`, hidden with `orderOut:` (then `NSApp hide:` while the app is active, so the focus goes back); hidden when `NSApplicationDidResignActiveNotification` arrives (`CardDeactivated`) and on Esc (a `UIKeyCommand` on the app delegate) | an undecorated, non-resizable `Adw.Window` (`ui/card_window.py`), 380 wide and as tall as its content's natural height within the work area (GTK measures it); on X11 placed under the clicked icon and kept out of the dock and switchers (skip-taskbar / skip-pager hints), else the compositor places it; hidden when it loses the focus (not while a dialog, picker or the add form is up) and on Esc (an open menu backs out first, then the add form closes) |
+| History, settings | `PanelWindow`s (WinUI windows without minimize or maximize), centred in the work area of the tray's monitor, Mica when transparency is on, dark caption per theme, the robot mark as their icon, Esc closes | the history and the settings in windows of their own (`PanelWindows`): second Catalyst scenes (Info.plist allows several; File › New Window taken out; a scene the system restores closes at once), 720×600 / 800×560 centred by a geometry request, the system's title bar, no minimize / zoom, Esc / Cmd+W / close button close them, `NSApp hide:` skipped while one is open | `Adw.Window`s (`ui/panel_window.py`): `Adw.ToolbarView` + `Adw.HeaderBar` (libadwaita's frame), 720×600 / 800×560, also their minimum; GNOME centres new windows; Esc through a key controller backs out of a menu, popup or editor, then closes; the close button closes as Esc does (`ui/controller_panels.py`) |
 | Shortcuts | RegisterHotKey on the tray's hidden window (WM_HOTKEY, `GlobalHotkeys`); recorded with a low-level keyboard hook (`HotkeyRecorder`) | none (Carbon hot keys untested) | none (Wayland): bind `agents-tray --show` in the compositor |
-| Card menus ("+", the arrow's folders, the view button, a tile's, a history tab's) | WinUI's MenuFlyout (`CardMenus`), built from the same menu model | the app's own (`MenuLayer`, see Decisions) | ← |
+| Card menus ("+", the arrow's folders, the view button, a tile's, a history tab's) | WinUI's MenuFlyout (`CardMenus`), built from the same menu model | the app's own (`MenuLayer`, see Decisions) | ← (`ui/menu_layer.py`, an overlay over the page) |
+| Card dialogs | WinUI's `ContentDialog`s (`ContentDialogs`) over the card or the active settings window | MAUI's page alerts and action sheets (`MauiDialogs`) | `Adw.AlertDialog` inside the card or the active settings window (`ui/dialogs.py`); the folder picker is `Gtk.FileDialog` (the portal's where there is one) |
 | No maximize | card and panel windows subclassed (`NoMaximize`): non-client double clicks and SC_MAXIMIZE swallowed | size restrictions min = max; closable and minimizable taken out of the style mask (Cmd+W, Cmd+M and a title-bar double click do nothing) | — |
-| Place | work-area corner next to the tray (`Shell_NotifyIconGetRect`) | size through UIKit (size restrictions + a geometry request that keeps the scene's origin), place through AppKit: `setFrameTopLeftPoint:` under the status item's window, on the screen of its menu bar (`MenuBarPlacement`), again after every `NSWindowDidResizeNotification` | X11 (GNOME runs the app on XWayland, `LinuxPlacement.PrefersX11`): `LinuxPlacement.TopLeft` under the icon from Activate's (x, y), in the monitor's work area; WM_NORMAL_HINTS with USPosition and an XMoveWindow through GTK's display before every map (`X11Windows`). Wayland: the compositor |
-| Direction (`CardDirectionFor`, asked before every show) | downward when the taskbar is at the top (`MonitorArea.Edge`, the edge `CardOrigin` places by); a taskbar on the left or right keeps its tray at the bottom: upward | always downward (the menu bar) | X11: from the clicked icon's half of the work area (`LinuxPlacement.Direction`, the side `TopLeft` places on); without a click or on Wayland downward |
-| Theme | registry: AppsUseLightTheme, EnableTransparency, DWM AccentColor, SystemUsesLightTheme | RequestedTheme + NSColor.controlAccentColor | RequestedTheme; the panel by desktop (`LinuxPanels`: GNOME's top bar is always dark) |
-| Focus | AttachConsole → host window, UIA selects the WT tab | `ps -o tty=` → AppleScript over Terminal/iTerm2 tabs | ancestors of the pid ∩ `hyprctl clients` → `focuswindow pid:` |
+| Place | work-area corner next to the tray (`Shell_NotifyIconGetRect`) | size through UIKit (size restrictions + a geometry request that keeps the scene's origin), place through AppKit: `setFrameTopLeftPoint:` under the status item's window, on the screen of its menu bar (`MenuBarPlacement`), again after every `NSWindowDidResizeNotification` | X11 (GNOME runs the client on XWayland, `placement.prefers_x11`): `placement.top_left` under the icon from Activate's (x, y), in the monitor's work area; WM_NORMAL_HINTS with USPosition and an XMoveWindow through GTK's display before the map, and once more when the window manager has it (`platform/x11.py`, ctypes). Wayland: the compositor |
+| Direction (`CardDirectionFor`, asked before every show) | downward when the taskbar is at the top (`MonitorArea.Edge`, the edge `CardOrigin` places by); a taskbar on the left or right keeps its tray at the bottom: upward | always downward (the menu bar) | X11: from the clicked icon's half of the work area (`CardWindow.direction` → `placement.direction`, the side `top_left` places on); without a click or on Wayland downward |
+| Theme | registry: AppsUseLightTheme, EnableTransparency, DWM AccentColor, SystemUsesLightTheme | RequestedTheme + NSColor.controlAccentColor | `Adw.StyleManager`: dark or light, the accent where libadwaita reports one (1.6+), no transparency, followed live; the panel by desktop (`placement.panel_is_light`: GNOME's top bar is always dark) |
+| Focus | AttachConsole → host window, UIA selects the WT tab | `ps -o tty=` → AppleScript over Terminal/iTerm2 tabs | ancestors of the pid ∩ `hyprctl clients` → `focuswindow pid:` (`platform/focus.py`, off the main loop) |
 | Permissions | none | TCC Automation for Terminal (new agents) and iTerm2 (focus): asked at the first use, or by the source installer right after installing (`--request-automation`, `AutomationRequest`); kept across updates only by the local signing identity of a source install (the archive's ad-hoc app may be asked again after an update) | none |
 
 ## Design code
@@ -565,7 +606,8 @@ buttons, WinUI text/control/stroke colours for light and dark. The accent comes 
 shaded like the Windows 11 palette and softened toward the surface by `AccentSoftness` 0.25.
 Colours come from `UI/Design/Palette.cs` and are published by `UI/Design/ThemeResources.cs` as
 `<Token>Color` / `<Token>Brush` resources; XAML uses `DynamicResource` only. Sizes and text styles:
-`UI/Design/Styles.xaml`. Never hard-code colours or sizes in views; add a token.
+`UI/Design/Styles.xaml`. Never hard-code colours or sizes in views; add a token. The Linux client ports the same
+tokens (`design/palette.py`, the CSS in `ui/theme.py`) and the app-drawn controls (`ui/controls.py`).
 
 Controls are drawn by the app (CardButton, Meter, Glyph): native buttons and progress bars look too
 different on WinUI, Catalyst and GTK. Icons are 12×12 stroke paths (`UI/Design/Icons.cs`).
@@ -671,13 +713,19 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 
 | Decision | Why |
 |---|---|
-| .NET MAUI, two heads over one UI library (macOS, Linux) | One XAML card for both systems. MAUI targets Mac Catalyst; Linux runs on the GTK4 backend from dotnet/maui-labs (experimental, own head on plain net10.0). Windows had a MAUI head too until the WinUI client replaced it (see below). |
-| UI library without UseMaui (Controls package only) | The Linux head consumes it and it builds without the MAUI workload. |
-| One project per MAUI head (`AgentsTray.App.Mac`, `.Linux`), each with its files in its root | One target framework per project: a publish for a RID restores only that system, the installers pass nothing to pick a target, and no system's files reach another's build (the Mac Catalyst target used to carry Windows' App.xaml and manifest). The two look alike: `WindowsProjectFolder` / `MacCatalystProjectFolder` point at the project's root instead of MAUI's `Platforms\<system>`, and the SDK's globs that then reach `obj\` are corrected in the csproj (see Traps). What they share is in `frontend\maui\src\AgentsTray.App.props`. |
-| Windows keeps the Main the XAML compiler generates from App.xaml; the single instance is settled in `App.OnLaunched` | A `Program.cs` of its own (as on macOS and Linux) needs `DISABLE_XAML_GENERATED_MAIN`, and Rider's code analysis ignores that symbol: it reported two entry points until `StartupObject` named the class as well. Two workarounds for one file's symmetry; the cost of the generated one is small: a second start (`agents-tray --show`) brings up WinUI before it hands over the message and leaves with `Environment.Exit` (measured: under 0.2 s). |
-| Platform code behind `IPlatformShell`; pure parts in Core, the UI or the Linux head | MAUI has no tray API and no window placement on Linux; the command builders and parsers (Core) and the card's placement (`MenuBarPlacement` in the UI, since the Mac head has no test project; `LinuxPlacement` in the Linux head) stay unit-testable on any OS. |
-| Tray icon rasterized in Core (4×4 supersampling, stroke digits) | Same pixels everywhere: HICON on Windows, PNG template on macOS, ARGB32 IconPixmap for StatusNotifierItem. No graphics stack per platform. |
-| Single instance via lock file + Unix domain socket | One mechanism on all three OSes (named events do not exist on Unix); `--show` and `--exit` travel over it. |
+| .NET MAUI on macOS, one head over the UI library | MAUI targets Mac Catalyst. Windows had a MAUI head until the WinUI client replaced it (see below); Linux had one on the GTK4 backend from dotnet/maui-labs (experimental), which needed a workaround for nearly every control (gestures, sizes, layout, labels, quitting) and gave way to a native client (next row), as the plan for every OS goes (`docs/native-clients/PLAN.md`). |
+| Linux: a native client in Python on GTK 4 + libadwaita through PyGObject (`frontend/linux`), a client of the same backend over the same JSON-RPC | GTK is the desktop's own toolkit, garbage-collected Python keeps the code close to the C# it ports, `Gio.DBus` in the same library serves the tray, and PyGObject 3.50+ runs asyncio on GLib's main loop. Qt (PySide6), Tk, wxPython (GTK 3), Toga, Kivy, web views and the like were ruled out: no tray, no placed borderless panel, a drawing engine of their own, or a heavy runtime. Each module is a port of a named C# file with its numbers and test cases, so behaviour stays the MAUI client's. Cost: a second implementation of the UI logic to keep in step; the protocol models and the texts are generated, the rest is ported by hand. |
+| Linux client: distribution packages only at run time (Python ≥ 3.12, PyGObject ≥ 3.50, GTK 4, libadwaita, pycairo); no pip, no venv | Nothing to download or build at install, updates come with the system, no PyPI supply chain at run time. `deploy-linux.sh` checks them with one `python3` import and prints the apt / dnf / pacman command; the launcher runs `python3 -E -s`, so the user's `PYTHON*` variables and user site-packages stay out. Cost: a distribution with PyGObject 3.50 (Ubuntu 26.04 and later; 24.04's 3.48 is too old). The backend and the CLI stay self-contained .NET in the archive. |
+| Linux client: protocol models from a generator of its own (`frontend/linux/codegen`, C#, run by `tools/gen_models.py`) | It reads the C# types through `ProtocolJson.Options`' contracts, so names, left-out properties, enums, Domain's wire collections and the closed hierarchies are the backend's own; it also exports the protocol samples as fixtures that pytest round-trips, and `--check` in CI fails on a stale file. Written by hand they would drift from the wire. The texts come the same way from the UI's `Strings*.resx` (`tools/gen_texts.py`). A schema file shared with the macOS client is still open (`docs/native-clients/PLAN.md`). |
+| Linux client: GTK's cairo renderer unless `GSK_RENDERER` is set; the client's value is not passed to the backend | A tray card needs no GPU, and the GL / Vulkan renderers' driver memory nearly doubled the client's: measured with the card open (PSS) 172 MB with the GPU renderer, 91 MB with cairo (the MAUI GTK head: 287 MB); the backend, about 100–120 MB, either way. The backend starts the agents' terminals, which would inherit the variable (`connector.keep_from_backend`). |
+| Linux client: the card's dialogs are `Adw.AlertDialog`s inside the card window | The card keeps the focus while it asks, so it does not hide, and no second toplevel needs a place from the compositor; the settings window gets its dialogs the same way while it is active. |
+| Linux client: the GApplication is NON_UNIQUE; one client per user and data folder through its own lock (`instance/`: flock on `app.lock`, `app.sock`) | GTK's uniqueness hands a second start to whatever process owns the application id on the session bus (the MAUI head's start ran the backend's startup again there). The app's lock is per data folder (each e2e sandbox has its own), needs no bus, and a .NET client's `FileShare.None` lock and the flock see each other. |
+| UI library without UseMaui (Controls package only) | It builds without the MAUI workload, so its tests run on any runner (the Linux CI job has no workload). Made so for the Linux MAUI head, now gone. |
+| One project per MAUI head (`AgentsTray.App.Mac`; before the native clients also `.Windows` and `.Linux`), its files in its root | One target framework per project: a publish for a RID restores only that system, the installers pass nothing to pick a target, and no system's files reach another's build (the Mac Catalyst target used to carry Windows' App.xaml and manifest). `MacCatalystProjectFolder` points at the project's root instead of MAUI's `Platforms\<system>`, and the SDK's globs that then reach `obj\` are corrected in the csproj (see Traps). What a head takes in is in `frontend\maui\src\AgentsTray.App.props`. |
+| The Windows client has a `Program.Main` of its own (`DISABLE_XAML_GENERATED_MAIN`); the single instance is settled before WinUI starts | A second start (`agents-tray --show`, `--exit`) hands over its message and leaves before any XAML is loaded; the first one then starts WinUI with the dispatcher's synchronization context. The MAUI Windows head kept the generated Main and settled the instance in `App.OnLaunched`, so every second start brought up WinUI first. |
+| Platform code behind `IPlatformShell`; pure parts in Core or the UI | MAUI has no tray API; the command builders and parsers (Core) and the card's placement (`MenuBarPlacement` in the UI, since the Mac head has no test project) stay unit-testable on any OS. The Linux client keeps the split: `LinuxShell` and `platform/x11.py` over plain modules without gi (`platform/placement.py`, `tray/layout.py`), tested by pytest anywhere. |
+| Tray icon rasterized in Core (4×4 supersampling, stroke digits) | Same pixels everywhere: HICON on Windows, PNG template on macOS, ARGB32 IconPixmap for StatusNotifierItem (the Linux client's port, `design/tray_icon_raster.py`). No graphics stack per platform. |
+| Single instance via lock file + Unix domain socket | One mechanism on all three OSes (named events do not exist on Unix); `--show` and `--exit` travel over it. The Linux client speaks the same words over the same files (`instance/`). |
 | Subscriptions as `claude setup-token` tokens via `CLAUDE_CODE_OAUTH_TOKEN` | One shared `~/.claude`; official env var; no swapping of credential files. |
 | macOS/Linux tokens: AES-GCM, key in Keychain (`security`) / Secret Service (`secret-tool`) | The key reaches the store over stdin (`security -i`, `secret-tool store`), never a command line; the security tool creates the item, so app and CLI read it without a prompt. |
 | Limits from the status line, not `/api/oauth/usage` | Documented input, no token handling, no extra requests. Cost: data only while a session runs on that account. |
@@ -693,7 +741,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | An agent counts as installed when its executable is found, Claude included; only installed agents get tiles | The same search as "New agent" (`IAgent.FindExecutable`, kept a minute), so a tile always starts something. A data folder left by an uninstalled agent, or Claude counting always, showed tiles that started nothing. Agents not installed stay out of the card's tiles, "+", the tray menu and the settings' subscription tables; their subscriptions stay in the files and return with a new install. "New agent" without a tile starts the default agent while it is installed, else the first installed one (`AgentKinds.LaunchDefault`), which also gets the default tile's mark. |
 | Linux terminals run the CLI directly (`run --cwd`) | No shell quoting at all; each terminal only differs in how it takes a command (`-e`, `--`, `start --`). |
 | macOS/Linux do not drop CLAUDE_CODE_* variables | Agents start in a new terminal with a fresh login shell; settings from the shell profile look the same as inherited ones. |
-| Card dialogs are alerts and an in-card panel, not extra windows | One window per platform (Catalyst scenes, GTK windows); the card stays open while a dialog or picker is up. |
+| Card dialogs are alerts and an in-card panel, not extra windows | One window per platform (Catalyst scenes, GTK windows; the Linux client's alerts are libadwaita's, inside the card); the card stays open while a dialog or picker is up. |
 | Subscriptions as tiles with limit rings around the agent's mark | Limits at a glance for every login; the mark tells the agent apart. The separate agent page this replaced was dropped. |
 | Subscription views: square tiles in a row, square icons in two rows, a searchable list; any view for any number (the view menu, the settings' tiles page), switched once when a limit is reached; tiles past four turn pages, icons past sixteen scroll; the block keeps its size | With several subscriptions per agent the row outgrew the card. Tiles while four fit, icons for up to sixteen, then a list with a search, where finding one beats scrolling; some prefer a view whatever the number, so it is a choice, and reaching a limit changes it once instead of on every refresh. Pages keep the big tiles whole and say how many there are; a thin scroll bar was hard to grab. |
 | Hidden tiles and tile backgrounds, per subscription (config `tiles`) | Not every subscription needs watching, and colours tell same-named ones apart ("Main" of three agents). Hiding is only the card's: the settings list every subscription, so a hidden one comes back there or from the view menu. The colour fills the disc inside the outer ring, not the whole tile: it marks the tile without competing with the rings, and the hue at a partial alpha sits on acrylic in either theme. |
@@ -704,8 +752,8 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | The MAUI client's card menus are drawn by the app (`MenuLayer` over the card and the history window); the Windows client uses WinUI's MenuFlyout, which fits the card; the tray icon's menu stays native | The native ones fitted none of them: Catalyst's action sheet ran across the screen as one row of buttons, GTK's grew past the screen and ignored Esc, both flattened the submenus, and each looked like its toolkit, not the card. The layer opens at the pointer (tracked over the page), placed inside the page by `MenuPlacement` (Core, tested: to the pointer's left or above it without room, a long list scrolls); a submenu replaces the list under a row that goes back; Esc goes back, then closes; a click beside it closes it; the chosen entry runs after it closed. It lives in the card, so a click on another app hides the card with it (nothing holds the card open). Closed, the layer is hidden, never input-transparent (see Traps). |
 | Default folder = pinned (`defaultFolder`), else the last new agent's folder (`lastFolder`), else home | Starting where one last worked needs no setting; a pin keeps one project fixed. The pin keeps the documented `defaultFolder` key, so a hand-set value stays pinned. Resumes and sign-ins do not move the last folder (their folder was not chosen); a last folder that is gone is forgotten on load, a pinned one is kept (starting there says it is gone). The lists come from `FolderChoices` (Core, tested). |
 | "New agent" starts the selected tile; the settings set the default | Picking what to start is one click on its tile; the default (config `defaultAgent` + default subscription) still drives the tray menu, "Resume" of Claude sessions and the tile selected at start, and is chosen rarely, so it moved from a "Use" button on the tiles to the settings. The request comes from `AccountRow.NewAgentRequest`. |
-| Settings in a panel window (every system); opened from the tray menu and a gear in the card's footer | The settings need more room than the card (`IPlatformShell.SettingsInWindow`; the history has its own switch, `HistoryInWindow`: a window on every system now); the gear sits outside the card's scrolling, beside "…", since the title strip cannot take clicks. Windows draws the panel windows' title bar (MAUI's TitleBar with the mark: no packaged icon); macOS and Linux keep their own (`PanelTitleBars.For`). |
-| On GNOME the app runs on X11 (XWayland), so that the card opens under the tray icon | Wayland gives a window no position and GNOME has no layer-shell, so Mutter centred the card. On X11 a window may say where it goes: before every map the card's WM_NORMAL_HINTS get USPosition and its position (`X11Windows`), through GTK's own display connection so that they arrive before GTK's map request. GTK rewrites them without a position in an idle right after the map, usually before Mutter reads them, so after `Present` the UI thread waits until Mutter has taken the window on (WM_STATE Normal, `X11Windows.WaitUntilManaged`, a few ms, at most 200) and moves it once more: GTK has drawn nothing yet, and Mutter shows an X11 window only with its first frame, so the card appears at its place at once (checked with an X11 event watcher: no move after the map). JetBrains Toolbox does the same on GNOME (an X11 window with USPosition). The place is `LinuxPlacement.TopLeft` (the Linux head, tested): under the click the panel reports with Activate, in the monitor's work area; the top right without one. Chosen in `Main` before GTK opens its display (`gdk_set_allowed_backends`), only on a GNOME Wayland session with `DISPLAY` and without a `GDK_BACKEND` of the user's; Hyprland keeps Wayland and its window rules. Costs: X11 rendering (softer on a fractionally scaled screen) and X11 focus rules (the panel's activation token goes in as the startup id; the card is the active window after a click). |
+| Settings in a panel window (every system); opened from the tray menu and a gear in the card's footer | The settings need more room than the card (`IPlatformShell.SettingsInWindow`; the history has its own switch, `HistoryInWindow`: a window on every system now); the gear sits outside the card's scrolling, beside "…", since the title strip cannot take clicks. Windows draws the panel windows' title bar (MAUI's TitleBar with the mark: no packaged icon); macOS keeps its own (`PanelTitleBars.For`); the Linux client's are libadwaita's header bars (`ui/panel_window.py`). |
+| On GNOME the app runs on X11 (XWayland), so that the card opens under the tray icon | Wayland gives a window no position and GNOME has no layer-shell, so Mutter centred the card. On X11 a window may say where it goes: before every map the card's WM_NORMAL_HINTS get USPosition and its position (`platform/x11.py`, libX11 and GTK's X11 functions through ctypes, since GTK 4 wraps neither), through GTK's own display connection so that they arrive before GTK's map request. GTK rewrites them without a position in an idle right after the map, usually before Mutter reads them, so after `present()` the main loop waits until Mutter has taken the window on (WM_STATE Normal, `x11.wait_until_managed`, a few ms, at most 200) and moves it once more: GTK has drawn nothing yet, and Mutter shows an X11 window only with its first frame, so the card appears at its place at once (checked with an X11 event watcher: no move after the map). JetBrains Toolbox does the same on GNOME (an X11 window with USPosition). The place is `placement.top_left` (plain Python, tested): under the click the panel reports with Activate, in the monitor's work area; the top right without one. Chosen in `app.main` before Gtk is imported (`display_backend.choose`: `Gdk.set_allowed_backends("x11")`), only on a GNOME Wayland session with `DISPLAY` and without a `GDK_BACKEND` of the user's; Hyprland keeps Wayland and its window rules. The card also gets X11's skip-taskbar and skip-pager hints, so it stays out of the dock and the switchers. Costs: X11 rendering (softer on a fractionally scaled screen) and X11 focus rules (the panel's activation token goes in as the startup id; the card is the active window after a click). |
 | Installs removed from Settings › Agents › Installations: the package manager's own command, or exactly an own installer's files | Removing an agent belongs next to installing it. Package managers have their uninstall command (run visibly, like an install); the agents' own installers have none, so the CLI removes what their documentation or maintainers name (`UninstallPlans`, tested): Claude Code's launcher and versions folder, Codex's `packages/standalone` and its link (Windows: `Programs\OpenAI\Codex`), the Antigravity CLI's binary (Windows: `%LOCALAPPDATA%\agy`). Every path comes from the rescanned install and the scan's environment and must lie inside home or `%LOCALAPPDATA%` without being one of them or holding one (`IsRemovable`, checked again before each delete); links go, never their targets. Settings, sign-ins and sessions stay; a distribution package or an unknown install is left to the user. The app asks before it starts. |
 | Agents installed from Settings › Agents › Installations, with a choice of method; a card without any agent shows only the way there | A fresh machine had nothing to start and "New agent" only opened a terminal saying the agent was not found. Each method the agent's documentation gives (its own installer first, then npm, Homebrew on macOS, WinGet on Windows; `InstallPlans`, tested) runs in a visible terminal through `agents-tray-cli install`, like a switch: its questions and progress in sight, no administrator rights asked by the app, nothing from outside on a command line. The CLI looks the tools up again in the terminal's PATH. The card's check is the same `IAgent.FindExecutable` "New agent" uses, cached a minute. |
 | Settings laid out like an IDE's: pages on the left, a search that keeps pages with a hit and marks it | Room for more settings than one scrolling page holds; the search finds a setting without knowing its page. Every term must appear in one entry (label, help, options and keywords in both languages, so either language finds it), case and ё/е aside; the index and the matching are plain .NET in the UI's Presentation (`SettingsSearch`), tested. The page with a hit is selected only when the current one has none, and the page is shown whole, with the hits marked, as IDEs do. |
@@ -720,7 +768,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | The database lives in its own project, AgentsTray.Persistence; Core keeps the one port the state saves through (`ISettingsStore`) | Core stays free of EF Core and SQLite, and a reference shows which code may touch the database (the UI and the CLI, not Core). Entities, configurations and repositories sit in folders per feature (Settings, History, Versions, Launch, Accounts). An entity converts itself: `To<Model>()` returns the domain item after checking each value (the checks in Domain's `ValueChecks`, which the CLI also applies to the app's answer about a launch), `From(<model>)` builds the entity; a repository adds only the key. The demo state and a run without its database save through `UnsavedSettingsStore`; the in-memory repositories serve tests only. |
 | The 0.8.0 files are imported once and renamed, not deleted | The database needs no hand edits, and renaming back returns to 0.8.0. A file that comes back while the database has its part is ignored, so an older version's writes never overwrite newer settings. |
 | Global shortcuts with RegisterHotKey; recording through a low-level keyboard hook | RegisterHotKey is the documented API and reports a shortcut another app holds. Recording must see Win+… combinations and keep them from the shell (Start menu, Win+E) and from other apps, wherever the focus is, which the window's key events cannot; the hook swallows every key while recording, ends on the first non-modifier key (Esc alone cancels), stops after 15 s or when the settings window loses focus, and after the chord waits at most 2 s for the modifiers' key-ups. Shortcuts need Ctrl, Alt or Win; the action ↔ id mapping and the key names are in Core (`Hotkey`, `HotkeyKeys`), tested. |
-| Agent marks: Claude's from Simple Icons (CC0, taken from claude.ai), Codex's and Antigravity's drawn for this project; all simplified to absolute `M L C Z` in Core | Nothing in the repository carries a third-party licence or notice duty: Simple Icons is CC0, and OpenAI and Google publish their logos under brand rules, not a licence. The drawn marks are plain shapes (a rounded square with a `>_` prompt, a rising arch) that only name the agent. One path each in a 24×24 box, no image files per theme. Exported SVG uses the compact grammar (`4.7174-2.6471.079`, arc flags written together as in `013.046`) that XAML path parsers do not all read alike, and MAUI and the GTK backend draw some arcs wrong (see Traps); `SvgPathData` parses it and `SvgPathSimplifier` resolves relative and shorthand commands and turns arcs into cubic curves, all unit-tested. |
+| Agent marks: Claude's from Simple Icons (CC0, taken from claude.ai), Codex's and Antigravity's drawn for this project; all simplified to absolute `M L C Z` in Core | Nothing in the repository carries a third-party licence or notice duty: Simple Icons is CC0, and OpenAI and Google publish their logos under brand rules, not a licence. The drawn marks are plain shapes (a rounded square with a `>_` prompt, a rising arch) that only name the agent. One path each in a 24×24 box, no image files per theme. Exported SVG uses the compact grammar (`4.7174-2.6471.079`, arc flags written together as in `013.046`) that XAML path parsers do not all read alike, and MAUI draws some arcs wrong (see Traps); `SvgPathData` parses it and `SvgPathSimplifier` resolves relative and shorthand commands and turns arcs into cubic curves, all unit-tested (the Linux client draws the same paths from its port, `design/svg_path_data.py`, `design/svg_path_simplifier.py`). |
 | PolyForm Noncommercial 1.0.0 licence | Anyone may use, change and share the code for noncommercial purposes; commercial use needs the licensor's permission; the software comes as is and the licensor is not liable for its use. The text is the official one (SPDX `PolyForm-Noncommercial-1.0.0`); the licensor is the person named in its `Required Notice` line. |
 | An installed agent's main tile shows before it is signed in; "+" signs it in until then | "New agent" on the main tile starts the agent, which asks for its sign-in itself, so hiding the tile left an installed agent unreachable from the card. Signed in = `auth.json` in Codex's own folder; for Antigravity its history, conversations, summaries or token file exist (its keyring entry is not read); either way limit data seen counts too. "+" opens `codex login` / `agy` in a terminal, then adds subscriptions (the settings' form). A subscription besides the main one was added on purpose, so its tile shows before its first limits arrive. |
 | The card corrects its height from the laid-out page | AppWindow's client-size readback right after a resize is off by the caption height in some states, and MAUI's title bar can take 32 px; comparing the page's real height with the wanted one and resizing once by the difference works whatever ate the pixels (`TrayController.Sizing`, also used for screenshots). |
@@ -729,18 +777,18 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Session rows show a tip of their own on hover; the history resumes a session with a click on its row | A row has room for one line of details. MAUI's tooltip is plain text of any width, so the app draws its own (`SessionTipView` on a `TipLayer` over the page, shown by `HoverTip` after 0.5 s): a fixed 320 wide card in sections (the title in strong text, agent · subscription · state, the context with a real bar, the prompts, labelled facts, the folder), every field cut to its lines with "…". The layer asks for no room, so a tip never makes the card taller, and a tip is placed from its laid-out size (MAUI measures a view that has just been made visible again wrongly). The content comes from Core (`SessionTooltips`, tested); finished sessions carry their last context and model from the transcript, rollout or status record. In the history window resuming is what a row is for, so the whole row does it and the play button goes; the card keeps its button (bar and play triangle), since a click there is easy to make by accident. |
 | Sessions pinned to the top of Recent (config `pinnedSessions`, with title, folder, agent and subscription) | A session one returns to often should not sink under newer ones. The pin keeps what resuming needs, so an old session stays one click away without reading the whole history; pins take the places of other sessions, so the card keeps its height unless there are more pins than places. |
 | The search reads every session once per opening and filters in memory | Typing stays instant; the reading reuses the transcript and rollout caches. Prompts beyond the first and last (Claude) or the first (Codex) would mean reading whole transcripts; Antigravity keeps its prompts in internal SQLite, so only its title is searched. |
-| `--screenshots` renders the backend's DemoData off-screen | README images without personal data and without driving the desktop. |
+| `--screenshots` renders the backend's DemoData off-screen | README images without personal data and without driving the desktop. The MAUI client only: the Linux client parses the switch but has no screenshot run yet. |
 | Right click = menu; session actions: go to window, open folder, stop, resume | Platform conventions; the management a running session needs without switching to it. |
 | Stop = the session's process tree from one snapshot, after a confirm and an alive check | No PID reuse accidents (a child must have started after its parent); MCP servers and shells go with the session. .NET's Kill(entireProcessTree) walked the tree while ending it and left a `!` shell command running on Windows; `ProcessTree.KillOrder` (Core, tested) collects the tree first, spares the tray itself (started from a terminal inside the session), then each process is ended. |
 | Releases are archives attached to one GitHub release per version, an archive per platform; Windows and Linux with the published app and the platform's deploy script as `install.ps1` / `install.sh`, macOS with only the app; no package feed | Installing needs no SDK, clone, package manager or administrator rights, and a release costs no package storage. One deploy script per platform serves both the archive and the source installer, so there is one install path (parking or versioned folders, status line, start) to maintain. Updating = running a newer archive's script (macOS: replacing the app). |
 | The macOS archive holds only `Agents Tray.app`; the CLI rides inside it (`Contents/Helpers`, the place Apple gives helper tools, sealed by the bundle's signature) and the app installs it, and the status lines, itself at start | A Mac app is dragged into Applications; a script beside it, and a CLI next to the bundle, were extra steps to run in Terminal. At every start (`MacShell.StartTray`, so not for `--screenshots` or `--request-automation`) a background task compares `<data>/bin/agents-tray-cli` with the bundled one by size and modification time and copies it when it differs: bytes only (no quarantine mark), mode 755, the bundled time kept, written beside it and renamed over it (running agents keep the old file; a signed binary never changes in place). Only after a copy (first start, update) are the status lines written, Claude Code's always and the Antigravity CLI's when its folder or `agy` is there, with the same code as `install-statusline` (`StatusLineFile`): a deliberately removed status line returns only with the next update, like install.sh did, and somebody else's is never replaced. Costs, accepted: the archive's app is ad hoc, so macOS may ask about Terminal again after an update, and a browser download needs "Open Anyway" (or `xattr -dr com.apple.quarantine`) once (an app still marked and moved with `mv` then runs translocated, from a read-only copy: harmless, the helper is copied from wherever the bundle runs); no `--no-statusline`, `--autostart` or uninstall without a clone (README gives the steps). The source installer keeps the local signing identity, sudo handling and the install-time Terminal question. |
-| Windows archive: the client NativeAOT, the CLI and the backend framework-dependent (they need the .NET 10 Runtime, checked by `deploy.ps1`); Linux and macOS archives self-contained | The .NET runtime is a common, one-command install on Windows (winget) and the helpers share it; the client needs none, which keeps the always-running process small. Linux distributions and macOS have no such standard runtime package, so those archives carry their own. |
+| Windows archive: the client NativeAOT, the CLI and the backend framework-dependent (they need the .NET 10 Runtime, checked by `deploy.ps1`); Linux and macOS archives self-contained (Linux: the backend and the CLI; the client runs on the distribution's Python and GTK) | The .NET runtime is a common, one-command install on Windows (winget) and the helpers share it; the client needs none, which keeps the always-running process small. Linux distributions and macOS have no such standard runtime package, so those archives carry their own. |
 | Builds only from tags, one OS per tag: `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`, the version equal to `<Version>`; all OSes of a version publish into one release, `vX.Y.Z` | A pushed commit never becomes a release by itself, and a fix for one OS ships without building (and paying for) the others. One release per version keeps the releases page at one entry per version instead of three with the same text. The first OS to publish creates it on its run's commit (GitHub tags that commit `vX.Y.Z`; an existing `vX.Y.Z` tag is kept), so another OS's archive may come from a later commit: its own tag says which. An archive of the same name is replaced, so moving one OS's tag to a new build refreshes just its archive; the text (CHANGELOG section + archives table) is written again at every publish. The `select` job checks the tag before any build starts. |
-| CI: the Linux build and the Windows chain (tests, package, publish) do not depend on each other | A Windows release does not wait for the Linux runner, and a broken Linux head does not hold it back. |
+| CI: the Linux build and the Windows chain (tests, package, publish) do not depend on each other | A Windows release does not wait for the Linux runner, and a broken Linux build does not hold it back. |
 | CI on GitHub-hosted runners, only for tags (and manual runs); per OS a chain of jobs build -> tests -> package, the OSes independent | No own machine has to be up for a release, and pushes cost no runner minutes. Separate jobs show which stage of which OS broke and can be re-run alone; one OS never waits for another. |
 | The SDK + workload folder cached; a chain's build job saves it, its tests and package jobs restore it; NuGet packages not cached | A hosted runner starts empty, so the SDK goes into its own folder that is restored whole (keyed by the SDK and workload set versions): measured on Windows, 12 s instead of 65 s. A tag run reads only its own and the default branch's caches, so the build job fills it for the rest of the chain. Restoring the 1.2 GB NuGet set from the cache took as long as downloading it. |
 | macOS on the `xcode-27` preview image with Xcode 27.2 | The maui-maccatalyst workload of SDK 10.0.404 (Mac Catalyst SDK 27.2) needs Xcode 27.2, which no GA image carries yet; move to a GA image once one does. macOS minutes cost ten times Linux ones in a private repository, another reason to run CI only for tags. |
-| Every platform job installs its archive into a scratch home (`HOME` / `-Target`) as a smoke test; the macOS job, whose archive has no script, checks that it holds only the app, that the app has its executable and helper and a signature that verifies (`--deep --strict`), and that the helper writes a status line into a scratch home | Catches a broken archive or install script before a release; the GUI is not started (no display, no GTK on the runner), so the app's own helper setup is covered by Core tests (`HelperCopy`, `StatusLineFile`) and a run on a Mac. |
+| Every platform job installs its archive into a scratch home (`HOME` / `-Target`) as a smoke test; the macOS job, whose archive has no script, checks that it holds only the app, that the app has its executable and helper and a signature that verifies (`--deep --strict`), and that the helper writes a status line into a scratch home; the Linux job installs the client's packages first and checks that the installed client package imports | Catches a broken archive or install script before a release; the GUI is not started (no display on the runner), so the app's own helper setup is covered by Core tests (`HelperCopy`, `StatusLineFile`) and a run on a Mac. |
 | CI keeps one artifact per platform, the newest; older ones are deleted after each upload | Artifacts count against the account's storage in a private repository; every release keeps its files. Artifacts of runs still in progress and of failed tag runs stay, so a publish job can still download (or re-run with) its own. |
 | The source installer puts the macOS app into `/Applications`; sudo only for the steps that write the bundle there, and only when the folder or an older bundle is not the user's; the script refuses to run as root | Where Finder, Spotlight and Launchpad users look for an app. An administrator can usually write `/Applications` without a password; otherwise one prompt covers replacing the bundle (its quarantine mark and signature are dealt with as the user in a temporary copy first, see below). The login item and the app's process stay the user's (as root, HOME would be root's), and so do the CLI and the status lines the app writes. 0.7.0's `~/Applications` copy is quit and removed and its login item repointed, so one copy remains. `--apps <folder>` installs elsewhere (a test into a scratch home). |
 | Uninstall removes the Startup shortcut only when it points at that install's exe | A test install into another `-Target` once took the real autostart shortcut with it. |
@@ -809,60 +857,36 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **A MAUI head's files in its root** (`MacCatalystProjectFolder` = `.\`): the SDK's globs start there and reach
   `obj\`; the asset-catalog glob took the icon's catalog that Resizetizer writes there (and adds itself), so the csproj
   removes it. (The MAUI Windows head, now gone, also had to take the XAML compiler's copy of App.xaml out.)
-- **GTK backend:** no `Window.X/Y` (Wayland), no `CaptureAsync`, no Essentials unless its package is
-  added — use the window's dispatcher, not `MainThread`.
-- **GTK4 backend gaps (maui-labs 0.1.0-preview.14), worked around in the Linux head:**
-  - No gesture recognizer reaches GTK: no handler calls `GtkGestureExtensions.AttachGestures`, and that would only run the
-    recognizers' commands (no `Tapped`/`Pointer*` events, no secondary button, no double tap, no pan), so the card ignored
-    every click and hover. `GtkGestureBridge` hooks every handler through `ViewHandler.ViewMapper` and raises what MAUI's
-    platform gesture managers raise (its internal `Send*` methods via `UnsafeAccessor`, `IPanGestureController`); the
-    innermost view takes a click, as on Windows.
-  - The Border handler returns its content's measure: `WidthRequest`/`HeightRequest`/min/max never applied (32 px buttons
-    shrank to their text, 76 px tiles to their rings). `SizedBorderHandler` resolves them like the ContentView handler.
-  - A ScrollView asks for at most 50 px whatever its content, so the card sized from its measure showed one section
-    header and nothing under it. `CardPage.DesiredHeight` adds what the scroll area asked for less than its content.
-  - The page handler never measures the page's content, and a page places a content with an explicit size at its last
-    measured size: the card came out 0×0, or as wide as its text (the blank strip at the card's right edge), and a
-    change inside the card that did not resize it (a settings page switched) was laid out with stale sizes.
-    `CardSurfaceLayout` sizes the card's surface, measures and arranges it after each resize and after any change
-    inside it; the card measures what is inside the surface, so the surface's size never feeds back.
-  - `Application.Quit` invokes the handler command `Terminate`, which the backend does not map: `--exit` logged "exit"
-    and the process stayed (its bus name, its card, after an uninstall a deleted executable). `LinuxQuit` maps it to
-    quitting the GTK application.
-  - With an app icon in `hicolor/` the backend writes its own `<application id>.desktop` with the resolved, timestamped
-    folder; `Program.CreateDesktopEntry` is off, the installer writes the entry.
-  - A second window (the settings) has no `CardSurfaceLayout`: its content was laid out only when the window's size
-    changed, so a page hidden at the first layout and shown later kept no sizes (every label at the top left, a word per
-    line). `PanelSurfaceLayout` measures and arranges the content again after any change inside it, with one more pass
-    when something changed during a pass (rows bound while measured).
-  - In a row built with BindableLayout, a crumb added later stayed unplaced, over the first one (seen going from a
-    one-crumb page to a two-crumb one); the settings' breadcrumbs are two fixed places (`SectionCrumb`, `PageCrumb`).
-  - Shapes ignore `Aspect` (a 24-point mark in a 16 px box showed its top left corner) and fill non-zero; `Icons.Fitted`
-    fits a path to its box in code on Linux (`SvgPathData.FitXaml`, what Stretch.Uniform does). A Border rounds only a
-    `RoundRectangle` stroke shape, so circles are rounded squares with half their size as radius.
-- **Tmds.DBus.Protocol's `MessageWriter` is a mutable ref struct.** Passed by value (an `Action<MessageWriter>`, a helper
-  parameter) the callee writes into a copy: the bytes land in the buffer while the caller's position stays, the next
-  value overwrites them, and dbus-daemon disconnects the app for a body that does not match its signature — gnome-shell's
-  `GetAll` on the item ended the tray icon at once. Writers go by `ref` (`ValueWriter`, `DBusValues`).
-- **Tmds' `NameOwnerWatcher.GetOwnerChangedCancellationToken`** (0.95.2, also 0.95.3) leaves an internal task that faults
-  unobserved when the connection closes ("unobserved task exception … Connection closed by peer"); the item follows the
-  bus's `NameOwnerChanged` with its own match rule instead.
 - **GNOME's AppIndicator extension** reads the item's methods from `Introspect` (without `Activate` there it never
   activates), opens the menu on a click, sends `Activate` on a double click and `SecondaryActivate` on a middle click, and
-  hands an xdg-activation token over first (`ProvideXdgActivationToken`; the card passes it to GTK so it may take the
-  focus). GNOME's top bar is dark in the light style too: a mark drawn for the app theme was invisible.
+  hands an xdg-activation token over first (`ProvideXdgActivationToken`; the card passes it to GTK as its startup id so
+  it may take the focus). GNOME's top bar is dark in the light style too: a mark drawn for the app theme was invisible.
   It merges an updated menu layout into the items it has by id and keeps properties the new item lacks: with ids numbered
   afresh on every rebuild a separator became "Language ›" and "Add subscription…" got the language's check mark. It also
-  sends `AboutToShow` for a submenu as it opens, and a rebuild then recreated the items and closed the submenu. `DBusMenu`
-  keeps one id per item and set of properties (its key; the ids from `StableMenuIds` beside it, tested), sends
-  `LayoutUpdated` only when the layout changed, and rebuilds only for the root. The path of keys joins levels and counts
-  repeats with control characters: with "/" and "#1", an item named "proj#1" took the id of a second "proj".
-- **GTK remote activation.** A start that finds the app's GTK application id (`app.agentstray.tray`) still owned on the
-  session bus hands itself to that process (`org.gtk.Application.Activate`), which runs the backend's startup there again,
-  and exits. The installer waits until the old process has gone before it starts the new one.
+  sends `AboutToShow` for a submenu as it opens, and a rebuild then recreated the items and closed the submenu. The Linux
+  client's `DBusMenu` (`tray/dbus_menu.py`) keeps one id per item and set of properties (its key; the ids from
+  `tray/layout.py`, tested), sends `LayoutUpdated` only when the layout changed, and rebuilds only for the root. The path
+  of keys joins levels and counts repeats with control characters: with "/" and "#1", an item named "proj#1" took the id
+  of a second "proj".
+- **PyGObject initializes GTK when `Gtk` is imported.** GTK's display backend (X11 on GNOME) and `GSK_RENDERER` must be
+  settled before anything imports `Gtk`: `app.main` decides them first, and `platform/display_backend.py` imports only
+  `Gdk`. The single instance is settled even earlier, in plain Python (`startup.prepare`), so a second start never opens
+  a display.
+- **GLib names the program after `argv[0]`**, which for the Linux client is `python3`: the windows' WM_CLASS then does not
+  match the desktop entry's `StartupWMClass` (`app.agentstray.tray`). `app.main` calls `GLib.set_prgname` with the
+  application id before GTK starts.
+- **The Linux client's process name is `python3`.** `pgrep agents-tray` (by name) misses it; the installer and the test
+  plans match the command line (`pgrep -f`, `agents-tray.py`), which is why the launcher runs the install folder's
+  `agents-tray.py` by its full path.
+- **asyncio on GLib's loop** goes through `asyncio.set_event_loop_policy(GLibEventLoopPolicy())`, deprecated in Python
+  3.14 (removal planned for 3.16), and PyGObject offers no other way so far; check it when the distributions move on.
+- **A start with --show on Linux** showed the card before the new window's first activation and deactivation had
+  passed, which hid it again; the Linux client shows it 500 ms later (`STARTUP_SHOW_DELAY`, as the MAUI client's
+  `StartupShowDelay`).
 - **Reinstall pruning (Linux).** `cp -a` gives every timestamped install folder the archive's mtime, so pruning by time
   removed the folder just installed; the installer keeps the two newest by name and never the one `current` points at.
-- **Archives packed on Windows** (GNU tar in Git Bash) lose the ELF executables' mode bits; `install.sh` sets them.
+- **Archives packed on Windows** (GNU tar in Git Bash) lose the executables' mode bits (the CLI, the backend, the
+  client's launcher); `install.sh` sets them.
 - **Linux CLI path:** `Environment.ProcessPath` resolves the `current` symlink; the installer passes
   `--command-path` so the status line survives later installs.
 - **Maximize on Windows.** A double click on the card's top edge maximized it although the presenter
@@ -992,16 +1016,9 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   measured by a TextBlock in the same font; the label's Text stays whole. Text and font changes are followed on the
   TextBlock (property callbacks): mapper entries appended for `Text` were dropped when MAUI Controls replaced its own
   Text mapping, so a label whose text changed later (the launch line after pinning) kept the end ellipsis.
-- **A GTK ScrollView keeps its content's old size** when the content is refilled in place: the app's menu showed its
-  last row blank and dead after a submenu. `MenuLayer` sets the list's height (known exactly) on every level.
 - **Mac Catalyst brings the card back by itself** while it is hidden: a panel window opened again left it on screen.
   Opening or re-showing a panel window hides the card in the controller, and `MacShell.KeepCardHidden` orders it out
   again when the app becomes active, the card becomes key or a panel window comes in front (logged).
-- **A start with --show on Linux** showed the card before the new window's own Deactivated, which hid it again; the
-  start shows it after `StartupShowDelay` (500 ms).
-- **The GTK4 backend maps no LineBreakMode** (0.1.0-preview.14) and wraps every label: labels never ended in "…", and a
-  one-line label drawn wider than measured (a bold breadcrumb) wrapped its last word. `LabelLineBreaks` maps LineBreakMode
-  and MaxLines to the GTK label's wrap, wrap mode, ellipsizing and line count.
 - **TCC Automation, ad-hoc signatures and SSH (macOS).** Verified on a Mac (macOS 26.6). macOS stores "may control Terminal" with the designated requirement of the
   signature it was granted to; an ad-hoc signature's requirement is its cdhash, so every new build asked again (System
   Settings still lists the app, but the entry no longer matches). Not reliable either way: on 2026-11-30 (macOS 26.6.2)
@@ -1051,31 +1068,6 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **MAUI's `Application.CloseWindow` on Mac Catalyst** (a scene-destruction request) took the settings window's content
   away but left the window on screen, white (OK in the settings). Its own close button worked. Windows the app closes go
   through `IPlatformShell.CloseWindow`: on macOS `performClose:` on the NSWindow (`PanelWindows.Close`), elsewhere MAUI's.
-- **The GTK backend draws an SVG arc as a straight line and fills every path non-zero.** The clock's face and the cog's ring
-  became lines, and Codex's even-odd holes filled in (a black square). `Icons.Parse` turns arcs into cubic curves on every
-  system (`SvgPathData.SimplifyXaml`, which keeps a leading `F0`/`F1`), and a hole winds against its outline.
-- **A closed panel window stays bound on GTK.** Its page outlived the window with every binding, so the next settings
-  window's text box and the old one traded a variable's value forever (100 % CPU, the layout guard tripped twice, once
-  per page). Closing a panel window sets its page's BindingContext to null (`ReleasePanelPage`). When the guard trips,
-  `PanelSurfaceLayout` logs the views that invalidated most (an ancestor counts its children's changes too).
-- **One editor bound in every row on GTK.** The subscriptions table had a hidden rename box in each row, all bound
-  two-way to the one shared `RenameEditor.Name`; typing hung the window (100 % CPU, memory growing) as GTK's boxes traded
-  the text. A shared editor goes only to the row that uses it (`SubscriptionRow.Editor` is null elsewhere).
-- **Views added to a laid-out layout on GTK** were allocated 1×1 (a new variable row drawn over the first one, a menu's
-  last row blank until hovered): MAUI arranged them before they were the backend panel's children, so `GtkLayoutPanel`
-  never got their bounds. `AddedChildLayout` (Linux head) follows MAUI's DescendantAdded on the card and the panel windows
-  and hands the parent panel the frame again (`GtkLayoutPanel.ArrangeChild`), then queues an allocation and a redraw,
-  on the next turn and 100 ms later. Entries appended to `LayoutHandler.CommandMapper` (Add/Insert) never run: the
-  backend does not add children through it.
-- **Two views bound to one view model on GTK.** The card kept a hidden copy of the history (and the settings) after they
-  had moved into windows; both query boxes were bound two-way to the same `Query`, and on GTK they sent the text back
-  and forth after the second keystroke, a thousand times a second, until the app stopped answering with gigabytes of
-  memory. `CardPage` empties the host of a panel that opens in a window; `PanelSurfaceLayout` stops after 200 passes in
-  2 s (and logs it), so such a loop can no longer hang the app through the relayout.
-- **GTK's frame for X11 windows rounds only the top** (the window manager's, and GTK's own theme for a client-side frame):
-  `PanelFrameStyle` gives the panel windows a header bar, rounds all four corners and clips the content to them.
-- **GTK shows a new window before MAUI raises Created**, and the window manager places it at that moment: a size set in
-  Created comes too late. `IPlatformShell.PreparePanelWindow` sets it on the MAUI window before `OpenWindow` (Linux).
 - **MAUI's TitleBar on a second Mac Catalyst window** sat in a strip too thin for it, above the window's close button.
   Panel windows get MAUI's TitleBar on Windows only (`PanelTitleBars.For`); macOS shows its own title.
 - **Several scenes on Mac Catalyst** (`UIApplicationSupportsMultipleScenes`) bring File › New Window (Cmd+N) into the
@@ -1094,7 +1086,6 @@ dotnet test backend\tests\AgentsTray.Backend.Tests
 dotnet test common\AgentsTray.Protocol.Tests
 dotnet test frontend\windows\tests\AgentsTray.WinUI.Tests -p:Platform=x64
 dotnet test frontend\maui\tests\AgentsTray.UI.Tests
-dotnet test frontend\maui\tests\AgentsTray.App.Linux.Tests
 dotnet test backend\tests\AgentsTray.Cli.Tests
 dotnet test frontend\maui\tests\AgentsTray.TestEngine.Tests
 dotnet test e2e\sandbox\AgentsTray.Sandbox.Tests
@@ -1102,13 +1093,24 @@ dotnet test backend\tests\AgentsTray.Cli.IntegrationTests   # needs Docker with 
 cd e2e; pnpm install; pnpm test                             # end-to-end: builds the test build, runs the specs
 dotnet build frontend\windows\src\AgentsTray.WinUI -p:Platform=x64   # the Windows client (no workload)
 dotnet build frontend\maui\src\AgentsTray.App.Mac                 # type-checks the macOS shell on Windows
-dotnet build frontend\maui\src\AgentsTray.App.Linux
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1 -Target <scratch> -NoStatusLine -NoStart
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Uninstall -Target <scratch>
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -OutDir <scratch>   # Windows archive
 bash scripts/package-linux.sh /c/<scratch> x64                                              # Linux archive (any OS)
 agents-tray --show                                           # open the card of the running app
-agents-tray --screenshots docs\screenshots                   # regenerate the README images
+agents-tray --screenshots docs\screenshots                   # regenerate the README images (Windows, macOS)
+```
+
+```bash
+# the Linux client, in frontend/linux (any OS; the setup in frontend/linux/README.md, CI's in ci.yml)
+.venv/bin/python -m pytest                   # unit tests; GTK ones skip without gi, the instance's on Windows
+.venv/bin/python -m pyright                  # strict
+.venv/bin/python -m ruff check && .venv/bin/python -m ruff format --check
+.venv/bin/python tools/gen_models.py --check # protocol models current (runs codegen: needs the .NET SDK)
+.venv/bin/python tools/gen_texts.py --check  # text tables current with the UI's Strings*.resx
+# on Linux, from source: AGENTS_TRAY_BIN = a folder with agents-tray-cli and agents-tray-backend
+AGENTS_TRAY_BIN=<bin> PYTHONPATH=src python3 -m agents_tray
+bash scripts/stage-linux-client.sh --test-engine <folder>   # the client with its e2e engine (build-app.mjs does this)
 ```
 
 ```bash
@@ -1134,14 +1136,15 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
 - Manual test plans, one per OS, for a person or an agent with computer use: `docs/testing/` (`windows/`, `macos/`,
   `linux/`; case format and run rules in its README). A feature change updates its cases in all three plans.
 - The macOS head compiles on Windows against the real Mac Catalyst bindings, but only a Mac can
-  bundle, sign and run it; the Linux head needs GTK 4 and a StatusNotifierItem host to run (run on Ubuntu 26.04,
-  GNOME on Wayland, with its AppIndicator extension).
+  bundle, sign and run it; the Linux client's plain modules are tested on any OS, but its GTK parts run only on Linux
+  with the client's packages and a StatusNotifierItem host (run on Ubuntu 26.04, GNOME on Wayland, with its
+  AppIndicator extension).
 - Status line by hand: pipe a JSON with `session_id` into `agents-tray-cli statusline`; the record
   appears in `status/`. For Antigravity pipe the documented example payload (with `conversation_id`
   and `cwd`) into `agents-tray-cli statusline --agent antigravity`; it lands in `antigravity/`. Both
   print nothing and always exit 0.
 - Tests that drive the desktop (mouse, focus, full-screen screenshots) interfere with whoever is
-  using the machine; ask first and capture only the card's region. `--screenshots` keeps the window
+  using the machine; ask first and capture only the card's region. `--screenshots` (the MAUI client) keeps the window
   off-screen but takes the focus for a few seconds.
 - Test data uses neutral names and paths (`C:\Users\user`, `/home/user`, `D:\Projects\site`, made-up
   session ids); keep personal names, machine names and real ids out of the repository.
@@ -1155,7 +1158,7 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   part an agent implements, `Models\` for records, enums and exceptions, `Helpers\` for static helpers, a folder per
   group of the rest (`Scan\`, `Plans\`, `Terminals\`, an agent's folder…); what is not a feature (platform, paths,
   IO, processes, instance, logging) stays at Core's top, and what only one head or only the UI uses lives there
-  (`LinuxPlacement` in the Linux head, `CardDirection` in the UI). The app's texts are the UI's (`UI\Resources\`),
+  (`AutomationRequest` in the Mac head, `CardDirection` in the UI). The app's texts are the UI's (`UI\Resources\`),
   not Core's: Core returns values and kinds, the UI words them. A feature's tests are in
   `backend\tests\AgentsTray.Core.Tests\Services\<Feature>\`, the rest mirror Core's top folders.
 - In the UI a window, or a layer that several windows share, is a component in `Components\<Component>\`: its XAML
@@ -1166,8 +1169,14 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   `history`, `historyvm`, `settingsvm`, `rows`, `editors`, `tips`, `tipmodels`, `menus`, `controls`, `design`,
   `resources`). The UI's tests mirror its folders.
 - One top-level type per file, named after it (a private nested type stays in its owner); the namespace follows the
-  folder (`AgentsTray.App.Linux.Tray.DBus` for `frontend\maui\src\AgentsTray.App.Linux\Tray\DBus\`, the Windows
-  client's root namespace being `AgentsTray.WinUI`).
+  folder (`AgentsTray.Core.Services.Launch.Terminals` for `backend\src\AgentsTray.Core\Services\Launch\Terminals\`, the
+  Windows client's root namespace being `AgentsTray.WinUI`).
+- The Linux client (`frontend/linux`, Python) has conventions of its own, in `frontend/linux/README.md`: port, don't
+  redesign (each module names the C# file it comes from and keeps its behaviour, numbers and test cases); Python's
+  spelling of the C# names; immutable data (frozen dataclasses, `dataclasses.replace`); pyright strict; no gi below
+  `ui/`, `tray/`, `platform/` and `app.py`; asyncio on GLib's main loop, work started through `presentation.tasks.spawn`;
+  `models.py`, `api.py` and `strings_*.py` generated, never edited: a change to the protocol or to the UI's
+  `Strings*.resx` needs `tools/gen_models.py` / `tools/gen_texts.py` run again (CI's `--check` fails otherwise).
 - Member order in a type: properties first, then the fields (constants and static fields with them), then the
   constructors, the finalizer / `Dispose`, then the methods and the rest; within a group the written order stays. Files
   are brought to this order when they are touched.

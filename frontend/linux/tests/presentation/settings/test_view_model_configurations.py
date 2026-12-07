@@ -1,0 +1,210 @@
+"""The launch configurations page (SettingsViewModel.Configurations.cs)."""
+
+from __future__ import annotations
+
+from agents_tray.domain import launch
+from agents_tray.presentation.settings.page_ids import SettingsPageId
+from agents_tray.presentation.settings.vm_configurations import CHOICE_SEPARATOR, EMPTY_OPTION, OTHER_OPTION
+from agents_tray.protocol.models import AgentKind, AgentLaunchConfigs, LaunchArgument
+from presentation.settings.settings_fakes import MAIN, WORK, Opened, open_settings, run, saved_config, show
+
+
+def configurations_page() -> Opened:
+    opened = open_settings()
+    show(opened, saved_config(launch_configs=launch.LAUNCH_CONFIGS_NONE))
+    opened.view_model.select_page(SettingsPageId.CONFIGURATIONS)
+    return opened
+
+
+def drafted(opened: Opened) -> AgentLaunchConfigs:
+    opened.view_model.apply_draft()
+    draft = opened.actions.applied[-1]
+    assert draft.launch is not None
+    return launch.configs_for(draft.launch, AgentKind.CLAUDE)
+
+
+def test_the_saved_presets_are_listed_after_no_configuration() -> None:
+    async def scenario() -> None:
+        opened = open_settings()
+        show(opened)
+        view_model = opened.view_model
+
+        assert view_model.selected_launch_agent == AgentKind.CLAUDE
+        assert view_model.config_rows[0].is_none and view_model.config_rows[0].key == "none"
+        assert view_model.config_rows[0].is_default and view_model.config_rows[0].is_selected
+        assert view_model.config_rows[1].name == "Plan"
+        assert view_model.config_rows[1].arguments == "--permission-mode plan"
+        assert not view_model.has_config_editor
+        assert [option.value for option in view_model.launch_agent_options] == [AgentKind.CLAUDE]
+
+    run(scenario)
+
+
+def test_a_new_empty_configuration_is_selected_and_edited() -> None:
+    async def scenario() -> None:
+        opened = configurations_page()
+        view_model = opened.view_model
+        assert view_model.new_config_options[0].value == EMPTY_OPTION
+
+        view_model.add_config_from(EMPTY_OPTION)
+
+        assert view_model.has_config_editor
+        assert view_model.config_name == "Configuration 1"
+        assert view_model.config_preview == "Starts: claude"
+        assert [row.name for row in view_model.config_rows] == ["No configuration", "Configuration 1"]
+        assert drafted(opened).items[0].id == "configuration-1"
+
+    run(scenario)
+
+
+def test_a_preset_is_copied_under_a_unique_name() -> None:
+    async def scenario() -> None:
+        opened = configurations_page()
+        view_model = opened.view_model
+
+        view_model.add_config_from("plan")
+        view_model.add_config_from("plan")
+        view_model.copy_config()
+
+        assert [row.name for row in view_model.config_rows][1:] == ["Plan", "Plan (2)", "Plan (2) (3)"]
+        assert [item.id for item in drafted(opened).items] == ["plan", "plan-2", "plan-2-3"]
+
+    run(scenario)
+
+
+def test_typing_the_name_drafts_it_without_rebuilding_the_editors() -> None:
+    async def scenario() -> None:
+        opened = configurations_page()
+        view_model = opened.view_model
+        view_model.add_config_from("opus-max")
+        rows = view_model.flag_rows
+
+        view_model.config_name = "Opus"
+
+        assert view_model.flag_rows is rows
+        assert view_model.config_rows[1].name == "Opus"
+        assert drafted(opened).items[0].name == "Opus"
+
+    run(scenario)
+
+
+def test_flags_are_added_edited_moved_and_removed() -> None:
+    async def scenario() -> None:
+        opened = configurations_page()
+        view_model = opened.view_model
+        view_model.add_config_from(EMPTY_OPTION)
+        assert "--model" in [option.value for option in view_model.flag_options]
+
+        view_model.add_flag("--model")
+        model = view_model.flag_rows[0]
+        assert model.is_text and model.is_selected and view_model.can_remove_flag
+        assert view_model.config_problems == "--model needs a value."
+        assert "--model" not in [option.value for option in view_model.flag_options]
+        model.value = "opus"
+        assert not view_model.has_config_problems
+        view_model.add_flag(OTHER_OPTION)
+        view_model.flag_rows[1].flag = " --verbose "
+        view_model.move_flag_up()
+        assert view_model.config_preview == "Starts: claude --verbose --model opus"
+        view_model.move_flag_up()
+
+        view_model.flag_rows[1].select()
+        view_model.remove_flag()
+        assert drafted(opened).items[0].arguments == (LaunchArgument(flag="--verbose", value=None),)
+
+    run(scenario)
+
+
+def test_variables_are_added_and_removed() -> None:
+    async def scenario() -> None:
+        opened = configurations_page()
+        view_model = opened.view_model
+        view_model.add_config_from(EMPTY_OPTION)
+
+        view_model.add_variable("ANTHROPIC_MODEL")
+        view_model.env_rows[0].value = "opus"
+        view_model.add_variable(OTHER_OPTION)
+        assert [(row.is_known, row.name) for row in view_model.env_rows] == [(True, "ANTHROPIC_MODEL"), (False, "")]
+        assert "ANTHROPIC_MODEL" not in [option.value for option in view_model.env_options]
+        assert view_model.can_remove_variable and view_model.has_config_problems
+        view_model.remove_variable()
+
+        assert [(item.name, item.value) for item in drafted(opened).items[0].environment] == [
+            ("ANTHROPIC_MODEL", "opus")
+        ]
+
+    run(scenario)
+
+
+def test_the_radio_drafts_the_configuration_new_agent_uses_and_removing_it_clears_it() -> None:
+    async def scenario() -> None:
+        opened = configurations_page()
+        view_model = opened.view_model
+        view_model.add_config_from("plan")
+
+        view_model.choose_config("plan")
+        assert [row.is_default for row in view_model.config_rows] == [False, True]
+        view_model.select_config(None)
+        assert not view_model.has_config_editor
+        view_model.select_config("plan")
+        view_model.remove_config()
+
+        assert [row.name for row in view_model.config_rows] == ["No configuration"]
+        assert drafted(opened) == launch.AGENT_CONFIGS_NONE
+
+    run(scenario)
+
+
+def test_each_subscription_starts_with_the_agent_s_default_or_its_own_choice() -> None:
+    async def scenario() -> None:
+        opened = configurations_page()
+        view_model = opened.view_model
+        view_model.add_config_from("plan")
+        assert [row.id for row in view_model.subscription_config_rows] == [MAIN.id, WORK.id]
+        work = view_model.subscription_config_rows[1]
+        assert [option.text for option in work.options] == ["Agent default (none)", "No configuration", "Plan"]
+        assert work.selected == f"work{CHOICE_SEPARATOR}\u0001inherit"
+
+        view_model.choose_subscription_config(f"work{CHOICE_SEPARATOR}plan")
+        assert view_model.subscription_config_rows[1].selected == f"work{CHOICE_SEPARATOR}plan"
+        view_model.choose_subscription_config(f"main{CHOICE_SEPARATOR}{launch.NONE_CHOICE}")
+        view_model.choose_subscription_config("no separator")
+
+        assert dict(drafted(opened).subscriptions) == {"work": "plan", "main": ""}
+
+    run(scenario)
+
+
+def test_the_tray_s_own_variables_are_shown_read_only() -> None:
+    async def scenario() -> None:
+        view_model = configurations_page().view_model
+
+        assert [row.name for row in view_model.tray_variable_rows] == ["CLAUDE_CODE_OAUTH_TOKEN", "AGENTS_TRAY_ACCOUNT"]
+        assert all(row.tag for row in view_model.tray_variable_rows)
+
+        view_model.choose_launch_agent(AgentKind.CODEX)
+        assert view_model.selected_launch_agent == AgentKind.CLAUDE
+
+    run(scenario)
+
+
+def test_an_echo_of_the_name_while_the_editors_fill_is_not_an_edit() -> None:
+    async def scenario() -> None:
+        opened = configurations_page()
+        view_model = opened.view_model
+        view_model.add_config_from("plan")
+        view_model.add_config_from("auto")
+        echoes: list[str] = []
+
+        def echo() -> None:
+            echoes.append(view_model.config_name)
+            view_model.config_name = ""
+
+        view_model.watch("config_name", echo)
+        view_model.select_config("plan")
+
+        assert echoes == ["Plan"]
+        assert view_model.config_name == "Plan"
+        assert [row.name for row in view_model.config_rows][1:] == ["Plan", "Auto"]
+
+    run(scenario)

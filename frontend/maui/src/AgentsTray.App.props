@@ -1,9 +1,9 @@
 <Project>
 
   <!--
-    What the two MAUI heads share, imported by each of them: AgentsTray.App.Mac (Mac Catalyst) and AgentsTray.App.Linux
-    (GTK4 backend); Windows has its own client, frontend\windows\src\AgentsTray.WinUI. One executable name and
-    application identity on every system, the XAML source generator, the UI and Core libraries, and one app icon.
+    What the MAUI head imports: AgentsTray.App.Mac (Mac Catalyst); Windows and Linux have native clients of their own
+    (frontend\windows, frontend/linux). One executable name and application identity on every system, the XAML source
+    generator, the UI and Core libraries, and one app icon.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -11,7 +11,7 @@
     <ApplicationTitle>Agents Tray</ApplicationTitle>
     <ApplicationId>app.agentstray.tray</ApplicationId>
     <MauiXamlInflator>SourceGen</MauiXamlInflator>
-    <!-- The robot mark on a rounded accent square: MauiIcon on macOS, the icon theme's file on Linux. -->
+    <!-- The robot mark on a rounded accent square: MauiIcon on macOS. -->
     <AgentsTrayAppIcon>$(MSBuildThisFileDirectory)..\..\..\assets\appicon.svg</AgentsTrayAppIcon>
   </PropertyGroup>
 
@@ -26,7 +26,7 @@
   </ItemGroup>
 
   <!--
-    Development runs straight from bin/Debug: the Linux head starts every agent through agents-tray-cli
+    Development runs straight from bin/Debug: a head other than the Mac's starts every agent through agents-tray-cli
     next to it (a stale copy there ran agents without the newer run options) and starts agents-tray-backend from
     there too. So a Debug build builds both and copies them beside the app: their own files, the libraries the app
     lacks (the database's, Serilog.Sinks.Console) and the native ones under runtimes\ (SQLite); the app's own copies

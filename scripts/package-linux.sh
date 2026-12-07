@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds the Linux release archive of Agents tray: agents-tray-<version>-linux-<arch>.tar.gz with the
-# app and agents-tray-cli in app/ (self-contained: the target needs no .NET) and the installer
-# install.sh (deploy-linux.sh). The version is <Version> from common/Directory.Build.props; in a GitHub
+# Python client (frontend/linux), agents-tray-cli and agents-tray-backend in app/ (the .NET parts
+# self-contained: the target needs no .NET; the client needs the system's Python, PyGObject, GTK 4 and
+# libadwaita) and the installer install.sh (deploy-linux.sh). The version is <Version> from common/Directory.Build.props; in a GitHub
 # Actions tag run the tag must be linux/<Version>.
 #
 #   scripts/package-linux.sh [out dir] [x64|arm64]
@@ -22,8 +23,7 @@ fi
 name="agents-tray-$version-linux-$arch"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
-dotnet publish "$repo/frontend/maui/src/AgentsTray.App.Linux/AgentsTray.App.Linux.csproj" -c Release -r "linux-$arch" --self-contained true \
-  -o "$stage/$name/app" --nologo -v quiet
+bash "$repo/scripts/stage-linux-client.sh" "$stage/$name/app"
 dotnet publish "$repo/backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "linux-$arch" --self-contained true \
   -o "$stage/$name/app" --nologo -v quiet
 dotnet publish "$repo/backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj" -c Release -r "linux-$arch" \

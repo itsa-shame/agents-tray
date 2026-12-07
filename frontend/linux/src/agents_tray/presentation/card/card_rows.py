@@ -1,0 +1,217 @@
+"""Turns sessions, subscriptions and usage into the texts and values the card shows
+(UI/Components/Card/Helpers/CardRows.cs)."""
+
+from __future__ import annotations
+
+import dataclasses
+from datetime import UTC, datetime
+
+from agents_tray.domain import accounts as account_rules
+from agents_tray.domain import agents, sessions
+from agents_tray.presentation import formatting
+from agents_tray.presentation.card.models import AccountRow, LimitLevel, LimitRow, RecentRow, SessionRow
+from agents_tray.presentation.texts import Texts
+from agents_tray.presentation.tips import tooltips
+from agents_tray.protocol.models import (
+    Account,
+    AccountsState,
+    AccountUsage,
+    ActiveSession,
+    AgentKind,
+    LimitWindow,
+    RecentSession,
+    SessionStatus,
+    WindowState,
+)
+
+CONTEXT_WARN_PERCENT = tooltips.CONTEXT_WARN_PERCENT
+LIMIT_CAUTION_PERCENT = 80
+LIMIT_CRITICAL_PERCENT = 95
+
+_SEPARATOR = " · "
+_NO_PERCENT = "—"
+
+
+def session(
+    active: ActiveSession,
+    texts: Texts,
+    accounts: AccountsState,
+    show_agent: bool = False,
+    now: datetime | None = None,
+) -> SessionRow:
+    """A running session's row.
+
+    show_agent: whether to name the agent (more than one is installed).
+    now: the moment the tooltip's "started … ago" counts from; None = now.
+    """
+    parts: list[str] = []
+    if show_agent:
+        parts.append(agents.display_name(active.agent))
+    parts.append(tooltips.tokens_text(active.used_tokens, active.window_tokens, texts) or texts.no_context)
+    parts.append(tooltips.state_word(active.status, active.agent, texts))
+    parts.append(sessions.folder_name(active))
+    if agents.has_subscriptions(active.agent) and len(account_rules.of(accounts, active.agent)) > 1:
+        account = account_rules.find(accounts, active.account_id)
+        if account is not None and account.agent == active.agent:
+            parts.append(texts.account_name(account))
+
+    percent = active.context_percent
+    return SessionRow(
+        pid=active.pid,
+        proc_start=active.proc_start,
+        started_at=active.started_at,
+        session_id=active.session_id,
+        title=active.title,
+        details=_SEPARATOR.join(part for part in parts if part),
+        working=sessions.working(active),
+        has_percent=percent is not None,
+        percent=float(percent) if percent is not None else 0.0,
+        percent_text=formatting.percent(percent) if percent is not None else _NO_PERCENT,
+        warn=percent is not None and percent >= CONTEXT_WARN_PERCENT,
+        cwd=active.cwd,
+        agent=active.agent,
+        waiting=active.status == SessionStatus.WAITING,
+        tip=tooltips.active(active, texts, accounts, now if now is not None else datetime.now(UTC)),
+    )
+
+
+def account(
+    subscription: Account,
+    plan_label: str | None,
+    usage: AccountUsage | None,
+    is_default: bool,
+    texts: Texts,
+    now: datetime,
+    show_agent: bool = False,
+) -> AccountRow:
+    """A subscription of any agent.
+
+    plan_label: the plan: Claude's main one from its credentials, a Codex or Antigravity one as the agent reports it.
+    show_agent: whether to put the agent before the plan (other agents are listed too).
+    """
+    if plan_label is not None:
+        plan = plan_label
+    elif subscription.is_main or subscription.agent != AgentKind.CLAUDE:
+        plan = ""
+    else:
+        plan = texts.token_badge
+    limits = _limits(usage, texts, now)
+    shown_plan = (
+        _SEPARATOR.join(part for part in (agents.display_name(subscription.agent), plan) if part)
+        if show_agent
+        else plan
+    )
+    if limits:
+        no_data = None
+    elif subscription.agent == AgentKind.ANTIGRAVITY:
+        no_data = texts.no_agy_data_yet
+    else:
+        no_data = texts.no_usage_yet
+    return AccountRow(
+        id=subscription.id,
+        name=texts.account_name(subscription),
+        plan=shown_plan,
+        is_default=is_default,
+        can_remove=not subscription.is_main,
+        limits=limits,
+        no_data_text=no_data,
+        updated_text=_updated_text(usage, texts, now),
+        agent=subscription.agent,
+        plan_name=plan,
+    )
+
+
+def recent(
+    finished: RecentSession,
+    texts: Texts,
+    now: datetime,
+    show_agent: bool = False,
+    pinned: bool = False,
+    accounts: AccountsState | None = None,
+) -> RecentRow:
+    """A finished session's row.
+
+    show_agent: whether to name the agent (more than one is installed). pinned: pinned to the top of Recent.
+    accounts: the subscriptions, so the tip can name a Codex or Antigravity session's.
+    """
+    parts: list[str] = []
+    if show_agent:
+        parts.append(agents.display_name(finished.agent))
+    parts.append(sessions.folder_name(finished))
+    parts.append(texts.format_with(texts.ago, formatting.duration(now - finished.last_activity, texts.language)))
+    return RecentRow(
+        session_id=finished.session_id,
+        title=finished.title,
+        details=_SEPARATOR.join(parts),
+        cwd=finished.cwd,
+        agent=finished.agent,
+        account_id=finished.account_id,
+        last_activity=finished.last_activity,
+        is_pinned=pinned,
+        tip=tooltips.recent(finished, texts, now, accounts),
+    )
+
+
+def _limits(usage: AccountUsage | None, texts: Texts, now: datetime) -> tuple[LimitRow, ...]:
+    if usage is None:
+        return ()
+    previous_group: str | None = None
+    rows: list[LimitRow] = []
+    for window in usage.windows:
+        rows.append(
+            dataclasses.replace(
+                _limit(_label(window.window, texts), window.state, texts, now),
+                group=window.group,
+                window=window.window,
+                show_group=window.group is not None and window.group != previous_group,
+            )
+        )
+        previous_group = window.group
+    return tuple(rows)
+
+
+def _label(window: LimitWindow, texts: Texts) -> str:
+    match window:
+        case LimitWindow.FIVE_HOUR:
+            return texts.five_hour_limit
+        case LimitWindow.MONTHLY:
+            return texts.monthly_limit
+        case _:
+            return texts.weekly_limit
+
+
+def _updated_text(usage: AccountUsage | None, texts: Texts, now: datetime) -> str:
+    if usage is None:
+        return ""
+    return texts.format_with(texts.updated_ago, formatting.duration(now - usage.observed_at, texts.language))
+
+
+def _limit(label: str, window: WindowState, texts: Texts, now: datetime) -> LimitRow:
+    left = formatting.duration(window.resets_at - now, texts.language) if window.resets_at is not None else None
+    if window.is_reset:
+        reset = texts.window_reset
+    elif left is not None:
+        reset = texts.format_with(texts.resets_in, left)
+    else:
+        reset = ""
+    if window.percent >= LIMIT_CRITICAL_PERCENT:
+        level = LimitLevel.CRITICAL
+    elif window.percent >= LIMIT_CAUTION_PERCENT:
+        level = LimitLevel.CAUTION
+    else:
+        level = LimitLevel.NORMAL
+    return LimitRow(
+        label=label,
+        percent=_clamp(window.percent, 0.0, 100.0),
+        percent_text=formatting.percent(window.percent),
+        reset_text=reset,
+        level=level,
+        reset_short=texts.window_reset if window.is_reset else (left if left is not None else ""),
+    )
+
+
+def _clamp(value: float, low: float, high: float) -> float:
+    """Math.Clamp: NaN stays NaN."""
+    if value < low:
+        return low
+    return high if value > high else value

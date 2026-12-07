@@ -1,0 +1,158 @@
+"""What the card and the settings do when their controls are used.
+
+From UI/Components/Settings/ViewModels/ISettingsActions.cs and UI/Components/Card/ViewModels/ICardActions.cs.
+Implemented by presentation.shell.agent_actions.AgentActions over the backend; what returns a value is asynchronous,
+because the backend answers it. C#'s `void` members that start a call return at once here too (they spawn the work);
+`Task` members are coroutines.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Protocol
+
+from agents_tray.domain.hotkeys import KeyChord
+from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
+from agents_tray.protocol.models import (
+    AgentFeed,
+    AgentInstall,
+    AgentKind,
+    HistoryFolders,
+    InstallMethod,
+    SeedItem,
+    SettingsDraft,
+    SwitchPlan,
+    TileLook,
+    TileMode,
+    VersionChoices,
+    VersionsSnapshot,
+)
+
+
+class SettingsActions(Protocol):
+    def apply_settings(self, draft: SettingsDraft) -> None:
+        """OK / Apply: saves the drafted changes (language, default subscription, folder, terminal…) at once."""
+        ...
+
+    async def pick_folder(self) -> str | None:
+        """Lets the user pick a folder; None when cancelled. Nothing is saved."""
+        ...
+
+    async def rename_account(self, account_id: str, name: str) -> str | None:
+        """Renames a subscription; the error text, or None when it was renamed."""
+        ...
+
+    async def remove_account(self, row: AccountRow) -> None:
+        """Removes a subscription after asking (Codex, Antigravity: keep or delete its folder)."""
+        ...
+
+    async def add_account(self, name: str, token: str) -> str | None:
+        """Adds a Claude subscription; the error text, or None when it was added."""
+        ...
+
+    async def seed_choices(self, agent: AgentKind) -> tuple[SeedItem, ...]:
+        """What the agent's main folder has to copy into a new subscription's folder (Codex, Antigravity)."""
+        ...
+
+    async def add_folder_account(self, agent: AgentKind, name: str, items: Sequence[SeedItem]) -> str | None:
+        """Adds a Codex or Antigravity subscription, then opens its sign-in; the error text, or None when added."""
+        ...
+
+    def open_setup_token(self) -> None:
+        """Opens a terminal running `claude setup-token`."""
+        ...
+
+    def sign_in(self, agent: AgentKind) -> None:
+        """Signs Codex or Antigravity in, in a terminal."""
+        ...
+
+    def open_data_folder(self) -> None: ...
+
+    async def automatic_terminal(self) -> str:
+        """The terminal agents start in while none is set (the empty terminal field's hint)."""
+        ...
+
+    async def record_hotkey(self) -> KeyChord | None:
+        """The next key combination, or None when cancelled (Linux: always None)."""
+        ...
+
+    def cancel_hotkey_recording(self) -> None: ...
+
+    async def scan_versions(self) -> VersionsSnapshot:
+        """Every install of every agent and the freeze states."""
+        ...
+
+    async def version_feed(self, agent: AgentKind, refresh: bool) -> AgentFeed:
+        """The versions an agent can be switched to: cached while fresh (unless refresh), else fetched; raises
+        BackendError when the feed fails."""
+        ...
+
+    async def cached_version_feed(self, agent: AgentKind) -> AgentFeed | None:
+        """The cached version list, however old; None before the first fetch."""
+        ...
+
+    async def plan_switch(self, install: AgentInstall, version: str) -> SwitchPlan:
+        """How the install would move to the version (the page shows the command or why it cannot)."""
+        ...
+
+    def switch_version(self, install: AgentInstall, version: str) -> None:
+        """Opens a terminal moving the install to the version; a frozen agent's pinned version follows."""
+        ...
+
+    def pin_version(self, agent: AgentKind, version: str) -> None:
+        """ "Keep": the version the agent's updates are frozen at becomes `version`."""
+        ...
+
+    async def install_methods(self, agent: AgentKind) -> tuple[InstallMethod, ...]:
+        """The methods an agent without installs can be installed with here, its own installer first."""
+        ...
+
+    async def plan_install(self, agent: AgentKind, method: InstallMethod) -> SwitchPlan: ...
+
+    def install_agent(self, agent: AgentKind, method: InstallMethod) -> None:
+        """Opens a terminal installing the agent with the method (`agents-tray-cli install`)."""
+        ...
+
+    async def plan_uninstall(self, install: AgentInstall) -> SwitchPlan: ...
+
+    async def uninstall(self, install: AgentInstall) -> None:
+        """Asks, then opens a terminal removing the install (`agents-tray-cli uninstall`)."""
+        ...
+
+    async def apply_freezes(self, choices: VersionChoices) -> None:
+        """OK / Apply: writes the drafted freezes and keeps the versions they froze at."""
+        ...
+
+
+class CardActions(SettingsActions, Protocol):
+    def new_agent_on(self, tile: AccountRow, folder: str | None) -> None:
+        """Starts the tile's agent (Claude on that subscription) in the folder (the default folder when None)."""
+        ...
+
+    def resume(self, row: RecentRow) -> None: ...
+
+    async def focus(self, row: SessionRow) -> None: ...
+
+    def open_folder(self, folder: str | None) -> None: ...
+
+    async def stop(self, row: SessionRow) -> None: ...
+
+    def set_subscription_view(self, view: TileMode) -> None:
+        """The view menu under "+", or a limit reached: the subscriptions as tiles, icons or a list (saved)."""
+        ...
+
+    def set_tile_look(self, account_id: str, look: TileLook) -> None:
+        """A tile's menu: hides the tile or changes its background (saved at once)."""
+        ...
+
+    def show_all_tiles(self) -> None:
+        """ "Show hidden tiles" in the view menu: every hidden tile back in the card."""
+        ...
+
+    def toggle_pinned_session(self, row: RecentRow) -> None:
+        """A recent session's pin: pins it to the top of Recent, or unpins it (saved at once)."""
+        ...
+
+    def set_history_folders(self, folders: HistoryFolders) -> None:
+        """A history tab's menu: pins, unpins or hides a project folder (saved at once)."""
+        ...

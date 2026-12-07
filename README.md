@@ -2,7 +2,8 @@
 
 A tray icon for coding agents — Claude Code, OpenAI Codex CLI and Google Antigravity CLI — on
 Windows, macOS and Linux: start agents, watch subscription limits and every active session.
-Built with .NET: WinUI 3 on Windows (published with NativeAOT), .NET MAUI on macOS and Linux.
+Built with .NET: WinUI 3 on Windows (published with NativeAOT), .NET MAUI on macOS; on Linux with Python on GTK 4 and
+libadwaita; one .NET backend under all three.
 
 > [!WARNING]
 > **A fully vibe-coded product.** Every line of code, every script and this README were written by
@@ -22,7 +23,7 @@ comes from Simple Icons (CC0); the Codex and Antigravity marks are drawn for thi
 
 ## What it does
 
-**Click** the icon to open a card next to it (click elsewhere to close it, or press Esc on Windows). The card is cut
+**Click** the icon to open a card next to it (click elsewhere to close it, or press Esc). The card is cut
 into sections, each with its actions in its header. They are listed here as they come under a tray at the bottom of
 the screen; under a tray at the top (macOS's menu bar, GNOME's top bar, a taskbar moved to the top) the card opens
 downward and is mirrored: the gear first, "New agent" last and the title strip at the very bottom (on Windows the title
@@ -84,7 +85,7 @@ them wait (on macOS, where menu-bar icons are monochrome: a filled disc or a rin
 
 | | Windows 10/11 | macOS 14+ | Linux |
 |---|---|---|---|
-| UI | WinUI 3 (Windows App SDK), NativeAOT | .NET MAUI, Mac Catalyst | .NET MAUI, [GTK4 backend](https://learn.microsoft.com/dotnet/maui/developer-tools/platform-backends/linux-gtk4) (experimental) |
+| UI | WinUI 3 (Windows App SDK), NativeAOT | .NET MAUI, Mac Catalyst | Python, PyGObject: GTK 4 + libadwaita |
 | Icon | notification area | menu bar | StatusNotifierItem: Waybar, KDE Plasma, GNOME with the AppIndicator extension |
 | Card | flyout next to the tray, acrylic | panel under the menu-bar icon, no title bar; hides on Esc, a second click or when another app becomes active | GNOME: under the tray icon (the app runs on X11 there); elsewhere where the compositor puts it (see [Linux](#linux)) |
 | Terminal | Windows Terminal | Terminal.app | `xdg-terminal-exec`, `$TERMINAL` or a known terminal |
@@ -107,7 +108,7 @@ which sets up its helper and the status lines itself when it starts (see [macOS]
 |---|---|---|
 | `agents-tray-<version>-win-x64.zip` | Windows 10/11, x64 | the [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (`winget install Microsoft.DotNet.Runtime.10`) |
 | `agents-tray-<version>-macos-arm64.tar.gz` | macOS 14+, Apple silicon | nothing else |
-| `agents-tray-<version>-linux-x64.tar.gz` | Linux, x64 | GTK 4 and a tray (see [Linux](#linux)); no .NET |
+| `agents-tray-<version>-linux-x64.tar.gz` | Linux, x64 | Python 3.12+, PyGObject 3.50+, GTK 4 and libadwaita from the distribution, and a tray (see [Linux](#linux)); no .NET |
 
 | Option | Windows (`install.ps1`) | Linux (`install.sh`) |
 |---|---|---|
@@ -174,9 +175,19 @@ a second click or when you switch to another app.
 
 ### Linux
 
-Needs GTK 4 (Debian/Ubuntu: `sudo apt install libgtk-4-1`, Fedora: `sudo dnf install gtk4`,
-Arch: `sudo pacman -S gtk4`) and, for subscriptions, `secret-tool` with a Secret Service such as
-GNOME Keyring or KWallet (`libsecret-tools` / `libsecret`). The archive carries its own .NET runtime.
+The app is Python on the distribution's GTK 4 and libadwaita: it needs Python 3.12+, PyGObject 3.50+ (Ubuntu 26.04
+and later; Ubuntu 24.04's is too old), GTK 4, libadwaita and pycairo, all from the distribution's packages (nothing
+from pip):
+
+```bash
+sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1   # Debian/Ubuntu
+sudo dnf install python3-gobject gtk4 libadwaita                         # Fedora
+sudo pacman -S python-gobject python-cairo gtk4 libadwaita              # Arch
+```
+
+The installer checks them and, when one is missing, prints that command and stops. For subscriptions it also needs
+`secret-tool` with a Secret Service such as GNOME Keyring or KWallet (`libsecret-tools` / `libsecret`). The helper
+and the backend in the archive carry their own .NET runtime.
 
 ```bash
 sha256sum -c agents-tray-<version>-linux-x64.tar.gz.sha256
@@ -188,7 +199,7 @@ Installs into `~/.local/lib/agents-tray/current` (keeping the previous install, 
 running from it) and adds a desktop entry with the app's icon. The tray icon needs a
 StatusNotifierItem host: Waybar's `tray` module, KDE Plasma, or GNOME with the AppIndicator
 extension (Ubuntu's default). On GNOME a click on the icon opens its menu (the extension decides
-that), so the menu starts with **Open card**; a double or a middle click opens the card directly. The GTK4 backend is experimental (dotnet/maui-labs) and not supported by Microsoft.
+that), so the menu starts with **Open card**; a double or a middle click opens the card directly.
 
 Wayland gives an app no say in where its window goes, and GNOME has no layer-shell. On a GNOME
 Wayland session the app therefore runs on X11 through XWayland: the card opens under the tray icon
@@ -214,7 +225,7 @@ sets another one. "Go to window" works under Hyprland.
 
 The source installers build the app and install it (on Windows and Linux the same way as the archives'
 scripts, with the same options). They need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and a clone
-of this repository.
+of this repository; on Linux also the packages listed under [Linux](#linux).
 
 ```powershell
 # Windows: no workload; the client is published with NativeAOT, which needs Visual Studio's C++ build tools
@@ -227,7 +238,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
 sudo dotnet workload install maui-maccatalyst     # once
 bash scripts/install-macos.sh
 
-# Linux: no workload
+# Linux: no workload; copies the Python client and builds the helper and the backend
 bash scripts/install-linux.sh
 ```
 
@@ -546,10 +557,26 @@ dotnet test backend\tests\AgentsTray.Cli.IntegrationTests                  # the
 dotnet build frontend\windows\src\AgentsTray.WinUI -p:Platform=x64              # Windows client (WinUI 3)
 dotnet test frontend\windows\tests\AgentsTray.WinUI.Tests -p:Platform=x64       # its unit tests
 dotnet build frontend\maui\src\AgentsTray.App.Mac                                # macOS head (compiles on Windows too)
-dotnet build frontend\maui\src\AgentsTray.App.Linux                              # Linux head (no workload)
-agents-tray --screenshots docs\screenshots                                 # the README images, made-up data
+agents-tray --screenshots docs\screenshots                                 # the README images, made-up data (Windows, macOS)
 agents-tray --render-icons <folder>                                        # every tray icon state
 scripts\package-windows.ps1 -OutDir <folder>                               # the Windows release archive
+```
+
+The Linux client is Python (`frontend/linux`, its conventions in `frontend/linux/README.md`). Its checks run on any
+OS with Python 3.12+; the client itself on Linux, with the system's PyGObject and a helper and backend built beside it:
+
+```bash
+cd frontend/linux
+python3 -m venv .venv && .venv/bin/pip install pytest pyright ruff && .venv/bin/pip install --no-deps pygobject-stubs
+.venv/bin/python -m pytest                       # unit tests (the GTK ones skip without PyGObject)
+.venv/bin/python -m pyright                      # strict types
+.venv/bin/python -m ruff check && .venv/bin/python -m ruff format --check
+.venv/bin/python tools/gen_models.py --check     # the protocol models match the C# types (needs the .NET SDK)
+.venv/bin/python tools/gen_texts.py --check      # the text tables match the MAUI client's Strings*.resx
+# run it from source on Linux: the helper and the backend in <bin>, then the client with the system's python3
+dotnet publish ../../backend/src/AgentsTray.Cli -c Release -r linux-x64 --self-contained false -o <bin>
+dotnet publish ../../backend/src/AgentsTray.BackendHost -c Release -r linux-x64 --self-contained false -o <bin>
+AGENTS_TRAY_BIN=<bin> PYTHONPATH=src python3 -m agents_tray
 ```
 
 ```bash

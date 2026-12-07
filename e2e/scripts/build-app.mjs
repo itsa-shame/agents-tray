@@ -1,33 +1,59 @@
-// Builds what the end-to-end tests run: the test build of this OS's client (Windows: the WinUI client; macOS, Linux: the
-// MAUI head) (-p:TestEngine=true: the test engine and the
-// sandbox compiled in, output in bin/test-engine) and the sandbox's stand-ins (e2e/sandbox/AgentsTray.Sandbox: the agents, wt,
-// winget) as one single-file executable in e2e/.build/sandbox. The CLI and the backend are restored first: the head's Debug build copies
-// them next to the app without restoring them.
+// Builds what the end-to-end tests run: the test build of this OS's client and the sandbox's stand-ins
+// (e2e/sandbox/AgentsTray.Sandbox: the agents, wt, winget) as one single-file executable in e2e/.build/sandbox.
+//
+// Windows: the WinUI client; macOS: the MAUI head; both built with -p:TestEngine=true (the test engine and the sandbox
+// compiled in, output in bin/test-engine); the CLI and the backend are restored first, since the client's Debug build
+// copies them next to the app without restoring them. Linux: the Python client (frontend/linux) staged with its test
+// engine into e2e/.build/linux-app (scripts/stage-linux-client.sh --test-engine), and the test builds of the CLI and the
+// backend published beside its agents-tray launcher, where an installed client finds them.
 import { spawnSync } from 'node:child_process';
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const head = process.platform === 'win32'
-  ? 'frontend/windows/src/AgentsTray.WinUI/AgentsTray.WinUI.csproj'
-  : process.platform === 'darwin'
-    ? 'frontend/maui/src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj'
-    : 'frontend/maui/src/AgentsTray.App.Linux/AgentsTray.App.Linux.csproj';
 const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
 const rid = process.platform === 'win32' ? `win-${arch}` : process.platform === 'darwin' ? `osx-${arch}` : `linux-${arch}`;
+const linuxApp = 'e2e/.build/linux-app';
 
-function dotnet(...args) {
-  console.log(`[build-app] dotnet ${args.join(' ')}`);
-  const result = spawnSync('dotnet', args, { cwd: repoRoot, stdio: 'inherit' });
+function run(program, ...args) {
+  console.log(`[build-app] ${program} ${args.join(' ')}`);
+  const result = spawnSync(program, args, { cwd: repoRoot, stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
-dotnet('restore', 'backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj', '-p:TestEngine=true');
-dotnet('restore', 'backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj', '-p:TestEngine=true');
-// The WinUI client builds per platform (x64, ARM64), not AnyCPU.
-const platform = process.platform === 'win32' ? [`-p:Platform=${arch === 'arm64' ? 'ARM64' : 'x64'}`] : [];
-dotnet('build', head, '-p:TestEngine=true', ...platform, '-nologo', '-v', 'minimal');
+function dotnet(...args) {
+  run('dotnet', ...args);
+}
+
+/** The test build of a .NET client (Windows: the WinUI client; macOS: the MAUI head). */
+function buildDotnetClient(project, ...extra) {
+  dotnet('restore', 'backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj', '-p:TestEngine=true');
+  dotnet('restore', 'backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj', '-p:TestEngine=true');
+  dotnet('build', project, '-p:TestEngine=true', ...extra, '-nologo', '-v', 'minimal');
+}
+
+/** The Python client with its engine, and the test builds of the CLI and the backend beside its launcher. */
+function buildLinuxClient() {
+  fs.rmSync(path.join(repoRoot, linuxApp), { recursive: true, force: true });
+  run('bash', 'scripts/stage-linux-client.sh', '--test-engine', linuxApp);
+  for (const project of ['backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj',
+    'backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj']) {
+    dotnet('publish', project, '-c', 'Debug', '-r', rid, '-p:TestEngine=true', '--self-contained', 'false', '-nologo',
+      '-v', 'minimal', '-o', linuxApp);
+  }
+}
+
+if (process.platform === 'win32') {
+  // The WinUI client builds per platform (x64, ARM64), not AnyCPU.
+  buildDotnetClient('frontend/windows/src/AgentsTray.WinUI/AgentsTray.WinUI.csproj',
+    `-p:Platform=${arch === 'arm64' ? 'ARM64' : 'x64'}`);
+} else if (process.platform === 'darwin') {
+  buildDotnetClient('frontend/maui/src/AgentsTray.App.Mac/AgentsTray.App.Mac.csproj');
+} else {
+  buildLinuxClient();
+}
 dotnet('publish', 'e2e/sandbox/AgentsTray.Sandbox/AgentsTray.Sandbox.csproj', '-c', 'Release', '-r', rid,
   '--self-contained', 'false', '-p:PublishSingleFile=true', '-nologo', '-v', 'minimal',
   '-o', 'e2e/.build/sandbox');

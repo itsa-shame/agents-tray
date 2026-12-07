@@ -1,7 +1,8 @@
-# The Linux end-to-end environment (docs/testing/harness): Ubuntu 24.04 as on GitHub's ubuntu-24.04 runners, the .NET
-# SDK, GTK 4 for the Linux head, Xvfb and a D-Bus session to run it without a desktop, and Node.js 24 with pnpm for
-# Playwright. scripts/linux-docker.mjs builds it, copies the working tree in and runs the tests.
-FROM mcr.microsoft.com/dotnet/sdk:10.0-noble
+# The Linux end-to-end environment (docs/testing/harness): Ubuntu 26.04 as on GitHub's ubuntu-26.04 runners, the .NET
+# SDK (backend, CLI, stand-ins), the Linux client's Python with PyGObject 3.50+, GTK 4 and libadwaita from the
+# distribution, Xvfb and a D-Bus session to run it without a desktop, and Node.js 24 with pnpm for Playwright.
+# scripts/linux-docker.mjs builds it, copies the working tree in and runs the tests.
+FROM mcr.microsoft.com/dotnet/sdk:10.0-resolute
 
 ARG NODE_VERSION=24.22.1
 ARG PNPM_VERSION=12.18.0
@@ -12,7 +13,7 @@ RUN sed -i 's|http://\(archive\|security\)\.ubuntu\.com|https://\1.ubuntu.com|g'
         > /etc/apt/apt.conf.d/80-e2e \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
-        libgtk-4-1 libgl1-mesa-dri libegl1 \
+        python3 python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 libgl1-mesa-dri libegl1 \
         xvfb xauth dbus dbus-x11 \
         fonts-dejavu-core ca-certificates curl xz-utils procps \
     && rm -rf /var/lib/apt/lists/*
@@ -23,8 +24,8 @@ RUN arch="$(dpkg --print-architecture | sed 's/amd64/x64/')" \
     && npm install --global "pnpm@${PNPM_VERSION}" \
     && npm cache clean --force
 
-# The app and the stand-ins are framework-dependent: they find the runtime through DOTNET_ROOT (the sandbox passes it
-# on). GTK draws with Cairo on Xvfb's X11, no GPU.
+# The backend, the CLI and the stand-ins are framework-dependent: they find the runtime through DOTNET_ROOT (the
+# sandbox passes it on). GTK draws with Cairo on Xvfb's X11, no GPU.
 ENV DOTNET_ROOT=/usr/share/dotnet \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     DOTNET_NOLOGO=1 \
