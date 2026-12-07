@@ -1,0 +1,158 @@
+# The backend protocol
+
+How a client talks to `agents-tray-backend`: the channel, the messages, the JSON, every method and type. Each client
+implements it by hand from this description; nothing is generated.
+
+- [methods.md](methods.md): the methods, by area, with their parameters and results.
+- [types.md](types.md): every type they carry: enums, closed hierarchies, objects with their fields.
+- [samples.md](samples.md): the protocol's samples as JSON.
+
+The reference implementation is C#: the types in `backend/src/AgentsTray.Domain` and `common/AgentsTray.Protocol/Models`,
+the JSON rules in `common/AgentsTray.Protocol/Json/ProtocolJson.cs`, the method names in `BackendProtocol.cs`, the
+methods in the API interfaces (`common/AgentsTray.Protocol/Api`), the connection in `common/AgentsTray.Client`. Its tests
+(`common/AgentsTray.Protocol.Tests`) pin the JSON.
+
+| Client | Where it implements the protocol |
+|---|---|
+| Windows (WinUI, C#) | uses the C# implementation itself (`common/AgentsTray.Client`, `common/AgentsTray.Protocol`) |
+| macOS (Swift) | `frontend/macos/Sources/AgentsTrayProtocol`: `Models/` (types; `WireTypes.swift` lists them by name), `Api/` (`BackendProtocol.swift`: version and method names; `BackendAPI.swift`: the calls), `Wire/`, `Rpc/`, `Transport/`, `Client/` |
+| Linux (Python) | `frontend/linux/src/agents_tray/protocol`: `models.py` (types), `api.py` (methods), `_wire.py` (JSON), `rpc.py`, `connector.py`, `backend.py` |
+| The CLI (C#) | `backend/src/AgentsTray.Cli/Commands/BackendLaunchSettings.cs` (`launch.settings` only) |
+
+## Changing the protocol
+
+One change carries all of it: the C# types and methods; `BackendProtocol.Version` raised when a method's name,
+parameters or result change in a way an older client cannot read; these documents; the macOS and Linux clients; the
+samples (`Samples.cs`) and the clients' copies of them (`frontend/linux/tests/fixtures/protocol.json`,
+`frontend/macos/Tests/Fixtures/`). A field added with a null default is read by older clients as left out; they keep
+working without a version change.
+
+Version now: **1**.
+
+## The backend process
+
+One backend per user and data folder: it holds `<data>/backend/backend.lock` while it runs.
+
+```
+agents-tray-backend [--cli <path>] [--instance <folder>] [--demo]
+```
+
+- Started by a tray client when its channel is not there, never by the CLI: from beside the CLI the client runs agents
+  through (macOS: the bundle's `Contents/Helpers`). `--cli` names that CLI, `--instance` the lock and channel folder
+  (default `<data>/backend`), `--demo` made-up data (screenshots).
+- Ends when a client asks (`backend.exit`), 3 s after its last client went, or 30 s after start when none came. A
+  second one started for a folder whose lock is held ends at once.
+- Logs to `backend-*.log` in the data folder's logs.
+
+## The channel
+
+| OS | Channel |
+|---|---|
+| macOS, Linux | Unix domain socket `<data>/backend/backend.sock`; the folder 0700, the socket 0600 |
+| Windows | Named pipe `\\.\pipe\AgentsTray-<16 hex>`, open to the current user only. The hex is the first 8 bytes of the SHA-256 of the instance folder's full path (UTF-8, no trailing separator, upper-cased), in lower case |
+
+A client connects; when nothing listens and it may start a backend, it starts one (no window, working folder the
+backend's own) and tries the channel every 100 ms for up to 20 s.
+
+## Hello
+
+The first message on a connection is `hello`, with the [BackendHello](types.md#backendhello) itself as `params`:
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"hello","params":{"protocol":1,"client":"agents-tray (macOS)","build":"0.8.0+<commit>"}}
+```
+
+The answer is a [BackendWelcome](types.md#backendwelcome): the backend's protocol and build, its data folder and
+whether it saves changes, and the state now (the same [PublishedState](types.md#publishedstate) `state.changed`
+carries).
+
+- `client` names the client in the backend's log. `build` is the build the client was made with and ships the backend
+  of (`<Version>+<commit>`); a client without one (a development build) leaves it out.
+- A backend of another `protocol`, or, for a client that starts backends and knows its build, of another `build` (left
+  running across an update), is told `backend.exit` (5 s for the answer), waited for until its channel is gone (up to
+  5 s) and 1 s more for its lock, and started again, once. A second mismatch fails the connection.
+
+`backend.exit` takes no parameters and answers `null`; the backend then lets every connection go and ends.
+
+## Messages
+
+JSON-RPC 2.0 over the channel:
+
+- UTF-8, one message per line, each line ending in `\n` (a `\r` before it is dropped), at most 32 MiB (the history is
+  the largest answer). A longer line ends the connection.
+- A request: `{"jsonrpc":"2.0","id":<integer>,"method":"area.method","params":{…}}`. Ids are integers counting up per
+  connection. `params` is an object of the method's parameters by name ([methods.md](methods.md)); a method without
+  parameters sends none.
+- The answer: `{"jsonrpc":"2.0","id":…,"result":…}`; `null` for a method without a result.
+- The backend handles requests in the order they arrive and answers each when it is done. A notification it sends
+  meanwhile (the state a change published) goes out before that answer, so a client's state is current when the call
+  returns.
+- When the connection ends, every call still waiting fails; the next call connects again (and starts the backend when
+  the client may), and the state in the new welcome replaces what the client had.
+
+### Errors
+
+```json
+{"jsonrpc":"2.0","id":7,"error":{"code":-32000,"message":"The settings could not be saved.","data":{"kind":"storage"}}}
+```
+
+| `code` | Meaning |
+|---|---|
+| -32000 | The backend refused or failed the call. `data.kind` says why (below); `message` is for the user and never holds a secret |
+| -32700 | The line is not JSON |
+| -32600 | The message is not a request (not an object, no method) |
+| -32601 | No such method |
+| -32602 | A parameter is missing or does not read |
+| -32603 | The method failed unexpectedly; `message` names the exception's type only |
+
+| `data.kind` | Why |
+|---|---|
+| `storage` | A file or the settings database could not be read or written; the change is not saved |
+| `tokenProtection` | A subscription's token could not be protected (DPAPI, the key ring) |
+| `network` | A download (a version list) failed or was cut off |
+| `invalidArgument` | The call named something the backend does not know (an install it no longer finds) |
+| `failed` | Anything else; the message says what |
+
+Clients add `unavailable` of their own: no backend could be reached, or the connection ended before the answer.
+
+## Notifications
+
+Messages without an `id`, from the backend to every client. `params` is the value itself, not an object of names.
+
+| Method | `params` | When |
+|---|---|---|
+| `state.changed` | [PublishedState](types.md#publishedstate) | After every change to the settings or the subscriptions is saved, before the call that made it is answered |
+| `launch.scriptFailed` | [ScriptFailure](types.md#scriptfailure) | macOS: the terminal could not be opened (osascript) for a launch already answered as started |
+
+The published subscriptions never carry their protected tokens (`protectedToken` is left out): only the backend and
+the CLI read them.
+
+## The CLI's question: `launch.settings`
+
+Before `run`, the CLI asks a running backend what that launch reads, so it uses the settings in use rather than the
+database: `params` `{"agent": AgentKind, "account": string, "config": string | null}`, answered with the launch's
+settings (the JSON the CLI also reads from the database) or `null` when the backend's state is not the saved one. The
+CLI waits 1 s for it and never starts a backend. Tray clients do not call it.
+
+## JSON
+
+The backend writes and reads every type the same way (`ProtocolJson.Options`):
+
+- **Names** are the C# names in camelCase.
+- **Nulls are left out.** A property that is not there reads as null, or as its type's default (`false`, `0`); a
+  client reads a missing array as empty.
+- **Computed values** (C# properties without a setter) are not written; a client computes them itself.
+- **Enums** are strings: the member's name in camelCase (`fiveHour`), also as map keys. A flags enum
+  ([HotkeyModifiers](types.md#hotkeymodifiers)) is one string of its names joined by `", "` (`"ctrl, shift"`), `"none"`
+  for none.
+- **Numbers:** `integer` has no fraction and may need 64 bits (process ids, start times, token counts); `number` is a
+  double.
+- **date-time:** ISO 8601 with an offset, up to 7 fraction digits: `"2026-12-07T21:15:00.1234567+01:00"`; a value
+  without an offset is a local time.
+- **time span:** `[-][d.]hh:mm:ss[.fffffff]`, as .NET writes a TimeSpan: `"00:05:00"`, `"1.02:00:00"`.
+- **Closed hierarchies** ([SwitchPlan](types.md#switchplan), [LaunchOutcome](types.md#launchoutcome),
+  [SessionStopOutcome](types.md#sessionstopoutcome)) are objects with a `"kind"` (the case's name in camelCase) beside
+  the case's fields: `{"kind":"run","spec":{…}}`. The backend writes `kind` first; they only come from the backend.
+- **Domain's collections** have wire shapes of their own, which [types.md](types.md) shows in their place: tile looks a
+  map from the account id, history folders `{pinned, hidden}`, pinned sessions an array, version preferences and launch
+  configurations maps from the agent, version choices `{installs, freezes}`.

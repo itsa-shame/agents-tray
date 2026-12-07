@@ -17,23 +17,22 @@ The repository is moving from one cross-platform MAUI app to a backend with a na
 backend\      src\ (Domain, Core, Persistence, Backend + BackendHost: the backend process, Cli), tests\ (their unit and
               integration tests); AgentsTray.Backend.slnx: these projects and common\
 frontend\     the clients, one per OS: windows\ (WinUI 3 without MAUI, NativeAOT: src\ AgentsTray.WinUI, tests\
-              AgentsTray.WinUI.Tests), macos\ (a Swift package; codegen\ its C# code generator), linux\ (Python on GTK 4
-              + libadwaita; codegen\ its C# code generator); maui\ (the MAUI UI library, its test engine and their
-              tests: no head is left; the clients port its view models, and the Swift and Python generators read its
+              AgentsTray.WinUI.Tests), macos\ (a Swift package), linux\ (Python on GTK 4 + libadwaita); maui\ (the
+              MAUI UI library, its test engine and their tests: no head is left; the clients port its view models,
               texts and marks); AgentsTray.Frontend.slnx: the .NET projects of the clients and what they build on:
               common\ (but its tests), Domain and Core (referenced), Cli and BackendHost (copied beside a Debug app)
-              with Backend and Persistence, the sandbox, and the Swift code generator with its tests
+              with Backend and Persistence, the sandbox
 common\       what the backend and the clients share: Transport (local channels), Protocol (the API, its JSON-RPC),
               Client (the C# client that starts and talks to the backend), Protocol.Tests; Directory.Build.props: the
               build properties of every .NET project and the product's <Version> (backend\, frontend\ and e2e\sandbox\
               import it from their own Directory.Build.props)
 e2e\          the end-to-end harness: the Playwright project at the top, sandbox\ (the stand-ins and their tests)
-docs\         the manual test plans and the harness's docs (testing\), README screenshots, plans
+docs\         the backend's protocol (protocol\: what each client implements), the manual test plans and the
+              harness's docs (testing\), README screenshots, plans
 scripts\      build, publish, package and install scripts; assets\ the app icon
 ```
 
-Every .NET project is in one of the two solutions, but frontend\linux\codegen, which its tool runs by path; a project
-both need (Core, common\) is in both. CI and the scripts build projects by path, not a solution.
+Every .NET project is in one of the two solutions; a project both need (Core, common\) is in both. CI and the scripts build projects by path, not a solution.
 
 The projects:
 
@@ -327,14 +326,15 @@ frontend\macos            the macOS client: a Swift package (tools 6.0, macOS 14
                           `swift build`, not part of a .NET solution) and its bundle (Bundle\Info.plist,
                           scripts\build-app.sh: the app, the icon, the backend and the CLI in Contents\Helpers, an
                           ad-hoc signature)
-  AgentsTrayProtocol      the protocol client: Generated\ (the wire models and BackendAPI, from the C# sources), Wire\
+  AgentsTrayProtocol      the protocol client (docs/protocol): Models\ (the wire models; WireTypes: each by name), Api\
+                          (BackendProtocol: the version and method names; BackendAPI: the typed calls), Wire\
                           (flags, TimeSpan, dates), Rpc\ (RpcConnection, an actor: JSON-RPC over one line per message),
                           Transport\ (Unix sockets), Client\ (AppPaths, BackendConnector: start or reuse the backend,
                           restart it when its build differs; RemoteBackend: state and notifications on the main actor),
                           Logging\ (ClientLog: <data>/logs/app-*.log)
-  AgentsTrayPresentation  what the views show, without AppKit: Generated\ (Texts in both languages from the resx files,
-                          the marks' paths, LaunchData: known flags, presets), Domain\ (the rules over the protocol's
-                          models), Card\ (CardModel, rows, tiles, tips, CardActions: what the card asks of the app),
+  AgentsTrayPresentation  what the views show, without AppKit: Text\ (Texts: every text in both languages, by the MAUI
+                          UI's resx keys), Design\ (Marks: the marks' paths), Domain\ (the rules over the protocol's
+                          models; LaunchData: the agents' known flags, the presets), Card\ (CardModel, rows, tiles, tips, CardActions: what the card asks of the app),
                           Menus\ (menus as data: MenuEntry, CardMenus), History\, Settings\ (SettingsModel: the tree,
                           the draft, OK / Apply / Cancel, each page; launch and version rules)
   AgentsTrayApp           the app: AppDelegate (single instance over a socket in the data folder, --show / --exit, the
@@ -345,12 +345,9 @@ frontend\macos            the macOS client: a Swift package (tools 6.0, macOS 14
                           AutomationRequest, HelperSetup, SingleInstance), TestEngine\ (debug builds only,
                           AGENTS_TRAY_TEST_ENGINE: the MAUI engine's protocol over the registry), Screenshots
                           (--screenshots, made-up data)
-  Tests\                  AgentsTrayProtocolTests (the wire fixtures round-tripped, JSON-RPC against a socket server),
+  Tests\                  AgentsTrayProtocolTests (Fixtures\: the protocol's samples, round-tripped; JSON-RPC against a
+                          socket server),
                           AgentsTrayPresentationTests (texts, plurals, the card's rows)
-  codegen\                AgentsTray.SwiftGen (net10.0: walks ProtocolJson's metadata and the API interfaces and writes
-                          the Swift models, BackendAPI, texts, marks and launch data; scripts\generate-protocol.sh runs
-                          it) and AgentsTray.SwiftGen.Tests (the generated Swift is up to date; writes Tests\Fixtures from
-                          the protocol tests' samples)
 frontend\linux            the Linux client (docs/native-clients/linux.md; its conventions in frontend\linux\README.md): Python
                           ≥ 3.12 on GTK 4 + libadwaita through PyGObject ≥ 3.50 (asyncio on GLib's loop), distribution
                           packages only, a client of agents-tray-backend like the others; each module a port of the C#
@@ -361,14 +358,14 @@ frontend\linux            the Linux client (docs/native-clients/linux.md; its co
                           paths.py (Core's AppPaths), logs.py (app-*.log in Serilog's text format)
     instance\             one client per user and data folder: flock on <data>/instance/app.lock (the lock a .NET
                           client takes too) + app.sock, show / exit
-    protocol\             models.py + api.py (generated, never edited), _wire.py (their JSON), rpc.py (JSON-RPC 2.0, a
+    protocol\             models.py + api.py (the types and methods of docs/protocol), _wire.py (their JSON), rpc.py (JSON-RPC 2.0, a
                           line per message; BackendError), connector.py (the channel, else the backend started detached
                           and waited for; hello; one of another protocol or build retired; variables the client set for
                           itself kept from it), backend.py (the API's areas, the state mirror, the notifications)
-    domain\               the C# Domain's rules over the generated models (accounts, tile looks, history folders, launch
+    domain\               the C# Domain's rules over the protocol's models (accounts, tile looks, history folders, launch
                           configurations and rules, hotkeys, versions…)
     presentation\         what the UI library computes without drawing: view models (card, history, settings, shell
-                          actions), card rows, menus and their placement, tips, texts (strings_en/ru.py generated),
+                          actions), card rows, menus and their placement, tips, texts (strings_en/ru.py: by the resx keys),
                           formatting; no gi
     design\               palette, tile tints, ring arcs, agent and robot marks, icons, the tray icon's raster, PNG
     ui\                   GTK: TrayApplication (Adw.Application, NON_UNIQUE), TrayController (+ menus, panels), LinuxShell,
@@ -383,10 +380,6 @@ frontend\linux            the Linux client (docs/native-clients/linux.md; its co
                           journal; gtk\ the widget tree, driver, recorder); staged only into test builds
   tests\                  pytest, mirroring src\agents_tray (fixtures\protocol.json: the C# samples); pure modules on
                           any OS, GTK tests skip without gi, the instance's on Windows
-  codegen\                C# (net10.0, Protocol + Protocol.Tests): models.py, api.py and the fixtures from the types as
-                          ProtocolJson.Options' contracts describe them
-  tools\                  gen_models.py (runs codegen, then ruff), gen_texts.py (Strings*.resx -> strings_*.py), both
-                          with --check
 assets\appicon.svg        the app icon of every client (the macOS bundle's AppIcon.icns made by
                           frontend\macos\scripts\make-icon.sh; on Linux the icon theme's file
                           hicolor/scalable/apps/agents-tray.svg in the install folder, which the desktop entry names);
@@ -470,7 +463,7 @@ scripts\publish-release.ps1  CI only (PowerShell 7; runs in Windows PowerShell 5
 scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest artifact of each platform
 .github\workflows\ci.yml  tags win/X.Y.Z | linux/X.Y.Z | mac/X.Y.Z (and manual runs) only: select picks the OS, then its
                           chain build -> tests -> package (archive + smoke install; Linux's tests also run the client's
-                          pytest, pyright, ruff and both generators' --check, its smoke install the client's packages
+                          pytest, pyright and ruff, its smoke install the client's packages
                           first; macOS: a check of the bundle, its signature and helper) on GitHub-hosted runners;
                           publish puts the archive into the version's release vX.Y.Z
 docs\screenshots\         README images, made with --screenshots (made-up data; the MAUI client)
@@ -734,15 +727,14 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 
 | Decision | Why |
 |---|---|
-| A native client per OS, no MAUI head left; the MAUI UI library stays as the clients' reference | Each MAUI head fought its framework: the Windows one was the heaviest process, the Linux one on the GTK4 backend from dotnet/maui-labs (experimental) needed a workaround for nearly every control (gestures, sizes, layout, labels, quitting), and Mac Catalyst brought its scenes, iPad scaling and interpreter-only dynamic code. Each gave way to a native client (rows below, `docs/native-clients/PLAN.md`). The UI library (`frontend/maui/src/AgentsTray.UI`) keeps the view models the clients port and the texts and marks the Swift and Python generators read. |
+| A native client per OS, no MAUI head left; the MAUI UI library stays as the clients' reference | Each MAUI head fought its framework: the Windows one was the heaviest process, the Linux one on the GTK4 backend from dotnet/maui-labs (experimental) needed a workaround for nearly every control (gestures, sizes, layout, labels, quitting), and Mac Catalyst brought its scenes, iPad scaling and interpreter-only dynamic code. Each gave way to a native client (rows below, `docs/native-clients/PLAN.md`). The UI library (`frontend/maui/src/AgentsTray.UI`) keeps the view models the clients port and the texts and marks the clients carry copies of. |
 | Linux: a native client in Python on GTK 4 + libadwaita through PyGObject (`frontend/linux`), a client of the same backend over the same JSON-RPC | GTK is the desktop's own toolkit, garbage-collected Python keeps the code close to the C# it ports, `Gio.DBus` in the same library serves the tray, and PyGObject 3.50+ runs asyncio on GLib's main loop. Qt (PySide6), Tk, wxPython (GTK 3), Toga, Kivy, web views and the like were ruled out: no tray, no placed borderless panel, a drawing engine of their own, or a heavy runtime. Each module is a port of a named C# file with its numbers and test cases, so behaviour stays the MAUI client's. Cost: a second implementation of the UI logic to keep in step; the protocol models and the texts are generated, the rest is ported by hand. |
 | Linux client: distribution packages only at run time (Python ≥ 3.12, PyGObject ≥ 3.50, GTK 4, libadwaita, pycairo); no pip, no venv | Nothing to download or build at install, updates come with the system, no PyPI supply chain at run time. `deploy-linux.sh` checks them with one `python3` import and prints the apt / dnf / pacman command; the launcher runs `python3 -E -s`, so the user's `PYTHON*` variables and user site-packages stay out. Cost: a distribution with PyGObject 3.50 (Ubuntu 26.04 and later; 24.04's 3.48 is too old). The backend and the CLI stay self-contained .NET in the archive. |
-| Linux client: protocol models from a generator of its own (`frontend/linux/codegen`, C#, run by `tools/gen_models.py`) | It reads the C# types through `ProtocolJson.Options`' contracts, so names, left-out properties, enums, Domain's wire collections and the closed hierarchies are the backend's own; it also exports the protocol samples as fixtures that pytest round-trips, and `--check` in CI fails on a stale file. Written by hand they would drift from the wire. The texts come the same way from the UI's `Strings*.resx` (`tools/gen_texts.py`). A schema file shared with the macOS client is still open (`docs/native-clients/PLAN.md`). |
+| The protocol is described in `docs/protocol` and each client implements it by hand; nothing is generated (the texts, marks and launch rules the Swift and Python clients carry are kept in step by hand too) | The contracts are settled (protocol 1), and the two generators (C# tools walking `ProtocolJson`'s metadata, one per client) cost more than the code they wrote: they needed the .NET SDK beside Python and Swift, bound each client's sources to C#'s reflection (the Linux one broke when the protocol's JSON moved to compile-time metadata), and a reader still had to learn the wire from generated code. The document names every method, type, field and JSON rule; a protocol change updates the C# side, the document and each client in one change (`docs/protocol/README.md`). Nothing compares a client with C# automatically any more: the samples' JSON (C#'s tests pin it, the clients' fixtures are copies of it) and the e2e suite, which drives each client against the real backend, show a mismatch. |
 | Linux client: GTK's cairo renderer unless `GSK_RENDERER` is set; the client's value is not passed to the backend | A tray card needs no GPU, and the GL / Vulkan renderers' driver memory nearly doubled the client's: measured with the card open (PSS) 172 MB with the GPU renderer, 91 MB with cairo (the MAUI GTK head: 287 MB); the backend, about 100–120 MB, either way. The backend starts the agents' terminals, which would inherit the variable (`connector.keep_from_backend`). |
 | Linux client: the card's dialogs are `Adw.AlertDialog`s inside the card window | The card keeps the focus while it asks, so it does not hide, and no second toplevel needs a place from the compositor; the settings window gets its dialogs the same way while it is active. |
 | Linux client: the GApplication is NON_UNIQUE; one client per user and data folder through its own lock (`instance/`: flock on `app.lock`, `app.sock`) | GTK's uniqueness hands a second start to whatever process owns the application id on the session bus (the MAUI head's start ran the backend's startup again there). The app's lock is per data folder (each e2e sandbox has its own), needs no bus, and a .NET client's `FileShare.None` lock and the flock see each other. |
-| The macOS client in Swift (AppKit and SwiftUI), not MAUI on Mac Catalyst | Native panel, menus and windows without Catalyst's scenes, its 77 % iPad scaling and its interpreter-only dynamic code; 17–18 MB footprint against the Catalyst head's 99–101 MB, the backend the same (`docs/native-clients/macos.md`). The price is a second language: what both clients need of the C# side is generated, not copied (next row). |
-| The Swift protocol models, texts, marks and launch data generated from the C# sources (`frontend\macos\codegen`) | One source of truth: the generator walks ProtocolJson's metadata (so the Swift follows the wire exactly, polymorphism and flags included), the resx files and the design's paths. Its tests fail when the generated Swift is stale, and the protocol tests' samples become fixtures that the Swift tests round-trip. |
+| The macOS client in Swift (AppKit and SwiftUI), not MAUI on Mac Catalyst | Native panel, menus and windows without Catalyst's scenes, its 77 % iPad scaling and its interpreter-only dynamic code; 17–18 MB footprint against the Catalyst head's 99–101 MB, the backend the same (`docs/native-clients/macos.md`). The price is a second language: what the client needs of the C# side (the protocol, the texts, the marks, the launch rules) is written again in Swift and kept in step by hand (`docs/protocol` for the protocol). |
 | The Swift test engine speaks the MAUI engine's protocol | The e2e specs, page objects and journal drive every client unchanged. Controls carry ids through `.control(id…)`, which registers them (texts, state, model, actions) only in a debug build with AGENTS_TRAY_TEST_ENGINE; menus and dialogs reach the engine as data. The card stays listed while hidden, its controls judged by their own views, as in the MAUI engine. |
 | UI library without UseMaui (Controls package only) | It builds without the MAUI workload, so its tests run on any runner (the Linux CI job has no workload). Made so for the Linux MAUI head, now gone. |
 | The Windows client has a `Program.Main` of its own (`DISABLE_XAML_GENERATED_MAIN`); the single instance is settled before WinUI starts | A second start (`agents-tray --show`, `--exit`) hands over its message and leaves before any XAML is loaded; the first one then starts WinUI with the dispatcher's synchronization context. The MAUI Windows head kept the generated Main and settled the instance in `App.OnLaunched`, so every second start brought up WinUI first. |
@@ -1073,7 +1065,6 @@ dotnet test e2e\sandbox\AgentsTray.Sandbox.Tests
 dotnet test backend\tests\AgentsTray.Cli.IntegrationTests   # needs Docker with Linux containers
 cd e2e; pnpm install; pnpm test                             # end-to-end: builds the test build, runs the specs
 dotnet build frontend\windows\src\AgentsTray.WinUI -p:Platform=x64   # the Windows client (no workload)
-dotnet test frontend\macos\codegen\AgentsTray.SwiftGen.Tests     # the generated Swift is up to date (any OS)
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1 -Target <scratch> -NoStatusLine -NoStart
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Uninstall -Target <scratch>
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -OutDir <scratch>   # Windows archive
@@ -1087,8 +1078,6 @@ agents-tray --screenshots docs\screenshots                   # regenerate the RE
 .venv/bin/python -m pytest                   # unit tests; GTK ones skip without gi, the instance's on Windows
 .venv/bin/python -m pyright                  # strict
 .venv/bin/python -m ruff check && .venv/bin/python -m ruff format --check
-.venv/bin/python tools/gen_models.py --check # protocol models current (runs codegen: needs the .NET SDK)
-.venv/bin/python tools/gen_texts.py --check  # text tables current with the UI's Strings*.resx
 # on Linux, from source: AGENTS_TRAY_BIN = a folder with agents-tray-cli and agents-tray-backend
 AGENTS_TRAY_BIN=<bin> PYTHONPATH=src python3 -m agents_tray
 bash scripts/stage-linux-client.sh --test-engine <folder>   # the client with its e2e engine (build-app.mjs does this)
@@ -1097,7 +1086,6 @@ bash scripts/stage-linux-client.sh --test-engine <folder>   # the client with it
 ```bash
 # macOS, in Terminal on the Mac
 swift test --package-path frontend/macos                  # the Swift client's tests
-bash frontend/macos/scripts/generate-protocol.sh          # the Swift models and texts again after a C# change
 bash frontend/macos/scripts/build-app.sh <folder> debug   # Agents Tray.app with its helpers (AGENTS_TRAY_TEST_BUILD=1: the e2e build)
 open -n -W "/Applications/Agents Tray.app" --args --request-automation   # the Terminal question; answers in app-*.log
 codesign -d -r- "/Applications/Agents Tray.app"          # identifier + certificate leaf = H"…" (ad hoc: cdhash H"…")
@@ -1119,7 +1107,7 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   `apt install sqlite3`); quit the app before editing rows.
 - Manual test plans, one per OS, for a person or an agent with computer use: `docs/testing/` (`windows/`, `macos/`,
   `linux/`; case format and run rules in its README). A feature change updates its cases in all three plans.
-- The macOS client builds only on a Mac (Swift, AppKit); its code generator and the generator's tests run anywhere.
+- The macOS client builds only on a Mac (Swift, AppKit).
   The Linux client's plain modules are tested on any OS, but its GTK parts run only on Linux with the client's packages
   and a StatusNotifierItem host (run on Ubuntu 26.04, GNOME on Wayland, with its AppIndicator extension).
 - Status line by hand: pipe a JSON with `session_id` into `agents-tray-cli statusline`; the record
@@ -1158,8 +1146,9 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   redesign (each module names the C# file it comes from and keeps its behaviour, numbers and test cases); Python's
   spelling of the C# names; immutable data (frozen dataclasses, `dataclasses.replace`); pyright strict; no gi below
   `ui/`, `tray/`, `platform/` and `app.py`; asyncio on GLib's main loop, work started through `presentation.tasks.spawn`;
-  `models.py`, `api.py` and `strings_*.py` generated, never edited: a change to the protocol or to the UI's
-  `Strings*.resx` needs `tools/gen_models.py` / `tools/gen_texts.py` run again (CI's `--check` fails otherwise).
+  `protocol/models.py` and `api.py` follow `docs/protocol`, `strings_*.py` the UI's `Strings*.resx` keys.
+- The protocol: a change to a method, a type or a JSON rule updates the C# side, `docs/protocol` and the macOS and
+  Linux clients (their models, their fixtures) in the same change (`docs/protocol/README.md`, Changing the protocol).
 - Member order in a type: properties first, then the fields (constants and static fields with them), then the
   constructors, the finalizer / `Dispose`, then the methods and the rest; within a group the written order stays. Files
   are brought to this order when they are touched.

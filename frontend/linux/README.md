@@ -12,7 +12,6 @@ python -m venv .venv && .venv/bin/pip install pytest pyright ruff && .venv/bin/p
 .venv/bin/python -m pytest              # unit tests (pure modules run on any OS; GTK and D-Bus ones skip without gi)
 .venv/bin/python -m pyright             # strict
 .venv/bin/python -m ruff check && .venv/bin/python -m ruff format --check
-python tools/gen_models.py              # after a change of the protocol (needs the .NET SDK)
 PYTHONPATH=src python3 -m agents_tray   # the client, with the system's PyGObject (needs agents-tray-backend: see below)
 ```
 
@@ -23,8 +22,8 @@ libadwaita ≥ 1.5, pycairo (Ubuntu: `python3-gi python3-gi-cairo gir1.2-gtk-4.0
 
 | Package | What | Imports gi |
 |---|---|---|
-| `protocol/` | `models.py` and `api.py` generated from the C# types (never edited), `_wire.py` (their JSON), `rpc.py` (JSON-RPC 2.0, a line per message), `connector.py` (start the backend, hello, retire one of another build), `backend.py` (the API's areas, the state mirror, the notifications) | no |
-| `domain/` | the C# Domain's rules over the generated models (AgentKinds, AccountsState, TileLooks, HistoryFolders, launch configurations, hotkeys, versions…) | no |
+| `protocol/` | `models.py` and `api.py`: the types and methods of `docs/protocol`, kept in step with the C# types, `_wire.py` (their JSON), `rpc.py` (JSON-RPC 2.0, a line per message), `connector.py` (start the backend, hello, retire one of another build), `backend.py` (the API's areas, the state mirror, the notifications) | no |
+| `domain/` | the C# Domain's rules over the protocol's models (AgentKinds, AccountsState, TileLooks, HistoryFolders, launch configurations, hotkeys, versions…) | no |
 | `presentation/` | what the MAUI client's `AgentsTray.UI` computes without drawing: texts (en, ru), formatting, view models of the card, the history, the settings, the menus, the tips | no |
 | `design/` | colours, tints, ring arcs, agent marks and icons as paths, the tray icon's pixels | no |
 | `ui/` | GTK widgets and windows: the card, the history, the settings, the menu layer, the tips | yes |
@@ -44,7 +43,7 @@ libadwaita ≥ 1.5, pycairo (Ubuntu: `python3-gi python3-gi-cairo gir1.2-gtk-4.0
 - **Names:** Python's spelling of the C# ones: `TileLooks.For(id)` → `tile_looks.look_for(tiles, id)`,
   `AccountsState.DefaultFor(agent)` → `accounts.default_for(state, agent)`, enum members in UPPER_SNAKE
   (`AgentKind.CLAUDE`). Modules in snake_case, one subject each, 200–400 lines, 800 at most.
-- **Immutable data.** The generated models are frozen dataclasses with tuples and read-only mappings; a change is a new
+- **Immutable data.** The protocol's models are frozen dataclasses with tuples and read-only mappings; a change is a new
   value (`dataclasses.replace`, a new tuple or dict). Domain functions take a value and return a new one. View models
   hold state and replace it whole.
 - **Types:** `from __future__ import annotations`, full annotations, pyright strict with no errors; PEP 695 generics.
@@ -56,8 +55,10 @@ libadwaita ≥ 1.5, pycairo (Ubuntu: `python3-gi python3-gi-cairo gir1.2-gtk-4.0
 - **View models:** `presentation.observable.Observable` (`changed(name)` callbacks) and `Event[T]` replace
   INotifyPropertyChanged and C# events; commands are plain methods. A view model never imports gi.
 - **Texts:** `presentation.texts.texts_for(language)` gives the `Texts` of a language (C#'s `state.Texts`); the strings
-  come from `Strings.resx` / `Strings.ru.resx`, generated into `presentation/strings_en.py` / `strings_ru.py` by
-  `tools/gen_texts.py`.
+  are the tables in `presentation/strings_en.py` / `strings_ru.py`, by the keys of the MAUI UI's `Strings.resx` /
+  `Strings.ru.resx`.
+- **The protocol:** `protocol/models.py`, `api.py` and `tests/fixtures/protocol.json` follow `docs/protocol`; a change
+  there is made here in the same change.
 - **Errors:** a backend call that fails raises `protocol.rpc.BackendError` (its `code` is C#'s `BackendErrorCode`);
   the caller logs it with `logging` and tells the user where the C# client did.
 - **Logging:** `logging`, one logger per module (`logging.getLogger(__name__)`); the file and its format are set in

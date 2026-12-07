@@ -3,8 +3,8 @@ import Testing
 
 @testable import AgentsTrayProtocol
 
-/// The JSON the C# backend writes (Tests/Fixtures, written by codegen's AgentsTray.SwiftGen.Tests) reads into the
-/// generated models and is written back with the same keys, so neither end drops a field of the other's.
+/// The JSON the C# backend writes (Tests/Fixtures: the protocol's samples, docs/protocol/samples.md) reads into the
+/// models and is written back with the same keys, so neither end drops a field of the other's.
 struct FixtureTests {
     static let folder = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent()
@@ -22,7 +22,7 @@ struct FixtureTests {
     @Test(arguments: files)
     func aFixtureReadsAndWritesBackWithTheSameKeys(file: URL) throws {
         let typeName = String(file.lastPathComponent.split(separator: ".")[0])
-        let type = try #require(WireTypes.all[typeName], "no generated type \(typeName)")
+        let type = try #require(WireTypes.all[typeName], "no model \(typeName) in WireTypes")
         try roundTrip(type, try Data(contentsOf: file))
     }
 

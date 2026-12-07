@@ -3,10 +3,7 @@
 from __future__ import annotations
 
 import re
-import subprocess
-import sys
 from collections.abc import Mapping
-from pathlib import Path
 
 import pytest
 
@@ -18,7 +15,6 @@ from agents_tray.presentation.text_format import format_invariant
 from agents_tray.presentation.texts import Texts, texts_for
 from agents_tray.protocol.models import Language
 
-LINUX = Path(__file__).resolve().parents[2]
 TABLES: Mapping[Language, Mapping[str, str]] = {Language.EN: ENGLISH, Language.RU: RUSSIAN}
 _PLACEHOLDER = re.compile(r"\{\d+[^{}]*\}")
 # The descriptions of the agents' known flags and variables, looked up by a key the Domain builds (not properties).
@@ -79,13 +75,3 @@ def test_every_text_formats_as_dotnet_would(language: Language) -> None:
     # No text holds a format the port cannot render: a specifier, a stray brace, an index past {2}.
     for key, text in TABLES[language].items():
         assert format_invariant(text, "a", "b", "c").count("{") == text.count("{{"), key
-
-
-def test_the_tables_match_the_resources() -> None:
-    result = subprocess.run(
-        [sys.executable, str(LINUX / "tools" / "gen_texts.py"), "--check"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 0, result.stderr

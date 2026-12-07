@@ -8,11 +8,6 @@
         <Project Path="maui/tests/AgentsTray.TestEngine.Tests/AgentsTray.TestEngine.Tests.csproj" />
         <Project Path="maui/tests/AgentsTray.UI.Tests/AgentsTray.UI.Tests.csproj" />
     </Folder>
-    <Folder Name="/macos/" />
-    <Folder Name="/macos/codegen/">
-        <Project Path="macos/codegen/AgentsTray.SwiftGen/AgentsTray.SwiftGen.csproj" />
-        <Project Path="macos/codegen/AgentsTray.SwiftGen.Tests/AgentsTray.SwiftGen.Tests.csproj" />
-    </Folder>
     <Folder Name="/windows/" />
     <Folder Name="/windows/src/">
         <Project Path="windows/src/AgentsTray.WinUI/AgentsTray.WinUI.csproj" />

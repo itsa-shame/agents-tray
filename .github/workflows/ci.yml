@@ -5,7 +5,7 @@
 # the archive into the version's one release vX.Y.Z ("Agents tray X.Y.Z"), created by the first OS.
 # - build: compiles the platform's client (Windows: the WinUI client; macOS: the Swift client in frontend/macos;
 #   Linux: the Python client's checks) and the CLI in Release.
-# - tests: the Core unit tests on that OS (macOS: also the Swift client's tests and its code generator's).
+# - tests: the Core unit tests on that OS (macOS: also the Swift client's tests).
 # - package: the release archive (package-<os> script: app + install script; on macOS only the app,
 #   its helper inside), a smoke install into a scratch home (macOS: a check of the bundle, its
 #   signature and its helper), and the archive as the run artifact release-<os>. The repository keeps
@@ -15,7 +15,7 @@
 #   archive of the same name); after a failed job, "Re-run failed jobs" finishes that chain.
 # The tag must equal <Version> in common/Directory.Build.props (the package scripts check it).
 # macOS uses the xcode-27 image (Xcode 27.2): its Swift toolchain builds the Swift client (the SDK only builds the
-# backend, the CLI and the code generator there).
+# backend and the CLI there).
 # Cache (GitHub's dependency cache): the .NET SDK (no client needs a MAUI workload any more), installed into the
 # runner's temp folder. A chain's build job installs and saves it; its tests and package jobs restore
 # it (a run can read the caches of its own ref and of the default branch).
@@ -226,7 +226,7 @@ jobs:
         run: dotnet test common/AgentsTray.Protocol.Tests -c Release
       - name: UI tests   # design, the components' builders (card rows, search, settings), texts
         run: dotnet test frontend/maui/tests/AgentsTray.UI.Tests -c Release --filter "Paths!=Windows"
-      - name: Linux client   # unit tests, strict types, lint, and the generated models and texts current
+      - name: Linux client   # unit tests, strict types, lint
         working-directory: frontend/linux
         run: |
           sudo apt-get update -qq
@@ -238,8 +238,6 @@ jobs:
           .venv/bin/python -m pyright
           .venv/bin/python -m ruff check
           .venv/bin/python -m ruff format --check
-          .venv/bin/python tools/gen_texts.py --check
-          .venv/bin/python tools/gen_models.py --check
       - name: CLI tests
         run: dotnet test backend/tests/AgentsTray.Cli.Tests -c Release
       - name: CLI integration tests   # Testcontainers: an nginx container; only Linux runners have Docker for it
@@ -324,8 +322,6 @@ jobs:
         run: dotnet test backend/tests/AgentsTray.Backend.Tests -c Release --filter "Paths!=Windows"
       - name: Protocol tests   # the models on the wire, JSON-RPC
         run: dotnet test common/AgentsTray.Protocol.Tests -c Release
-      - name: Code generator tests   # the generated Swift matches the C# sources; the wire fixtures the client tests read
-        run: dotnet test frontend/macos/codegen/AgentsTray.SwiftGen.Tests -c Release
       - name: Client tests   # the Swift client: protocol models over the fixtures, JSON-RPC, the card's builders, texts
         run: swift test --package-path frontend/macos
       - name: CLI tests

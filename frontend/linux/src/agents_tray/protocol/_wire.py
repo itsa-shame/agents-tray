@@ -1,4 +1,4 @@
-"""The protocol's JSON as the backend writes it (ProtocolJson), for the generated models.
+"""The protocol's JSON as the backend writes it (ProtocolJson, docs/protocol/README.md), for the models.
 
 camelCase names, enums as camelCase strings ([Flags] ones as "win, alt"), nulls left out, Domain's closed hierarchies
 with a leading "kind". A missing value reads as its type's empty value, as System.Text.Json fills a missing

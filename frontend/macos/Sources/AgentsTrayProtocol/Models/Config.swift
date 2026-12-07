@@ -1,0 +1,365 @@
+// The protocol's types (docs/protocol/types.md), kept in step with the C# Domain and Protocol types by hand;
+// the comment over each names its C# type.
+
+import Foundation
+
+/// AgentsTray.Domain.Config.AgentVersionPref
+public struct AgentVersionPref: WireModel {
+    public let install: String?
+    public let pinned: String?
+
+    public init(install: String? = nil, pinned: String? = nil) {
+        self.install = install
+        self.pinned = pinned
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case install
+        case pinned
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        install = try container.decodeIfPresent(String.self, forKey: .install)
+        pinned = try container.decodeIfPresent(String.self, forKey: .pinned)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(install, forKey: .install)
+        try container.encodeIfPresent(pinned, forKey: .pinned)
+    }
+}
+
+/// AgentsTray.Domain.Config.AgentVersionPrefs
+public typealias AgentVersionPrefs = [AgentKind: AgentVersionPref]
+
+/// AgentsTray.Domain.Config.AppConfig
+public struct AppConfig: WireModel {
+    public let language: Language
+    public let home: String
+    public let terminal: TerminalTarget
+    public let terminalApp: String?
+    public let defaultAgent: AgentKind
+    public let pinnedFolder: String?
+    public let lastFolder: String?
+    public let hotkeys: Hotkeys
+    public let subscriptionView: TileMode?
+    public let tiles: TileLooks
+    public let history: HistoryFolders
+    public let pinnedSessions: PinnedSessions
+    public let versions: AgentVersionPrefs
+    public let launchConfigs: LaunchConfigs
+
+    public init(language: Language, home: String, terminal: TerminalTarget, terminalApp: String? = nil, defaultAgent: AgentKind = .claude, pinnedFolder: String? = nil, lastFolder: String? = nil, hotkeys: Hotkeys, subscriptionView: TileMode? = nil, tiles: TileLooks, history: HistoryFolders, pinnedSessions: PinnedSessions, versions: AgentVersionPrefs, launchConfigs: LaunchConfigs) {
+        self.language = language
+        self.home = home
+        self.terminal = terminal
+        self.terminalApp = terminalApp
+        self.defaultAgent = defaultAgent
+        self.pinnedFolder = pinnedFolder
+        self.lastFolder = lastFolder
+        self.hotkeys = hotkeys
+        self.subscriptionView = subscriptionView
+        self.tiles = tiles
+        self.history = history
+        self.pinnedSessions = pinnedSessions
+        self.versions = versions
+        self.launchConfigs = launchConfigs
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case language
+        case home
+        case terminal
+        case terminalApp
+        case defaultAgent
+        case pinnedFolder
+        case lastFolder
+        case hotkeys
+        case subscriptionView
+        case tiles
+        case history
+        case pinnedSessions
+        case versions
+        case launchConfigs
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        language = try container.decode(Language.self, forKey: .language)
+        home = try container.decode(String.self, forKey: .home)
+        terminal = try container.decode(TerminalTarget.self, forKey: .terminal)
+        terminalApp = try container.decodeIfPresent(String.self, forKey: .terminalApp)
+        defaultAgent = try container.decode(AgentKind.self, forKey: .defaultAgent)
+        pinnedFolder = try container.decodeIfPresent(String.self, forKey: .pinnedFolder)
+        lastFolder = try container.decodeIfPresent(String.self, forKey: .lastFolder)
+        hotkeys = try container.decode(Hotkeys.self, forKey: .hotkeys)
+        subscriptionView = try container.decodeIfPresent(TileMode.self, forKey: .subscriptionView)
+        tiles = try container.decode(TileLooks.self, forKey: .tiles)
+        history = try container.decode(HistoryFolders.self, forKey: .history)
+        pinnedSessions = try container.decode(PinnedSessions.self, forKey: .pinnedSessions)
+        versions = try container.decode(AgentVersionPrefs.self, forKey: .versions)
+        launchConfigs = try container.decode(LaunchConfigs.self, forKey: .launchConfigs)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(language, forKey: .language)
+        try container.encode(home, forKey: .home)
+        try container.encode(terminal, forKey: .terminal)
+        try container.encodeIfPresent(terminalApp, forKey: .terminalApp)
+        try container.encode(defaultAgent, forKey: .defaultAgent)
+        try container.encodeIfPresent(pinnedFolder, forKey: .pinnedFolder)
+        try container.encodeIfPresent(lastFolder, forKey: .lastFolder)
+        try container.encode(hotkeys, forKey: .hotkeys)
+        try container.encodeIfPresent(subscriptionView, forKey: .subscriptionView)
+        try container.encode(tiles, forKey: .tiles)
+        try container.encode(history, forKey: .history)
+        try container.encode(pinnedSessions, forKey: .pinnedSessions)
+        try container.encode(versions, forKey: .versions)
+        try container.encode(launchConfigs, forKey: .launchConfigs)
+    }
+}
+
+/// AgentsTray.Protocol.Json.DomainWire.HistoryFoldersWire
+public struct HistoryFolders: WireModel {
+    public let pinned: [String]?
+    public let hidden: [String]?
+
+    public init(pinned: [String]? = nil, hidden: [String]? = nil) {
+        self.pinned = pinned
+        self.hidden = hidden
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case pinned
+        case hidden
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        pinned = try container.decodeIfPresent([String].self, forKey: .pinned)
+        hidden = try container.decodeIfPresent([String].self, forKey: .hidden)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(pinned, forKey: .pinned)
+        try container.encodeIfPresent(hidden, forKey: .hidden)
+    }
+}
+
+/// AgentsTray.Domain.Config.Hotkey
+public struct Hotkey: WireModel {
+    public let modifiers: HotkeyModifiers
+    public let key: String
+
+    public init(modifiers: HotkeyModifiers, key: String) {
+        self.modifiers = modifiers
+        self.key = key
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case modifiers
+        case key
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        modifiers = try container.decode(HotkeyModifiers.self, forKey: .modifiers)
+        key = try container.decode(String.self, forKey: .key)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(modifiers, forKey: .modifiers)
+        try container.encode(key, forKey: .key)
+    }
+}
+
+/// AgentsTray.Domain.Config.HotkeyAction
+public enum HotkeyAction: String, WireEnum {
+    case toggleCard
+    case newAgent
+    case history
+}
+
+/// AgentsTray.Domain.Config.HotkeyModifiers
+public struct HotkeyModifiers: WireFlags {
+    public let rawValue: Int
+
+    public init(rawValue: Int) {
+        self.rawValue = rawValue
+    }
+
+    public static let win = HotkeyModifiers(rawValue: 1)
+    public static let ctrl = HotkeyModifiers(rawValue: 2)
+    public static let alt = HotkeyModifiers(rawValue: 4)
+    public static let shift = HotkeyModifiers(rawValue: 8)
+
+    /// The names System.Text.Json writes, each with its value (0: the empty set's name).
+    public static let wireNames: [(name: String, value: Int)] = [
+        ("none", 0),
+        ("win", 1),
+        ("ctrl", 2),
+        ("alt", 4),
+        ("shift", 8),
+    ]
+
+    public init(from decoder: any Decoder) throws {
+        self.init(rawValue: try WireFlagsCoding.decode(decoder, names: Self.wireNames, type: "HotkeyModifiers"))
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        try WireFlagsCoding.encode(rawValue, names: Self.wireNames, to: encoder)
+    }
+}
+
+/// AgentsTray.Domain.Config.Hotkeys
+public struct Hotkeys: WireModel {
+    public let toggleCard: Hotkey?
+    public let newAgent: Hotkey?
+    public let history: Hotkey?
+
+    public init(toggleCard: Hotkey? = nil, newAgent: Hotkey? = nil, history: Hotkey? = nil) {
+        self.toggleCard = toggleCard
+        self.newAgent = newAgent
+        self.history = history
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case toggleCard
+        case newAgent
+        case history
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        toggleCard = try container.decodeIfPresent(Hotkey.self, forKey: .toggleCard)
+        newAgent = try container.decodeIfPresent(Hotkey.self, forKey: .newAgent)
+        history = try container.decodeIfPresent(Hotkey.self, forKey: .history)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(toggleCard, forKey: .toggleCard)
+        try container.encodeIfPresent(newAgent, forKey: .newAgent)
+        try container.encodeIfPresent(history, forKey: .history)
+    }
+}
+
+/// AgentsTray.Domain.Config.Language
+public enum Language: String, WireEnum {
+    case en
+    case ru
+}
+
+/// AgentsTray.Domain.Config.PinnedSession
+public struct PinnedSession: WireModel {
+    public let id: String
+    public let agent: AgentKind
+    public let accountId: String?
+    public let title: String
+    public let cwd: String
+    public let lastActivity: Date
+
+    public init(id: String, agent: AgentKind, accountId: String? = nil, title: String, cwd: String, lastActivity: Date) {
+        self.id = id
+        self.agent = agent
+        self.accountId = accountId
+        self.title = title
+        self.cwd = cwd
+        self.lastActivity = lastActivity
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case agent
+        case accountId
+        case title
+        case cwd
+        case lastActivity
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        agent = try container.decode(AgentKind.self, forKey: .agent)
+        accountId = try container.decodeIfPresent(String.self, forKey: .accountId)
+        title = try container.decode(String.self, forKey: .title)
+        cwd = try container.decode(String.self, forKey: .cwd)
+        lastActivity = try container.decode(Date.self, forKey: .lastActivity)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(agent, forKey: .agent)
+        try container.encodeIfPresent(accountId, forKey: .accountId)
+        try container.encode(title, forKey: .title)
+        try container.encode(cwd, forKey: .cwd)
+        try container.encode(lastActivity, forKey: .lastActivity)
+    }
+}
+
+/// AgentsTray.Domain.Config.PinnedSessions
+public typealias PinnedSessions = [PinnedSession]
+
+/// AgentsTray.Domain.Config.TerminalTarget
+public enum TerminalTarget: String, WireEnum {
+    case newWindow
+    case newTab
+}
+
+/// AgentsTray.Domain.Config.TileColor
+public enum TileColor: String, WireEnum {
+    case none
+    case red
+    case orange
+    case yellow
+    case green
+    case teal
+    case blue
+    case purple
+    case pink
+    case gray
+}
+
+/// AgentsTray.Domain.Config.TileLook
+public struct TileLook: WireModel {
+    public let hidden: Bool
+    public let color: TileColor
+
+    public init(hidden: Bool = false, color: TileColor = .none) {
+        self.hidden = hidden
+        self.color = color
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case hidden
+        case color
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        hidden = try container.decode(Bool.self, forKey: .hidden)
+        color = try container.decode(TileColor.self, forKey: .color)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(hidden, forKey: .hidden)
+        try container.encode(color, forKey: .color)
+    }
+}
+
+/// AgentsTray.Domain.Config.TileLooks
+public typealias TileLooks = [String: TileLook]
+
+/// AgentsTray.Domain.Config.TileMode
+public enum TileMode: String, WireEnum {
+    case row
+    case twoRows
+    case list
+}

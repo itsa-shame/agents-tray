@@ -1,11 +1,11 @@
 """Every text the app shows, in English (the default) and Russian (UI/Resources/Texts.cs, SettingsTexts.cs).
 
-The texts come from the MAUI client's Strings.resx and Strings.ru.resx, generated into `strings_en.py` and
-`strings_ru.py` (tools/gen_texts.py); each property reads the text under its resource name. The language is the app's
-own setting, not the system's: `texts_for(language)` gives that language's `Texts`, `state_texts(state)` the one the
-backend's settings choose. A text holding `{0}` is a .NET composite format: fill it with `format_with`, or use the
-method of the same area that does. The areas of C#'s partial class are mixins here: `ConfigurationTexts`
-(text_configurations.py) and `VersionTexts` (text_versions.py).
+The texts are the tables in `strings_en.py` and `strings_ru.py`, by the resource names of the MAUI UI's Strings.resx
+and Strings.ru.resx (the reference list), kept in step by hand; each property reads the text under its name. The
+language is the app's own setting, not the system's: `texts_for(language)` gives that language's `Texts`,
+`state_texts(state)` the one the backend's settings choose. A text holding `{0}` is a .NET composite format: fill it
+with `format_with`, or use the method of the same area that does. The areas of C#'s partial class are mixins here:
+`ConfigurationTexts` (text_configurations.py) and `VersionTexts` (text_versions.py).
 """
 
 from __future__ import annotations

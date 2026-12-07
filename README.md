@@ -556,7 +556,6 @@ dotnet test backend\tests\AgentsTray.Cli.Tests                             # the
 dotnet test backend\tests\AgentsTray.Cli.IntegrationTests                  # the CLI's download, needs Docker
 dotnet build frontend\windows\src\AgentsTray.WinUI -p:Platform=x64              # Windows client (WinUI 3)
 dotnet test frontend\windows\tests\AgentsTray.WinUI.Tests -p:Platform=x64       # its unit tests
-dotnet test frontend\macos\codegen\AgentsTray.SwiftGen.Tests                     # the generated Swift is up to date
 agents-tray --screenshots docs\screenshots                                 # the README images, made-up data (Windows, macOS)
 agents-tray --render-icons <folder>                                        # every tray icon state
 scripts\package-windows.ps1 -OutDir <folder>                               # the Windows release archive
@@ -571,8 +570,6 @@ python3 -m venv .venv && .venv/bin/pip install pytest pyright ruff && .venv/bin/
 .venv/bin/python -m pytest                       # unit tests (the GTK ones skip without PyGObject)
 .venv/bin/python -m pyright                      # strict types
 .venv/bin/python -m ruff check && .venv/bin/python -m ruff format --check
-.venv/bin/python tools/gen_models.py --check     # the protocol models match the C# types (needs the .NET SDK)
-.venv/bin/python tools/gen_texts.py --check      # the text tables match the MAUI client's Strings*.resx
 # run it from source on Linux: the helper and the backend in <bin>, then the client with the system's python3
 dotnet publish ../../backend/src/AgentsTray.Cli -c Release -r linux-x64 --self-contained false -o <bin>
 dotnet publish ../../backend/src/AgentsTray.BackendHost -c Release -r linux-x64 --self-contained false -o <bin>
@@ -584,7 +581,6 @@ bash scripts/package-linux.sh <folder> x64       # the Linux release archive (bu
 bash scripts/package-macos.sh <folder> arm64     # the macOS release archive (on a Mac)
 swift build --package-path frontend/macos        # macOS client (on a Mac; swift test runs its tests)
 bash frontend/macos/scripts/build-app.sh <folder> debug   # macOS: Agents Tray.app from the package, helpers inside
-bash frontend/macos/scripts/generate-protocol.sh # macOS: the Swift protocol models and texts again from the C# sources
 open -n -W "/Applications/Agents Tray.app" --args --request-automation   # macOS: the Terminal question (answers in app-*.log)
 codesign -d -r- "/Applications/Agents Tray.app"  # macOS: the requirement that permission is tied to
 ```

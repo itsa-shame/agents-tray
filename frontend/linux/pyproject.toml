@@ -17,7 +17,7 @@ testpaths = ["tests"]
 addopts = "-q --import-mode=importlib"
 
 [tool.pyright]
-include = ["src", "tests", "tools"]
+include = ["src", "tests"]
 typeCheckingMode = "strict"
 pythonVersion = "3.12"
 pythonPlatform = "Linux"
@@ -29,7 +29,7 @@ reportMissingModuleSource = false
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-src = ["src", "tests", "tools"]
+src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF", "PL", "PERF"]

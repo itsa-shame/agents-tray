@@ -11,9 +11,9 @@ let package = Package(
         .executable(name: "agents-tray", targets: ["agents-tray"])
     ],
     targets: [
-        // The protocol: generated models and API (Generated/, from codegen/), JSON-RPC over the backend's socket.
+        // The protocol (docs/protocol): its models and API, JSON-RPC over the backend's socket.
         .target(name: "AgentsTrayProtocol"),
-        // What the windows show, without AppKit: texts (generated), formatting, the card's rows and model, the marks.
+        // What the windows show, without AppKit: texts, formatting, the card's rows and model, the marks.
         .target(name: "AgentsTrayPresentation", dependencies: ["AgentsTrayProtocol"]),
         // The menu-bar app: AppKit and SwiftUI. A debug build carries the end-to-end harness's test engine
         // (TestEngine/, started with --ui-test-control); a release build has none.

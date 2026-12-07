@@ -1,0 +1,58 @@
+// The protocol's version and method names (docs/protocol), kept in step with C#'s BackendProtocol by hand.
+
+/// The protocol's version, the backend's folder in the data folder and its socket there.
+public enum BackendProtocol {
+    public static let version = 1
+    public static let instanceFolder = "backend"
+    public static let socketName = "backend.sock"
+}
+
+/// Every method and notification name (C#'s BackendProtocol).
+public enum BackendMethod {
+    public static let hello = "hello"
+    public static let exit = "backend.exit"
+    public static let stateChanged = "state.changed"
+    public static let scriptFailed = "launch.scriptFailed"
+    public static let sessionsScan = "sessions.scan"
+    public static let sessionsHistory = "sessions.history"
+    public static let sessionsRecentFolders = "sessions.recentFolders"
+    public static let sessionsStop = "sessions.stop"
+    public static let subscriptionsRename = "subscriptions.rename"
+    public static let subscriptionsSetDefault = "subscriptions.setDefault"
+    public static let subscriptionsRemove = "subscriptions.remove"
+    public static let subscriptionsDeleteFolder = "subscriptions.deleteFolder"
+    public static let subscriptionsSeedChoices = "subscriptions.seedChoices"
+    public static let subscriptionsAddWithFolder = "subscriptions.addWithFolder"
+    public static let subscriptionsAddWithToken = "subscriptions.addWithToken"
+    public static let settingsApply = "settings.apply"
+    public static let settingsSetLanguage = "settings.setLanguage"
+    public static let settingsSetTerminal = "settings.setTerminal"
+    public static let settingsSetHotkey = "settings.setHotkey"
+    public static let settingsSetTileLook = "settings.setTileLook"
+    public static let settingsShowAllTiles = "settings.showAllTiles"
+    public static let settingsSetSubscriptionView = "settings.setSubscriptionView"
+    public static let settingsPinFolder = "settings.pinFolder"
+    public static let settingsSetDefaultAgent = "settings.setDefaultAgent"
+    public static let settingsSetHistoryFolders = "settings.setHistoryFolders"
+    public static let settingsTogglePinnedSession = "settings.togglePinnedSession"
+    public static let settingsSetSubscriptionConfig = "settings.setSubscriptionConfig"
+    public static let settingsSetVersionPref = "settings.setVersionPref"
+    public static let installationsSnapshot = "installations.snapshot"
+    public static let installationsScan = "installations.scan"
+    public static let installationsCachedFeed = "installations.cachedFeed"
+    public static let installationsFeed = "installations.feed"
+    public static let installationsInstallMethods = "installations.installMethods"
+    public static let installationsPlanInstall = "installations.planInstall"
+    public static let installationsPlanSwitch = "installations.planSwitch"
+    public static let installationsPlanUninstall = "installations.planUninstall"
+    public static let installationsSetFreeze = "installations.setFreeze"
+    public static let launchLaunch = "launch.launch"
+    public static let launchSetupToken = "launch.setupToken"
+    public static let launchInstall = "launch.install"
+    public static let launchSwitch = "launch.switch"
+    public static let launchUninstall = "launch.uninstall"
+    public static let launchOpenFolder = "launch.openFolder"
+    public static let launchOpenDataFolder = "launch.openDataFolder"
+    public static let launchAutomaticTerminal = "launch.automaticTerminal"
+    public static let launchSettings = "launch.settings"
+}
