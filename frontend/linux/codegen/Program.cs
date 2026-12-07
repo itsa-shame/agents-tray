@@ -41,7 +41,7 @@ static JsonObject Fixtures(WireCatalog catalog)
     foreach (var property in samples.GetProperties(BindingFlags.Public | BindingFlags.Static))
     {
         var wire = catalog.Of(property.PropertyType, nullability.Create(property));
-        var value = JsonSerializer.SerializeToNode(property.GetValue(null), property.PropertyType, ProtocolJson.Options);
+        var value = JsonSerializer.SerializeToNode(property.GetValue(null), property.PropertyType, CodegenJson.Options);
         fixtures[Naming.Snake(property.Name)] = new JsonObject { ["codec"] = wire.Codec, ["value"] = value };
     }
 

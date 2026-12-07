@@ -37,7 +37,7 @@ internal sealed class WireCatalog
     private readonly List<WireEnum> _enums = [];
     private readonly NullabilityInfoContext _nullability = new();
     private readonly List<WireObject> _objects = [];
-    private readonly JsonSerializerOptions _options = ProtocolJson.Options;
+    private readonly JsonSerializerOptions _options = CodegenJson.Options;
     private readonly Dictionary<Type, string> _names = [];
     private readonly List<WireUnion> _unions = [];
 
