@@ -10,6 +10,11 @@ agent · subscription · state, under a hairline the context (label, numbers, th
 facts with their labels in a TIP_LABEL_COLUMN column, the folder; whatever does not fit ends in "…".
 
 TipLayer is a plain object that owns its widget (`widget`), so its `show` and `hide` are not Gtk.Widget's.
+
+A widget can also have a plain text tip (a subscription's tile and list line: the C# client's ToolTip), shown the same
+way in a narrower card (TextTipView). GTK puts its own tooltip at the pointer for a widget taller than 48 px (GTK 4's
+gtk_tooltip_position), which over a tile lays it on the tile's name, and libadwaita's tooltip lets that show through;
+such a widget keeps its text as `tooltip-text` (the test engine reads it) with GTK's tooltip turned off.
 """
 
 from __future__ import annotations
@@ -36,6 +41,8 @@ TIP_BAR_SPACING = 4
 TIP_PROMPT_SPACING = 4
 TIP_COLUMN_SPACING = 10
 TIP_LABEL_COLUMN = 110
+TEXT_TIP_CHARS = 40
+"""The widest a text tip's line grows, in characters, before it wraps."""
 _TITLE_LINES = 2
 _PROMPT_LINES = 2
 
@@ -45,8 +52,8 @@ label.at-tip-text.at-tip-warn { color: @at_critical; }
 """
 """What theme.py lacks: caption-size text in the primary colour (the values), critical when the context is full."""
 
-type TipSource = Callable[[], SessionTip | None]
-"""A row's tip as it is now (read when the tip shows)."""
+type TipSource = Callable[[], SessionTip | str | None]
+"""A widget's tip as it is now (read when the tip shows): a session's card, or plain text."""
 
 
 @cache
@@ -135,6 +142,28 @@ class SessionTipView(Gtk.Box):
         self._folder.set_label(tip.folder)
 
 
+class TextTipView(Gtk.Box):
+    """A plain text tip in the tip's card: the lines as given, each wrapping past TEXT_TIP_CHARS characters."""
+
+    def __init__(self) -> None:
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.add_css_class("at-tip")
+        self.set_can_target(False)
+        self._text = label("", "at-tip-text", wrap=True)
+        self._text.set_max_width_chars(TEXT_TIP_CHARS)
+        # Natural width as the unwrapped line (up to TEXT_TIP_CHARS), not the longest word.
+        self._text.set_natural_wrap_mode(Gtk.NaturalWrapMode.NONE)
+        self.append(self._text)
+
+    def show_text(self, text: str) -> None:
+        """The text, the card as wide as its longest line (up to TEXT_TIP_CHARS): the layer's Gtk.Fixed gives a child
+        only its minimum width, which for a wrapping label is a word or less."""
+        self._text.set_label(text)
+        self.set_size_request(-1, -1)
+        natural = self.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
+        self.set_size_request(natural, -1)
+
+
 def _fact(fact: TipFact) -> Gtk.Widget:
     """A labelled line: the label in a column TIP_LABEL_COLUMN wide, the value in the rest."""
     name = label(fact.label, "at-caption", "at-tertiary")
@@ -153,9 +182,13 @@ class TipLayer:
         self.widget = Gtk.Fixed()
         """The layer itself: always shown (it needs a size to place a tip in), never a target of the pointer."""
         self.widget.set_can_target(False)
-        self._view = SessionTipView(theme)
-        self._view.set_visible(False)
-        self.widget.put(self._view, 0, 0)
+        self._session_view = SessionTipView(theme)
+        self._text_view = TextTipView()
+        for view in (self._session_view, self._text_view):
+            view.set_visible(False)
+            self.widget.put(view, 0, 0)
+        self._view: Gtk.Widget = self._session_view
+        """The view the tip shown is in."""
         self._owner: Gtk.Widget | None = None
         """The row whose tip is shown."""
         self._pending: tuple[Gtk.Widget, TipSource] | None = None
@@ -202,11 +235,17 @@ class TipLayer:
         widget.add_controller(press)
         widget.connect("unmap", unmapped)
 
-    def show(self, tip: SessionTip, owner: Gtk.Widget, pointer_x: float) -> None:
-        """Shows `tip` for `owner` (a row somewhere under the layer's overlay), the pointer at `pointer_x` on it."""
+    def show(self, tip: SessionTip | str, owner: Gtk.Widget, pointer_x: float) -> None:
+        """Shows `tip` for `owner` (a widget somewhere under the layer's overlay), the pointer at `pointer_x` on it."""
         self._owner = owner
-        self._view.show_tip(tip)
+        self._view.set_visible(False)
+        self._view = self._text_view if isinstance(tip, str) else self._session_view
+        # Shown first: GTK measures a hidden widget as 0 wide, and the text view sizes itself from its measure.
         self._view.set_visible(True)
+        if isinstance(tip, str):
+            self._text_view.show_text(tip)
+        else:
+            self._session_view.show_tip(tip)
         if not self._place(owner, pointer_x):
             self.hide(owner)
 
@@ -223,7 +262,9 @@ class TipLayer:
         found, bounds = owner.compute_bounds(self.widget)
         if not found or width <= 0 or height <= 0:
             return False
-        view_width = max(TIP_WIDTH, self._view.measure(Gtk.Orientation.HORIZONTAL, -1)[0])
+        minimum, natural, _, _ = self._view.measure(Gtk.Orientation.HORIZONTAL, -1)
+        # A session's card is TIP_WIDTH wide (its labels wrap within it); a text tip as wide as its lines.
+        view_width = max(TIP_WIDTH, minimum) if self._view is self._session_view else natural
         view_height = self._view.measure(Gtk.Orientation.VERTICAL, view_width)[0]
         row_left, row_top = bounds.get_x(), bounds.get_y()
         left = _clamp(row_left + pointer_x - POINTER_OFFSET, EDGE, max(EDGE, width - view_width - EDGE))
@@ -257,6 +298,6 @@ class TipLayer:
         if pending is not None:
             owner, source = pending
             tip = source()
-            if tip is not None and tip != EMPTY_TIP and owner.get_mapped():
+            if tip and tip != EMPTY_TIP and owner.get_mapped():
                 self.show(tip, owner, self._pointer_x)
         return GLib.SOURCE_REMOVE

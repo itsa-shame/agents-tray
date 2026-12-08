@@ -10,6 +10,7 @@ from agents_tray.presentation.card.items import AccountItem
 from agents_tray.presentation.card.models import AccountRow, LimitGroup, LimitRow
 from agents_tray.ui import paint
 from agents_tray.ui.automation import tag_model
+from agents_tray.ui.card.sessions import TipRegistry
 from agents_tray.ui.controls import AgentMarkView, ButtonKind, CardButton, Glyph, LimitRings, Ring, RingLevel
 from agents_tray.ui.paint import Context
 from agents_tray.ui.theme import Theme
@@ -153,7 +154,19 @@ class _Tint(Gtk.DrawingArea):
             cr.fill()
 
 
-def tile_view(theme: Theme, item: AccountItem) -> Gtk.Widget:
+def _text_tip(widget: Gtk.Widget, row: AccountRow, tips: TipRegistry | None) -> None:
+    """The subscription's tooltip in the page's tip layer, under the tile (above it without room), not GTK's: GTK puts
+    the tooltip of a widget taller than 48 px at the pointer, over the tile's own name (tip_layer.py). The text stays
+    the widget's tooltip-text, which the test engine reads, with GTK's tooltip off; without a tip layer GTK's shows."""
+    widget.set_tooltip_text(row.tooltip)
+    if tips is None:
+        return
+
+    widget.set_has_tooltip(False)
+    tips.register(widget, lambda: row.tooltip)
+
+
+def tile_view(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) -> Gtk.Widget:
     """A tile (76 square: rings 48, the name with the default's dot) or an icon (37: rings 30, a corner dot)."""
     row = item.row
     size = ICON_SIZE if item.icon else TILE_WIDTH
@@ -166,7 +179,7 @@ def tile_view(theme: Theme, item: AccountItem) -> Gtk.Widget:
         tile.add_css_class("at-icon-tile")
     tile.set_size_request(size, size)
     tile.set_valign(Gtk.Align.CENTER)
-    tile.set_tooltip_text(row.tooltip)
+    _text_tip(tile, row, tips)
     rings_box = Gtk.Overlay()
     rings_box.set_halign(Gtk.Align.CENTER)
     rings = LimitRings(theme, ICON_RING_BOX if item.icon else TILE_RING_BOX)
@@ -202,7 +215,7 @@ def tile_view(theme: Theme, item: AccountItem) -> Gtk.Widget:
     return tile
 
 
-def list_line(theme: Theme, item: AccountItem) -> Gtk.Widget:
+def list_line(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) -> Gtk.Widget:
     """A line of the list view: the mark on the tile's colour, dot, name, plan, configuration, both percentages."""
     row = item.row
     line = hbox(8)
@@ -212,7 +225,7 @@ def list_line(theme: Theme, item: AccountItem) -> Gtk.Widget:
     line.add_css_class("at-hover")
     if item.is_selected:
         line.add_css_class("at-selected")
-    line.set_tooltip_text(row.tooltip)
+    _text_tip(line, row, tips)
     mark = Gtk.Overlay()
     mark.set_child(_Tint(theme, row, item))
     agent = AgentMarkView(theme, row.agent, LIST_MARK_SIZE)

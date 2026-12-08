@@ -48,6 +48,7 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   GTK's software renderer unless `GSK_RENDERER` says otherwise, and agents' terminals do not inherit that setting.
 - Esc in the card backs out of an open menu (a submenu first) or the add form, then closes the card.
 - On GNOME the card no longer shows up in the dock or the window switcher.
+- A subscription's tooltip shows under its tile in a card of its own; it lay over the tile's name, which showed through.
 - `--screenshots` is not available on Linux yet.
 
 ## 0.8.0 — 2026-11-29

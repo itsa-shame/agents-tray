@@ -27,9 +27,10 @@ SESSION_GAUGE_WIDTH = 64
 
 
 class TipRegistry(Protocol):
-    """The tip layer of the page a row lives in: hovering the widget shows the tip after a moment."""
+    """The tip layer of the page a widget lives in: hovering the widget shows its tip (a session's card, or plain text)
+    after a moment."""
 
-    def register(self, widget: Gtk.Widget, tip: Callable[[], SessionTip]) -> None: ...
+    def register(self, widget: Gtk.Widget, tip: Callable[[], SessionTip | str | None]) -> None: ...
 
 
 def session_row(theme: Theme, item: SessionItem, tips: TipRegistry | None) -> Gtk.Widget:

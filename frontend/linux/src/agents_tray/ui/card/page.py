@@ -159,6 +159,7 @@ class CardPage(Gtk.Overlay):
     def set_tips(self, tips: TipRegistry) -> None:
         self._tips = tips
         self._rebuild_sessions()
+        self._subscriptions.set_tips(tips)
 
     def fit(self, max_height: float) -> None:
         """The tallest the card may be: the scroll's height is what is left under the strip, the launch line, the

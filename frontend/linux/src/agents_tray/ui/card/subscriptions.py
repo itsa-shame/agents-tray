@@ -14,6 +14,7 @@ from gi.repository import Gtk
 
 from agents_tray.design import icons
 from agents_tray.presentation.card.view_model import CardViewModel
+from agents_tray.ui.card.sessions import TipRegistry
 from agents_tray.ui.card.tiles import TILE_WIDTH, details_view, list_line, tile_view
 from agents_tray.ui.controls import ButtonKind, CardButton, Glyph
 from agents_tray.ui.theme import Theme
@@ -33,6 +34,8 @@ class SubscriptionsView(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=ROW_SPACING)
         self._theme = theme
         self._model = model
+        self._tips: TipRegistry | None = None
+        """The page's tip layer, where the tiles' tips show (set_tips)."""
 
         header = hbox(4)
         header.add_css_class("at-section-header")
@@ -114,13 +117,19 @@ class SubscriptionsView(Gtk.Box):
         self._all_hidden.set_label(t.all_tiles_hidden)
         self._list_query.set_placeholder_text(t.search_subscriptions)
 
+    def set_tips(self, tips: TipRegistry) -> None:
+        """The page's tip layer: the tiles and the list's lines show their tips there from now on."""
+        self._tips = tips
+        self._rebuild_tiles()
+        self._rebuild_list()
+
     def _rebuild_tiles(self) -> None:
         model = self._model
         rows: list[Gtk.Widget] = []
         for tile_row in model.tile_rows:
             line = hbox(ICON_GAP if tile_row.icons else TILE_SPACING)
             for item in tile_row.tiles:
-                line.append(tile_view(self._theme, item))
+                line.append(tile_view(self._theme, item, self._tips))
             rows.append(line)
         fill(self._tile_rows, rows)
         self._tile_rows.set_visible(model.show_tile_rows)
@@ -144,7 +153,7 @@ class SubscriptionsView(Gtk.Box):
         self._details.set_visible(bool(model.accounts))
 
     def _rebuild_list(self) -> None:
-        fill(self._list_rows, [list_line(self._theme, item) for item in self._model.list_tiles])
+        fill(self._list_rows, [list_line(self._theme, item, self._tips) for item in self._model.list_tiles])
 
     def _show_list(self) -> None:
         shown = self._model.show_tile_list
