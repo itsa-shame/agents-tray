@@ -82,6 +82,12 @@ def test_each_state_is_reached_as_csharp_reached_it(
     assert reached(state, found, shown, enabled) is expected
 
 
+def test_a_control_without_a_size_yet_is_visible_but_takes_no_click() -> None:
+    # A window just shown: GTK has not laid it out, a click there would land nowhere (a menu opened in no area).
+    assert reached("visible", True, True, True, laid_out=False)
+    assert not reached("actionable", True, True, True, laid_out=False)
+
+
 def test_a_check_looks_at_the_control_once() -> None:
     gear = node("CardButton", "card-settings", enabled=False)
     tree = FakeTree(window("card", gear))

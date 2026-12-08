@@ -28,6 +28,7 @@ _DEFINITIONS: tuple[_Definition, ...] = (
     _Definition(SettingsPageId.VERSIONS, SettingsPageId.AGENTS, False),
     _Definition(SettingsPageId.CONFIGURATIONS, SettingsPageId.AGENTS, False),
     _Definition(SettingsPageId.LAUNCH, None, True),
+    _Definition(SettingsPageId.METHOD, SettingsPageId.LAUNCH, False),
     _Definition(SettingsPageId.FOLDERS, SettingsPageId.LAUNCH, False),
     _Definition(SettingsPageId.TERMINAL, SettingsPageId.LAUNCH, False),
     _Definition(SettingsPageId.TERMINAL_APP, SettingsPageId.LAUNCH, False),

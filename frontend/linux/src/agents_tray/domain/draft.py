@@ -15,7 +15,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Sequence
 
-from agents_tray.domain import history, tile_looks, version_choices
+from agents_tray.domain import history, launch_methods, tile_looks, version_choices
 from agents_tray.domain.config import default_folder
 from agents_tray.domain.text import cut, distinct_ignore_case, equals_ignore_case, trim
 from agents_tray.protocol.models import AppConfig, SettingsDraft, TerminalAppChoice, TileLook
@@ -54,6 +54,9 @@ def against(draft: SettingsDraft, config: AppConfig, saved_default: str | None) 
         terminal_app=None
         if draft.terminal_app is not None and draft.terminal_app.app == config.terminal_app
         else draft.terminal_app,
+        methods=None
+        if draft.methods is not None and launch_methods.equals(draft.methods, config.launch_methods)
+        else draft.methods,
     )
 
 
@@ -75,6 +78,7 @@ def apply_to(draft: SettingsDraft, config: AppConfig) -> AppConfig:
         else config.versions,
         launch_configs=draft.launch if draft.launch is not None else config.launch_configs,
         terminal_app=draft.terminal_app.app if draft.terminal_app is not None else config.terminal_app,
+        launch_methods=draft.methods if draft.methods is not None else config.launch_methods,
     )
 
 

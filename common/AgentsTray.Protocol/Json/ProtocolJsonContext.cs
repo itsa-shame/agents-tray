@@ -6,6 +6,7 @@ using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol.Models;
 
@@ -27,6 +28,7 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(BackendWelcome))]
 [JsonSerializable(typeof(PublishedState))]
 [JsonSerializable(typeof(ScriptFailure))]
+[JsonSerializable(typeof(HelperSilence))]
 [JsonSerializable(typeof(JsonElement))]
 // The runner's connection (RunnerProtocol).
 [JsonSerializable(typeof(RunnerAttach))]
@@ -42,6 +44,8 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(IReadOnlyList<SeedItem>))]
 [JsonSerializable(typeof(IReadOnlyList<string>))]
 [JsonSerializable(typeof(LaunchOutcome))]
+[JsonSerializable(typeof(LaunchAppsSnapshot))]
+[JsonSerializable(typeof(HelperInstallOutcome))]
 [JsonSerializable(typeof(SessionFocusOutcome))]
 [JsonSerializable(typeof(SessionStopOutcome))]
 [JsonSerializable(typeof(SessionsSnapshot))]
@@ -77,6 +81,7 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(Dictionary<AgentKind, AgentVersionPref>))]
 [JsonSerializable(typeof(DomainWire.VersionChoicesWire))]
 [JsonSerializable(typeof(Dictionary<AgentKind, AgentLaunchConfigs>))]
+[JsonSerializable(typeof(DomainWire.LaunchMethodsWire))]
 // The cases of the closed hierarchies (DomainPolymorphism).
 [JsonSerializable(typeof(SwitchPlan.Run))]
 [JsonSerializable(typeof(SwitchPlan.ReplaceAgy))]
@@ -87,6 +92,8 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(LaunchOutcome.CliMissing))]
 [JsonSerializable(typeof(LaunchOutcome.AgentNotFound))]
 [JsonSerializable(typeof(LaunchOutcome.ClaudeNotFound))]
+[JsonSerializable(typeof(LaunchOutcome.AppMissing))]
+[JsonSerializable(typeof(LaunchOutcome.HelperMissing))]
 [JsonSerializable(typeof(LaunchOutcome.Failed), TypeInfoPropertyName = "LaunchFailed")]
 [JsonSerializable(typeof(SessionStopOutcome.NotRunning))]
 [JsonSerializable(typeof(SessionStopOutcome.Stopped))]

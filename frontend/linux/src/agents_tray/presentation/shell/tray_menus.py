@@ -15,13 +15,25 @@ from typing import Any
 
 from agents_tray.domain import agents as agent_kinds
 from agents_tray.domain import draft, launch, tile_looks
+from agents_tray.domain import launch_methods as methods_rules
 from agents_tray.domain.config import ALL_LANGUAGES
 from agents_tray.presentation.menu import MenuCommand, MenuEntry, MenuSeparator, SubMenu
+from agents_tray.presentation.settings import methods_page
 from agents_tray.presentation.shell.agent_actions import AgentActions
 from agents_tray.presentation.tasks import spawn
 from agents_tray.presentation.texts import Texts, state_texts, texts_for
 from agents_tray.protocol.backend import BackendState
-from agents_tray.protocol.models import AgentKind, AgentLaunchConfigs, AppConfig, TileColor, TileLook, TileMode
+from agents_tray.protocol.models import (
+    AgentKind,
+    AgentLaunchConfigs,
+    AppConfig,
+    LaunchAppsSnapshot,
+    LaunchHelperState,
+    LaunchMethods,
+    TileColor,
+    TileLook,
+    TileMode,
+)
 
 _log = logging.getLogger(__name__)
 
@@ -34,6 +46,7 @@ class FolderMenuActions:
     chosen one.
 
     configurations: the selected tile's "Configuration" entries (`tile_config`); None = no submenu.
+    launch_methods: the selected tile's "Launch in" entries (`tile_launch`); None = no submenu.
     """
 
     start_in: Callable[[str], None]
@@ -41,6 +54,7 @@ class FolderMenuActions:
     pin: Callable[[str | None], None]
     choose_pin: Callable[[], None]
     configurations: tuple[MenuEntry, ...] | None = None
+    launch_methods: tuple[MenuEntry, ...] | None = None
 
 
 def build(
@@ -101,6 +115,7 @@ def folders(
     """ "New agent in…": the default folder (in bold), the last and the other recent folders, "Choose folder…", and
     "Default folder" to pin one. The tray menu starts the default agent there, the card's arrow the selected tile's."""
     configurations = actions.configurations
+    methods = actions.launch_methods
     return (
         *(
             MenuCommand(folder, partial(actions.start_in, folder), is_default=index == 0)
@@ -111,6 +126,7 @@ def folders(
         MenuSeparator(),
         SubMenu(texts.default_folder_menu, _default_folder(config, recent_folders, texts, actions)),
         *((MenuSeparator(), SubMenu(texts.configuration_menu, configurations)) if configurations is not None else ()),
+        *((SubMenu(texts.launch_method_menu, methods),) if methods is not None else ()),
     )
 
 
@@ -139,6 +155,38 @@ def tile_config(
         *(MenuCommand(item.name, partial(choose, item.id), is_checked=choice == item.id) for item in configs.items),
         MenuSeparator(),
         MenuCommand(texts.edit_configurations, edit),
+    )
+
+
+def tile_launch(
+    texts: Texts,
+    apps: LaunchAppsSnapshot,
+    methods: LaunchMethods,
+    agent: AgentKind,
+    account_id: str,
+    choose: Callable[[str | None], None],
+    edit: Callable[[], None],
+) -> tuple[MenuEntry, ...]:
+    """A tile's "Launch in": the default method (named), then every app found, the tile's own choice checked; then
+    "Edit launch methods…". `choose` gets None (follow the default) or an app's code; an IDE that lacks the plugin says
+    so and opens the Method page instead (`edit`), where the plugin is installed."""
+    choice = methods_rules.choice_of(methods, agent, account_id)
+    default_name = texts.app_name_in(apps, methods_rules.resolve(apps, methods.default_id))
+    return (
+        MenuCommand(texts.method_default(default_name), partial(choose, None), is_checked=choice is None),
+        MenuSeparator(),
+        *(
+            MenuCommand(
+                methods_page.option_text(app, texts),
+                edit
+                if methods_rules.is_ide(app) and app.helper == LaunchHelperState.MISSING
+                else partial(choose, app.id),
+                is_checked=choice == app.id,
+            )
+            for app in apps.apps
+        ),
+        MenuSeparator(),
+        MenuCommand(texts.edit_launch_methods, edit),
     )
 
 
@@ -204,11 +252,14 @@ def tile(
     background: Callable[[TileColor], None],
     tile_settings: Callable[[], None],
     configurations: Sequence[MenuEntry],
+    launch_methods: Sequence[MenuEntry] | None = None,
 ) -> tuple[MenuEntry, ...]:
-    """A right click on a tile: its "Configuration" entries (`tile_config`), hide it, its background (the current one
-    checked), the tiles page of the settings."""
+    """A right click on a tile: its "Configuration" entries (`tile_config`), its "Launch in" entries (`tile_launch`;
+    None while the apps are not known), hide it, its background (the current one checked), the tiles page of the
+    settings."""
     return (
         SubMenu(texts.configuration_menu, tuple(configurations)),
+        *((SubMenu(texts.launch_method_menu, tuple(launch_methods)),) if launch_methods is not None else ()),
         MenuSeparator(),
         MenuCommand(texts.hide_tile, hide),
         SubMenu(

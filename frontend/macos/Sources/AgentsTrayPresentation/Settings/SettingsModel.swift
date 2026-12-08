@@ -28,7 +28,10 @@ public final class SettingsModel {
     public private(set) var match = SettingsMatch(pages: [], hits: [], keys: [])
     public var query = "" { didSet { updateSearch() } }
     public private(set) var draft = SettingsDraft.none
-    public var canApply: Bool { !draft.isEmpty }
+    /// Something is drafted and nothing blocks saving it (a chosen IDE without the tray's plugin does).
+    public var canApply: Bool { !draft.isEmpty && canSave }
+    /// Nothing blocks saving the draft: OK is enabled.
+    public var canSave: Bool { methodBlockedBy == nil }
     public var hasResults: Bool { !match.pages.isEmpty }
     /// Closes the window (set by the app).
     public var close: (() -> Void)?
@@ -86,6 +89,14 @@ public final class SettingsModel {
     public internal(set) var envRows: [EnvRow] = []
     var fillingEditors = false
 
+    // Launch methods.
+    public internal(set) var launchApps: LaunchAppsSnapshot?
+    var installingApps = Set<String>()
+    var installNotes: [String: String] = [:]
+    var loadingApps = false
+    /// The apps changed (the card's tiles show their icons; set by the app).
+    public var onLaunchAppsChanged: ((LaunchAppsSnapshot) -> Void)?
+
     let actions: (any CardActions)?
     let api: BackendAPI
     let nodes: [SettingsNode]
@@ -111,6 +122,7 @@ public final class SettingsModel {
         draft = draft.against(state.config, savedDefault: savedDefaultId)
         showSettings()
         if selectedPage == .versions { refreshVersions(force: false) }
+        if selectedPage == .method { refreshLaunchApps(fresh: false) }
     }
 
     /// The window opens (or comes forward) on a page; with a folder form for Codex or Antigravity.
@@ -127,6 +139,7 @@ public final class SettingsModel {
         addedFolders = []
         cancelEditing()
         forgetVersionPicks()
+        installNotes = [:]
         query = ""
         showSettings()
     }
@@ -146,6 +159,7 @@ public final class SettingsModel {
         selectedPage = page
         updateNav()
         if page == .versions { refreshVersions(force: false) }
+        if page == .method { refreshLaunchApps(fresh: true) }
     }
 
     func updateNav() {
@@ -194,11 +208,13 @@ public final class SettingsModel {
     }
 
     public func ok() {
+        guard canSave else { return }
         applyDraft()
         close?()
     }
 
     public func applyChanges() {
+        guard canSave else { return }
         applyDraft()
     }
 
@@ -276,11 +292,12 @@ public final class SettingsModel {
 extension SettingsDraft {
     func with(language: Language? = nil, folder: FolderPin? = nil, view: ViewChoice? = nil, tiles: TileLooks? = nil,
               history: HistoryFolders? = nil, versions: VersionChoices?? = .none, launch: LaunchConfigs? = nil,
-              defaultChoice: DefaultChoice? = nil) -> SettingsDraft
+              defaultChoice: DefaultChoice? = nil, methods: LaunchMethods? = nil) -> SettingsDraft
     {
         SettingsDraft(language: language ?? self.language, default: defaultChoice ?? self.default,
                       folder: folder ?? self.folder, terminal: terminal, hotkeys: hotkeys, view: view ?? self.view,
                       tiles: tiles ?? self.tiles, history: history ?? self.history,
-                      versions: versions ?? self.versions, launch: launch ?? self.launch, terminalApp: terminalApp)
+                      versions: versions ?? self.versions, launch: launch ?? self.launch, terminalApp: terminalApp,
+                      methods: methods ?? self.methods)
     }
 }

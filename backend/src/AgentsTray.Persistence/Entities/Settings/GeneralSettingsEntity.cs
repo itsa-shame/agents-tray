@@ -1,6 +1,7 @@
 using AgentsTray.Domain;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Launch.Methods;
 
 namespace AgentsTray.Persistence.Entities.Settings;
 
@@ -28,6 +29,9 @@ internal sealed class GeneralSettingsEntity
 
     public string? SubscriptionView { get; set; }
 
+    /// <summary>The default launch method's code; null = the system's terminal.</summary>
+    public string? LaunchApp { get; set; }
+
     public const int SingleId = 1;
 
     /// <summary>The settings; each value that is not valid reads as its <see cref="GeneralSettings.Default" />.</summary>
@@ -41,7 +45,8 @@ internal sealed class GeneralSettingsEntity
             AgentKinds.Parse(DefaultAgent) ?? defaults.DefaultAgent,
             ValueChecks.FullPath(PinnedFolder),
             ValueChecks.FullPath(LastFolder),
-            SubscriptionViews.Parse(SubscriptionView));
+            SubscriptionViews.Parse(SubscriptionView),
+            LaunchAppIds.IsId(LaunchApp) ? LaunchApp : null);
     }
 
     public static GeneralSettingsEntity From(GeneralSettings settings)
@@ -54,7 +59,8 @@ internal sealed class GeneralSettingsEntity
             DefaultAgent = AgentKinds.Code(settings.DefaultAgent),
             PinnedFolder = settings.PinnedFolder,
             LastFolder = settings.LastFolder,
-            SubscriptionView = settings.SubscriptionView is { } view ? SubscriptionViews.Code(view) : null
+            SubscriptionView = settings.SubscriptionView is { } view ? SubscriptionViews.Code(view) : null,
+            LaunchApp = settings.LaunchApp
         };
     }
 }

@@ -19,6 +19,7 @@ LINUX_PAGES = [
     SettingsPageId.VERSIONS,
     SettingsPageId.CONFIGURATIONS,
     SettingsPageId.LAUNCH,
+    SettingsPageId.METHOD,
     SettingsPageId.FOLDERS,
     SettingsPageId.TERMINAL_APP,
     SettingsPageId.HISTORY,
@@ -117,7 +118,7 @@ def test_a_search_moves_to_its_first_hit_and_marks_it() -> None:
         view_model = open_settings().view_model
         view_model.toggle_section(SettingsPageId.LAUNCH)
 
-        view_model.query = "kitty"
+        view_model.query = "emulator"
 
         assert view_model.selected_page == SettingsPageId.TERMINAL_APP
         assert view_model.is_terminal_app_page

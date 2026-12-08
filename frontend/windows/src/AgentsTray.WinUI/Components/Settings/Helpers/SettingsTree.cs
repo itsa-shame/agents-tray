@@ -19,6 +19,7 @@ public static class SettingsTree
         new(SettingsPageId.Versions, SettingsPageId.Agents, false),
         new(SettingsPageId.Configurations, SettingsPageId.Agents, false),
         new(SettingsPageId.Launch, null, true),
+        new(SettingsPageId.Method, SettingsPageId.Launch, false),
         new(SettingsPageId.Folders, SettingsPageId.Launch, false),
         new(SettingsPageId.Terminal, SettingsPageId.Launch, false),
         new(SettingsPageId.TerminalApp, SettingsPageId.Launch, false),

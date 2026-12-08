@@ -176,6 +176,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         NewTabCommand = new RelayCommand(() => Change(draft => draft with { Terminal = TerminalTarget.NewTab }));
         OkCommand = new RelayCommand(() =>
         {
+            if (!CanSave) return;
+
             ApplyDraft();
             close();
         });
@@ -199,6 +201,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _draft = _draft.Against(state.Config, SavedDefaultId);
         ShowSettings();
         if (IsVersionsPage) RefreshVersions(false);
+        if (IsMethodPage) RefreshLaunchApps(false);
     }
 
     /// <summary>
@@ -220,6 +223,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         CancelEditing();
         ForgetHistory();
         ForgetVersionPicks();
+        ForgetMethods();
         _automaticTerminal = null;
         Query = "";
         ShowSettings();
@@ -262,7 +266,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             ShowTerminalApp(_draft.TerminalApp is { } app ? app.App : config.TerminalApp);
         }
 
+        ShowMethods();
         Raise(nameof(CanApply));
+        Raise(nameof(CanSave));
         UpdateSearch();
     }
 

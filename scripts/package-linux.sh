@@ -26,6 +26,7 @@ trap 'rm -rf "$stage"' EXIT
 bash "$repo/scripts/stage-linux-client.sh" "$stage/$name/app"
 dotnet publish "$repo/backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "linux-$arch" --self-contained true \
   -o "$stage/$name/app" --nologo -v quiet
+bash "$repo/scripts/build-jetbrains-plugin.sh"
 dotnet publish "$repo/backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj" -c Release -r "linux-$arch" \
   --self-contained true -o "$stage/$name/app" --nologo -v quiet
 cp "$repo/scripts/deploy-linux.sh" "$stage/$name/install.sh"

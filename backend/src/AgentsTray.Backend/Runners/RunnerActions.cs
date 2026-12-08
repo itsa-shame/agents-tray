@@ -26,8 +26,24 @@ public sealed class RunnerActions(RunnerRegistry registry, ILaunchService launch
         if (exitCode == 0 && runner?.Tty is { } tty) launches.CloseTerminalWhenDone(tty);
     }
 
+    /// <summary>
+    ///     A session in an IDE's terminal (its runner came from an IDE launch): the IDE's helper shows its tab and the IDE's
+    ///     launcher brings the folder's window forward. Else the runner selects its own tab.
+    /// </summary>
     public async Task<SessionFocusOutcome> FocusAsync(int pid, CancellationToken cancel)
     {
+        if (registry.Find(pid, null) is { Info.Launch: { } launch } inIde)
+        {
+            // The helper shows the tab; the runner names the IDE's window, which the client brings forward.
+            var asked = launches.FocusInIde(launch);
+            var window = inIde.Info.Can.Contains(RunnerProtocol.CanFocus, StringComparer.Ordinal)
+                ? await WindowOfAsync(inIde, pid, cancel).ConfigureAwait(false)
+                : null;
+            logger.LogInformation("focus: pid {Pid} in an IDE (runner pid {Runner}, launch {Launch}): {Result}, window {Window}",
+                pid, inIde.Info.Pid, launch, asked ? "asked its helper" : "not asked", (object?)window ?? "none");
+            if (asked || window is not null) return new SessionFocusOutcome(true, window);
+        }
+
         if (registry.Find(pid, RunnerProtocol.CanFocus) is not { } runner) return SessionFocusOutcome.NotHandled;
 
         var watch = Stopwatch.StartNew();
@@ -51,6 +67,20 @@ public sealed class RunnerActions(RunnerRegistry registry, ILaunchService launch
         }
 
         return SessionFocusOutcome.NotHandled;
+    }
+
+    /// <summary>The window the runner names (an IDE's, for a run in its terminal); null when it names none or fails.</summary>
+    private async Task<long?> WindowOfAsync(AttachedRunner runner, int pid, CancellationToken cancel)
+    {
+        try
+        {
+            return (await runner.FocusAsync(pid, cancel).ConfigureAwait(false)).Window;
+        }
+        catch (Exception error) when (error is BackendException or OperationCanceledException && !cancel.IsCancellationRequested)
+        {
+            logger.LogWarning("focus: the runner (pid {Runner}) named no window: {Message}", runner.Info.Pid, error.Message);
+            return null;
+        }
     }
 
     /// <summary>The runner's stop of the session; null when no runner did it (the caller ends the process tree itself).</summary>

@@ -150,6 +150,8 @@ public enum LaunchOutcome: WireModel {
     case cliMissing(CliMissing)
     case agentNotFound(AgentNotFound)
     case claudeNotFound(ClaudeNotFound)
+    case appMissing(AppMissing)
+    case helperMissing(HelperMissing)
     case failed(Failed)
 
     private enum KindKey: String, CodingKey {
@@ -165,6 +167,8 @@ public enum LaunchOutcome: WireModel {
         case "cliMissing": self = .cliMissing(try CliMissing(from: decoder))
         case "agentNotFound": self = .agentNotFound(try AgentNotFound(from: decoder))
         case "claudeNotFound": self = .claudeNotFound(try ClaudeNotFound(from: decoder))
+        case "appMissing": self = .appMissing(try AppMissing(from: decoder))
+        case "helperMissing": self = .helperMissing(try HelperMissing(from: decoder))
         case "failed": self = .failed(try Failed(from: decoder))
         default:
             throw DecodingError.dataCorruptedError(
@@ -189,6 +193,12 @@ public enum LaunchOutcome: WireModel {
             try value.encode(to: encoder)
         case .claudeNotFound(let value):
             try container.encode("claudeNotFound", forKey: .kind)
+            try value.encode(to: encoder)
+        case .appMissing(let value):
+            try container.encode("appMissing", forKey: .kind)
+            try value.encode(to: encoder)
+        case .helperMissing(let value):
+            try container.encode("helperMissing", forKey: .kind)
             try value.encode(to: encoder)
         case .failed(let value):
             try container.encode("failed", forKey: .kind)
@@ -288,6 +298,55 @@ extension LaunchOutcome {
 
         public func encode(to encoder: any Encoder) throws {
             _ = encoder.container(keyedBy: AnyCodingKey.self)
+        }
+    }
+
+    public struct AppMissing: WireModel {
+        public let appId: String
+
+        public init(appId: String) {
+            self.appId = appId
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case appId
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            appId = try container.decode(String.self, forKey: .appId)
+        }
+
+        public func encode(to encoder: any Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(appId, forKey: .appId)
+        }
+    }
+
+    public struct HelperMissing: WireModel {
+        public let appId: String
+        public let name: String
+
+        public init(appId: String, name: String) {
+            self.appId = appId
+            self.name = name
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case appId
+            case name
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            appId = try container.decode(String.self, forKey: .appId)
+            name = try container.decode(String.self, forKey: .name)
+        }
+
+        public func encode(to encoder: any Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(appId, forKey: .appId)
+            try container.encode(name, forKey: .name)
         }
     }
 

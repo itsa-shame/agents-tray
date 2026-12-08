@@ -7,7 +7,12 @@ using AgentsTray.Core.Services.Agents;
 using AgentsTray.Core.Services.Installations;
 using AgentsTray.Core.Services.Installations.Feeds;
 using AgentsTray.Core.Services.Installations.Models;
+using AgentsTray.Core.Platform;
+using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Launch;
+using AgentsTray.Core.Services.Launch.Apps;
+using AgentsTray.Core.Services.Launch.Ide;
+using AgentsTray.Core.Services.Launch.Terminals;
 using AgentsTray.Core.Services.Launch.Helpers;
 using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Sessions;
@@ -27,6 +32,9 @@ namespace AgentsTray.Backend;
 /// </summary>
 public static class BackendFactory
 {
+    /// <summary>A VS Code build's --install-extension starts the build's Node first: give it time.</summary>
+    private static readonly TimeSpan HelperInstallTimeout = TimeSpan.FromSeconds(90);
+
     public static LocalBackend Open(BackendOptions options, ILoggerFactory loggers)
     {
         var demo = options.Demo ? new DemoData(options.Os, DateTimeOffset.UtcNow) : null;
@@ -46,9 +54,15 @@ public static class BackendFactory
             : new DemoInstallationService(agents, options.Os, DemoVersions.Snapshot(options.Os, demo.Home),
                 agent => DemoVersions.Feed(agent, DateTimeOffset.UtcNow),
                 DemoVersions.Environment(options.Os, demo.Home) with { AgyBackups = state.Paths.AgyBackupsDir });
+        var launchApps = new LaunchApps(
+            new LaunchAppScanner(options.Os, Machine.Current, () => LinuxTerminals.Current(settings.Config.TerminalApp)),
+            new IdeRequests(state.Paths),
+            new IdeHelperInstaller(options.Os, state.Paths, new ProcessCommandRunner(HelperInstallTimeout),
+                options.JetBrainsPlugin, loggers.CreateLogger<IdeHelperInstaller>()),
+            demo is null ? null : () => DemoLaunchApps.For(options.Os, demo.Home));
         var launches = new LaunchService(agents, settings, cli,
             new ProcessLauncher(options.Os, loggers.CreateLogger<ProcessLauncher>()),
-            loggers.CreateLogger<LaunchService>());
+            loggers.CreateLogger<LaunchService>(), launchApps);
         var sessionSource = (ISessionSource?)demo ?? LiveSessions(options, agents, subscriptions, installations, state.Paths, loggers);
         var runners = new RunnerRegistry(ProcessInspectors.For(options.Os).ParentId);
         var runnerActions = new RunnerActions(runners, launches, loggers.CreateLogger<RunnerActions>());

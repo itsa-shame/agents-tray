@@ -10,7 +10,7 @@ namespace AgentsTray.Protocol;
 public static class BackendProtocol
 {
     /// <summary>Raised on any change of a method's name, parameters or result.</summary>
-    public const int Version = 1;
+    public const int Version = 2;
 
     /// <summary>The folder (in the data folder) of the backend's lock and channel.</summary>
     public const string InstanceFolder = "backend";
@@ -25,6 +25,7 @@ public static class BackendProtocol
     // Notifications from the backend.
     public const string StateChanged = "state.changed";
     public const string ScriptFailed = "launch.scriptFailed";
+    public const string HelperSilent = "launch.helperSilent";
 
     // ISessionsApi.
     public const string SessionsScan = "sessions.scan";
@@ -56,6 +57,7 @@ public static class BackendProtocol
     public const string SettingsTogglePinnedSession = "settings.togglePinnedSession";
     public const string SettingsSetSubscriptionConfig = "settings.setSubscriptionConfig";
     public const string SettingsSetVersionPref = "settings.setVersionPref";
+    public const string SettingsSetSubscriptionLaunch = "settings.setSubscriptionLaunch";
 
     // IInstallationsApi.
     public const string InstallationsSnapshot = "installations.snapshot";
@@ -77,6 +79,8 @@ public static class BackendProtocol
     public const string LaunchOpenFolder = "launch.openFolder";
     public const string LaunchOpenDataFolder = "launch.openDataFolder";
     public const string LaunchAutomaticTerminal = "launch.automaticTerminal";
+    public const string LaunchApps = "launch.apps";
+    public const string LaunchInstallHelper = "launch.installHelper";
 
     /// <summary>
     ///     The CLI's question before <c>run</c>: <c>{agent, account, config}</c>, answered with what that launch reads

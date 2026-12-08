@@ -18,6 +18,7 @@ public static class SettingsKeys
     public const string Installs = "installs";
     public const string Freeze = "freeze";
     public const string Configurations = "configurations";
+    public const string Methods = "methods";
 
     public static string Agent(string id)
     {

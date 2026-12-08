@@ -33,5 +33,15 @@
   "launch": {},
   "terminalApp": {
     "app": "alacritty"
+  },
+  "methods": {
+    "defaultId": "vscode",
+    "subscriptions": [
+      {
+        "agent": "claude",
+        "accountId": "work",
+        "appId": "foot"
+      }
+    ]
   }
 }

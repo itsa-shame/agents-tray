@@ -1,5 +1,6 @@
 using AgentsTray.Client.Api;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Api;
 using AgentsTray.Protocol.Models;
@@ -136,6 +137,9 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
                     break;
                 case BackendProtocol.ScriptFailed:
                     _launch.OnScriptFailed(parameters.As<ScriptFailure>());
+                    break;
+                case BackendProtocol.HelperSilent:
+                    _launch.OnHelperSilent(parameters.As<HelperSilence>());
                     break;
             }
         }

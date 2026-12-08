@@ -5,6 +5,7 @@ using AgentsTray.Core.Services.Launch.Helpers;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Protocol.Api;
 
 namespace AgentsTray.Backend.Api;
@@ -23,9 +24,12 @@ public sealed class LaunchApi : ILaunchApi
         _launches = launches;
         _dataDir = dataDir;
         _launches.ScriptFailed += OnScriptFailed;
+        _launches.HelperSilent += silence => HelperSilent?.Invoke(this, silence);
     }
 
     public event EventHandler<ScriptFailure>? ScriptFailed;
+
+    public event EventHandler<HelperSilence>? HelperSilent;
 
     public Task<LaunchOutcome> LaunchAsync(LaunchRequest request)
     {
@@ -74,6 +78,18 @@ public sealed class LaunchApi : ILaunchApi
     public Task<string> AutomaticTerminalAsync()
     {
         return BackendErrors.Now(() => _launches.AutomaticTerminal());
+    }
+
+    /// <summary>A scan reads folders: on the thread pool.</summary>
+    public Task<LaunchAppsSnapshot> AppsAsync(bool fresh)
+    {
+        return BackendErrors.OffThread(() => _launches.Apps(fresh));
+    }
+
+    /// <summary>An extension's install runs the IDE's command line for seconds: on the thread pool.</summary>
+    public Task<HelperInstallOutcome> InstallHelperAsync(string appId)
+    {
+        return BackendErrors.OffThread(() => _launches.InstallHelper(appId));
     }
 
     private void OnScriptFailed(CommandResult result)

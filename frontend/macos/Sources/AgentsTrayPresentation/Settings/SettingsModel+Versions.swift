@@ -307,6 +307,8 @@ extension SettingsModel {
         case .claudeNotFound: ""
         case .folderMissing(let missing): missing.folder
         case .cliMissing(let missing): missing.path
+        case .appMissing(let missing): missing.appId
+        case .helperMissing(let missing): missing.name
         case .failed(let failed): failed.error
         }
         guard let detail else { return true }

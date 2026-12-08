@@ -200,6 +200,27 @@ namespace AgentsTray.Persistence.Migrations
                     b.ToTable("launch_configs", (string)null);
                 });
 
+            modelBuilder.Entity("AgentsTray.Persistence.Entities.Launch.LaunchMethodEntity", b =>
+                {
+                    b.Property<string>("Agent")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("agent");
+
+                    b.Property<string>("AccountId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("AppId")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("app_id");
+
+                    b.HasKey("Agent", "AccountId")
+                        .HasName("pk_launch_methods");
+
+                    b.ToTable("launch_methods", (string)null);
+                });
+
             modelBuilder.Entity("AgentsTray.Persistence.Entities.Settings.GeneralSettingsEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -219,6 +240,10 @@ namespace AgentsTray.Persistence.Migrations
                     b.Property<string>("LastFolder")
                         .HasColumnType("TEXT")
                         .HasColumnName("last_folder");
+
+                    b.Property<string>("LaunchApp")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("launch_app");
 
                     b.Property<string>("PinnedFolder")
                         .HasColumnType("TEXT")

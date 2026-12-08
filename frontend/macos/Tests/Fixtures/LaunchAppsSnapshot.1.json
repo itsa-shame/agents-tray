@@ -1,0 +1,38 @@
+{
+  "apps": [
+    {
+      "id": "linux-terminal",
+      "kind": "terminal",
+      "name": "kitty",
+      "path": "/usr/bin/kitty",
+      "icon": "kitty",
+      "helper": "notNeeded"
+    },
+    {
+      "id": "foot",
+      "kind": "terminal",
+      "name": "foot",
+      "path": "/usr/bin/foot",
+      "helper": "notNeeded"
+    },
+    {
+      "id": "vscode",
+      "kind": "vsCode",
+      "name": "Visual Studio Code",
+      "path": "/usr/bin/code",
+      "icon": "vscode",
+      "version": "1.106.0",
+      "helper": "installed"
+    },
+    {
+      "id": "rider",
+      "kind": "jetBrains",
+      "name": "Rider 2026.3",
+      "path": "/home/user/.local/share/JetBrains/Toolbox/apps/rider/bin/rider",
+      "icon": "/home/user/.local/share/JetBrains/Toolbox/apps/rider/bin/rider.svg",
+      "version": "2026.3",
+      "helper": "missing"
+    }
+  ],
+  "systemId": "linux-terminal"
+}

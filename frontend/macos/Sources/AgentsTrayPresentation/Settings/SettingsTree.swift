@@ -17,7 +17,7 @@ public enum SettingsTree {
         (.system, .appearance, false),
         (.agents, nil, true), (.subscriptions, .agents, false), (.versions, .agents, false),
         (.configurations, .agents, false),
-        (.launch, nil, true), (.folders, .launch, false),
+        (.launch, nil, true), (.method, .launch, false), (.folders, .launch, false),
         (.history, nil, false), (.shortcuts, nil, false)
     ]
 
@@ -59,6 +59,7 @@ public enum SettingsTree {
         case .versions: t.settingsVersions
         case .configurations: t.settingsConfigurations
         case .launch: t.settingsLaunch
+        case .method: t.settingsMethod
         case .folders: t.settingsFolders
         case .history: t.settingsHistory
         case .shortcuts: t.hotkeysTitle
@@ -79,6 +80,7 @@ public enum SettingsKey {
     public static let installs = "installs"
     public static let freeze = "freeze"
     public static let configurations = "configurations"
+    public static let methods = "methods"
 
     public static func agent(_ id: String) -> String { "agent:" + id }
     public static func tile(_ id: String) -> String { "tile:" + id }
@@ -152,6 +154,10 @@ public enum SettingsSearch {
             add(SettingsKey.configurations) {
                 "\($0.configurationsField) \($0.configurationsHelp) \($0.argumentsField) \($0.environmentField) \($0.addFlag) \($0.searchWordsConfigurations)"
             }
+        case .method:
+            add(SettingsKey.methods) {
+                "\($0.methodDefaultTitle) \($0.methodHelp) \($0.installPlugin) \($0.methodSubscriptionsHelp) \($0.searchWordsMethod)"
+            }
         case .folders:
             add(SettingsKey.defaultFolder) {
                 "\($0.defaultFolderMenu) \($0.lastUsedFolder) \($0.alwaysFolder) \($0.chooseFolder) \($0.searchWordsFolders)"
@@ -201,7 +207,8 @@ extension SettingsDraft {
             history: history == config.history ? nil : history,
             versions: versions?.against(config.versions),
             launch: launch == config.launchConfigs ? nil : launch,
-            terminalApp: terminalApp.flatMap { $0.app == config.terminalApp ? nil : $0 })
+            terminalApp: terminalApp.flatMap { $0.app == config.terminalApp ? nil : $0 },
+            methods: methods == config.launchMethods ? nil : methods)
     }
 
     /// A tile's look as the settings show it: the drafted one, else the saved one.

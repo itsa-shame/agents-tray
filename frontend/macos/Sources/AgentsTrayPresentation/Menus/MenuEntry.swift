@@ -36,6 +36,7 @@ public enum SettingsPage: String, Sendable, CaseIterable {
     case versions = "Versions"
     case configurations = "Configurations"
     case launch = "Launch"
+    case method = "Method"
     case folders = "Folders"
     case history = "History"
     case shortcuts = "Shortcuts"

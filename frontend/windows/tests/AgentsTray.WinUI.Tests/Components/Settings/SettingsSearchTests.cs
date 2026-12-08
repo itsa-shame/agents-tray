@@ -55,7 +55,7 @@ public class SettingsSearchTests
         var index = SettingsSearch.Index(linux, Agents, Keys);
 
         var kitty = SettingsSearch.Match(linux, index, "kitty");
-        Assert.Equal([SettingsPageId.TerminalApp], kitty.Hits);
+        Assert.Equal([SettingsPageId.Method, SettingsPageId.TerminalApp], kitty.Hits);
         Assert.Contains(SettingsKeys.TerminalApp, kitty.Keys);
         Assert.Contains(SettingsPageId.TerminalApp, SettingsSearch.Match(linux, index, "эмулятор").Hits);
         Assert.Empty(SettingsSearch.Match(linux, index, "windows terminal").Hits);
@@ -66,7 +66,8 @@ public class SettingsSearchTests
     {
         var match = Find("launch");
 
-        Assert.Equal([SettingsPageId.Launch, SettingsPageId.Folders, SettingsPageId.Terminal], match.Pages);
+        Assert.Equal([SettingsPageId.Launch, SettingsPageId.Method, SettingsPageId.Folders, SettingsPageId.Terminal],
+            match.Pages);
         Assert.Equal(match.Pages, match.Hits);
     }
 

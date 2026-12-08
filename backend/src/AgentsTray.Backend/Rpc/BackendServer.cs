@@ -52,6 +52,7 @@ public sealed class BackendServer : IAsyncDisposable
         _methods = new BackendMethods(backend);
         backend.State.Changed += (_, _) => Broadcast(BackendProtocol.StateChanged, Published());
         backend.Launch.ScriptFailed += (_, failure) => Broadcast(BackendProtocol.ScriptFailed, failure);
+        backend.Launch.HelperSilent += (_, silence) => Broadcast(BackendProtocol.HelperSilent, silence);
     }
 
     public async ValueTask DisposeAsync()

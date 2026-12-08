@@ -40,6 +40,8 @@ public final class CardModel {
     public private(set) var folderPinned = false
     public private(set) var launchName = ""
     public private(set) var hasAgents = true
+    /// The launch methods found: each tile shows its own one's icon (set by the app; the next apply shows it).
+    public var launchApps: LaunchAppsSnapshot?
 
     /// The list's search box: the lines keep the subscriptions whose name, agent or plan hold every word.
     public var tileQuery = "" {
@@ -87,7 +89,7 @@ public final class CardModel {
         chosenView = state.config.subscriptionView
         looks = state.config.tiles
 
-        let all = CardTiles.rows(snapshot, state: state, texts: texts, showAgent: showAgent)
+        let all = CardTiles.rows(snapshot, state: state, texts: texts, showAgent: showAgent, apps: launchApps)
         let shown = all.filter { !looks.isHidden($0.id) }
         hiddenTileCount = all.count - shown.count
         show(shown)
@@ -174,7 +176,16 @@ public final class CardModel {
     public func tileMenu(_ id: String) -> [MenuEntry] {
         guard let actions, let state, let row = rows.first(where: { $0.id == id }) else { return [] }
         return CardMenus.tile(row, look: look(of: id), configs: state.config.launchConfigs.configs(for: row.agent),
-                              texts: texts, actions: actions)
+                              texts: texts, actions: actions, launchMethods: launchMenu(id))
+    }
+
+    /// A tile's "Launch in" entries: its own launch method; nil while the apps are not known.
+    public func launchMenu(_ id: String) -> [MenuEntry]? {
+        guard let actions, let state, let apps = launchApps, let row = rows.first(where: { $0.id == id }) else {
+            return nil
+        }
+        return CardMenus.tileLaunch(apps, methods: state.config.launchMethods, agent: row.agent, accountId: row.id,
+                                    texts: texts, actions: actions)
     }
 
     /// The configuration in the selected tile's details.
@@ -190,7 +201,7 @@ public final class CardModel {
         return CardMenus.folders(state.config, texts: texts, recentFolders: recentFolders,
                                  start: { actions.newAgent(tile, folder: $0) },
                                  choose: { actions.chooseFolderAndStart(tile) }, actions: actions,
-                                 configurations: configMenu(tile.id))
+                                 configurations: configMenu(tile.id), launchMethods: launchMenu(tile.id))
     }
 
     /// The menu-bar icon's menu.

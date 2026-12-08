@@ -27,6 +27,8 @@ public protocol CardActions: AnyObject {
     func setTileLook(_ id: String, _ look: TileLook)
     func showAllTiles()
     func setTileConfig(agent: AgentKind, accountId: String, choice: String?)
+    /// A tile's "Launch in": its own launch method (an app's code), or nil to follow the default; saved at once.
+    func setTileLaunch(agent: AgentKind, accountId: String, appId: String?)
     func setLanguage(_ language: Language)
     func setHistoryFolders(_ folders: HistoryFolders)
     /// A Claude subscription from a setup token: the error to show, or nil when it was added.

@@ -41,6 +41,13 @@ public static class LinuxTerminals
         };
     }
 
+    /// <summary>The terminal of Launch › Terminal on this machine: <paramref name="configured" />, else $TERMINAL and PATH as <see cref="Resolve" /> reads them.</summary>
+    public static string Current(string? configured)
+    {
+        return Resolve(configured, Environment.GetEnvironmentVariable("TERMINAL"),
+            program => IsOnPath(program, Environment.GetEnvironmentVariable("PATH")));
+    }
+
     public static bool IsOnPath(string program, string? pathVariable)
     {
         if (program.StartsWith('/')) return File.Exists(program);

@@ -74,6 +74,11 @@ public sealed class SettingsApi(ISettingsService settings) : ISettingsApi
         return Change(() => settings.SetSubscriptionConfig(agent, accountId, choice));
     }
 
+    public Task SetSubscriptionLaunchAsync(AgentKind agent, string accountId, string? appId)
+    {
+        return Change(() => settings.SetSubscriptionLaunch(agent, accountId, appId));
+    }
+
     public Task SetVersionPrefAsync(AgentKind agent, AgentVersionPref pref)
     {
         return Change(() => settings.SetVersionPref(agent, pref));

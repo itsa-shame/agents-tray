@@ -3,6 +3,7 @@ using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Methods;
 
 namespace AgentsTray.Protocol.Json;
 
@@ -28,7 +29,10 @@ public static class DomainWire
             wire => FromWire(wire)),
         new WireConverter<LaunchConfigs, Dictionary<AgentKind, AgentLaunchConfigs>>(
             configs => configs.Agents.ToDictionary(),
-            wire => wire.Aggregate(LaunchConfigs.None, (configs, entry) => configs.With(entry.Key, entry.Value)))
+            wire => wire.Aggregate(LaunchConfigs.None, (configs, entry) => configs.With(entry.Key, entry.Value))),
+        new WireConverter<LaunchMethods, LaunchMethodsWire>(
+            methods => new LaunchMethodsWire(methods.DefaultId, methods.Choices.ToList()),
+            wire => LaunchMethods.Of(wire.DefaultId, wire.Subscriptions ?? []))
     ];
 
     private static VersionChoices FromWire(VersionChoicesWire wire)
@@ -40,6 +44,9 @@ public static class DomainWire
     }
 
     internal sealed record HistoryFoldersWire(IReadOnlyList<string>? Pinned, IReadOnlyList<string>? Hidden);
+
+    /// <summary>The default method's code and the subscriptions' own methods, a list of agent, subscription and code.</summary>
+    internal sealed record LaunchMethodsWire(string? DefaultId, IReadOnlyList<LaunchMethodChoice>? Subscriptions);
 
     internal sealed record VersionChoicesWire(Dictionary<AgentKind, string>? Installs, Dictionary<AgentKind, bool>? Freezes);
 }

@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from agents_tray.domain import history, hotkeys, launch_presets, pinned, tile_looks, version_prefs
+from agents_tray.domain import history, hotkeys, launch_methods, launch_presets, pinned, tile_looks, version_prefs
 from agents_tray.domain.text import equals_ignore_case, lower_invariant, trim
 from agents_tray.protocol.models import AgentKind, AppConfig, Language, TerminalTarget, TileMode
 
@@ -29,6 +29,7 @@ def defaults(user_home: str) -> AppConfig:
         pinned_sessions=pinned.NONE,
         versions=version_prefs.NONE,
         launch_configs=launch_presets.all_presets(),
+        launch_methods=launch_methods.NONE,
     )
 
 

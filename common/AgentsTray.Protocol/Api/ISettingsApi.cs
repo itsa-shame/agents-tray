@@ -38,4 +38,7 @@ public interface ISettingsApi
     Task SetSubscriptionConfigAsync(AgentKind agent, string accountId, string? choice);
 
     Task SetVersionPrefAsync(AgentKind agent, AgentVersionPref pref);
+
+    /// <summary>The subscription's own launch method (an app's code), or null to follow the default.</summary>
+    Task SetSubscriptionLaunchAsync(AgentKind agent, string accountId, string? appId);
 }

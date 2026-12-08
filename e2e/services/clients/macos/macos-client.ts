@@ -22,7 +22,7 @@ export const macosClient: ClientTarget = {
   settingsPages: [
     'Appearance', 'Language', 'Tiles', 'System',
     'Agents', 'Subscriptions', 'Versions', 'Configurations',
-    'Launch', 'Folders',
+    'Launch', 'Method', 'Folders',
     'History',
   ],
   tokenProtection: 'aes-gcm-keyring',

@@ -57,6 +57,15 @@ public sealed record AppPaths(string DataDir)
     /// <summary>The Antigravity CLI binaries the app replaced, one folder per version.</summary>
     public string AgyBackupsDir => Path.Combine(VersionsDir, "antigravity");
 
+    /// <summary>The IDE helpers' exchange (docs/protocol/ide-helpers.md): requests/, focus/, the extension's .vsix.</summary>
+    public string IdeDir => Path.Combine(DataDir, "ide");
+
+    /// <summary>Launch requests an IDE helper picks up (one JSON file each).</summary>
+    public string IdeRequestsDir => Path.Combine(IdeDir, "requests");
+
+    /// <summary>Focus requests: the helper shows the terminal of a launch.</summary>
+    public string IdeFocusDir => Path.Combine(IdeDir, "focus");
+
     public const string FolderName = "AgentsTray";
 
     /// <summary>The Codex folder of a Codex subscription; the main one has none here (it is Codex's own folder).</summary>

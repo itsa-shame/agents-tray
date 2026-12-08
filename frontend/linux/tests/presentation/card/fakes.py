@@ -20,9 +20,12 @@ from agents_tray.protocol.models import (
     AgentKind,
     AppConfig,
     BackendInfo,
+    HelperInstallOutcome,
     HistoryFolders,
     HotkeyAction,
     InstallMethod,
+    LaunchAppsSnapshot,
+    LaunchHelperState,
     RecentSession,
     SeedItem,
     SessionsSnapshot,
@@ -113,6 +116,15 @@ class FakeActions:
 
     def open_data_folder(self) -> None:
         self.calls.append(("open_data_folder", None))
+
+    async def launch_apps(self, fresh: bool) -> LaunchAppsSnapshot:
+        return LaunchAppsSnapshot(apps=(), system_id="linux-terminal")
+
+    async def install_helper(self, app_id: str) -> HelperInstallOutcome:
+        return HelperInstallOutcome(state=LaunchHelperState.INSTALLED, restart_needed=False)
+
+    def set_subscription_launch(self, agent: AgentKind, account_id: str, app_id: str | None) -> None:
+        self.calls.append(("set_subscription_launch", (agent, account_id, app_id)))
 
     async def automatic_terminal(self) -> str:
         return ""

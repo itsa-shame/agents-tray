@@ -1251,4 +1251,85 @@
     <data name="AgentDefaultNone" xml:space="preserve">
     <value>Agent default (none)</value>
   </data>
+    <data name="SettingsMethod" xml:space="preserve">
+    <value>Method</value>
+  </data>
+    <data name="MethodDefaultTitle" xml:space="preserve">
+    <value>Where agents start</value>
+  </data>
+    <data name="MethodHelp" xml:space="preserve">
+    <value>New agents and resumed sessions start in the method chosen here; a subscription can have its own below. An IDE runs the agent in its own terminal through the Agents Tray plugin.</value>
+  </data>
+    <data name="MethodSystemTag" xml:space="preserve">
+    <value>system</value>
+  </data>
+    <data name="MethodPluginMissing" xml:space="preserve">
+    <value>Plugin not installed</value>
+  </data>
+    <data name="MethodPluginOutdated" xml:space="preserve">
+    <value>The plugin is older than this version of the tray</value>
+  </data>
+    <data name="MethodPluginInstalled" xml:space="preserve">
+    <value>Plugin installed</value>
+  </data>
+    <data name="InstallPlugin" xml:space="preserve">
+    <value>Install Plugin</value>
+  </data>
+    <data name="UpdatePlugin" xml:space="preserve">
+    <value>Update Plugin</value>
+  </data>
+    <data name="InstallingPlugin" xml:space="preserve">
+    <value>Installing…</value>
+  </data>
+    <data name="PluginRestartNote" xml:space="preserve">
+    <value>Restart {0} to load the plugin.</value>
+  </data>
+    <data name="PluginInstallFailed" xml:space="preserve">
+    <value>The plugin was not installed: {0}</value>
+  </data>
+    <data name="MethodSaveBlocked" xml:space="preserve">
+    <value>Install the plugin of {0} to save, or choose another method.</value>
+  </data>
+    <data name="MethodSubscriptionsHelp" xml:space="preserve">
+    <value>A subscription without a method of its own starts in the default one.</value>
+  </data>
+    <data name="MethodDefaultChoice" xml:space="preserve">
+    <value>Default ({0})</value>
+  </data>
+    <data name="MethodSearching" xml:space="preserve">
+    <value>Looking for terminals and IDEs…</value>
+  </data>
+    <data name="MethodPluginNeeded" xml:space="preserve">
+    <value>{0} (plugin needed)</value>
+  </data>
+    <data name="LaunchMethodMenu" xml:space="preserve">
+    <value>Launch in</value>
+  </data>
+    <data name="EditLaunchMethods" xml:space="preserve">
+    <value>Edit launch methods…</value>
+  </data>
+    <data name="LaunchMethodTip" xml:space="preserve">
+    <value>Starts in: {0}</value>
+  </data>
+    <data name="ConsoleAppName" xml:space="preserve">
+    <value>Console window</value>
+  </data>
+    <data name="LinuxTerminalAppName" xml:space="preserve">
+    <value>Terminal ({0})</value>
+  </data>
+    <data name="AppMissingText" xml:space="preserve">
+    <value>{0} is not on this computer any more. Choose another launch method in Settings › Launch › Method.</value>
+  </data>
+    <data name="HelperMissingText" xml:space="preserve">
+    <value>{0} has no Agents Tray plugin yet. Install it in Settings › Launch › Method.</value>
+  </data>
+    <data name="HelperSilentText" xml:space="preserve">
+    <value>{0} opened the folder but did not start the agent. If the plugin was installed just now, restart {0}; also check that the plugin is enabled.</value>
+  </data>
+    <data name="OpenMethodSettings" xml:space="preserve">
+    <value>Open Settings</value>
+  </data>
+    <data name="SearchWordsMethod" xml:space="preserve">
+    <value>launch method terminal ide vs code vscode cursor jetbrains rider idea intellij webstorm pycharm clion goland plugin wezterm alacritty iterm ghostty kitty console</value>
+  </data>
 </root>

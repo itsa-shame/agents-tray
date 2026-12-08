@@ -3,6 +3,7 @@ using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Installations;
+using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.WinUI.Components.Card.Models;
 
 namespace AgentsTray.WinUI.Components.Settings.ViewModels;
@@ -44,6 +45,12 @@ public interface ISettingsActions
     void SignIn(AgentKind agent);
 
     void OpenDataFolder();
+
+    /// <summary>The launch methods this machine has (<paramref name="fresh" />: a new scan).</summary>
+    Task<LaunchAppsSnapshot> LaunchAppsAsync(bool fresh);
+
+    /// <summary>Installs the tray's plugin into the IDE <paramref name="appId" />.</summary>
+    Task<HelperInstallOutcome> InstallHelperAsync(string appId);
 
     /// <summary>Linux: the terminal agents start in while none is set (the empty terminal field's hint).</summary>
     Task<string> AutomaticTerminalAsync();

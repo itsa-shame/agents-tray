@@ -122,7 +122,7 @@ def test_a_missing_backend_is_started_and_waited_for_then_greeted() -> None:
         ]
         assert answer.build == "b1"
         assert backend is not None
-        assert backend.received[0]["params"] == {"protocol": 1, "client": "agents-tray", "build": "b1"}
+        assert backend.received[0]["params"] == {"protocol": api.VERSION, "client": "agents-tray", "build": "b1"}
         await connection.close()
 
     asyncio.run(run())

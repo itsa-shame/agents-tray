@@ -78,6 +78,10 @@
     <Thickness x:Key="TilePadding">4,3,4,2</Thickness>
     <x:Double x:Key="TileRingBox">48</x:Double>
     <x:Double x:Key="TileConfigMarkSize">9</x:Double>
+    <!-- The launch method's icon in a tile's top-right corner (and at a list line's end). -->
+    <x:Double x:Key="TileLaunchIconSize">12</x:Double>
+    <Thickness x:Key="TileLaunchIconMargin">0,-2,-2,0</Thickness>
+    <x:Double x:Key="MethodIconSize">20</x:Double>
     <x:Double x:Key="TileContentSpacing">2</x:Double>
     <x:Double x:Key="TileSpacing">14</x:Double>
     <x:Double x:Key="IconGap">7</x:Double>

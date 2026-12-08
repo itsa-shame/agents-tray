@@ -3,6 +3,8 @@ using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Methods;
+using AgentsTray.WinUI.Components.Settings.Helpers;
 using AgentsTray.WinUI.Common.Platform;
 using AgentsTray.WinUI.Resources;
 
@@ -65,6 +67,9 @@ public static class TrayMenus
             new SubMenu(texts.DefaultFolderMenu, DefaultFolder(config, recentFolders, texts, actions)),
             .. actions.Configurations is { } configurations
                 ? [new MenuSeparator(), new SubMenu(texts.ConfigurationMenu, configurations)]
+                : Array.Empty<MenuEntry>(),
+            .. actions.LaunchMethods is { } methods
+                ? [new SubMenu(texts.LaunchMethodMenu, methods)]
                 : Array.Empty<MenuEntry>()
         ];
     }
@@ -89,6 +94,28 @@ public static class TrayMenus
                 new MenuCommand(item.Name, () => choose(item.Id), IsChecked: choice == item.Id)),
             new MenuSeparator(),
             new MenuCommand(texts.EditConfigurations, edit)
+        ];
+    }
+
+    /// <summary>
+    ///     A tile's "Launch in": the default method (named), then every app found, the tile's own choice checked; then
+    ///     "Edit launch methods…". <paramref name="choose" /> gets null (follow the default) or an app's code; an IDE that lacks
+    ///     the plugin says so and opens the Method page instead (<paramref name="edit" />), where the plugin is installed.
+    /// </summary>
+    public static IReadOnlyList<MenuEntry> TileLaunch(Texts texts, LaunchAppsSnapshot apps, LaunchMethods methods,
+        AgentKind agent, string accountId, Action<string?> choose, Action edit)
+    {
+        var choice = methods.ChoiceOf(agent, accountId);
+        return
+        [
+            new MenuCommand(texts.MethodDefault(texts.AppName(apps, apps.Resolve(methods.DefaultId))), () => choose(null),
+                IsChecked: choice is null),
+            new MenuSeparator(),
+            .. apps.Apps.Select(app => new MenuCommand(MethodsPage.OptionText(app, texts),
+                app is { IsIde: true, Helper: LaunchHelperState.Missing } ? edit : () => choose(app.Id),
+                IsChecked: choice == app.Id)),
+            new MenuSeparator(),
+            new MenuCommand(texts.EditLaunchMethods, edit)
         ];
     }
 
@@ -167,13 +194,15 @@ public static class TrayMenus
 
     /// <summary>A right click on a tile: hide it, its background (the current one checked), the tiles page of the settings.</summary>
     /// <param name="configurations">The tile's "Configuration" entries (<see cref="TileConfig" />).</param>
+    /// <param name="launchMethods">The tile's "Launch in" entries (<see cref="TileLaunch" />); null while the apps are not known.</param>
     public static IReadOnlyList<MenuEntry> Tile(Texts texts, TileLook look, Action hide, Action<TileColor> background,
         Action tileSettings,
-        IReadOnlyList<MenuEntry> configurations)
+        IReadOnlyList<MenuEntry> configurations, IReadOnlyList<MenuEntry>? launchMethods)
     {
         return
         [
             new SubMenu(texts.ConfigurationMenu, configurations),
+            .. launchMethods is null ? Array.Empty<MenuEntry>() : [new SubMenu(texts.LaunchMethodMenu, launchMethods)],
             new MenuSeparator(),
             new MenuCommand(texts.HideTile, hide),
             new SubMenu(texts.TileBackgroundMenu, TileColors.All

@@ -64,7 +64,8 @@ internal sealed class WindowsRunnerPlatform : IRunnerPlatform
     public RunnerFocusResult Focus(int pid)
     {
         RequireOwn(pid);
-        return ConsoleTabFocus.Focus();
+        // The terminal started the runner in the run's folder (wt -d, an IDE's terminal tab, conhost's working folder).
+        return ConsoleTabFocus.Focus(new WindowsProcessInspector().ParentId, Environment.CurrentDirectory);
     }
 
     public RunnerStopResult Stop(int pid, int spare)

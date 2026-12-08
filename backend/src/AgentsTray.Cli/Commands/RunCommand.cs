@@ -6,6 +6,7 @@ using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Agents;
 using AgentsTray.Core.Services.Installations.Freeze;
+using AgentsTray.Core.Services.Launch.Ide;
 using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Launch.Run;
 using AgentsTray.Core.Services.Sessions.Helpers;
@@ -38,20 +39,24 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
     public override string Usage =>
         """
         run [--cwd <folder>] [--agent claude|codex|antigravity] [--account <id>] [--resume <id>] [--sign-in] [--config <id>]
+            [--launch <id>]
             Starts the agent in the folder (default: the current one) and waits for it; --account picks the
             subscription (default: the main one), --sign-in runs codex login instead (Codex only), --config adds the
-            flags and variables of a launch configuration (the tray app's settings).
+            flags and variables of a launch configuration (the tray app's settings), --launch names the IDE launch
+            request the run came from (the IDE helpers pass it).
         """;
 
     public override CommandWindow Window => CommandWindow.AgentTab;
 
-    protected override IReadOnlyCollection<string> Options => ["--cwd", "--agent", "--account", "--resume", "--config"];
+    protected override IReadOnlyCollection<string> Options =>
+        ["--cwd", "--agent", "--account", "--resume", "--config", IdeRequest.LaunchOption];
 
     protected override IReadOnlyCollection<string> Flags => ["--sign-in"];
 
     protected override async Task<int> RunAsync(Arguments arguments, ILogger logger)
     {
         var request = ReadRequest(arguments);
+        var launch = arguments.Optional(IdeRequest.LaunchOption, IdeRequest.IsId, "a launch request id");
         var planner = new RunPlanner(agents, paths, TokenProtectors.ForCurrentHost,
             UserEnvironments.For(Host.Current, Host.HomeDirectory()), logger);
         ProcessStartSpec spec;
@@ -76,7 +81,7 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
 
             var attach = new RunnerAttach(RunnerProtocol.Version, Environment.ProcessId, process.Id, request.Agent,
                 request.AccountId, request.Folder, platform.Can, DateTimeOffset.UtcNow, BackendBuild.Current,
-                platform.Tty);
+                platform.Tty, launch);
             await using var runner = new RunnerSession(Path.Combine(paths.DataDir, BackendProtocol.InstanceFolder),
                 attach, platform, runnerLogger);
             runner.Start();

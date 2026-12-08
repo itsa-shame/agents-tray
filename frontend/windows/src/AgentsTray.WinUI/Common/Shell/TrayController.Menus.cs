@@ -23,7 +23,7 @@ internal sealed partial class TrayController
                 _viewModel.HiddenTileCount, _viewModel.ShowAllTiles, ShowTileSettings));
         _viewModel.TileMenuRequested += (_, id) => ShowCardMenu(
             TrayMenus.Tile(_state.Texts, _viewModel.LookOf(id), () => _viewModel.HideTile(id),
-                color => _viewModel.SetTileColor(id, color), ShowTileSettings, TileConfigMenu(id)));
+                color => _viewModel.SetTileColor(id, color), ShowTileSettings, TileConfigMenu(id), TileLaunchMenu(id)));
         _viewModel.ConfigMenuRequested += (_, id) => ShowCardMenu(TileConfigMenu(id));
         _viewModel.FoldersMenuRequested += (_, _) => ShowFoldersMenu();
     }
@@ -56,7 +56,8 @@ internal sealed partial class TrayController
             new FolderMenuActions(folder => _actions.NewAgent(tile, folder), () => _ = _actions.ChooseFolderAsync(tile),
                 _actions.PinFolder, () => _ = _actions.ChoosePinnedFolderAsync())
             {
-                Configurations = TileConfigMenu(tile.Id)
+                Configurations = TileConfigMenu(tile.Id),
+                LaunchMethods = TileLaunchMenu(tile.Id)
             }));
     }
 
@@ -67,5 +68,16 @@ internal sealed partial class TrayController
         return TrayMenus.TileConfig(_state.Texts, _state.Config.LaunchConfigs.For(agent), id,
             choice => _actions.SetSubscriptionConfig(agent, id, choice),
             () => ShowSettingsPage(SettingsPageId.Configurations));
+    }
+
+    /// <summary>A tile's "Launch in" entries: its own launch method, saved at once; null while the apps are not known.</summary>
+    private IReadOnlyList<MenuEntry>? TileLaunchMenu(string id)
+    {
+        if (_viewModel.LaunchApps is not { } apps) return null;
+
+        var agent = _viewModel.Accounts.FirstOrDefault(item => item.Row.Id == id)?.Row.Agent ?? AgentKind.Claude;
+        return TrayMenus.TileLaunch(_state.Texts, apps, _state.Config.LaunchMethods, agent, id,
+            choice => _actions.SetSubscriptionLaunch(agent, id, choice),
+            () => ShowSettingsPage(SettingsPageId.Method));
     }
 }

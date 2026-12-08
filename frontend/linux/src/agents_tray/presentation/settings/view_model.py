@@ -14,10 +14,11 @@ with the row's key (rows.py). Every page reads `t` (the Texts) for its labels.
 Window: `query` (two-way), `has_results`, `has_no_results`, `highlight` (SettingsHighlight: which sections a search
 marks), `nav` (SettingsNavItem rows of the tree: select_page(page), tap_chevron(page)), `tabs` (the card's tabs),
 `section_crumb`, `has_section_crumb`, `page_crumb` (SettingsCrumb: select_page(page)), `can_go_back`,
-`can_go_forward`, `can_apply`; go_back(), go_forward(), ok(), apply_draft() (Apply), close() (Cancel, Esc, ×). Which
-page shows: `is_group_page` (a section's page: `links`, SettingsNavItem), `is_language_page`, `is_tiles_page`,
-`is_system_page`, `is_subscriptions_page`, `is_versions_page`, `is_configurations_page`, `is_folders_page`,
-`is_terminal_page`, `is_terminal_app_page`, `is_history_page`, `is_shortcuts_page`. Esc: cancel_editing() first.
+`can_go_forward`, `can_apply`, `can_save`; go_back(), go_forward(), ok(), apply_draft() (Apply), close() (Cancel,
+Esc, ×). Which page shows: `is_group_page` (a section's page: `links`, SettingsNavItem), `is_language_page`,
+`is_tiles_page`, `is_system_page`, `is_subscriptions_page`, `is_versions_page`, `is_configurations_page`,
+`is_method_page`, `is_folders_page`, `is_terminal_page`, `is_terminal_app_page`, `is_history_page`,
+`is_shortcuts_page`. Esc: cancel_editing() first.
 
 Language: `language_options` (SelectOption[Language]), `selected_language`; choose_language(language).
 
@@ -57,6 +58,11 @@ select_config(id)), `new_config_options` (SelectOption[str]: add_config_from(val
 `has_subscription_config_rows`, `tray_variable_rows` (TrayVariableRow); choose_launch_agent(agent), remove_config(),
 copy_config(), remove_flag(), move_flag_up(), move_flag_down(), remove_variable().
 
+Method: `method_rows` (LaunchMethodRow: choose_default_method(id), install_helper(id)), `subscription_method_rows`
+(SubscriptionMethodRow: choose_subscription_method(value)), `has_subscription_method_rows`, `is_searching_apps`,
+`method_blocked_by`, `is_method_blocked`, `method_blocked_text`, `launch_apps` (and `launch_apps_changed`);
+show_launch_apps(apps) (the controller's answer).
+
 Folders: `folder_pinned`, `folder_last_used`, `last_folder_text`, `pinned_folder_text`; use_last_folder(),
 pin_folder(), choose_folder().
 
@@ -90,6 +96,7 @@ from agents_tray.presentation.settings.select_option import SelectOption
 from agents_tray.presentation.settings.vm_config_commands import ConfigCommandsPart
 from agents_tray.presentation.settings.vm_history import HistoryPart
 from agents_tray.presentation.settings.vm_hotkeys import NO_PROBLEMS, HotkeysPart
+from agents_tray.presentation.settings.vm_methods import MethodsPart
 from agents_tray.presentation.settings.vm_navigation import NavigationPart
 from agents_tray.presentation.settings.vm_subscriptions import SubscriptionsPart
 from agents_tray.presentation.settings.vm_support import start
@@ -103,7 +110,14 @@ _log = logging.getLogger(__name__)
 
 
 class SettingsViewModel(
-    NavigationPart, SubscriptionsPart, TilesPart, HistoryPart, HotkeysPart, VersionsPart, ConfigCommandsPart
+    NavigationPart,
+    SubscriptionsPart,
+    TilesPart,
+    HistoryPart,
+    HotkeysPart,
+    VersionsPart,
+    ConfigCommandsPart,
+    MethodsPart,
 ):
     def __init__(
         self,
@@ -135,6 +149,7 @@ class SettingsViewModel(
         self._init_hotkeys()
         self._init_versions()
         self._init_configurations()
+        self._init_methods()
         self._update_search()
 
     @property
@@ -215,6 +230,8 @@ class SettingsViewModel(
         self._show_settings()
         if self.is_versions_page:
             self._refresh_versions(False)
+        if self.is_method_page:
+            self._refresh_launch_apps(False)
 
     def closed(self) -> None:
         """The settings closed: a recording in progress stops; the draft, edits, problems, the history and the search
@@ -232,6 +249,7 @@ class SettingsViewModel(
         self.cancel_editing()
         self._forget_history()
         self._forget_version_picks()
+        self._forget_methods()
         self._automatic_terminal = None
         self.query = ""
         self._show_settings()
@@ -259,13 +277,17 @@ class SettingsViewModel(
         self._change(self._with_draft(terminal=TerminalTarget.NEW_TAB))
 
     def ok(self) -> None:
-        """Saves the draft and closes."""
+        """Saves the draft and closes; nothing while a chosen IDE lacks the plugin."""
+        if not self.can_save:
+            return
         self.apply_draft()
         self._close()
 
     def apply_draft(self) -> None:
         """Apply (and OK): a recording in progress stops, then the draft is saved and the pages show the saved
         settings."""
+        if not self.can_save:
+            return
         self._stop_recording()
         pending = self._draft
         self._draft = drafts.NONE
@@ -317,7 +339,8 @@ class SettingsViewModel(
                 self.changed("terminal_new_window", "terminal_new_tab")
             app = self._draft.terminal_app
             self._show_terminal_app(app.app if app is not None else config.terminal_app)
-        self.changed("can_apply")
+        self._show_methods()
+        self.changed("can_apply", "can_save")
         self._update_search()
 
     def _show_terminal_app(self, app: str | None) -> None:

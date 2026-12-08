@@ -190,6 +190,11 @@ public struct SettingsAPI: Sendable {
     public func setVersionPref(agent: AgentKind, pref: AgentVersionPref) async throws {
         try await rpc.perform(BackendMethod.settingsSetVersionPref, params: SettingsSetVersionPrefParams(agent: agent, pref: pref))
     }
+
+    /// settings.setSubscriptionLaunch
+    public func setSubscriptionLaunch(agent: AgentKind, accountId: String, appId: String?) async throws {
+        try await rpc.perform(BackendMethod.settingsSetSubscriptionLaunch, params: SettingsSetSubscriptionLaunchParams(agent: agent, accountId: accountId, appId: appId))
+    }
 }
 
 /// AgentsTray.Protocol.Api.IInstallationsApi
@@ -292,6 +297,16 @@ public struct LaunchAPI: Sendable {
     /// launch.automaticTerminal
     public func automaticTerminal() async throws -> String {
         try await rpc.call(BackendMethod.launchAutomaticTerminal, params: nil)
+    }
+
+    /// launch.apps
+    public func apps(fresh: Bool) async throws -> LaunchAppsSnapshot {
+        try await rpc.call(BackendMethod.launchApps, params: LaunchAppsParams(fresh: fresh))
+    }
+
+    /// launch.installHelper
+    public func installHelper(appId: String) async throws -> HelperInstallOutcome {
+        try await rpc.call(BackendMethod.launchInstallHelper, params: LaunchInstallHelperParams(appId: appId))
     }
 }
 
@@ -509,6 +524,34 @@ private struct SettingsSetVersionPrefParams: Encodable, Sendable {
     }
 }
 
+private struct SettingsSetSubscriptionLaunchParams: Encodable, Sendable {
+    let agent: AgentKind
+    let accountId: String
+    let appId: String?
+
+    enum CodingKeys: String, CodingKey {
+        case agent
+        case accountId
+        case appId
+    }
+}
+
+private struct LaunchAppsParams: Encodable, Sendable {
+    let fresh: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case fresh
+    }
+}
+
+private struct LaunchInstallHelperParams: Encodable, Sendable {
+    let appId: String
+
+    enum CodingKeys: String, CodingKey {
+        case appId
+    }
+}
+
 private struct InstallationsScanParams: Encodable, Sendable {
     let agent: AgentKind
 
@@ -629,6 +672,7 @@ private struct LaunchOpenFolderParams: Encodable, Sendable {
 public enum BackendNotification: Sendable {
     case stateChanged(PublishedState)
     case scriptFailed(ScriptFailure)
+    case helperSilent(HelperSilence)
 
     /// The notification a message is, read from its line; nil for a method this client does not know.
     public static func decode(method: String, line: Data, using decoder: JSONDecoder) throws -> Self? {
@@ -637,6 +681,8 @@ public enum BackendNotification: Sendable {
             return .stateChanged(try decoder.decode(RpcParamsEnvelope<PublishedState>.self, from: line).params)
         case BackendMethod.scriptFailed:
             return .scriptFailed(try decoder.decode(RpcParamsEnvelope<ScriptFailure>.self, from: line).params)
+        case BackendMethod.helperSilent:
+            return .helperSilent(try decoder.decode(RpcParamsEnvelope<HelperSilence>.self, from: line).params)
         default:
             return nil
         }

@@ -2,7 +2,7 @@
 
 /// The protocol's version, the backend's folder in the data folder and its socket there.
 public enum BackendProtocol {
-    public static let version = 1
+    public static let version = 2
     public static let instanceFolder = "backend"
     public static let socketName = "backend.sock"
 }
@@ -13,6 +13,7 @@ public enum BackendMethod {
     public static let exit = "backend.exit"
     public static let stateChanged = "state.changed"
     public static let scriptFailed = "launch.scriptFailed"
+    public static let helperSilent = "launch.helperSilent"
     public static let sessionsScan = "sessions.scan"
     public static let sessionsHistory = "sessions.history"
     public static let sessionsRecentFolders = "sessions.recentFolders"
@@ -38,6 +39,7 @@ public enum BackendMethod {
     public static let settingsTogglePinnedSession = "settings.togglePinnedSession"
     public static let settingsSetSubscriptionConfig = "settings.setSubscriptionConfig"
     public static let settingsSetVersionPref = "settings.setVersionPref"
+    public static let settingsSetSubscriptionLaunch = "settings.setSubscriptionLaunch"
     public static let installationsSnapshot = "installations.snapshot"
     public static let installationsScan = "installations.scan"
     public static let installationsCachedFeed = "installations.cachedFeed"
@@ -55,5 +57,7 @@ public enum BackendMethod {
     public static let launchOpenFolder = "launch.openFolder"
     public static let launchOpenDataFolder = "launch.openDataFolder"
     public static let launchAutomaticTerminal = "launch.automaticTerminal"
+    public static let launchApps = "launch.apps"
+    public static let launchInstallHelper = "launch.installHelper"
     public static let launchSettings = "launch.settings"
 }

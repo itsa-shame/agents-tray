@@ -20,10 +20,13 @@ from agents_tray.presentation.tasks import spawn
 from agents_tray.protocol.models import (
     AgentKind,
     AutomationPermission,
+    HelperInstallOutcome,
+    HelperSilence,
     HistoryFolders,
     Hotkey,
     HotkeyAction,
     Language,
+    LaunchAppsSnapshot,
     LaunchRequest,
     ScriptFailure,
     SeedItem,
@@ -314,6 +317,27 @@ class AgentActions(VersionActions):
             case _:
                 title, message = texts.launch_error, failure.error
         spawn(self.info(title, message), _log, "launch: tell the failed osascript")
+
+    async def launch_apps(self, fresh: bool) -> LaunchAppsSnapshot:
+        """The apps the backend found (the card and the settings read them); raises BackendError when it cannot."""
+        return await self._backend.launch.apps(fresh)
+
+    async def install_helper(self, app_id: str) -> HelperInstallOutcome:
+        return await self._backend.launch.install_helper(app_id)
+
+    def set_subscription_launch(self, agent: AgentKind, account_id: str, app_id: str | None) -> None:
+        """A tile's "Launch in": its own method (an app's code), or None to follow the default; saved at once."""
+        self._change(lambda: self._backend.settings.set_subscription_launch(agent, account_id, app_id))
+
+    def tell_helper_silent(self, silence: HelperSilence, apps: LaunchAppsSnapshot | None) -> None:
+        """An IDE launch no plugin took (the backend's launch.helperSilent notification)."""
+        texts = self._texts
+        name = texts.app_name_in(apps, silence.app_id) if apps is not None else silence.app_id
+        spawn(
+            self.info(texts.launch_error, texts.format_with(texts.helper_silent_text, name)),
+            _log,
+            "launch: tell the silent helper",
+        )
 
     async def _apply_settings(self, draft: SettingsDraft) -> None:
         if not await self._try_change(lambda: self._backend.settings.apply(draft)):

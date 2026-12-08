@@ -483,6 +483,12 @@ public sealed partial class AgentActions(
             case LaunchOutcome.CliMissing missing:
                 await InfoAsync(errorTitle, missing.Path);
                 break;
+            case LaunchOutcome.AppMissing missing:
+                await TellAppMissingAsync(missing);
+                break;
+            case LaunchOutcome.HelperMissing missing:
+                await TellMethodAsync(Texts.Fill(T.HelperMissingText, missing.Name));
+                break;
             case LaunchOutcome.Failed failed:
                 await InfoAsync(errorTitle, failed.Error);
                 break;

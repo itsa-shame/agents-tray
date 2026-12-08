@@ -19,7 +19,7 @@ from agents_tray.presentation.history.view_model import SessionSearchViewModel
 from agents_tray.presentation.platform import CardDirection
 from agents_tray.presentation.shell.actions import CardActions
 from agents_tray.presentation.texts import Texts
-from agents_tray.protocol.models import RecentSession, TileLook, TileMode
+from agents_tray.protocol.models import LaunchAppsSnapshot, RecentSession, TileLook, TileMode
 
 RECENT_SESSION_COUNT = 5
 """The recent finished sessions the card lists (pins included)."""
@@ -107,6 +107,7 @@ class CardState(Bindable):
         """A right click on a tile (its id): the tile's menu."""
         self.config_menu_requested = Event[str]()
         """The configuration in a tile's details was clicked: its configuration menu (the tile's id)."""
+        self._launch_apps: LaunchAppsSnapshot | None = None
         self.page_turned = Event[int]()
         """The tiles turned to another page: +1 forward, -1 back (the view slides the new page in from that side)."""
 
@@ -128,6 +129,16 @@ class CardState(Bindable):
     def show_hotkeys(self) -> bool:
         """The settings offer global shortcuts (C# handed it to the SettingsViewModel it made)."""
         return self._show_hotkeys
+
+    @property
+    def launch_apps(self) -> LaunchAppsSnapshot | None:
+        """The launch methods found: each tile shows its own one's icon (set by the controller; the next apply()
+        shows it)."""
+        return self._launch_apps
+
+    @launch_apps.setter
+    def launch_apps(self, value: LaunchAppsSnapshot | None) -> None:
+        self._launch_apps = value
 
     @property
     def search(self) -> SessionSearchViewModel:

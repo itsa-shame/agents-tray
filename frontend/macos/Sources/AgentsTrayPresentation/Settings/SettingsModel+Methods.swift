@@ -1,0 +1,84 @@
+import AgentsTrayProtocol
+import Foundation
+
+/// Settings › Launch › Method: the apps agents can start in (asked of the backend when the page shows), the default one
+/// and each subscription's own, drafted like the other choices. An IDE needs the tray's plugin: "Install Plugin"
+/// installs it, and OK / Apply wait while a chosen IDE lacks it (only while the draft changes the methods).
+extension SettingsModel {
+    /// The methods the page shows: the drafted ones, else the saved ones.
+    public var shownMethods: LaunchMethods { draft.methods ?? config?.launchMethods ?? .none }
+
+    /// The apps are not known yet: the page says it is looking.
+    public var isSearchingApps: Bool { launchApps == nil }
+
+    public var methodRows: [MethodRow] {
+        guard let apps = launchApps else { return [] }
+        return MethodsPage.rows(apps, shownMethods, texts, installing: installingApps, notes: installNotes)
+    }
+
+    public var subscriptionMethodRows: [SubscriptionMethodRow] {
+        guard let apps = launchApps else { return [] }
+        return MethodsPage.subscriptionRows(tiles, apps, shownMethods, texts)
+    }
+
+    /// The chosen IDE that lacks the plugin, when one blocks saving.
+    public var methodBlockedBy: LaunchApp? {
+        draft.methods == nil ? nil : MethodsPage.blockedBy(launchApps, shownMethods)
+    }
+
+    public var methodBlockedText: String {
+        methodBlockedBy.map { Texts.format(texts.methodSaveBlocked, texts.appName($0)) } ?? ""
+    }
+
+    public func chooseDefaultMethod(_ appId: String) {
+        let id = launchApps.map { appId == $0.systemId ? nil : appId } ?? appId
+        changeMethods(shownMethods.withDefault(id))
+    }
+
+    public func chooseSubscriptionMethod(_ row: SubscriptionMethodRow, _ value: String) {
+        changeMethods(shownMethods.withSubscription(row.agent, row.accountId,
+                                                    value == MethodsPage.inheritOption ? nil : value))
+    }
+
+    /// The apps from the backend (`fresh`: a new scan, as when the page opens or a plugin went in).
+    public func refreshLaunchApps(fresh: Bool) {
+        guard !loadingApps else { return }
+        loadingApps = true
+        let api = api
+        Task {
+            defer { loadingApps = false }
+            if let apps = try? await api.launch.apps(fresh: fresh) { showLaunchApps(apps) }
+        }
+    }
+
+    /// The card's own answer (or the page's) about the apps: the page and the blocking follow it.
+    public func showLaunchApps(_ apps: LaunchAppsSnapshot) {
+        guard launchApps != apps else { return }
+        launchApps = apps
+        onLaunchAppsChanged?(apps)
+    }
+
+    public func installHelper(_ appId: String) {
+        guard !installingApps.contains(appId) else { return }
+        installingApps.insert(appId)
+        let api = api
+        Task {
+            let outcome: HelperInstallOutcome
+            do {
+                outcome = try await api.launch.installHelper(appId: appId)
+            } catch {
+                outcome = HelperInstallOutcome(state: .missing, restartNeeded: false,
+                                               error: error.localizedDescription)
+            }
+            installingApps.remove(appId)
+            let name = launchApps.map { texts.appName($0, appId) } ?? appId
+            installNotes[appId] = outcome.error.map { Texts.format(texts.pluginInstallFailed, $0) }
+                ?? (outcome.restartNeeded ? Texts.format(texts.pluginRestartNote, name) : "")
+            if let apps = try? await api.launch.apps(fresh: true) { showLaunchApps(apps) }
+        }
+    }
+
+    private func changeMethods(_ methods: LaunchMethods) {
+        change { $0.with(methods: methods) }
+    }
+}

@@ -17,6 +17,9 @@ public sealed class MacTerminalCommands : ITerminalCommands
 {
     public const string OsaScript = "/usr/bin/osascript";
 
+    /// <summary>macOS's open: an app with arguments (<c>open -na &lt;app&gt; --args …</c>), a folder in an app.</summary>
+    public const string Open = "/usr/bin/open";
+
     /// <summary>When claude is not found in the usual places the login shell's PATH resolves it.</summary>
     public const string BareClaude = "claude";
 

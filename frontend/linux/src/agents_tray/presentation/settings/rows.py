@@ -14,7 +14,7 @@ from agents_tray.presentation.settings.models import ShortcutGroup
 from agents_tray.presentation.settings.page_ids import SettingsPageId
 from agents_tray.presentation.settings.select_option import SelectOption
 from agents_tray.presentation.texts import Texts
-from agents_tray.protocol.models import AgentKind, HotkeyAction, TileColor, TileMode
+from agents_tray.protocol.models import AgentKind, HotkeyAction, LaunchApp, TileColor, TileMode
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -156,6 +156,51 @@ class SubscriptionConfigRow:
     subscription's id (choose_subscription_config(option.value))."""
 
     id: str
+    name: str
+    options: tuple[SelectOption[str], ...]
+    selected: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LaunchMethodRow:
+    """An app on the Method page: a radio row (the default method: choose_default_method(id)), its icon, name and
+    where it is; an IDE also with its plugin's state, "Install Plugin" while it lacks it or has an older one
+    (install_helper(id)), and what the last install said (`note`)."""
+
+    app: LaunchApp
+    name: str
+    detail: str
+    is_default: bool
+    helper_text: str
+    show_install: bool
+    install_text: str
+    is_installing: bool
+    note: str
+
+    @property
+    def id(self) -> str:
+        return self.app.id
+
+    @property
+    def has_helper_text(self) -> bool:
+        return bool(self.helper_text)
+
+    @property
+    def has_note(self) -> bool:
+        return bool(self.note)
+
+    @property
+    def can_install(self) -> bool:
+        return self.show_install and not self.is_installing
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SubscriptionMethodRow:
+    """A subscription and the launch method it starts in: a select (the default, named, or one of the apps) whose
+    options carry the subscription's key (choose_subscription_method(option.value)); `key` is the agent's code and
+    the subscription's id (claude:work)."""
+
+    key: str
     name: str
     options: tuple[SelectOption[str], ...]
     selected: str

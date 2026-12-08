@@ -20,4 +20,13 @@
         <InternalsVisibleTo Include="AgentsTray.Backend.Tests"/>
     </ItemGroup>
 
+    <!--
+      The JetBrains plugin the backend installs (BackendOptions.JetBrainsPlugin: helpers\ beside it), when
+      helpers/jetbrains/build.py has built it; the publish scripts build it first.
+    -->
+    <ItemGroup Condition="Exists('..\..\..\helpers\jetbrains\build\agents-tray-launcher.jar')">
+        <None Include="..\..\..\helpers\jetbrains\build\agents-tray-launcher.jar" Link="helpers\agents-tray-launcher.jar"
+              CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
+
 </Project>

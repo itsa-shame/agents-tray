@@ -81,6 +81,19 @@ class Language(enum.StrEnum):
     RU = "ru"
 
 
+class LaunchAppKind(enum.StrEnum):
+    TERMINAL = "terminal"
+    VS_CODE = "vsCode"
+    JET_BRAINS = "jetBrains"
+
+
+class LaunchHelperState(enum.StrEnum):
+    NOT_NEEDED = "notNeeded"
+    MISSING = "missing"
+    OUTDATED = "outdated"
+    INSTALLED = "installed"
+
+
 class LimitWindow(enum.StrEnum):
     FIVE_HOUR = "fiveHour"
     WEEKLY = "weekly"
@@ -228,6 +241,7 @@ class AppConfig:
     pinned_sessions: tuple[PinnedSession, ...]
     versions: Mapping[AgentKind, AgentVersionPref]
     launch_configs: Mapping[AgentKind, AgentLaunchConfigs]
+    launch_methods: LaunchMethods
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -275,6 +289,19 @@ class FreezeState:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class HelperInstallOutcome:
+    state: LaunchHelperState
+    restart_needed: bool
+    error: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HelperSilence:
+    app_id: str
+    folder: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class HistoryFolders:
     pinned: tuple[str, ...] | None = None
     hidden: tuple[str, ...] | None = None
@@ -294,6 +321,23 @@ class Hotkeys:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class LaunchApp:
+    id: str
+    kind: LaunchAppKind
+    name: str
+    path: str
+    icon: str | None = None
+    version: str | None = None
+    helper: LaunchHelperState
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LaunchAppsSnapshot:
+    apps: tuple[LaunchApp, ...]
+    system_id: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class LaunchArgument:
     flag: str
     value: str | None = None
@@ -308,9 +352,27 @@ class LaunchConfig:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class LaunchMethodChoice:
+    agent: AgentKind
+    account_id: str
+    app_id: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LaunchMethods:
+    default_id: str | None = None
+    subscriptions: tuple[LaunchMethodChoice, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class LaunchOutcomeAgentNotFound:
     agent: AgentKind
     command: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LaunchOutcomeAppMissing:
+    app_id: str
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -331,6 +393,12 @@ class LaunchOutcomeFailed:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LaunchOutcomeFolderMissing:
     folder: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LaunchOutcomeHelperMissing:
+    app_id: str
+    name: str
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -465,6 +533,7 @@ class SettingsDraft:
     versions: VersionChoices | None = None
     launch: Mapping[AgentKind, AgentLaunchConfigs] | None = None
     terminal_app: TerminalAppChoice | None = None
+    methods: LaunchMethods | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -543,6 +612,8 @@ type LaunchOutcome = (
     | LaunchOutcomeCliMissing
     | LaunchOutcomeAgentNotFound
     | LaunchOutcomeClaudeNotFound
+    | LaunchOutcomeAppMissing
+    | LaunchOutcomeHelperMissing
     | LaunchOutcomeFailed
 )
 type SessionStopOutcome = SessionStopOutcomeNotRunning | SessionStopOutcomeStopped | SessionStopOutcomeFailed
@@ -565,6 +636,8 @@ LAUNCH_OUTCOME_CODEC: Codec[LaunchOutcome] = union_of(
         "cliMissing": LaunchOutcomeCliMissing,
         "agentNotFound": LaunchOutcomeAgentNotFound,
         "claudeNotFound": LaunchOutcomeClaudeNotFound,
+        "appMissing": LaunchOutcomeAppMissing,
+        "helperMissing": LaunchOutcomeHelperMissing,
         "failed": LaunchOutcomeFailed,
     }
 )
@@ -697,6 +770,7 @@ register(
         Field("pinned_sessions", "pinnedSessions", list_of(obj(PinnedSession))),
         Field("versions", "versions", dict_of(enum_of(AgentKind), obj(AgentVersionPref))),
         Field("launch_configs", "launchConfigs", dict_of(enum_of(AgentKind), obj(AgentLaunchConfigs))),
+        Field("launch_methods", "launchMethods", obj(LaunchMethods)),
     ),
 )
 register(
@@ -749,6 +823,21 @@ register(
     ),
 )
 register(
+    HelperInstallOutcome,
+    (
+        Field("state", "state", enum_of(LaunchHelperState)),
+        Field("restart_needed", "restartNeeded", BOOL),
+        Field("error", "error", opt(STR)),
+    ),
+)
+register(
+    HelperSilence,
+    (
+        Field("app_id", "appId", STR),
+        Field("folder", "folder", STR),
+    ),
+)
+register(
     HistoryFolders,
     (
         Field("pinned", "pinned", opt(list_of(STR))),
@@ -771,6 +860,25 @@ register(
     ),
 )
 register(
+    LaunchApp,
+    (
+        Field("id", "id", STR),
+        Field("kind", "kind", enum_of(LaunchAppKind)),
+        Field("name", "name", STR),
+        Field("path", "path", STR),
+        Field("icon", "icon", opt(STR)),
+        Field("version", "version", opt(STR)),
+        Field("helper", "helper", enum_of(LaunchHelperState)),
+    ),
+)
+register(
+    LaunchAppsSnapshot,
+    (
+        Field("apps", "apps", list_of(obj(LaunchApp))),
+        Field("system_id", "systemId", STR),
+    ),
+)
+register(
     LaunchArgument,
     (
         Field("flag", "flag", STR),
@@ -787,11 +895,30 @@ register(
     ),
 )
 register(
+    LaunchMethodChoice,
+    (
+        Field("agent", "agent", enum_of(AgentKind)),
+        Field("account_id", "accountId", STR),
+        Field("app_id", "appId", STR),
+    ),
+)
+register(
+    LaunchMethods,
+    (
+        Field("default_id", "defaultId", opt(STR)),
+        Field("subscriptions", "subscriptions", list_of(obj(LaunchMethodChoice))),
+    ),
+)
+register(
     LaunchOutcomeAgentNotFound,
     (
         Field("agent", "agent", enum_of(AgentKind)),
         Field("command", "command", STR),
     ),
+)
+register(
+    LaunchOutcomeAppMissing,
+    (Field("app_id", "appId", STR),),
 )
 register(LaunchOutcomeClaudeNotFound, ())
 register(
@@ -805,6 +932,13 @@ register(
 register(
     LaunchOutcomeFolderMissing,
     (Field("folder", "folder", STR),),
+)
+register(
+    LaunchOutcomeHelperMissing,
+    (
+        Field("app_id", "appId", STR),
+        Field("name", "name", STR),
+    ),
 )
 register(LaunchOutcomeStarted, ())
 register(
@@ -942,6 +1076,7 @@ register(
         Field("versions", "versions", opt(obj(VersionChoices))),
         Field("launch", "launch", opt(dict_of(enum_of(AgentKind), obj(AgentLaunchConfigs)))),
         Field("terminal_app", "terminalApp", opt(obj(TerminalAppChoice))),
+        Field("methods", "methods", opt(obj(LaunchMethods))),
     ),
 )
 register(

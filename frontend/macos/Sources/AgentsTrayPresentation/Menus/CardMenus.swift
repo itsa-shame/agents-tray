@@ -33,7 +33,8 @@ public enum CardMenus {
     /// "Default folder" to pin one; then the tile's configurations when given.
     public static func folders(_ config: AppConfig, texts: Texts, recentFolders: [String],
                                start: @escaping @MainActor (String) -> Void, choose: @escaping @MainActor () -> Void,
-                               actions: any CardActions, configurations: [MenuEntry]? = nil) -> [MenuEntry]
+                               actions: any CardActions, configurations: [MenuEntry]? = nil,
+                               launchMethods: [MenuEntry]? = nil) -> [MenuEntry]
     {
         var entries: [MenuEntry] = FolderChoices.startIn(config, recentFolders: recentFolders).enumerated().map { index, folder in
             .command(folder, isDefault: index == 0) { start(folder) }
@@ -42,6 +43,33 @@ public enum CardMenus {
                     .submenu(texts.defaultFolderMenu, defaultFolder(config, texts: texts, recentFolders: recentFolders,
                                                                     actions: actions))]
         if let configurations { entries += [.separator, .submenu(texts.configurationMenu, configurations)] }
+        if let launchMethods { entries.append(.submenu(texts.launchMethodMenu, launchMethods)) }
+        return entries
+    }
+
+    /// A tile's "Launch in": the default method (named), then every app found (the tile's own choice checked), then
+    /// "Edit launch methods…". An IDE that lacks the plugin says so and opens the Method page, where it is installed.
+    public static func tileLaunch(_ apps: LaunchAppsSnapshot, methods: LaunchMethods, agent: AgentKind,
+                                  accountId: String, texts: Texts, actions: any CardActions) -> [MenuEntry]
+    {
+        let choice = methods.choiceOf(agent, accountId)
+        var entries: [MenuEntry] = [
+            .command(texts.methodDefault(texts.appName(apps, apps.resolve(methods.defaultId))), id: "launch-default",
+                     isChecked: choice == nil) {
+                actions.setTileLaunch(agent: agent, accountId: accountId, appId: nil)
+            },
+            .separator
+        ]
+        entries += apps.apps.map { app in
+            .command(MethodsPage.optionText(app, texts), id: "launch:\(app.id)", isChecked: choice == app.id) {
+                if app.lacksPlugin {
+                    actions.openSettings(.method)
+                } else {
+                    actions.setTileLaunch(agent: agent, accountId: accountId, appId: app.id)
+                }
+            }
+        }
+        entries += [.separator, .command(texts.editLaunchMethods, id: "edit-launch-methods") { actions.openSettings(.method) }]
         return entries
     }
 
@@ -103,11 +131,12 @@ public enum CardMenus {
 
     /// A right click on a tile: its configuration, hide it, its background (the current one checked), the tiles page.
     public static func tile(_ row: AccountRow, look: TileLook, configs: AgentLaunchConfigs, texts: Texts,
-                            actions: any CardActions) -> [MenuEntry]
+                            actions: any CardActions, launchMethods: [MenuEntry]? = nil) -> [MenuEntry]
     {
         [
             .submenu(texts.configurationMenu, tileConfig(configs, agent: row.agent, accountId: row.id, texts: texts,
-                                                         actions: actions)),
+                                                         actions: actions))
+        ] + (launchMethods.map { [MenuEntry.submenu(texts.launchMethodMenu, $0)] } ?? []) + [
             .separator,
             .command(texts.hideTile, id: "hide-tile") {
                 actions.setTileLook(row.id, TileLook(hidden: true, color: look.color))

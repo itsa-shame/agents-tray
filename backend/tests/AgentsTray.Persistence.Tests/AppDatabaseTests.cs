@@ -7,8 +7,8 @@ public class AppDatabaseTests
     private static readonly string[] Tables =
     [
         "accounts", "agent_versions", "default_accounts", "general_settings", "history_folders", "hotkeys",
-        "launch_agents", "launch_arguments", "launch_choices", "launch_configs", "launch_variables", "pinned_sessions",
-        "tile_looks"
+        "launch_agents", "launch_arguments", "launch_choices", "launch_configs", "launch_methods", "launch_variables",
+        "pinned_sessions", "tile_looks"
     ];
 
     [Fact]
@@ -34,7 +34,7 @@ public class AppDatabaseTests
         database.Migrate();
 
         using var context = database.CreateContext();
-        Assert.Single(context.Database.GetAppliedMigrations());
+        Assert.Equal(AppDatabase.SchemaVersion, context.Database.GetAppliedMigrations().Count());
         Assert.Empty(context.Database.GetPendingMigrations());
     }
 

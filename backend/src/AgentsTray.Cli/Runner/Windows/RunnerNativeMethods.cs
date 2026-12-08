@@ -68,6 +68,22 @@ internal static partial class RunnerNativeMethods
     [LibraryImport("user32.dll")]
     public static partial nint GetAncestor(nint window, uint flags);
 
+    /// <summary>The top-level windows one by one: <c>FindWindowEx(0, previous, null, null)</c>.</summary>
+    [LibraryImport("user32.dll", EntryPoint = "FindWindowExW", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial nint FindWindowEx(nint parent, nint after, string? className, string? windowName);
+
+    [LibraryImport("user32.dll")]
+    public static partial uint GetWindowThreadProcessId(nint window, out uint processId);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetWindowTextW", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial int GetWindowText(nint window, [Out] char[] text, int size);
+
+    /// <summary><see cref="GwOwner" />: the window's owner (0 for a window of its own).</summary>
+    [LibraryImport("user32.dll")]
+    public static partial nint GetWindow(nint window, uint command);
+
+    public const uint GwOwner = 4;
+
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool IsWindowVisible(nint window);

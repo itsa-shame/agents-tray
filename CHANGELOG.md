@@ -3,6 +3,23 @@
 A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and published as one GitHub release,
 `vX.Y.Z`, with the three archives; its notes here cover all three, and the release shows its version's section.
 
+## Unreleased
+
+### Launch methods
+
+- Agents can start in other terminals and in IDEs. Settings › Launch › Method lists what the computer has: Windows
+  Terminal, the console window, WezTerm, Alacritty on Windows; Terminal, iTerm2, Ghostty, WezTerm, kitty, Alacritty on
+  macOS; the terminal emulators found on Linux; and on every system VS Code (also Insiders, VSCodium, Cursor) and
+  JetBrains IDEs. One method is the default; a subscription can have its own (the page's table, or **Launch in ▸** in a
+  tile's menu and the arrow next to **New agent**). Without a choice agents start where they did before.
+- Each tile shows its launch method's icon in its top-right corner (the app's own icon), and its tooltip names it.
+- In an IDE the agent runs in the IDE's own terminal, in a tab of the folder's window: the tray opens the folder in the
+  IDE and a small plugin of the tray starts the agent there. **Install Plugin** on the page installs it (VS Code loads
+  it at once, a JetBrains IDE after its next start); while a chosen IDE lacks it, OK and Apply wait. Clicking the
+  session in the card brings the IDE forward with the agent's tab; **Stop** ends it and closes the tab.
+- A method that is gone, an IDE without its plugin and an IDE launch the plugin did not pick up within three minutes are
+  each told in a message with the way to the Method page.
+
 ## 0.9.0 — 2026-12-08
 
 ### Apps

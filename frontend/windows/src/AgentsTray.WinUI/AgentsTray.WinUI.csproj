@@ -99,10 +99,13 @@
             <AgentsTrayHelperFolder Include="@(AgentsTrayHelperAssembly->'%(RootDir)%(Directory)')"/>
             <AgentsTrayHelperFiles Include="%(AgentsTrayHelperFolder.Identity)agents-tray-cli*;%(AgentsTrayHelperFolder.Identity)agents-tray-backend*"/>
             <AgentsTrayHelperLibraries Include="%(AgentsTrayHelperFolder.Identity)*.dll"/>
+            <!-- The backend's own libraries (the app builds none of them) follow every build; a copied one was left stale. -->
             <AgentsTrayHelperFiles Include="@(AgentsTrayHelperLibraries)"
-                                   Condition="!Exists('$(OutDir)%(AgentsTrayHelperLibraries.Filename)%(AgentsTrayHelperLibraries.Extension)')"/>
+                                   Condition="!Exists('$(OutDir)%(AgentsTrayHelperLibraries.Filename)%(AgentsTrayHelperLibraries.Extension)') Or '%(AgentsTrayHelperLibraries.Filename)' == 'AgentsTray.Backend' Or '%(AgentsTrayHelperLibraries.Filename)' == 'AgentsTray.Persistence'"/>
             <AgentsTrayHelperNatives Include="%(AgentsTrayHelperFolder.Identity)runtimes\**\*.*" Base="%(AgentsTrayHelperFolder.Identity)"/>
+            <AgentsTrayIdeHelpers Include="%(AgentsTrayHelperFolder.Identity)helpers\*.*"/>
         </ItemGroup>
+        <Copy SourceFiles="@(AgentsTrayIdeHelpers)" DestinationFolder="$(OutDir)helpers" SkipUnchangedFiles="true"/>
         <Copy SourceFiles="@(AgentsTrayHelperFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true"/>
         <Copy SourceFiles="@(AgentsTrayHelperNatives)" DestinationFiles="@(AgentsTrayHelperNatives->'$(OutDir)runtimes\%(RecursiveDir)%(Filename)%(Extension)')"
               SkipUnchangedFiles="true"/>

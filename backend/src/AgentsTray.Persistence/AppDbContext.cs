@@ -39,6 +39,8 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbC
 
     public DbSet<LaunchChoiceEntity> LaunchChoices => Set<LaunchChoiceEntity>();
 
+    public DbSet<LaunchMethodEntity> LaunchMethods => Set<LaunchMethodEntity>();
+
     public DbSet<AccountEntity> Accounts => Set<AccountEntity>();
 
     public DbSet<DefaultAccountEntity> DefaultAccounts => Set<DefaultAccountEntity>();
@@ -55,6 +57,7 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbC
             .ApplyConfiguration(new LaunchAgentEntityConfiguration())
             .ApplyConfiguration(new LaunchConfigEntityConfiguration())
             .ApplyConfiguration(new LaunchChoiceEntityConfiguration())
+            .ApplyConfiguration(new LaunchMethodEntityConfiguration())
             .ApplyConfiguration(new AccountEntityConfiguration())
             .ApplyConfiguration(new DefaultAccountEntityConfiguration());
         SnakeCaseNames.Apply(modelBuilder.Model);

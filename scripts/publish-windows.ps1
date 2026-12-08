@@ -26,6 +26,16 @@ if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed for the client' }
 dotnet publish (Join-Path $repo 'backend\src\AgentsTray.Cli\AgentsTray.Cli.csproj') -c Release -r win-x64 `
     --self-contained false -p:PublishReadyToRun=true -o $Output --nologo -v quiet
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed for the CLI' }
+# The JetBrains plugin goes beside the backend (helpers\): built first, so the backend's publish carries it.
+# The Store's python3 / python aliases (WindowsApps) only offer to install Python: skipped.
+$python = Get-Command python, python3 -CommandType Application -ErrorAction SilentlyContinue |
+    Where-Object { $_.Source -notlike '*\WindowsApps\*' } | Select-Object -First 1
+if ($python) {
+    & $python.Source -I (Join-Path $repo 'helpers\jetbrains\build.py')
+    if ($LASTEXITCODE -ne 0) { Write-Warning 'The JetBrains plugin did not build: JetBrains IDEs cannot get it from this build.' }
+} else {
+    Write-Warning 'No Python: the JetBrains plugin is not built, JetBrains IDEs cannot get it from this build.'
+}
 dotnet publish (Join-Path $repo 'backend\src\AgentsTray.BackendHost\AgentsTray.BackendHost.csproj') -c Release -r win-x64 `
     --self-contained false -p:PublishReadyToRun=true -o $Output --nologo -v quiet
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed for the backend' }

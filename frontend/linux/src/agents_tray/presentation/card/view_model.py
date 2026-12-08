@@ -100,7 +100,7 @@ class CardViewModel(TilesMixin, PanelsMixin):
         self._set("folder_pinned", state.config.pinned_folder is not None)
         self._view = state.config.subscription_view
         self._looks = state.config.tiles
-        rows = account_rows(snapshot, state, texts, show_agent)
+        rows = account_rows(snapshot, state, texts, show_agent, self._launch_apps)
         shown = [row for row in rows if not tile_looks.is_hidden(self._looks, row.id)]
         self._show_accounts(shown)
         self._set_hidden_tile_count(len(rows) - len(shown))

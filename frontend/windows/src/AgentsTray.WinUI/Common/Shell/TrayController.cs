@@ -127,6 +127,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
         WireCard();
         WireHistory();
         WireSettings();
+        WireLaunchMethods();
         if (_options.IsScreenshotRun)
         {
             // No tray, no shortcuts, no refresh: the run renders the windows off-screen and quits.
@@ -160,6 +161,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
         _timer.Tick += async (_, _) => await RefreshAsync();
         _timer.Start();
         _ = RefreshAsync();
+        _ = RefreshLaunchAppsAsync();
         _logger.LogInformation("started");
         if (_options.ShowCard) ShowCard();
     }
@@ -175,6 +177,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
         WindowEvent?.Invoke(this, "card-shown");
         SetRefreshInterval(OpenRefresh);
         _ = RefreshAsync();
+        _ = RefreshLaunchAppsAsync();
     }
 
     public void HideCard()

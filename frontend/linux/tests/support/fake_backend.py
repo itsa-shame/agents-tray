@@ -7,6 +7,7 @@ import json
 from collections.abc import Callable
 from typing import Any, cast
 
+from agents_tray.protocol import api
 from agents_tray.protocol._wire import obj, to_json
 from agents_tray.protocol.models import (
     AccountsState,
@@ -17,6 +18,7 @@ from agents_tray.protocol.models import (
     HistoryFolders,
     Hotkeys,
     Language,
+    LaunchMethods,
     PublishedState,
     TerminalTarget,
 )
@@ -59,10 +61,11 @@ def config(language: Language = Language.EN) -> AppConfig:
         pinned_sessions=(),
         versions={},
         launch_configs={},
+        launch_methods=LaunchMethods(subscriptions=()),
     )
 
 
-def welcome(protocol: int = 1, build: str | None = "b1", language: Language = Language.EN) -> BackendWelcome:
+def welcome(protocol: int = api.VERSION, build: str | None = "b1", language: Language = Language.EN) -> BackendWelcome:
     accounts = AccountsState(
         accounts=(),
         default_account_id="main",

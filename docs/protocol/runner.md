@@ -91,6 +91,7 @@ Result: [RunnerStopResult](#runnerstopresult).
 | `startedAt` | date-time |  | when it started the agent |
 | `build` | string | yes | the build it was made from (`<Version>+<commit>`) |
 | `tty` | string | yes | its terminal device on macOS and Linux (`/dev/ttys003`, `/dev/pts/2`); null on Windows |
+| `launch` | string | yes | the IDE launch request it came from (`run --launch <id>`, [ide-helpers.md](ide-helpers.md)): the backend asks that IDE's helper to show its tab; null in a terminal |
 
 ### RunnerWelcome
 

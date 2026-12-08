@@ -1,0 +1,132 @@
+# Launch methods
+
+Settings › Launch › Method: where agents start — the terminal of **Launch › Terminal** (the system's terminal: typed
+there, else picked automatically), any other terminal emulator on PATH, a VS Code build or a JetBrains IDE (its own
+terminal, through the tray's plugin) — the default method, each subscription's own, the icon in a tile's corner, a
+tile's **Launch in** menu, and the launches in each. The draft and the search are in [06-settings.md](06-settings.md);
+configurations in [08-launch-configurations.md](08-launch-configurations.md).
+
+The IDE cases need VS Code (`code` on PATH) and a JetBrains IDE (Toolbox, `/opt` or snap); `<vscode-ext>` is
+`~/.vscode/extensions`, `<jb-plugins>` the IDE's plugins folder (`~/.local/share/JetBrains/<IDE><version>`). Requests
+the tray leaves for the plugins are in `<data>/ide/requests/`. Stop every agent a case starts with its own exit
+(`/exit`) before the next case.
+
+## The page
+
+### LCH-01 · What the page shows
+`P1` · `safe`
+
+1. Open the settings, **Launch › Method**.
+
+**Expect:**
+- The page is the first under **Launch**, before **Folders** and **Terminal**.
+- **Where agents start** lists **Terminal (<the terminal Launch › Terminal resolves to>)** first with `system` and that
+  program's full path (`/usr/bin/xdg-terminal-exec`), then every other emulator found on PATH (GNOME Terminal /
+  Console / Ptyxis, kitty, foot…; the system's one not again), then the IDEs found, each with its version, its path and
+  its icon from the icon theme (the theme's terminal icon for xdg-terminal-exec, a glyph when there is none).
+- An IDE has a line under it with its plugin's state and **Install Plugin** while it lacks it.
+- **Subscriptions:** lists every subscription with a select reading **Default (Terminal (…))**.
+
+### LCH-02 · The system terminal until another is chosen
+`P1` · `config`
+
+**Needs:** clean data.
+
+1. Read the radios. Close the settings. Click **New agent**.
+
+**Expect:**
+- The first row is checked; the agent opens in the terminal Launch › Terminal names, as before this feature.
+- Each tile's corner shows that terminal's icon; its tooltip ends with `Starts in: Terminal (…)`.
+
+### LCH-03 · A new agent in another terminal
+`P1` · `agent` `config`
+
+**Needs:** a second emulator on PATH.
+
+1. Check it on the page, **OK**, **New agent**.
+
+**Expect:**
+- That emulator opens in the folder running the agent; `general_settings.launch_app` is its program name.
+- **Stop** on the session's row ends the agent and its window closes.
+
+### LCH-04 · A subscription's own method
+`P1` · `config`
+
+1. Set one subscription to the second emulator in **Subscriptions:**, keep the default, **OK**. Start an agent on each
+   tile.
+
+**Expect:**
+- `launch_methods` has its row; its tile's corner shows the other icon; each agent opens in its own method.
+
+### LCH-05 · A tile's "Launch in"
+`P2` · `config`
+
+1. Right-click (or open the menu of) a tile: **Launch in ▸**; pick an app, then **Default (…)**. The arrow next to
+   **New agent** has **Launch in ▸** too.
+
+**Expect:**
+- Default first, every app, **Edit launch methods…**; the choice is saved at once and the corner icon follows; an IDE
+  without the plugin reads `<name> (plugin needed)` and opens the Method page.
+
+### LCH-06 · An IDE without the plugin blocks saving
+`P1` · `safe`
+
+1. Check an IDE without the plugin.
+
+**Expect:**
+- A red line asks to install its plugin or choose another method; **OK** and **Apply** are insensitive; **Cancel**
+  works.
+
+## IDEs
+
+### LCH-07 · The VS Code extension from the page
+`P1` · `system`
+
+1. **Install Plugin** next to Visual Studio Code.
+
+**Expect:**
+- **Plugin installed**; `<vscode-ext>/agentstray.agents-tray-launcher-<version>/` exists.
+
+### LCH-08 · A new agent in VS Code's terminal
+`P1` · `agent` `config`
+
+1. Check **Visual Studio Code**, **OK**, **New agent**; then `/exit`.
+
+**Expect:**
+- VS Code opens the folder and a terminal tab **Claude** runs the agent; `<data>/ide/requests/` empties; the tab closes
+  after `/exit`.
+
+### LCH-09 · The JetBrains plugin from the page
+`P1` · `system`
+
+1. **Install Plugin** next to the JetBrains IDE.
+
+**Expect:**
+- "Restart <IDE> to load the plugin."; `<jb-plugins>/agents-tray-launcher/lib/agents-tray-launcher.jar` exists; after a
+  restart the IDE lists **Agents Tray Launcher**.
+
+### LCH-10 · A new agent in a JetBrains IDE's terminal
+`P1` · `agent` `config`
+
+1. Check the IDE (restarted after LCH-09), **OK**, **New agent**; then `/exit`.
+
+**Expect:**
+- The IDE opens the folder as a project and its **Terminal** tool window shows a tab **Claude** running the agent; the
+  tab closes after `/exit`.
+
+### LCH-11 · Focus and Stop of a session in an IDE
+`P2` · `agent`
+
+1. Click the session's row, then **Stop**.
+
+**Expect:**
+- The IDE shows the agent's tab (the window comes forward where the compositor allows it); Stop ends the agent.
+
+### LCH-12 · A method that is gone
+`P2` · `config`
+
+1. Quit the app; `sqlite3 ~/.local/share/AgentsTray/agents-tray.db "update general_settings set launch_app = 'wezterm'"`
+   without WezTerm installed. Start the app; **New agent**.
+
+**Expect:**
+- A dialog says WezTerm is not on this computer any more, with **Open Settings**; nothing opens.

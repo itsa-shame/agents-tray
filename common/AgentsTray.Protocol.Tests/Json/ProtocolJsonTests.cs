@@ -75,6 +75,17 @@ public class ProtocolJsonTests
     }
 
     [Fact]
+    public void The_launch_methods_come_back_equal()
+    {
+        Assert.Equal(Samples.Config.LaunchMethods, RoundTrip(Samples.Config).LaunchMethods);
+        Assert.Equal(Samples.Apps, RoundTrip(Samples.Apps));
+        Assert.Equal(Samples.HelperInstall, RoundTrip(Samples.HelperInstall));
+        Assert.Equal(Samples.Silence, RoundTrip(Samples.Silence));
+        Assert.Contains("\"subscriptions\":[{\"agent\":\"claude\",\"accountId\":\"work\",\"appId\":\"vscode\"}",
+            JsonSerializer.Serialize(Samples.Config.LaunchMethods, ProtocolJson.Options));
+    }
+
+    [Fact]
     public void Every_case_of_every_hierarchy_has_a_sample()
     {
         Assert.Equal(DomainPolymorphism.CasesOf(typeof(SwitchPlan)).Count, Samples.Plans.Count);

@@ -25,6 +25,7 @@ def test_the_tree_lists_sections_before_their_pages_and_follows_what_the_platfor
         SettingsPageId.VERSIONS,
         SettingsPageId.CONFIGURATIONS,
         SettingsPageId.LAUNCH,
+        SettingsPageId.METHOD,
         SettingsPageId.FOLDERS,
         SettingsPageId.TERMINAL,
         SettingsPageId.HISTORY,
@@ -40,6 +41,7 @@ def test_the_tree_lists_sections_before_their_pages_and_follows_what_the_platfor
         SettingsPageId.VERSIONS,
         SettingsPageId.CONFIGURATIONS,
         SettingsPageId.LAUNCH,
+        SettingsPageId.METHOD,
         SettingsPageId.FOLDERS,
         SettingsPageId.HISTORY,
     ]
@@ -72,8 +74,12 @@ def test_the_path_runs_from_the_top_section_to_the_page() -> None:
 
 
 def test_a_section_lists_the_pages_under_it() -> None:
-    assert settings_tree.children(FULL, SettingsPageId.LAUNCH) == (SettingsPageId.FOLDERS, SettingsPageId.TERMINAL)
-    assert settings_tree.children(PLAIN, SettingsPageId.LAUNCH) == (SettingsPageId.FOLDERS,)
+    assert settings_tree.children(FULL, SettingsPageId.LAUNCH) == (
+        SettingsPageId.METHOD,
+        SettingsPageId.FOLDERS,
+        SettingsPageId.TERMINAL,
+    )
+    assert settings_tree.children(PLAIN, SettingsPageId.LAUNCH) == (SettingsPageId.METHOD, SettingsPageId.FOLDERS)
     assert settings_tree.children(FULL, SettingsPageId.AGENTS) == (
         SettingsPageId.SUBSCRIPTIONS,
         SettingsPageId.VERSIONS,

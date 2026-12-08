@@ -66,6 +66,7 @@ struct SettingsView: View {
             case .subscriptions: SubscriptionsPage(model: model)
             case .versions: VersionsPageView(model: model)
             case .configurations: ConfigurationsPage(model: model)
+            case .method: MethodPage(model: model)
             case .folders: FoldersPage(model: model)
             case .history: HistoryFoldersPage(model: model)
             default: GroupPage(model: model)
@@ -84,7 +85,8 @@ struct SettingsView: View {
                 .control("settings-apply", text: model.texts.applyButton, enabled: model.canApply, actions: ControlActions(click: { model.applyChanges() }))
             Button(model.texts.okButton) { model.ok() }
                 .keyboardShortcut(.defaultAction)
-                .control("settings-ok", text: model.texts.okButton, actions: ControlActions(click: { model.ok() }))
+                .disabled(!model.canSave)
+                .control("settings-ok", text: model.texts.okButton, enabled: model.canSave, actions: ControlActions(click: { model.ok() }))
         }
         .padding(12)
     }

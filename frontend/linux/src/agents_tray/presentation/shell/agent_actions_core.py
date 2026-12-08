@@ -18,12 +18,15 @@ from agents_tray.protocol.backend import BackendState, RemoteBackend
 from agents_tray.protocol.models import (
     AccountsChange,
     AgentKind,
+    LaunchAppsSnapshot,
     LaunchOutcome,
     LaunchOutcomeAgentNotFound,
+    LaunchOutcomeAppMissing,
     LaunchOutcomeClaudeNotFound,
     LaunchOutcomeCliMissing,
     LaunchOutcomeFailed,
     LaunchOutcomeFolderMissing,
+    LaunchOutcomeHelperMissing,
     LaunchOutcomeStarted,
     LaunchRequest,
 )
@@ -58,6 +61,8 @@ class AgentActionsCore:
         self._host = host
         self._dialogs = dialogs
         self._installed_agents = installed_agents
+        self.open_method_settings: Callable[[], None] = lambda: None
+        """Opens Settings › Launch › Method (the controller sets it)."""
 
     @property
     def _state(self) -> BackendState:
@@ -96,9 +101,29 @@ class AgentActionsCore:
                 await self.info(error_title, folder)
             case LaunchOutcomeCliMissing(path=path):
                 await self.info(error_title, path)
+            case LaunchOutcomeAppMissing(app_id=app_id):
+                await self._tell_app_missing(app_id)
+            case LaunchOutcomeHelperMissing(name=name):
+                await self._tell_method(texts.format_with(texts.helper_missing_text, name))
             case LaunchOutcomeFailed(error=failure):
                 await self.info(error_title, failure)
         return False
+
+    async def _tell_method(self, message: str) -> None:
+        """A launch method gone, or an IDE without the plugin: said, with the way to the Method page."""
+        texts = self._texts
+        if await self._confirm(texts.launch_error, message, texts.open_method_settings):
+            self.open_method_settings()
+
+    async def _tell_app_missing(self, app_id: str) -> None:
+        apps: LaunchAppsSnapshot | None = None
+        try:
+            apps = await self._backend.launch.apps(False)
+        except BackendError:
+            _log.exception("launch: the apps could not be read")
+        texts = self._texts
+        name = texts.app_name_in(apps, app_id) if apps is not None else app_id
+        await self._tell_method(texts.format_with(texts.app_missing_text, name))
 
     def _change(self, change: Callable[[], Awaitable[None]]) -> None:
         """A change to the settings, started now; one that cannot be saved is told in a dialog."""

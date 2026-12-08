@@ -1251,4 +1251,85 @@
     <data name="AgentDefaultNone" xml:space="preserve">
     <value>Как у агента (нет)</value>
   </data>
+    <data name="SettingsMethod" xml:space="preserve">
+    <value>Способ запуска</value>
+  </data>
+    <data name="MethodDefaultTitle" xml:space="preserve">
+    <value>Где запускаются агенты</value>
+  </data>
+    <data name="MethodHelp" xml:space="preserve">
+    <value>Новые агенты и продолжения сессий запускаются выбранным здесь способом; у подписки ниже может быть свой. IDE запускает агента в своём терминале через плагин Agents Tray.</value>
+  </data>
+    <data name="MethodSystemTag" xml:space="preserve">
+    <value>системный</value>
+  </data>
+    <data name="MethodPluginMissing" xml:space="preserve">
+    <value>Плагин не установлен</value>
+  </data>
+    <data name="MethodPluginOutdated" xml:space="preserve">
+    <value>Плагин старее этой версии трея</value>
+  </data>
+    <data name="MethodPluginInstalled" xml:space="preserve">
+    <value>Плагин установлен</value>
+  </data>
+    <data name="InstallPlugin" xml:space="preserve">
+    <value>Установить плагин</value>
+  </data>
+    <data name="UpdatePlugin" xml:space="preserve">
+    <value>Обновить плагин</value>
+  </data>
+    <data name="InstallingPlugin" xml:space="preserve">
+    <value>Установка…</value>
+  </data>
+    <data name="PluginRestartNote" xml:space="preserve">
+    <value>Перезапустите {0}, чтобы загрузить плагин.</value>
+  </data>
+    <data name="PluginInstallFailed" xml:space="preserve">
+    <value>Плагин не установлен: {0}</value>
+  </data>
+    <data name="MethodSaveBlocked" xml:space="preserve">
+    <value>Установите плагин для {0}, чтобы сохранить, или выберите другой способ.</value>
+  </data>
+    <data name="MethodSubscriptionsHelp" xml:space="preserve">
+    <value>Подписка без своего способа запускается способом по умолчанию.</value>
+  </data>
+    <data name="MethodDefaultChoice" xml:space="preserve">
+    <value>По умолчанию ({0})</value>
+  </data>
+    <data name="MethodSearching" xml:space="preserve">
+    <value>Поиск терминалов и IDE…</value>
+  </data>
+    <data name="MethodPluginNeeded" xml:space="preserve">
+    <value>{0} (нужен плагин)</value>
+  </data>
+    <data name="LaunchMethodMenu" xml:space="preserve">
+    <value>Запускать в</value>
+  </data>
+    <data name="EditLaunchMethods" xml:space="preserve">
+    <value>Изменить способы запуска…</value>
+  </data>
+    <data name="LaunchMethodTip" xml:space="preserve">
+    <value>Запуск в: {0}</value>
+  </data>
+    <data name="ConsoleAppName" xml:space="preserve">
+    <value>Окно консоли</value>
+  </data>
+    <data name="LinuxTerminalAppName" xml:space="preserve">
+    <value>Терминал ({0})</value>
+  </data>
+    <data name="AppMissingText" xml:space="preserve">
+    <value>{0} больше нет на этом компьютере. Выберите другой способ запуска в Настройки › Запуск › Способ запуска.</value>
+  </data>
+    <data name="HelperMissingText" xml:space="preserve">
+    <value>В {0} ещё нет плагина Agents Tray. Установите его в Настройки › Запуск › Способ запуска.</value>
+  </data>
+    <data name="HelperSilentText" xml:space="preserve">
+    <value>{0} открыл папку, но не запустил агента. Если плагин только что установлен, перезапустите {0}; также проверьте, что плагин включён.</value>
+  </data>
+    <data name="OpenMethodSettings" xml:space="preserve">
+    <value>Открыть настройки</value>
+  </data>
+    <data name="SearchWordsMethod" xml:space="preserve">
+    <value>способ запуска терминал среда разработки иде плагин консоль</value>
+  </data>
 </root>

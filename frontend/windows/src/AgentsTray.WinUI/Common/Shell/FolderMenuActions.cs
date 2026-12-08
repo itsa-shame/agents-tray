@@ -10,4 +10,7 @@ public sealed record FolderMenuActions(Action<string> StartIn, Action Choose, Ac
 {
     /// <summary>The selected tile's "Configuration" entries (<see cref="TrayMenus.TileConfig" />); null = no submenu.</summary>
     public IReadOnlyList<MenuEntry>? Configurations { get; init; }
+
+    /// <summary>The selected tile's "Launch in" entries (<see cref="TrayMenus.TileLaunch" />); null = no submenu.</summary>
+    public IReadOnlyList<MenuEntry>? LaunchMethods { get; init; }
 }

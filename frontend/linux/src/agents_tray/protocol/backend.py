@@ -20,6 +20,7 @@ from agents_tray.protocol.models import (
     AppConfig,
     BackendInfo,
     BackendWelcome,
+    HelperSilence,
     PublishedState,
     ScriptFailure,
 )
@@ -63,6 +64,7 @@ class RemoteBackend:
         self._disposed = False
         self.state = BackendState(welcome)
         self.script_failed = Event[ScriptFailure]()
+        self.helper_silent = Event[HelperSilence]()
         self.sessions = api.SessionsApi(self._call)
         self.subscriptions = api.SubscriptionsApi(self._call)
         self.settings = api.SettingsApi(self._call)
@@ -122,5 +124,7 @@ class RemoteBackend:
                 self.state.publish(from_json(obj(PublishedState), params))
             elif method == api.SCRIPT_FAILED:
                 self.script_failed.emit(from_json(obj(ScriptFailure), params))
+            elif method == api.HELPER_SILENT:
+                self.helper_silent.emit(from_json(obj(HelperSilence), params))
         except WireError:
             _log.exception("backend: a %s notification does not read", method)

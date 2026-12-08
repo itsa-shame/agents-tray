@@ -28,6 +28,7 @@ from agents_tray.protocol.models import (
     AppConfig,
     BackendInfo,
     BackendWelcome,
+    HelperSilence,
     Language,
     LaunchOutcomeStarted,
     LaunchRequest,
@@ -106,6 +107,7 @@ class ScriptedBackend(RemoteBackend):
         info = BackendInfo(data_dir=HOME + "/.local/share/AgentsTray", saves_changes=True)
         self.state = BackendState(BackendWelcome(protocol=api.VERSION, info=info, state=published))
         self.script_failed = Event[ScriptFailure]()
+        self.helper_silent = Event[HelperSilence]()
         self.calls: list[tuple[str, Params]] = []
         self.answers: dict[str, Answer] = {}
         self.sessions = api.SessionsApi(self._call)

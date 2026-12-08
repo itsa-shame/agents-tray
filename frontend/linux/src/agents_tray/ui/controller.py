@@ -32,6 +32,7 @@ from agents_tray.protocol.models import AgentKind, HotkeyAction, SessionsSnapsho
 from agents_tray.protocol.rpc import BackendError
 from agents_tray.startup import StartupOptions
 from agents_tray.ui.card.page import CardPage
+from agents_tray.ui.controller_launch import LaunchMethodsLink
 from agents_tray.ui.controller_menus import CardMenus
 from agents_tray.ui.controller_panels import Panels
 from agents_tray.ui.dialogs import AdwDialogs
@@ -113,6 +114,7 @@ class TrayController:
         self.tips = TipLayer(theme)
         self.panels = Panels(self)
         self.card_menus = CardMenus(self)
+        self._launch: LaunchMethodsLink | None = None
         shell.card.connect("notify::is-active", self._on_active_changed)
         keys = Gtk.EventControllerKey()
         keys.connect("key-pressed", self._on_card_key)
@@ -142,6 +144,9 @@ class TrayController:
         page.set_tips(self.tips)
         self.shell.card.set_content(page)
         self.card_menus.connect(model)
+        self._launch = LaunchMethodsLink(
+            backend, actions, settings, model, lambda: self.last, self.panels.show_settings_page
+        )
         self.panels.connect(model)
         model.adding_changed.connect(self.resize_soon)
         backend.state.changed.connect(self._on_state_changed)
@@ -153,6 +158,7 @@ class TrayController:
         self._update_tray_icon(force=True)
         self._set_refresh_interval(CLOSED_REFRESH)
         spawn(self._refresh(), _log, "refresh")
+        self._launch.refresh()
         _log.info("started on Linux")
         if self.options.show_card:
             GLib.timeout_add(STARTUP_SHOW_DELAY, self._show_once)
@@ -170,6 +176,8 @@ class TrayController:
         self.shell.show_card()
         self._set_refresh_interval(OPEN_REFRESH)
         spawn(self._refresh(), _log, "refresh")
+        if self._launch is not None:
+            self._launch.refresh()
 
     def hide_card(self) -> None:
         if not self.card_visible:

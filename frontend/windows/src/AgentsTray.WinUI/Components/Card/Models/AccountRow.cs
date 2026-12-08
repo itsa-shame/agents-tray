@@ -1,5 +1,6 @@
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.WinUI.Common;
 
@@ -40,6 +41,15 @@ public sealed record AccountRow(
     public string ConfigTip { get; init; } = "";
 
     public bool HasConfig => ConfigName.Length > 0;
+
+    /// <summary>
+    ///     The app a launch on this subscription opens (its own method, else the default, else the system's terminal):
+    ///     the tile's corner shows its icon; null until the apps are known, or when the chosen app is gone.
+    /// </summary>
+    public LaunchApp? LaunchApp { get; init; }
+
+    /// <summary>The tooltip's line naming the launch method ("Starts in: Rider 2026.3"); "" while it is not known.</summary>
+    public string LaunchTip { get; init; } = "";
 
     /// <summary>
     ///     What "New agent" starts with this tile selected: "Claude · Work", "Codex · Main", with the configuration after it
@@ -87,7 +97,8 @@ public sealed record AccountRow(
                         ? $"{ring.Label} {ring.PercentText}"
                         : $"{ring.Label} {ring.PercentText} ({ring.Group})"));
             var tip = rings.Length > 0 ? title + "\n" + rings : title;
-            return ConfigTip.Length > 0 ? tip + "\n" + ConfigTip : tip;
+            tip = ConfigTip.Length > 0 ? tip + "\n" + ConfigTip : tip;
+            return LaunchTip.Length > 0 ? tip + "\n" + LaunchTip : tip;
         }
     }
 

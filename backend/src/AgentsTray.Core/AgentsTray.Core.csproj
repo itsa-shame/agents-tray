@@ -26,4 +26,10 @@
         <InternalsVisibleTo Include="AgentsTray.Core.Tests"/>
     </ItemGroup>
 
+    <!-- The VS Code extension's files: Services\Launch\Ide\VsCodeExtensionPackage writes the .vsix from them. -->
+    <ItemGroup>
+        <EmbeddedResource Include="..\..\..\helpers\vscode\package.json;..\..\..\helpers\vscode\extension.js"
+                          LogicalName="ide-helper/vscode/%(Filename)%(Extension)"/>
+    </ItemGroup>
+
 </Project>

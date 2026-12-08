@@ -36,6 +36,11 @@ final class TrayController: NSObject {
         actions.showHistory = { [weak self] in self?.windows.showHistory() }
         actions.showSettings = { [weak self] page, agent in self?.windows.showSettings(page, folderForm: agent) }
         windows.lastSnapshot = { [weak self] in self?.snapshot }
+        actions.launchApps = { [weak self] in self?.model.launchApps }
+        windows.settings.onLaunchAppsChanged = { [weak self] apps in
+            self?.model.launchApps = apps
+            self?.applyLast()
+        }
     }
 
     /// - Parameter showCard: open the card once the first scan is in (`--show`).
@@ -52,7 +57,22 @@ final class TrayController: NSObject {
             self?.applyLast()
             self?.windows.stateChanged()
         }
+        backend.onHelperSilent = { [weak self] silence in self?.actions.tellHelperSilent(silence) }
         scanning = Task { [weak self] in await self?.scanLoop() }
+        refreshLaunchApps()
+    }
+
+    /// The launch methods the backend found (a scan a few seconds old will do): the tiles' icons and "Launch in" menus,
+    /// and the settings' Method page, follow them.
+    func refreshLaunchApps() {
+        Task { [weak self, backend] in
+            do {
+                let apps = try await backend.api.launch.apps(fresh: false)
+                self?.windows.settings.showLaunchApps(apps)
+            } catch {
+                ClientLog.shared.error("launch: the apps could not be read: \(error.localizedDescription)")
+            }
+        }
     }
 
     func stop() {
@@ -83,6 +103,7 @@ final class TrayController: NSObject {
         let anchor = window.convertToScreen(button.convert(button.bounds, to: nil))
         panel.show(under: anchor, on: window.screen)
         wakeScanner()
+        refreshLaunchApps()
     }
 
     /// The right-click menu: on screen, or handed to the engine.

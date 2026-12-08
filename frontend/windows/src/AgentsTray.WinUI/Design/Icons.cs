@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Config;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
@@ -78,6 +79,23 @@ public static class Icons
     /// <summary>A console window with a prompt.</summary>
     public static string Terminal { get; } =
         "M1.5,2 L10.5,2 L10.5,10 L1.5,10 Z M3.5,4.75 L5.25,6.25 L3.5,7.75 M6.5,7.75 L8.5,7.75";
+
+    /// <summary>Code brackets and a slash: a VS Code build without an icon of its own.</summary>
+    public static string Code { get; } = "M4,3 L1.5,6 L4,9 M8,3 L10.5,6 L8,9 M6.8,2 L5.2,10";
+
+    /// <summary>A square with a bar at its foot: a JetBrains IDE without an icon of its own.</summary>
+    public static string Ide { get; } = "M1.5,1.5 L10.5,1.5 L10.5,10.5 L1.5,10.5 Z M3.5,8.5 L7,8.5";
+
+    /// <summary>The glyph of a launch method's kind, when the app has no icon a client can read.</summary>
+    public static string ForLaunchApp(LaunchAppKind kind)
+    {
+        return kind switch
+        {
+            LaunchAppKind.VsCode => Code,
+            LaunchAppKind.JetBrains => Ide,
+            _ => Terminal
+        };
+    }
 
     /// <summary>A keyboard: keys and a space bar.</summary>
     public static string Keyboard { get; } =

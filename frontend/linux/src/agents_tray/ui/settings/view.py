@@ -52,6 +52,7 @@ from agents_tray.ui.settings.pages_general import (
     TerminalAppPage,
     TerminalPage,
 )
+from agents_tray.ui.settings.pages_method import MethodPage
 from agents_tray.ui.settings.pages_shortcuts import ShortcutsPage
 from agents_tray.ui.settings.pages_subscriptions import SubscriptionsPage
 from agents_tray.ui.settings.pages_tiles import TilesPage
@@ -67,6 +68,7 @@ _PAGE_FLAGS = (
     "is_subscriptions_page",
     "is_versions_page",
     "is_configurations_page",
+    "is_method_page",
     "is_folders_page",
     "is_terminal_page",
     "is_terminal_app_page",
@@ -96,6 +98,7 @@ class SettingsView(Gtk.Box):
         binder.watch(model, ("section_crumb", "has_section_crumb", "page_crumb", "has_results"), self._show_crumbs)
         binder.watch(model, ("can_go_back", "can_go_forward"), self._show_history)
         binder.watch(model, "can_apply", lambda: self._apply.set_sensitive(model.can_apply))
+        binder.watch(model, "can_save", lambda: self._ok.set_sensitive(model.can_save))
         binder.watch(model, _PAGE_FLAGS, self._show_pages)
 
     def focus_query(self) -> None:
@@ -162,6 +165,7 @@ class SettingsView(Gtk.Box):
             (SubscriptionsPage(model, binder, self._reveal), "is_subscriptions_page"),
             (VersionsPage(model, binder), "is_versions_page"),
             (ConfigurationsPage(model, binder), "is_configurations_page"),
+            (MethodPage(model, binder), "is_method_page"),
             (FoldersPage(model, binder), "is_folders_page"),
             (TerminalPage(model, binder), "is_terminal_page"),
             (TerminalAppPage(model, binder), "is_terminal_app_page"),

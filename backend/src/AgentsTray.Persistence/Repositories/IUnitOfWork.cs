@@ -33,6 +33,8 @@ public interface IUnitOfWork : IDisposable
 
     ILaunchChoiceRepository LaunchChoices { get; }
 
+    ILaunchMethodRepository LaunchMethods { get; }
+
     IAccountRepository Accounts { get; }
 
     IDefaultAccountRepository DefaultAccounts { get; }
