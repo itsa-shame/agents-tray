@@ -6,6 +6,7 @@ using AgentsTray.Transport;
 
 namespace AgentsTray.Core.Tests.Instance;
 
+[Collection(ChannelCollection.Name)]
 public class SingleInstanceTests
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);

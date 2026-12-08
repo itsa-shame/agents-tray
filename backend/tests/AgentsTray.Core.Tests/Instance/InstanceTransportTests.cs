@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Core.Tests.Instance;
 
+[Collection(ChannelCollection.Name)]
 public class InstanceTransportTests
 {
     [Theory]
