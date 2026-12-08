@@ -41,6 +41,7 @@ public sealed class RunnerSessionTests : IDisposable
         Assert.Equal(new RunnerFocusResult(true, 77), focus);
         Assert.Equal(new RunnerStopResult(3, 4), stop);
         Assert.Equal(["focus 812", "stop 812 4242"], _platform.Calls);
+        await WaitForAttachAsync();
         Assert.Contains(_logger.At(LogLevel.Information), line => line.Contains("attached to the backend (pid 4242)"));
     }
 
@@ -54,6 +55,8 @@ public sealed class RunnerSessionTests : IDisposable
         await using (var first = new FakeBackend(_data.Path, _data.Path, null))
         {
             await first.WaitForRunnerAsync(AttachWait);
+            // Gone only once the runner read the welcome: closed before, the attach fails quietly and is tried again.
+            await WaitForAttachAsync();
         }
 
         await using var second = new FakeBackend(_data.Path, _data.Path, null);

@@ -20,6 +20,7 @@ namespace AgentsTray.Cli.Tests;
 ///     The built CLI run as a process on a scratch home: what a terminal or an agent sees of it, and what lands in its
 ///     data folder. Only commands that keep to the data folder: the home itself cannot be moved on Windows.
 /// </summary>
+[Collection(ProcessCollection.Name)]
 public sealed class CliProcessTests : IDisposable
 {
     private string[] RunWorkWithPlan =>
