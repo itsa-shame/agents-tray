@@ -35,6 +35,12 @@ public interface ILaunchService
     /// <summary>The folder in the system's file manager.</summary>
     LaunchOutcome OpenFolder(string folder);
 
+    /// <summary>
+    ///     macOS: closes the Terminal window of the tab on <paramref name="tty" /> once nothing runs in it (an agent's run
+    ///     ended with 0); Terminal's default profile would keep it. Elsewhere the terminal closes on its own: nothing.
+    /// </summary>
+    void CloseTerminalWhenDone(string tty);
+
     /// <summary>The Linux terminal agents start in while none is set: what an empty terminal field picks.</summary>
     string AutomaticTerminal();
 }

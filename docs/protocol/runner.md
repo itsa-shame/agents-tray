@@ -1,0 +1,114 @@
+# The runner protocol
+
+How the CLI's `run` (the runner: the process that starts an agent in its terminal tab and waits for it) and the backend
+talk. The clients never speak it: they ask the backend (`sessions.focus`, `sessions.stop` in [methods.md](methods.md)),
+and the backend asks the session's runner. C#: `RunnerProtocol` and `Models/Runner*.cs` in
+`common/AgentsTray.Protocol`, the runner in `backend/src/AgentsTray.Cli/Runner`, the backend's side in
+`backend/src/AgentsTray.Backend/Runners`.
+
+## The connection
+
+- The runner uses the backend's own channel ([README](README.md#the-channel)) and the same messages: JSON-RPC 2.0, one
+  per line, both ends may ask.
+- It connects after the agent started and says `runner.attach` first, instead of `hello`. The connection stays open
+  while the agent runs: the open connection is how the backend knows the runner runs, and the system closes it when
+  the runner ends, however it ends. No heartbeat is sent. When the agent ends it says `runner.end`.
+- Without a backend (the tray not running) the runner tries the channel every 2 s; when the backend goes (an update, the
+  tray quit) it tries again the same way. A backend that refuses the attach (another runner protocol, or a backend from
+  before runners) is tried again every 30 s. The runner never starts a backend and never asks one to exit.
+- A runner is no client: the backend does not count it when it decides to end ("3 s after its last client"), and sends
+  it no notification.
+- The runner logs to `cli-*.log` only (its lines come while the agent owns the terminal).
+
+## `runner.attach`
+
+The runner's first message, with the [RunnerAttach](#runnerattach) itself as `params`. The answer is a
+[RunnerWelcome](#runnerwelcome). A backend of another runner protocol answers an error (`invalidArgument`).
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"runner.attach","params":{"protocol":1,"pid":52010,"agentPid":52014,"agent":"claude","accountId":"main","folder":"C:\\Users\\user\\Projects\\site","can":["focus","stop"],"startedAt":"2026-12-08T12:00:00+00:00","build":"0.8.0+abc1234"}}
+```
+
+## `runner.end`
+
+The runner's last request, once its agent ended: `params` `{"exitCode": integer, "stopped": boolean}`, answered with
+`null` (the runner waits 1 s at most, and first for any request it is still serving, so a stop is answered before the
+run ends). A run ends with 0 after a stop the backend asked for, else with the agent's code. On macOS the backend then
+closes the runner's Terminal window once nothing runs in it when the run ended with 0 (Terminal's default profile keeps
+it, "[Process completed]"); a failed run keeps its window and its last output, as Windows Terminal keeps such a tab.
+Linux terminals close on their own.
+
+## The backend's requests
+
+A session belongs to the runner whose `pid` is the session's process or an ancestor of it (the agent itself, or a
+script in between such as npm's shim), up to 8 levels. The runner checks that the process is its own before it acts
+and answers `invalidArgument` otherwise. The backend asks only for what the runner's `can` lists; a runner that refuses,
+fails or does not answer in time leaves the work to the backend's own way.
+
+### `runner.focus`
+
+Selects the runner's terminal tab and names the window to bring forward. 3 s to answer.
+
+| Parameter | Type |
+|---|---|
+| `pid` | integer: the session's process |
+
+Result: [RunnerFocusResult](#runnerfocusresult).
+
+### `runner.stop`
+
+Ends every process of the session, orphans included, but the runner itself and `spare` with everything below it (the
+backend, when it was started from a terminal inside the session). The runner then ends as a success, so the terminal
+closes the tab. 10 s to answer.
+
+| Parameter | Type |
+|---|---|
+| `pid` | integer: the session's process |
+| `spare` | integer: the backend's process |
+
+Result: [RunnerStopResult](#runnerstopresult).
+
+## What a runner can do, per system
+
+| System | `can` | How |
+|---|---|---|
+| Windows | `focus`, `stop` | The runner puts itself in a job object before it starts the agent, so the agent and everything it starts are in it from their first instruction (a process that asks to break away may). Stop ends the job's processes, in rounds while new ones appear. Focus: the runner's console window is the pseudo console Windows Terminal owns; its owner is the terminal window. The tab is the one titled like the runner's console (UI Automation, a tab-item condition the terminal evaluates); when none or several are, the console takes a unique title for a moment and the tab that shows it is selected. The window's handle goes back for the client to activate. When the job cannot be made, `can` is empty. |
+| macOS, Linux | `stop` | The runner's process group is the session's: a Linux terminal runs the runner as the leader of a session of its own; on macOS it replaces the shell of a Terminal tab, whose `login` leads the group; a shell with job control gives it a group of its own. The agent and what it starts stay in that group, orphans too. Stop ends the group, but the runner and its ancestors (`login`), and every process below one of its members (a tool that started a session of its own), in rounds, with SIGKILL (from `ps -A -o pid=,ppid=,pgid=,comm=`). A runner whose group holds other commands of the shell that ran it (a script) offers no `stop`. No `focus`: the clients bring the session forward themselves (they have the user's click; macOS Terminal by its tab's tty, Hyprland by `hyprctl`). `tty` names the runner's terminal for `runner.end`. |
+
+## Types
+
+### RunnerAttach
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `protocol` | integer |  | the runner protocol it speaks (now 1) |
+| `pid` | integer |  | the runner's process |
+| `agentPid` | integer |  | the process it started (the agent, or the script that starts it) |
+| `agent` | [AgentKind](types.md#agentkind) |  | |
+| `accountId` | string |  | the subscription of the launch |
+| `folder` | string |  | the launch's folder |
+| `can` | string[] |  | the requests it serves: `focus`, `stop` |
+| `startedAt` | date-time |  | when it started the agent |
+| `build` | string | yes | the build it was made from (`<Version>+<commit>`) |
+| `tty` | string | yes | its terminal device on macOS and Linux (`/dev/ttys003`, `/dev/pts/2`); null on Windows |
+
+### RunnerWelcome
+
+| Field | Type | Meaning |
+|---|---|---|
+| `protocol` | integer | the runner protocol the backend speaks |
+| `backendPid` | integer | the backend's process |
+
+### RunnerFocusResult
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `selected` | boolean |  | its tab is the selected one of its window now |
+| `window` | integer | yes | the top-level window that shows the session (Windows: its handle), for the client to bring to the front |
+
+### RunnerStopResult
+
+| Field | Type | Meaning |
+|---|---|---|
+| `ended` | integer | how many of the session's other processes it ended |
+| `started` | integer | how many other processes the session had |

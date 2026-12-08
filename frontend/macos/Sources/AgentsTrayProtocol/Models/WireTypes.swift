@@ -59,6 +59,7 @@ public enum WireTypes {
         "LimitWindow": LimitWindow.self,
         "RecentSession": RecentSession.self,
         "SessionStatus": SessionStatus.self,
+        "SessionFocusOutcome": SessionFocusOutcome.self,
         "SessionStop": SessionStop.self,
         "SessionStopOutcome": SessionStopOutcome.self,
         "SessionsQuery": SessionsQuery.self,

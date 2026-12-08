@@ -126,6 +126,12 @@ public sealed class EngineShell : IPlatformShell
         return !_native || _inner.FocusSession(pid);
     }
 
+    public bool ActivateWindow(long window)
+    {
+        Note("shell", "activate-window", new Dictionary<string, object?> { ["window"] = window });
+        return !_native || _inner.ActivateWindow(window);
+    }
+
     public async Task<string?> PickFolderAsync(Window owner, string initialFolder)
     {
         var args = new Dictionary<string, object?> { ["initialFolder"] = initialFolder };

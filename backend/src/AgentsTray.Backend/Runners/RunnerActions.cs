@@ -1,0 +1,82 @@
+using System.Diagnostics;
+using AgentsTray.Core.Services.Launch;
+using AgentsTray.Domain.Sessions;
+using AgentsTray.Protocol;
+using AgentsTray.Protocol.Rpc;
+using Microsoft.Extensions.Logging;
+
+namespace AgentsTray.Backend.Runners;
+
+/// <summary>
+///     What the backend asks a session's runner to do, and what it does when a runner's run ends. A session without a
+///     runner (started outside the tray, or by the CLI of a version before runners), or whose runner refuses, fails or
+///     does not answer, is not handled here: the caller falls back to its own way.
+/// </summary>
+public sealed class RunnerActions(RunnerRegistry registry, ILaunchService launches, ILogger<RunnerActions> logger)
+{
+    /// <summary>
+    ///     A runner's last request (<see cref="RunnerProtocol.End" />): a run that ended with 0 (the agent's own end, or a
+    ///     stop) closes its terminal where the terminal keeps it (macOS's Terminal); a failed one keeps its last output.
+    /// </summary>
+    public void Ended(RpcConnection connection, int exitCode, bool stopped)
+    {
+        var runner = registry.InfoOf(connection);
+        logger.LogInformation("runner pid {Pid}: {Agent} pid {AgentPid} ended with {ExitCode}{Stopped}", runner?.Pid,
+            runner?.Agent, runner?.AgentPid, exitCode, stopped ? " (stopped)" : "");
+        if (exitCode == 0 && runner?.Tty is { } tty) launches.CloseTerminalWhenDone(tty);
+    }
+
+    public async Task<SessionFocusOutcome> FocusAsync(int pid, CancellationToken cancel)
+    {
+        if (registry.Find(pid, RunnerProtocol.CanFocus) is not { } runner) return SessionFocusOutcome.NotHandled;
+
+        var watch = Stopwatch.StartNew();
+        try
+        {
+            var result = await runner.FocusAsync(pid, cancel).ConfigureAwait(false);
+            logger.LogInformation("focus: pid {Pid} through its runner (pid {Runner}): {Result}, window {Window}, in {Ms} ms",
+                pid, runner.Info.Pid, result.Selected ? "tab selected" : "no tab selected",
+                (object?)result.Window ?? "none", watch.ElapsedMilliseconds);
+            return new SessionFocusOutcome(result.Selected || result.Window is not null, result.Window);
+        }
+        catch (BackendException error)
+        {
+            logger.LogWarning("focus: the runner (pid {Runner}) of pid {Pid} could not: {Message}", runner.Info.Pid, pid,
+                error.Message);
+        }
+        catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+        {
+            logger.LogWarning("focus: the runner (pid {Runner}) of pid {Pid} did not answer within {Seconds} s",
+                runner.Info.Pid, pid, AttachedRunner.FocusTimeout.TotalSeconds);
+        }
+
+        return SessionFocusOutcome.NotHandled;
+    }
+
+    /// <summary>The runner's stop of the session; null when no runner did it (the caller ends the process tree itself).</summary>
+    public async Task<SessionStopOutcome?> StopAsync(SessionStop stop)
+    {
+        if (registry.Find(stop.Pid, RunnerProtocol.CanStop) is not { } runner) return null;
+
+        try
+        {
+            var result = await runner.StopAsync(stop.Pid, Environment.ProcessId).ConfigureAwait(false);
+            logger.LogInformation(
+                "stop: terminated pid {Pid} ({SessionId}) and {Ended} of {Started} processes it started, through its runner (pid {Runner})",
+                stop.Pid, stop.SessionId ?? "?", result.Ended, result.Started, runner.Info.Pid);
+            return new SessionStopOutcome.Stopped(result.Ended, result.Started);
+        }
+        catch (BackendException error)
+        {
+            logger.LogWarning("stop: the runner (pid {Runner}) of pid {Pid} could not ({Message}); ending its tree here",
+                runner.Info.Pid, stop.Pid, error.Message);
+        }
+        catch (OperationCanceledException)
+        {
+            logger.LogWarning("stop: the runner (pid {Runner}) of pid {Pid} did not answer within {Seconds} s; ending its tree here",
+                runner.Info.Pid, stop.Pid, AttachedRunner.StopTimeout.TotalSeconds);
+        }
+
+        return null;
+    }
+}

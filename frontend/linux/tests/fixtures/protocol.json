@@ -498,6 +498,18 @@
       }
     ]
   },
+  "focus_outcomes": {
+    "codec": "list_of(obj(SessionFocusOutcome))",
+    "value": [
+      {
+        "handled": true,
+        "window": 2753736
+      },
+      {
+        "handled": false
+      }
+    ]
+  },
   "draft": {
     "codec": "obj(SettingsDraft)",
     "value": {

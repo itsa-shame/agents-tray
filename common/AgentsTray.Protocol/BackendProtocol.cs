@@ -30,6 +30,7 @@ public static class BackendProtocol
     public const string SessionsScan = "sessions.scan";
     public const string SessionsHistory = "sessions.history";
     public const string SessionsRecentFolders = "sessions.recentFolders";
+    public const string SessionsFocus = "sessions.focus";
     public const string SessionsStop = "sessions.stop";
 
     // ISubscriptionsApi.

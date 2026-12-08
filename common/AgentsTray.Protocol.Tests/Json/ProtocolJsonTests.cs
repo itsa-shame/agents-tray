@@ -120,6 +120,32 @@ public class ProtocolJsonTests
     }
 
     [Fact]
+    public void A_focus_outcome_keeps_its_window()
+    {
+        Assert.All(Samples.FocusOutcomes, outcome => Assert.Equal(outcome, RoundTrip(outcome)));
+        Assert.Equal(["""{"handled":true,"window":2753736}""", """{"handled":false}"""],
+            Samples.FocusOutcomes.Select(outcome => JsonSerializer.Serialize(outcome, ProtocolJson.Options)));
+    }
+
+    [Fact]
+    public void The_runner_s_messages_come_back_equal()
+    {
+        var attach = new RunnerAttach(RunnerProtocol.Version, 52_010, 52_014, AgentKind.Codex, "codex-team",
+            "/home/user/Projects/site", [RunnerProtocol.CanFocus, RunnerProtocol.CanStop], Samples.Now, "0.8.0+abc1234",
+            "/dev/pts/2");
+        var back = RoundTrip(attach);
+
+        Assert.Equal(attach.Can, back.Can);
+        Assert.Equal(attach with { Can = back.Can }, back);
+        Assert.Contains("\"agent\":\"codex\"", JsonSerializer.Serialize(attach, ProtocolJson.Options),
+            StringComparison.Ordinal);
+        Assert.Equal(new RunnerWelcome(1, 51_000), RoundTrip(new RunnerWelcome(1, 51_000)));
+        Assert.Equal(new RunnerFocusResult(true, 0x2a04c8), RoundTrip(new RunnerFocusResult(true, 0x2a04c8)));
+        Assert.Equal(new RunnerFocusResult(false, null), RoundTrip(new RunnerFocusResult(false, null)));
+        Assert.Equal(new RunnerStopResult(4, 5), RoundTrip(new RunnerStopResult(4, 5)));
+    }
+
+    [Fact]
     public void A_change_of_the_subscriptions_keeps_its_error()
     {
         var failed = RoundTrip(AccountsChange.Fail(AccountError.NameTaken));

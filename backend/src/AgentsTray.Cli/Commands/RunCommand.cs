@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using AgentsTray.Cli.Runner;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
@@ -17,6 +18,7 @@ using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Processes;
 using AgentsTray.Persistence.Mapping;
 using AgentsTray.Protocol;
+using AgentsTray.Protocol.Models;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli.Commands;
@@ -25,7 +27,9 @@ namespace AgentsTray.Cli.Commands;
 ///     Runs inside the new terminal tab: starts the agent in the folder and waits for it. For Claude it
 ///     also puts the subscription's token into claude's environment (never on a command line) and
 ///     writes a launch marker; a Codex or Antigravity subscription besides the main one runs on its own
-///     folder (CODEX_HOME; --gemini_dir with the login in a file there).
+///     folder (CODEX_HOME; --gemini_dir with the login in a file there). While the agent runs it is the session's runner
+///     (<see cref="RunnerSession" />): attached to the backend, which asks it to bring the tab forward or stop the session.
+///     A stop the backend asked for ends the run as a success, so the terminal closes the tab.
 /// </summary>
 internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Command
 {
@@ -61,7 +65,33 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
         }
 
         var markers = request.Agent == AgentKind.Claude ? new LaunchMarkerStore(paths.LaunchDir) : null;
-        return StartAndWait(spec, request.AccountId, markers, logger);
+        using var runnerLog = RunnerLog.Create(paths.LogDir);
+        var runnerLogger = runnerLog.CreateLogger(RunnerLog.Category);
+        using var platform = RunnerPlatforms.Prepare(Host.Current, runnerLogger);
+        var process = Start(spec, logger);
+        using (process)
+        {
+            if (markers is not null)
+                TryWriteMarker(markers, new LaunchMarker(process.Id, request.AccountId, DateTimeOffset.UtcNow), logger);
+
+            var attach = new RunnerAttach(RunnerProtocol.Version, Environment.ProcessId, process.Id, request.Agent,
+                request.AccountId, request.Folder, platform.Can, DateTimeOffset.UtcNow, BackendBuild.Current,
+                platform.Tty);
+            await using var runner = new RunnerSession(Path.Combine(paths.DataDir, BackendProtocol.InstanceFolder),
+                attach, platform, runnerLogger);
+            runner.Start();
+            try
+            {
+                await process.WaitForExitAsync();
+                var exitCode = platform.Stopped ? ExitCodes.Ok : process.ExitCode;
+                await runner.EndAsync(exitCode, platform.Stopped);
+                return exitCode;
+            }
+            finally
+            {
+                markers?.Delete(process.Id);
+            }
+        }
     }
 
     /// <summary>
@@ -91,39 +121,20 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
             arguments.Optional("--config", LaunchConfigs.IsId, "a launch configuration id"));
     }
 
-    /// <param name="markers">Where to note the claude process's subscription; null for other agents.</param>
-    private static int StartAndWait(ProcessStartSpec spec, string accountId, LaunchMarkerStore? markers, ILogger logger)
+    /// <summary>The agent in this terminal, with the variables of its plan.</summary>
+    private static Process Start(ProcessStartSpec spec, ILogger logger)
     {
         var info = StartInfoFor(spec);
         ProcessEnvironment.Apply(info, spec.Environment);
-
-        Process? process;
         try
         {
-            process = Process.Start(info);
+            return Process.Start(info)
+                   ?? throw new CommandFailure($"Could not start {Path.GetFileName(spec.FileName)}.");
         }
         catch (Win32Exception error)
         {
             throw new CommandFailure($"Could not start {Path.GetFileName(spec.FileName)}: {error.Message}",
                 cause: error);
-        }
-
-        if (process is null) throw new CommandFailure($"Could not start {Path.GetFileName(spec.FileName)}.");
-
-        using (process)
-        {
-            if (markers is not null)
-                TryWriteMarker(markers, new LaunchMarker(process.Id, accountId, DateTimeOffset.UtcNow), logger);
-
-            try
-            {
-                process.WaitForExit();
-                return process.ExitCode;
-            }
-            finally
-            {
-                markers?.Delete(process.Id);
-            }
         }
     }
 

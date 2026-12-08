@@ -51,6 +51,7 @@ public sealed class BackendMethods
         Add(BackendProtocol.SessionsHistory,
             (p, c) => sessions.HistoryAsync(p.Optional<List<string>>("excludeIds") ?? [], p.Get<int>("max"), c));
         Add(BackendProtocol.SessionsRecentFolders, (p, c) => sessions.RecentFoldersAsync(p.Get<int>("max"), c));
+        Add(BackendProtocol.SessionsFocus, (p, c) => sessions.FocusAsync(p.Get<int>("pid"), c));
         Add(BackendProtocol.SessionsStop, (p, _) => sessions.StopAsync(p.Get<SessionStop>("stop")));
     }
 

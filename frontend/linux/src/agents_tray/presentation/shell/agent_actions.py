@@ -83,15 +83,31 @@ class AgentActions(VersionActions):
         )
 
     async def focus(self, row: SessionRow) -> None:
+        """The session's runner first (it brings its own terminal forward where it can); else the window is looked for
+        here (AgentActions.FocusAsync)."""
+        handled = await self._ask_runner(row.pid)
         try:
-            focused = await self._platform.focus_session(row.pid)
+            focused = handled or await self._platform.focus_session(row.pid)
         except (OSError, RuntimeError):
             _log.exception("focus: pid %s", row.pid)
             focused = False
 
-        _log.info("focus: pid %s %s", row.pid, "brought forward" if focused else "not found")
+        _log.info(
+            "focus: pid %s %s through %s",
+            row.pid,
+            "brought forward" if focused else "not found",
+            "its runner" if handled else "a window search",
+        )
         if not focused:
             await self.info(self._texts.window_not_found, row.title)
+
+    async def _ask_runner(self, pid: int) -> bool:
+        try:
+            outcome = await self._backend.sessions.focus(pid)
+        except BackendError as error:
+            _log.warning("focus: the runner of pid %s could not be asked: %s", pid, error)
+            return False
+        return outcome.handled
 
     def open_folder(self, folder: str | None) -> None:
         if not folder:

@@ -1,5 +1,6 @@
 using AgentsTray.Backend.Api;
 using AgentsTray.Backend.Demo;
+using AgentsTray.Backend.Runners;
 using AgentsTray.Backend.Sessions;
 using AgentsTray.Backend.State;
 using AgentsTray.Core.Services.Agents;
@@ -11,6 +12,7 @@ using AgentsTray.Core.Services.Launch.Helpers;
 using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Sessions;
 using AgentsTray.Core.Services.Sessions.Models;
+using AgentsTray.Core.Services.Sessions.Processes;
 using AgentsTray.Core.Services.Settings;
 using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Core.Services.Subscriptions.Protection;
@@ -48,15 +50,18 @@ public static class BackendFactory
             new ProcessLauncher(options.Os, loggers.CreateLogger<ProcessLauncher>()),
             loggers.CreateLogger<LaunchService>());
         var sessionSource = (ISessionSource?)demo ?? LiveSessions(options, agents, subscriptions, installations, state.Paths, loggers);
+        var runners = new RunnerRegistry(ProcessInspectors.For(options.Os).ParentId);
+        var runnerActions = new RunnerActions(runners, launches, loggers.CreateLogger<RunnerActions>());
 
         var parts = new BackendParts(
             new BackendState(state, opened.Saved),
-            new SessionsApi(sessionSource, new SessionStopper(options.Os, loggers.CreateLogger<SessionStopper>())),
+            new SessionsApi(sessionSource, runnerActions,
+                new SessionStopper(options.Os, runnerActions, loggers.CreateLogger<SessionStopper>())),
             new SubscriptionsApi(subscriptions),
             new SettingsApi(settings),
             new InstallationsApi(installations),
             new LaunchApi(launches, state.Paths.DataDir),
-            state, opened.Saved, sessionSource, installations);
+            state, opened.Saved, sessionSource, installations, runners, runnerActions);
         return new LocalBackend(parts, loggers.CreateLogger<LocalBackend>());
     }
 

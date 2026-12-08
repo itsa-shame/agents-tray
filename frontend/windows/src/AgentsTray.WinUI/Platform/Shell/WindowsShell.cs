@@ -92,6 +92,11 @@ public sealed class WindowsShell(ILoggerFactory loggers) : IPlatformShell
         return TerminalFocus.Focus(pid);
     }
 
+    public bool ActivateWindow(long window)
+    {
+        return TerminalFocus.Activate((IntPtr)window);
+    }
+
     public async Task<string?> PickFolderAsync(Window owner, string initialFolder)
     {
         var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.ComputerFolder };

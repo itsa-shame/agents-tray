@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
@@ -83,12 +84,21 @@ public sealed partial class AgentActions(
             row.SessionId, row.Agent));
     }
 
+    /// <summary>
+    ///     Brings a session's terminal forward: the session's runner (a session the tray started) selects its tab and names
+    ///     the window, which this process, having the user's click, brings to the front; for any other session the window
+    ///     is looked for here.
+    /// </summary>
     public async Task FocusAsync(SessionRow row)
     {
+        var watch = Stopwatch.StartNew();
+        var outcome = await AskRunnerAsync(row.Pid);
         bool focused;
         try
         {
-            focused = await Task.Run(() => shell.FocusSession(row.Pid));
+            focused = outcome.Handled
+                ? outcome.Window is not { } window || await Task.Run(() => shell.ActivateWindow(window))
+                : await Task.Run(() => shell.FocusSession(row.Pid));
         }
         catch (Exception error) when (error is InvalidOperationException or Win32Exception or IOException
                                           or COMException)
@@ -97,8 +107,23 @@ public sealed partial class AgentActions(
             focused = false;
         }
 
-        _logger.LogInformation("focus: pid {Pid} {Result}", row.Pid, focused ? "brought forward" : "not found");
+        _logger.LogInformation("focus: pid {Pid} {Result} through {Path} in {Ms} ms", row.Pid,
+            focused ? "brought forward" : "not found", outcome.Handled ? "its runner" : "a window search",
+            watch.ElapsedMilliseconds);
         if (!focused) await InfoAsync(T.WindowNotFound, row.Title);
+    }
+
+    private async Task<SessionFocusOutcome> AskRunnerAsync(int pid)
+    {
+        try
+        {
+            return await backend.Sessions.FocusAsync(pid);
+        }
+        catch (BackendException error)
+        {
+            _logger.LogWarning("focus: the runner of pid {Pid} could not be asked: {Message}", pid, error.Message);
+            return SessionFocusOutcome.NotHandled;
+        }
     }
 
     public void OpenFolder(string? folder)

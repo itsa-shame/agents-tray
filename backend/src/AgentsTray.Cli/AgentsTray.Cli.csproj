@@ -6,6 +6,8 @@
         <RootNamespace>AgentsTray.Cli</RootNamespace>
         <AssemblyName>agents-tray-cli</AssemblyName>
         <InvariantGlobalization>true</InvariantGlobalization>
+        <!-- The Windows runner's Win32 and UI Automation calls: LibraryImport and source-generated COM (Runner\Windows\). -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     </PropertyGroup>
 
     <ItemGroup>

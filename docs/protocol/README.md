@@ -4,6 +4,8 @@ How a client talks to `agents-tray-backend`: the channel, the messages, the JSON
 implements it by hand from this description; nothing is generated.
 
 - [methods.md](methods.md): the methods, by area, with their parameters and results.
+- [runner.md](runner.md): the CLI's `run` on the backend's channel while its agent runs (attach, focus, stop); clients
+  do not speak it.
 - [types.md](types.md): every type they carry: enums, closed hierarchies, objects with their fields.
 - [samples.md](samples.md): the protocol's samples as JSON.
 
@@ -17,7 +19,7 @@ methods in the API interfaces (`common/AgentsTray.Protocol/Api`), the connection
 | Windows (WinUI, C#) | uses the C# implementation itself (`common/AgentsTray.Client`, `common/AgentsTray.Protocol`) |
 | macOS (Swift) | `frontend/macos/Sources/AgentsTrayProtocol`: `Models/` (types; `WireTypes.swift` lists them by name), `Api/` (`BackendProtocol.swift`: version and method names; `BackendAPI.swift`: the calls), `Wire/`, `Rpc/`, `Transport/`, `Client/` |
 | Linux (Python) | `frontend/linux/src/agents_tray/protocol`: `models.py` (types), `api.py` (methods), `_wire.py` (JSON), `rpc.py`, `connector.py`, `backend.py` |
-| The CLI (C#) | `backend/src/AgentsTray.Cli/Commands/BackendLaunchSettings.cs` (`launch.settings` only) |
+| The CLI (C#) | `backend/src/AgentsTray.Cli/Commands/BackendLaunchSettings.cs` (`launch.settings` only) and `backend/src/AgentsTray.Cli/Runner/RunnerSession.cs` (the [runner protocol](runner.md)) |
 
 ## Changing the protocol
 

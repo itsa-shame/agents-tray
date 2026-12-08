@@ -38,9 +38,23 @@ The folders Claude Code was used in last (its history file), before the first de
 
 Result: string[].
 
+### `sessions.focus`
+
+Asks the runner of the session whose process is `pid` (the CLI that started it from the tray, see
+[runner.md](runner.md)) to select its terminal tab. A session started outside the tray has none: not handled, and the
+client looks for the session's window itself. A handled outcome with a `window` leaves bringing that window to the front
+to the client (on Windows only the process with the user's last input may).
+
+| Parameter | Type |
+|---|---|
+| `pid` | integer |
+
+Result: [SessionFocusOutcome](types.md#sessionfocusoutcome).
+
 ### `sessions.stop`
 
-Ends a session's process and every process it started.
+Ends a session's process and every process it started: through the session's runner when it has one (its terminal then
+closes), else the process tree from one snapshot.
 
 | Parameter | Type |
 |---|---|

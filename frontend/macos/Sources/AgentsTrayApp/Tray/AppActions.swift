@@ -52,10 +52,25 @@ final class AppActions: CardActions {
                              agent: recent.agent))
     }
 
+    /// The session's runner first (`sessions.focus`: it brings its own terminal forward where it can), else the tab is
+    /// looked for here (AgentActions.FocusAsync).
     func focus(_ session: SessionRow) {
         Task {
-            let focused = await focusSession?(session) ?? false
+            let handled = await runnerFocused(session.pid)
+            var focused = handled
+            if !focused { focused = await focusSession?(session) ?? false }
+            ClientLog.shared.information("focus: pid \(session.pid) \(focused ? "brought forward" : "not found") "
+                + "through \(handled ? "its runner" : "a window search")")
             if !focused { await Dialogs.shared.alert(texts.windowNotFound, session.title) }
+        }
+    }
+
+    private func runnerFocused(_ pid: Int) async -> Bool {
+        do {
+            return try await backend.api.sessions.focus(pid: pid).handled
+        } catch {
+            ClientLog.shared.warning("focus: the runner of pid \(pid) could not be asked: \(error.localizedDescription)")
+            return false
         }
     }
 

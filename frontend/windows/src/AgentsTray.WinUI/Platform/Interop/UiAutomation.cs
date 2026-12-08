@@ -10,6 +10,7 @@ namespace AgentsTray.WinUI.Platform.Interop;
 /// </summary>
 internal static partial class UiAutomation
 {
+    public const int ControlTypePropertyId = 30003;
     public const int TabItemControlType = 50019;
     public const int SelectionItemPattern = 10010;
 
@@ -56,6 +57,15 @@ internal static partial class UiAutomation
         for (var i = 0; i < count; i++) yield return array.GetElement(i);
     }
 
+    /// <summary>The tab items below a window, found with a condition the terminal evaluates in its own process.</summary>
+    public static unsafe List<IUIAutomationElement> TabsOf(IUIAutomation automation, IUIAutomationElement window)
+    {
+        // A VARIANT (24 bytes) passed by value travels as a pointer to the caller's copy (x64 and ARM64 conventions).
+        var tabItem = ComVariant.Create(TabItemControlType);
+        var condition = automation.CreatePropertyCondition(ControlTypePropertyId, (nint)(&tabItem));
+        return Elements(window.FindAll(TreeScope.Descendants, condition)).ToList();
+    }
+
     private const uint ClsctxInprocServer = 1;
 
     [LibraryImport("ole32.dll")]
@@ -91,6 +101,10 @@ internal partial interface IUIAutomation
     void ContentViewCondition();
     void CreateCacheRequest();
     IUIAutomationCondition CreateTrueCondition();
+    void CreateFalseCondition();
+
+    /// <param name="value">The VARIANT's address: the header declares it by value, which the ABI passes as a pointer.</param>
+    IUIAutomationCondition CreatePropertyCondition(int propertyId, nint value);
 }
 
 [GeneratedComInterface]

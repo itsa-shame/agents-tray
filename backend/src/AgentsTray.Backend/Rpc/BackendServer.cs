@@ -13,6 +13,9 @@ namespace AgentsTray.Backend.Rpc;
 ///     The backend on its channel: every client a connection of its own, served by <see cref="BackendMethods" />; a
 ///     change of the state and osascript's late failures go to every client. It counts its clients, so the process can
 ///     end when none is left (<see cref="IdleSince" />), and ends at once when one asks (<see cref="ExitRequested" />).
+///     A runner (the CLI's <c>run</c>, <see cref="RunnerProtocol" />) that attaches on a connection is no client: it is kept
+///     in <see cref="LocalBackend.Runners" /> while its connection is open, hears no notification and keeps no backend
+///     running.
 /// </summary>
 public sealed class BackendServer : IAsyncDisposable
 {
@@ -55,7 +58,8 @@ public sealed class BackendServer : IAsyncDisposable
     {
         await _stop.CancelAsync().ConfigureAwait(false);
         _listener.Dispose();
-        foreach (var connection in _connections.Keys) await connection.DisposeAsync().ConfigureAwait(false);
+        foreach (var connection in _connections.Keys.Concat(_backend.Runners.Connections))
+            await connection.DisposeAsync().ConfigureAwait(false);
     }
 
     /// <summary>Accepts clients until disposed.</summary>
@@ -113,6 +117,11 @@ public sealed class BackendServer : IAsyncDisposable
                 var welcome = new BackendWelcome(BackendProtocol.Version, _backend.State.Info, Published(),
                     BackendBuild.Current);
                 return Task.FromResult<JsonElement?>(JsonSerializer.SerializeToElement(welcome, ProtocolJson.Info<BackendWelcome>()));
+            case RunnerProtocol.Attach:
+                return Task.FromResult<JsonElement?>(AttachRunner(connection, parameters.As<RunnerAttach>()));
+            case RunnerProtocol.End:
+                _backend.RunnerActions.Ended(connection, parameters.Get<int>("exitCode"), parameters.Get<bool>("stopped"));
+                return Task.FromResult<JsonElement?>(null);
             case BackendProtocol.Exit:
                 _logger.LogInformation("backend: {Client} asked it to exit", _connections.GetValueOrDefault(connection));
                 _exit.TrySetResult();
@@ -122,13 +131,45 @@ public sealed class BackendServer : IAsyncDisposable
         }
     }
 
+    /// <summary>The connection becomes a runner's: out of the clients, into the runners, until it closes.</summary>
+    private JsonElement AttachRunner(RpcConnection connection, RunnerAttach runner)
+    {
+        if (runner.Protocol != RunnerProtocol.Version)
+        {
+            _logger.LogWarning("backend: runner pid {Pid} speaks runner protocol {Theirs}, this backend {Ours}",
+                runner.Pid, runner.Protocol, RunnerProtocol.Version);
+            throw new BackendException(BackendErrorCode.InvalidArgument,
+                $"The backend speaks runner protocol {RunnerProtocol.Version}, not {runner.Protocol}.");
+        }
+
+        lock (_gate)
+        {
+            if (_connections.TryRemove(connection, out _) && _connections.IsEmpty) _idleSince = DateTime.UtcNow;
+            _backend.Runners.Attach(connection, runner);
+        }
+
+        _logger.LogInformation(
+            "backend: runner pid {Pid} attached ({Agent} pid {AgentPid} in {Folder}, can {Can}, build {Build})",
+            runner.Pid, runner.Agent, runner.AgentPid, runner.Folder,
+            runner.Can.Count == 0 ? "nothing more" : string.Join(",", runner.Can), runner.Build ?? "?");
+        return JsonSerializer.SerializeToElement(new RunnerWelcome(RunnerProtocol.Version, Environment.ProcessId),
+            ProtocolJson.Info<RunnerWelcome>());
+    }
+
     private void Forget(RpcConnection connection)
     {
         lock (_gate)
         {
             if (_connections.TryRemove(connection, out var client))
+            {
                 _logger.LogInformation("backend: {Client} disconnected", client);
-            if (_connections.IsEmpty) _idleSince = DateTime.UtcNow;
+                if (_connections.IsEmpty) _idleSince = DateTime.UtcNow;
+            }
+            else if (_backend.Runners.Detach(connection) is { } runner)
+            {
+                _logger.LogInformation("backend: runner pid {Pid} detached ({Agent} pid {AgentPid})", runner.Pid,
+                    runner.Agent, runner.AgentPid);
+            }
         }
     }
 

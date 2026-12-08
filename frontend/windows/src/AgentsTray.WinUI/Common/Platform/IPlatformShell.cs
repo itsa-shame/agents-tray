@@ -43,8 +43,17 @@ public interface IPlatformShell : IDisposable
     /// <summary>The tray icon's menu, native (it opens outside the card).</summary>
     void ShowTrayMenu(IReadOnlyList<MenuEntry> menu);
 
-    /// <summary>Brings a session's terminal forward. Runs on a background thread.</summary>
+    /// <summary>
+    ///     Finds a session's terminal by its process and brings it forward: for a session without a runner (started outside
+    ///     the tray). Runs on a background thread.
+    /// </summary>
     bool FocusSession(int pid);
+
+    /// <summary>
+    ///     Brings a window to the front that a session's runner named (its terminal, its tab already selected). Runs on a
+    ///     background thread.
+    /// </summary>
+    bool ActivateWindow(long window);
 
     /// <summary>A folder the user picks, or null when they cancel.</summary>
     Task<string?> PickFolderAsync(Window owner, string initialFolder);

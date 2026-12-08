@@ -14,6 +14,27 @@ public class TerminalCommandTests
     private static readonly WindowsTerminalCommands Wt = new();
 
     [Fact]
+    public void A_mac_agent_s_window_closes_by_its_tty_once_nothing_runs_in_it()
+    {
+        var spec = MacTerminalCommands.CloseWhenDone("/dev/ttys004");
+
+        Assert.Equal(MacTerminalCommands.OsaScript, spec.FileName);
+        Assert.Equal("/dev/ttys004", spec.Arguments[^1]);
+        Assert.Contains("set n to count of (processes of t)", spec.Arguments);
+        Assert.Contains("tell application \"Terminal\" to close window id wid", spec.Arguments);
+    }
+
+    [Theory]
+    [InlineData("ttys004")]
+    [InlineData("/dev/pts/2")]
+    [InlineData("/dev/ttys004\" & quit")]
+    [InlineData("")]
+    public void Closing_takes_a_Terminal_device_only(string tty)
+    {
+        Assert.Throws<ArgumentException>(() => MacTerminalCommands.CloseWhenDone(tty));
+    }
+
+    [Fact]
     public void Opens_a_new_window_running_the_cli_in_the_folder()
     {
         var spec = Wt.ForAgent(new LaunchRequest(@"D:\Projects", "main", null), Cli, TerminalTarget.NewWindow);
@@ -65,7 +86,7 @@ public class TerminalCommandTests
         Assert.Equal("/usr/bin/osascript", spec.FileName);
         Assert.Contains("do script (item 1 of argv)", spec.Arguments);
         Assert.Equal(
-            "cd '/Users/user/Projects/it'\\''s mine' && exec '/Users/user/Library/Application Support/AgentsTray/bin/agents-tray-cli' "
+            MacTerminalCommands.ClearScreen + " && cd '/Users/user/Projects/it'\\''s mine' && exec '/Users/user/Library/Application Support/AgentsTray/bin/agents-tray-cli' "
             + $"'run' '--account' 'work' '--resume' '{ResumeId}'",
             spec.Arguments[^1]);
     }
@@ -75,9 +96,9 @@ public class TerminalCommandTests
     {
         var mac = new MacTerminalCommands();
 
-        Assert.Equal("cd '/Users/user' && 'claude' setup-token",
+        Assert.Equal(MacTerminalCommands.ClearScreen + " && cd '/Users/user' && 'claude' setup-token",
             mac.ForSetupToken(MacTerminalCommands.BareClaude, "/Users/user").Arguments[^1]);
-        Assert.Equal("cd '/Users/user' && '/opt/homebrew/bin/claude' setup-token",
+        Assert.Equal(MacTerminalCommands.ClearScreen + " && cd '/Users/user' && '/opt/homebrew/bin/claude' setup-token",
             mac.ForSetupToken("/opt/homebrew/bin/claude", "/Users/user").Arguments[^1]);
         Assert.Throws<ArgumentException>(() => mac.ForSetupToken("relative/claude", "/Users/user"));
         Assert.Throws<ArgumentException>(() =>

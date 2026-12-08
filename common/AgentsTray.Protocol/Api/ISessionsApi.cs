@@ -2,7 +2,7 @@ using AgentsTray.Domain.Sessions;
 
 namespace AgentsTray.Protocol.Api;
 
-/// <summary>The agents' sessions: a scan of the running ones, the finished ones, stopping one.</summary>
+/// <summary>The agents' sessions: a scan of the running ones, the finished ones, bringing one forward, stopping one.</summary>
 public interface ISessionsApi
 {
     /// <summary>Reads every agent now (the client decides how often: the card asks more often while it is open).</summary>
@@ -14,6 +14,12 @@ public interface ISessionsApi
 
     /// <summary>The folders Claude Code was used in last (its history file), before the first detailed scan.</summary>
     Task<IReadOnlyList<string>> RecentFoldersAsync(int max, CancellationToken cancel = default);
+
+    /// <summary>
+    ///     Asks the runner of the session whose process is <paramref name="pid" /> to select its terminal tab; a session
+    ///     started outside the tray has none (not handled: the client looks for its window itself).
+    /// </summary>
+    Task<SessionFocusOutcome> FocusAsync(int pid, CancellationToken cancel = default);
 
     /// <summary>Ends a session's process and every process it started.</summary>
     Task<SessionStopOutcome> StopAsync(SessionStop stop);

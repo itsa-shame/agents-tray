@@ -1,3 +1,4 @@
+using AgentsTray.Backend.Runners;
 using AgentsTray.Backend.Sessions;
 using AgentsTray.Core.Services.Installations;
 using AgentsTray.Core.Services.Settings.State;
@@ -26,6 +27,12 @@ public sealed class LocalBackend : IBackend
 
     public ILaunchApi Launch { get; }
 
+    /// <summary>The runners attached to the backend's channel (<see cref="Rpc.BackendServer" /> keeps it).</summary>
+    internal RunnerRegistry Runners { get; }
+
+    /// <summary>What the backend does for and with its runners (a run's end: <see cref="Rpc.BackendServer" />).</summary>
+    internal RunnerActions RunnerActions { get; }
+
     private readonly IInstallationService _installations;
     private readonly ILogger<LocalBackend> _logger;
     private readonly bool _saved;
@@ -40,6 +47,8 @@ public sealed class LocalBackend : IBackend
         Settings = parts.Settings;
         Installations = parts.Installations;
         Launch = parts.Launch;
+        Runners = parts.Runners;
+        RunnerActions = parts.RunnerActions;
         _state = parts.AppState;
         _saved = parts.Saved;
         _sessions = parts.SessionSource;

@@ -565,6 +565,15 @@ Something a new subscription's folder can start with, copied from the agent's ow
 | `isFolder` | boolean |  |  |
 | `skipChild` | string | yes |  |
 
+### SessionFocusOutcome
+
+The backend's part of bringing a session forward.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `handled` | boolean |  | the session's runner selected its terminal tab; false when it has none or could not (the client then looks for the session's window itself) |
+| `window` | integer | yes | the window the client brings to the front (Windows: its handle); null when nothing is left to bring |
+
 ### SessionStop
 
 A running session to stop: its process, checked to be the same one the card showed (its start), and the processes it started.

@@ -110,6 +110,11 @@ public sealed class LaunchService(
             : new LaunchOutcome.FolderMissing(folder);
     }
 
+    public void CloseTerminalWhenDone(string tty)
+    {
+        if (cli.Os == HostOs.MacOS) Start("close terminal", "-", () => MacTerminalCommands.CloseWhenDone(tty));
+    }
+
     public string AutomaticTerminal()
     {
         return LinuxTerminal(null);

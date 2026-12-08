@@ -521,6 +521,20 @@ a change to a sample changes them by hand, in the same change.
 ]
 ```
 
+## `focusOutcomes`: [SessionFocusOutcome](types.md#sessionfocusoutcome), handled and not
+
+```json
+[
+  {
+    "handled": true,
+    "window": 2753736
+  },
+  {
+    "handled": false
+  }
+]
+```
+
 ## `draft`: [SettingsDraft](types.md#settingsdraft)
 
 ```json

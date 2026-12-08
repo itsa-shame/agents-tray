@@ -213,6 +213,34 @@ public enum SessionStatus: String, WireEnum {
 }
 
 /// AgentsTray.Domain.Sessions.SessionStop
+/// AgentsTray.Domain.Sessions.SessionFocusOutcome
+public struct SessionFocusOutcome: WireModel {
+    public let handled: Bool
+    public let window: Int?
+
+    public init(handled: Bool, window: Int? = nil) {
+        self.handled = handled
+        self.window = window
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case handled
+        case window
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        handled = try container.decode(Bool.self, forKey: .handled)
+        window = try container.decodeIfPresent(Int.self, forKey: .window)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(handled, forKey: .handled)
+        try container.encodeIfPresent(window, forKey: .window)
+    }
+}
+
 public struct SessionStop: WireModel {
     public let pid: Int
     public let procStart: Int?

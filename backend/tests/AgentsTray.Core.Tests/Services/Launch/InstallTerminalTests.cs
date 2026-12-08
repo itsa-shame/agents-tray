@@ -36,7 +36,7 @@ public class InstallTerminalTests
             "/home/user/.local/lib/agents-tray/agents-tray-cli");
 
         Assert.Equal(
-            "cd '/Users/user' && exec '/Users/user/Library/Application Support/AgentsTray/bin/agents-tray-cli' 'install' '--agent' 'claude' '--method' 'native'",
+            MacTerminalCommands.ClearScreen + " && cd '/Users/user' && exec '/Users/user/Library/Application Support/AgentsTray/bin/agents-tray-cli' 'install' '--agent' 'claude' '--method' 'native'",
             mac.Arguments[^1]);
         Assert.Equal(
         [

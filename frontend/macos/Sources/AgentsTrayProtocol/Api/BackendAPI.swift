@@ -63,6 +63,11 @@ public struct SessionsAPI: Sendable {
         try await rpc.call(BackendMethod.sessionsRecentFolders, params: SessionsRecentFoldersParams(max: max))
     }
 
+    /// sessions.focus
+    public func focus(pid: Int) async throws -> SessionFocusOutcome {
+        try await rpc.call(BackendMethod.sessionsFocus, params: SessionsFocusParams(pid: pid))
+    }
+
     /// sessions.stop
     public func stop(stop: SessionStop) async throws -> SessionStopOutcome {
         try await rpc.call(BackendMethod.sessionsStop, params: SessionsStopParams(stop: stop))
@@ -313,6 +318,14 @@ private struct SessionsRecentFoldersParams: Encodable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case max
+    }
+}
+
+private struct SessionsFocusParams: Encodable, Sendable {
+    let pid: Int
+
+    enum CodingKeys: String, CodingKey {
+        case pid
     }
 }
 

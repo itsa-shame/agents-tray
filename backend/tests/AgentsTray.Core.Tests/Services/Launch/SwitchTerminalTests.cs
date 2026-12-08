@@ -35,7 +35,7 @@ public class SwitchTerminalTests
             "/home/user/.local/lib/agents-tray/agents-tray-cli");
 
         Assert.Equal(
-            "cd '/Users/user' && exec '/Users/user/Library/Application Support/AgentsTray/bin/agents-tray-cli' 'switch' '--agent' 'antigravity' "
+            MacTerminalCommands.ClearScreen + " && cd '/Users/user' && exec '/Users/user/Library/Application Support/AgentsTray/bin/agents-tray-cli' 'switch' '--agent' 'antigravity' "
             + "'--install' '/Users/user/.local/bin/agy' '--to' '1.5.18'",
             mac.Arguments[^1]);
         Assert.Equal(

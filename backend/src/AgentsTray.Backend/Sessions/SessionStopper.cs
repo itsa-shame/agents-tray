@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using AgentsTray.Backend.Runners;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Sessions.Models;
 using AgentsTray.Core.Services.Sessions.Processes;
@@ -9,16 +10,23 @@ using Microsoft.Extensions.Logging;
 namespace AgentsTray.Backend.Sessions;
 
 /// <summary>
-///     Stops a session: checks that its process is still the one the card showed, takes the whole tree from one snapshot
-///     before anything ends (ProcessTree; W4), ends the session's process, then the processes it started.
+///     Stops a session: checks that its process is still the one the card showed, then asks its runner (the CLI that
+///     started it from the tray), which ends everything the session started and lets its terminal close. Without a runner
+///     that can, it takes the whole tree from one snapshot before anything ends (ProcessTree; W4), ends the session's
+///     process, then the processes it started.
 /// </summary>
-public sealed class SessionStopper(HostOs os, ILogger<SessionStopper> logger)
+public sealed class SessionStopper(HostOs os, RunnerActions runners, ILogger<SessionStopper> logger)
 {
-    public SessionStopOutcome Stop(SessionStop stop)
+    public async Task<SessionStopOutcome> StopAsync(SessionStop stop)
     {
         if (!ProcessProbes.For(os).IsAlive(stop.Pid, stop.ProcStart, stop.StartedAt))
             return new SessionStopOutcome.NotRunning();
 
+        return await runners.StopAsync(stop).ConfigureAwait(false) ?? StopTree(stop);
+    }
+
+    private SessionStopOutcome StopTree(SessionStop stop)
+    {
         var order = ProcessTree.KillOrder(stop.Pid, ProcessSnapshot(), Environment.ProcessId);
         try
         {

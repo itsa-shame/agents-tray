@@ -33,6 +33,7 @@ from agents_tray.protocol.models import (
     LaunchRequest,
     PublishedState,
     ScriptFailure,
+    SessionFocusOutcome,
     SessionStopOutcomeStopped,
 )
 from agents_tray.protocol.rpc import BackendError, BackendErrorCode
@@ -140,6 +141,8 @@ class ScriptedBackend(RemoteBackend):
             return AccountsChange(value=self.state.accounts)
         if method == api.SESSIONS_STOP:
             return SessionStopOutcomeStopped(ended=1, started=1)
+        if method == api.SESSIONS_FOCUS:
+            return SessionFocusOutcome(handled=False)
         return None
 
 

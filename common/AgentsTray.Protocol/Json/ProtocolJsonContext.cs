@@ -28,6 +28,11 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(PublishedState))]
 [JsonSerializable(typeof(ScriptFailure))]
 [JsonSerializable(typeof(JsonElement))]
+// The runner's connection (RunnerProtocol).
+[JsonSerializable(typeof(RunnerAttach))]
+[JsonSerializable(typeof(RunnerWelcome))]
+[JsonSerializable(typeof(RunnerFocusResult))]
+[JsonSerializable(typeof(RunnerStopResult))]
 // Results.
 [JsonSerializable(typeof(AccountsChange))]
 [JsonSerializable(typeof(AgentFeed))]
@@ -37,6 +42,7 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(IReadOnlyList<SeedItem>))]
 [JsonSerializable(typeof(IReadOnlyList<string>))]
 [JsonSerializable(typeof(LaunchOutcome))]
+[JsonSerializable(typeof(SessionFocusOutcome))]
 [JsonSerializable(typeof(SessionStopOutcome))]
 [JsonSerializable(typeof(SessionsSnapshot))]
 [JsonSerializable(typeof(SwitchPlan))]

@@ -16,6 +16,7 @@ public enum BackendMethod {
     public static let sessionsScan = "sessions.scan"
     public static let sessionsHistory = "sessions.history"
     public static let sessionsRecentFolders = "sessions.recentFolders"
+    public static let sessionsFocus = "sessions.focus"
     public static let sessionsStop = "sessions.stop"
     public static let subscriptionsRename = "subscriptions.rename"
     public static let subscriptionsSetDefault = "subscriptions.setDefault"

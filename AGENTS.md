@@ -101,10 +101,14 @@ backend\src\AgentsTray.Backend    net10.0: the Protocol's API over Core and Pers
                           thread), AnswerLaunch (the CLI's `launch` question, from the saved state only); Api\: one class
                           per API (reads and scans on the thread pool; a change on the caller's thread, saved before it
                           is published); Sessions\: ISessionSource (LiveSessionSource: the sessions and history services;
-                          the demo's), SessionStopper (the process tree, W4); Errors\BackendErrors (Core's failures as
-                          BackendException); Demo\: DemoData (made-up sessions, history, state), DemoVersions,
-                          DemoInstallationService (screenshots); Rpc\: BackendMethods (each protocol method one API
-                          call), BackendServer (a connection per client, hello and exit, state.changed and
+                          the demo's), SessionStopper (the session's runner, else the process tree, W4); Runners\:
+                          RunnerRegistry (the CLI runners attached on the channel; a session's runner is the one whose
+                          process is above the session's), AttachedRunner (runner.focus / runner.stop with their
+                          timeouts), RunnerActions (focus and stop through the runner; not handled without one);
+                          Errors\BackendErrors (Core's failures as BackendException); Demo\: DemoData (made-up sessions,
+                          history, state), DemoVersions, DemoInstallationService (screenshots); Rpc\: BackendMethods
+                          (each protocol method one API call), BackendServer (a connection per client, hello and exit,
+                          runner.attach (a runner is no client: not counted, no notifications), state.changed and
                           launch.scriptFailed to every client, counts its clients)
 backend\src\AgentsTray.BackendHost  agents-tray-backend [--cli <path>] [--instance <folder>] [--demo]: the backend
                           process. BackendLock (<data>/backend/backend.lock: one per data folder), the channel
@@ -226,6 +230,13 @@ backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|an
   Commands\               Command (base: name, usage lines, CommandWindow, options and flags; reads the Arguments,
                           reports a CommandFailure with its ExitCodes, ignores Ctrl+C and waits for Enter where the
                           window asks; RunVisibly for an install method's command), one class per command
+  Runner\                 run as the session's runner (docs/protocol/runner.md): RunnerSession (attaches to the backend
+                          while the agent runs, tries again every 2 s, serves runner.focus / runner.stop, says runner.end
+                          after the requests it still serves), IRunnerPlatform (Windows\WindowsRunnerPlatform: the run in
+                          a JobObject before the agent starts, ConsoleTabFocus over UiAutomation; Unix\UnixRunnerPlatform:
+                          stop through the runner's process group, ProcessTable over ps; PortableRunnerPlatform when
+                          neither can be set up: attach only), SessionProcesses (what a stop ends), RunnerLog (its lines
+                          to cli-*.log only, never the agent's terminal)
   PlainConsole            the printing commands' stdout / stderr on the raw descriptors on macOS and Linux (no terminfo
                           keypad_xmit ahead of the text); run and switch keep System.Console
   LoggingConfiguration    every line to cli-*.log and, except for the status line, to the terminal as plain text
@@ -410,8 +421,10 @@ frontend\maui\tests\AgentsTray.UI.Tests  mirrors the UI's folders: Design (palet
                           and of the backend only what opens it)
 backend\tests\AgentsTray.Cli.Tests    the CLI: Arguments, the Command base (failures, exit codes, Enter), PlainConsole, uninstall's file
                           removal (links as junctions on Windows), run's question to the backend (FakeBackend: answered,
-                          silent, unusable, none), and the built CLI run as a process on a scratch home (usage, argument
-                          errors, status line, run's settings from a backend or the database)
+                          silent, unusable, none), the runner (RunnerSession on FakeBackend: attach, requests, a backend
+                          that comes later or goes, a refused attach; SessionProcesses), and the built CLI run as a
+                          process on a scratch home (usage, argument errors, status line, run's settings from a backend
+                          or the database)
 backend\tests\AgentsTray.Cli.IntegrationTests   switch's download of an Antigravity build (hash, archive, 404) from an nginx
                           container (Testcontainers): needs a Docker engine that runs Linux containers
 e2e\sandbox\AgentsTray.Sandbox.Tests   mirrors the Sandbox's folders: the roles, the key stores' output byte for byte,
@@ -490,7 +503,8 @@ agy (TUI process)     --runs----> cmd /c | sh -c  agents-tray-cli statusline --a
 tray "New agent" -> terminal running: agents-tray-cli run [--cwd <folder>] (--account <id> | --agent codex [--account <id>] |
                     --agent antigravity) [--resume <sid>]
    Windows: wt.exe -w new new-tab -d <folder> <cli> run …
-   macOS:   osascript (Terminal.app "do script" with argv) "cd '<folder>' && exec '<cli>' 'run' …"
+   macOS:   osascript (Terminal.app "do script" with argv) "printf '<clear>' && cd '<folder>' && exec '<cli>' 'run' …"
+            (screen and scrollback cleared first: login's "Last login" and the command the window shows twice)
    Linux:   <terminal> [-e|--|…] <cli> run --cwd <folder> …   (no shell in between)
    run: asks the running backend for the launch's settings (BackendLaunchSettings -> `launch.settings` over JSON-RPC
         -> LocalBackend.AnswerLaunch: LaunchSettings.From the state in use, as LaunchWire's JSON); no backend (the CLI
@@ -502,7 +516,13 @@ tray "New agent" -> terminal running: agents-tray-cli run [--cwd <folder>] (--ac
         CLAUDE_CODE_OAUTH_TOKEN (non-main) and AGENTS_TRAY_ACCOUNT, writes launches/<claudePid>.json;
         Codex: `codex [resume <id>]`, with CODEX_HOME=<data>/codex/<id> for a subscription besides the main
         one (`codex login` with --sign-in); Antigravity: `agy [--conversation <id>]`, with --gemini_dir=<data>/agy/<id>
-        and SSH_CONNECTION (login kept in a file there) for a subscription besides the main one; waits
+        and SSH_CONNECTION (login kept in a file there) for a subscription besides the main one; waits. While the agent
+        runs, run is the session's runner (docs/protocol/runner.md): Windows puts it in a job object before the agent
+        starts; it attaches to the backend's channel (runner.attach; every 2 s while there is no backend), the backend
+        keeps it while that connection is open and asks it runner.focus / runner.stop (macOS, Linux: stop only, through
+        its process group); a stop the backend asked for ends run with 0, so Windows Terminal closes the tab (it keeps a
+        tab whose program failed); run's last request, runner.end, lets the backend close macOS Terminal's window of a run
+        that ended with 0 (MacTerminalCommands.CloseWhenDone)
 
 TrayController every 10 s (2 s while the card is open), loading on a background thread:
    IBackend.Sessions.ScanAsync -> LiveSessionSource -> SessionsService -> each agent read (installed, or Claude either way) by its sessions part:
@@ -609,7 +629,7 @@ what the retired heads implemented.
 | Place | work-area corner next to the tray (`Shell_NotifyIconGetRect`) | AppKit points throughout: centred under the status item's button on its screen, kept inside the visible frame, its height fitted to the content again after every scan (`CardPanel.fit`) | X11 (GNOME runs the client on XWayland, `placement.prefers_x11`): `placement.top_left` under the icon from Activate's (x, y), in the monitor's work area; WM_NORMAL_HINTS with USPosition and an XMoveWindow through GTK's display before the map, and once more when the window manager has it (`platform/x11.py`, ctypes). Wayland: the compositor |
 | Direction (`CardDirectionFor`, asked before every show) | downward when the taskbar is at the top (`MonitorArea.Edge`, the edge `CardOrigin` places by); a taskbar on the left or right keeps its tray at the bottom: upward | always downward (the menu bar) | X11: from the clicked icon's half of the work area (`CardWindow.direction` → `placement.direction`, the side `top_left` places on); without a click or on Wayland downward |
 | Theme | registry: AppsUseLightTheme, EnableTransparency, DWM AccentColor, SystemUsesLightTheme | the system's appearance and accent through SwiftUI, live | `Adw.StyleManager`: dark or light, the accent where libadwaita reports one (1.6+), no transparency, followed live; the panel by desktop (`placement.panel_is_light`: GNOME's top bar is always dark) |
-| Focus | AttachConsole → host window, UIA selects the WT tab | `ps -o tty=` → AppleScript over Terminal/iTerm2 tabs (`SessionFocus`) | ancestors of the pid ∩ `hyprctl clients` → `focuswindow pid:` (`platform/focus.py`, off the main loop) |
+| Focus | `sessions.focus`: the session's runner selects its own tab and names the window, the client activates it; a session without a runner (started outside the tray): AttachConsole → host window, UIA selects the WT tab; either way a title several tabs share is replaced by a unique one for a moment to tell the tab | `sessions.focus` first (a macOS runner brings nothing forward: not handled), then `ps -o tty=` → AppleScript over Terminal/iTerm2 tabs (`SessionFocus`) | `sessions.focus` first (not handled on Linux), then ancestors of the pid ∩ `hyprctl clients` → `focuswindow pid:` (`platform/focus.py`, off the main loop) |
 | Permissions | none | TCC Automation for Terminal (new agents) and iTerm2 (focus): asked at the first use, or by the source installer right after installing (`--request-automation`, `AutomationRequest` in Mac\); kept across updates only by the local signing identity of a source install (the archive's ad-hoc app may be asked again after an update) | none |
 
 ## Design code
@@ -794,6 +814,10 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | The search reads every session once per opening and filters in memory | Typing stays instant; the reading reuses the transcript and rollout caches. Prompts beyond the first and last (Claude) or the first (Codex) would mean reading whole transcripts; Antigravity keeps its prompts in internal SQLite, so only its title is searched. |
 | `--screenshots` renders the backend's DemoData off-screen | README images without personal data and without driving the desktop. The MAUI client only: the Linux client parses the switch but has no screenshot run yet. |
 | Right click = menu; session actions: go to window, open folder, stop, resume | Platform conventions; the management a running session needs without switching to it. |
+| The CLI's run is the session's runner, attached to the backend while the agent runs | The process that started the agent knows its console, its window and every process below it, so the backend asks it instead of searching: no AttachConsole juggling, no walk over every window, and new requests are a method each. The runner connects to the backend (not the reverse): the open connection is the heartbeat (the system closes it however the runner ends), no folder or pipe per runner to find or clean; it never starts or retires a backend (an old runner must not stop a new backend) and keeps none running. |
+| Windows Stop through the runner's job object; run ends with 0 after it | The runner joins a job object before it starts the agent, so the agent and everything it starts are in it from the first instruction, orphans too (a tree snapshot misses a process whose parent ended); breaking away stays allowed, and closing the job ends nothing. Windows Terminal keeps a tab whose program exited with a non-zero code ("[process exited with code …]"), which a killed agent always had; the runner exits 0 after a stop it was asked for, so the tab closes. A session without a runner is still stopped by the process tree below. |
+| macOS and Linux Stop through the runner's process group; macOS closes the window of a run that ended with 0 | The process group is the Unix job object: the agent and what it starts stay in it, orphans too, and a Linux terminal starts the runner as its leader. On macOS the runner replaces the shell of a Terminal tab and `login` leads the group, so the runner's ancestors are never ended, and a runner whose group holds other commands of the shell that ran it offers no stop. Terminal's default profile keeps a window whose command ended ("[Process completed]"); the runner tells the backend how the run ended (`runner.end`) and the backend, which already has the Automation permission to open Terminal windows, closes the window after a run that ended with 0, once nothing runs in it. A failed run keeps its window and its last output, as on Windows. |
+| A title several tabs share is replaced for a moment to find the tab | Agents name their tabs alike ("✳ Claude Code" in every Claude tab), so a title often fits several tabs and the first one was selected, wrongly. The console (the runner's own, or the session's through AttachConsole) takes a unique title until its tab shows it (WT takes about 150 ms), that tab is selected and the title goes back. Tabs are found with a tab-item condition the terminal evaluates, not by reading every element. |
 | Stop = the session's process tree from one snapshot, after a confirm and an alive check | No PID reuse accidents (a child must have started after its parent); MCP servers and shells go with the session. .NET's Kill(entireProcessTree) walked the tree while ending it and left a `!` shell command running on Windows; `ProcessTree.KillOrder` (Core, tested) collects the tree first, spares the tray itself (started from a terminal inside the session), then each process is ended. |
 | Releases are archives attached to one GitHub release per version, an archive per platform; Windows and Linux with the published app and the platform's deploy script as `install.ps1` / `install.sh`, macOS with only the app; no package feed | Installing needs no SDK, clone, package manager or administrator rights, and a release costs no package storage. One deploy script per platform serves both the archive and the source installer, so there is one install path (parking or versioned folders, status line, start) to maintain. Updating = running a newer archive's script (macOS: replacing the app). |
 | The macOS archive holds only `Agents Tray.app`; the CLI rides inside it (`Contents/Helpers`, the place Apple gives helper tools, sealed by the bundle's signature) and the app installs it, and the status lines, itself at start | A Mac app is dragged into Applications; a script beside it, and a CLI next to the bundle, were extra steps to run in Terminal. At every start (`HelperSetup`, so not for `--screenshots` or `--request-automation`) a background task compares `<data>/bin/agents-tray-cli` with the bundled one by size and modification time and copies it when it differs: bytes only (no quarantine mark), mode 755, the bundled time kept, written beside it and renamed over it (running agents keep the old file; a signed binary never changes in place). Only after a copy (first start, update) are the status lines written, Claude Code's always and the Antigravity CLI's when its folder or `agy` is there, through the helper's own `install-statusline` (`StatusLineFile`): a deliberately removed status line returns only with the next update, like install.sh did, and somebody else's is never replaced. Costs, accepted: the archive's app is ad hoc, so macOS may ask about Terminal again after an update, and a browser download needs "Open Anyway" (or `xattr -dr com.apple.quarantine`) once (an app still marked and moved with `mv` then runs translocated, from a read-only copy: harmless, the helper is copied from wherever the bundle runs); no `--no-statusline`, `--autostart` or uninstall without a clone (README gives the steps). The source installer keeps the local signing identity, sudo handling and the install-time Terminal question. |

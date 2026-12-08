@@ -24,6 +24,7 @@ from .models import (
     LaunchRequest,
     RecentSession,
     SeedItem,
+    SessionFocusOutcome,
     SessionsQuery,
     SessionsSnapshot,
     SessionStop,
@@ -47,6 +48,7 @@ SCRIPT_FAILED = "launch.scriptFailed"
 SESSIONS_SCAN = "sessions.scan"
 SESSIONS_HISTORY = "sessions.history"
 SESSIONS_RECENT_FOLDERS = "sessions.recentFolders"
+SESSIONS_FOCUS = "sessions.focus"
 SESSIONS_STOP = "sessions.stop"
 SUBSCRIPTIONS_RENAME = "subscriptions.rename"
 SUBSCRIPTIONS_SET_DEFAULT = "subscriptions.setDefault"
@@ -103,6 +105,8 @@ _SESSIONS_HISTORY_PARAMS: Params = (
 _SESSIONS_HISTORY_RESULT: Codec[tuple[RecentSession, ...]] = list_of(obj(RecentSession))
 _SESSIONS_RECENT_FOLDERS_PARAMS: Params = (("max", INT),)
 _SESSIONS_RECENT_FOLDERS_RESULT: Codec[tuple[str, ...]] = list_of(STR)
+_SESSIONS_FOCUS_PARAMS: Params = (("pid", INT),)
+_SESSIONS_FOCUS_RESULT: Codec[SessionFocusOutcome] = obj(SessionFocusOutcome)
 _SESSIONS_STOP_PARAMS: Params = (("stop", obj(SessionStop)),)
 _SESSIONS_STOP_RESULT: Codec[SessionStopOutcome] = SESSION_STOP_OUTCOME_CODEC
 _SUBSCRIPTIONS_RENAME_PARAMS: Params = (
@@ -224,6 +228,9 @@ class SessionsApi:
             encode_params(_SESSIONS_RECENT_FOLDERS_PARAMS, max),
             _SESSIONS_RECENT_FOLDERS_RESULT,
         )
+
+    async def focus(self, pid: int) -> SessionFocusOutcome:
+        return await self._call(SESSIONS_FOCUS, encode_params(_SESSIONS_FOCUS_PARAMS, pid), _SESSIONS_FOCUS_RESULT)
 
     async def stop(self, stop: SessionStop) -> SessionStopOutcome:
         return await self._call(SESSIONS_STOP, encode_params(_SESSIONS_STOP_PARAMS, stop), _SESSIONS_STOP_RESULT)

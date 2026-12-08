@@ -24,6 +24,14 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 
 - Windows: an opened card follows its sessions every 2 s from the start; until now its first update could wait up to
   10 s (a session that started working showed as idle meanwhile).
+- Windows: Stop closes the agent's terminal tab; it used to stay open with "[process exited with code 4294967295]". It
+  also ends what the agent left running after its parent process ended (a dev server started in the background).
+- Windows: clicking a session brings forward its own tab even when several tabs carry the same title (every Claude tab
+  is "Claude Code"); the first such tab was selected before. A session started from the tray is found by the
+  `agents-tray-cli` that runs it in its tab, which now stays connected to the app while the agent runs.
+- macOS: an agent's Terminal window closes once the agent ends normally or is stopped; Terminal's default profile kept
+  it with "[Process completed]". A window whose agent failed stays, with its last output.
+- macOS and Linux: Stop also ends what the agent left running after its parent process ended.
 
 ### Linux
 

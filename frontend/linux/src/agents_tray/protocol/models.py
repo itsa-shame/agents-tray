@@ -402,6 +402,12 @@ class SeedItem:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class SessionFocusOutcome:
+    handled: bool
+    window: int | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class SessionStop:
     pid: int
     proc_start: int | None = None
@@ -869,6 +875,13 @@ register(
         Field("relative_path", "relativePath", STR),
         Field("is_folder", "isFolder", BOOL),
         Field("skip_child", "skipChild", opt(STR)),
+    ),
+)
+register(
+    SessionFocusOutcome,
+    (
+        Field("handled", "handled", BOOL),
+        Field("window", "window", opt(INT)),
     ),
 )
 register(

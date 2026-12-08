@@ -24,6 +24,11 @@ internal sealed class RemoteSessionsApi(RemoteBackend backend) : ISessionsApi
         return backend.CallAsync<IReadOnlyList<string>>(BackendProtocol.SessionsRecentFolders, RpcArgs.Of("max", max), cancel);
     }
 
+    public Task<SessionFocusOutcome> FocusAsync(int pid, CancellationToken cancel = default)
+    {
+        return backend.CallAsync<SessionFocusOutcome>(BackendProtocol.SessionsFocus, RpcArgs.Of("pid", pid), cancel);
+    }
+
     public Task<SessionStopOutcome> StopAsync(SessionStop stop)
     {
         return backend.CallAsync<SessionStopOutcome>(BackendProtocol.SessionsStop, RpcArgs.Of("stop", stop));

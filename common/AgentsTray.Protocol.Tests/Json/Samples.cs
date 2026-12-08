@@ -97,6 +97,9 @@ internal static class Samples
     public static IReadOnlyList<SessionStopOutcome> StopOutcomes { get; } =
         [new SessionStopOutcome.NotRunning(), new SessionStopOutcome.Stopped(2, 3), new SessionStopOutcome.Failed("denied")];
 
+    public static IReadOnlyList<SessionFocusOutcome> FocusOutcomes { get; } =
+        [new SessionFocusOutcome(true, 2_753_736), SessionFocusOutcome.NotHandled];
+
     public static SettingsDraft Draft { get; } = new(
         Language.En, new DefaultChoice("work", AgentKind.Claude), new FolderPin(null), TerminalTarget.NewWindow,
         Hotkeys.None, new ViewChoice(TileMode.TwoRows), TileLooks.None.With("work", new TileLook(true)),

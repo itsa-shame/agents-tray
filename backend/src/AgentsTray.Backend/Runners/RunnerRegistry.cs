@@ -1,0 +1,69 @@
+using System.Collections.Concurrent;
+using AgentsTray.Protocol.Models;
+using AgentsTray.Protocol.Rpc;
+
+namespace AgentsTray.Backend.Runners;
+
+/// <summary>
+///     The runners attached to the backend, one per open connection: a runner is listed from its attach until its
+///     connection closes. A session belongs to the runner whose process is an ancestor of the session's process (the
+///     agent itself, or a script in between such as npm's shim); the runner checks that again before it acts.
+/// </summary>
+/// <param name="parentOf">The parent of a process, null when it is gone or unreadable.</param>
+public sealed class RunnerRegistry(Func<int, int?> parentOf)
+{
+    public int Count => _runners.Count;
+
+    /// <summary>The runners' connections, for the server to close when it ends.</summary>
+    public IEnumerable<RpcConnection> Connections => _runners.Keys;
+
+    /// <summary>How far up a session's process the runner is looked for: agent, shim, shell…</summary>
+    private const int MaxDepth = 8;
+
+    private readonly ConcurrentDictionary<RpcConnection, RunnerAttach> _runners = new();
+
+    public void Attach(RpcConnection connection, RunnerAttach runner)
+    {
+        _runners[connection] = runner;
+    }
+
+    /// <summary>The runner the connection carried, null when it was none.</summary>
+    public RunnerAttach? Detach(RpcConnection connection)
+    {
+        return _runners.TryRemove(connection, out var runner) ? runner : null;
+    }
+
+    public bool IsRunner(RpcConnection connection)
+    {
+        return _runners.ContainsKey(connection);
+    }
+
+    /// <summary>What the runner on the connection said when it attached; null when it carries none.</summary>
+    public RunnerAttach? InfoOf(RpcConnection connection)
+    {
+        return _runners.GetValueOrDefault(connection);
+    }
+
+    /// <summary>The runner of the session whose process is <paramref name="pid" />, when one is attached and can do <paramref name="capability" />.</summary>
+    public AttachedRunner? Find(int pid, string capability)
+    {
+        var byPid = new Dictionary<int, AttachedRunner>();
+        foreach (var (connection, runner) in _runners)
+            if (runner.Can.Contains(capability, StringComparer.Ordinal))
+                byPid[runner.Pid] = new AttachedRunner(runner, connection);
+        if (byPid.Count == 0) return null;
+
+        var current = pid;
+        for (var depth = 0; depth <= MaxDepth; depth++)
+        {
+            if (byPid.TryGetValue(current, out var found)) return found;
+
+            var parent = parentOf(current);
+            if (parent is not > 0 || parent == current) return null;
+
+            current = parent.Value;
+        }
+
+        return null;
+    }
+}

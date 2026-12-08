@@ -1,3 +1,4 @@
+using AgentsTray.Backend.Runners;
 using AgentsTray.Backend.Sessions;
 using AgentsTray.Core.Services.Installations;
 using AgentsTray.Core.Services.Settings.State;
@@ -17,4 +18,6 @@ internal sealed record BackendParts(
     AppState AppState,
     bool Saved,
     ISessionSource SessionSource,
-    IInstallationService InstallationService);
+    IInstallationService InstallationService,
+    RunnerRegistry Runners,
+    RunnerActions RunnerActions);

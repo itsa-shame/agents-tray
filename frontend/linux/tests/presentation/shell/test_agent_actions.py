@@ -26,6 +26,7 @@ from agents_tray.protocol.models import (
     LaunchOutcomeFolderMissing,
     LaunchRequest,
     SeedItem,
+    SessionFocusOutcome,
     SessionStop,
     SessionStopOutcomeFailed,
 )
@@ -235,6 +236,21 @@ def test_focus_tells_a_window_that_was_not_found_or_could_not_be_reached() -> No
 
         assert shell.platform.focused == [4242, 4242, 4242]
         assert shell.dialogs.told() == [(T.window_not_found, "Not there"), (T.window_not_found, "Broken")]
+
+    asyncio.run(scenario())
+
+
+def test_focus_asks_the_session_s_runner_first_and_searches_only_when_it_did_not() -> None:
+    async def scenario() -> None:
+        shell = make_shell()
+        shell.backend.answers[api.SESSIONS_FOCUS] = returns(SessionFocusOutcome(handled=True))
+        await shell.actions.focus(session_row())
+        shell.backend.answers[api.SESSIONS_FOCUS] = raises("gone", BackendErrorCode.UNAVAILABLE)
+        await shell.actions.focus(session_row())
+
+        assert shell.backend.params_of(api.SESSIONS_FOCUS) == [{"pid": 4242}, {"pid": 4242}]
+        assert shell.platform.focused == [4242]
+        assert shell.dialogs.told() == []
 
     asyncio.run(scenario())
 

@@ -1,12 +1,13 @@
 using AgentsTray.Backend.Errors;
+using AgentsTray.Backend.Runners;
 using AgentsTray.Backend.Sessions;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol.Api;
 
 namespace AgentsTray.Backend.Api;
 
-/// <summary>The sessions API: every read on a thread-pool thread.</summary>
-public sealed class SessionsApi(ISessionSource source, SessionStopper stopper) : ISessionsApi
+/// <summary>The sessions API: every read, and what a session's runner is asked, on a thread-pool thread.</summary>
+public sealed class SessionsApi(ISessionSource source, RunnerActions runners, SessionStopper stopper) : ISessionsApi
 {
     public Task<SessionsSnapshot> ScanAsync(SessionsQuery query, CancellationToken cancel = default)
     {
@@ -24,8 +25,13 @@ public sealed class SessionsApi(ISessionSource source, SessionStopper stopper) :
         return BackendErrors.OffThread(() => source.RecentFolders(max), cancel);
     }
 
+    public Task<SessionFocusOutcome> FocusAsync(int pid, CancellationToken cancel = default)
+    {
+        return Task.Run(() => runners.FocusAsync(pid, cancel), cancel);
+    }
+
     public Task<SessionStopOutcome> StopAsync(SessionStop stop)
     {
-        return BackendErrors.OffThread(() => stopper.Stop(stop));
+        return BackendErrors.RunAsync(() => Task.Run(() => stopper.StopAsync(stop)));
     }
 }
