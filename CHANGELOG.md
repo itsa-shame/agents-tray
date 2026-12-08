@@ -32,6 +32,8 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - macOS: an agent's Terminal window closes once the agent ends normally or is stopped; Terminal's default profile kept
   it with "[Process completed]". A window whose agent failed stays, with its last output.
 - macOS and Linux: Stop also ends what the agent left running after its parent process ended.
+- macOS: the app's icon shows the robot mark again; it was an empty square with a tiny mark in its corner (Finder,
+  Spotlight, the Dock).
 
 ### Linux
 

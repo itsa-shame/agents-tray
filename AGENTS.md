@@ -392,7 +392,8 @@ frontend\linux            the Linux client (docs/native-clients/linux.md; its co
   tests\                  pytest, mirroring src\agents_tray (fixtures\protocol.json: the C# samples); pure modules on
                           any OS, GTK tests skip without gi, the instance's on Windows
 assets\appicon.svg        the app icon of every client (the macOS bundle's AppIcon.icns made by
-                          frontend\macos\scripts\make-icon.sh; on Linux the icon theme's file
+                          frontend\macos\scripts\make-icon.sh: drawn by AppKit on the macOS icon grid, render-icon.swift,
+                          not Quick Look, whose thumbnail put the 64 px drawing in a corner; on Linux the icon theme's file
                           hicolor/scalable/apps/agents-tray.svg in the install folder, which the desktop entry names);
                           assets\appicon.ico the same drawing at 16 to 256 px, the Windows client's ApplicationIcon
 backend\tests\AgentsTray.Domain.Tests   the domain models on their own: agent codes, subscriptions (AccountsState's changes), shortcuts,
