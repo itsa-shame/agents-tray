@@ -3,7 +3,12 @@
 A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and published as one GitHub release,
 `vX.Y.Z`, with the three archives; its notes here cover all three, and the release shows its version's section.
 
-## Unreleased
+## 0.9.0 — 2026-12-08
+
+### Apps
+
+- Each system has a native app now (see Windows, macOS and Linux below), and all three get their data from a backend,
+  `agents-tray-backend`: a process the app starts while it runs and that goes with it.
 
 ### Settings storage
 
@@ -34,6 +39,22 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - macOS and Linux: Stop also ends what the agent left running after its parent process ended.
 - macOS: the app's icon shows the robot mark again; it was an empty square with a tiny mark in its corner (Finder,
   Spotlight, the Dock).
+
+### Windows
+
+- The Windows app is a new native client on WinUI 3, published with NativeAOT, in place of the .NET MAUI app. The card,
+  its menus and tips, the session history and the settings look and work as before, with the same data folder,
+  settings and logs.
+- It needs the .NET 10 Runtime (`winget install Microsoft.DotNet.Runtime.10`) instead of the .NET 10 Desktop Runtime:
+  the app carries its own code, and the helper and the backend run on .NET.
+- Memory at rest is 72 MB (private working set) instead of 128 MB, and 82 MB instead of 136 MB with the card open.
+
+### macOS
+
+- The macOS app is a new native client in Swift (AppKit and SwiftUI) in place of the Mac Catalyst app. The card under
+  the menu bar, its menus and tips, the session history and the settings look and work as before, with the same data
+  folder, settings and logs.
+- Memory at rest is 17 MB instead of 101 MB.
 
 ### Linux
 
