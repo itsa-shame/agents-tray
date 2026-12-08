@@ -32,12 +32,14 @@ public sealed record OsaScriptCommandLine(IReadOnlyList<string> Script, IReadOnl
 
     /// <summary>
     ///     The folder, program and arguments of the shell command the app hands Terminal —
-    ///     <c>cd '&lt;folder&gt;' &amp;&amp; [exec] '&lt;program&gt;' &lt;arguments…&gt;</c>; without the <c>cd</c> part
-    ///     the folder is null.
+    ///     <c>[printf '&lt;clear&gt;' &amp;&amp;] cd '&lt;folder&gt;' &amp;&amp; [exec] '&lt;program&gt;' &lt;arguments…&gt;</c>;
+    ///     without the <c>cd</c> part the folder is null.
     /// </summary>
     public static (string? Folder, string? Program, IReadOnlyList<string> Arguments) ShellCommand(string command)
     {
         var words = ShellWords.Split(command).ToList();
+        if (words.Count >= 3 && words[0] == "printf" && words[2] == "&&") words = words[3..];
+
         string? folder = null;
         if (words.Count >= 3 && words[0] == "cd" && words[2] == "&&")
         {

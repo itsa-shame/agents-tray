@@ -131,6 +131,12 @@ test.describe('Sessions: Claude Code', () => {
           expect(counts, line).not.toBeNull();
           // At least the shell and its program (Windows adds the console host of the program).
           expect(Number(counts![2])).toBeGreaterThanOrEqual(2);
+          // The CLI that runs the session (its runner) ended them: a job object on Windows, its process group elsewhere.
+          expect(line).toContain('through its runner');
+        });
+
+        await test.step('Step 3: the runner tells the backend that the run ended as a success', async () => {
+          await waitForLog(sandbox, 'backend', `ended with 0 (stopped)`);
         });
       } finally {
         killQuietly(processes);

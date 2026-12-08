@@ -23,6 +23,17 @@ public class OsaScriptCommandLineTests
     }
 
     [Fact]
+    public void The_screen_clear_before_the_command_is_passed_over()
+    {
+        var (folder, program, arguments) = OsaScriptCommandLine.ShellCommand(
+            @"printf '\033[H\033[2J\033[3J' && cd '/Users/user/site' && exec '/Users/user/bin/agents-tray-cli' 'run'");
+
+        Assert.Equal("/Users/user/site", folder);
+        Assert.Equal("/Users/user/bin/agents-tray-cli", program);
+        Assert.Equal(["run"], arguments);
+    }
+
+    [Fact]
     public void A_command_without_cd_or_exec_has_no_folder()
     {
         var (folder, program, arguments) = OsaScriptCommandLine.ShellCommand("'/Users/user/.local/bin/claude' setup-token");

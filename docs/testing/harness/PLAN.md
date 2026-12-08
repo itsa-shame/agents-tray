@@ -96,7 +96,9 @@ macOS `/usr/bin/osascript` is mapped. The token key store (Keychain / Secret Ser
 
 One .NET executable (`sandbox-emulator`, never in a release), copied as `claude`, `codex`, `agy`, `wt` or `winget` (its
 personality from its file name), so the app finds, probes, starts and inspects real processes with the real names. The
-tools: `wt` plays Windows Terminal (records the command line, starts the program without a window, input closed);
+tools: `wt` plays Windows Terminal (records the command line, starts the program without a window, input closed;
+`xdg-terminal-exec` and `osascript` do the same on Linux and macOS and start the program as the leader of its own
+process group, as a real terminal does: `setsid`, perl's `setpgrp` on macOS, so the CLI's runner stops its session);
 `winget` plays WinGet for portable packages from the hub's copy of its source (the real one installs into the user's
 own profile and registry). npm is the real one, with the hub as its registry. Each agent:
 
