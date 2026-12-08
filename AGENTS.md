@@ -480,7 +480,8 @@ scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest artif
                           pytest, pyright and ruff, its smoke install the client's packages
                           first; macOS: a check of the bundle, its signature and helper) on GitHub-hosted runners;
                           publish puts the archive into the version's release vX.Y.Z
-docs\screenshots\         README images, made with --screenshots (made-up data; the MAUI client)
+docs\screenshots\         README images, made-up data: --screenshots of the Windows client, macos-* of the macOS
+                          one's; linux-* the GNOME card captured on a backend started with --demo
 ```
 
 ## Data flow
@@ -814,7 +815,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Session rows show a tip of their own on hover; the history resumes a session with a click on its row | A row has room for one line of details. MAUI's tooltip is plain text of any width, so the app draws its own (`SessionTipView` on a `TipLayer` over the page, shown by `HoverTip` after 0.5 s): a fixed 320 wide card in sections (the title in strong text, agent · subscription · state, the context with a real bar, the prompts, labelled facts, the folder), every field cut to its lines with "…". The layer asks for no room, so a tip never makes the card taller, and a tip is placed from its laid-out size (MAUI measures a view that has just been made visible again wrongly). The content comes from Core (`SessionTooltips`, tested); finished sessions carry their last context and model from the transcript, rollout or status record. In the history window resuming is what a row is for, so the whole row does it and the play button goes; the card keeps its button (bar and play triangle), since a click there is easy to make by accident. |
 | Sessions pinned to the top of Recent (config `pinnedSessions`, with title, folder, agent and subscription) | A session one returns to often should not sink under newer ones. The pin keeps what resuming needs, so an old session stays one click away without reading the whole history; pins take the places of other sessions, so the card keeps its height unless there are more pins than places. |
 | The search reads every session once per opening and filters in memory | Typing stays instant; the reading reuses the transcript and rollout caches. Prompts beyond the first and last (Claude) or the first (Codex) would mean reading whole transcripts; Antigravity keeps its prompts in internal SQLite, so only its title is searched. |
-| `--screenshots` renders the backend's DemoData off-screen | README images without personal data and without driving the desktop. The MAUI client only: the Linux client parses the switch but has no screenshot run yet. |
+| `--screenshots` renders the backend's DemoData off-screen | README images without personal data and without driving the desktop. The Windows and macOS clients: the Linux client parses the switch but has no screenshot run yet, so its README card is a screen capture of the client on a backend started with --demo (its own XDG_DATA_HOME). |
 | Right click = menu; session actions: go to window, open folder, stop, resume | Platform conventions; the management a running session needs without switching to it. |
 | The CLI's run is the session's runner, attached to the backend while the agent runs | The process that started the agent knows its console, its window and every process below it, so the backend asks it instead of searching: no AttachConsole juggling, no walk over every window, and new requests are a method each. The runner connects to the backend (not the reverse): the open connection is the heartbeat (the system closes it however the runner ends), no folder or pipe per runner to find or clean; it never starts or retires a backend (an old runner must not stop a new backend) and keeps none running. |
 | Windows Stop through the runner's job object; run ends with 0 after it | The runner joins a job object before it starts the agent, so the agent and everything it starts are in it from the first instruction, orphans too (a tree snapshot misses a process whose parent ended); breaking away stays allowed, and closing the job ends nothing. Windows Terminal keeps a tab whose program exited with a non-zero code ("[process exited with code …]"), which a killed agent always had; the runner exits 0 after a stop it was asked for, so the tab closes. A session without a runner is still stopped by the process tree below. |
@@ -1096,7 +1097,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Uninstal
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -OutDir <scratch>   # Windows archive
 bash scripts/package-linux.sh /c/<scratch> x64                                              # Linux archive (any OS)
 agents-tray --show                                           # open the card of the running app
-agents-tray --screenshots docs\screenshots                   # regenerate the README images (Windows, macOS)
+agents-tray --screenshots docs\screenshots                   # regenerate the Windows README images; the macOS app's
+                                                             # run into a scratch folder, its card-*.png kept as
+                                                             # macos-card-*.png
 ```
 
 ```bash
