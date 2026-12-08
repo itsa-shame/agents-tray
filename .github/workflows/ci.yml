@@ -215,7 +215,7 @@ jobs:
       - *restore-sdk
       - *setup-sdk
       - name: Domain tests
-        run: dotnet test backend/tests/AgentsTray.Domain.Tests -c Release
+        run: dotnet test backend/tests/AgentsTray.Domain.Tests -c Release --filter "Paths!=Windows"
       - name: Core tests
         run: dotnet test backend/tests/AgentsTray.Core.Tests -c Release --filter "Paths!=Windows"   # Windows paths in their data: those run on Windows only
       - name: Persistence tests
@@ -313,7 +313,7 @@ jobs:
       - *restore-sdk
       - *setup-sdk
       - name: Domain tests
-        run: dotnet test backend/tests/AgentsTray.Domain.Tests -c Release
+        run: dotnet test backend/tests/AgentsTray.Domain.Tests -c Release --filter "Paths!=Windows"
       - name: Core tests
         run: dotnet test backend/tests/AgentsTray.Core.Tests -c Release --filter "Paths!=Windows"   # Windows paths in their data: those run on Windows only
       - name: Persistence tests

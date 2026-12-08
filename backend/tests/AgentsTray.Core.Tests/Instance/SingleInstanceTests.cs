@@ -10,6 +10,12 @@ public class SingleInstanceTests
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
 
+    /// <summary>
+    ///     Less than the 2 s a client may take to send its request: a listener that served one client at a time would
+    ///     let the next in only after the quiet one timed out.
+    /// </summary>
+    private static readonly TimeSpan NotHeldUp = TimeSpan.FromSeconds(1.5);
+
     [Theory]
     [MemberData(nameof(Transports.Kinds), MemberType = typeof(Transports))]
     public void The_second_start_is_refused_and_can_signal_the_first(string kind)
@@ -67,7 +73,7 @@ public class SingleInstanceTests
         await using var quiet = transport.Connect();
         Assert.NotNull(quiet);
 
-        Assert.True(new InstanceClient(transport).Signal(InstanceMessage.Show));
+        Assert.True(SignalsWithin(new InstanceClient(transport), InstanceMessage.Show, NotHeldUp));
 
         Assert.True(requests.Messages.TryTake(out var show, Wait));
         Assert.Equal(InstanceMessage.Show, show);
@@ -101,6 +107,20 @@ public class SingleInstanceTests
     {
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(content));
         return await InstanceProtocol.ReadLineAsync(stream, maxBytes, CancellationToken.None);
+    }
+
+    /// <summary>
+    ///     Signals until it gets through or the time is up. The listener makes its next free pipe instance after a
+    ///     connection is taken, on the thread pool; on a busy two-core runner that came later than one connect's 500 ms.
+    /// </summary>
+    private static bool SignalsWithin(InstanceClient client, InstanceMessage message, TimeSpan limit)
+    {
+        var deadline = DateTime.UtcNow + limit;
+        while (true)
+        {
+            if (client.Signal(message)) return true;
+            if (DateTime.UtcNow >= deadline) return false;
+        }
     }
 
     /// <summary>Sends a raw request line and reads what comes back until the app closes the connection.</summary>
