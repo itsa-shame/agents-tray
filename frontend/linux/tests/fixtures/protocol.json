@@ -473,7 +473,8 @@
     "codec": "list_of(LAUNCH_OUTCOME_CODEC)",
     "value": [
       {
-        "kind": "started"
+        "kind": "started",
+        "launchId": "0123456789abcdef0123456789abcdef"
       },
       {
         "kind": "folderMissing",
@@ -638,7 +639,15 @@
     "codec": "obj(HelperSilence)",
     "value": {
       "appId": "rider",
-      "folder": "/home/user/Projects/site"
+      "folder": "/home/user/Projects/site",
+      "launch": "0123456789abcdef0123456789abcdef"
+    }
+  },
+  "settled": {
+    "codec": "obj(LaunchSettled)",
+    "value": {
+      "launch": "0123456789abcdef0123456789abcdef",
+      "settlement": "opened"
     }
   }
 }

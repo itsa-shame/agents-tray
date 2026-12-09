@@ -24,7 +24,7 @@ namespace AgentsTray.WinUI.Components.Card.ViewModels;
 ///     panels in place of the whole card (add subscription; the session search and the settings where
 ///     they do not open in windows of their own).
 /// </summary>
-public sealed class CardViewModel : ObservableObject
+public sealed partial class CardViewModel : ObservableObject
 {
     public Texts T
     {
@@ -143,7 +143,10 @@ public sealed class CardViewModel : ObservableObject
     public string NewAgentTip
     {
         get => _newAgentTip;
-        private set => Set(ref _newAgentTip, value);
+        private set
+        {
+            if (Set(ref _newAgentTip, value)) Raise(nameof(NewAgentButtonTip));
+        }
     }
 
     /// <summary>Recent folders of every agent, newest first (the arrow's "new agent in…" menu).</summary>

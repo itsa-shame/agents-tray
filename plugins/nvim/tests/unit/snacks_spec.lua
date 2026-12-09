@@ -177,6 +177,43 @@ t.describe('snacks terminals', function()
     t.eq(vim.api.nvim_get_current_win(), window_of(second))
   end)
 
+  t.it('gives the agent\'s window a Snacks terminal\'s look and winbar, also when shown again', function()
+    local editor = vim.api.nvim_get_current_win()
+    for name, value in pairs({ number = true, relativenumber = true, cursorline = true, signcolumn = 'yes' }) do
+      vim.wo[editor][name] = value -- the user's options, which a new window takes over
+    end
+    local function looks_right(win, label)
+      for name, value in pairs(terminal.WINDOW_OPTIONS) do
+        t.eq(vim.wo[win][name], value, label .. ': ' .. name)
+      end
+      t.eq(vim.wo[win].winbar, "2: %{get(b:, 'term_title', '')}", label .. ': winbar')
+    end
+    local agent = open(1)
+    looks_right(window_of(agent), 'opened')
+    agent.panel:hide()
+    vim.api.nvim_set_current_win(editor)
+    host.focus(agent)
+    looks_right(window_of(agent), 'shown again')
+    vim.cmd('topleft sbuffer ' .. agent.buf) -- the user shows it in a window of their own
+    looks_right(vim.api.nvim_get_current_win(), 'another window')
+    for name, value in pairs({ number = false, relativenumber = false, cursorline = false, signcolumn = 'auto' }) do
+      vim.wo[editor][name] = value
+    end
+  end)
+
+  t.it('knows when Neovim can take a window: not while a prompt or the command-line is up', function()
+    t.truthy(terminal.ready({ mode = 'n', blocking = false }, ''))
+    t.truthy(terminal.ready({ mode = 'i', blocking = false }, ''))
+    t.truthy(terminal.ready({ mode = 't', blocking = false }, ''))
+    t.falsy(terminal.ready({ mode = 'r', blocking = true }, ''), 'Press ENTER')
+    t.falsy(terminal.ready({ mode = 'rm', blocking = true }, ''), '-- More --')
+    t.falsy(terminal.ready({ mode = 'r?', blocking = true }, ''), 'a confirmation')
+    t.falsy(terminal.ready({ mode = 'c', blocking = false }, ''), 'the command-line')
+    t.falsy(terminal.ready({ mode = 'n', blocking = false }, ':'), 'the command-line window')
+    t.falsy(terminal.ready({ mode = 'no', blocking = true }, ''), 'half a command')
+    t.truthy(host.ready())
+  end)
+
   t.it('counts agents from 2 and keeps the rules of buffer names and unsaved buffers', function()
     t.eq(terminal.next_number({}), 2)
     t.eq(terminal.next_number({ 1 }), 2)

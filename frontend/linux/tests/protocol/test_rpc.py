@@ -9,9 +9,11 @@ from agents_tray.protocol import api
 from agents_tray.protocol._wire import INT, NONE, STR, list_of, obj, to_json
 from agents_tray.protocol.backend import RemoteBackend
 from agents_tray.protocol.connector import BackendClientOptions, BackendConnector, Channel
-from agents_tray.protocol.models import Language, PublishedState
+from agents_tray.protocol.models import HelperSilence, Language, LaunchSettled, LaunchSettlement, PublishedState
 from agents_tray.protocol.rpc import BackendError, BackendErrorCode, RpcConnection
 from support.fake_backend import NO_ANSWER, FakeBackend, hello_answer, welcome
+
+LAUNCH = "0123456789abcdef0123456789abcdef"
 
 
 def test_a_call_sends_named_params_and_reads_the_result() -> None:
@@ -183,6 +185,8 @@ def test_the_mirror_follows_state_changed_and_a_lost_connection_is_made_again() 
         )
         changes: list[Language] = []
         remote.state.changed.connect(lambda: changes.append(remote.state.config.language))
+        reconnects: list[bool] = []
+        remote.reconnected.connect(lambda: reconnects.append(True))
 
         state = PublishedState(config=welcome(language=Language.RU).state.config, accounts=remote.state.accounts)
         first.send({"method": api.STATE_CHANGED, "params": to_json(obj(PublishedState), state)})
@@ -193,8 +197,36 @@ def test_the_mirror_follows_state_changed_and_a_lost_connection_is_made_again() 
         folders = await remote.sessions.recent_folders(5)
 
         assert changes == [Language.RU, Language.RU]
+        assert reconnects == [True]
         assert folders == ("/x",)
         assert remote.state.info.saves_changes
+        await remote.close()
+
+    asyncio.run(run())
+
+
+def test_a_settled_launch_and_a_silent_helper_reach_their_events() -> None:
+    async def run() -> None:
+        backend = FakeBackend({api.HELLO: hello_answer(welcome())})
+
+        async def open_channel(_: Path) -> Channel | None:
+            return backend.channel
+
+        remote = await RemoteBackend.connect(
+            _options(), BackendConnector(_options(), open_channel, lambda _e, _a: None)
+        )
+        settled: list[LaunchSettled] = []
+        silent: list[HelperSilence] = []
+        remote.launch_settled.connect(settled.append)
+        remote.helper_silent.connect(silent.append)
+
+        backend.send({"method": api.HELPER_SILENT, "params": {"appId": "nvim", "folder": "/s", "launch": LAUNCH}})
+        backend.send({"method": api.LAUNCH_SETTLED, "params": {"launch": LAUNCH, "settlement": "dropped"}})
+        backend.send({"method": api.LAUNCH_SETTLED, "params": {"launch": LAUNCH, "settlement": "sideways"}})
+        await asyncio.sleep(0.05)
+
+        assert silent == [HelperSilence(app_id="nvim", folder="/s", launch=LAUNCH)]
+        assert settled == [LaunchSettled(launch=LAUNCH, settlement=LaunchSettlement.DROPPED)]  # the unknown one: logged
         await remote.close()
 
     asyncio.run(run())

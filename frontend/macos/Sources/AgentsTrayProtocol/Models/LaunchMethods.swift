@@ -202,26 +202,32 @@ public struct HelperInstallOutcome: WireModel {
 public struct HelperSilence: WireModel {
     public let appId: String
     public let folder: String
+    /// The launch's id (`started`'s `launchId`).
+    public let launch: String?
 
-    public init(appId: String, folder: String) {
+    public init(appId: String, folder: String, launch: String? = nil) {
         self.appId = appId
         self.folder = folder
+        self.launch = launch
     }
 
     private enum CodingKeys: String, CodingKey {
         case appId
         case folder
+        case launch
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         appId = try container.decode(String.self, forKey: .appId)
         folder = try container.decode(String.self, forKey: .folder)
+        launch = try container.decodeIfPresent(String.self, forKey: .launch)
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(appId, forKey: .appId)
         try container.encode(folder, forKey: .folder)
+        try container.encodeIfPresent(launch, forKey: .launch)
     }
 }

@@ -32,6 +32,9 @@ public struct Texts: Sendable {
 
     public var newAgentIn: String { text("NewAgentIn") }
 
+    /// "New agent"'s tooltip while a launch waits for its agent to open.
+    public var openingAgent: String { text("OpeningAgent") }
+
     public var chooseFolder: String { text("ChooseFolder") }
 
     public var defaultFolderMenu: String { text("DefaultFolderMenu") }
@@ -851,6 +854,7 @@ private let englishTexts: [String: String] = [
     "AppTitle": "Agents",
     "NewAgent": "New agent",
     "NewAgentIn": "New agent in",
+    "OpeningAgent": "Opening the agent…",
     "ChooseFolder": "Choose folder…",
     "DefaultFolderMenu": "Default folder",
     "LastUsedFolder": "Last used",
@@ -1299,6 +1303,7 @@ private let russianTexts: [String: String] = [
     "AppTitle": "Агенты",
     "NewAgent": "Новый агент",
     "NewAgentIn": "Новый агент в",
+    "OpeningAgent": "Агент открывается…",
     "ChooseFolder": "Выбрать папку…",
     "DefaultFolderMenu": "Папка по умолчанию",
     "LastUsedFolder": "Последняя использованная",

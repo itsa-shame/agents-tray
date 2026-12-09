@@ -70,6 +70,15 @@ not when `$NVIM` is set (inside another Neovim's terminal), not when `g:agents_t
   - `start_insert` only from Normal or Terminal mode; afterwards Snacks' `auto_insert` applies (entering the
     terminal starts Terminal mode).
 - A failed start (Snacks raised, or the buffer is no running terminal) closes every Snacks terminal the open created.
+- The agent's window gets a Snacks terminal's window options (`WINDOW_OPTIONS`: no number, relativenumber, cursorline,
+  sign or fold column, statuscolumn, spell, list) and Snacks' winbar (`N: %{get(b:, 'term_title', '')}`) when it has
+  none, at the open, at every show and on BufWinEnter of its buffer, so it never shows the user's line numbers.
+- `ide.open` waits while Neovim cannot take a window (`host.ready()`: a prompt, modes `r`, `rm`, `r?`; the
+  command-line or its window; a blocking half command): the helper answers later (`peer.later`), polling every 100 ms,
+  for at most 25 s (the backend waits 30 s), and opens nothing when the connection ended meanwhile. So an agent that
+  arrives during LazyVim's "Press ENTER" after a startup error opens after it, in the final layout, and its job starts
+  at the size its window keeps (Snacks starts the job in its sized window). On Windows, ConPTY redraws a resized
+  terminal and an agent's TUI can then repeat lines, so a resize right after the agent printed is worth avoiding.
 - Hidden (`q`, the toggle): the job keeps running; `ide.focus` and the picker run `show()` and `focus()` in its
   folder's tab page.
 - No `jobstop` before the wipe: on Neovim 0.12.7 (Windows), `jobstop` and then the wipe of a terminal buffer right after
@@ -161,7 +170,9 @@ The exit code is 0 when every test passed, else 1.
     snacks.nvim and a fake `LazyVim` global (`support.FAKE_LAZYVIM`, per-buffer roots); sets `AGENTS_TRAY_DATA` to a
     temporary folder; starts a fake backend on that folder's real channel, which names the channel and frames lines with
     its own code; opens a `<C-/>`-like shell terminal (`Snacks.terminal.focus(nil, { shell })`); and drives `ide.open`
-    (into the panel beside the shell, a second agent beside the first), `ide.focus` after `hide()`, the picker,
+    (into the panel beside the shell, with a Snacks terminal's window options although the editor has LazyVim's line
+    numbers; a second agent beside the first), an `ide.open` during a prompt (answered after it), `ide.focus` after
+    `hide()`, the picker,
     project roots in `ide.folders`, a dropped connection, a process that ends, `ide.close`, a session and VimLeavePre.
     The fake `agents-tray-cli` is a shell script that writes its folder and sleeps (macOS, Linux), or a copy of the
     running `nvim.exe` with its DLLs, run headless (Windows). `:qa` is replaced through `setup({ quit })`. On Windows the

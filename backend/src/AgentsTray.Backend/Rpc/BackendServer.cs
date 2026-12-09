@@ -53,6 +53,7 @@ public sealed class BackendServer : IAsyncDisposable
         backend.State.Changed += (_, _) => Broadcast(BackendProtocol.StateChanged, Published());
         backend.Launch.ScriptFailed += (_, failure) => Broadcast(BackendProtocol.ScriptFailed, failure);
         backend.Launch.HelperSilent += (_, silence) => Broadcast(BackendProtocol.HelperSilent, silence);
+        backend.Launch.LaunchSettled += (_, settled) => Broadcast(BackendProtocol.LaunchSettled, settled);
     }
 
     public async ValueTask DisposeAsync()
@@ -177,6 +178,8 @@ public sealed class BackendServer : IAsyncDisposable
             if (_connections.TryRemove(connection, out _) && _connections.IsEmpty) _idleSince = DateTime.UtcNow;
             _backend.Runners.Attach(connection, runner);
         }
+
+        _backend.LaunchWatch.RunnerAttached(runner);
 
         _logger.LogInformation(
             "backend: runner pid {Pid} attached ({Agent} pid {AgentPid} in {Folder}, can {Can}, build {Build})",

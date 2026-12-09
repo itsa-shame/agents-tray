@@ -16,6 +16,9 @@ internal sealed class RemoteLaunchApi(RemoteBackend backend) : ILaunchApi
     /// <summary>Raised on the connection's reading thread.</summary>
     public event EventHandler<HelperSilence>? HelperSilent;
 
+    /// <summary>Raised on the connection's reading thread.</summary>
+    public event EventHandler<LaunchSettled>? LaunchSettled;
+
     public Task<LaunchOutcome> LaunchAsync(LaunchRequest request)
     {
         return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchLaunch, RpcArgs.Of("request", request));
@@ -74,5 +77,10 @@ internal sealed class RemoteLaunchApi(RemoteBackend backend) : ILaunchApi
     internal void OnHelperSilent(HelperSilence silence)
     {
         HelperSilent?.Invoke(this, silence);
+    }
+
+    internal void OnLaunchSettled(LaunchSettled settled)
+    {
+        LaunchSettled?.Invoke(this, settled);
     }
 }

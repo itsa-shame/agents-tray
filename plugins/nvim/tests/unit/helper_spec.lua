@@ -8,7 +8,7 @@ local OTHER = 'fedcba9876543210fedcba9876543210'
 local FOLDER = '/home/user/Projects/site'
 local CLI = '/opt/agents-tray/agents-tray-cli'
 
-local timeline, transport, host, workspace, logger, helper, peer, quits, told
+local timeline, transport, host, workspace, logger, helper, peer, quits, told, clock
 
 local function open_params(overrides)
   return vim.tbl_extend('force', {
@@ -42,6 +42,7 @@ local function new_helper(os, quit)
     host = host,
     workspace = workspace,
     logger = logger,
+    clock = clock,
     quit = quit or function()
       quits = quits + 1
       timeline[#timeline + 1] = 'quit'
@@ -54,7 +55,7 @@ end
 
 t.describe('helper', function()
   t.before_each(function()
-    timeline, quits, told = {}, 0, {}
+    timeline, quits, told, clock = {}, 0, {}, fakes.clock()
     host = fakes.host(timeline)
     workspace, logger = fakes.workspace({ FOLDER }), fakes.logger()
     new_helper()
@@ -72,6 +73,36 @@ t.describe('helper', function()
     t.eq(#host.opened, 1)
     t.eq(host.opened[1].open, { launch = LAUNCH, folder = FOLDER, title = 'Claude', command = open_params().command })
     t.eq(helper.attach_params().launches, { LAUNCH })
+  end)
+
+  t.it('waits with ide.open while Neovim shows a prompt, then opens and answers', function()
+    helper.attached(peer, helper.attach_params())
+    local ready = false
+    host.ready = function() return ready end
+    next_id = next_id + 1
+    transport.receive({ jsonrpc = '2.0', id = next_id, method = 'ide.open', params = open_params() })
+    clock.advance(1000)
+    t.eq(#host.opened, 0, 'not while the prompt is up')
+    t.eq(#vim.tbl_filter(function(m) return m.id == next_id end, transport.messages()), 0, 'no answer yet')
+    ready = true
+    clock.advance(helper_module.OPEN_POLL_MS)
+    t.eq(#host.opened, 1)
+    t.eq(transport.last(), { jsonrpc = '2.0', id = next_id, result = { opened = true } })
+    t.truthy(logger.has('A prompt is up'))
+  end)
+
+  t.it('opens anyway when the prompt stays up too long, and not at all when the connection ended', function()
+    helper.attached(peer, helper.attach_params())
+    host.ready = function() return false end
+    next_id = next_id + 1
+    transport.receive({ jsonrpc = '2.0', id = next_id, method = 'ide.open', params = open_params() })
+    clock.advance(helper_module.OPEN_WAIT_MS + helper_module.OPEN_POLL_MS)
+    t.eq(#host.opened, 1, 'opened after the longest wait')
+    transport.receive({ jsonrpc = '2.0', id = next_id + 1, method = 'ide.open',
+      params = open_params({ launch = OTHER, command = { CLI, 'run' } }) })
+    helper.attached(nil)
+    clock.advance(helper_module.OPEN_WAIT_MS * 2)
+    t.eq(#host.opened, 1, 'the second never opens')
   end)
 
   t.it('shows a launch it already runs instead of opening it twice', function()

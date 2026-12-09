@@ -65,6 +65,7 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts):
     app_title = Text("AppTitle")
     new_agent = Text("NewAgent")
     new_agent_in = Text("NewAgentIn")
+    new_agent_opening = Text("NewAgentOpening")
     choose_folder = Text("ChooseFolder")
     default_folder_menu = Text("DefaultFolderMenu")
     last_used_folder = Text("LastUsedFolder")

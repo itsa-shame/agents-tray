@@ -148,8 +148,9 @@ public class LaunchMethodRoutingTests
 
         var outcome = service.Launch(new LaunchRequest(dir.Path, AccountsState.MainId, null));
 
-        Assert.IsType<LaunchOutcome.Started>(outcome);
-        Assert.Equal(LaunchAppIds.Neovim, Assert.Single(ide.Launched).App);
+        var launched = Assert.Single(ide.Launched);
+        Assert.Equal(new LaunchOutcome.Started(launched.Id), outcome); // its id names it in launch.settled
+        Assert.Equal(LaunchAppIds.Neovim, launched.App);
         Assert.Empty(ide.Cancelled);
         Assert.Single(Directory.GetFiles(paths.IdeLaunchesDir));
         Assert.True(File.Exists(nvim));

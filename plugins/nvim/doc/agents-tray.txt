@@ -76,7 +76,11 @@ Neovim's terminal (for example as git's editor while an agent runs).
 
 An agent runs in a Snacks terminal, like the shell <C-/> opens:
 - It opens in the bottom panel, 0.4 of the editor's height, beside the
-  terminals already there. Its winbar reads "N: title" (the shell is 1).
+  terminals already there. Its winbar reads "N: title" (the shell is 1), and
+  its window looks like a Snacks terminal's (no line numbers, no cursor line).
+- When an agent arrives while Neovim shows a message waiting for Enter, a
+  "-- More --" or a question, or while you type a command, it opens once that
+  is answered, so its window and terminal get their final size.
 - The tab page: the current one when its folder or project root is the
   agent's, else the first tab page with that folder as its own (:tcd) or as
   its project root, else the current one.

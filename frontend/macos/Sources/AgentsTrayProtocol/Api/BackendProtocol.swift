@@ -14,6 +14,7 @@ public enum BackendMethod {
     public static let stateChanged = "state.changed"
     public static let scriptFailed = "launch.scriptFailed"
     public static let helperSilent = "launch.helperSilent"
+    public static let launchSettled = "launch.settled"
     public static let sessionsScan = "sessions.scan"
     public static let sessionsHistory = "sessions.history"
     public static let sessionsRecentFolders = "sessions.recentFolders"

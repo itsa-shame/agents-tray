@@ -38,6 +38,7 @@ final class TrayController: NSObject {
         actions.showMethods = { [weak self] agent, id in self?.windows.showMethods(of: agent, accountId: id) }
         windows.lastSnapshot = { [weak self] in self?.snapshot }
         actions.launchApps = { [weak self] in self?.model.launchApps }
+        actions.onLaunchStarted = { [weak self] id in self?.model.launchStarted(id) }
         windows.settings.onLaunchAppsChanged = { [weak self] apps in
             self?.model.launchApps = apps
             self?.applyLast()
@@ -59,6 +60,8 @@ final class TrayController: NSObject {
             self?.windows.stateChanged()
         }
         backend.onHelperSilent = { [weak self] silence in self?.actions.tellHelperSilent(silence) }
+        backend.onLaunchSettled = { [weak self] settled in self?.launchSettled(settled) }
+        backend.onReconnected = { [weak self] in self?.model.forgetLaunches() }
         scanning = Task { [weak self] in await self?.scanLoop() }
         refreshLaunchApps()
     }
@@ -74,6 +77,12 @@ final class TrayController: NSObject {
                 ClientLog.shared.error("launch: the apps could not be read: \(error.localizedDescription)")
             }
         }
+    }
+
+    /// A launch the card waited on came out: "New agent" stops looking busy once none is left.
+    private func launchSettled(_ settled: LaunchSettled) {
+        ClientLog.shared.information("launch: \(settled.launch) \(settled.settlement.rawValue)")
+        model.launchSettled(settled.launch)
     }
 
     func stop() {

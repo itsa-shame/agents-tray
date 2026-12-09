@@ -208,14 +208,27 @@ public enum LaunchOutcome: WireModel {
 }
 
 extension LaunchOutcome {
+    /// The terminal or the IDE took the launch; an agent's launch names itself in `launch.settled`.
     public struct Started: WireModel {
-        public init() {
+        /// The launch's id in `launch.settled`; nil for the other terminals (a sign-in token, an install).
+        public let launchId: String?
+
+        public init(launchId: String? = nil) {
+            self.launchId = launchId
         }
 
-        public init(from decoder: any Decoder) throws {}
+        private enum CodingKeys: String, CodingKey {
+            case launchId
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            launchId = try container.decodeIfPresent(String.self, forKey: .launchId)
+        }
 
         public func encode(to encoder: any Encoder) throws {
-            _ = encoder.container(keyedBy: AnyCodingKey.self)
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encodeIfPresent(launchId, forKey: .launchId)
         }
     }
 
@@ -418,6 +431,42 @@ public struct LaunchRequest: WireModel {
         try container.encode(agent, forKey: .agent)
         try container.encode(signIn, forKey: .signIn)
         try container.encodeIfPresent(configId, forKey: .configId)
+    }
+}
+
+/// AgentsTray.Domain.Launch.LaunchSettlement
+public enum LaunchSettlement: String, WireEnum {
+    case opened
+    case dropped
+    case timedOut
+}
+
+/// AgentsTray.Domain.Launch.LaunchSettled: a launch answered as started has come out (`launch.settled`).
+public struct LaunchSettled: WireModel {
+    /// The launch's id, as `started`'s `launchId` gave it.
+    public let launch: String
+    public let settlement: LaunchSettlement
+
+    public init(launch: String, settlement: LaunchSettlement) {
+        self.launch = launch
+        self.settlement = settlement
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case launch
+        case settlement
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        launch = try container.decode(String.self, forKey: .launch)
+        settlement = try container.decode(LaunchSettlement.self, forKey: .settlement)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(launch, forKey: .launch)
+        try container.encode(settlement, forKey: .settlement)
     }
 }
 

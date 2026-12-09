@@ -116,6 +116,7 @@ local function new_helper(os, options, parts)
     host = parts.terminals,
     workspace = parts.workspace,
     logger = state.logger,
+    clock = options.clock or clock.system,
     quit = options.quit or function()
       vim.cmd('qa')
     end,

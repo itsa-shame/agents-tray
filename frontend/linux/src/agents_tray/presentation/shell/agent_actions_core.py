@@ -11,6 +11,7 @@ import logging
 from collections.abc import Awaitable, Callable, Sequence
 
 from agents_tray.domain import accounts, agents
+from agents_tray.events import Event
 from agents_tray.presentation.shell.ports import CardHost, Dialogs, PlatformActions
 from agents_tray.presentation.tasks import spawn
 from agents_tray.presentation.texts import Texts, state_texts
@@ -43,6 +44,15 @@ def every_agent() -> Sequence[AgentKind]:
     return agents.ALL
 
 
+async def _outcome_of(launch: Awaitable[LaunchOutcome]) -> LaunchOutcome:
+    """The call's outcome; a call that failed is a failed launch (logged here)."""
+    try:
+        return await launch
+    except BackendError as error:
+        _log.exception("launch failed")
+        return LaunchOutcomeFailed(error=error.message)
+
+
 class AgentActionsCore:
     """What every action of AgentActions builds on. Failures are logged and told to the user; an action without a
     result starts its call and tells its outcome when it arrives."""
@@ -63,6 +73,8 @@ class AgentActionsCore:
         self._installed_agents = installed_agents
         self.open_method_settings: Callable[[], None] = lambda: None
         """Opens Settings › Launch › Method (the controller sets it)."""
+        self.launch_started = Event[str]()
+        """An agent's launch started: its id, until `launch.settled` names it."""
 
     @property
     def _state(self) -> BackendState:
@@ -83,12 +95,10 @@ class AgentActionsCore:
 
     async def _tell(self, launch: Awaitable[LaunchOutcome], error_title: str) -> bool:
         """Tells why a terminal did not open; True when it did."""
-        try:
-            outcome = await launch
-        except BackendError as error:
-            _log.exception("launch failed")
-            outcome = LaunchOutcomeFailed(error=error.message)
+        return await self._tell_outcome(await _outcome_of(launch), error_title)
 
+    async def _tell_outcome(self, outcome: LaunchOutcome, error_title: str) -> bool:
+        """Tells why a terminal did not open; True when it did."""
         texts = self._texts
         match outcome:
             case LaunchOutcomeStarted():
@@ -149,7 +159,14 @@ class AgentActionsCore:
             await self.info(self._texts.action_error, error.message)
 
     def _launch(self, request: LaunchRequest) -> None:
-        spawn(self._tell(self._backend.launch.launch(request), self._texts.launch_error), _log, "launch")
+        spawn(self._launch_watched(request), _log, "launch")
+
+    async def _launch_watched(self, request: LaunchRequest) -> None:
+        """An agent's launch; one that started is told by its id ("New agent" looks busy until it settles)."""
+        outcome = await _outcome_of(self._backend.launch.launch(request))
+        if isinstance(outcome, LaunchOutcomeStarted) and outcome.launch_id is not None:
+            self.launch_started.emit(outcome.launch_id)
+        await self._tell_outcome(outcome, self._texts.launch_error)
 
     def _default_account_id(self, agent: AgentKind) -> str:
         """The subscription a request for the agent carries: its default one."""

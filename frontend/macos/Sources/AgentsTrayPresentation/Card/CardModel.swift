@@ -42,6 +42,10 @@ public final class CardModel {
     public private(set) var hasAgents = true
     /// The launch methods found: each tile shows its own one's icon (set by the app; the next apply shows it).
     public var launchApps: LaunchAppsSnapshot?
+    /// The agents' launches whose agent has not opened yet: "New agent" looks busy while there is any.
+    public private(set) var launches = PendingLaunches.none
+
+    public var isLaunching: Bool { !launches.isEmpty }
 
     /// The list's search box: the lines keep the subscriptions whose name, agent or plan hold every word.
     public var tileQuery = "" {
@@ -70,6 +74,8 @@ public final class CardModel {
     private var chosenView: TileMode?
     private var lastCount: Int?
     private var recentSessions: [RecentSession] = []
+    /// Drops the launches past their time when the oldest one's comes.
+    private var launchExpiry: Task<Void, Never>?
 
     public init(actions: any CardActions) {
         self.actions = actions
@@ -155,6 +161,33 @@ public final class CardModel {
     public func openSettings(_ page: SettingsPage? = nil) { actions?.openSettings(page) }
 
     public func openHistory() { actions?.openHistory() }
+
+    // The launches waited on until their agent opens.
+
+    /// A launch answered as started with its id (`launchId`).
+    public func launchStarted(_ id: String, now: Date = Date()) {
+        launches = launches.started(id, at: now)
+        watchLaunchExpiry()
+    }
+
+    /// `launch.settled`: its agent opened, its IDE launch was dropped, or its time is up.
+    public func launchSettled(_ id: String, now: Date = Date()) {
+        launches = launches.settled(id, at: now)
+        watchLaunchExpiry()
+    }
+
+    /// The backend's connection was made again: the launches it watched are not coming.
+    public func forgetLaunches() {
+        launches = .none
+        watchLaunchExpiry()
+    }
+
+    /// The safety net: launches past `PendingLaunches.maxAge` go.
+    public func pruneLaunches(now: Date = Date()) {
+        let kept = launches.pruned(now: now)
+        if kept != launches { launches = kept }
+        watchLaunchExpiry()
+    }
 
     // The card's menus: their data (shown natively by the views) and, for the test engine, showing them.
 
@@ -267,6 +300,21 @@ public final class CardModel {
         tileMode = layout.mode
         listTiles = layout.mode == .list ? tiles.filter { TileLayout.matches($0.row, query: tileQuery) } : []
         launchName = selected?.launchName ?? ""
+    }
+
+    /// Wakes at the oldest launch's expiry to drop it (nothing waits while no launch is waited on).
+    private func watchLaunchExpiry() {
+        launchExpiry?.cancel()
+        guard let expiry = launches.nextExpiry else {
+            launchExpiry = nil
+            return
+        }
+        let delay = max(0, expiry.timeIntervalSinceNow)
+        launchExpiry = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            self?.pruneLaunches()
+        }
     }
 
     /// The chosen view, else the one the number fits; past a limit of that view, the next view once, saved.

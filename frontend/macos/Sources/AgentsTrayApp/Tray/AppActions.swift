@@ -16,6 +16,8 @@ final class AppActions: CardActions {
     var focusSession: ((SessionRow) async -> Bool)?
     /// The launch methods the app knows (names in the messages).
     var launchApps: (() -> LaunchAppsSnapshot?)?
+    /// An agent's launch was answered as started, with its id: the card waits for `launch.settled`.
+    var onLaunchStarted: ((String) -> Void)?
 
     init(backend: RemoteBackend) {
         self.backend = backend
@@ -229,8 +231,14 @@ final class AppActions: CardActions {
         }
     }
 
+    /// Every agent's launch (New agent, its folders, a tile's menu, the tray menu, Resume): one answered as started
+    /// with an id is waited on until its agent opens.
     private func launch(_ request: LaunchRequest) {
-        run(texts.launchError) { [backend] in try await backend.api.launch.launch(request: request) }
+        run(texts.launchError) { [backend, weak self] in
+            let outcome = try await backend.api.launch.launch(request: request)
+            if case .started(let started) = outcome, let id = started.launchId { self?.onLaunchStarted?(id) }
+            return outcome
+        }
     }
 
     /// A settings change: saved by the backend, then published; a failure is told.

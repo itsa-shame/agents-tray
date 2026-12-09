@@ -16,6 +16,12 @@ function M.reply(result, after_send)
   return { result = result, after_send = after_send }
 end
 
+--- An answer that comes later: `start(respond)` runs now and calls respond(M.reply(...)) once (or raises for an
+--- error answer when it calls respond).
+function M.later(start)
+  return { later = start }
+end
+
 local function error_body_of(err)
   if errors.is(err, 'rpc') then
     return { code = err.code, message = err.message, data = err.data }
@@ -106,23 +112,41 @@ function M.new(transport, clock, logger)
       send_quietly(message.error(id, body))
       return
     end
+    local function failed(err)
+      if not errors.is(err, 'rpc') then
+        logger.error('Answering ' .. method .. ': ' .. errors.describe(err))
+      end
+      send_quietly(message.error(id, error_body_of(err)))
+    end
+    local function answered(answer)
+      send_quietly(message.result(id, answer.result), function()
+        if answer.after_send == nil then
+          return
+        end
+        local done, err = pcall(answer.after_send)
+        if not done then
+          logger.error('After answering ' .. method .. ': ' .. errors.describe(err))
+        end
+      end)
+    end
     local ok, answer = pcall(handler, params)
     if not ok then
-      if not errors.is(answer, 'rpc') then
-        logger.error('Answering ' .. method .. ': ' .. errors.describe(answer))
+      failed(answer)
+    elseif answer.later ~= nil then
+      local responded = false
+      local started, err = pcall(answer.later, function(final)
+        if not responded then
+          responded = true
+          answered(final)
+        end
+      end)
+      if not started and not responded then
+        responded = true
+        failed(err)
       end
-      send_quietly(message.error(id, error_body_of(answer)))
-      return
+    else
+      answered(answer)
     end
-    send_quietly(message.result(id, answer.result), function()
-      if answer.after_send == nil then
-        return
-      end
-      local done, err = pcall(answer.after_send)
-      if not done then
-        logger.error('After answering ' .. method .. ': ' .. errors.describe(err))
-      end
-    end)
   end
 
   local function deliver(method, params)

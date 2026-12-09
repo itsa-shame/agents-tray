@@ -109,6 +109,16 @@ Whether an IDE has the tray's helper a launch in it needs.
 | `outdated` | Installed, older than the one the backend carries |
 | `installed` | The backend's version is installed (a JetBrains IDE loads it after its next start) |
 
+### `LaunchSettlement`
+
+How a launch the clients wait on came out ([LaunchSettled](#launchsettled)).
+
+| Value | Meaning |
+|---|---|
+| `opened` | The agent's runner attached: the agent opened in its terminal or IDE |
+| `dropped` | The IDE launch was withdrawn: no helper picked it up, or the helper refused or failed it |
+| `timedOut` | No runner attached in time; the agent may still open later |
+
 ### `LimitWindow`
 
 | Value |
@@ -444,6 +454,7 @@ An IDE launch no helper picked up in time (`launch.helperSilent`): the IDE opene
 |---|---|---|---|
 | `appId` | string |  | The IDE's [LaunchApp](#launchapp) `id`. |
 | `folder` | string |  |  |
+| `launch` | string | yes | The launch's id (`started`'s `launchId`). |
 
 ### HistoryFolders
 
@@ -593,7 +604,20 @@ The IDE lacks the tray's helper (Settings › Launch › Method installs it).
 
 ### LaunchOutcome.Started
 
-No fields.
+The terminal or the IDE took the launch.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `launchId` | string | yes | Names the launch in `launch.settled`, which tells when its agent opened; an agent's launch (`launch.launch`) has one, the other terminals (a sign-in token, an install) none. |
+
+### LaunchSettled
+
+A launch answered as started has come out (`launch.settled`): its agent opened, its IDE launch was dropped, or its time is up. A terminal's launch settles when a runner of its agent, subscription and folder attaches (the oldest such launch first), an IDE's when the runner of its launch id does.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `launch` | string |  | The launch's id, as `started`'s `launchId` gave it. |
+| `settlement` | [LaunchSettlement](#launchsettlement) |  |  |
 
 ### LaunchRequest
 

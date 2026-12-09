@@ -142,7 +142,11 @@ public sealed class BackendProtocolTests : IAsyncLifetime
     {
         var served = new BackendMethods(BackendFactory.Open(new BackendOptions(Host.Current, "cli", true),
             NullLoggerFactory.Instance)).Names.Concat([BackendProtocol.Hello, BackendProtocol.Exit]);
-        var notifications = new[] { BackendProtocol.StateChanged, BackendProtocol.ScriptFailed, BackendProtocol.HelperSilent };
+        var notifications = new[]
+        {
+            BackendProtocol.StateChanged, BackendProtocol.ScriptFailed, BackendProtocol.HelperSilent,
+            BackendProtocol.LaunchSettled
+        };
         var methods = typeof(BackendProtocol).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(field => field is { IsLiteral: true } && field.FieldType == typeof(string))
             .Select(field => (string)field.GetRawConstantValue()!)

@@ -673,6 +673,7 @@ public enum BackendNotification: Sendable {
     case stateChanged(PublishedState)
     case scriptFailed(ScriptFailure)
     case helperSilent(HelperSilence)
+    case launchSettled(LaunchSettled)
 
     /// The notification a message is, read from its line; nil for a method this client does not know.
     public static func decode(method: String, line: Data, using decoder: JSONDecoder) throws -> Self? {
@@ -683,6 +684,8 @@ public enum BackendNotification: Sendable {
             return .scriptFailed(try decoder.decode(RpcParamsEnvelope<ScriptFailure>.self, from: line).params)
         case BackendMethod.helperSilent:
             return .helperSilent(try decoder.decode(RpcParamsEnvelope<HelperSilence>.self, from: line).params)
+        case BackendMethod.launchSettled:
+            return .launchSettled(try decoder.decode(RpcParamsEnvelope<LaunchSettled>.self, from: line).params)
         default:
             return nil
         }

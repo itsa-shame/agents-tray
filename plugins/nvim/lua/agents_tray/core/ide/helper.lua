@@ -8,9 +8,10 @@
 --     close(terminal),             -- stops its job and closes it
 --     on_closed(listener(terminal)) -> unsubscribe,  -- its process ended or the user closed it
 --     unsaved_buffers() -> string[],
+--     ready() -> boolean,          -- (optional) false while Neovim shows a prompt: ide.open waits for it
 --   },
 --   workspace = { folders() -> string[], on_changed(listener) -> unsubscribe },
---   logger,
+--   logger, clock,                 -- clock: { set_timeout(callback, ms) -> { dispose() } }
 --   quit(),                        -- quits Neovim (:qa); raises when Neovim stays
 --   notify_user(text, level),      -- tells the user (vim.notify)
 -- }
@@ -29,6 +30,11 @@ local levels = vim.log.levels
 
 --- How many unsaved buffers a message names before it says "and N more".
 local UNSAVED_NAMES_SHOWN = 5
+
+--- How long ide.open waits for a prompt ("Press ENTER", a confirmation) to go before it opens anyway (the backend
+--- waits 30 s for the answer), and how often it looks.
+M.OPEN_WAIT_MS = 25 * 1000
+M.OPEN_POLL_MS = 100
 
 local function same_list(a, b)
   return table.concat(a, '\n') == table.concat(b, '\n')
@@ -106,7 +112,7 @@ function M.new(options)
     end
   end
 
-  local function serve_open(raw)
+  local function open_now(raw)
     local result = open_launch.open(raw, {
       os = options.os,
       registry = registry,
@@ -126,6 +132,36 @@ function M.new(options)
       tell('Agents Tray: the agent did not start. ' .. result.message, levels.ERROR)
     end
     return peer_module.reply(result)
+  end
+
+  local function ready()
+    return host.ready == nil or host.ready()
+  end
+
+  --- ide.open: at once, or, while Neovim shows a prompt, once it is gone (the window and the agent's terminal then get
+  --- the layout they keep), at the latest after OPEN_WAIT_MS.
+  local function serve_open(raw)
+    if ready() then
+      return open_now(raw)
+    end
+    logger.info('A prompt is up: the agent opens once it is answered.')
+    local asked_on = current
+    return peer_module.later(function(respond)
+      local waited = 0
+      local function check()
+        if current ~= asked_on then
+          logger.info('The connection ended while the agent waited for the prompt; it does not open.')
+          return
+        end
+        if ready() or waited >= M.OPEN_WAIT_MS then
+          respond(open_now(raw))
+          return
+        end
+        waited = waited + M.OPEN_POLL_MS
+        options.clock.set_timeout(check, M.OPEN_POLL_MS)
+      end
+      options.clock.set_timeout(check, M.OPEN_POLL_MS)
+    end)
   end
 
   local function serve_focus(raw)

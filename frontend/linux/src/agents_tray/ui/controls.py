@@ -18,8 +18,12 @@ from agents_tray.design.agent_marks import mark_for
 from agents_tray.design.rgba import Rgba
 from agents_tray.protocol.models import AgentKind, TileColor
 from agents_tray.ui import paint
+from agents_tray.ui.automation import tag_state
 from agents_tray.ui.paint import Context
 from agents_tray.ui.theme import Theme
+
+_SPINNER_SIZE = 14
+"""A busy button's spinner (CardButton.cs RingSize)."""
 
 
 def _rgba_of(widget: Gtk.Widget) -> Rgba:
@@ -62,7 +66,9 @@ class ButtonKind(enum.Enum):
 
 
 class CardButton(Gtk.Button):
-    """The card's button: an optional icon and text, styled by kind (CardButton.cs + Styles); the text ends in "…"."""
+    """The card's button: an optional icon and text, styled by kind (CardButton.cs + Styles); the text ends in "…". A
+    busy one turns a small spinner in its icon's place (in the text's colour) and stays clickable; the test engine reads
+    it as `busy`."""
 
     def __init__(
         self,
@@ -79,14 +85,22 @@ class CardButton(Gtk.Button):
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         box.set_halign(Gtk.Align.CENTER)
         box.set_valign(Gtk.Align.CENTER)
+        self._icon = icon
+        self._busy = False
+        self._spinner = Gtk.Spinner()
+        self._spinner.set_size_request(_SPINNER_SIZE, _SPINNER_SIZE)
+        self._spinner.set_valign(Gtk.Align.CENTER)
+        self._spinner.set_visible(False)
         self._glyph = Glyph(icon)
         self._glyph.set_visible(bool(icon))
         self._label = Gtk.Label(label=text)
         self._label.set_ellipsize(Pango.EllipsizeMode.END)
         self._label.set_visible(bool(text))
+        box.append(self._spinner)
         box.append(self._glyph)
         box.append(self._label)
         self.set_child(box)
+        tag_state(self, lambda: {"busy": self._busy})
         if name:
             self.set_name(name)
         if tooltip:
@@ -104,7 +118,18 @@ class CardButton(Gtk.Button):
         self._label.set_visible(bool(text))
 
     def set_icon(self, icon: str) -> None:
+        self._icon = icon
         self._glyph.set_icon(icon)
+        self._glyph.set_visible(bool(icon) and not self._busy)
+
+    def set_busy(self, busy: bool) -> None:
+        """Something the button started is under way: the spinner in the icon's place."""
+        if busy == self._busy:
+            return
+        self._busy = busy
+        self._spinner.set_visible(busy)
+        self._spinner.set_spinning(busy)
+        self._glyph.set_visible(bool(self._icon) and not busy)
 
 
 class Meter(Gtk.DrawingArea):

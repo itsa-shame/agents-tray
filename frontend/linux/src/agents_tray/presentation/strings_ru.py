@@ -253,6 +253,7 @@ STRINGS: Mapping[str, str] = MappingProxyType(
         "MoveUp": "Выше",
         "NewAgent": "Новый агент",
         "NewAgentIn": "Новый агент в",
+        "NewAgentOpening": "Агент открывается…",
         "NewConfiguration": "Новая конфигурация…",
         "NewConfigurationName": "Конфигурация {0}",
         "NextPage": "Следующая страница",

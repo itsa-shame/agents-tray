@@ -1,6 +1,7 @@
 using AgentsTray.Backend.Api;
 using AgentsTray.Backend.Demo;
 using AgentsTray.Backend.Ide;
+using AgentsTray.Backend.Launch;
 using AgentsTray.Backend.Runners;
 using AgentsTray.Backend.Sessions;
 using AgentsTray.Backend.State;
@@ -70,6 +71,7 @@ public static class BackendFactory
         var runnerActions = new RunnerActions(runners, launches, () => state.Config.StopAction,
             loggers.CreateLogger<RunnerActions>());
 
+        var launchWatch = new LaunchWatch(options.Os, TimeProvider.System, loggers.CreateLogger<LaunchWatch>());
         var parts = new BackendParts(
             new BackendState(state, opened.Saved),
             new SessionsApi(sessionSource, runnerActions,
@@ -77,8 +79,8 @@ public static class BackendFactory
             new SubscriptionsApi(subscriptions),
             new SettingsApi(settings),
             new InstallationsApi(installations),
-            new LaunchApi(launches, state.Paths.DataDir),
-            state, opened.Saved, sessionSource, installations, runners, runnerActions, ideHelpers);
+            new LaunchApi(launches, state.Paths.DataDir, launchWatch),
+            state, opened.Saved, sessionSource, installations, runners, runnerActions, ideHelpers, launchWatch);
         return new LocalBackend(parts, loggers.CreateLogger<LocalBackend>());
     }
 

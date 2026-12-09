@@ -253,7 +253,8 @@ class TilesMixin(CardState):
             self.changed("show_tile_rows", "show_tile_list", "view_icon")
         # The tile's launch configuration shows after the subscription (none: nothing).
         tip = self._default_folder if selected is None else f"{selected.launch_name} · {self._default_folder}"
-        self._set("new_agent_tip", tip)
+        if self._set("new_agent_tip", tip):
+            self.changed("new_agent_button_tip")
         if self._set("launch_name", selected.launch_name if selected is not None else ""):
             self.changed("has_launch_name")
 

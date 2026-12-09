@@ -26,6 +26,7 @@ public static class BackendProtocol
     public const string StateChanged = "state.changed";
     public const string ScriptFailed = "launch.scriptFailed";
     public const string HelperSilent = "launch.helperSilent";
+    public const string LaunchSettled = "launch.settled";
 
     // ISessionsApi.
     public const string SessionsScan = "sessions.scan";

@@ -95,6 +95,12 @@ class LaunchHelperState(enum.StrEnum):
     INSTALLED = "installed"
 
 
+class LaunchSettlement(enum.StrEnum):
+    OPENED = "opened"
+    DROPPED = "dropped"
+    TIMED_OUT = "timedOut"
+
+
 class LimitWindow(enum.StrEnum):
     FIVE_HOUR = "fiveHour"
     WEEKLY = "weekly"
@@ -306,6 +312,7 @@ class HelperInstallOutcome:
 class HelperSilence:
     app_id: str
     folder: str
+    launch: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -410,7 +417,13 @@ class LaunchOutcomeHelperMissing:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LaunchOutcomeStarted:
-    pass
+    launch_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LaunchSettled:
+    launch: str
+    settlement: LaunchSettlement
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -844,6 +857,7 @@ register(
     (
         Field("app_id", "appId", STR),
         Field("folder", "folder", STR),
+        Field("launch", "launch", opt(STR)),
     ),
 )
 register(
@@ -949,7 +963,17 @@ register(
         Field("name", "name", STR),
     ),
 )
-register(LaunchOutcomeStarted, ())
+register(
+    LaunchOutcomeStarted,
+    (Field("launch_id", "launchId", opt(STR)),),
+)
+register(
+    LaunchSettled,
+    (
+        Field("launch", "launch", STR),
+        Field("settlement", "settlement", enum_of(LaunchSettlement)),
+    ),
+)
 register(
     LaunchRequest,
     (

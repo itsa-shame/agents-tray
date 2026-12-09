@@ -37,6 +37,9 @@ public sealed partial class AgentActions(
 
     private readonly ILogger<AgentActions> _logger = loggers.CreateLogger<AgentActions>();
 
+    /// <summary>An agent's launch started (on the UI thread): its id, until <c>launch.settled</c> names it.</summary>
+    public event Action<string>? LaunchStarted;
+
     /// <summary>"New agent" with a tile selected: its agent, on that subscription for Claude.</summary>
     public void NewAgent(AccountRow tile, string? folder)
     {
@@ -535,6 +538,14 @@ public sealed partial class AgentActions(
 
     private void Launch(LaunchRequest request)
     {
-        _ = TellAsync(backend.Launch.LaunchAsync(request), T.LaunchError);
+        _ = LaunchWatchedAsync(request);
+    }
+
+    /// <summary>A launch; one that started is told by its id ("New agent" looks busy until it settles).</summary>
+    private async Task LaunchWatchedAsync(LaunchRequest request)
+    {
+        var launch = backend.Launch.LaunchAsync(request);
+        if (await TellAsync(launch, T.LaunchError) && launch.Result is LaunchOutcome.Started { LaunchId: { } id })
+            LaunchStarted?.Invoke(id);
     }
 }

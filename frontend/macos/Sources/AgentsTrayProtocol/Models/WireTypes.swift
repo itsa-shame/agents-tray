@@ -48,6 +48,8 @@ public enum WireTypes {
         "LaunchConfigs": LaunchConfigs.self,
         "LaunchOutcome": LaunchOutcome.self,
         "LaunchRequest": LaunchRequest.self,
+        "LaunchSettlement": LaunchSettlement.self,
+        "LaunchSettled": LaunchSettled.self,
         "ScriptFailure": ScriptFailure.self,
         "LaunchAppKind": LaunchAppKind.self,
         "LaunchHelperState": LaunchHelperState.self,

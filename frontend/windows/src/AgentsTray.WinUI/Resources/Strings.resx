@@ -30,6 +30,9 @@
     <data name="NewAgentIn" xml:space="preserve">
     <value>New agent in</value>
   </data>
+    <data name="NewAgentOpening" xml:space="preserve">
+    <value>Opening the agent…</value>
+  </data>
     <data name="ChooseFolder" xml:space="preserve">
     <value>Choose folder…</value>
   </data>

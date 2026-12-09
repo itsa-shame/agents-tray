@@ -33,6 +33,8 @@ Later:
 
 ## In LazyVim
 
+- An agent that arrives while Neovim shows a message waiting for Enter (or a question, or while you type a command)
+  opens once that is answered.
 - `q` hides an agent's terminal, as with other Snacks terminals; the agent keeps running. `<C-/>` keeps toggling your
   shell only. Clicking the session in Agents Tray, the picker or `<leader>aTt` brings the agent back.
 - Keys, in a group of their own under LazyVim's `<leader>a` (AI) group, clear of LazyVim's AI extras:

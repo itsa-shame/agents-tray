@@ -253,6 +253,7 @@ STRINGS: Mapping[str, str] = MappingProxyType(
         "MoveUp": "Move up",
         "NewAgent": "New agent",
         "NewAgentIn": "New agent in",
+        "NewAgentOpening": "Opening the agent…",
         "NewConfiguration": "New configuration…",
         "NewConfigurationName": "Configuration {0}",
         "NextPage": "Next page",

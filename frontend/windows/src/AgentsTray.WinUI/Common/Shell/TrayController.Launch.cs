@@ -1,5 +1,6 @@
 using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Protocol;
+using AgentsTray.WinUI.Components.Card.Helpers;
 using AgentsTray.WinUI.Components.Settings.Models;
 using Microsoft.Extensions.Logging;
 
@@ -15,8 +16,19 @@ internal sealed partial class TrayController
     private void WireLaunchMethods()
     {
         _backend.Launch.HelperSilent += (_, silence) => _actions.TellHelperSilent(silence, _viewModel.LaunchApps);
+        _actions.LaunchStarted += OnLaunchStarted;
+        _backend.Launch.LaunchSettled += (_, settled) =>
+            Dispatcher.TryEnqueue(() => _viewModel.LaunchSettled(settled.Launch, DateTimeOffset.UtcNow));
         _actions.OpenMethodSettings = () => ShowSettingsPage(SettingsPageId.Method);
         _viewModel.Settings.LaunchAppsChanged += (_, _) => ShowLaunchApps(_viewModel.Settings.LaunchApps);
+    }
+
+    /// <summary>"New agent" looks busy until the launch settles, or <see cref="PendingLaunches.MaxAge" /> at the latest.</summary>
+    private async void OnLaunchStarted(string id)
+    {
+        _viewModel.LaunchStarted(id, DateTimeOffset.UtcNow);
+        await Task.Delay(PendingLaunches.MaxAge + TimeSpan.FromSeconds(1));
+        _viewModel.ExpireLaunches(DateTimeOffset.UtcNow);
     }
 
     /// <summary>Asks the backend for the apps (a scan of a few seconds' age will do); the settings and the card follow.</summary>

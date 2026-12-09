@@ -1,4 +1,5 @@
 using AgentsTray.Backend.Errors;
+using AgentsTray.Backend.Launch;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Launch;
 using AgentsTray.Core.Services.Launch.Helpers;
@@ -18,22 +19,31 @@ public sealed class LaunchApi : ILaunchApi
 {
     private readonly string _dataDir;
     private readonly ILaunchService _launches;
+    private readonly LaunchWatch _watch;
 
-    public LaunchApi(ILaunchService launches, string dataDir)
+    internal LaunchApi(ILaunchService launches, string dataDir, LaunchWatch watch)
     {
         _launches = launches;
         _dataDir = dataDir;
+        _watch = watch;
         _launches.ScriptFailed += OnScriptFailed;
-        _launches.HelperSilent += silence => HelperSilent?.Invoke(this, silence);
+        _launches.HelperSilent += OnHelperSilent;
+        _watch.Settled += settled => LaunchSettled?.Invoke(this, settled);
     }
 
     public event EventHandler<ScriptFailure>? ScriptFailed;
 
     public event EventHandler<HelperSilence>? HelperSilent;
 
-    public Task<LaunchOutcome> LaunchAsync(LaunchRequest request)
+    public event EventHandler<LaunchSettled>? LaunchSettled;
+
+    /// <summary>A started launch comes with its id, and the watch tells when its agent opened.</summary>
+    public async Task<LaunchOutcome> LaunchAsync(LaunchRequest request)
     {
-        return BackendErrors.Now(() => _launches.Launch(request));
+        var outcome = await BackendErrors.Now(() => _launches.Launch(request)).ConfigureAwait(false);
+        return outcome is LaunchOutcome.Started started
+            ? started with { LaunchId = _watch.Watch(request, started.LaunchId) }
+            : outcome;
     }
 
     public Task<LaunchOutcome> SetupTokenAsync()
@@ -90,6 +100,12 @@ public sealed class LaunchApi : ILaunchApi
     public Task<HelperInstallOutcome> InstallHelperAsync(string appId)
     {
         return BackendErrors.OffThread(() => _launches.InstallHelper(appId));
+    }
+
+    private void OnHelperSilent(HelperSilence silence)
+    {
+        _watch.Dropped(silence.Launch);
+        HelperSilent?.Invoke(this, silence);
     }
 
     private void OnScriptFailed(CommandResult result)

@@ -29,6 +29,7 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(PublishedState))]
 [JsonSerializable(typeof(ScriptFailure))]
 [JsonSerializable(typeof(HelperSilence))]
+[JsonSerializable(typeof(LaunchSettled))]
 [JsonSerializable(typeof(JsonElement))]
 // The runner's connection (RunnerProtocol).
 [JsonSerializable(typeof(RunnerAttach))]

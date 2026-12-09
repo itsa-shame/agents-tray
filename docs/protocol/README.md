@@ -32,7 +32,8 @@ samples (`Samples.cs`) and the clients' copies of them (`frontend/linux/tests/fi
 working without a version change.
 
 Version now: **2** (2: launch methods: `launch.apps`, `launch.installHelper`, `settings.setSubscriptionLaunch`,
-`launch.helperSilent`, the `appMissing` and `helperMissing` launch outcomes).
+`launch.helperSilent`, the `appMissing` and `helperMissing` launch outcomes). Added since without a version change:
+`launch.settled` and `started`'s `launchId`, `helperSilence`'s `launch`.
 
 ## The backend process
 
@@ -129,6 +130,7 @@ Messages without an `id`, from the backend to every client. `params` is the valu
 | `state.changed` | [PublishedState](types.md#publishedstate) | After every change to the settings or the subscriptions is saved, before the call that made it is answered |
 | `launch.scriptFailed` | [ScriptFailure](types.md#scriptfailure) | macOS: the terminal could not be opened (osascript) for a launch already answered as started |
 | `launch.helperSilent` | [HelperSilence](types.md#helpersilence) | An IDE launch no helper picked up within 3 minutes: the request was withdrawn, the agent did not start |
+| `launch.settled` | [LaunchSettled](types.md#launchsettled) | A `launch.launch` answered `started` came out: its agent's runner attached (`opened`), its IDE launch was withdrawn (`dropped`, after or with `launch.helperSilent`), or no runner came in time (`timedOut`: 1 minute for a terminal, 3½ for an IDE). The clients show the launch as going on until then |
 
 The published subscriptions never carry their protected tokens (`protectedToken` is left out): only the backend and
 the CLI read them.

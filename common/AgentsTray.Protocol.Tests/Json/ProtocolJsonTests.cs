@@ -81,6 +81,7 @@ public class ProtocolJsonTests
         Assert.Equal(Samples.Apps, RoundTrip(Samples.Apps));
         Assert.Equal(Samples.HelperInstall, RoundTrip(Samples.HelperInstall));
         Assert.Equal(Samples.Silence, RoundTrip(Samples.Silence));
+        Assert.Equal(Samples.Settled, RoundTrip(Samples.Settled));
         Assert.Contains("\"subscriptions\":[{\"agent\":\"claude\",\"accountId\":\"work\",\"appId\":\"vscode\"}",
             JsonSerializer.Serialize(Samples.Config.LaunchMethods, ProtocolJson.Options));
     }

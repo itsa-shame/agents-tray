@@ -1,4 +1,5 @@
 using AgentsTray.Backend.Ide;
+using AgentsTray.Backend.Launch;
 using AgentsTray.Backend.Runners;
 using AgentsTray.Backend.Sessions;
 using AgentsTray.Core.Services.Installations;
@@ -22,4 +23,5 @@ internal sealed record BackendParts(
     IInstallationService InstallationService,
     RunnerRegistry Runners,
     RunnerActions RunnerActions,
-    IdeHelperHub IdeHelpers);
+    IdeHelperHub IdeHelpers,
+    LaunchWatch LaunchWatch);

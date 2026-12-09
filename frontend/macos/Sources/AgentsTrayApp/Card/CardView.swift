@@ -56,7 +56,16 @@ struct TitleStrip: View {
 
 /// What "New agent" starts and where, the button and the folder menu beside it.
 struct LaunchLine: View {
+    private static let iconSide: CGFloat = 12
+    private static let spinnerScale: CGFloat = 0.7
+
     let model: CardModel
+
+    /// Where the agent starts, or that a launch is still opening.
+    private var tooltip: String {
+        if model.isLaunching { return model.texts.openingAgent }
+        return model.launchName.isEmpty ? model.defaultFolder : "\(model.launchName) · \(model.defaultFolder)"
+    }
 
     var body: some View {
         HStack(alignment: .center, spacing: CardStyle.gap) {
@@ -73,12 +82,23 @@ struct LaunchLine: View {
             Button {
                 model.newAgent()
             } label: {
-                Label(model.texts.newAgent, systemImage: "plus")
+                Label {
+                    Text(model.texts.newAgent)
+                } icon: {
+                    // A launch waits for its agent to open: a spinner where the plus is; the button stays clickable.
+                    if model.isLaunching {
+                        ProgressView().controlSize(.small).scaleEffect(Self.spinnerScale)
+                            .frame(width: Self.iconSide, height: Self.iconSide)
+                    } else {
+                        Image(systemName: "plus")
+                    }
+                }
             }
             .buttonStyle(.borderedProminent)
             .disabled(model.selectedTile == nil)
-            .help(model.launchName.isEmpty ? model.defaultFolder : "\(model.launchName) · \(model.defaultFolder)")
+            .help(tooltip)
             .control("card-new-agent", text: model.texts.newAgent, enabled: model.selectedTile != nil,
+                     state: ["isBusy": .bool(model.isLaunching), "tooltip": .string(tooltip)],
                      actions: ControlActions(click: { model.newAgent() }))
             DataMenuButton(id: "card-new-agent-folders", menu: model.foldersMenu, present: model.present,
                            help: model.texts.newAgentIn) {

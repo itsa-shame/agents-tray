@@ -11,6 +11,7 @@ local UNSAVED = 'aaaaaaaabbbbccccddddeeeeeeeeeeee'
 local AT_EXIT = 'ffffffffeeeeddddccccbbbbbbbbbbbb'
 local UNKNOWN = '99999999999999999999999999999999'
 local SECOND = '22222222333344448555666666666666'
+local PROMPTED = '33333333444455558666777777777777'
 
 local ctx = { told = {}, quits = 0 }
 
@@ -128,6 +129,7 @@ t.describe('integration', function()
     -- As LazyVim's <C-/> does (auto_close off: wiping it at the end would report its exit code as an error).
     ctx.shell = Snacks.terminal.focus(nil, { cwd = ctx.workspace, shell = waiting_shell(), auto_close = false })
     vim.cmd('wincmd t')
+    vim.o.number, vim.o.relativenumber, vim.o.cursorline = true, true, true -- as LazyVim sets them
     local tabs = #vim.api.nvim_list_tabpages()
     local answer = open(LAUNCH, ctx.cli.waiting(ctx.workspace, LAUNCH))
     t.eq(answer.result, { opened = true })
@@ -140,6 +142,8 @@ t.describe('integration', function()
     t.eq(vim.w[win].snacks_win.position, 'bottom')
     t.contains(vim.wo[win].winbar, '2: ')
     t.eq(vim.b[buf].term_title, 'Claude')
+    t.eq({ vim.wo[win].number, vim.wo[win].relativenumber, vim.wo[win].cursorline, vim.wo[win].signcolumn },
+      { false, false, false, 'no' }, 'a Snacks terminal\'s window options')
     t.eq(position(win)[1], position(ctx.shell.win)[1], 'in the panel row of the shell terminal')
     t.truthy(position(win)[2] > position(ctx.shell.win)[2], 'beside it')
     t.eq(vim.fn.jobwait({ vim.bo[buf].channel }, 0)[1], -1, 'the job runs')
@@ -181,6 +185,32 @@ t.describe('integration', function()
     t.eq(vim.api.nvim_win_get_buf(win), ctx.agent)
     t.eq(#vim.api.nvim_list_tabpages(), tabs, 'shown in the panel, not in a new tab page')
     t.eq(position(win)[1], position(ctx.shell.win)[1], 'back in the panel row')
+  end)
+
+  t.it('opens an agent only after a prompt ("Press ENTER") is answered', function()
+    need_snacks()
+    local get_mode = vim.api.nvim_get_mode
+    vim.api.nvim_get_mode = function() return { mode = 'r', blocking = true } end -- the hit-enter prompt
+    local id = ctx.backend.request('ide.open', { launch = PROMPTED, folder = ctx.workspace, title = 'Later',
+      command = ctx.cli.waiting(ctx.workspace, PROMPTED) })
+    local function answer()
+      for _, message in ipairs(ctx.backend.messages) do
+        if message.id == id and message.method == nil then
+          return message
+        end
+      end
+    end
+    vim.wait(600)
+    local waiting = answer() == nil and #agent_buffers() == 1
+    vim.api.nvim_get_mode = get_mode
+    t.truthy(waiting, 'no answer and no terminal while the prompt is up')
+    t.wait_for(function() return answer() ~= nil end, 3000, 'the answer after the prompt')
+    t.eq(answer().result, { opened = true })
+    local buf = vim.api.nvim_get_current_buf()
+    t.eq(vim.api.nvim_buf_get_name(buf), 'agents-tray://Later')
+    local from = #ctx.backend.messages
+    vim.api.nvim_buf_delete(buf, { force = true })
+    wait_tab_closed(PROMPTED, from)
   end)
 
   t.it('lists the agent in a Snacks picker; confirming it focuses the agent', function()

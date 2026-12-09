@@ -94,7 +94,7 @@ internal static class Samples
 
     public static IReadOnlyList<LaunchOutcome> Outcomes { get; } =
     [
-        new LaunchOutcome.Started(), new LaunchOutcome.FolderMissing("/gone"), new LaunchOutcome.CliMissing("/cli"),
+        new LaunchOutcome.Started("0123456789abcdef0123456789abcdef"), new LaunchOutcome.FolderMissing("/gone"), new LaunchOutcome.CliMissing("/cli"),
         new LaunchOutcome.AgentNotFound(AgentKind.Codex, "codex"), new LaunchOutcome.ClaudeNotFound(),
         new LaunchOutcome.AppMissing("wezterm"), new LaunchOutcome.HelperMissing("rider", "Rider 2026.3"),
         new LaunchOutcome.Failed("wt.exe not found")
@@ -113,7 +113,9 @@ internal static class Samples
     public static HelperInstallOutcome HelperInstall { get; } =
         new(LaunchHelperState.Installed, true, null);
 
-    public static HelperSilence Silence { get; } = new("rider", "/home/user/Projects/site");
+    public static HelperSilence Silence { get; } = new("rider", "/home/user/Projects/site", "0123456789abcdef0123456789abcdef");
+
+    public static LaunchSettled Settled { get; } = new("0123456789abcdef0123456789abcdef", LaunchSettlement.Opened);
 
     public static IReadOnlyList<SessionStopOutcome> StopOutcomes { get; } =
         [new SessionStopOutcome.NotRunning(), new SessionStopOutcome.Stopped(2, 3), new SessionStopOutcome.Failed("denied")];

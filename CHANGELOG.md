@@ -40,6 +40,12 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   and takes the project's root as the folder it has open. A LazyVim that has the folder open takes the agent;
   otherwise a terminal opens with Neovim in the folder. Clicking the session brings the agent's terminal back (also
   after Ctrl+/ hid it), and **Stop** closes it (or quits Neovim when nothing is unsaved).
+- **New agent** turns a small ring in place of its **+** until the agent has opened (its runner reached Agents Tray),
+  since an IDE can take a while to start; its tooltip says the agent is opening. It stays clickable. The backend tells
+  the apps when a launch has come out (`launch.settled`), or gives up on it after a minute (a terminal) or three and a
+  half (an IDE).
+- Settings › Launch › Method looks alike on Windows, macOS and Linux: the subscription on top, one table of the launch
+  methods below with rows of one height.
 - A folder reached through a link (macOS's `/tmp` and `/var` are links to `/private/…`) counts as the same folder for
   the IDEs that have it open.
 

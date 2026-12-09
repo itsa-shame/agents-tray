@@ -7,7 +7,8 @@ namespace AgentsTray.WinUI.Common.Controls;
 /// <summary>
 ///     The card's button: a rounded border (Theme.xaml's template, no visual states of its own) with an optional glyph and
 ///     text, colours from the theme tokens by <see cref="Kind" />, a hover fill. A button held narrower than its text cuts
-///     the text with "…". A disabled button is greyed out.
+///     the text with "…". A disabled button is greyed out. A busy one turns a small ring in its glyph's place and stays
+///     clickable.
 /// </summary>
 public sealed partial class CardButton : Button
 {
@@ -26,7 +27,18 @@ public sealed partial class CardButton : Button
         nameof(Kind), typeof(ButtonKind), typeof(CardButton),
         new PropertyMetadata(ButtonKind.Standard, (d, _) => ((CardButton)d).Restyle()));
 
+    /// <summary>Something the button started is under way: a turning ring in the glyph's place.</summary>
+    public static readonly DependencyProperty IsBusyProperty = DependencyProperty.Register(
+        nameof(IsBusy), typeof(bool), typeof(CardButton), new PropertyMetadata(false, (d, _) => ((CardButton)d).Refresh()));
+
+    private const double RingSize = 14;
+
     private readonly Glyph _glyph = new();
+    private readonly ProgressRing _ring = new()
+    {
+        Width = RingSize, Height = RingSize, MinWidth = RingSize, MinHeight = RingSize, IsActive = false,
+        Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center
+    };
     private readonly TextBlock _label = new()
         { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 };
 
@@ -36,6 +48,7 @@ public sealed partial class CardButton : Button
     {
         var row = new ShrinkRow
             { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        row.Children.Add(_ring);
         row.Children.Add(_glyph);
         row.Children.Add(_label);
         ShrinkRow.SetShrinks(_label, true);
@@ -71,12 +84,20 @@ public sealed partial class CardButton : Button
         set => SetValue(KindProperty, value);
     }
 
+    public bool IsBusy
+    {
+        get => (bool)GetValue(IsBusyProperty);
+        set => SetValue(IsBusyProperty, value);
+    }
+
     private void Refresh()
     {
         _label.Text = Text;
         _label.Visibility = Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _glyph.Icon = Icon;
-        _glyph.Visibility = Icon.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _glyph.Visibility = Icon.Length > 0 && !IsBusy ? Visibility.Visible : Visibility.Collapsed;
+        _ring.IsActive = IsBusy;
+        _ring.Visibility = IsBusy ? Visibility.Visible : Visibility.Collapsed;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this, Text.Length > 0 ? Text : ToolTipText());
     }
 
@@ -116,6 +137,7 @@ public sealed partial class CardButton : Button
         var text = ThemeResources.Brush(_hovered && IsEnabled ? hoverForeground : foreground);
         _label.Foreground = text;
         _glyph.Stroke = text;
+        _ring.Foreground = text;
 
         var isIcon = Kind is ButtonKind.Icon or ButtonKind.IconAccent;
         var isText = Kind == ButtonKind.Text;

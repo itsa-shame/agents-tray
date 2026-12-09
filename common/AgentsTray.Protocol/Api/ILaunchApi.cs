@@ -14,6 +14,9 @@ public interface ILaunchApi
     /// <summary>An IDE launch no helper picked up in time: the folder opened, the agent did not start (raised off the UI thread).</summary>
     event EventHandler<HelperSilence>? HelperSilent;
 
+    /// <summary>A launch answered as started came out: its agent opened, or not (raised off the UI thread).</summary>
+    event EventHandler<LaunchSettled>? LaunchSettled;
+
     Task<LaunchOutcome> LaunchAsync(LaunchRequest request);
 
     /// <summary>A terminal running <c>claude setup-token</c>, for a new Claude subscription.</summary>

@@ -1,0 +1,49 @@
+""" "New agent" while an agent is on its way: busy from the launch's answer until `launch.settled`
+(UI/Components/Card/ViewModels/CardViewModel.Launching.cs).
+
+The controller feeds it: launch_started(id, now) from the actions' answer, launch_settled(id, now) from the backend's
+notification, expire_launches(now) once a launch's MAX_AGE is over, reset_launches() when the backend was connected
+again (the launches of the one that went are gone with it).
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from agents_tray.presentation.card import pending_launches
+from agents_tray.presentation.card.pending_launches import PendingLaunches
+from agents_tray.presentation.card.view_model_state import CardState
+
+
+class LaunchingMixin(CardState):
+    _launches: PendingLaunches = pending_launches.NONE
+
+    @property
+    def is_launching(self) -> bool:
+        """A launch has not opened its agent yet (an IDE can take a while): "New agent" shows a spinner."""
+        return self._launches.is_busy
+
+    @property
+    def new_agent_button_tip(self) -> str:
+        """ "New agent"'s tooltip: what it starts, or that an agent is opening."""
+        return self._t.new_agent_opening if self.is_launching else self._new_agent_tip
+
+    def launch_started(self, launch_id: str, now: datetime) -> None:
+        self._show_launches(self._launches.started(launch_id, now))
+
+    def launch_settled(self, launch_id: str, now: datetime) -> None:
+        self._show_launches(self._launches.settled(launch_id, now))
+
+    def expire_launches(self, now: datetime) -> None:
+        """Lets go of launches the backend never settled (pending_launches.MAX_AGE)."""
+        self._show_launches(self._launches.fresh(now))
+
+    def reset_launches(self) -> None:
+        """The backend was connected again: nothing it was waiting on will settle."""
+        self._show_launches(pending_launches.NONE)
+
+    def _show_launches(self, launches: PendingLaunches) -> None:
+        was = self.is_launching
+        self._launches = launches
+        if was != self.is_launching:
+            self.changed("is_launching", "new_agent_button_tip")

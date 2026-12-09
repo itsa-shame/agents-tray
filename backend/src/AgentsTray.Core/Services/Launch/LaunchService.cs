@@ -282,7 +282,7 @@ public sealed class LaunchService(
         }
 
         logger.LogInformation("launch: {Agent} in {App}, launch {Id}", AgentKinds.Code(request.Agent), found.App.Id, id);
-        return outcome;
+        return new LaunchOutcome.Started(id);
     }
 
     /// <summary>The IDE's launcher on the folder; for Neovim a new terminal window running it in the folder.</summary>
@@ -303,7 +303,7 @@ public sealed class LaunchService(
     {
         apps?.Passes.DropPass(launch.Id);
         _ideLaunches.TryRemove(launch.Id, out _);
-        HelperSilent?.Invoke(new HelperSilence(launch.App, launch.Folder));
+        HelperSilent?.Invoke(new HelperSilence(launch.App, launch.Folder, launch.Id));
     }
 
     /// <summary>macOS: the user's shell, which the terminals besides Terminal start the CLI through.</summary>

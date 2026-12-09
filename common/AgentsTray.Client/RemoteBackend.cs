@@ -141,6 +141,9 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
                 case BackendProtocol.HelperSilent:
                     _launch.OnHelperSilent(parameters.As<HelperSilence>());
                     break;
+                case BackendProtocol.LaunchSettled:
+                    _launch.OnLaunchSettled(parameters.As<LaunchSettled>());
+                    break;
             }
         }
         catch (RpcException error)

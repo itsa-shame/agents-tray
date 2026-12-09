@@ -493,7 +493,8 @@ a change to a sample changes them by hand, in the same change.
 ```json
 [
   {
-    "kind": "started"
+    "kind": "started",
+    "launchId": "0123456789abcdef0123456789abcdef"
   },
   {
     "kind": "folderMissing",
@@ -516,6 +517,25 @@ a change to a sample changes them by hand, in the same change.
     "error": "wt.exe not found"
   }
 ]
+```
+
+## `silence`: [HelperSilence](types.md#helpersilence)
+
+```json
+{
+  "appId": "rider",
+  "folder": "/home/user/Projects/site",
+  "launch": "0123456789abcdef0123456789abcdef"
+}
+```
+
+## `settled`: [LaunchSettled](types.md#launchsettled)
+
+```json
+{
+  "launch": "0123456789abcdef0123456789abcdef",
+  "settlement": "opened"
+}
 ```
 
 ## `stopOutcomes`: every case of [SessionStopOutcome](types.md#sessionstopoutcome)

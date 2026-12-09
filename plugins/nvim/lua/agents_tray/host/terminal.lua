@@ -15,6 +15,32 @@ local NOT_WRITTEN = { nofile = true, nowrite = true, terminal = true, prompt = t
 --- Snacks terminal number 1 is the shell of LazyVim's <C-/>: agents count from 2.
 local FIRST_AGENT_NUMBER = 2
 
+--- The window options of a Snacks terminal (its "minimal" style), set on an agent's window whenever it is shown: a
+--- window that took the user's options (line numbers, a cursor line, ...) would show them in the panel.
+M.WINDOW_OPTIONS = {
+  number = false,
+  relativenumber = false,
+  signcolumn = 'no',
+  foldcolumn = '0',
+  statuscolumn = '',
+  spell = false,
+  list = false,
+  cursorline = false,
+  cursorcolumn = false,
+  colorcolumn = '',
+}
+
+--- Snacks' winbar of terminal `number`: "2: <title>" (b:term_title, which the agent may set).
+function M.winbar(number)
+  return string.format("%d: %%{get(b:, 'term_title', '')}", number)
+end
+
+--- Whether Neovim can take a new window now: not while it shows a prompt ("Press ENTER", "-- More --", a
+--- confirmation; modes r, rm, r?), is in the command-line or its window, or waits for the rest of a command.
+function M.ready(mode, cmdwin)
+  return not mode.blocking and not mode.mode:match('^r') and mode.mode ~= 'c' and cmdwin == ''
+end
+
 --- The buffer name for a title: `agents-tray://<title>`, with ` (2)`, ` (3)`, ... when `exists(name)` says it is taken.
 function M.buffer_name(title, exists)
   local base = constants.BUFFER_SCHEME .. (title:gsub('%c', ' '))
@@ -109,6 +135,18 @@ local function terminal_job(buf)
   end
   local channel = vim.bo[buf].channel
   return channel > 0 and channel or nil
+end
+
+--- Gives the windows showing an agent the look of a Snacks terminal, and its winbar when Snacks set none.
+local function dress(terminal)
+  for _, win in ipairs(vim.fn.win_findbuf(terminal.buf)) do
+    for name, value in pairs(M.WINDOW_OPTIONS) do
+      pcall(vim.api.nvim_set_option_value, name, value, { win = win, scope = 'local' })
+    end
+    if vim.wo[win].winbar == '' then
+      pcall(vim.api.nvim_set_option_value, 'winbar', M.winbar(terminal.number), { win = win, scope = 'local' })
+    end
+  end
 end
 
 --- Whether a job still runs.
@@ -211,6 +249,14 @@ function M.new(options)
         finish(terminal, 'its buffer was closed', true)
       end,
     })
+    vim.api.nvim_create_autocmd('BufWinEnter', {
+      group = augroup,
+      buffer = terminal.buf,
+      desc = 'Agents Tray: an agent\'s window looks like a Snacks terminal',
+      callback = function()
+        dress(terminal)
+      end,
+    })
     vim.api.nvim_create_autocmd('TermClose', {
       group = augroup,
       buffer = terminal.buf,
@@ -229,6 +275,11 @@ function M.new(options)
 
   local host = {}
 
+  --- False while Neovim shows a prompt or the command-line: the helper's ide.open waits (see M.ready).
+  function host.ready()
+    return M.ready(vim.api.nvim_get_mode(), vim.fn.getcmdwintype())
+  end
+
   --- Opens the launch's Snacks terminal in its folder's tab page and focuses it; raises (leaving nothing behind)
   --- when Snacks or the command cannot.
   function host.open(open)
@@ -239,9 +290,10 @@ function M.new(options)
     end
     go_to_tab(open.folder)
     local before = panels(snacks)
+    local number = M.next_number(numbers())
     local ok, panel = pcall(snacks.terminal.open, vim.list_slice(open.command, 1), {
       cwd = open.folder,
-      count = M.next_number(numbers()),
+      count = number,
       interactive = true,
       auto_close = false, -- the plugin closes it on any exit (Snacks keeps it on an error exit) and reports it
       start_insert = M.enters_terminal_mode(mode),
@@ -256,8 +308,11 @@ function M.new(options)
     rename(buf, M.buffer_name(open.title, name_exists))
     vim.b[buf].agents_tray_launch = open.launch
     vim.b[buf].term_title = open.title -- Snacks' winbar shows it until the agent sets a title of its own
-    local terminal = { launch = open.launch, buf = buf, job = job, folder = open.folder, title = open.title, panel = panel }
+    local terminal = {
+      launch = open.launch, buf = buf, job = job, folder = open.folder, title = open.title, panel = panel, number = number,
+    }
     watch(terminal)
+    dress(terminal)
     open_terminals = vim.tbl_extend('force', open_terminals, { [open.launch] = terminal })
     order = vim.list_extend(vim.list_slice(order, 1), { open.launch })
     return terminal
@@ -281,6 +336,7 @@ function M.new(options)
     end
     go_to_tab(terminal.folder)
     terminal.panel:show()
+    dress(terminal)
     terminal.panel:focus()
     return true
   end
@@ -322,6 +378,7 @@ function M.new(options)
     for _, terminal in ipairs(agents) do
       if window_of(terminal.buf) == nil then
         terminal.panel:show()
+        dress(terminal)
       end
     end
     host.focus(agents[#agents])
