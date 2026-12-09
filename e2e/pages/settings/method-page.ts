@@ -13,9 +13,10 @@ export interface MethodRow {
 }
 
 /**
- * Settings › Launch › Method: the apps found (`method:<code>` with `choose`, `install-plugin`, `plugin-state`,
- * `plugin-note`), the blocked-save line (`method-blocked`), the subscriptions' own methods
- * (`subscription-method:<agent>:<id>` → `choice`).
+ * Settings › Launch › Method: the subscription select on top (`method-scope`: "" for all subscriptions, else
+ * `<agent>:<id>`), the apps found for that scope (`method:<code>` with `choose`, `install-plugin`, `plugin-state`;
+ * in a subscription's scope `method:default` first, which follows the default), the install notes
+ * (`plugin-note`) and the blocked-save line (`method-blocked`).
  */
 export class MethodPage {
   readonly settings: SettingsWindow;
@@ -45,14 +46,24 @@ export class MethodPage {
     return this.settings.rows<MethodRow>('method-apps', 'method');
   }
 
-  /** Makes an app the default in the draft (OK saves it). */
-  async chooseDefault(code: string): Promise<void> {
-    await this.app(code).byId('choose').click();
-    await this.app(code).waitFor({ match: { 'model.IsDefault': true } });
+  /** The subscription select on top of the page. */
+  get scope(): Locator {
+    return this.settings.byId('method-scope');
   }
 
-  /** A subscription's own method (a select): `<agent>:<id>`, e.g. `claude:main`. */
-  subscriptionChoice(key: string): Locator {
-    return this.settings.byId(`subscription-method:${key}`).byId('choice');
+  /** Shows a subscription's method (`<agent>:<id>`, e.g. `claude:main`), or the default with "". */
+  async chooseScope(key: string): Promise<void> {
+    await this.scope.waitFor({ state: 'visible' });
+    await this.scope.select(key);
+    await this.scope.waitFor({ match: { selectedValue: key } });
+  }
+
+  /**
+   * Checks a row in the shown scope, in the draft (OK saves it): an app's code, or `default` in a subscription's
+   * scope to follow the default again.
+   */
+  async choose(code: string): Promise<void> {
+    await this.app(code).byId('choose').click();
+    await this.app(code).waitFor({ match: { 'model.IsDefault': true } });
   }
 }

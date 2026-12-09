@@ -43,6 +43,8 @@ public protocol CardActions: AnyObject {
 
     // Windows and menus.
     func openSettings(_ page: SettingsPage?)
+    /// Settings › Launch › Method on a subscription (a tile's "Edit launch methods…").
+    func openMethods(agent: AgentKind, accountId: String)
     /// The settings' Subscriptions page with the agent's folder form open (Codex, Antigravity).
     func openFolderForm(_ agent: AgentKind)
     func openHistory()

@@ -3,7 +3,6 @@ import * as path from 'node:path';
 import { expect, test } from '../../fixtures';
 import { cases } from '../../helpers/cases';
 import { defaultLaunchApp, subscriptionLaunchApp } from '../../helpers/db';
-import { selectOptions } from '../../pages/settings/settings-window';
 import type { Sandbox } from '../../services/sandbox/sandbox';
 
 /** The system's terminal of the OS under test: the method while no default is chosen. */
@@ -27,11 +26,6 @@ function fakeVsCode(sandbox: Sandbox): void {
   }
 }
 
-/** An option's value names its app at its end (`claude:main|vscode` on Windows and Linux, the code alone on macOS). */
-function optionFor(value: string, code: string): boolean {
-  return value === code || value.endsWith(`|${code}`);
-}
-
 test.describe('Launch methods: the page', () => {
   test.use({ agents: ['claude'] });
 
@@ -48,9 +42,11 @@ test.describe('Launch methods: the page', () => {
       });
 
       await test.step('LCH-01: the subscription follows the default', async () => {
-        const choice = await page.subscriptionChoice('claude:main').waitFor({ state: 'visible' });
-        const selected = selectOptions(choice).find((option) => option.value === choice?.selectedValue);
-        expect(selected?.text).toMatch(/^Default \(/);
+        await page.chooseScope('claude:main');
+        await expect.poll(async () => (await page.rows())[0]?.id).toBe('method:default');
+        const rows = await page.rows();
+        expect(rows[0]?.Name).toMatch(/^Default \(/);
+        expect(rows.filter((row) => row.IsDefault).map((row) => row.id)).toEqual(['method:default']);
       });
 
       await test.step('LCH-02: the tile shows the method\'s icon in its corner', async () => {
@@ -64,10 +60,8 @@ test.describe('Launch methods: the page', () => {
     method: page, sandbox,
   }) => {
     await page.open();
-    const choice = await page.subscriptionChoice('claude:main').waitFor({ state: 'visible' });
-    const own = selectOptions(choice).find((option) => optionFor(option.value, SYSTEM));
-    expect(own, 'the system terminal is a choice of its own').toBeDefined();
-    await page.subscriptionChoice('claude:main').select(own!.value);
+    await page.chooseScope('claude:main');
+    await page.choose(SYSTEM);
     await page.ok.click();
 
     await expect.poll(() => subscriptionLaunchApp(sandbox, 'claude', 'main')).toBe(SYSTEM);
@@ -86,14 +80,14 @@ test.describe('Launch methods: the page', () => {
     });
 
     await test.step('checked, it blocks saving and says why', async () => {
-      await page.chooseDefault('vscode');
+      await page.choose('vscode');
       await page.blocked.waitFor({ state: 'visible' });
       await page.ok.waitFor({ state: 'disabled' });
       await page.apply.waitFor({ state: 'disabled' });
     });
 
     await test.step('the system terminal again: OK saves, nothing stored', async () => {
-      await page.chooseDefault(SYSTEM);
+      await page.choose(SYSTEM);
       await page.ok.waitFor({ state: 'enabled' });
       await page.blocked.waitFor({ state: 'hidden' });
       await page.ok.click();

@@ -17,17 +17,78 @@ struct MethodsPageTests {
                   version: "2026.3", helper: .missing)
     ], systemId: LaunchAppIds.macTerminal)
 
-    @Test func theSystemTerminalIsCheckedUntilADefaultIsChosenAndAnIdeWithoutThePluginOffersIt() {
-        let rows = MethodsPage.rows(apps, .none, t, installing: [], notes: [:])
+    private var work: AccountRow {
+        var tile = AccountRow(id: "work", name: "Work", plan: "", isDefault: false, canRemove: true, limits: [],
+                              noDataText: nil, updatedText: "")
+        tile.agent = .claude
+        return tile
+    }
 
+    @Test func allSubscriptionsCheckTheSystemTerminalWhileNoDefaultIsChosen() {
+        let rows = MethodsPage.rows(apps, .none, scope: MethodsPage.allScope, t, installing: [], notes: [:])
+
+        #expect(rows.map(\.id) == [LaunchAppIds.macTerminal, "iterm2", "vscode", "webstorm"])
         #expect(rows[0].isDefault)
+        #expect(rows[0].tag == t.methodSystemTag)
         #expect(rows[0].detail.hasPrefix("system · "))
+        #expect(rows[1].needsNoPlugin)
+        #expect(rows[2].version == "1.106.0")
+        #expect(rows[2].hasHelperText)
         #expect(!rows[2].showInstall)
         #expect(rows[3].showInstall)
+        #expect(!rows[3].hasHelperText)
         #expect(rows[3].installText == t.installPlugin)
-        #expect(rows[3].helperText == t.methodPluginMissing)
-        #expect(MethodsPage.rows(apps, LaunchMethods.none.withDefault("vscode"), t, installing: ["webstorm"], notes: [:])
-            .filter(\.isDefault).map(\.id) == ["vscode"])
+        #expect(rows.filter(\.isDefault).count == 1)
+    }
+
+    @Test func theDefaultChosenIsCheckedAndAnInstallSaysSo() {
+        let rows = MethodsPage.rows(apps, LaunchMethods.none.withDefault("vscode"), scope: MethodsPage.allScope, t,
+                                    installing: ["webstorm"], notes: ["webstorm": "Restart WebStorm"])
+
+        #expect(rows.filter(\.isDefault).map(\.id) == ["vscode"])
+        #expect(rows[3].installText == t.installingPlugin)
+        #expect(!rows[3].canInstall)
+        #expect(rows[3].note == "Restart WebStorm")
+    }
+
+    @Test func aSubscriptionStartsWithDefaultThenTheAppsAndKeepsAChoiceThisMacLacks() {
+        let methods = LaunchMethods.none.withDefault("vscode").withSubscription(.claude, "work", "gone-app")
+        let rows = MethodsPage.rows(apps, methods, scope: MethodsPage.keyOf(.claude, "work"), t, installing: [],
+                                    notes: [:])
+
+        #expect(rows[0].id == MethodsPage.inheritRowId)
+        #expect(rows[0].name == "Default (Visual Studio Code)")
+        #expect(rows[0].isNone)
+        #expect(rows[0].needsNoPlugin)
+        #expect(!rows[0].isDefault)
+        #expect(rows.last?.id == "gone-app")
+        #expect(rows.last?.isDefault == true)
+        #expect(rows.filter(\.isDefault).count == 1)
+    }
+
+    @Test func aSubscriptionWithoutItsOwnMethodChecksDefault() {
+        let rows = MethodsPage.rows(apps, LaunchMethods.none.withDefault("iterm2"), scope: "claude:work", t,
+                                    installing: [], notes: [:])
+
+        #expect(rows.count == apps.apps.count + 1)
+        #expect(rows.filter(\.isDefault).map(\.id) == [MethodsPage.inheritRowId])
+        #expect(rows[0].name == "Default (iTerm2)")
+    }
+
+    @Test func theSelectListsAllSubscriptionsFirstThenEachByItsKey() {
+        let options = MethodsPage.scopeOptions([work], t)
+
+        #expect(options.map(\.value) == [MethodsPage.allScope, "claude:work"])
+        #expect(options[0].text == t.methodScopeAll)
+        #expect(options[1].text == "Claude · Work")
+        #expect(MethodsPage.parseKey("claude:work")?.agent == .claude)
+        #expect(MethodsPage.parseKey("claude:work")?.accountId == "work")
+        #expect(MethodsPage.parseKey("codex:a:b")?.accountId == "a:b")
+        #expect(MethodsPage.parseKey(MethodsPage.allScope) == nil)
+        #expect(MethodsPage.parseKey("nonsense") == nil)
+        #expect(MethodsPage.parseKey("claude:") == nil)
+        #expect(MethodsPage.parseKey(":work") == nil)
+        #expect(MethodsPage.parseKey("cursor:work") == nil)
     }
 
     @Test func aChosenIdeWithoutThePluginBlocksSaving() {
@@ -51,19 +112,9 @@ struct MethodsPageTests {
             .subscriptions.map(\.accountId) == ["b", "work", "a"])
     }
 
-    @Test func aSubscriptionsSelectListsTheDefaultTheAppsAndAChoiceThatIsGone() {
-        var tile = AccountRow(id: "work", name: "Work", plan: "", isDefault: false, canRemove: true, limits: [],
-                              noDataText: nil, updatedText: "")
-        tile.agent = .claude
-        let rows = MethodsPage.subscriptionRows([tile], apps,
-                                                LaunchMethods.none.withSubscription(.claude, "work", "gone-app"), t)
-
-        #expect(rows.count == 1)
-        #expect(rows[0].key == "claude:work")
-        #expect(rows[0].options[0].text == "Default (Terminal)")
-        #expect(rows[0].options[4].text == "WebStorm 2026.3 (plugin needed)")
-        #expect(rows[0].options.last?.text == "gone-app")
-        #expect(rows[0].selected == "gone-app")
+    @Test func anIdeWithoutThePluginIsNamedSoInMenus() {
+        #expect(MethodsPage.optionText(apps.apps[3], t) == "WebStorm 2026.3 (plugin needed)")
+        #expect(MethodsPage.optionText(apps.apps[2], t) == "Visual Studio Code")
     }
 
     @Test func codesAreLowerCaseWordsJoinedByDashes() {

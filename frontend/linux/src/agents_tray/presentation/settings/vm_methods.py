@@ -1,8 +1,10 @@
 """Settings › Launch › Method (UI/Components/Settings/ViewModels/SettingsViewModel.Methods.cs).
 
-The apps agents can start in (asked of the backend when the page shows), the default one and each subscription's own,
-drafted like the other choices. An IDE needs the tray's plugin: install_helper(id) installs it, and OK / Apply wait
-while a chosen IDE lacks it (only a drafted change of the methods holds them back).
+Laid out like Configurations: a select of the subscriptions ("All subscriptions" first), then the table of the apps
+agents can start in (asked of the backend when the page shows) with the picked one's method checked: the default for
+all of them, or a subscription's own ("Default (…)" follows the default). Drafted like the other choices. An IDE needs
+the tray's plugin: install_helper(id) installs it, and OK / Apply wait while a chosen IDE lacks it (only a drafted
+change of the methods holds them back).
 """
 
 from __future__ import annotations
@@ -12,10 +14,12 @@ import logging
 from agents_tray.domain import launch_methods as methods_rules
 from agents_tray.events import Signal
 from agents_tray.presentation.settings import methods_page
-from agents_tray.presentation.settings.rows import LaunchMethodRow, SubscriptionMethodRow
+from agents_tray.presentation.settings.rows import LaunchMethodRow
+from agents_tray.presentation.settings.select_option import SelectOption
 from agents_tray.presentation.settings.vm_base import SettingsBase
 from agents_tray.presentation.settings.vm_support import start
 from agents_tray.protocol.models import (
+    AgentKind,
     HelperInstallOutcome,
     LaunchApp,
     LaunchAppsSnapshot,
@@ -29,8 +33,9 @@ _log = logging.getLogger(__name__)
 
 
 class MethodsPart(SettingsBase):
+    _method_scope_options: tuple[SelectOption[str], ...]
+    _method_scope: str
     _method_rows: tuple[LaunchMethodRow, ...]
-    _subscription_method_rows: tuple[SubscriptionMethodRow, ...]
     _launch_apps: LaunchAppsSnapshot | None
     _loading_apps: bool
     _installing: frozenset[str]
@@ -38,8 +43,9 @@ class MethodsPart(SettingsBase):
     launch_apps_changed: Signal
 
     def _init_methods(self) -> None:
+        self._method_scope_options = ()
+        self._method_scope = methods_page.ALL_SCOPE
         self._method_rows = ()
-        self._subscription_method_rows = ()
         self._launch_apps = None
         self._loading_apps = False
         self._installing = frozenset()
@@ -47,16 +53,36 @@ class MethodsPart(SettingsBase):
         self.launch_apps_changed = Signal()
 
     @property
+    def method_scope_options(self) -> tuple[SelectOption[str], ...]:
+        return self._method_scope_options
+
+    @property
+    def selected_method_scope(self) -> str:
+        """The select's value: "All subscriptions" or a subscription's key (one that is gone falls back to all)."""
+        return self._shown_method_scope
+
+    @property
     def method_rows(self) -> tuple[LaunchMethodRow, ...]:
         return self._method_rows
 
     @property
-    def subscription_method_rows(self) -> tuple[SubscriptionMethodRow, ...]:
-        return self._subscription_method_rows
+    def method_choice_column(self) -> str:
+        """The radio column's header: the default for all subscriptions, a subscription's own choice otherwise."""
+        return self._t.column_default if self._is_all_method_scope else self._t.method_column_chosen
 
     @property
-    def has_subscription_method_rows(self) -> bool:
-        return len(self._subscription_method_rows) > 0
+    def method_table_help(self) -> str:
+        """What the table sets, under it."""
+        return self._t.method_help if self._is_all_method_scope else self._t.method_subscriptions_help
+
+    @property
+    def method_notes(self) -> str:
+        """What the last installs said ("restart Rider…"), one line each, under the table."""
+        return "\n".join(row.note for row in self._method_rows if row.has_note)
+
+    @property
+    def has_method_notes(self) -> bool:
+        return self.method_notes != ""
 
     @property
     def is_searching_apps(self) -> bool:
@@ -83,6 +109,16 @@ class MethodsPart(SettingsBase):
         return self._launch_apps
 
     @property
+    def stop_closes_tab(self) -> bool:
+        """Stop closes the agent's tab (the default)."""
+        return self._shown_stop == StopAction.CLOSE_TAB
+
+    @property
+    def stop_closes_window(self) -> bool:
+        """Stop closes the whole window that holds the agent (an IDE's)."""
+        return self._shown_stop == StopAction.CLOSE_WINDOW
+
+    @property
     def _blocking_app(self) -> LaunchApp | None:
         if self._draft.methods is None:
             return None
@@ -96,14 +132,15 @@ class MethodsPart(SettingsBase):
         return self._config.launch_methods if self._config is not None else methods_rules.NONE
 
     @property
-    def stop_closes_tab(self) -> bool:
-        """Stop closes the agent's tab (the default)."""
-        return self._shown_stop == StopAction.CLOSE_TAB
+    def _shown_method_scope(self) -> str:
+        """The picked subscription while it is still listed, else all of them."""
+        if any(option.value == self._method_scope for option in self._method_scope_options):
+            return self._method_scope
+        return methods_page.ALL_SCOPE
 
     @property
-    def stop_closes_window(self) -> bool:
-        """Stop closes the whole window that holds the agent (an IDE's)."""
-        return self._shown_stop == StopAction.CLOSE_WINDOW
+    def _is_all_method_scope(self) -> bool:
+        return self._shown_method_scope == methods_page.ALL_SCOPE
 
     @property
     def _shown_stop(self) -> StopAction:
@@ -116,18 +153,28 @@ class MethodsPart(SettingsBase):
         """A radio of "When Stop ends an agent": drafted like the other choices."""
         self._change(self._with_draft(stop=action))
 
-    def choose_default_method(self, app_id: str) -> None:
-        """A radio row: the default method (the system's terminal is stored as none)."""
-        apps = self._launch_apps
-        chosen = None if apps is not None and app_id == apps.system_id else app_id
-        self._change_methods(methods_rules.with_default(self._shown_methods, chosen))
+    def choose_method_scope(self, scope: str) -> None:
+        """The select: "All subscriptions" or a subscription; the table shows its methods."""
+        self._method_scope = scope
+        self._show_methods()
 
-    def choose_subscription_method(self, value: str) -> None:
-        """A subscription's select: its key and its choice joined; the default clears its own choice."""
-        parsed = methods_page.parse_choice(value)
-        if parsed is not None:
-            agent, account_id, app_id = parsed
-            self._change_methods(methods_rules.with_subscription(self._shown_methods, agent, account_id, app_id))
+    def show_methods_of(self, agent: AgentKind, account_id: str) -> None:
+        """The page on `agent`'s subscription `account_id` (a tile's "Edit launch methods…")."""
+        self._method_scope = methods_page.key_of(agent, account_id)
+        self._show_methods()
+
+    def choose_method(self, row_id: str) -> None:
+        """A row's radio: the default for all subscriptions (the system's terminal is stored as none), else the picked
+        subscription's own ("Default (…)" clears it)."""
+        subscription = methods_page.parse_key(self._shown_method_scope)
+        if subscription is not None:
+            agent, account_id = subscription
+            own = None if row_id == methods_page.INHERIT_ROW_ID else row_id
+            self._change_methods(methods_rules.with_subscription(self._shown_methods, agent, account_id, own))
+            return
+        apps = self._launch_apps
+        chosen = None if apps is not None and row_id == apps.system_id else row_id
+        self._change_methods(methods_rules.with_default(self._shown_methods, chosen))
 
     def install_helper(self, app_id: str) -> None:
         """ "Install Plugin": the tray's plugin into the IDE, then the apps again."""
@@ -181,15 +228,21 @@ class MethodsPart(SettingsBase):
         self._change(self._with_draft(methods=methods))
 
     def _show_methods(self) -> None:
-        """The page's rows and the blocking from the apps, the saved methods and the draft."""
+        """The select, the table and the blocking from the apps, the subscriptions, the saved methods and the draft."""
+        self._set("method_scope_options", methods_page.scope_options(self._tiles, self._t))
         apps = self._launch_apps
         if apps is not None:
-            shown = self._shown_methods
-            self._set("method_rows", methods_page.rows(apps, shown, self._t, self._installing, self._install_notes))
-            self._set("subscription_method_rows", methods_page.subscription_rows(self._tiles, apps, shown, self._t))
+            rows = methods_page.rows(
+                apps, self._shown_methods, self._shown_method_scope, self._t, self._installing, self._install_notes
+            )
+            self._set("method_rows", rows)
         self.changed(
+            "selected_method_scope",
+            "method_choice_column",
+            "method_table_help",
+            "method_notes",
+            "has_method_notes",
             "is_searching_apps",
-            "has_subscription_method_rows",
             "method_blocked_by",
             "is_method_blocked",
             "method_blocked_text",
@@ -198,5 +251,7 @@ class MethodsPart(SettingsBase):
         )
 
     def _forget_methods(self) -> None:
-        """The settings closed: install notes are forgotten (the apps stay known for the card)."""
+        """The settings closed: install notes are forgotten and the page opens on all subscriptions again (the apps
+        stay known for the card)."""
         self._install_notes = {}
+        self._method_scope = methods_page.ALL_SCOPE

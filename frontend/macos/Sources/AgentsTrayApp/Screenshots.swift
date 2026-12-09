@@ -145,6 +145,7 @@ private final class NoActions: CardActions {
     func choose(_ title: String, _ message: String, buttons: [String], cancel: String) async -> String? { nil }
     func pickFolder(_ title: String) async -> String? { nil }
     func openSettings(_ page: SettingsPage?) {}
+    func openMethods(agent: AgentKind, accountId: String) {}
     func openFolderForm(_ agent: AgentKind) {}
     func openHistory() {}
     func showMenu(_ entries: [MenuEntry], window: String) {}

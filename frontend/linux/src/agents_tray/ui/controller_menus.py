@@ -68,7 +68,7 @@ class CardMenus:
             agent,
             account_id,
             lambda choice: actions.set_subscription_launch(agent, account_id, choice),
-            lambda: controller.panels.show_settings_page(SettingsPageId.METHOD),
+            lambda: controller.panels.show_methods_of(agent, account_id),
         )
 
     def _show(self, menu: Sequence[MenuEntry], in_history: bool = False) -> None:

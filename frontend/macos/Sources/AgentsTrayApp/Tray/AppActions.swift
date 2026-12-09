@@ -10,6 +10,8 @@ final class AppActions: CardActions {
     /// Hides the card when a window of its own takes its place (the history, the settings).
     var hideCard: (() -> Void)?
     var showSettings: ((SettingsPage?, AgentKind?) -> Void)?
+    /// Opens the settings on the Method page of a subscription.
+    var showMethods: ((AgentKind, String) -> Void)?
     var showHistory: (() -> Void)?
     var focusSession: ((SessionRow) async -> Bool)?
     /// The launch methods the app knows (names in the messages).
@@ -191,6 +193,11 @@ final class AppActions: CardActions {
     func openSettings(_ page: SettingsPage?) {
         hideCard?()
         showSettings?(page, nil)
+    }
+
+    func openMethods(agent: AgentKind, accountId: String) {
+        hideCard?()
+        showMethods?(agent, accountId)
     }
 
     func openFolderForm(_ agent: AgentKind) {

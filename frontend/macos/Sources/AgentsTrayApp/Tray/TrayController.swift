@@ -35,6 +35,7 @@ final class TrayController: NSObject {
         actions.hideCard = { [weak self] in self?.panel.hide() }
         actions.showHistory = { [weak self] in self?.windows.showHistory() }
         actions.showSettings = { [weak self] page, agent in self?.windows.showSettings(page, folderForm: agent) }
+        actions.showMethods = { [weak self] agent, id in self?.windows.showMethods(of: agent, accountId: id) }
         windows.lastSnapshot = { [weak self] in self?.snapshot }
         actions.launchApps = { [weak self] in self?.model.launchApps }
         windows.settings.onLaunchAppsChanged = { [weak self] apps in

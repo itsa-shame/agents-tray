@@ -20,12 +20,15 @@ its own exit (`/exit`) before the next case.
 
 **Expect:**
 - The page is the first under **Launch**, before **Folders** and **Terminal**.
-- **Where agents start** lists **Terminal (<the terminal Launch › Terminal resolves to>)** first with `system` and that
-  program's full path (`/usr/bin/xdg-terminal-exec`), then every other emulator found on PATH (GNOME Terminal /
-  Console / Ptyxis, kitty, foot…; the system's one not again), then the IDEs found, each with its version, its path and
-  its icon from the icon theme (the theme's terminal icon for xdg-terminal-exec, a glyph when there is none).
-- An IDE has a line under it with its plugin's state and **Install Plugin** while it lacks it.
-- **Subscriptions:** lists every subscription with a select reading **Default (Terminal (…))**.
+- On top **Subscription:** reads **All subscriptions**; its list holds every subscription as `Agent · Name`.
+- Under **Launch methods:** one table, Default · Name · Version · Plugin; every row is as high as one with a button.
+- The table lists **Terminal (<the terminal Launch › Terminal resolves to>)** first, tagged `system` (its tooltip
+  holds that program's path, `/usr/bin/xdg-terminal-exec`), then every other emulator found on PATH (GNOME Terminal /
+  Console / Ptyxis, kitty, foot…; the system's one not again), then the IDEs found (LazyVim among them when Neovim
+  has a LazyVim config), each with its version and its icon from the icon theme (a glyph when there is none).
+- The Plugin column: a dash for a terminal; **Plugin installed**, or **Install Plugin** / **Update Plugin**.
+- Choosing a subscription in **Subscription:** turns the first column's header into **Chosen** and puts
+  **Default (Terminal (…))** first, the row checked; **All subscriptions** shows the default again.
 
 ### LCH-02 · The system terminal until another is chosen
 `P1` · `config`
@@ -52,8 +55,8 @@ its own exit (`/exit`) before the next case.
 ### LCH-04 · A subscription's own method
 `P1` · `config`
 
-1. Set one subscription to the second emulator in **Subscriptions:**, keep the default, **OK**. Start an agent on each
-   tile.
+1. Choose one subscription in **Subscription:**, check the second emulator, keep the default (**All subscriptions**
+   still checks it), **OK**. Start an agent on each tile.
 
 **Expect:**
 - `launch_methods` has its row; its tile's corner shows the other icon; each agent opens in its own method.

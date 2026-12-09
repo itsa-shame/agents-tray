@@ -156,7 +156,7 @@ public enum SettingsSearch {
             }
         case .method:
             add(SettingsKey.methods) {
-                "\($0.methodDefaultTitle) \($0.methodHelp) \($0.installPlugin) \($0.methodSubscriptionsHelp) \($0.stopActionField) \($0.searchWordsMethod)"
+                "\($0.methodScopeField) \($0.methodScopeAll) \($0.methodsField) \($0.methodHelp) \($0.installPlugin) \($0.methodSubscriptionsHelp) \($0.stopActionField) \($0.searchWordsMethod)"
             }
         case .folders:
             add(SettingsKey.defaultFolder) {

@@ -19,12 +19,14 @@ The IDE cases need VS Code and a JetBrains IDE (WebStorm or another) in `/Applic
 
 **Expect:**
 - The page is the first under **Launch**, before **Folders**.
-- **Where agents start** lists Terminal first (`system · /System/Applications/Utilities/Terminal.app`), then every other
-  terminal in `/Applications` or `~/Applications` (iTerm2, Ghostty, WezTerm, kitty, Alacritty), then the IDEs found, each
-  with its version, its path and the app's own icon.
-- An IDE has a line under it with its plugin's state; **Install Plugin** (or **Update Plugin**) sits on the right of one
-  without the current plugin.
-- **Subscriptions:** lists every subscription as `Agent · Name` with a select reading **Default (Terminal)**.
+- On top **Subscription:** reads **All subscriptions**; its list holds every subscription as `Agent · Name`.
+- Under **Launch methods:** one table, Default · Name · Version · Plugin; every row is as high as one with a button.
+- The table lists Terminal first, tagged `system`, then every other terminal in `/Applications` or `~/Applications`
+  (iTerm2, Ghostty, WezTerm, kitty, Alacritty), then the IDEs found (LazyVim among them when Neovim has a LazyVim
+  config), each with its version and the app's own icon.
+- The Plugin column: a dash for a terminal; **Plugin installed**, or **Install Plugin** / **Update Plugin**.
+- Choosing a subscription in **Subscription:** turns the first column's header into **Chosen** and puts
+  **Default (Terminal)** first, the row checked; **All subscriptions** shows the default again.
 
 ### LCH-02 · The system terminal until another is chosen
 `P1` · `config`
@@ -55,7 +57,8 @@ The IDE cases need VS Code and a JetBrains IDE (WebStorm or another) in `/Applic
 
 **Needs:** two subscriptions; LCH-03's terminal.
 
-1. On the page set one subscription to the other terminal in **Subscriptions:**, keep the default, click **OK**.
+1. On the page choose one subscription in **Subscription:**, check the other terminal, keep the default (**All
+   subscriptions** still checks Terminal), click **OK**.
 2. Start a new agent on each tile.
 
 **Expect:**

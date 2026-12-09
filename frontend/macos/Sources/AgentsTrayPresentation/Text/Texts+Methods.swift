@@ -5,7 +5,6 @@ import Foundation
 /// client's Texts.Methods.cs).
 extension Texts {
     public var settingsMethod: String { text("SettingsMethod") }
-    public var methodDefaultTitle: String { text("MethodDefaultTitle") }
     public var methodHelp: String { text("MethodHelp") }
     public var methodSystemTag: String { text("MethodSystemTag") }
     public var methodPluginMissing: String { text("MethodPluginMissing") }
@@ -24,6 +23,11 @@ extension Texts {
     public var stopActionHelp: String { text("StopActionHelp") }
     public var methodDefaultChoice: String { text("MethodDefaultChoice") }
     public var methodSearching: String { text("MethodSearching") }
+    public var methodScopeField: String { text("MethodScopeField") }
+    public var methodScopeAll: String { text("MethodScopeAll") }
+    public var methodsField: String { text("MethodsField") }
+    public var methodColumnChosen: String { text("MethodColumnChosen") }
+    public var columnPlugin: String { text("ColumnPlugin") }
     public var methodPluginNeeded: String { text("MethodPluginNeeded") }
     public var launchMethodMenu: String { text("LaunchMethodMenu") }
     public var editLaunchMethods: String { text("EditLaunchMethods") }

@@ -91,6 +91,8 @@ public final class SettingsModel {
 
     // Launch methods.
     public internal(set) var launchApps: LaunchAppsSnapshot?
+    /// The Method page's select: "All subscriptions" (`MethodsPage.allScope`) or a subscription's key.
+    public internal(set) var methodScope = MethodsPage.allScope
     var installingApps = Set<String>()
     var installNotes: [String: String] = [:]
     var loadingApps = false
@@ -140,6 +142,7 @@ public final class SettingsModel {
         cancelEditing()
         forgetVersionPicks()
         installNotes = [:]
+        methodScope = MethodsPage.allScope
         query = ""
         showSettings()
     }

@@ -5,6 +5,8 @@ import SwiftUI
 /// The settings window, like an IDE's: on the left the search and the tree of pages, on the right the breadcrumbs and
 /// the page, under it OK, Cancel and Apply.
 struct SettingsView: View {
+    private static let pagePadding: CGFloat = 16
+
     var instance = "settings"
     @Bindable var model: SettingsModel
 
@@ -13,13 +15,16 @@ struct SettingsView: View {
             HStack(spacing: 0) {
                 sidebar.frame(width: 220)
                 Divider()
+                // The padding sits inside the scroll view, so its scroller runs along the window's edge, not over the
+                // page's tables and buttons.
                 VStack(alignment: .leading, spacing: 10) {
-                    crumbs
+                    crumbs.padding(.horizontal, Self.pagePadding)
                     ScrollView {
-                        page.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 12)
+                        page.frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, Self.pagePadding).padding(.bottom, 12)
                     }
                 }
-                .padding(16)
+                .padding(.vertical, Self.pagePadding)
             }
             Divider()
             footer

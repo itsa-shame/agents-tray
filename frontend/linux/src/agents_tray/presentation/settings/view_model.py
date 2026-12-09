@@ -58,10 +58,12 @@ select_config(id)), `new_config_options` (SelectOption[str]: add_config_from(val
 `has_subscription_config_rows`, `tray_variable_rows` (TrayVariableRow); choose_launch_agent(agent), remove_config(),
 copy_config(), remove_flag(), move_flag_up(), move_flag_down(), remove_variable().
 
-Method: `method_rows` (LaunchMethodRow: choose_default_method(id), install_helper(id)), `subscription_method_rows`
-(SubscriptionMethodRow: choose_subscription_method(value)), `has_subscription_method_rows`, `is_searching_apps`,
-`method_blocked_by`, `is_method_blocked`, `method_blocked_text`, `launch_apps` (and `launch_apps_changed`);
-show_launch_apps(apps) (the controller's answer).
+Method: `method_scope_options` (SelectOption[str]: "All subscriptions", then each subscription's key),
+`selected_method_scope`, `method_rows` (LaunchMethodRow: choose_method(id), install_helper(id)),
+`method_choice_column`, `method_table_help`, `method_notes`, `has_method_notes`, `is_searching_apps`,
+`method_blocked_by`, `is_method_blocked`, `method_blocked_text`, `stop_closes_tab`, `stop_closes_window`,
+`launch_apps` (and `launch_apps_changed`); choose_method_scope(scope), choose_stop_action(action),
+show_methods_of(agent, id) (a tile's "Edit launch methods…"), show_launch_apps(apps) (the controller's answer).
 
 Folders: `folder_pinned`, `folder_last_used`, `last_folder_text`, `pinned_folder_text`; use_last_folder(),
 pin_folder(), choose_folder().

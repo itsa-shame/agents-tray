@@ -48,11 +48,13 @@ public enum CardMenus {
     }
 
     /// A tile's "Launch in": the default method (named), then every app found (the tile's own choice checked), then
-    /// "Edit launch methods…". An IDE that lacks the plugin says so and opens the Method page, where it is installed.
+    /// "Edit launch methods…". An IDE that lacks the plugin says so and opens the Method page on the tile's
+    /// subscription, where the plugin is installed.
     public static func tileLaunch(_ apps: LaunchAppsSnapshot, methods: LaunchMethods, agent: AgentKind,
                                   accountId: String, texts: Texts, actions: any CardActions) -> [MenuEntry]
     {
         let choice = methods.choiceOf(agent, accountId)
+        let edit: @MainActor () -> Void = { actions.openMethods(agent: agent, accountId: accountId) }
         var entries: [MenuEntry] = [
             .command(texts.methodDefault(texts.appName(apps, apps.resolve(methods.defaultId))), id: "launch-default",
                      isChecked: choice == nil) {
@@ -63,13 +65,13 @@ public enum CardMenus {
         entries += apps.apps.map { app in
             .command(MethodsPage.optionText(app, texts), id: "launch:\(app.id)", isChecked: choice == app.id) {
                 if app.lacksPlugin {
-                    actions.openSettings(.method)
+                    edit()
                 } else {
                     actions.setTileLaunch(agent: agent, accountId: accountId, appId: app.id)
                 }
             }
         }
-        entries += [.separator, .command(texts.editLaunchMethods, id: "edit-launch-methods") { actions.openSettings(.method) }]
+        entries += [.separator, .command(texts.editLaunchMethods, id: "edit-launch-methods", run: edit)]
         return entries
     }
 

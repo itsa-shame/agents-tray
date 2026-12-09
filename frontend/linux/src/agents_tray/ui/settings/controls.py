@@ -194,14 +194,16 @@ def _text_factory(max_chars: int) -> Gtk.SignalListItemFactory:
 
 
 class RadioGroup:
-    """Radios that exclude each other; after a choice every one shows the view model again."""
+    """Radios that exclude each other; after a choice every one shows the view model again. Each joins a hidden
+    anchor rather than the first radio: GTK draws a check button as a radio only while it has a group, so a table of
+    one row (one subscription, one install) still shows a radio, not a check box."""
 
     def __init__(self) -> None:
+        self._anchor = Gtk.CheckButton()
         self._members: list[Check] = []
 
     def join(self, check: Check) -> None:
-        if self._members:
-            check.button.set_group(self._members[0].button)
+        check.button.set_group(self._anchor)
         self._members.append(check)
 
     def refresh(self) -> None:

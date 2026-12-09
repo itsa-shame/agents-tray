@@ -90,6 +90,12 @@ class Panels:
         if self._settings_model is not None:
             self._settings_model.show_page(page)
 
+    def show_methods_of(self, agent: AgentKind, account_id: str) -> None:
+        """A tile's "Edit launch methods…": the Method page on that subscription."""
+        self.show_settings_page(SettingsPageId.METHOD)
+        if self._settings_model is not None:
+            self._settings_model.show_methods_of(agent, account_id)
+
     def show_add_folder(self, agent: AgentKind) -> None:
         """A Codex or Antigravity subscription's form lives in the settings (agents page)."""
         self.show_settings()

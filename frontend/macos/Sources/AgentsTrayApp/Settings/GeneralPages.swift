@@ -115,32 +115,52 @@ struct FoldersPage: View {
 }
 
 struct HistoryFoldersPage: View {
+    private static let checkColumn: CGFloat = 76
+
     let model: SettingsModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             PageHeading(text: model.texts.historyFoldersTitle, isMatch: model.isHit(SettingsKey.historyFolders))
             HelpText(id: "history-folders-help", text: model.texts.historyFoldersHelp)
-            HStack {
-                Text(model.texts.columnPinned).frame(width: 60)
-                Text(model.texts.columnShown).frame(width: 60)
-                Spacer()
-            }
-            .font(.caption).foregroundStyle(.secondary)
-            ForEach(model.historyRows) { row in
-                HStack {
-                    CheckChoice(id: "pinned", text: "", isChecked: row.isPinned) { model.toggleFolderPin(row.folder) }
-                        .frame(width: 60)
-                    CheckChoice(id: "shown", text: "", isChecked: row.isShown) { model.toggleFolderShown(row.folder) }
-                        .frame(width: 60)
-                    Text(row.folder).lineLimit(1).truncationMode(.middle)
-                    Spacer()
-                }
-                .control("history-folder:\(row.folder)", text: row.folder,
-                         model: ["Folder": .string(row.folder), "IsPinned": .bool(row.isPinned), "IsShown": .bool(row.isShown)])
-            }
+            folderTable
             Button(model.texts.addHistoryFolder) { model.addHistoryFolder() }
                 .control("history-folder-add", text: model.texts.addHistoryFolder, actions: ControlActions(click: { model.addHistoryFolder() }))
         }
+    }
+
+    /// The folders as a table like the other pages': Pinned | Shown | Folder ("Nothing to show" without any); a hidden
+    /// folder in the secondary colour, its full path as the tooltip.
+    private var folderTable: some View {
+        let texts = model.texts
+        let rows = model.historyRows
+        return VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                Text(texts.columnPinned).frame(width: Self.checkColumn)
+                Text(texts.columnShown).frame(width: Self.checkColumn)
+                Text(texts.columnFolder).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .font(.caption).foregroundStyle(.secondary).lineLimit(1).padding(6)
+            Divider()
+            if rows.isEmpty {
+                Text(texts.nothingToShow).foregroundStyle(.secondary).padding(8).frame(maxWidth: .infinity)
+            }
+            ForEach(rows) { row in
+                HStack(spacing: 0) {
+                    CheckChoice(id: "pinned", text: "", isChecked: row.isPinned) { model.toggleFolderPin(row.folder) }
+                        .frame(width: Self.checkColumn)
+                    CheckChoice(id: "shown", text: "", isChecked: row.isShown) { model.toggleFolderShown(row.folder) }
+                        .frame(width: Self.checkColumn)
+                    Text(row.folder).lineLimit(1).truncationMode(.middle)
+                        .foregroundStyle(row.isShown ? Color.primary : Color.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.horizontal, 6).padding(.vertical, 3)
+                .help(row.folder)
+                .control("history-folder:\(row.folder)", text: row.folder,
+                         model: ["Folder": .string(row.folder), "IsPinned": .bool(row.isPinned), "IsShown": .bool(row.isShown)])
+            }
+        }
+        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
     }
 }

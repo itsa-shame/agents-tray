@@ -19,12 +19,15 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 
 **Expect:**
 - The page is the first under **Launch**, before **Folders** and **Terminal**.
-- **Where agents start** lists Windows Terminal first, its line ending in `system · …wt.exe`; then **Console window**
-  (`…\System32\conhost.exe`) and every other terminal installed (WezTerm, Alacritty); then the IDEs found (VS Code,
-  JetBrains IDEs), each with its version and path, and its own icon (a glyph when it has none).
-- An IDE has a line under it: **Plugin installed**, **Plugin not installed** or that it is older; **Install Plugin**
-  (or **Update Plugin**) sits on the right of one without the current plugin.
-- **Subscriptions:** lists every subscription as `Agent · Name` with a select reading **Default (Windows Terminal)**.
+- On top **Subscription:** reads **All subscriptions**; its list holds every subscription as `Agent · Name`.
+- Under **Launch methods:** one table, Default · Name · Version · Plugin; every row is as high as one with a button.
+- The table lists Windows Terminal first, tagged `system` (its tooltip ends in `…wt.exe`); then **Console window**
+  and every other terminal installed (WezTerm, Alacritty); then the IDEs found (VS Code, JetBrains IDEs, LazyVim),
+  each with its version and its own icon (a glyph when it has none).
+- The Plugin column: a dash for a terminal; **Plugin installed**, or **Install Plugin** / **Update Plugin** for an
+  IDE without the current plugin.
+- Choosing a subscription in **Subscription:** turns the first column's header into **Chosen** and puts
+  **Default (Windows Terminal)** first, the row checked; **All subscriptions** shows the default again.
 
 ### LCH-02 · The system terminal until another is chosen
 `P1` · `config`
@@ -57,8 +60,8 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 
 **Needs:** two Claude subscriptions (or a Claude and a Codex one).
 
-1. On the page set **Claude · Work** to **Console window** in **Subscriptions:**, leave the default on Windows Terminal,
-   click **OK**.
+1. On the page choose **Claude · Work** in **Subscription:**, check **Console window**; choose **All subscriptions**:
+   Windows Terminal is still checked. Click **OK**.
 2. Start a new agent on each tile.
 
 **Expect:**

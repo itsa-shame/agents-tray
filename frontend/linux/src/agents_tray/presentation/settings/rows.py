@@ -163,14 +163,25 @@ class SubscriptionConfigRow:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LaunchMethodRow:
-    """An app on the Method page: a radio row (the default method: choose_default_method(id)), its icon, name and
-    where it is; an IDE also with its plugin's state, "Install Plugin" while it lacks it or has an older one
-    (install_helper(id)), and what the last install said (`note`)."""
+    """A row of the Method page's table: a launch method of the subscription picked above (or the default one of all
+    of them), its radio (choose_method(id)), icon, name, version and plugin ("Install Plugin": install_helper(id));
+    for a subscription also "Default (…)" first, which follows the default, and a chosen app this computer lacks,
+    under its code.
 
-    app: LaunchApp
+    `id`: the app's code, or methods_page.INHERIT_ROW_ID for "Default (…)"; `app`: None for "Default (…)" and for a
+    chosen app this computer lacks; `tag`: "system" next to the system's terminal; `detail`: the tag, version and path
+    joined (the row's tooltip); `is_default`: checked, the method the picked subscription (or all of them) starts in;
+    `is_none`: "Default (…)" or an app that is gone (the name in the secondary colour); `helper_text`: the plugin's
+    state ("" for a terminal); `note`: what the last install said ("restart Rider", or why it failed)."""
+
+    id: str
+    app: LaunchApp | None
     name: str
+    tag: str
+    version: str
     detail: str
     is_default: bool
+    is_none: bool
     helper_text: str
     show_install: bool
     install_text: str
@@ -178,12 +189,18 @@ class LaunchMethodRow:
     note: str
 
     @property
-    def id(self) -> str:
-        return self.app.id
+    def has_tag(self) -> bool:
+        return bool(self.tag)
 
     @property
     def has_helper_text(self) -> bool:
-        return bool(self.helper_text)
+        """The plugin's state stands where "Install Plugin" would: an IDE that has the current plugin."""
+        return bool(self.helper_text) and not self.show_install
+
+    @property
+    def needs_no_plugin(self) -> bool:
+        """A terminal (or "Default (…)") needs no plugin: its plugin cell shows a dash."""
+        return not self.helper_text and not self.show_install
 
     @property
     def has_note(self) -> bool:
@@ -192,18 +209,6 @@ class LaunchMethodRow:
     @property
     def can_install(self) -> bool:
         return self.show_install and not self.is_installing
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class SubscriptionMethodRow:
-    """A subscription and the launch method it starts in: a select (the default, named, or one of the apps) whose
-    options carry the subscription's key (choose_subscription_method(option.value)); `key` is the agent's code and
-    the subscription's id (claude:work)."""
-
-    key: str
-    name: str
-    options: tuple[SelectOption[str], ...]
-    selected: str
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
