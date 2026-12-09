@@ -23,7 +23,8 @@ public sealed record SettingsDraft(
     VersionChoices? Versions = null,
     LaunchConfigs? Launch = null,
     TerminalAppChoice? TerminalApp = null,
-    LaunchMethods? Methods = null)
+    LaunchMethods? Methods = null,
+    StopAction? Stop = null)
 {
     public bool IsEmpty => this == None;
 
@@ -44,7 +45,8 @@ public sealed record SettingsDraft(
             Versions?.Against(config.Versions),
             Launch == config.LaunchConfigs ? null : Launch,
             TerminalApp is { } app && app.App == config.TerminalApp ? null : TerminalApp,
-            Methods == config.LaunchMethods ? null : Methods);
+            Methods == config.LaunchMethods ? null : Methods,
+            Stop == config.StopAction ? null : Stop);
     }
 
     /// <summary>The config as saving the draft makes it (a Claude default subscription also changes the subscriptions).</summary>
@@ -63,7 +65,8 @@ public sealed record SettingsDraft(
             Versions = Versions is { } versions ? versions.ApplyTo(config.Versions) : config.Versions,
             LaunchConfigs = Launch ?? config.LaunchConfigs,
             TerminalApp = TerminalApp is { } app ? app.App : config.TerminalApp,
-            LaunchMethods = Methods ?? config.LaunchMethods
+            LaunchMethods = Methods ?? config.LaunchMethods,
+            StopAction = Stop ?? config.StopAction
         };
     }
 

@@ -9,16 +9,15 @@ namespace AgentsTray.Backend;
 public sealed record BackendOptions(HostOs Os, string CliPath, bool Demo = false)
 {
     /// <summary>
-    ///     The JetBrains plugin this install carries: helpers/agents-tray-launcher.jar beside the backend; in the macOS
-    ///     bundle Contents/Resources/helpers (the backend runs from Contents/Helpers).
+    ///     The IDE plugins this install carries (IdeHelpers.VsCodePackage, IdeHelpers.JetBrainsPackage): plugins/ beside the
+    ///     backend; in the macOS bundle Contents/Resources/plugins (the backend runs from Contents/Helpers).
     /// </summary>
-    public string JetBrainsPlugin { get; init; } = DefaultJetBrainsPlugin(AppContext.BaseDirectory);
+    public string IdePlugins { get; init; } = DefaultIdePlugins(AppContext.BaseDirectory);
 
-    public static string DefaultJetBrainsPlugin(string backendFolder)
+    public static string DefaultIdePlugins(string backendFolder)
     {
-        const string jar = "agents-tray-launcher.jar";
-        var beside = Path.Combine(backendFolder, "helpers", jar);
-        var bundled = Path.GetFullPath(Path.Combine(backendFolder, "..", "Resources", "helpers", jar));
-        return !File.Exists(beside) && File.Exists(bundled) ? bundled : beside;
+        var beside = Path.Combine(backendFolder, "plugins");
+        var bundled = Path.GetFullPath(Path.Combine(backendFolder, "..", "Resources", "plugins"));
+        return !Directory.Exists(beside) && Directory.Exists(bundled) ? bundled : beside;
     }
 }

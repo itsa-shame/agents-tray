@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text.Json;
 using AgentsTray.Core.Services.Launch.Ide;
 using AgentsTray.Domain.Launch.Methods;
@@ -29,64 +28,59 @@ public class IdeHelpersTests
     }
 
     [Fact]
-    public void A_jetbrains_ide_has_the_plugin_by_the_version_in_its_jar()
+    public void A_jetbrains_ide_has_the_plugin_by_the_version_in_the_plugin_xml_of_a_jar_in_its_lib()
     {
         using var dir = new TempDir();
         var plugins = dir.Combine("plugins");
+        var lib = Path.Combine(IdeHelpers.JetBrainsPluginFolder(plugins), "lib");
 
         Assert.Equal(LaunchHelperState.Missing, IdeHelpers.JetBrainsState(plugins));
 
-        WriteJar(IdeHelpers.JetBrainsJar(plugins), "0.1.0");
+        IdeHelperInstallerTests.WriteJar(Path.Combine(lib, "agents-tray-launcher-0.1.0.jar"), "0.1.0");
         Assert.Equal(LaunchHelperState.Outdated, IdeHelpers.JetBrainsState(plugins));
 
-        WriteJar(IdeHelpers.JetBrainsJar(plugins), IdeHelpers.Version);
+        IdeHelperInstallerTests.WriteJar(Path.Combine(lib, $"agents-tray-launcher-{IdeHelpers.Version}.jar"),
+            IdeHelpers.Version);
         Assert.Equal(LaunchHelperState.Installed, IdeHelpers.JetBrainsState(plugins));
     }
 
     [Fact]
-    public void The_helpers_own_files_carry_the_version_and_ids_of_this_build()
+    public void A_lib_without_the_plugin_s_plugin_xml_counts_as_an_outdated_plugin()
     {
-        using var package = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot, "helpers", "vscode", "package.json")));
+        using var dir = new TempDir();
+        var plugins = dir.Combine("plugins");
+        dir.Write(Path.Combine("plugins", IdeHelpers.JetBrainsPluginName, "lib", "other.jar"), "not a zip");
+
+        Assert.Equal(LaunchHelperState.Outdated, IdeHelpers.JetBrainsState(plugins));
+    }
+
+    [Fact]
+    public void The_plugin_projects_carry_the_version_and_ids_of_this_build()
+    {
+        using var package = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot, "plugins", "vscode", "package.json")));
         var root = package.RootElement;
         Assert.Equal(IdeHelpers.VsCodeExtensionId,
             root.GetProperty("publisher").GetString() + "." + root.GetProperty("name").GetString());
         Assert.Equal(IdeHelpers.Version, root.GetProperty("version").GetString());
 
-        var plugin = File.ReadAllText(Path.Combine(RepoRoot, "helpers", "jetbrains", "src", "META-INF", "plugin.xml"));
-        Assert.Contains($"<id>{IdeHelpers.JetBrainsPluginId}</id>", plugin);
-        Assert.Contains($"<version>{IdeHelpers.Version}</version>", plugin);
-    }
+        // The build writes the jar's plugin.xml id and version from gradle.properties.
+        var properties = File.ReadAllLines(Path.Combine(RepoRoot, "plugins", "jetbrains", "gradle.properties"))
+            .Select(line => line.Replace(" ", ""))
+            .ToList();
+        Assert.Contains($"pluginId={IdeHelpers.JetBrainsPluginId}", properties);
+        Assert.Contains($"pluginName={IdeHelpers.JetBrainsPluginName}", properties);
+        Assert.Contains($"pluginVersion={IdeHelpers.Version}", properties);
 
-    [Fact]
-    public void The_vsix_holds_the_manifest_and_the_extension_s_files()
-    {
-        using var dir = new TempDir();
-        var vsix = dir.Combine("x.vsix");
-
-        VsCodeExtensionPackage.Write(vsix);
-
-        using var archive = ZipFile.OpenRead(vsix);
-        var names = archive.Entries.Select(entry => entry.FullName).Order(StringComparer.Ordinal).ToList();
-        Assert.Equal(["[Content_Types].xml", "extension.vsixmanifest", "extension/extension.js", "extension/package.json"],
-            names);
-        Assert.Contains($"Version=\"{IdeHelpers.Version}\" Publisher=\"agentstray\"", VsCodeExtensionPackage.Manifest());
-    }
-
-    private static void WriteJar(string path, string version)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.Delete(path);
-        using var archive = ZipFile.Open(path, ZipArchiveMode.Create);
-        using var writer = new StreamWriter(archive.CreateEntry("META-INF/plugin.xml").Open());
-        writer.Write($"<idea-plugin><id>{IdeHelpers.JetBrainsPluginId}</id><version>{version}</version></idea-plugin>");
+        Assert.Equal(IdeHelpers.Version,
+            File.ReadAllText(Path.Combine(RepoRoot, "plugins", "nvim", IdeHelpers.NeovimVersionFile)).Trim());
     }
 
     private static string FindRepoRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-            if (Directory.Exists(Path.Combine(dir.FullName, "helpers", "vscode")))
+            if (Directory.Exists(Path.Combine(dir.FullName, "plugins", "vscode")))
                 return dir.FullName;
 
-        throw new DirectoryNotFoundException("helpers/vscode above the test's folder");
+        throw new DirectoryNotFoundException("plugins/vscode above the test's folder");
     }
 }

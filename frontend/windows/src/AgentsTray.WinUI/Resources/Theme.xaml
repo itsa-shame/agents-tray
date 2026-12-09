@@ -81,7 +81,8 @@
     <!-- The launch method's icon in a tile's top-right corner (and at a list line's end). -->
     <x:Double x:Key="TileLaunchIconSize">12</x:Double>
     <Thickness x:Key="TileLaunchIconMargin">0,-2,-2,0</Thickness>
-    <x:Double x:Key="MethodIconSize">20</x:Double>
+    <!-- An app's icon in a row of the Method page's table. -->
+    <x:Double x:Key="MethodIconSize">16</x:Double>
     <x:Double x:Key="TileContentSpacing">2</x:Double>
     <x:Double x:Key="TileSpacing">14</x:Double>
     <x:Double x:Key="IconGap">7</x:Double>
@@ -226,6 +227,8 @@
     <GridLength x:Key="TableColorColumn">96</GridLength>
     <GridLength x:Key="TableMethodColumn">136</GridLength>
     <GridLength x:Key="TableVersionColumn">84</GridLength>
+    <!-- The Method page's plugin column: its state, or "Install Plugin". -->
+    <GridLength x:Key="TablePluginColumn">150</GridLength>
     <GridLength x:Key="TableArgumentsColumn">220</GridLength>
     <GridLength x:Key="TableFlagColumn">240</GridLength>
     <x:Double x:Key="AddPickerWidth">210</x:Double>

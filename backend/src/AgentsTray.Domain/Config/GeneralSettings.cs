@@ -1,4 +1,5 @@
 using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Launch.Methods;
 
 namespace AgentsTray.Domain.Config;
 
@@ -15,7 +16,8 @@ public sealed record GeneralSettings(
     string? PinnedFolder,
     string? LastFolder,
     TileMode? SubscriptionView,
-    string? LaunchApp = null)
+    string? LaunchApp = null,
+    StopAction StopAction = StopAction.CloseTab)
 {
     /// <summary>What a value that is missing or not valid falls back to: the values of <see cref="AppConfig.Defaults" />.</summary>
     public static readonly GeneralSettings Default =
@@ -24,6 +26,7 @@ public sealed record GeneralSettings(
     public static GeneralSettings Of(AppConfig config)
     {
         return new GeneralSettings(config.Language, config.Terminal, config.TerminalApp, config.DefaultAgent,
-            config.PinnedFolder, config.LastFolder, config.SubscriptionView, config.LaunchMethods.DefaultId);
+            config.PinnedFolder, config.LastFolder, config.SubscriptionView, config.LaunchMethods.DefaultId,
+            config.StopAction);
     }
 }

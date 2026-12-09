@@ -9,64 +9,72 @@ using AgentsTray.WinUI.Resources;
 namespace AgentsTray.WinUI.Components.Settings.Helpers;
 
 /// <summary>
-///     What Settings › Launch › Method shows: the apps found (the default one checked), each subscription's choice, and
-///     which chosen IDE still lacks the tray's plugin (saving waits for it).
+///     What Settings › Launch › Method shows: a select of the subscriptions ("All subscriptions" first: the default
+///     method), the table of the methods found with the picked one's choice checked, and which chosen IDE still lacks the
+///     tray's plugin (saving waits for it).
 /// </summary>
 public static class MethodsPage
 {
-    /// <summary>A subscription's choice that follows the default.</summary>
-    public const string InheritOption = "";
+    /// <summary>The select's "All subscriptions": the table then sets the default method.</summary>
+    public const string AllScope = "";
 
-    /// <summary>
-    ///     Between a subscription's key and its choice in a select's value (<c>claude:work|vscode</c>): printable, as the
-    ///     value goes into the option row's AutomationId; neither a code nor a subscription id holds it.
-    /// </summary>
-    public const char ChoiceSeparator = '|';
+    /// <summary>The row of a subscription's table that follows the default ("Default (…)"): not an app's code.</summary>
+    public const string InheritRowId = "default";
 
-    /// <summary>The apps as radio rows; <paramref name="installing" /> are being installed, <paramref name="notes" /> say what the last install did.</summary>
-    public static IReadOnlyList<LaunchMethodRow> Rows(LaunchAppsSnapshot apps, LaunchMethods methods, Texts t,
-        IReadOnlySet<string> installing, IReadOnlyDictionary<string, string> notes, ICommand choose, ICommand install)
+    /// <summary>"All subscriptions", then each subscription as <c>Agent · Name</c> under its key.</summary>
+    public static IReadOnlyList<SelectOption> ScopeOptions(IReadOnlyList<AccountRow> tiles, Texts t)
     {
-        var chosen = apps.Resolve(methods.DefaultId);
-        return apps.Apps.Select(app =>
-        {
-            var parts = new List<string>();
-            if (app.Id == apps.SystemId) parts.Add(t.MethodSystemTag);
-            if (app.Version is { Length: > 0 } version) parts.Add(version);
-            parts.Add(app.Path);
-            var showInstall = app.IsIde && app.Helper is LaunchHelperState.Missing or LaunchHelperState.Outdated;
-            return new LaunchMethodRow(app, t.AppName(app), string.Join(" · ", parts), app.Id == chosen,
-                t.HelperStateText(app.Helper), showInstall,
-                installing.Contains(app.Id) ? t.InstallingPlugin
-                : app.Helper == LaunchHelperState.Outdated ? t.UpdatePlugin : t.InstallPlugin,
-                installing.Contains(app.Id), notes.GetValueOrDefault(app.Id, ""), choose, install);
-        }).ToList();
+        return
+        [
+            new SelectOption(AllScope, t.MethodScopeAll),
+            .. tiles.Select(tile => new SelectOption(KeyOf(tile.Agent, tile.Id),
+                $"{AgentKinds.DisplayName(tile.Agent)} · {tile.Name}"))
+        ];
     }
 
     /// <summary>
-    ///     Each subscription with a select: the default (named) or one of the apps; an IDE without the plugin says so. A
-    ///     choice of an app this machine lacks stays listed under its code, so the select shows it.
+    ///     The table of <paramref name="scope" />: for all subscriptions the apps, the default checked (the system's
+    ///     terminal while none is chosen); for a subscription "Default (…)" first, checked while it has no method of its
+    ///     own, then the apps, then its choice of an app this computer lacks. <paramref name="installing" /> are being
+    ///     installed, <paramref name="notes" /> say what the last install did.
     /// </summary>
-    public static IReadOnlyList<SubscriptionMethodRow> SubscriptionRows(IReadOnlyList<AccountRow> tiles,
-        LaunchAppsSnapshot apps, LaunchMethods methods, Texts t, ICommand choose)
+    public static IReadOnlyList<LaunchMethodRow> Rows(LaunchAppsSnapshot apps, LaunchMethods methods, string scope,
+        Texts t, IReadOnlySet<string> installing, IReadOnlyDictionary<string, string> notes, ICommand choose,
+        ICommand install)
     {
-        var defaultText = t.MethodDefault(t.AppName(apps, apps.Resolve(methods.DefaultId)));
-        return tiles.Select(tile =>
+        LaunchMethodRow AppRow(LaunchApp app, bool isChecked)
         {
-            var key = KeyOf(tile.Agent, tile.Id);
-            var choice = methods.ChoiceOf(tile.Agent, tile.Id);
-            string Value(string option)
-            {
-                return key + ChoiceSeparator + option;
-            }
+            var tag = app.Id == apps.SystemId ? t.MethodSystemTag : "";
+            var detail = string.Join(" · ", new[] { tag, app.Version ?? "", app.Path }.Where(part => part.Length > 0));
+            var showInstall = app.IsIde && app.Helper is LaunchHelperState.Missing or LaunchHelperState.Outdated;
+            var isInstalling = installing.Contains(app.Id);
+            var installText = isInstalling ? t.InstallingPlugin
+                : app.Helper == LaunchHelperState.Outdated ? t.UpdatePlugin : t.InstallPlugin;
+            return new LaunchMethodRow(app.Id, app, t.AppName(app), tag, app.Version ?? "", detail, isChecked, false,
+                t.HelperStateText(app.Helper), showInstall, installText, isInstalling,
+                notes.GetValueOrDefault(app.Id, ""), choose, install);
+        }
 
-            var options = new List<SelectOption> { new(Value(InheritOption), defaultText) };
-            options.AddRange(apps.Apps.Select(app => new SelectOption(Value(app.Id), OptionText(app, t))));
-            if (choice is not null && apps.Find(choice) is null) options.Add(new SelectOption(Value(choice), choice));
+        LaunchMethodRow PlainRow(string id, string name, bool isChecked)
+        {
+            return new LaunchMethodRow(id, null, name, "", "", "", isChecked, true, "", false, "", false, "", choose,
+                install);
+        }
 
-            return new SubscriptionMethodRow(key, $"{AgentKinds.DisplayName(tile.Agent)} · {tile.Name}", options,
-                Value(choice ?? InheritOption), choose);
-        }).ToList();
+        if (ParseKey(scope) is not var (agent, accountId))
+        {
+            var chosen = apps.Resolve(methods.DefaultId);
+            return apps.Apps.Select(app => AppRow(app, app.Id == chosen)).ToList();
+        }
+
+        var own = methods.ChoiceOf(agent, accountId);
+        var rows = new List<LaunchMethodRow>
+        {
+            PlainRow(InheritRowId, t.MethodDefault(t.AppName(apps, apps.Resolve(methods.DefaultId))), own is null)
+        };
+        rows.AddRange(apps.Apps.Select(app => AppRow(app, app.Id == own)));
+        if (own is not null && apps.Find(own) is null) rows.Add(PlainRow(own, own, true));
+        return rows;
     }
 
     /// <summary>
@@ -84,21 +92,19 @@ public static class MethodsPage
             .FirstOrDefault(app => app is { IsIde: true, Helper: LaunchHelperState.Missing });
     }
 
-    /// <summary>A subscription's key in a select's value: the agent's code and its id.</summary>
+    /// <summary>A subscription's key in the select: the agent's code and its id (<c>claude:work</c>).</summary>
     public static string KeyOf(AgentKind agent, string accountId)
     {
         return AgentKinds.Code(agent) + ":" + accountId;
     }
 
-    /// <summary>The subscription and its choice in a select's value; null when it is not one.</summary>
-    public static (AgentKind Agent, string AccountId, string? AppId)? ParseChoice(string value)
+    /// <summary>The subscription a select value names; null for "All subscriptions" or anything else.</summary>
+    public static (AgentKind Agent, string AccountId)? ParseKey(string value)
     {
-        var at = value.IndexOf(ChoiceSeparator);
         var colon = value.IndexOf(':');
-        if (at <= 0 || colon <= 0 || colon > at || AgentKinds.Parse(value[..colon]) is not { } agent) return null;
+        if (colon <= 0 || colon == value.Length - 1 || AgentKinds.Parse(value[..colon]) is not { } agent) return null;
 
-        var choice = value[(at + 1)..];
-        return (agent, value[(colon + 1)..at], choice == InheritOption ? null : choice);
+        return (agent, value[(colon + 1)..]);
     }
 
     /// <summary>An app in a menu or a select: its name, and "(plugin needed)" for an IDE that lacks the plugin.</summary>

@@ -96,6 +96,7 @@ What kind of app a launch method opens.
 | `terminal` | A terminal emulator: the CLI runs in a new window or tab of it |
 | `vsCode` | A VS Code build (Code, Insiders, VSCodium, Cursor): its integrated terminal, through the tray's extension |
 | `jetBrains` | A JetBrains IDE: its integrated terminal, through the tray's plugin |
+| `neovim` | Neovim: a tab of its `:terminal`, through the tray's plugin (Neovim itself runs in a terminal) |
 
 ### `LaunchHelperState`
 
@@ -124,6 +125,16 @@ Whether an IDE has the tray's helper a launch in it needs.
 | `busy` |
 | `idle` |
 | `waiting` |
+
+### `StopAction`
+
+What Stop closes besides ending the agent: its tab, or the whole window that holds it (an IDE's window, closed by
+its plugin; Windows Terminal's window with every tab in it). Elsewhere each agent has a window of its own.
+
+| Value |
+|---|
+| `closeTab` |
+| `closeWindow` |
 
 ### `SwitchBlock`
 
@@ -348,6 +359,7 @@ The app's settings, stored in the settings database (AgentsTray.Persistence): th
 | `versions` | map&lt;[AgentKind](#agentkind), [AgentVersionPref](#agentversionpref)&gt; |  |  |
 | `launchConfigs` | map&lt;[AgentKind](#agentkind), [AgentLaunchConfigs](#agentlaunchconfigs)&gt; |  |  |
 | `launchMethods` | [LaunchMethods](#launchmethods) |  | Where agents start: the default launch method and each subscription's own. |
+| `stopAction` | [StopAction](#stopaction) |  | What Stop closes besides the agent; `closeTab` by default. |
 
 ### BackendHello
 
@@ -755,6 +767,7 @@ Settings changed in the settings window and not saved yet, like an IDE's: Apply 
 | `launch` | map&lt;[AgentKind](#agentkind), [AgentLaunchConfigs](#agentlaunchconfigs)&gt; | yes |  |
 | `terminalApp` | [TerminalAppChoice](#terminalappchoice) | yes |  |
 | `methods` | [LaunchMethods](#launchmethods) | yes |  |
+| `stop` | [StopAction](#stopaction) | yes |  |
 
 ### SwitchPlan.RemoveFiles
 

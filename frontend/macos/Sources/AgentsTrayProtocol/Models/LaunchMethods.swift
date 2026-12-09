@@ -8,6 +8,7 @@ public enum LaunchAppKind: String, WireEnum {
     case terminal
     case vsCode
     case jetBrains
+    case neovim
 }
 
 /// AgentsTray.Domain.Launch.Methods.LaunchHelperState

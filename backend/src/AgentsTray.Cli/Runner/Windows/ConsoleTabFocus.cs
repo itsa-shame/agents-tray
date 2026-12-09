@@ -25,6 +25,19 @@ internal static class ConsoleTabFocus
     /// <summary>How far up the process tree a pseudo console's terminal is looked for.</summary>
     private const int MaxAncestors = 3;
 
+    /// <summary>
+    ///     Asks the Windows Terminal window that owns the runner's pseudo console to close (WM_CLOSE: the terminal asks
+    ///     first when other tabs are open); false when the runner's console is not a Windows Terminal tab.
+    /// </summary>
+    public static bool CloseTerminalWindow()
+    {
+        var console = GetConsoleWindow();
+        if (console == 0) return false;
+
+        var host = GetAncestor(console, GaRootOwner);
+        return host != 0 && ClassNameOf(host) == TerminalWindowClass && PostMessage(host, WmClose, 0, 0);
+    }
+
     /// <summary>Must run on a thread of its own: it enters the multithreaded COM apartment for UI Automation.</summary>
     /// <param name="parentOf">A process's parent, null when it is gone.</param>
     /// <param name="folder">The run's folder: of an IDE's windows, the one whose title names it.</param>

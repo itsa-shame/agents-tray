@@ -7,8 +7,8 @@ search are in [06-settings.md](06-settings.md); configurations in [08-launch-con
 
 The IDE cases need VS Code and a JetBrains IDE (WebStorm or another) in `/Applications`; `<vscode-ext>` is
 `~/.vscode/extensions`, `<jb-plugins>` the IDE's plugins folder
-(`~/Library/Application Support/JetBrains/<IDE><version>/plugins`). Requests the tray leaves for the plugins are in
-`<data>/ide/requests/`. Stop every agent a case starts with its own exit (`/exit`) before the next case.
+(`~/Library/Application Support/JetBrains/<IDE><version>/plugins`). The plugins connect to the tray's backend:
+`logs/backend-*.log` says `ide: <app> … attached`. Stop every agent a case starts with its own exit (`/exit`) before the next case.
 
 ## The page
 
@@ -105,7 +105,7 @@ The IDE cases need VS Code and a JetBrains IDE (WebStorm or another) in `/Applic
 
 **Expect:**
 - VS Code opens the folder (or brings its window forward) and a terminal tab **Claude** runs the agent;
-  `<data>/ide/requests/` is empty again within a few seconds; after `/exit` the tab closes.
+  the backend's log has `ide: launch <id> opened in vscode`; after `/exit` the tab closes.
 
 ### LCH-09 · The JetBrains plugin from the page
 `P1` · `system`
@@ -151,3 +151,32 @@ The IDE cases need VS Code and a JetBrains IDE (WebStorm or another) in `/Applic
 
 **Expect:**
 - The session resumes in VS Code's terminal.
+
+### LCH-15 · An IDE's restart starts no agent again
+`P1` · `agent`
+
+**Needs:** an agent started in VS Code (and the JetBrains IDE) (LCH-08 / LCH-10) and still running; for the second part a tab restored by the
+1.0.0 plugin, when one is around.
+
+1. Quit VS Code (and the JetBrains IDE) with the agent's tab open. Start VS Code (and the JetBrains IDE) again on the same folder.
+2. If an older VS Code (and the JetBrains IDE) restored a tab of an earlier launch: look at that tab.
+
+**Expect:**
+- No terminal tab of the earlier launch comes back, and no new agent starts (the card lists no new session;
+  `<data>/ide/launches/` is empty).
+- A restored tab of an earlier launch prints that it was restored by the IDE and that there is nothing to start, and
+  closes; `logs/cli-*.log` has that line, and no agent runs in it.
+
+### LCH-16 · Stop closes the whole window
+`P2` · `agent` `config`
+
+**Needs:** an agent in VS Code with the plugin 2.0.0 (LCH-08 / LCH-10).
+
+1. On the page check **Close the whole window** under **When Stop ends an agent:**, **OK**.
+2. Click **Stop** on the agent's session in the card, confirm.
+3. Check **Close its tab** again, **OK**; start an agent in VS Code and stop it.
+
+**Expect:**
+- Step 2: the agent ends and the window that held it closes (VS Code's window); `general_settings.stop_action`
+  is `closeWindow`.
+- Step 3: only the agent's tab closes; the window stays.

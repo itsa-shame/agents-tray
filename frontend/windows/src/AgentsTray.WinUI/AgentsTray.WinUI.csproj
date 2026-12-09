@@ -103,9 +103,12 @@
             <AgentsTrayHelperFiles Include="@(AgentsTrayHelperLibraries)"
                                    Condition="!Exists('$(OutDir)%(AgentsTrayHelperLibraries.Filename)%(AgentsTrayHelperLibraries.Extension)') Or '%(AgentsTrayHelperLibraries.Filename)' == 'AgentsTray.Backend' Or '%(AgentsTrayHelperLibraries.Filename)' == 'AgentsTray.Persistence'"/>
             <AgentsTrayHelperNatives Include="%(AgentsTrayHelperFolder.Identity)runtimes\**\*.*" Base="%(AgentsTrayHelperFolder.Identity)"/>
-            <AgentsTrayIdeHelpers Include="%(AgentsTrayHelperFolder.Identity)helpers\*.*"/>
+            <AgentsTrayIdePlugins Include="%(AgentsTrayHelperFolder.Identity)plugins\**\*.*"
+                                  Base="%(AgentsTrayHelperFolder.Identity)plugins\"/>
         </ItemGroup>
-        <Copy SourceFiles="@(AgentsTrayIdeHelpers)" DestinationFolder="$(OutDir)helpers" SkipUnchangedFiles="true"/>
+        <Copy SourceFiles="@(AgentsTrayIdePlugins)"
+              DestinationFiles="@(AgentsTrayIdePlugins->'$(OutDir)plugins\%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true"/>
         <Copy SourceFiles="@(AgentsTrayHelperFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true"/>
         <Copy SourceFiles="@(AgentsTrayHelperNatives)" DestinationFiles="@(AgentsTrayHelperNatives->'$(OutDir)runtimes\%(RecursiveDir)%(Filename)%(Extension)')"
               SkipUnchangedFiles="true"/>

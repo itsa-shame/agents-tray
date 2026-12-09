@@ -85,6 +85,7 @@ class LaunchAppKind(enum.StrEnum):
     TERMINAL = "terminal"
     VS_CODE = "vsCode"
     JET_BRAINS = "jetBrains"
+    NEOVIM = "neovim"
 
 
 class LaunchHelperState(enum.StrEnum):
@@ -112,6 +113,11 @@ class SwitchBlock(enum.StrEnum):
     SYSTEM_PACKAGE = "systemPackage"
     UNKNOWN_INSTALL = "unknownInstall"
     TOOL_MISSING = "toolMissing"
+
+
+class StopAction(enum.StrEnum):
+    CLOSE_TAB = "closeTab"
+    CLOSE_WINDOW = "closeWindow"
 
 
 class TerminalTarget(enum.StrEnum):
@@ -242,6 +248,7 @@ class AppConfig:
     versions: Mapping[AgentKind, AgentVersionPref]
     launch_configs: Mapping[AgentKind, AgentLaunchConfigs]
     launch_methods: LaunchMethods
+    stop_action: StopAction = StopAction.CLOSE_TAB
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -534,6 +541,7 @@ class SettingsDraft:
     launch: Mapping[AgentKind, AgentLaunchConfigs] | None = None
     terminal_app: TerminalAppChoice | None = None
     methods: LaunchMethods | None = None
+    stop: StopAction | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -771,6 +779,7 @@ register(
         Field("versions", "versions", dict_of(enum_of(AgentKind), obj(AgentVersionPref))),
         Field("launch_configs", "launchConfigs", dict_of(enum_of(AgentKind), obj(AgentLaunchConfigs))),
         Field("launch_methods", "launchMethods", obj(LaunchMethods)),
+        Field("stop_action", "stopAction", enum_of(StopAction)),
     ),
 )
 register(
@@ -1077,6 +1086,7 @@ register(
         Field("launch", "launch", opt(dict_of(enum_of(AgentKind), obj(AgentLaunchConfigs)))),
         Field("terminal_app", "terminalApp", opt(obj(TerminalAppChoice))),
         Field("methods", "methods", opt(obj(LaunchMethods))),
+        Field("stop", "stop", opt(enum_of(StopAction))),
     ),
 )
 register(

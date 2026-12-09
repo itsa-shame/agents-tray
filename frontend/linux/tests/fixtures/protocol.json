@@ -247,7 +247,8 @@
             "appId": "rider"
           }
         ]
-      }
+      },
+      "stopAction": "closeWindow"
     }
   },
   "accounts": {
@@ -581,7 +582,8 @@
             "appId": "foot"
           }
         ]
-      }
+      },
+      "stop": "closeWindow"
     }
   },
   "apps": {

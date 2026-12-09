@@ -32,6 +32,9 @@ internal sealed class GeneralSettingsEntity
     /// <summary>The default launch method's code; null = the system's terminal.</summary>
     public string? LaunchApp { get; set; }
 
+    /// <summary>What Stop closes: <c>closeTab</c> (also for null), <c>closeWindow</c>.</summary>
+    public string? StopAction { get; set; }
+
     public const int SingleId = 1;
 
     /// <summary>The settings; each value that is not valid reads as its <see cref="GeneralSettings.Default" />.</summary>
@@ -46,7 +49,8 @@ internal sealed class GeneralSettingsEntity
             ValueChecks.FullPath(PinnedFolder),
             ValueChecks.FullPath(LastFolder),
             SubscriptionViews.Parse(SubscriptionView),
-            LaunchAppIds.IsId(LaunchApp) ? LaunchApp : null);
+            LaunchAppIds.IsId(LaunchApp) ? LaunchApp : null,
+            StopActions.Parse(StopAction) ?? defaults.StopAction);
     }
 
     public static GeneralSettingsEntity From(GeneralSettings settings)
@@ -60,7 +64,8 @@ internal sealed class GeneralSettingsEntity
             PinnedFolder = settings.PinnedFolder,
             LastFolder = settings.LastFolder,
             SubscriptionView = settings.SubscriptionView is { } view ? SubscriptionViews.Code(view) : null,
-            LaunchApp = settings.LaunchApp
+            LaunchApp = settings.LaunchApp,
+            StopAction = StopActions.Code(settings.StopAction)
         };
     }
 }

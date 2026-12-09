@@ -43,7 +43,8 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
             Starts the agent in the folder (default: the current one) and waits for it; --account picks the
             subscription (default: the main one), --sign-in runs codex login instead (Codex only), --config adds the
             flags and variables of a launch configuration (the tray app's settings), --launch names the IDE launch
-            request the run came from (the IDE helpers pass it).
+            request the run came from (the IDE helpers pass it); its one-time pass is used up, so a terminal the IDE
+            restores and runs again starts nothing.
         """;
 
     public override CommandWindow Window => CommandWindow.AgentTab;
@@ -57,6 +58,13 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
     {
         var request = ReadRequest(arguments);
         var launch = arguments.Optional(IdeRequest.LaunchOption, IdeRequest.IsId, "a launch request id");
+        if (launch is not null && !new IdeLaunchPasses(paths).TakePass(launch, DateTimeOffset.UtcNow))
+        {
+            // An IDE restored a terminal of an earlier launch and ran its command again: that agent is not started twice.
+            logger.LogInformation("This terminal was restored by the IDE from an earlier launch; nothing to start.");
+            return ExitCodes.Ok;
+        }
+
         var planner = new RunPlanner(agents, paths, TokenProtectors.ForCurrentHost,
             UserEnvironments.For(Host.Current, Host.HomeDirectory()), logger);
         ProcessStartSpec spec;
@@ -90,6 +98,7 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
                 await process.WaitForExitAsync();
                 var exitCode = platform.Stopped ? ExitCodes.Ok : process.ExitCode;
                 await runner.EndAsync(exitCode, platform.Stopped);
+                if (platform.Stopped && platform.CloseWindowAsked) platform.CloseWindow();
                 return exitCode;
             }
             finally

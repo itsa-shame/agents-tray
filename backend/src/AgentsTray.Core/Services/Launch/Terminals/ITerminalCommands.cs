@@ -11,6 +11,9 @@ public interface ITerminalCommands
     /// <summary>A terminal running <c>agents-tray-cli run</c> in the request's folder.</summary>
     ProcessStartSpec ForAgent(LaunchRequest request, string cliPath, TerminalTarget target);
 
+    /// <summary>A new terminal window running <paramref name="program" /> (Neovim) in <paramref name="folder" />.</summary>
+    ProcessStartSpec ForProgram(string program, string folder);
+
     /// <summary>A terminal running <c>claude setup-token</c> in <paramref name="folder" />.</summary>
     ProcessStartSpec ForSetupToken(string claudePath, string folder);
 

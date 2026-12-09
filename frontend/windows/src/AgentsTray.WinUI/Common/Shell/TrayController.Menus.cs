@@ -78,6 +78,10 @@ internal sealed partial class TrayController
         var agent = _viewModel.Accounts.FirstOrDefault(item => item.Row.Id == id)?.Row.Agent ?? AgentKind.Claude;
         return TrayMenus.TileLaunch(_state.Texts, apps, _state.Config.LaunchMethods, agent, id,
             choice => _actions.SetSubscriptionLaunch(agent, id, choice),
-            () => ShowSettingsPage(SettingsPageId.Method));
+            () =>
+            {
+                ShowSettingsPage(SettingsPageId.Method);
+                _viewModel.Settings.ShowMethodsOf(agent, id);
+            });
     }
 }

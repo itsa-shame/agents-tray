@@ -10,7 +10,10 @@ public enum LaunchAppKind
     VsCode,
 
     /// <summary>A JetBrains IDE: its integrated terminal, through the tray's plugin.</summary>
-    JetBrains
+    JetBrains,
+
+    /// <summary>Neovim: a tab of its <c>:terminal</c>, through the tray's plugin (Neovim itself runs in a terminal).</summary>
+    Neovim
 }
 
 public static class LaunchAppKinds

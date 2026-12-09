@@ -7,7 +7,6 @@ namespace AgentsTray.WinUI.Resources;
 public sealed partial class Texts
 {
     public string SettingsMethod => Get();
-    public string MethodDefaultTitle => Get();
     public string MethodHelp => Get();
     public string MethodSystemTag => Get();
     public string MethodPluginMissing => Get();
@@ -22,6 +21,15 @@ public sealed partial class Texts
     public string MethodSubscriptionsHelp => Get();
     public string MethodDefaultChoice => Get();
     public string MethodSearching => Get();
+    public string MethodScopeField => Get();
+    public string MethodScopeAll => Get();
+    public string MethodsField => Get();
+    public string MethodColumnChosen => Get();
+    public string ColumnPlugin => Get();
+    public string StopActionField => Get();
+    public string StopCloseTab => Get();
+    public string StopCloseWindow => Get();
+    public string StopActionHelp => Get();
     public string MethodPluginNeeded => Get();
     public string LaunchMethodMenu => Get();
     public string EditLaunchMethods => Get();

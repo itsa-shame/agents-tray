@@ -46,6 +46,21 @@ public sealed class RunnerSessionTests : IDisposable
     }
 
     [Fact]
+    public async Task A_stop_that_asks_to_close_the_window_reaches_the_platform()
+    {
+        await using var backend = new FakeBackend(_data.Path, _data.Path, null);
+        await using var runner = Runner();
+        runner.Start();
+
+        var connection = await backend.WaitForRunnerAsync(AttachWait);
+        await connection.CallAsync<RunnerStopResult>(RunnerProtocol.Stop,
+            RpcArgs.Of("pid", 812, "spare", 4242, "closeWindow", true));
+
+        Assert.Equal(["stop 812 4242 close-window"], _platform.Calls);
+        Assert.True(_platform.CloseWindowAsked);
+    }
+
+    [Fact]
     public async Task The_runner_attaches_once_a_backend_comes_and_again_after_it_went()
     {
         await using var runner = Runner();
@@ -183,6 +198,8 @@ public sealed class RunnerSessionTests : IDisposable
 
         public bool Stopped { get; private set; }
 
+        public bool CloseWindowAsked { get; private set; }
+
         public string? Tty => "/dev/ttys004";
 
         public bool Refuse { get; set; }
@@ -208,12 +225,18 @@ public sealed class RunnerSessionTests : IDisposable
             return new RunnerFocusResult(true, 77);
         }
 
-        public RunnerStopResult Stop(int pid, int spare)
+        public RunnerStopResult Stop(int pid, int spare, bool closeWindow)
         {
-            _calls.Enqueue($"stop {pid} {spare}");
+            _calls.Enqueue(closeWindow ? $"stop {pid} {spare} close-window" : $"stop {pid} {spare}");
+            CloseWindowAsked = closeWindow;
             StopGate?.Wait();
             Stopped = true;
             return new RunnerStopResult(3, 4);
+        }
+
+        public void CloseWindow()
+        {
+            _calls.Enqueue("close-window");
         }
     }
 }

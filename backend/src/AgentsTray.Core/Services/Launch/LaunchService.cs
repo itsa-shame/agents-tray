@@ -26,20 +26,25 @@ namespace AgentsTray.Core.Services.Launch;
 ///     installs).
 /// </summary>
 /// <param name="apps">The launch methods besides the system's terminal; null = the system's terminal only.</param>
+/// <param name="ide">The IDE helpers attached to the backend; null = no launches in IDEs.</param>
 public sealed class LaunchService(
     IAgentsService agents,
     ISettingsService settings,
     TrayCli cli,
     ProcessLauncher launcher,
     ILogger<LaunchService> logger,
-    LaunchApps? apps = null) : ILaunchService
+    LaunchApps? apps = null,
+    IIdeHelpers? ide = null) : ILaunchService
 {
     public event Action<CommandResult>? ScriptFailed;
 
     public event Action<HelperSilence>? HelperSilent;
 
-    /// <summary>The IDE launches this backend made: their app and folder, for <see cref="FocusInIde" />.</summary>
+    /// <summary>The IDE launches this backend made: their app and folder, for <see cref="FocusInIdeAsync" />.</summary>
     private readonly ConcurrentDictionary<string, (FoundApp App, string Folder)> _ideLaunches = new();
+
+    /// <summary>1 once <see cref="IIdeHelpers.Dropped" /> is watched (at the first launch in an IDE).</summary>
+    private int _watchingIde;
 
     public LaunchOutcome Launch(LaunchRequest request)
     {
@@ -142,24 +147,28 @@ public sealed class LaunchService(
                ?? new LaunchAppsSnapshot([], TerminalApps.SystemId(cli.Os));
     }
 
-    public bool FocusInIde(string launchId)
+    public async Task<bool> FocusInIdeAsync(string launchId)
     {
-        if (apps is null || !IdeRequest.IsId(launchId)) return false;
+        if (ide is null || !IdeRequest.IsId(launchId)) return false;
 
-        try
-        {
-            apps.Requests.Focus(launchId, DateTimeOffset.UtcNow);
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            logger.LogError(error, "focus: no request for launch {Id}", launchId);
-            return false;
-        }
-
-        if (_ideLaunches.TryGetValue(launchId, out var launch))
+        var shown = await ide.FocusAsync(launchId).ConfigureAwait(false);
+        // The IDE's launcher brings the folder's window forward; Neovim's would start another one.
+        if (_ideLaunches.TryGetValue(launchId, out var launch) && launch.App.App.Kind != LaunchAppKind.Neovim)
             Start("focus", launch.App.App.Id, () => IdeCommands.OpenFolder(cli.Os, launch.App, launch.Folder));
 
-        return true;
+        return shown;
+    }
+
+    public async Task<bool> CloseInIdeAsync(string launchId)
+    {
+        if (ide is null || !IdeRequest.IsId(launchId)) return false;
+
+        var closing = await ide.CloseAsync(launchId).ConfigureAwait(false);
+        if (closing)
+            logger.LogInformation("stop: the helper of launch {Id} closes its window", launchId);
+        else
+            logger.LogWarning("stop: no attached helper closes the window of launch {Id}", launchId);
+        return closing;
     }
 
     public HelperInstallOutcome InstallHelper(string appId)
@@ -227,51 +236,74 @@ public sealed class LaunchService(
     }
 
     /// <summary>
-    ///     A request for the IDE's helper, then the folder opened in the IDE; a request no helper took within
-    ///     <see cref="IdeRequests.PickUpTime" /> is withdrawn and <see cref="HelperSilent" /> tells.
+    ///     A launch for the IDE's helpers (it waits until one of that IDE with the folder open opens it), its pass, then the
+    ///     folder opened in the IDE; a launch no helper opened within <see cref="IdeLaunchPasses.PickUpTime" /> is dropped and
+    ///     <see cref="HelperSilent" /> tells.
     /// </summary>
     private LaunchOutcome StartInIde(FoundApp found, LaunchRequest request)
     {
         if (found.App.Helper == LaunchHelperState.Missing)
             return new LaunchOutcome.HelperMissing(found.App.Id, found.App.Name);
+        if (ide is null) return new LaunchOutcome.Failed("This backend serves no IDE helpers.");
 
-        var requests = apps!.Requests;
-        var id = IdeRequests.NewId();
+        WatchIde();
+        var passes = apps!.Passes;
+        var id = IdeLaunchPasses.NewId();
+        IdeRequest launch;
         try
         {
             var run = TerminalCommands.RunArguments(cli.Os, request);
             run.InsertRange(1, ["--cwd", request.Folder, IdeRequest.LaunchOption, id]);
-            requests.Write(new IdeRequest(id, found.App.Id, request.Folder, AgentKinds.DisplayName(request.Agent),
-                [cli.Path, .. run], DateTimeOffset.UtcNow));
+            var now = DateTimeOffset.UtcNow;
+            passes.WritePass(id, now);
+            launch = new IdeRequest(id, found.App.Id, request.Folder, AgentKinds.DisplayName(request.Agent),
+                [cli.Path, .. run], now);
         }
         catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException)
         {
-            logger.LogError(error, "launch: no request for {App}", found.App.Id);
+            logger.LogError(error, "launch: no launch for {App}", found.App.Id);
+            passes.DropPass(id);
             return new LaunchOutcome.Failed(error.Message);
         }
 
-        var outcome = Start("launch", AgentKinds.Code(request.Agent),
-            () => IdeCommands.OpenFolder(cli.Os, found, request.Folder));
+        _ideLaunches[id] = (found, request.Folder);
+        ide.Launch(launch);
+        // Neovim runs in a terminal: one that has the folder open takes the launch as it is; else a new terminal starts it.
+        var alreadyOpen = found.App.Kind == LaunchAppKind.Neovim && ide.HasFolder(found.App.Id, request.Folder);
+        var outcome = alreadyOpen
+            ? new LaunchOutcome.Started()
+            : Start("launch", AgentKinds.Code(request.Agent), () => OpenInIde(found, request.Folder));
         if (outcome is not LaunchOutcome.Started)
         {
-            requests.Withdraw(id);
+            ide.Cancel(id);
+            passes.DropPass(id);
+            _ideLaunches.TryRemove(id, out _);
             return outcome;
         }
 
-        logger.LogInformation("launch: {Agent} in {App}, request {Id}", AgentKinds.Code(request.Agent), found.App.Id,
-            id);
-        _ideLaunches[id] = (found, request.Folder);
-        _ = WatchPickUp(id, found.App.Id, request.Folder);
+        logger.LogInformation("launch: {Agent} in {App}, launch {Id}", AgentKinds.Code(request.Agent), found.App.Id, id);
         return outcome;
     }
 
-    private async Task WatchPickUp(string id, string appId, string folder)
+    /// <summary>The IDE's launcher on the folder; for Neovim a new terminal window running it in the folder.</summary>
+    private ProcessStartSpec OpenInIde(FoundApp found, string folder)
     {
-        await Task.Delay(IdeRequests.PickUpTime).ConfigureAwait(false);
-        if (!apps!.Requests.Withdraw(id)) return;
+        return found.App.Kind == LaunchAppKind.Neovim
+            ? Terminals().ForProgram(found.App.Path, folder)
+            : IdeCommands.OpenFolder(cli.Os, found, folder);
+    }
 
-        logger.LogWarning("launch: no helper of {App} took request {Id}", appId, id);
-        HelperSilent?.Invoke(new HelperSilence(appId, folder));
+    private void WatchIde()
+    {
+        if (Interlocked.Exchange(ref _watchingIde, 1) == 0) ide!.Dropped += IdeLaunchDropped;
+    }
+
+    /// <summary>No helper opened the launch (or it refused or failed): its pass goes, the clients are told.</summary>
+    private void IdeLaunchDropped(IdeRequest launch)
+    {
+        apps?.Passes.DropPass(launch.Id);
+        _ideLaunches.TryRemove(launch.Id, out _);
+        HelperSilent?.Invoke(new HelperSilence(launch.App, launch.Folder));
     }
 
     /// <summary>macOS: the user's shell, which the terminals besides Terminal start the CLI through.</summary>

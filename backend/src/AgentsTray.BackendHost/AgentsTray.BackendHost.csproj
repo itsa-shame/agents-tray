@@ -21,11 +21,28 @@
     </ItemGroup>
 
     <!--
-      The JetBrains plugin the backend installs (BackendOptions.JetBrainsPlugin: helpers\ beside it), when
-      helpers/jetbrains/build.py has built it; the publish scripts build it first.
+      The IDE plugins the backend installs (BackendOptions.IdePlugins: plugins\ beside it), when their projects have
+      built them (plugins/vscode: npm run package; plugins/jetbrains: gradlew buildPlugin); the publish scripts build
+      them first.
     -->
-    <ItemGroup Condition="Exists('..\..\..\helpers\jetbrains\build\agents-tray-launcher.jar')">
-        <None Include="..\..\..\helpers\jetbrains\build\agents-tray-launcher.jar" Link="helpers\agents-tray-launcher.jar"
+    <ItemGroup>
+        <None Include="..\..\..\plugins\vscode\build\agents-tray-launcher.vsix" Link="plugins\agents-tray-launcher.vsix"
+              CopyToOutputDirectory="PreserveNewest"
+              Condition="Exists('..\..\..\plugins\vscode\build\agents-tray-launcher.vsix')"/>
+        <None Include="..\..\..\plugins\jetbrains\build\distributions\agents-tray-launcher.zip"
+              Link="plugins\agents-tray-launcher.zip" CopyToOutputDirectory="PreserveNewest"
+              Condition="Exists('..\..\..\plugins\jetbrains\build\distributions\agents-tray-launcher.zip')"/>
+    </ItemGroup>
+
+    <!-- The Neovim plugin is Lua as it is: its folder's files, copied into plugins\agents-tray-launcher.nvim\. -->
+    <ItemGroup Condition="Exists('..\..\..\plugins\nvim\VERSION')">
+        <None Include="..\..\..\plugins\nvim\VERSION" Link="plugins\agents-tray-launcher.nvim\VERSION"
+              CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\..\..\plugins\nvim\plugin\**\*" LinkBase="plugins\agents-tray-launcher.nvim\plugin"
+              CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\..\..\plugins\nvim\lua\**\*" LinkBase="plugins\agents-tray-launcher.nvim\lua"
+              CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\..\..\plugins\nvim\doc\**\*" LinkBase="plugins\agents-tray-launcher.nvim\doc"
               CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 

@@ -38,6 +38,7 @@ enum AppIcons {
         switch kind {
         case .vsCode: "chevron.left.forwardslash.chevron.right"
         case .jetBrains: "square.bottomhalf.filled"
+        case .neovim: "chevron.left.forwardslash.chevron.right"
         case .terminal: "terminal"
         }
     }

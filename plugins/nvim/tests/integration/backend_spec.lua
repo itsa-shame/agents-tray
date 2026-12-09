@@ -1,0 +1,291 @@
+-- The plugin, installed as the tray installs it, against a fake backend on the real channel: attach, ide.open,
+-- ide.focus, ide.close, the notifications, a lost connection, sessions and exit. The steps run in order and share one
+-- Neovim (a later step expects what an earlier one left).
+local t = require('harness')
+local support = require('support')
+
+local LAUNCH = '0123456789abcdef0123456789abcdef'
+local EXITING = '11111111222243338444555555555555'
+local UNSAVED = 'aaaaaaaabbbbccccddddeeeeeeeeeeee'
+local AT_EXIT = 'ffffffffeeeeddddccccbbbbbbbbbbbb'
+local UNKNOWN = '99999999999999999999999999999999'
+local SECOND = '22222222333344448555666666666666'
+
+local ctx = { told = {}, quits = 0 }
+
+local function agent_buffers()
+  return vim.tbl_filter(function(buf)
+    return vim.api.nvim_buf_get_name(buf):find('agents-tray://', 1, true) == 1
+      and vim.api.nvim_buf_get_name(buf) ~= 'agents-tray://log'
+  end, vim.api.nvim_list_bufs())
+end
+
+local function term_buffers()
+  return vim.tbl_filter(function(buf)
+    return vim.api.nvim_buf_get_name(buf):find('term://', 1, true) == 1 or vim.bo[buf].buftype == 'terminal'
+  end, vim.api.nvim_list_bufs())
+end
+
+local function open(launch, command, title)
+  return ctx.backend.ask('ide.open', { launch = launch, folder = ctx.workspace, title = title or 'Claude',
+    command = command })
+end
+
+local function tab_windows()
+  return vim.tbl_filter(function(win)
+    return vim.api.nvim_win_get_config(win).relative == ''
+  end, vim.api.nvim_tabpage_list_wins(0))
+end
+
+local function wait_tab_closed(launch, from)
+  return ctx.backend.wait(function(message)
+    return message.method == 'ide.tabClosed' and message.params.launch == launch
+  end, 10000, 'ide.tabClosed of ' .. launch, from)
+end
+
+t.describe('integration', function()
+  t.it('installs as the tray does and loads from the pack folder (no UI: no autostart)', function()
+    ctx.site, ctx.plugin = support.install(_G.AGENTS_TRAY_PLUGIN_ROOT)
+    ctx.data, ctx.workspace = support.data_folder(), support.temp_folder('workspace')
+    ctx.cli = support.fake_cli(support.temp_folder('cli'))
+    vim.cmd('cd ' .. vim.fn.fnameescape(ctx.workspace))
+    vim.env.AGENTS_TRAY_DATA = ctx.data
+    vim.env.NVIM = nil -- run from another Neovim (tests/run.lua), this one would count as nested
+    vim.o.packpath = ctx.site
+    vim.cmd('packloadall!')
+    t.eq(vim.g.loaded_agents_tray, true)
+    t.eq(vim.fn.exists(':AgentsTrayLog'), 2)
+    t.eq(require('agents_tray.autostart').last_decision(), 'wait-ui')
+    local source = debug.getinfo(require('agents_tray').start, 'S').source
+    t.truthy(support.same_folder(vim.fn.fnamemodify(source:sub(2), ':h:h:h'), ctx.plugin), source)
+    t.eq(require('agents_tray').status().state, 'not started')
+  end)
+
+  t.it('tries again quietly until the backend starts, then attaches', function()
+    require('agents_tray').setup({
+      quit = function() ctx.quits = ctx.quits + 1 end,
+      notify = function(text) ctx.told[#ctx.told + 1] = text end,
+    })
+    require('agents_tray').start()
+    vim.wait(300)
+    t.eq(require('agents_tray').status().state, 'connecting')
+    ctx.backend = support.backend(support.endpoint(ctx.data))
+    local attach = ctx.backend.wait(function(m) return m.method == 'ide.attach' end, 5000, 'ide.attach')
+    t.eq(attach.params.protocol, 1)
+    t.eq(attach.params.app, 'neovim')
+    t.eq(attach.params.pid, vim.fn.getpid())
+    t.eq(attach.params.plugin, '2.0.0')
+    t.eq(attach.params.ide, require('agents_tray').ide_version())
+    t.eq(attach.params.launches, {})
+    t.eq(#attach.params.folders, 1)
+    t.truthy(support.same_folder(attach.params.folders[1], ctx.workspace), attach.params.folders[1])
+    t.wait_for(function() return require('agents_tray').status().state == 'attached' end, 3000, 'attached')
+    local outages = vim.tbl_filter(function(line) return line:find('No Agents Tray backend', 1, true) ~= nil end,
+      require('agents_tray').logger().lines())
+    t.eq(#outages, 1, 'the outage is logged once')
+  end)
+
+  t.it('refuses or skips what it must not open, leaving nothing behind', function()
+    local tabs = #vim.api.nvim_list_tabpages()
+    local elsewhere = ctx.backend.ask('ide.open', { launch = LAUNCH, folder = support.temp_folder('elsewhere'),
+      title = 'x', command = ctx.cli.waiting(ctx.workspace, LAUNCH) })
+    t.eq(elsewhere.result.reason, 'folderNotOpen')
+    t.eq(open(LAUNCH, { vim.v.progpath, 'run' }).result.reason, 'refused')
+    t.eq(open('not-a-launch', ctx.cli.waiting(ctx.workspace, LAUNCH)).result.reason, 'refused')
+    local missing = support.join(ctx.workspace, 'missing', support.windows and 'agents-tray-cli.exe' or 'agents-tray-cli')
+    local failed = open(LAUNCH, { missing, 'run' }).result
+    t.eq(failed.reason, 'failed')
+    t.contains(failed.message, 'not executable')
+    t.eq(#vim.api.nvim_list_tabpages(), tabs)
+    t.eq(#agent_buffers(), 0)
+    t.eq(#ctx.told, 3, 'refused and failed opens are shown to the user')
+  end)
+
+  t.it('opens the agent in a bottom dock of the folder\'s tab page, named after the title', function()
+    local tabs, windows = #vim.api.nvim_list_tabpages(), #tab_windows()
+    local answer = open(LAUNCH, ctx.cli.waiting(ctx.workspace, LAUNCH))
+    t.eq(answer.result, { opened = true })
+    t.eq(#vim.api.nvim_list_tabpages(), tabs, 'no new tab page')
+    t.eq(#tab_windows(), windows + 1)
+    local buf, win = vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win()
+    ctx.agent = buf
+    t.truthy(vim.api.nvim_win_get_position(win)[1] > 0, 'at the bottom')
+    t.eq(vim.api.nvim_win_get_width(win), vim.o.columns, 'across the whole width')
+    t.eq(vim.api.nvim_win_get_height(win), 10, 'a third of the 24 lines, at least 10')
+    t.truthy(vim.wo[win].winfixheight)
+    t.eq(vim.bo[buf].buftype, 'terminal')
+    t.eq(vim.api.nvim_buf_get_name(buf), 'agents-tray://Claude')
+    t.falsy(vim.bo[buf].buflisted)
+    t.truthy(support.same_folder(vim.fn.getcwd(-1, vim.fn.tabpagenr()), ctx.workspace))
+    t.eq(vim.fn.jobwait({ vim.bo[buf].channel }, 0)[1], -1, 'the job runs')
+    local marker = support.join(ctx.workspace, 'cli-started.txt')
+    t.wait_for(function() return vim.fn.filereadable(marker) == 1 and #vim.fn.readfile(marker) > 0 end, 10000, marker)
+    t.truthy(support.same_folder(vim.fn.readfile(marker)[1], ctx.workspace), 'the CLI runs in the folder')
+    t.eq(#vim.tbl_filter(function(b) return vim.api.nvim_buf_get_name(b):find('term://', 1, true) == 1 end,
+      vim.api.nvim_list_bufs()), 0, 'no term:// buffer is left by the rename')
+  end)
+
+  t.it('puts a second agent beside the first in the dock, and reports the user closing it', function()
+    local first = vim.fn.win_findbuf(ctx.agent)[1]
+    local from = #ctx.backend.messages
+    t.eq(open(SECOND, ctx.cli.waiting(ctx.workspace, SECOND), 'Codex').result, { opened = true })
+    local buf, win = vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win()
+    t.eq(vim.api.nvim_buf_get_name(buf), 'agents-tray://Codex')
+    t.eq(vim.api.nvim_win_get_position(win)[1], vim.api.nvim_win_get_position(first)[1], 'on the dock\'s row')
+    t.truthy(vim.api.nvim_win_get_position(win)[2] > vim.api.nvim_win_get_position(first)[2], 'beside the first')
+    vim.api.nvim_buf_delete(buf, { force = true })
+    wait_tab_closed(SECOND, from)
+    t.truthy(vim.api.nvim_win_is_valid(first), 'the first agent\'s window stays')
+  end)
+
+  t.it('goes to the agent on ide.focus, also after its window was closed', function()
+    vim.cmd('wincmd t')
+    t.eq(ctx.backend.ask('ide.focus', { launch = LAUNCH }).result, { shown = true })
+    t.eq(vim.api.nvim_get_current_buf(), ctx.agent)
+    t.eq(ctx.backend.ask('ide.focus', { launch = UNKNOWN }).result, { shown = false })
+    local tabs = #vim.api.nvim_list_tabpages()
+    vim.api.nvim_win_close(vim.fn.win_findbuf(ctx.agent)[1], true)
+    t.eq(#vim.fn.win_findbuf(ctx.agent), 0)
+    t.eq(vim.fn.jobwait({ vim.bo[ctx.agent].channel }, 0)[1], -1, 'a hidden agent keeps running')
+    t.eq(ctx.backend.ask('ide.focus', { launch = LAUNCH }).result, { shown = true })
+    local win = vim.api.nvim_get_current_win()
+    t.eq(vim.api.nvim_win_get_buf(win), ctx.agent)
+    t.eq(#vim.api.nvim_list_tabpages(), tabs, 'shown in the dock, not in a new tab page')
+    t.truthy(vim.api.nvim_win_get_position(win)[1] > 0, 'at the bottom')
+    t.eq(vim.api.nvim_win_get_height(win), 10)
+    t.truthy(vim.wo[win].winfixheight)
+  end)
+
+  t.it('reports its folders when tab pages and their folders change', function()
+    local other = support.temp_folder('other')
+    local from = #ctx.backend.messages
+    vim.cmd('tabnew')
+    vim.cmd('tcd ' .. vim.fn.fnameescape(other))
+    local added = ctx.backend.wait(function(m) return m.method == 'ide.folders' end, 3000, 'ide.folders', from)
+    t.eq(#added.params.folders, 2)
+    t.truthy(support.same_folder(added.params.folders[2], other))
+    from = #ctx.backend.messages
+    vim.cmd('tabclose')
+    local removed = ctx.backend.wait(function(m) return m.method == 'ide.folders' end, 3000, 'ide.folders', from)
+    t.eq(#removed.params.folders, 1)
+  end)
+
+  t.it('writes no terminal and no command into a session', function()
+    ctx.session = support.join(support.temp_folder('session'), 'Session.vim')
+    vim.cmd('mksession! ' .. vim.fn.fnameescape(ctx.session))
+    local text = table.concat(vim.fn.readfile(ctx.session), '\n')
+    t.contains(text, 'agents-tray://Claude')
+    t.falsy(text:find('term://', 1, true), 'a term:// buffer is in the session')
+    t.falsy(text:find('agents-tray-cli', 1, true), 'the command is in the session')
+    t.falsy(text:find('badd [^\n]*agents%-tray://'), 'the agent buffer is in the buffer list')
+  end)
+
+  t.it('attaches again after the connection drops, with the launch it still runs', function()
+    local from = #ctx.backend.messages
+    ctx.backend.drop()
+    local attach = ctx.backend.wait(function(m) return m.method == 'ide.attach' end, 6000, 'a new ide.attach', from)
+    t.eq(attach.params.launches, { LAUNCH })
+    t.wait_for(function() return require('agents_tray').status().state == 'attached' end, 3000, 'attached')
+  end)
+
+  t.it('closes only its dock window and reports ide.tabClosed when the process ends', function()
+    vim.cmd('wincmd t')
+    local tabs, windows = #vim.api.nvim_list_tabpages(), tab_windows()
+    local from = #ctx.backend.messages
+    t.eq(open(EXITING, ctx.cli.exiting(), 'Codex').result, { opened = true })
+    local buf = vim.api.nvim_get_current_buf()
+    wait_tab_closed(EXITING, from)
+    t.wait_for(function() return not vim.api.nvim_buf_is_valid(buf) end, 3000, 'the buffer to go')
+    t.eq(#vim.api.nvim_list_tabpages(), tabs)
+    t.eq(tab_windows(), windows, 'the other windows stay as they were')
+    t.eq(#agent_buffers(), 1, 'only the first agent is left')
+  end)
+
+  t.it('answers ide.close first, closes the agent and quits when nothing is unsaved', function()
+    local job = vim.bo[ctx.agent].channel
+    local from = #ctx.backend.messages
+    local answer, answered_at = ctx.backend.ask('ide.close', { launch = LAUNCH })
+    t.eq(answer.result, { closing = true })
+    local _, closed_at = wait_tab_closed(LAUNCH, from)
+    t.truthy(answered_at < closed_at, 'the answer comes before ide.tabClosed')
+    t.falsy(vim.api.nvim_buf_is_valid(ctx.agent))
+    t.eq(#tab_windows(), 1, 'the dock window closed')
+    t.wait_for(function() return vim.fn.jobwait({ job }, 0)[1] ~= -1 end, 5000, 'the job to end')
+    t.eq(ctx.quits, 1)
+    t.eq(#agent_buffers(), 0)
+  end)
+
+  t.it('keeps Neovim open on ide.close while a buffer has unsaved changes', function()
+    t.eq(open(UNSAVED, ctx.cli.waiting(ctx.workspace, UNSAVED)).result, { opened = true })
+    vim.cmd('tabfirst')
+    vim.cmd('enew')
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'not saved' })
+    local modified = vim.api.nvim_get_current_buf()
+    local told = #ctx.told
+    local from = #ctx.backend.messages
+    t.eq(ctx.backend.ask('ide.close', { launch = UNSAVED }).result, { closing = true })
+    wait_tab_closed(UNSAVED, from)
+    t.eq(ctx.quits, 1, 'no second quit')
+    t.eq(#ctx.told, told + 1)
+    t.contains(ctx.told[#ctx.told], '1 buffer has unsaved changes ([No Name])')
+    vim.api.nvim_buf_delete(modified, { force = true })
+  end)
+
+  t.it('answers closing false for a launch it does not run', function()
+    t.eq(ctx.backend.ask('ide.close', { launch = UNKNOWN }).result, { closing = false })
+    t.eq(ctx.quits, 1)
+  end)
+
+  t.it('restores no agent terminal from a session', function()
+    vim.cmd('silent source ' .. vim.fn.fnameescape(ctx.session))
+    t.wait_for(function() return #agent_buffers() == 0 end, 3000, 'the restored agent buffer to go')
+    t.eq(#term_buffers(), 0, 'terminal buffers after the session')
+    local logged = vim.tbl_filter(function(line) return line:find('were not restored', 1, true) ~= nil end,
+      require('agents_tray').logger().lines())
+    t.eq(#logged, 1)
+  end)
+
+  t.it('stops its agents and leaves no terminal at VimLeavePre', function()
+    vim.cmd('cd ' .. vim.fn.fnameescape(ctx.workspace))
+    t.eq(open(AT_EXIT, ctx.cli.waiting(ctx.workspace, AT_EXIT)).result, { opened = true })
+    local buf = vim.api.nvim_get_current_buf()
+    local job = vim.bo[buf].channel
+    vim.api.nvim_exec_autocmds('VimLeavePre', { group = 'agents_tray' })
+    t.falsy(vim.api.nvim_buf_is_valid(buf))
+    t.wait_for(function() return vim.fn.jobwait({ job }, 0)[1] ~= -1 end, 5000, 'the job to end')
+    t.eq(require('agents_tray').status().state, 'not started')
+    t.eq(#term_buffers(), 0)
+  end)
+
+  t.it('connects by itself in a Neovim with a UI (a TUI in a terminal job)', function()
+    if support.windows then
+      -- A headless Neovim on Windows passes a terminal job's output to its own console: the TUI's escape sequences
+      -- would land in the test output.
+      t.skip('Windows: a terminal job\'s output reaches the console of a headless Neovim')
+    end
+    local from = #ctx.backend.messages
+    vim.cmd('tabnew')
+    local exited = nil
+    local job = vim.fn.jobstart({ vim.v.progpath, '--clean', '-n', '-i', 'NONE', '--cmd',
+      'lua vim.opt.packpath:prepend([[' .. ctx.site .. ']])' }, {
+      term = true,
+      cwd = ctx.workspace,
+      env = { NVIM = '' },
+      on_exit = function() exited = true end,
+    })
+    t.truthy(job > 0, 'the TUI started')
+    local attach = ctx.backend.wait(function(m) return m.method == 'ide.attach' end, 10000, 'the TUI\'s attach', from)
+    t.eq(attach.params.app, 'neovim')
+    t.neq(attach.params.pid, vim.fn.getpid())
+    t.truthy(support.same_folder(attach.params.folders[1], ctx.workspace))
+    vim.fn.jobstop(job)
+    t.wait_for(function() return exited end, 5000, 'the TUI to end')
+    vim.cmd('bwipeout!')
+  end)
+
+  t.it('cleans up', function()
+    ctx.backend.close()
+    vim.fn.delete(ctx.workspace, 'rf')
+    vim.fn.delete(ctx.data, 'rf')
+  end)
+end)

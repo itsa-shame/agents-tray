@@ -65,6 +65,9 @@ public sealed record AppConfig(
     /// </summary>
     public LaunchMethods LaunchMethods { get; init; } = LaunchMethods.None;
 
+    /// <summary>What Stop closes besides ending the agent (general_settings.stop_action).</summary>
+    public StopAction StopAction { get; init; } = StopAction.CloseTab;
+
     /// <summary>English, the user's home folder, a new terminal window, Claude, no folder pinned, the launch presets.</summary>
     public static AppConfig Defaults(string userHome)
     {

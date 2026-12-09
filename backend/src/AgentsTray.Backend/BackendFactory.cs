@@ -1,5 +1,6 @@
 using AgentsTray.Backend.Api;
 using AgentsTray.Backend.Demo;
+using AgentsTray.Backend.Ide;
 using AgentsTray.Backend.Runners;
 using AgentsTray.Backend.Sessions;
 using AgentsTray.Backend.State;
@@ -56,16 +57,18 @@ public static class BackendFactory
                 DemoVersions.Environment(options.Os, demo.Home) with { AgyBackups = state.Paths.AgyBackupsDir });
         var launchApps = new LaunchApps(
             new LaunchAppScanner(options.Os, Machine.Current, () => LinuxTerminals.Current(settings.Config.TerminalApp)),
-            new IdeRequests(state.Paths),
-            new IdeHelperInstaller(options.Os, state.Paths, new ProcessCommandRunner(HelperInstallTimeout),
-                options.JetBrainsPlugin, loggers.CreateLogger<IdeHelperInstaller>()),
+            new IdeLaunchPasses(state.Paths),
+            new IdeHelperInstaller(options.Os, new ProcessCommandRunner(HelperInstallTimeout), options.IdePlugins,
+                loggers.CreateLogger<IdeHelperInstaller>()),
             demo is null ? null : () => DemoLaunchApps.For(options.Os, demo.Home));
+        var ideHelpers = new IdeHelperHub(options.Os, IdeLaunchPasses.PickUpTime, loggers.CreateLogger<IdeHelperHub>());
         var launches = new LaunchService(agents, settings, cli,
             new ProcessLauncher(options.Os, loggers.CreateLogger<ProcessLauncher>()),
-            loggers.CreateLogger<LaunchService>(), launchApps);
+            loggers.CreateLogger<LaunchService>(), launchApps, ideHelpers);
         var sessionSource = (ISessionSource?)demo ?? LiveSessions(options, agents, subscriptions, installations, state.Paths, loggers);
         var runners = new RunnerRegistry(ProcessInspectors.For(options.Os).ParentId);
-        var runnerActions = new RunnerActions(runners, launches, loggers.CreateLogger<RunnerActions>());
+        var runnerActions = new RunnerActions(runners, launches, () => state.Config.StopAction,
+            loggers.CreateLogger<RunnerActions>());
 
         var parts = new BackendParts(
             new BackendState(state, opened.Saved),
@@ -75,7 +78,7 @@ public static class BackendFactory
             new SettingsApi(settings),
             new InstallationsApi(installations),
             new LaunchApi(launches, state.Paths.DataDir),
-            state, opened.Saved, sessionSource, installations, runners, runnerActions);
+            state, opened.Saved, sessionSource, installations, runners, runnerActions, ideHelpers);
         return new LocalBackend(parts, loggers.CreateLogger<LocalBackend>());
     }
 

@@ -42,7 +42,8 @@ public sealed class LaunchAppScanner(HostOs os, Machine machine, Func<string> li
                         IdeHelpers.JetBrainsState(plugins)),
                     plugins, install.Launcher);
             });
-        return terminals.Concat(vsCode).Concat(jetBrains).DistinctBy(found => found.App.Id).ToList();
+        var neovim = NeovimInstalls.Find(os, machine, OnPath, icons) is { } found ? [found] : Array.Empty<FoundApp>();
+        return terminals.Concat(vsCode).Concat(jetBrains).Concat(neovim).DistinctBy(found => found.App.Id).ToList();
     }
 
     /// <summary>What clients see of <see cref="Scan" />.</summary>

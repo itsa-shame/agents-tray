@@ -6,5 +6,3 @@ out/
 .vs/
 .idea/
 
-# The JetBrains plugin's jar (helpers/jetbrains/build.py)
-helpers/jetbrains/build/

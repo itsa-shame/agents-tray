@@ -33,6 +33,14 @@ namespace AgentsTray.Protocol.Json;
 // The runner's connection (RunnerProtocol).
 [JsonSerializable(typeof(RunnerAttach))]
 [JsonSerializable(typeof(RunnerWelcome))]
+[JsonSerializable(typeof(IdeAttach))]
+[JsonSerializable(typeof(IdeWelcome))]
+[JsonSerializable(typeof(IdeFolders))]
+[JsonSerializable(typeof(IdeTabClosed))]
+[JsonSerializable(typeof(IdeOpen))]
+[JsonSerializable(typeof(IdeOpenResult))]
+[JsonSerializable(typeof(IdeFocusResult))]
+[JsonSerializable(typeof(IdeCloseResult))]
 [JsonSerializable(typeof(RunnerFocusResult))]
 [JsonSerializable(typeof(RunnerStopResult))]
 // Results.

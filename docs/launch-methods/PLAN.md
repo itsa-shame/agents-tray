@@ -27,7 +27,7 @@ its top-right corner.
 |---|---|---|
 | L1 | Domain + persistence + protocol: `LaunchApp`, `LaunchMethods` (default + per subscription) in `AppConfig` and the draft, schema 2 (`general_settings.launch_app`, `launch_methods`), `launch.apps`, `settings.setSubscriptionLaunch`, docs/protocol | done |
 | L2 | Backend launches: the apps scan per OS, a command per terminal, IDE requests, outcomes (app missing, helper missing), the runner's launch id, focus of a session in another terminal or an IDE | done |
-| L3 | Helpers: `helpers/vscode` (extension), `helpers/jetbrains` (plugin + stubs + build script), install from the backend, docs/protocol/ide-helpers.md | done; VS Code and WebStorm checked live on Windows |
+| L3 | Helpers: `plugins/vscode` (extension, a TypeScript project with unit and integration tests), `plugins/jetbrains` (plugin, a Gradle project with unit and platform tests; first `helpers/` with stubs and a build script), install from the backend, docs/protocol/ide-helpers.md | done; VS Code and WebStorm checked live on Windows |
 | L4 | Windows client: Launch › Method page, the tile's icon, "Launch in ▸" in the tile's and the arrow's menus | done |
 | L5 | macOS client: the same | done (built and tested on a Mac; launches in IDEs there not run yet) |
 | L6 | Linux client: the same | |

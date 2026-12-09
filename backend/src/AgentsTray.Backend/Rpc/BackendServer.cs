@@ -93,6 +93,7 @@ public sealed class BackendServer : IAsyncDisposable
         connection = new RpcConnection(stream, new RpcHandlers
         {
             Request = (method, parameters, cancel) => Handle(connection!, method, parameters, cancel),
+            Notification = (method, parameters) => Notified(connection!, method, parameters),
             Error = (method, error) => _logger.LogError(error, "backend: {Method} failed", method)
         });
         lock (_gate)
@@ -120,6 +121,8 @@ public sealed class BackendServer : IAsyncDisposable
                 return Task.FromResult<JsonElement?>(JsonSerializer.SerializeToElement(welcome, ProtocolJson.Info<BackendWelcome>()));
             case RunnerProtocol.Attach:
                 return Task.FromResult<JsonElement?>(AttachRunner(connection, parameters.As<RunnerAttach>()));
+            case IdeProtocol.Attach:
+                return Task.FromResult<JsonElement?>(AttachIdeHelper(connection, parameters.As<IdeAttach>()));
             case RunnerProtocol.End:
                 _backend.RunnerActions.Ended(connection, parameters.Get<int>("exitCode"), parameters.Get<bool>("stopped"));
                 return Task.FromResult<JsonElement?>(null);
@@ -130,6 +133,32 @@ public sealed class BackendServer : IAsyncDisposable
             default:
                 return _methods.HandleAsync(method, parameters, cancel);
         }
+    }
+
+    /// <summary>An IDE helper's notifications (docs/protocol/ide-helpers.md); others are ignored.</summary>
+    private void Notified(RpcConnection connection, string method, RpcParams parameters)
+    {
+        switch (method)
+        {
+            case IdeProtocol.Folders:
+                _backend.IdeHelpers.Folders(connection, parameters.As<IdeFolders>());
+                break;
+            case IdeProtocol.TabClosed:
+                _backend.IdeHelpers.TabClosed(connection, parameters.Get<string>("launch"));
+                break;
+        }
+    }
+
+    /// <summary>The connection becomes an IDE helper's: out of the clients (it keeps no idle backend alive), into the hub.</summary>
+    private JsonElement AttachIdeHelper(RpcConnection connection, IdeAttach attach)
+    {
+        var welcome = _backend.IdeHelpers.Attach(connection, attach);
+        lock (_gate)
+        {
+            if (_connections.TryRemove(connection, out _) && _connections.IsEmpty) _idleSince = DateTime.UtcNow;
+        }
+
+        return JsonSerializer.SerializeToElement(welcome, ProtocolJson.Info<IdeWelcome>());
     }
 
     /// <summary>The connection becomes a runner's: out of the clients, into the runners, until it closes.</summary>
@@ -165,6 +194,10 @@ public sealed class BackendServer : IAsyncDisposable
             {
                 _logger.LogInformation("backend: {Client} disconnected", client);
                 if (_connections.IsEmpty) _idleSince = DateTime.UtcNow;
+            }
+            else if (_backend.IdeHelpers.Detach(connection))
+            {
+                // The hub logged it.
             }
             else if (_backend.Runners.Detach(connection) is { } runner)
             {

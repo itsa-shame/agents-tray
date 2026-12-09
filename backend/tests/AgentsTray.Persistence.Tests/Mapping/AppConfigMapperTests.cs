@@ -181,7 +181,8 @@ public class AppConfigMapperTests
             LaunchConfigs = LaunchConfigs.None.With(AgentKind.Claude, claude).FillFrom(LaunchPresets.All),
             LaunchMethods = LaunchMethods.None.WithDefault("wezterm")
                 .WithSubscription(AgentKind.Claude, "work", "vscode")
-                .WithSubscription(AgentKind.Codex, "codex", "rider")
+                .WithSubscription(AgentKind.Codex, "codex", "rider"),
+            StopAction = StopAction.CloseWindow
         };
     }
 }

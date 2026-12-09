@@ -11,6 +11,13 @@ namespace AgentsTray.Core.Services.Launch.Terminals;
 
 public static class TerminalCommands
 {
+    /// <summary>
+    ///     A terminal running Neovim takes no <c>NVIM</c> from the tray's environment: the tray's Neovim plugin leaves a
+    ///     Neovim alone that has it (one started inside another's terminal, as git's editor).
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string?> WithoutNvim =
+        new Dictionary<string, string?> { ["NVIM"] = null };
+
     /// <param name="linuxTerminal">The terminal emulator on Linux (see <see cref="LinuxTerminals.Resolve" />).</param>
     public static ITerminalCommands For(HostOs os, string? linuxTerminal = null)
     {

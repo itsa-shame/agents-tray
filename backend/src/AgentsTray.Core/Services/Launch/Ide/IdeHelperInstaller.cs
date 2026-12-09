@@ -1,4 +1,4 @@
-using AgentsTray.Core.Paths;
+using System.IO.Compression;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Launch.Apps.Models;
@@ -8,15 +8,15 @@ using Microsoft.Extensions.Logging;
 namespace AgentsTray.Core.Services.Launch.Ide;
 
 /// <summary>
-///     Installs the tray's helper into an IDE: the extension through the VS Code build's own command line (it loads in
-///     open windows at once), the plugin's jar copied into the JetBrains IDE's plugins folder (loaded at its next start).
+///     Installs the tray's plugin into an IDE, from the packages this install carries (built by plugins/vscode and
+///     plugins/jetbrains): the .vsix through the VS Code build's own command line (it loads in open windows at once), the
+///     JetBrains ZIP unpacked into the IDE's plugins folder (loaded at its next start).
 /// </summary>
-/// <param name="jetBrainsJar">The plugin's jar this install carries (beside the backend: helpers/agents-tray-launcher.jar).</param>
+/// <param name="packages">The folder of the packages: plugins/ beside the backend (BackendOptions.IdePlugins).</param>
 public sealed class IdeHelperInstaller(
     HostOs os,
-    AppPaths paths,
     ICommandRunner runner,
-    string jetBrainsJar,
+    string packages,
     ILogger<IdeHelperInstaller> logger)
 {
     public HelperInstallOutcome Install(FoundApp found)
@@ -27,10 +27,12 @@ public sealed class IdeHelperInstaller(
             {
                 LaunchAppKind.VsCode => InstallExtension(found),
                 LaunchAppKind.JetBrains => InstallPlugin(found),
+                LaunchAppKind.Neovim => InstallNeovimPlugin(found),
                 _ => new HelperInstallOutcome(LaunchHelperState.NotNeeded, false, null)
             };
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException
+                                          or InvalidDataException)
         {
             logger.LogError(error, "helper: install into {App} failed", found.App.Id);
             return new HelperInstallOutcome(found.App.Helper, false, error.Message);
@@ -39,8 +41,7 @@ public sealed class IdeHelperInstaller(
 
     private HelperInstallOutcome InstallExtension(FoundApp found)
     {
-        var vsix = Path.Combine(paths.IdeDir, $"{IdeHelpers.JetBrainsPluginName}-{IdeHelpers.Version}.vsix");
-        VsCodeExtensionPackage.Write(vsix);
+        var vsix = Package(IdeHelpers.VsCodePackage);
         var result = runner.Run(IdeCommands.InstallExtension(os, found, vsix));
         var state = IdeHelpers.VsCodeState(found.HelperFolder!);
         if (result.Succeeded && state == LaunchHelperState.Installed)
@@ -56,18 +57,78 @@ public sealed class IdeHelperInstaller(
         return new HelperInstallOutcome(state, false, error);
     }
 
-    /// <summary>Copies the jar in through a temp file; a jar the running IDE holds open (Windows) fails until the IDE is closed.</summary>
+    /// <summary>
+    ///     Unpacks the ZIP beside the plugin's folder, then puts it in place of the old one; a jar the running IDE holds
+    ///     open (Windows) fails the swap until the IDE is closed, and the old plugin stays.
+    /// </summary>
     private HelperInstallOutcome InstallPlugin(FoundApp found)
     {
-        if (!File.Exists(jetBrainsJar))
-            throw new IOException($"This install carries no JetBrains plugin: {jetBrainsJar}");
+        var zip = Package(IdeHelpers.JetBrainsPackage);
+        var plugins = found.HelperFolder!;
+        Directory.CreateDirectory(plugins);
+        var staging = Path.Combine(plugins, $".{IdeHelpers.JetBrainsPluginName}-{Guid.NewGuid():N}");
+        try
+        {
+            ZipFile.ExtractToDirectory(zip, staging); // refuses an entry that would land outside staging
+            var unpacked = Path.Combine(staging, IdeHelpers.JetBrainsPluginName);
+            if (!Directory.Exists(unpacked))
+                throw new InvalidDataException($"{zip} has no {IdeHelpers.JetBrainsPluginName}/ folder.");
 
-        var target = IdeHelpers.JetBrainsJar(found.HelperFolder!);
-        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        var temp = target + ".tmp";
-        File.Copy(jetBrainsJar, temp, true);
-        File.Move(temp, target, true);
-        logger.LogInformation("helper: plugin {Version} copied into {Folder}", IdeHelpers.Version, found.HelperFolder);
-        return new HelperInstallOutcome(IdeHelpers.JetBrainsState(found.HelperFolder!), true, null);
+            var target = IdeHelpers.JetBrainsPluginFolder(plugins);
+            if (Directory.Exists(target)) Directory.Delete(target, true);
+            Directory.Move(unpacked, target);
+        }
+        finally
+        {
+            if (Directory.Exists(staging)) Directory.Delete(staging, true);
+        }
+
+        logger.LogInformation("helper: plugin {Version} unpacked into {Folder}", IdeHelpers.Version, plugins);
+        return new HelperInstallOutcome(IdeHelpers.JetBrainsState(plugins), true, null);
+    }
+
+    /// <summary>
+    ///     Copies the plugin's folder beside its start-package folder, then puts it in place of the old one; Neovim loads it
+    ///     at its next start.
+    /// </summary>
+    private HelperInstallOutcome InstallNeovimPlugin(FoundApp found)
+    {
+        var source = Path.Combine(packages, IdeHelpers.NeovimPackage);
+        if (!Directory.Exists(source))
+            throw new IOException($"This install carries no {IdeHelpers.NeovimPackage} (in {packages}).");
+
+        var target = found.HelperFolder!;
+        var parent = Path.GetDirectoryName(target)!;
+        Directory.CreateDirectory(parent);
+        var staging = Path.Combine(parent, $".{IdeHelpers.NeovimPluginName}-{Guid.NewGuid():N}");
+        try
+        {
+            CopyFolder(source, staging);
+            if (Directory.Exists(target)) Directory.Delete(target, true);
+            Directory.Move(staging, target);
+        }
+        finally
+        {
+            if (Directory.Exists(staging)) Directory.Delete(staging, true);
+        }
+
+        logger.LogInformation("helper: Neovim plugin {Version} copied into {Folder}", IdeHelpers.Version, target);
+        return new HelperInstallOutcome(IdeHelpers.NeovimState(target), true, null);
+    }
+
+    private static void CopyFolder(string source, string target)
+    {
+        Directory.CreateDirectory(target);
+        foreach (var file in Directory.GetFiles(source))
+            File.Copy(file, Path.Combine(target, Path.GetFileName(file)));
+        foreach (var folder in Directory.GetDirectories(source))
+            CopyFolder(folder, Path.Combine(target, Path.GetFileName(folder)));
+    }
+
+    /// <exception cref="IOException">This install carries no such package (its plugin was not built).</exception>
+    private string Package(string name)
+    {
+        var path = Path.Combine(packages, name);
+        return File.Exists(path) ? path : throw new IOException($"This install carries no {name} (in {packages}).");
     }
 }

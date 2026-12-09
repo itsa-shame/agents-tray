@@ -249,6 +249,10 @@ namespace AgentsTray.Persistence.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("pinned_folder");
 
+                    b.Property<string>("StopAction")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("stop_action");
+
                     b.Property<string>("SubscriptionView")
                         .HasColumnType("TEXT")
                         .HasColumnName("subscription_view");

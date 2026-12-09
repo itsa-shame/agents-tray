@@ -26,6 +26,15 @@ public sealed class WindowsTerminalCommands : ITerminalCommands
         return new ProcessStartSpec(Terminal, arguments, ProcessStartSpec.NoEnvironment, null);
     }
 
+    public ProcessStartSpec ForProgram(string program, string folder)
+    {
+        RequireSafePath(program, nameof(program));
+        RequireSafePath(folder, nameof(folder));
+        return new ProcessStartSpec(Terminal,
+            [.. WindowArguments(TerminalTarget.NewWindow), "new-tab", "-d", folder, program],
+            TerminalCommands.WithoutNvim, null);
+    }
+
     public ProcessStartSpec ForSetupToken(string claudePath, string folder)
     {
         RequireSafePath(claudePath, nameof(claudePath));

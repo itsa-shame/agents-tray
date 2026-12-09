@@ -108,6 +108,13 @@ public sealed class MacTerminalCommands : ITerminalCommands
         return Osa(command);
     }
 
+    public ProcessStartSpec ForProgram(string program, string folder)
+    {
+        TerminalCommands.RequireFullPath(HostOs.MacOS, folder, nameof(folder));
+        TerminalCommands.RequireFullPath(HostOs.MacOS, program, nameof(program));
+        return Osa($"{ClearScreen} && cd {ShellQuote.Posix(folder)} && unset NVIM && exec {ShellQuote.Posix(program)}");
+    }
+
     public ProcessStartSpec ForSetupToken(string claudePath, string folder)
     {
         TerminalCommands.RequireFullPath(HostOs.MacOS, folder, nameof(folder));

@@ -93,6 +93,7 @@ public static class Icons
         {
             LaunchAppKind.VsCode => Code,
             LaunchAppKind.JetBrains => Ide,
+            LaunchAppKind.Neovim => Code,
             _ => Terminal
         };
     }

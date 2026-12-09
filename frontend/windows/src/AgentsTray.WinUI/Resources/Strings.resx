@@ -1254,11 +1254,8 @@
     <data name="SettingsMethod" xml:space="preserve">
     <value>Method</value>
   </data>
-    <data name="MethodDefaultTitle" xml:space="preserve">
-    <value>Where agents start</value>
-  </data>
     <data name="MethodHelp" xml:space="preserve">
-    <value>New agents and resumed sessions start in the method chosen here; a subscription can have its own below. An IDE runs the agent in its own terminal through the Agents Tray plugin.</value>
+    <value>New agents and resumed sessions of every subscription start in the method checked here, unless the subscription has one of its own: pick it above. An IDE runs the agent in its own terminal through the Agents Tray plugin.</value>
   </data>
     <data name="MethodSystemTag" xml:space="preserve">
     <value>system</value>
@@ -1291,13 +1288,40 @@
     <value>Install the plugin of {0} to save, or choose another method.</value>
   </data>
     <data name="MethodSubscriptionsHelp" xml:space="preserve">
-    <value>A subscription without a method of its own starts in the default one.</value>
+    <value>This subscription's agents start in the method checked here; Default follows the method of All subscriptions.</value>
   </data>
     <data name="MethodDefaultChoice" xml:space="preserve">
     <value>Default ({0})</value>
   </data>
     <data name="MethodSearching" xml:space="preserve">
     <value>Looking for terminals and IDEs…</value>
+  </data>
+    <data name="MethodScopeField" xml:space="preserve">
+    <value>Subscription:</value>
+  </data>
+    <data name="MethodScopeAll" xml:space="preserve">
+    <value>All subscriptions</value>
+  </data>
+    <data name="MethodsField" xml:space="preserve">
+    <value>Launch methods:</value>
+  </data>
+    <data name="MethodColumnChosen" xml:space="preserve">
+    <value>Chosen</value>
+  </data>
+    <data name="ColumnPlugin" xml:space="preserve">
+    <value>Plugin</value>
+  </data>
+    <data name="StopActionField" xml:space="preserve">
+    <value>When Stop ends an agent:</value>
+  </data>
+    <data name="StopCloseTab" xml:space="preserve">
+    <value>Close its tab</value>
+  </data>
+    <data name="StopCloseWindow" xml:space="preserve">
+    <value>Close the whole window</value>
+  </data>
+    <data name="StopActionHelp" xml:space="preserve">
+    <value>The whole window is the IDE's window (its plugin closes it, with every agent and file open in it; plugin 1.2.0 or later) or Windows Terminal's window with all its tabs (it asks first when other tabs are open). Other terminals give each agent a window of its own, which closes either way.</value>
   </data>
     <data name="MethodPluginNeeded" xml:space="preserve">
     <value>{0} (plugin needed)</value>

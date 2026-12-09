@@ -28,6 +28,8 @@ public static partial class LaunchAppIds
     public const string VsCodium = "vscodium";
     public const string Cursor = "cursor";
 
+    public const string Neovim = "neovim";
+
     /// <summary>The prefix of a JetBrains IDE whose product code has no name here: <c>jetbrains-xx</c>.</summary>
     public const string JetBrainsPrefix = "jetbrains-";
 

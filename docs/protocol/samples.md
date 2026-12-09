@@ -238,7 +238,23 @@ a change to a sample changes them by hand, in the same change.
       ],
       "subscriptions": {}
     }
-  }
+  },
+  "launchMethods": {
+    "defaultId": "kitty",
+    "subscriptions": [
+      {
+        "agent": "claude",
+        "accountId": "work",
+        "appId": "vscode"
+      },
+      {
+        "agent": "codex",
+        "accountId": "codex-team",
+        "appId": "rider"
+      }
+    ]
+  },
+  "stopAction": "closeWindow"
 }
 ```
 
@@ -573,6 +589,17 @@ a change to a sample changes them by hand, in the same change.
   "launch": {},
   "terminalApp": {
     "app": "alacritty"
-  }
+  },
+  "methods": {
+    "defaultId": "vscode",
+    "subscriptions": [
+      {
+        "agent": "claude",
+        "accountId": "work",
+        "appId": "foot"
+      }
+    ]
+  },
+  "stop": "closeWindow"
 }
 ```

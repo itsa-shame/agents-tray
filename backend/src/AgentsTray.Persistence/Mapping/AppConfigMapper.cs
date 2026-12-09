@@ -32,6 +32,7 @@ public static class AppConfigMapper
         {
             Hotkeys = ReadHotkeys(work.Hotkeys.FindAll()),
             SubscriptionView = general.SubscriptionView,
+            StopAction = general.StopAction,
             Tiles = ReadTiles(work.TileLooks.FindAll()),
             History = ReadHistory(work.HistoryFolders.FindAll()),
             PinnedSessions = new PinnedSessions(work.PinnedSessions.FindAll()),

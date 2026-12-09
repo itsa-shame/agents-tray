@@ -19,6 +19,27 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   session in the card brings the IDE forward with the agent's tab; **Stop** ends it and closes the tab.
 - A method that is gone, an IDE without its plugin and an IDE launch the plugin did not pick up within three minutes are
   each told in a message with the way to the Method page.
+- The IDE plugins 1.1.0: an IDE no longer keeps the agents' tabs for its next start and runs them again (VS Code
+  restored the old tabs and started their agents anew); a terminal restored from an earlier launch now starts nothing
+  and closes. JetBrains IDEs 2024.3 get the agent's tab (1.0.0 could not open one there). VS Code shows the terminal
+  also when a new window was still laying itself out. The Method page offers **Update Plugin** for 1.0.0.
+- **When Stop ends an agent** (Settings › Launch › Method): close its tab, as before, or the whole window that holds
+  it: the IDE's window (with the IDE plugins 1.2.0) or Windows Terminal's window with all its tabs (Windows Terminal
+  asks first when other tabs are open). Other terminals give each agent a window of its own.
+- IntelliJ IDEA (the unified IDEA, Ultimate and Community) is found like the other JetBrains IDEs, and the plugin is
+  checked against it.
+- The IDE plugins 2.0.0 talk to Agents Tray over a local connection on this computer (nothing over the network)
+  instead of files: an agent's tab opens at once when the IDE has the folder open, and a launch the plugin cannot take
+  is told at once. The JetBrains plugin is written in Kotlin now.
+- The plugins' pages in the IDEs (VS Code's Details, a JetBrains IDE's Settings › Plugins) say what the plugin does and
+  how Agents Tray talks to it, with the app's icon.
+- **Neovim** is a launch method too: the agent runs in a terminal docked at the bottom of the folder's tab page (a
+  second one beside it), started by the tray's Neovim plugin, which **Install Plugin** copies into Neovim's own package
+  folder. A Neovim that already has the folder open takes the agent; otherwise a terminal opens with Neovim in the
+  folder. Clicking the session goes back to the agent's window, and **Stop** closes it (or quits Neovim when nothing is
+  unsaved). `require('agents_tray').setup({ position = 'right' })` docks it on the right, `'tab'` gives it a tab page.
+- A folder reached through a link (macOS's `/tmp` and `/var` are links to `/private/…`) counts as the same folder for
+  the IDEs that have it open.
 
 ## 0.9.0 — 2026-12-08
 

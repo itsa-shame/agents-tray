@@ -37,7 +37,8 @@ internal static class Samples
             .WithSubscription("work", "plan")),
         LaunchMethods = LaunchMethods.None.WithDefault("kitty")
             .WithSubscription(AgentKind.Claude, "work", "vscode")
-            .WithSubscription(AgentKind.Codex, "codex-team", "rider")
+            .WithSubscription(AgentKind.Codex, "codex-team", "rider"),
+        StopAction = StopAction.CloseWindow
     };
 
     public static AccountsState Accounts { get; } = new(
@@ -125,5 +126,6 @@ internal static class Samples
         Hotkeys.None, new ViewChoice(TileMode.TwoRows), TileLooks.None.With("work", new TileLook(true)),
         HistoryFolders.None.Pin("/x"), VersionChoices.None.WithInstall(AgentKind.Claude, "/c").WithFreeze(AgentKind.Codex, true),
         LaunchConfigs.None, TerminalAppChoice.From("alacritty"),
-        LaunchMethods.None.WithDefault("vscode").WithSubscription(AgentKind.Claude, "work", "foot"));
+        LaunchMethods.None.WithDefault("vscode").WithSubscription(AgentKind.Claude, "work", "foot"),
+        StopAction.CloseWindow);
 }

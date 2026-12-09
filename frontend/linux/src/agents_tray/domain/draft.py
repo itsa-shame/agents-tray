@@ -57,6 +57,7 @@ def against(draft: SettingsDraft, config: AppConfig, saved_default: str | None) 
         methods=None
         if draft.methods is not None and launch_methods.equals(draft.methods, config.launch_methods)
         else draft.methods,
+        stop=None if draft.stop == config.stop_action else draft.stop,
     )
 
 
@@ -79,6 +80,7 @@ def apply_to(draft: SettingsDraft, config: AppConfig) -> AppConfig:
         launch_configs=draft.launch if draft.launch is not None else config.launch_configs,
         terminal_app=draft.terminal_app.app if draft.terminal_app is not None else config.terminal_app,
         launch_methods=draft.methods if draft.methods is not None else config.launch_methods,
+        stop_action=draft.stop if draft.stop is not None else config.stop_action,
     )
 
 

@@ -14,6 +14,7 @@ from agents_tray.protocol.models import (
     LaunchAppKind,
     LaunchAppsSnapshot,
     LaunchHelperState,
+    StopAction,
 )
 from presentation.settings.settings_fakes import (
     CODEX,
@@ -193,5 +194,21 @@ def test_a_subscription_s_select_drafts_its_own_method_and_ok_saves_it() -> None
         saved = opened.actions.applied[-1].methods
         assert saved is not None and saved.default_id is None
         assert [(choice.account_id, choice.app_id) for choice in saved.subscriptions] == [("main", "foot")]
+
+    run(scenario)
+
+
+def test_the_stop_action_is_drafted_and_ok_saves_it() -> None:
+    async def scenario() -> None:
+        opened = open_settings(FakeSettingsActions(apps=APPS))
+        show(opened)
+        view_model = opened.view_model
+
+        assert view_model.stop_closes_tab and not view_model.stop_closes_window
+        view_model.choose_stop_action(StopAction.CLOSE_WINDOW)
+
+        assert view_model.stop_closes_window and view_model.can_apply
+        view_model.ok()
+        assert opened.actions.applied[-1].stop == StopAction.CLOSE_WINDOW
 
     run(scenario)

@@ -171,7 +171,7 @@ def _entries(page: SettingsPageId, agents: Sequence[tuple[str, str]], hotkeys: H
                 keys.METHODS,
                 lambda t: (
                     f"{t.method_default_title} {t.method_help} {t.install_plugin} "
-                    f"{t.method_subscriptions_help} {t.search_words_method}"
+                    f"{t.method_subscriptions_help} {t.stop_action_field} {t.search_words_method}"
                 ),
             )
         case SettingsPageId.FOLDERS:

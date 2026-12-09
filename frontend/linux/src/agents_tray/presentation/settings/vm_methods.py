@@ -21,6 +21,7 @@ from agents_tray.protocol.models import (
     LaunchAppsSnapshot,
     LaunchHelperState,
     LaunchMethods,
+    StopAction,
 )
 from agents_tray.protocol.rpc import BackendError
 
@@ -93,6 +94,27 @@ class MethodsPart(SettingsBase):
         if self._draft.methods is not None:
             return self._draft.methods
         return self._config.launch_methods if self._config is not None else methods_rules.NONE
+
+    @property
+    def stop_closes_tab(self) -> bool:
+        """Stop closes the agent's tab (the default)."""
+        return self._shown_stop == StopAction.CLOSE_TAB
+
+    @property
+    def stop_closes_window(self) -> bool:
+        """Stop closes the whole window that holds the agent (an IDE's)."""
+        return self._shown_stop == StopAction.CLOSE_WINDOW
+
+    @property
+    def _shown_stop(self) -> StopAction:
+        """The Stop setting the page shows: the drafted one, else the saved one."""
+        if self._draft.stop is not None:
+            return self._draft.stop
+        return self._config.stop_action if self._config is not None else StopAction.CLOSE_TAB
+
+    def choose_stop_action(self, action: StopAction) -> None:
+        """A radio of "When Stop ends an agent": drafted like the other choices."""
+        self._change(self._with_draft(stop=action))
 
     def choose_default_method(self, app_id: str) -> None:
         """A radio row: the default method (the system's terminal is stored as none)."""
@@ -171,6 +193,8 @@ class MethodsPart(SettingsBase):
             "method_blocked_by",
             "is_method_blocked",
             "method_blocked_text",
+            "stop_closes_tab",
+            "stop_closes_window",
         )
 
     def _forget_methods(self) -> None:

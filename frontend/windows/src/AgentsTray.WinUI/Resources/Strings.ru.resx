@@ -1254,11 +1254,8 @@
     <data name="SettingsMethod" xml:space="preserve">
     <value>Способ запуска</value>
   </data>
-    <data name="MethodDefaultTitle" xml:space="preserve">
-    <value>Где запускаются агенты</value>
-  </data>
     <data name="MethodHelp" xml:space="preserve">
-    <value>Новые агенты и продолжения сессий запускаются выбранным здесь способом; у подписки ниже может быть свой. IDE запускает агента в своём терминале через плагин Agents Tray.</value>
+    <value>Новые агенты и продолжения сессий всех подписок запускаются отмеченным здесь способом, если у подписки нет своего: выберите её выше. IDE запускает агента в своём терминале через плагин Agents Tray.</value>
   </data>
     <data name="MethodSystemTag" xml:space="preserve">
     <value>системный</value>
@@ -1291,13 +1288,40 @@
     <value>Установите плагин для {0}, чтобы сохранить, или выберите другой способ.</value>
   </data>
     <data name="MethodSubscriptionsHelp" xml:space="preserve">
-    <value>Подписка без своего способа запускается способом по умолчанию.</value>
+    <value>Агенты этой подписки запускаются отмеченным здесь способом; «По умолчанию» берёт способ из «Все подписки».</value>
   </data>
     <data name="MethodDefaultChoice" xml:space="preserve">
     <value>По умолчанию ({0})</value>
   </data>
     <data name="MethodSearching" xml:space="preserve">
     <value>Поиск терминалов и IDE…</value>
+  </data>
+    <data name="MethodScopeField" xml:space="preserve">
+    <value>Подписка:</value>
+  </data>
+    <data name="MethodScopeAll" xml:space="preserve">
+    <value>Все подписки</value>
+  </data>
+    <data name="MethodsField" xml:space="preserve">
+    <value>Способы запуска:</value>
+  </data>
+    <data name="MethodColumnChosen" xml:space="preserve">
+    <value>Выбран</value>
+  </data>
+    <data name="ColumnPlugin" xml:space="preserve">
+    <value>Плагин</value>
+  </data>
+    <data name="StopActionField" xml:space="preserve">
+    <value>Когда Stop останавливает агента:</value>
+  </data>
+    <data name="StopCloseTab" xml:space="preserve">
+    <value>Закрыть его вкладку</value>
+  </data>
+    <data name="StopCloseWindow" xml:space="preserve">
+    <value>Закрыть окно целиком</value>
+  </data>
+    <data name="StopActionHelp" xml:space="preserve">
+    <value>Окно целиком — это окно IDE (его закрывает плагин, вместе со всеми агентами и открытыми в нём файлами; нужен плагин 1.2.0 или новее) или окно Windows Terminal со всеми вкладками (он сначала спросит, если открыты другие вкладки). Остальные терминалы дают каждому агенту своё окно, и оно закрывается в любом случае.</value>
   </data>
     <data name="MethodPluginNeeded" xml:space="preserve">
     <value>{0} (нужен плагин)</value>

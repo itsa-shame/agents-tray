@@ -6,18 +6,18 @@ namespace AgentsTray.Core.Services.Launch.Apps;
 
 /// <summary>
 ///     The launch methods as the launch service uses them: the scan (kept for a few seconds, so a launch right after the
-///     settings page asked reads no folders again), the IDE requests and the helpers' installer.
+///     settings page asked reads no folders again), the IDE launches' passes and the helpers' installer.
 /// </summary>
 /// <param name="scan">What a scan finds instead of the machine's apps (a screenshot run's made-up ones); null = the scanner.</param>
 public sealed class LaunchApps(
     LaunchAppScanner scanner,
-    IdeRequests requests,
+    IdeLaunchPasses passes,
     IdeHelperInstaller installer,
     Func<IReadOnlyList<FoundApp>>? scan = null)
 {
     public LaunchAppScanner Scanner { get; } = scanner;
 
-    public IdeRequests Requests { get; } = requests;
+    public IdeLaunchPasses Passes { get; } = passes;
 
     public IdeHelperInstaller Installer { get; } = installer;
 

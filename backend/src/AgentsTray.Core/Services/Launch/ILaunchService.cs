@@ -53,9 +53,15 @@ public interface ILaunchService
 
     /// <summary>
     ///     The terminal of an IDE launch shown by its helper, and the IDE's window of its folder brought forward by the
-    ///     IDE's launcher (when this backend made the launch); false when the request could not be written.
+    ///     IDE's launcher (when this backend made the launch); false when no attached helper runs it.
     /// </summary>
-    bool FocusInIde(string launchId);
+    Task<bool> FocusInIdeAsync(string launchId);
+
+    /// <summary>
+    ///     The helper of an IDE launch asked to close its tab and the window that holds it (a Stop with "close the
+    ///     window" chosen); false when no attached helper runs it.
+    /// </summary>
+    Task<bool> CloseInIdeAsync(string launchId);
 
     /// <summary>The tray's helper installed into the IDE <paramref name="appId" />.</summary>
     HelperInstallOutcome InstallHelper(string appId);

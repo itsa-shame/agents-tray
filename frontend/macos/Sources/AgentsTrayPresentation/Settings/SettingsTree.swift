@@ -156,7 +156,7 @@ public enum SettingsSearch {
             }
         case .method:
             add(SettingsKey.methods) {
-                "\($0.methodDefaultTitle) \($0.methodHelp) \($0.installPlugin) \($0.methodSubscriptionsHelp) \($0.searchWordsMethod)"
+                "\($0.methodDefaultTitle) \($0.methodHelp) \($0.installPlugin) \($0.methodSubscriptionsHelp) \($0.stopActionField) \($0.searchWordsMethod)"
             }
         case .folders:
             add(SettingsKey.defaultFolder) {
@@ -208,7 +208,8 @@ extension SettingsDraft {
             versions: versions?.against(config.versions),
             launch: launch == config.launchConfigs ? nil : launch,
             terminalApp: terminalApp.flatMap { $0.app == config.terminalApp ? nil : $0 },
-            methods: methods == config.launchMethods ? nil : methods)
+            methods: methods == config.launchMethods ? nil : methods,
+            stop: stop == config.stopAction ? nil : stop)
     }
 
     /// A tile's look as the settings show it: the drafted one, else the saved one.

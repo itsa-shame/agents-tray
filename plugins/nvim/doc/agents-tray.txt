@@ -1,0 +1,155 @@
+*agents-tray.txt*      Start Agents Tray's coding agents in a Neovim terminal
+
+                                                                 *agents-tray*
+Agents Tray Launcher starts your coding agents from Agents Tray (Claude Code,
+Codex, Antigravity) in a terminal docked at the bottom of this Neovim, like an
+IDE's terminal panel. It is a companion to the Agents Tray app and does
+nothing on its own.
+
+Needs Neovim 0.10 or newer.
+
+==============================================================================
+CONTENTS                                                *agents-tray-contents*
+
+  1. Install ................................... |agents-tray-install|
+  2. How it works .............................. |agents-tray-how|
+  3. Agent terminals ........................... |agents-tray-terminals|
+  4. Sessions .................................. |agents-tray-sessions|
+  5. Commands and options ...................... |agents-tray-commands|
+  6. Troubleshooting ........................... |agents-tray-troubleshooting|
+
+==============================================================================
+1. INSTALL                                               *agents-tray-install*
+
+Agents Tray installs the plugin and keeps it up to date: in Agents Tray, open
+Settings > Launch > Method, choose Neovim and install the plugin there. It is
+copied into Neovim's package folder: >
+    {stdpath("data")}/site/pack/agents-tray/start/agents-tray-launcher/
+<
+Restart Neovim after the plugin was installed or updated. It needs no setup;
+see |agents-tray-setup| to put agents elsewhere.
+
+                                                            *agents-tray-lazy*
+lazy.nvim resets 'packpath' by default and then does not load packages from
+that folder. Add the folder to your plugin specs: >lua
+    {
+      dir = vim.fn.stdpath("data")
+        .. "/site/pack/agents-tray/start/agents-tray-launcher",
+      lazy = false,
+    },
+<
+or set `performance.reset_packpath = false` in lazy.nvim's options.
+
+==============================================================================
+2. HOW IT WORKS                                              *agents-tray-how*
+
+Each Neovim keeps a local connection to the Agents Tray app on this computer
+and tells it which folders are open: the working folder and every tab page's
+(see |:tcd|). Nothing goes over the network: the connection is a named pipe
+(Windows) or a Unix socket (macOS, Linux) that only your user account can use.
+When Agents Tray is not running, Neovim waits quietly and connects as soon as
+it starts.
+
+When you start an agent in Agents Tray and its launch method is Neovim:
+1. Agents Tray picks a Neovim that has the agent's folder open, or opens a
+   new terminal window running Neovim in that folder.
+2. It asks that Neovim to start the agent. The plugin checks the request: the
+   folder must be open in this Neovim, and the program must be Agents Tray's
+   own command-line tool.
+3. The plugin opens a terminal that runs the agent, docked at the bottom of
+   the tab page whose working folder is the agent's, and puts the cursor in
+   it.
+
+Later:
+- When you click the session in Agents Tray, the plugin shows its terminal
+  again.
+- When you stop the session, the agent ends and its terminal closes. If you
+  chose to close the whole window on Stop in Agents Tray's settings, Neovim
+  then quits as with |:qa|, but only when no buffer has unsaved changes;
+  otherwise it stays open and tells you why.
+
+The plugin connects only in a Neovim with a user interface. A headless Neovim
+(scripts, plugin updates) does not, and neither does a Neovim started inside
+another Neovim's terminal (for example as git's editor while an agent runs):
+Agents Tray talks to the outer one.
+
+==============================================================================
+3. AGENT TERMINALS                                     *agents-tray-terminals*
+
+An agent runs in a terminal buffer named after it, such as
+"agents-tray://Claude". The buffer is not listed; |:ls!| shows it.
+
+- It opens in the tab page whose working folder (|:tcd|) is the agent's
+  folder: the current one when its folder is the agent's, else the first tab
+  page with that folder of its own, else the current one.
+- There it is docked at the bottom, across the whole width, a third of the
+  editor's height (at least 10 lines), with 'winfixheight' set. A second agent
+  in that tab page opens beside the first in the same dock.
+- When the agent ends, its window closes and its buffer is wiped; the other
+  windows and the tab page stay. When it was the tab page's last window, the
+  window stays with an empty buffer.
+- Closing the agent's window (|:q|) only hides it: the agent keeps running,
+  and clicking it in Agents Tray docks it again. (Closing Neovim's last window
+  quits Neovim, and the agent.)
+- Deleting the buffer (|:bdelete!|, |:bwipeout!|) ends the agent.
+- When the terminal opens or is shown again while you are in Normal mode,
+  Neovim enters Terminal mode, so you can type to the agent at once. While you
+  are typing, selecting or entering a command elsewhere, your mode is left
+  alone.
+
+                                                           *agents-tray-setup*
+To put agents elsewhere, call setup() in your config (init.lua), with any of:
+    position    "bottom" (default): docked at the bottom, as above;
+                "right": docked at the right, across the whole height, a
+                second agent below the first ('winfixwidth');
+                "tab": a tab page of its own for each agent, which closes
+                when the agent ends.
+    size        A fraction of the editor (default 1/3) or a number of lines
+                (bottom) or columns (right). A dock is at least 10 lines or
+                40 columns.
+Example: >lua
+    require("agents_tray").setup({ position = "right", size = 0.4 })
+<
+A wrong value is reported and its default used. setup() also works later: the
+next agent opens the new way.
+
+==============================================================================
+4. SESSIONS                                             *agents-tray-sessions*
+
+Agent terminals are never restored, so an agent never starts again by itself:
+- A session (|:mksession|, session plugins) can only remember an agent's
+  window by its "agents-tray://" name, never its command.
+- When a session brings such a window back, the plugin closes it as soon as
+  the session has loaded.
+- When Neovim exits, the agents end and their buffers are wiped first.
+
+==============================================================================
+5. COMMANDS AND OPTIONS                                 *agents-tray-commands*
+
+                                                              *:AgentsTrayLog*
+:AgentsTrayLog          Shows what the plugin did: connecting, attaching, each
+                        agent it opened or refused, a lost connection.
+
+                                                          *agents-tray-health*
+:checkhealth agents_tray
+                        Shows the Neovim and plugin versions, the connection
+                        to Agents Tray and the agent terminals.
+
+                                                     *g:agents_tray_autostart*
+g:agents_tray_autostart Set it to |v:false| before the plugin loads to keep
+                        it from connecting. Default: it connects. >lua
+                            vim.g.agents_tray_autostart = false
+<
+setup()                 Where agents open; see |agents-tray-setup|.
+
+==============================================================================
+6. TROUBLESHOOTING                               *agents-tray-troubleshooting*
+
+- Agents Tray says the plugin is missing or outdated: install or update it in
+  Settings > Launch > Method, then restart Neovim.
+- The agent does not open: run `:checkhealth agents_tray`. "Not connected"
+  means Agents Tray is not running or cannot be reached; "Not started" says
+  why the plugin did not connect. |:AgentsTrayLog| shows refused requests.
+- With lazy.nvim, see |agents-tray-lazy|.
+
+ vim:tw=78:ts=8:ft=help:norl:

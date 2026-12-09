@@ -1,0 +1,7 @@
+# The .vsix carries only the bundle, the manifest, the user-facing readme (the Details page) and the icon.
+# DEVELOPMENT.md, the sources, tests and scripts stay out.
+**
+!dist/extension.js
+!package.json
+!README.md
+!media/icon.png

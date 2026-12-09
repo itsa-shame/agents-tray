@@ -292,12 +292,13 @@ public final class SettingsModel {
 extension SettingsDraft {
     func with(language: Language? = nil, folder: FolderPin? = nil, view: ViewChoice? = nil, tiles: TileLooks? = nil,
               history: HistoryFolders? = nil, versions: VersionChoices?? = .none, launch: LaunchConfigs? = nil,
-              defaultChoice: DefaultChoice? = nil, methods: LaunchMethods? = nil) -> SettingsDraft
+              defaultChoice: DefaultChoice? = nil, methods: LaunchMethods? = nil,
+              stop: StopAction? = nil) -> SettingsDraft
     {
         SettingsDraft(language: language ?? self.language, default: defaultChoice ?? self.default,
                       folder: folder ?? self.folder, terminal: terminal, hotkeys: hotkeys, view: view ?? self.view,
                       tiles: tiles ?? self.tiles, history: history ?? self.history,
                       versions: versions ?? self.versions, launch: launch ?? self.launch, terminalApp: terminalApp,
-                      methods: methods ?? self.methods)
+                      methods: methods ?? self.methods, stop: stop ?? self.stop)
     }
 }

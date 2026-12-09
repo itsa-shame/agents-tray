@@ -33,7 +33,8 @@ public class LaunchMethodRoutingTests
         }
     }
 
-    private static (LaunchService Service, SettingsService Settings, AppPaths Paths) Make(TempDir dir)
+    private static (LaunchService Service, SettingsService Settings, AppPaths Paths) Make(TempDir dir,
+        IIdeHelpers? ide = null)
     {
         var agents = AgentsService.For(new AgentMachine(HostOs.Windows, new LocatorFolders(dir.Path, null, null), null),
             new ClaudePaths(dir.Combine(".claude")), new CodexPaths(dir.Combine(".codex")),
@@ -43,12 +44,12 @@ public class LaunchMethodRoutingTests
             new UnsavedSettingsStore());
         var settings = new SettingsService(state, NullLogger<SettingsService>.Instance);
         var machine = new Machine(dir.Path, dir.Combine("local"), dir.Combine("roaming"), dir.Combine("programs"));
-        var apps = new LaunchApps(new LaunchAppScanner(HostOs.Windows, machine, () => "xterm"), new IdeRequests(paths),
-            new IdeHelperInstaller(HostOs.Windows, paths, new NoCommands(), dir.Combine("none.jar"),
+        var apps = new LaunchApps(new LaunchAppScanner(HostOs.Windows, machine, () => "xterm"), new IdeLaunchPasses(paths),
+            new IdeHelperInstaller(HostOs.Windows, new NoCommands(), dir.Combine("no-plugins"),
                 NullLogger<IdeHelperInstaller>.Instance));
         var service = new LaunchService(agents, settings, new TrayCli(HostOs.Windows, dir.Write("agents-tray-cli.exe", "")),
             new ProcessLauncher(HostOs.Windows, NullLogger<ProcessLauncher>.Instance),
-            NullLogger<LaunchService>.Instance, apps);
+            NullLogger<LaunchService>.Instance, apps, ide ?? new FakeIdeHelpers());
         return (service, settings, paths);
     }
 
@@ -74,7 +75,7 @@ public class LaunchMethodRoutingTests
         var outcome = service.Launch(new LaunchRequest(dir.Path, AccountsState.MainId, null));
 
         Assert.Equal(new LaunchOutcome.HelperMissing(LaunchAppIds.VsCode, "Visual Studio Code"), outcome);
-        Assert.False(Directory.Exists(paths.IdeRequestsDir));
+        Assert.False(Directory.Exists(paths.IdeLaunchesDir));
         var vsCode = service.Apps(true).Find(LaunchAppIds.VsCode);
         Assert.Equal(LaunchHelperState.Missing, vsCode?.Helper);
     }
@@ -92,26 +93,111 @@ public class LaunchMethodRoutingTests
     }
 
     [Fact]
-    public void A_request_is_written_whole_for_the_helper_to_read()
+    public void An_ide_that_does_not_start_cancels_its_launch_and_drops_its_pass()
     {
         using var dir = new TempDir();
-        var requests = new IdeRequests(new AppPaths(dir.Path));
-        var request = new IdeRequest("0123456789abcdef0123456789abcdef", LaunchAppIds.Cursor, "/home/user/Projects/site",
-            "Claude", ["/opt/agents-tray/agents-tray-cli", "run", "--cwd", "/home/user/Projects/site", "--launch",
-                "0123456789abcdef0123456789abcdef"],
-            DateTimeOffset.FromUnixTimeSeconds(1_794_917_000));
+        dir.Write("local/Programs/Microsoft VS Code/Code.exe", ""); // not a program: the IDE does not start
+        Directory.CreateDirectory(dir.Combine(".vscode", "extensions", $"{IdeHelpers.VsCodeExtensionId}-{IdeHelpers.Version}"));
+        var ide = new FakeIdeHelpers();
+        var (service, settings, paths) = Make(dir, ide);
+        settings.SetSubscriptionLaunch(Domain.Agents.AgentKind.Claude, AccountsState.MainId, LaunchAppIds.VsCode);
 
-        requests.Write(request);
+        var outcome = service.Launch(new LaunchRequest(dir.Path, AccountsState.MainId, null));
 
-        var text = File.ReadAllText(requests.FileOf(request.Id));
-        Assert.Contains("\"version\": 1", text);
-        Assert.Contains("\"app\": \"cursor\"", text);
-        Assert.Contains("\"--launch\",", text);
-        Assert.True(IdeRequest.IsId(request.Id));
-        Assert.Contains("\"created\": \"2026-11-17T", text);
-        Assert.True(requests.IsWaiting(request.Id));
-        Assert.True(requests.Withdraw(request.Id));
-        Assert.False(requests.IsWaiting(request.Id));
-        Assert.False(requests.Withdraw(request.Id));
+        Assert.IsType<LaunchOutcome.Failed>(outcome);
+        var launch = Assert.Single(ide.Launched);
+        Assert.Equal((LaunchAppIds.VsCode, dir.Path, "Claude"), (launch.App, launch.Folder, launch.Title));
+        Assert.Equal([dir.Combine("agents-tray-cli.exe"), "run", "--cwd", dir.Path, IdeRequest.LaunchOption, launch.Id],
+            launch.Command.Take(6));
+        Assert.Equal([launch.Id], ide.Cancelled);
+        Assert.Empty(Directory.GetFiles(paths.IdeLaunchesDir));
+    }
+
+    [Fact]
+    public async Task Focus_and_close_go_to_the_ide_helpers_and_a_dropped_launch_is_told()
+    {
+        using var dir = new TempDir();
+        var ide = new FakeIdeHelpers { Answer = true };
+        var (service, _, _) = Make(dir, ide);
+        HelperSilence? told = null;
+        service.HelperSilent += silence => told = silence;
+        const string id = "0123456789abcdef0123456789abcdef";
+
+        Assert.True(await service.FocusInIdeAsync(id));
+        Assert.True(await service.CloseInIdeAsync(id));
+        Assert.False(await service.FocusInIdeAsync("not-an-id"));
+        Assert.Equal([$"focus {id}", $"close {id}"], ide.Asked);
+
+        // A dropped launch is only watched once a launch in an IDE was made; the hub raises it for those.
+        Assert.Null(told);
+    }
+
+    [Fact]
+    public void A_neovim_that_has_the_folder_open_takes_the_launch_without_a_new_terminal()
+    {
+        using var dir = new TempDir();
+        var nvim = dir.Write("local/Programs/Neovim/bin/nvim.exe", ""); // not a program: a new terminal would fail
+        dir.Write(Path.Combine("local", "nvim-data", "site", "pack", "agents-tray", "start", IdeHelpers.NeovimPluginName,
+            IdeHelpers.NeovimVersionFile), IdeHelpers.Version);
+        var ide = new FakeIdeHelpers();
+        ide.OpenFolders.Add((LaunchAppIds.Neovim, dir.Path));
+        var (service, settings, paths) = Make(dir, ide);
+        settings.SetSubscriptionLaunch(Domain.Agents.AgentKind.Claude, AccountsState.MainId, LaunchAppIds.Neovim);
+
+        var outcome = service.Launch(new LaunchRequest(dir.Path, AccountsState.MainId, null));
+
+        Assert.IsType<LaunchOutcome.Started>(outcome);
+        Assert.Equal(LaunchAppIds.Neovim, Assert.Single(ide.Launched).App);
+        Assert.Empty(ide.Cancelled);
+        Assert.Single(Directory.GetFiles(paths.IdeLaunchesDir));
+        Assert.True(File.Exists(nvim));
+    }
+
+    /// <summary>The IDE helpers as the hub would be: records launches, cancels and asks; answers <see cref="Answer" />.</summary>
+    private sealed class FakeIdeHelpers : IIdeHelpers
+    {
+        public bool Answer { get; init; }
+
+        public List<IdeRequest> Launched { get; } = [];
+
+        public List<string> Cancelled { get; } = [];
+
+        public List<string> Asked { get; } = [];
+
+        public List<(string App, string Folder)> OpenFolders { get; } = [];
+
+        public event Action<IdeRequest>? Dropped;
+
+        public void Launch(IdeRequest launch)
+        {
+            Launched.Add(launch);
+        }
+
+        public void Cancel(string launchId)
+        {
+            Cancelled.Add(launchId);
+        }
+
+        public bool HasFolder(string app, string folder)
+        {
+            return OpenFolders.Contains((app, folder));
+        }
+
+        public Task<bool> FocusAsync(string launchId, CancellationToken cancel = default)
+        {
+            Asked.Add($"focus {launchId}");
+            return Task.FromResult(Answer);
+        }
+
+        public Task<bool> CloseAsync(string launchId, CancellationToken cancel = default)
+        {
+            Asked.Add($"close {launchId}");
+            return Task.FromResult(Answer);
+        }
+
+        public void Drop(IdeRequest launch)
+        {
+            Dropped?.Invoke(launch);
+        }
     }
 }

@@ -1,0 +1,51 @@
+{
+  "name": "agents-tray-launcher",
+  "displayName": "Agents Tray Launcher",
+  "description": "Starts the agents of Agents Tray in this window's integrated terminal.",
+  "version": "2.0.0",
+  "publisher": "agentstray",
+  "icon": "media/icon.png",
+  "private": true,
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "extensionKind": [
+    "ui"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": false
+  },
+  "scripts": {
+    "typecheck": "tsc -p . --noEmit",
+    "bundle": "node esbuild.mjs",
+    "build": "npm run typecheck && npm run bundle",
+    "compile-tests": "node -e \"require('fs').rmSync('out',{recursive:true,force:true})\" && tsc -p .",
+    "test": "npm run compile-tests && mocha --config .mocharc.json",
+    "test:integration": "npm run build && npm run compile-tests && vscode-test",
+    "vscode:prepublish": "npm run build",
+    "render-icon": "node scripts/render-icon.mjs",
+    "package": "node -e \"require('fs').mkdirSync('build',{recursive:true})\" && vsce package --no-dependencies --allow-missing-repository --skip-license --out build/agents-tray-launcher.vsix"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^20.19.43",
+    "@types/vscode": "1.85.0",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "mocha": "^11.7.6",
+    "typescript": "~6.0.3"
+  }
+}

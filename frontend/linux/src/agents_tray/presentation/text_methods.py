@@ -38,6 +38,10 @@ class MethodTexts(TextsBase):
     helper_silent_text = Text("HelperSilentText")
     open_method_settings = Text("OpenMethodSettings")
     search_words_method = Text("SearchWordsMethod")
+    stop_action_field = Text("StopActionField")
+    stop_action_help = Text("StopActionHelp")
+    stop_close_tab = Text("StopCloseTab")
+    stop_close_window = Text("StopCloseWindow")
 
     def app_name(self, app: LaunchApp) -> str:
         """An app's name as the settings and menus show it: the system's own, a few of ours worded here."""

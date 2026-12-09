@@ -172,7 +172,8 @@ internal sealed class RunnerSession : IAsyncDisposable
             case RunnerProtocol.Stop:
                 var stopPid = parameters.Get<int>("pid");
                 var spare = parameters.Get<int>("spare");
-                return Run(method, () => _platform.Stop(stopPid, spare));
+                var closeWindow = parameters.Optional<bool>("closeWindow");
+                return Run(method, () => _platform.Stop(stopPid, spare, closeWindow));
             default:
                 throw RpcException.UnknownMethod(method);
         }

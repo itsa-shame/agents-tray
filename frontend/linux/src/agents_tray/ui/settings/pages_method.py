@@ -14,6 +14,7 @@ from gi.repository import Gtk
 from agents_tray.presentation.settings.rows import LaunchMethodRow, SubscriptionMethodRow
 from agents_tray.presentation.settings.select_option import SelectOption
 from agents_tray.presentation.settings.view_model import SettingsViewModel
+from agents_tray.protocol.models import StopAction
 from agents_tray.ui.app_icon import AppIcon
 from agents_tray.ui.automation import tag_model
 from agents_tray.ui.controls import ButtonKind, CardButton
@@ -57,12 +58,41 @@ class MethodPage(Gtk.Box):
         self._subscriptions = spaced(
             vbox(0, self._subscriptions_label, table(self._subscription_rows), self._subscriptions_help), SECTION_MARGIN
         )
+        self._stop_label = spaced(label("", "at-body"), SECTION_MARGIN)
+        self._stop_tab = OptionRow("stop-close-tab")
+        self._stop_window = OptionRow("stop-close-window")
+        self._stop_help = caption(HELP_MARGIN, name="stop-action-help")
+        stop_group = RadioGroup()
+        Check(
+            self._stop_tab.button,
+            lambda: model.stop_closes_tab,
+            lambda: model.choose_stop_action(StopAction.CLOSE_TAB),
+            stop_group,
+        )
+        Check(
+            self._stop_window.button,
+            lambda: model.stop_closes_window,
+            lambda: model.choose_stop_action(StopAction.CLOSE_WINDOW),
+            stop_group,
+        )
         self._group = RadioGroup()
         self._items: dict[str, LaunchMethodRow] = {}
         self._lines: tuple[_SubscriptionLine, ...] = ()
         self._subscription_items: dict[str, SubscriptionMethodRow] = {}
-        for child in (self._title, self._help, self._searching, self._apps, self._blocked, self._subscriptions):
+        for child in (
+            self._title,
+            self._help,
+            self._searching,
+            self._apps,
+            self._blocked,
+            self._subscriptions,
+            self._stop_label,
+            self._stop_tab.button,
+            self._stop_window.button,
+            self._stop_help,
+        ):
             self.append(child)
+        binder.watch(model, ("stop_closes_tab", "stop_closes_window"), stop_group.refresh)
         binder.watch(model, "t", self._texts)
         binder.watch(model, "method_rows", self._rebuild_apps)
         binder.watch(model, "subscription_method_rows", self._rebuild_subscriptions)
@@ -80,6 +110,10 @@ class MethodPage(Gtk.Box):
         self._searching.set_label(t.method_searching)
         self._subscriptions_label.set_label(t.subscriptions_field)
         self._subscriptions_help.set_label(t.method_subscriptions_help)
+        self._stop_label.set_label(t.stop_action_field)
+        self._stop_tab.show(t.stop_close_tab)
+        self._stop_window.show(t.stop_close_window)
+        self._stop_help.set_label(t.stop_action_help)
 
     def _show_state(self) -> None:
         model = self._model

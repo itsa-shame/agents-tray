@@ -251,7 +251,8 @@
             "appId": "rider"
           }
         ]
-      }
+      },
+      "stopAction": "closeWindow"
     },
     "accounts": {
       "accounts": [

@@ -185,5 +185,7 @@ def for_launch_app(kind: LaunchAppKind) -> str:
             return CODE
         case LaunchAppKind.JET_BRAINS:
             return IDE
+        case LaunchAppKind.NEOVIM:
+            return CODE
         case _:
             return TERMINAL

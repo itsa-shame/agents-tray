@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using AgentsTray.Core.Services.Launch;
+using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Rpc;
@@ -12,7 +13,12 @@ namespace AgentsTray.Backend.Runners;
 ///     runner (started outside the tray, or by the CLI of a version before runners), or whose runner refuses, fails or
 ///     does not answer, is not handled here: the caller falls back to its own way.
 /// </summary>
-public sealed class RunnerActions(RunnerRegistry registry, ILaunchService launches, ILogger<RunnerActions> logger)
+/// <param name="stopAction">The Stop setting now: close the agent's tab, or the whole window that holds it.</param>
+public sealed class RunnerActions(
+    RunnerRegistry registry,
+    ILaunchService launches,
+    Func<StopAction> stopAction,
+    ILogger<RunnerActions> logger)
 {
     /// <summary>
     ///     A runner's last request (<see cref="RunnerProtocol.End" />): a run that ended with 0 (the agent's own end, or a
@@ -35,7 +41,7 @@ public sealed class RunnerActions(RunnerRegistry registry, ILaunchService launch
         if (registry.Find(pid, null) is { Info.Launch: { } launch } inIde)
         {
             // The helper shows the tab; the runner names the IDE's window, which the client brings forward.
-            var asked = launches.FocusInIde(launch);
+            var asked = await launches.FocusInIdeAsync(launch).ConfigureAwait(false);
             var window = inIde.Info.Can.Contains(RunnerProtocol.CanFocus, StringComparer.Ordinal)
                 ? await WindowOfAsync(inIde, pid, cancel).ConfigureAwait(false)
                 : null;
@@ -83,14 +89,21 @@ public sealed class RunnerActions(RunnerRegistry registry, ILaunchService launch
         }
     }
 
-    /// <summary>The runner's stop of the session; null when no runner did it (the caller ends the process tree itself).</summary>
+    /// <summary>
+    ///     The runner's stop of the session; null when no runner did it (the caller ends the process tree itself). With
+    ///     "close the window" chosen, a session of an IDE launch has its helper close the IDE's window (asked before the
+    ///     agent ends, so the helper still knows the launch), and the runner closes Windows Terminal's window.
+    /// </summary>
     public async Task<SessionStopOutcome?> StopAsync(SessionStop stop)
     {
         if (registry.Find(stop.Pid, RunnerProtocol.CanStop) is not { } runner) return null;
 
+        var closeWindow = stopAction() == StopAction.CloseWindow;
+        // The helper closes the IDE's window first (that ends the agent too); the runner then ends what still runs.
+        if (closeWindow && runner.Info.Launch is { } launch) await launches.CloseInIdeAsync(launch).ConfigureAwait(false);
         try
         {
-            var result = await runner.StopAsync(stop.Pid, Environment.ProcessId).ConfigureAwait(false);
+            var result = await runner.StopAsync(stop.Pid, Environment.ProcessId, closeWindow).ConfigureAwait(false);
             logger.LogInformation(
                 "stop: terminated pid {Pid} ({SessionId}) and {Ended} of {Started} processes it started, through its runner (pid {Runner})",
                 stop.Pid, stop.SessionId ?? "?", result.Ended, result.Started, runner.Info.Pid);

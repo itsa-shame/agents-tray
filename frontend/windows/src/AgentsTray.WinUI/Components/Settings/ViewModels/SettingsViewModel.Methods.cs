@@ -1,6 +1,8 @@
 using System.Windows.Input;
+using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Protocol;
+using AgentsTray.WinUI.Common.Controls;
 using AgentsTray.WinUI.Common.Mvvm;
 using AgentsTray.WinUI.Components.Settings.Helpers;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Rows;
@@ -9,25 +11,40 @@ using AgentsTray.WinUI.Resources;
 namespace AgentsTray.WinUI.Components.Settings.ViewModels;
 
 /// <summary>
-///     Settings › Launch › Method: the apps agents can start in (asked of the backend when the page shows), the default
-///     one and each subscription's own, drafted like the other choices. An IDE needs the tray's plugin: "Install Plugin"
-///     installs it, and OK / Apply wait while a chosen IDE lacks it.
+///     Settings › Launch › Method, laid out like Configurations: a select of the subscriptions ("All subscriptions" first),
+///     then the table of the apps agents can start in (asked of the backend when the page shows) with the picked one's
+///     method checked: the default for all of them, or a subscription's own ("Default (…)" follows the default). Drafted
+///     like the other choices. An IDE needs the tray's plugin: "Install Plugin" installs it, and OK / Apply wait while a
+///     chosen IDE lacks it.
 /// </summary>
 public sealed partial class SettingsViewModel
 {
+    public IReadOnlyList<SelectOption> MethodScopeOptions
+    {
+        get => _methodScopeOptions;
+        private set => SetList(ref _methodScopeOptions, value);
+    }
+
+    /// <summary>The select's value: "All subscriptions" or a subscription's key (one that is gone falls back to all).</summary>
+    public object SelectedMethodScope => ShownMethodScope;
+
     public IReadOnlyList<LaunchMethodRow> MethodRows
     {
         get => _methodRows;
         private set => SetList(ref _methodRows, value);
     }
 
-    public IReadOnlyList<SubscriptionMethodRow> SubscriptionMethodRows
-    {
-        get => _subscriptionMethodRows;
-        private set => SetList(ref _subscriptionMethodRows, value);
-    }
+    /// <summary>The radio column's header: the default for all subscriptions, a subscription's own choice otherwise.</summary>
+    public string MethodChoiceColumn => IsAllMethodScope ? T.ColumnDefault : T.MethodColumnChosen;
 
-    public bool HasSubscriptionMethodRows => SubscriptionMethodRows.Count > 0;
+    /// <summary>What the table sets, under it.</summary>
+    public string MethodTableHelp => IsAllMethodScope ? T.MethodHelp : T.MethodSubscriptionsHelp;
+
+    /// <summary>What the last installs said ("restart Rider…"), one line each, under the table.</summary>
+    public string MethodNotes => string.Join(Environment.NewLine,
+        MethodRows.Where(row => row.HasNote).Select(row => row.Note));
+
+    public bool HasMethodNotes => MethodNotes.Length > 0;
 
     /// <summary>The apps are not known yet: the page says it is looking.</summary>
     public bool IsSearchingApps => _launchApps is null;
@@ -43,13 +60,31 @@ public sealed partial class SettingsViewModel
     /// <summary>The apps the card and its menus know (the settings' last answer, or the card's own).</summary>
     public LaunchAppsSnapshot? LaunchApps => _launchApps;
 
-    private ICommand ChooseDefaultMethodCommand => _chooseDefaultMethod ??= new RelayCommand<string>(id =>
-        ChangeMethods(ShownMethods.WithDefault(_launchApps is { } apps && id == apps.SystemId ? null : id)));
+    /// <summary>Stop closes the agent's tab (the default).</summary>
+    public bool StopClosesTab => ShownStopAction == StopAction.CloseTab;
 
-    private ICommand ChooseSubscriptionMethodCommand => _chooseSubscriptionMethod ??= new RelayCommand<string>(value =>
+    /// <summary>Stop closes the whole window that holds the agent (an IDE's, Windows Terminal's).</summary>
+    public bool StopClosesWindow => ShownStopAction == StopAction.CloseWindow;
+
+    public ICommand StopCloseTabCommand => _stopCloseTab ??=
+        new RelayCommand(() => Change(draft => draft with { Stop = StopAction.CloseTab }));
+
+    public ICommand StopCloseWindowCommand => _stopCloseWindow ??=
+        new RelayCommand(() => Change(draft => draft with { Stop = StopAction.CloseWindow }));
+
+    public ICommand ChooseMethodScopeCommand => _chooseMethodScope ??= new RelayCommand<string>(scope =>
     {
-        if (MethodsPage.ParseChoice(value) is var (agent, accountId, appId))
-            ChangeMethods(ShownMethods.WithSubscription(agent, accountId, appId));
+        _methodScope = scope ?? MethodsPage.AllScope;
+        ShowMethods();
+    });
+
+    /// <summary>A row's radio: the default for all subscriptions, else the picked subscription's own (or none).</summary>
+    private ICommand ChooseMethodCommand => _chooseMethod ??= new RelayCommand<string>(id =>
+    {
+        if (MethodsPage.ParseKey(ShownMethodScope) is var (agent, accountId))
+            ChangeMethods(ShownMethods.WithSubscription(agent, accountId, id == MethodsPage.InheritRowId ? null : id));
+        else
+            ChangeMethods(ShownMethods.WithDefault(_launchApps is { } apps && id == apps.SystemId ? null : id));
     });
 
     private ICommand InstallHelperCommand => _installHelper ??= new RelayCommand<string>(id => _ = InstallHelperAsync(id));
@@ -57,18 +92,37 @@ public sealed partial class SettingsViewModel
     /// <summary>The methods the page shows: the drafted ones, else the saved ones.</summary>
     private LaunchMethods ShownMethods => _draft.Methods ?? _config?.LaunchMethods ?? LaunchMethods.None;
 
-    private ICommand? _chooseDefaultMethod;
-    private ICommand? _chooseSubscriptionMethod;
+    /// <summary>The picked subscription while it is still listed, else all of them.</summary>
+    private string ShownMethodScope =>
+        MethodScopeOptions.Any(option => Equals(option.Value, _methodScope)) ? _methodScope : MethodsPage.AllScope;
+
+    private bool IsAllMethodScope => ShownMethodScope == MethodsPage.AllScope;
+
+    /// <summary>The Stop setting the page shows: the drafted one, else the saved one.</summary>
+    private StopAction ShownStopAction => _draft.Stop ?? _config?.StopAction ?? StopAction.CloseTab;
+
+    private ICommand? _chooseMethodScope;
+    private ICommand? _chooseMethod;
     private ICommand? _installHelper;
+    private ICommand? _stopCloseTab;
+    private ICommand? _stopCloseWindow;
     private LaunchAppsSnapshot? _launchApps;
     private bool _loadingApps;
+    private string _methodScope = MethodsPage.AllScope;
+    private IReadOnlyList<SelectOption> _methodScopeOptions = [];
     private IReadOnlySet<string> _installing = new HashSet<string>();
     private IReadOnlyDictionary<string, string> _installNotes = new Dictionary<string, string>();
     private IReadOnlyList<LaunchMethodRow> _methodRows = [];
-    private IReadOnlyList<SubscriptionMethodRow> _subscriptionMethodRows = [];
 
     /// <summary>Raised when the apps change (the card's tiles show their icons).</summary>
     public event EventHandler? LaunchAppsChanged;
+
+    /// <summary>The page on <paramref name="agent" />'s subscription <paramref name="accountId" /> (a tile's "Edit launch methods…").</summary>
+    public void ShowMethodsOf(AgentKind agent, string accountId)
+    {
+        _methodScope = MethodsPage.KeyOf(agent, accountId);
+        ShowMethods();
+    }
 
     /// <summary>The apps from the backend (<paramref name="fresh" />: a new scan, as when the page opens or a plugin went in).</summary>
     private void RefreshLaunchApps(bool fresh)
@@ -135,27 +189,31 @@ public sealed partial class SettingsViewModel
         await LoadLaunchAppsAsync(true);
     }
 
-    /// <summary>The page's rows and the blocking from the apps, the saved methods and the draft.</summary>
+    /// <summary>The select, the table and the blocking from the apps, the subscriptions, the saved methods and the draft.</summary>
     private void ShowMethods()
     {
+        MethodScopeOptions = MethodsPage.ScopeOptions(_tiles, T);
         if (_launchApps is { } apps)
-        {
-            MethodRows = MethodsPage.Rows(apps, ShownMethods, T, _installing, _installNotes, ChooseDefaultMethodCommand,
-                InstallHelperCommand);
-            SubscriptionMethodRows = MethodsPage.SubscriptionRows(_tiles, apps, ShownMethods, T,
-                ChooseSubscriptionMethodCommand);
-        }
+            MethodRows = MethodsPage.Rows(apps, ShownMethods, ShownMethodScope, T, _installing, _installNotes,
+                ChooseMethodCommand, InstallHelperCommand);
 
+        Raise(nameof(SelectedMethodScope));
+        Raise(nameof(MethodChoiceColumn));
+        Raise(nameof(MethodTableHelp));
+        Raise(nameof(MethodNotes));
+        Raise(nameof(HasMethodNotes));
         Raise(nameof(IsSearchingApps));
-        Raise(nameof(HasSubscriptionMethodRows));
         Raise(nameof(MethodBlockedBy));
         Raise(nameof(IsMethodBlocked));
         Raise(nameof(MethodBlockedText));
+        Raise(nameof(StopClosesTab));
+        Raise(nameof(StopClosesWindow));
     }
 
-    /// <summary>The settings closed: install notes are forgotten (the apps stay known for the card).</summary>
+    /// <summary>The settings closed: install notes are forgotten and the page opens on all subscriptions again.</summary>
     private void ForgetMethods()
     {
         _installNotes = new Dictionary<string, string>();
+        _methodScope = MethodsPage.AllScope;
     }
 }

@@ -54,37 +54,24 @@ else
   install -m 755 "$work/AgentsTray.Cli/agents-tray-cli" "$app/Contents/Helpers/agents-tray-cli"
   install -m 755 "$work/AgentsTray.BackendHost/agents-tray-backend" "$app/Contents/Helpers/agents-tray-backend"
 
-  # The JetBrains plugin the backend installs (Contents/Resources/helpers/agents-tray-launcher.jar), built with the first JDK 21+
-  # of JAVAC, JAVA_HOME, a JetBrains IDE's own runtime, the system's JDKs; without one it is left out.
-  plugin="$repo/helpers/jetbrains/build/agents-tray-launcher.jar"
-  javac=""
-  candidates=("${JAVAC:-}" "${JAVA_HOME:+$JAVA_HOME/bin/javac}" /Applications/*.app/Contents/jbr/Contents/Home/bin/javac
-              "$HOME"/Applications/*.app/Contents/jbr/Contents/Home/bin/javac
-              /Library/Java/JavaVirtualMachines/*/Contents/Home/bin/javac)
-  for candidate in "${candidates[@]}"; do
-    [[ -n "$candidate" && -x "$candidate" ]] || continue
-    major="$("$candidate" -version 2>&1 | sed -nE 's/^javac ([0-9]+).*/\1/p')"
-    [[ -n "$major" && "$major" -ge 21 ]] && { javac="$candidate"; break; }
-  done
-  # build.py wants Python 3.10+; the system's python3 may be older (Xcode's 3.9).
-  python=python3
-  for candidate in python3 /opt/homebrew/bin/python3 /usr/local/bin/python3; do
-    if command -v "$candidate" > /dev/null && "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
-      python="$candidate"
-      break
+  # The IDE plugins the backend installs (scripts/build-ide-plugins.sh; one whose toolchain is missing is left out). In
+  # Resources, which the bundle's signature seals: a non-Mach-O file among the helpers would carry its signature in
+  # extended attributes, which an archive may drop. The backend looks there (BackendOptions.IdePlugins).
+  bash "$repo/scripts/build-ide-plugins.sh"
+  for plugin in "$repo/plugins/vscode/build/agents-tray-launcher.vsix" \
+                "$repo/plugins/jetbrains/build/distributions/agents-tray-launcher.zip"; do
+    if [[ -f "$plugin" ]]; then
+      mkdir -p "$app/Contents/Resources/plugins"
+      install -m 644 "$plugin" "$app/Contents/Resources/plugins/"
+    else
+      echo "Left out of the bundle: $(basename "$plugin")" >&2
     fi
   done
-  if [[ -n "$javac" ]]; then
-    echo "JetBrains plugin: $javac ($python)"
-    "$python" "$repo/helpers/jetbrains/build.py" --javac "$javac" --out "$plugin" > /dev/null
-  fi
-  if [[ -f "$plugin" ]]; then
-    # In Resources, which the bundle's signature seals: a non-Mach-O file among the helpers would carry its signature in
-    # extended attributes, which an archive may drop. The backend looks there (BackendOptions.JetBrainsPlugin).
-    mkdir -p "$app/Contents/Resources/helpers"
-    install -m 644 "$plugin" "$app/Contents/Resources/helpers/agents-tray-launcher.jar"
-  else
-    echo "No JDK: the JetBrains plugin is left out of the bundle" >&2
+  # The Neovim plugin is its Lua files as they are.
+  if [[ -f "$repo/plugins/nvim/VERSION" ]]; then
+    nvim_plugin="$app/Contents/Resources/plugins/agents-tray-launcher.nvim"
+    mkdir -p "$nvim_plugin"
+    cp -R "$repo/plugins/nvim/plugin" "$repo/plugins/nvim/lua" "$repo/plugins/nvim/doc" "$repo/plugins/nvim/VERSION" "$nvim_plugin/"
   fi
 fi
 bash "$package/scripts/make-icon.sh" "$repo/assets/appicon.svg" "$app/Contents/Resources/AppIcon.icns" || echo "No icon: $?"

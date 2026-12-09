@@ -23,19 +23,58 @@ public class MethodsPageTests
             LaunchHelperState.Missing)
     ], LaunchAppIds.WindowsTerminal);
 
+    private static readonly AccountRow Work =
+        new("work", "Work", "", false, false, new([]), null, "") { Agent = AgentKind.Claude };
+
     [Fact]
-    public void The_system_terminal_is_checked_while_no_default_is_chosen_and_an_ide_without_the_plugin_offers_it()
+    public void All_subscriptions_check_the_system_terminal_while_no_default_is_chosen()
     {
-        var rows = MethodsPage.Rows(Apps, LaunchMethods.None, T, new HashSet<string>(),
+        var rows = MethodsPage.Rows(Apps, LaunchMethods.None, MethodsPage.AllScope, T, new HashSet<string>(),
             new Dictionary<string, string>(), Nothing, Nothing);
 
+        Assert.Equal([LaunchAppIds.WindowsTerminal, LaunchAppIds.Console, LaunchAppIds.VsCode, "rider"],
+            rows.Select(row => row.Id));
         Assert.True(rows[0].IsDefault);
+        Assert.Equal(T.MethodSystemTag, rows[0].Tag);
         Assert.StartsWith("system · ", rows[0].Detail);
         Assert.Equal("Console window", rows[1].Name);
-        Assert.False(rows[2].ShowInstall);
+        Assert.True(rows[1].NeedsNoPlugin);
+        Assert.Equal("1.106.0", rows[2].Version);
+        Assert.True(rows[2].HasHelperText);
         Assert.True(rows[3].ShowInstall);
+        Assert.False(rows[3].HasHelperText);
         Assert.Equal(T.InstallPlugin, rows[3].InstallText);
-        Assert.Equal(T.MethodPluginMissing, rows[3].HelperText);
+    }
+
+    [Fact]
+    public void A_subscription_starts_with_default_then_the_apps_and_keeps_a_choice_this_computer_lacks()
+    {
+        var methods = LaunchMethods.None.WithDefault(LaunchAppIds.VsCode)
+            .WithSubscription(AgentKind.Claude, "work", "gone-app");
+        var rows = MethodsPage.Rows(Apps, methods, MethodsPage.KeyOf(AgentKind.Claude, "work"), T,
+            new HashSet<string>(), new Dictionary<string, string>(), Nothing, Nothing);
+
+        Assert.Equal(MethodsPage.InheritRowId, rows[0].Id);
+        Assert.Equal("Default (Visual Studio Code)", rows[0].Name);
+        Assert.True(rows[0].IsNone);
+        Assert.False(rows[0].IsDefault);
+        Assert.Equal("gone-app", rows[^1].Id);
+        Assert.True(rows[^1].IsDefault);
+        Assert.Single(rows, row => row.IsDefault);
+    }
+
+    [Fact]
+    public void The_select_lists_all_subscriptions_first_then_each_by_its_key()
+    {
+        var options = MethodsPage.ScopeOptions([Work], T);
+
+        Assert.Equal(MethodsPage.AllScope, options[0].Value);
+        Assert.Equal(T.MethodScopeAll, options[0].Text);
+        Assert.Equal("claude:work", options[1].Value);
+        Assert.Equal("Claude · Work", options[1].Text);
+        Assert.Equal((AgentKind.Claude, "work"), MethodsPage.ParseKey("claude:work"));
+        Assert.Null(MethodsPage.ParseKey(MethodsPage.AllScope));
+        Assert.Null(MethodsPage.ParseKey("nonsense"));
     }
 
     [Fact]
@@ -46,23 +85,5 @@ public class MethodsPageTests
         Assert.Equal("rider", MethodsPage.BlockedBy(Apps,
             LaunchMethods.None.WithSubscription(AgentKind.Codex, "team", "rider"))?.Id);
         Assert.Null(MethodsPage.BlockedBy(null, LaunchMethods.None.WithDefault("rider")));
-    }
-
-    [Fact]
-    public void A_subscription_s_select_carries_its_agent_id_and_choice()
-    {
-        var tile = new AccountRow("work", "Work", "", false, false, new([]), null, "") { Agent = AgentKind.Claude };
-        var rows = MethodsPage.SubscriptionRows([tile], Apps,
-            LaunchMethods.None.WithSubscription(AgentKind.Claude, "work", "gone-app"), T, Nothing);
-
-        var row = Assert.Single(rows);
-        Assert.Equal("claude:work", row.Key);
-        Assert.Equal("Default (Windows Terminal)", row.Options[0].Text);
-        Assert.Equal("Rider 2026.3 (plugin needed)", row.Options[4].Text);
-        Assert.Equal("gone-app", row.Options[^1].Text);
-        Assert.Equal((AgentKind.Claude, "work", (string?)"gone-app"),
-            MethodsPage.ParseChoice((string)row.Selected));
-        Assert.Equal((AgentKind.Claude, "work", (string?)null), MethodsPage.ParseChoice((string)row.Options[0].Value));
-        Assert.Null(MethodsPage.ParseChoice("nonsense"));
     }
 }

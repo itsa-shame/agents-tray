@@ -25,6 +25,23 @@ struct MethodPage: View {
                 Divider().padding(.vertical, 4)
                 subscriptions
             }
+            Divider().padding(.vertical, 4)
+            stopAction
+        }
+    }
+
+    /// What Stop closes besides the agent: its tab, or the whole window (an IDE's).
+    private var stopAction: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(model.texts.stopActionField).font(.headline)
+            RadioChoice(id: "stop-close-tab", text: model.texts.stopCloseTab, isChecked: model.stopClosesTab) {
+                model.chooseStopAction(.closeTab)
+            }
+            RadioChoice(id: "stop-close-window", text: model.texts.stopCloseWindow,
+                        isChecked: model.stopClosesWindow) {
+                model.chooseStopAction(.closeWindow)
+            }
+            HelpText(id: "stop-action-help", text: model.texts.stopActionHelp)
         }
     }
 

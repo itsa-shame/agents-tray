@@ -18,6 +18,10 @@ extension Texts {
     public var pluginInstallFailed: String { text("PluginInstallFailed") }
     public var methodSaveBlocked: String { text("MethodSaveBlocked") }
     public var methodSubscriptionsHelp: String { text("MethodSubscriptionsHelp") }
+    public var stopActionField: String { text("StopActionField") }
+    public var stopCloseTab: String { text("StopCloseTab") }
+    public var stopCloseWindow: String { text("StopCloseWindow") }
+    public var stopActionHelp: String { text("StopActionHelp") }
     public var methodDefaultChoice: String { text("MethodDefaultChoice") }
     public var methodSearching: String { text("MethodSearching") }
     public var methodPluginNeeded: String { text("MethodPluginNeeded") }

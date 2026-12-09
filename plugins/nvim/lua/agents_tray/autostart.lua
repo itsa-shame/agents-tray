@@ -1,0 +1,55 @@
+-- When the plugin connects by itself: after startup (VimEnter, or at once when Neovim has already started), in a
+-- Neovim with a UI. A headless Neovim (scripts, plugin managers) does not, so an agent never opens where nobody sees it;
+-- it does as soon as a UI attaches (UIEnter). A Neovim started inside another Neovim's terminal ($NVIM is set: an
+-- agent's or git's editor) does not either: the outer Neovim is the helper. g:agents_tray_autostart = false turns it off.
+local M = {}
+
+--- What to do now: 'start', 'wait-ui' (start when a UI attaches), 'nested' or 'off' (do nothing).
+--- context = { autostart = g:agents_tray_autostart, nested = boolean, has_ui = boolean }.
+function M.decide(context)
+  if context.autostart == false or context.autostart == 0 then
+    return 'off'
+  end
+  if context.nested then
+    return 'nested'
+  end
+  if not context.has_ui then
+    return 'wait-ui'
+  end
+  return 'start'
+end
+
+local last_decision = nil
+
+--- The last decision, for :checkhealth.
+function M.last_decision()
+  return last_decision
+end
+
+local function current_context()
+  return {
+    autostart = vim.g.agents_tray_autostart,
+    nested = (vim.env.NVIM or '') ~= '',
+    has_ui = #vim.api.nvim_list_uis() > 0,
+  }
+end
+
+--- Runs `start()` when the rules above allow.
+function M.install(start)
+  local group = vim.api.nvim_create_augroup('agents_tray_autostart', { clear = true })
+  local function try()
+    last_decision = M.decide(current_context())
+    if last_decision == 'start' then
+      start()
+    elseif last_decision == 'wait-ui' then
+      vim.api.nvim_create_autocmd('UIEnter', { group = group, once = true, callback = try })
+    end
+  end
+  if vim.v.vim_did_enter == 1 then
+    try()
+  else
+    vim.api.nvim_create_autocmd('VimEnter', { group = group, once = true, callback = try })
+  end
+end
+
+return M
