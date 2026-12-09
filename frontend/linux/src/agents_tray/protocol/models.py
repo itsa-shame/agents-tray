@@ -418,6 +418,7 @@ class LaunchOutcomeHelperMissing:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LaunchOutcomeStarted:
     launch_id: str | None = None
+    restart_ide: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -965,7 +966,10 @@ register(
 )
 register(
     LaunchOutcomeStarted,
-    (Field("launch_id", "launchId", opt(STR)),),
+    (
+        Field("launch_id", "launchId", opt(STR)),
+        Field("restart_ide", "restartIde", opt(STR)),
+    ),
 )
 register(
     LaunchSettled,

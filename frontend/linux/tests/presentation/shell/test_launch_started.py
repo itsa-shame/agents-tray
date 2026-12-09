@@ -30,6 +30,25 @@ def test_a_started_agent_is_told_by_its_launch_id() -> None:
     asyncio.run(scenario())
 
 
+def test_an_ide_that_needs_a_restart_keeps_the_launch_waiting_and_says_so() -> None:
+    async def scenario() -> None:
+        shell = make_shell()
+        started: list[str] = []
+        shell.actions.launch_started.connect(started.append)
+        shell.backend.answers[api.LAUNCH_LAUNCH] = returns(
+            LaunchOutcomeStarted(launch_id=LAUNCH, restart_ide="WebStorm 2026.3")
+        )
+
+        shell.actions.new_agent(None)
+        await settle()
+
+        assert started == [LAUNCH]  # still waited on: the agent opens once the IDE is back
+        assert shell.dialogs.told() == [(T.format_with(T.restart_ide_text, "WebStorm 2026.3"), "")]
+        assert "WebStorm 2026.3" in shell.dialogs.told()[0][0]
+
+    asyncio.run(scenario())
+
+
 def test_a_start_without_an_id_or_a_failure_tells_no_launch() -> None:
     async def scenario() -> None:
         shell = make_shell()

@@ -14,7 +14,7 @@ end
 t.describe('package', function()
   t.it('has a VERSION file holding exactly the version of version.lua', function()
     t.eq(read(root .. '/VERSION'), version.plugin)
-    t.eq(version.plugin, '2.0.0')
+    t.eq(version.plugin, '2.1.0')
   end)
 
   t.it('ships help tags that match doc/agents-tray.txt', function()

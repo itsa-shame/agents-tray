@@ -178,6 +178,9 @@ public sealed class LaunchService(
 
         var outcome = apps.Installer.Install(found);
         apps.Scan(true);
+        // A JetBrains IDE that runs loads the plugin only when it starts again; Neovim's plugin goes to a new Neovim.
+        if (outcome is { RestartNeeded: true, Error: null } && found.App.Kind == LaunchAppKind.JetBrains)
+            ide?.AwaitRestart(found.App.Id);
         return outcome;
     }
 
@@ -282,7 +285,7 @@ public sealed class LaunchService(
         }
 
         logger.LogInformation("launch: {Agent} in {App}, launch {Id}", AgentKinds.Code(request.Agent), found.App.Id, id);
-        return new LaunchOutcome.Started(id);
+        return new LaunchOutcome.Started(id, IdeRestart.NameIfAwaited(found.App, ide));
     }
 
     /// <summary>The IDE's launcher on the folder; for Neovim a new terminal window running it in the folder.</summary>

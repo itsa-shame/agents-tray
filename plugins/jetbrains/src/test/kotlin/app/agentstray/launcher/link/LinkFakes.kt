@@ -28,7 +28,8 @@ class FakeHost : LaunchHost {
     val opened = CopyOnWriteArrayList<AgentTab>()
     val focused = CopyOnWriteArrayList<String>()
     val closed = CopyOnWriteArrayList<String>()
-    var openOutcome: (AgentTab) -> OpenOutcome = { OpenOutcome.Opened }
+    /** How an open goes; it may wait (a tab whose process has not started yet). */
+    var openOutcome: suspend (AgentTab) -> OpenOutcome = { OpenOutcome.Opened }
     var onClose: suspend (String) -> Unit = {}
 
     override fun launches(): List<String> = running.sorted()

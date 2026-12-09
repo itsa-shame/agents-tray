@@ -305,6 +305,7 @@ STRINGS: Mapping[str, str] = MappingProxyType(
         "RenameAccount": "Rename",
         "RescanTip": "Scan again and reload the versions",
         "ResetsIn": "resets in {0}",
+        "RestartIdeText": "Restart {0} so that it loads the Agents Tray plugin installed just now. The agent opens in it once {0} is back.",
         "Resume": "Resume",
         "Running": "running",
         "SaveButton": "Save",

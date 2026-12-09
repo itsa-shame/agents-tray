@@ -46,7 +46,7 @@ public static partial class IdeHelpers
     public const string NeovimLoaderFolder = "loader";
 
     /// <summary>The version of both plugins this build carries (a test keeps the plugins' own projects in step).</summary>
-    public const string Version = "2.0.0";
+    public const string Version = "2.1.0";
 
     /// <summary>The plugin's folder in an IDE's plugins folder.</summary>
     public static string JetBrainsPluginFolder(string pluginsFolder)

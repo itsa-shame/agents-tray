@@ -72,6 +72,20 @@ public sealed class IdeHelperHubTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_ide_awaits_its_restart_until_a_helper_of_it_attaches()
+    {
+        var hub = Hub();
+        Assert.False(hub.AwaitsRestart("rider"));
+
+        hub.AwaitRestart("rider");
+        await HelperAsync(hub, "webstorm", [Project]);
+        Assert.True(hub.AwaitsRestart("rider"));
+
+        await HelperAsync(hub, "rider", [Project]);
+        Assert.False(hub.AwaitsRestart("rider"));
+    }
+
+    [Fact]
     public async Task A_refused_launch_is_dropped_and_told()
     {
         var hub = Hub();

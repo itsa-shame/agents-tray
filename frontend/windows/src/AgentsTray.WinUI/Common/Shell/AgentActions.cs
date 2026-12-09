@@ -545,7 +545,10 @@ public sealed partial class AgentActions(
     private async Task LaunchWatchedAsync(LaunchRequest request)
     {
         var launch = backend.Launch.LaunchAsync(request);
-        if (await TellAsync(launch, T.LaunchError) && launch.Result is LaunchOutcome.Started { LaunchId: { } id })
-            LaunchStarted?.Invoke(id);
+        if (!await TellAsync(launch, T.LaunchError) || launch.Result is not LaunchOutcome.Started started) return;
+
+        if (started.LaunchId is { } id) LaunchStarted?.Invoke(id);
+        // The IDE runs without its just installed plugin: the launch waits for its restart.
+        if (started.RestartIde is { } ide) await InfoAsync(Texts.Fill(T.RestartIdeText, ide));
     }
 }

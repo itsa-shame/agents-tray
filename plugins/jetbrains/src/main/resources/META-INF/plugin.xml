@@ -29,6 +29,7 @@ on its own.</p>
 <ul>
   <li>Talks to Agents Tray over a local connection instead of files: the tray knows which projects are open here, and
     an agent's tab opens as soon as its project is open.</li>
+  <li>Several agents started at once, also while the IDE is still starting, each run in a tab of their own.</li>
   <li>Stopping an agent in Agents Tray with "close the window" chosen closes the agent's project window.</li>
   <li>The agents' tabs are not restored when the IDE restarts, so an agent never starts again on its own.</li>
   <li>Agents open in 2024.3 versions of the IDEs too.</li>

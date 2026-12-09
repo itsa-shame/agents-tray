@@ -37,6 +37,7 @@ extension Texts {
     public var appMissingText: String { text("AppMissingText") }
     public var helperMissingText: String { text("HelperMissingText") }
     public var helperSilentText: String { text("HelperSilentText") }
+    public var restartIdeText: String { text("RestartIdeText") }
     public var openMethodSettings: String { text("OpenMethodSettings") }
     public var searchWordsMethod: String { text("SearchWordsMethod") }
 

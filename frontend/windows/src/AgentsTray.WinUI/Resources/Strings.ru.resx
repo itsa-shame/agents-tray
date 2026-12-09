@@ -1353,6 +1353,9 @@
     <data name="HelperSilentText" xml:space="preserve">
     <value>{0} открыл папку, но не запустил агента. Если плагин только что установлен, перезапустите {0}; также проверьте, что плагин включён.</value>
   </data>
+    <data name="RestartIdeText" xml:space="preserve">
+    <value>Перезапустите {0}, чтобы он загрузил только что установленный плагин Agents Tray. Агент откроется в нём после перезапуска.</value>
+  </data>
     <data name="OpenMethodSettings" xml:space="preserve">
     <value>Открыть настройки</value>
   </data>

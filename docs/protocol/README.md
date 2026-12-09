@@ -33,7 +33,7 @@ working without a version change.
 
 Version now: **2** (2: launch methods: `launch.apps`, `launch.installHelper`, `settings.setSubscriptionLaunch`,
 `launch.helperSilent`, the `appMissing` and `helperMissing` launch outcomes). Added since without a version change:
-`launch.settled` and `started`'s `launchId`, `helperSilence`'s `launch`.
+`launch.settled` and `started`'s `launchId` and `restartIde`, `helperSilence`'s `launch`.
 
 ## The backend process
 

@@ -7,7 +7,7 @@ every VS Code build), a JetBrains plugin (`plugins/jetbrains`, Kotlin on the Int
 LazyVim plugin (`plugins/nvim`, Lua; Neovim set up with LazyVim only, agents in Snacks terminals). A
 helper talks to the backend over JSON-RPC on the backend's local channel, as runners do ([runner.md](runner.md)).
 Clients do not speak this; they see the result as a launch method ([types.md](types.md#launchapp)) and its helper's
-state. Both helpers carry the version of `IdeHelpers.Version` (2.0.0); an older one counts as outdated, and the Method
+state. Both helpers carry the version of `IdeHelpers.Version` (2.1.0); an older one counts as outdated, and the Method
 page offers to update it.
 
 ## The channel
@@ -37,7 +37,7 @@ The helper's first message on a connection: who it is and what it has open. Unti
 nothing.
 
 ```json
-{"jsonrpc":"2.0","id":1,"method":"ide.attach","params":{"protocol":1,"app":"vscode","pid":4242,"plugin":"2.0.0","ide":"1.149.1","folders":["C:\\Users\\user\\Projects\\site"],"launches":[]}}
+{"jsonrpc":"2.0","id":1,"method":"ide.attach","params":{"protocol":1,"app":"vscode","pid":4242,"plugin":"2.1.0","ide":"1.149.1","folders":["C:\\Users\\user\\Projects\\site"],"launches":[]}}
 ```
 
 | Parameter | Type | Meaning |
@@ -88,7 +88,9 @@ terminal draws it there). VS Code first asks whether the folder may be trusted w
 and shows the tab again while a fresh window lays itself out (the welcome page, the trust question), for up to 30 s or
 until the user works in another terminal.
 
-Result: `{"opened": true}` once the tab exists, else `{"opened": false, "reason": "<reason>", "message": "<text>"}`:
+Result: `{"opened": true}` once the tab exists (the JetBrains plugin: once its process started, at most 15 s; a
+terminal tab there starts its process only when first shown otherwise, which lost a tab when several opened at once),
+else `{"opened": false, "reason": "<reason>", "message": "<text>"}`:
 
 | `reason` | Meaning |
 |---|---|

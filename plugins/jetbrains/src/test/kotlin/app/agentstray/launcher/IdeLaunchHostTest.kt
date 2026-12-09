@@ -24,11 +24,9 @@ import javax.swing.JPanel
  */
 class IdeLaunchHostTest : BasePlatformTestCase() {
     private val launch = "0123456789abcdef0123456789abcdef"
-    private val opened = CopyOnWriteArrayList<Pair<Project, AgentTab>>()
     private val closedProjects = CopyOnWriteArrayList<Project>()
-    private var failure: RuntimeException? = null
-    private var giveContent = true
     private lateinit var contents: ContentManager
+    private lateinit var terminal: FakeTerminal
     private lateinit var host: IdeLaunchHost
 
     override fun runInDispatchThread() = false
@@ -39,7 +37,8 @@ class IdeLaunchHostTest : BasePlatformTestCase() {
             contents = ContentFactory.getInstance().createContentManager(true, project)
             Disposer.register(testRootDisposable, contents)
         }
-        host = IdeLaunchHost(::openTab, { project -> closedProjects += project; true })
+        terminal = FakeTerminal(contents)
+        host = IdeLaunchHost(terminal, { project -> closedProjects += project; true })
     }
 
     fun testReportsTheOpenProjectsFolders() {
@@ -59,9 +58,9 @@ class IdeLaunchHostTest : BasePlatformTestCase() {
         val outcome = host.open(tab(project.basePath!!))
 
         assertEquals(OpenOutcome.Opened, outcome)
-        assertEquals(1, opened.size)
-        assertSame(project, opened[0].first)
-        assertEquals(launch, opened[0].second.launch)
+        assertEquals(1, terminal.opened.size)
+        assertSame(project, terminal.opened[0].first)
+        assertEquals(launch, terminal.opened[0].second.launch)
         assertTrue(host.runs(launch))
         assertEquals(listOf(launch), host.launches())
     }
@@ -70,7 +69,7 @@ class IdeLaunchHostTest : BasePlatformTestCase() {
         host.open(tab(project.basePath!!))
 
         assertEquals(OpenOutcome.Opened, host.open(tab(project.basePath!!)))
-        assertEquals(1, opened.size)
+        assertEquals(1, terminal.opened.size)
     }
 
     fun testFindsTheFolderInAnySpellingOnThisOs() = blocking {
@@ -78,19 +77,19 @@ class IdeLaunchHostTest : BasePlatformTestCase() {
         if (HostOs.current().ignoresPathCase) folder = folder.uppercase()
 
         assertEquals(OpenOutcome.Opened, host.open(tab(folder)))
-        assertSame(project, opened[0].first)
+        assertSame(project, terminal.opened[0].first)
     }
 
     fun testSaysWhenNoProjectHasTheFolder() = blocking {
         val outcome = host.open(tab(project.basePath + "-elsewhere"))
 
         assertEquals(OpenOutcome.FolderNotOpen, outcome)
-        assertEmpty(opened)
+        assertEmpty(terminal.opened)
         assertFalse(host.runs(launch))
     }
 
     fun testSaysWhyTheTerminalDidNotOpen() = blocking {
-        failure = IllegalStateException("no terminal")
+        terminal.failure = IllegalStateException("no terminal")
 
         val outcome = host.open(tab(project.basePath!!))
 
@@ -110,7 +109,7 @@ class IdeLaunchHostTest : BasePlatformTestCase() {
     }
 
     fun testForgetsTheTabsOfAProjectThatCloses() = blocking {
-        giveContent = false
+        terminal.giveContent = false
         host.open(tab(project.basePath!!))
         val closed = async(start = CoroutineStart.UNDISPATCHED) { host.tabClosed.first() }
 
@@ -146,14 +145,4 @@ class IdeLaunchHostTest : BasePlatformTestCase() {
     }
 
     private fun tab(folder: String) = AgentTab(launch, folder, "Claude", listOf("/opt/agents-tray/agents-tray-cli", "run"))
-
-    private fun openTab(project: Project, tab: AgentTab): Content? {
-        assertTrue("on the UI thread", ApplicationManager.getApplication().isDispatchThread)
-        opened += project to tab
-        failure?.let { throw it }
-        if (!giveContent) return null
-        val content = ContentFactory.getInstance().createContent(JPanel(), tab.tabTitle, false)
-        contents.addContent(content)
-        return content
-    }
 }

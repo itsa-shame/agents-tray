@@ -114,6 +114,21 @@ public class LaunchMethodRoutingTests
     }
 
     [Fact]
+    public void A_jetbrains_ide_waiting_for_its_restart_is_named_and_no_other_ide_is()
+    {
+        var ide = new FakeIdeHelpers();
+        var rider = new LaunchApp("rider", LaunchAppKind.JetBrains, "Rider 2026.3", @"C:\Tools\rider64.exe");
+        var neovim = new LaunchApp(LaunchAppIds.Neovim, LaunchAppKind.Neovim, "LazyVim", @"C:\Tools\nvim.exe");
+
+        Assert.Null(IdeRestart.NameIfAwaited(rider, ide));
+
+        ide.AwaitRestart("rider");
+        ide.AwaitRestart(LaunchAppIds.Neovim);
+        Assert.Equal("Rider 2026.3", IdeRestart.NameIfAwaited(rider, ide));
+        Assert.Null(IdeRestart.NameIfAwaited(neovim, ide)); // a new Neovim loads it: nothing to restart
+    }
+
+    [Fact]
     public async Task Focus_and_close_go_to_the_ide_helpers_and_a_dropped_launch_is_told()
     {
         using var dir = new TempDir();
@@ -184,6 +199,18 @@ public class LaunchMethodRoutingTests
         public bool HasFolder(string app, string folder)
         {
             return OpenFolders.Contains((app, folder));
+        }
+
+        public HashSet<string> Restarts { get; } = [];
+
+        public void AwaitRestart(string app)
+        {
+            Restarts.Add(app);
+        }
+
+        public bool AwaitsRestart(string app)
+        {
+            return Restarts.Contains(app);
         }
 
         public Task<bool> FocusAsync(string launchId, CancellationToken cancel = default)

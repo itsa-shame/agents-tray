@@ -21,7 +21,7 @@ the reference implementation of the same contract. In short:
     except `ß` and `ı`, which .NET keeps and Neovim maps (to `ẞ` and `I`). Over all Unicode scalars this matches
     .NET 10 on Windows (ICU) except 55 letters added in Unicode 16, which that ICU does not know yet;
     `tests/unit/endpoint_spec.lua` holds pipe names .NET computed for non-ASCII and UNC paths.
-- **Attach.** `ide.attach` `{protocol: 1, app: "neovim", pid, plugin: "2.0.0", ide: "<major.minor.patch>", folders,
+- **Attach.** `ide.attach` `{protocol: 1, app: "neovim", pid, plugin: "2.1.0", ide: "<major.minor.patch>", folders,
   launches}`.
   - `folders`: the global working folder, every tab page's (`getcwd(-1, tab)`) and the project root LazyVim gives each
     tab page's current window (`LazyVim.root.get({ buf })`), full paths, each once (`host/tabs.lua`).
@@ -109,7 +109,7 @@ closes every agent. The tray's CLI also refuses a restored `run --launch`.
 
 - `plugin/agents_tray.lua`: the entry: `:AgentsTrayLog`, `:AgentsTrayPick`, `:AgentsTrayToggle`, autostart.
 - `loader/agents-tray-launcher.lua`: the loader the tray installs as `<data>/site/plugin/agents-tray-launcher.lua`.
-- `lua/agents_tray/version.lua`: the version (2.0.0) and the protocol (1). `VERSION` holds the same version for the
+- `lua/agents_tray/version.lua`: the version (2.1.0) and the protocol (1). `VERSION` holds the same version for the
   backend to read; a test checks that they agree.
 - `lua/agents_tray/core/`: the logic, with no terminal, window or socket in it.
   - `rpc/`: line framing, message classification, errors, the peer (ids, timeouts, error answers, after-send actions).

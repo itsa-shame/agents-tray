@@ -39,6 +39,7 @@ public sealed partial class Texts
     public string AppMissingText => Get();
     public string HelperMissingText => Get();
     public string HelperSilentText => Get();
+    public string RestartIdeText => Get();
     public string OpenMethodSettings => Get();
     public string SearchWordsMethod => Get();
 

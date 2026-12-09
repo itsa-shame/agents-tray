@@ -2,7 +2,7 @@
   "name": "agents-tray-launcher",
   "displayName": "Agents Tray Launcher",
   "description": "Starts the agents of Agents Tray in this window's integrated terminal.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "publisher": "agentstray",
   "icon": "media/icon.png",
   "private": true,

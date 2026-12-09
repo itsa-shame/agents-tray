@@ -609,6 +609,7 @@ The terminal or the IDE took the launch.
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
 | `launchId` | string | yes | Names the launch in `launch.settled`, which tells when its agent opened; an agent's launch (`launch.launch`) has one, the other terminals (a sign-in token, an install) none. |
+| `restartIde` | string | yes | The IDE's name when it runs without the plugin `launch.installHelper` just put in (a JetBrains IDE loads it at its next start): the launch waits, and its agent opens once the user restarts the IDE. The clients say so. |
 
 ### LaunchSettled
 

@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Launch.Ide;
 using AgentsTray.Protocol;
@@ -19,6 +20,7 @@ public sealed class IdeHelperHub(HostOs os, TimeSpan pickUpTime, ILogger<IdeHelp
     private readonly Dictionary<RpcConnection, Helper> _helpers = new();
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Waiting> _waiting = new(StringComparer.Ordinal);
+    private ImmutableHashSet<string> _restarts = ImmutableHashSet<string>.Empty;
 
     public event Action<IdeRequest>? Dropped;
 
@@ -32,6 +34,24 @@ public sealed class IdeHelperHub(HostOs os, TimeSpan pickUpTime, ILogger<IdeHelp
 
         _ = ExpireAsync(launch.Id, expiry.Token);
         Dispatch();
+    }
+
+    public void AwaitRestart(string app)
+    {
+        lock (_gate)
+        {
+            _restarts = _restarts.Add(app);
+        }
+
+        logger.LogInformation("ide: {App} loads its new helper at its next start", app);
+    }
+
+    public bool AwaitsRestart(string app)
+    {
+        lock (_gate)
+        {
+            return _restarts.Contains(app) && _helpers.Values.All(helper => helper.App != app);
+        }
     }
 
     public bool HasFolder(string app, string folder)
@@ -102,6 +122,7 @@ public sealed class IdeHelperHub(HostOs os, TimeSpan pickUpTime, ILogger<IdeHelp
         {
             _helpers[connection] = new Helper(attach.App, attach.Pid, attach.Plugin, Folders(attach.Folders),
                 attach.Launches.Where(IdeRequest.IsId).ToHashSet(StringComparer.Ordinal));
+            _restarts = _restarts.Remove(attach.App);
         }
 
         logger.LogInformation("ide: {App} {Ide} attached (pid {Pid}, plugin {Plugin}, {Folders} folders, {Launches} launches)",

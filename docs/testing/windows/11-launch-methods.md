@@ -213,7 +213,7 @@ Stop every agent a case starts with its own exit (`/exit`) before the next case.
 ### LCH-16 · Stop closes the whole window
 `P2` · `agent` `config`
 
-**Needs:** an agent in VS Code with the plugin 2.0.0 (LCH-08 / LCH-10); for the second part Windows Terminal set to a tab of the last window (Launch › Terminal) with another tab open.
+**Needs:** an agent in VS Code with the plugin 2.1.0 (LCH-08 / LCH-10); for the second part Windows Terminal set to a tab of the last window (Launch › Terminal) with another tab open.
 
 1. On the page check **Close the whole window** under **When Stop ends an agent:**, **OK**.
 2. Click **Stop** on the agent's session in the card, confirm.

@@ -212,23 +212,29 @@ extension LaunchOutcome {
     public struct Started: WireModel {
         /// The launch's id in `launch.settled`; nil for the other terminals (a sign-in token, an install).
         public let launchId: String?
+        /// The IDE's name when it runs without the plugin just installed: the launch waits for its restart.
+        public let restartIde: String?
 
-        public init(launchId: String? = nil) {
+        public init(launchId: String? = nil, restartIde: String? = nil) {
             self.launchId = launchId
+            self.restartIde = restartIde
         }
 
         private enum CodingKeys: String, CodingKey {
             case launchId
+            case restartIde
         }
 
         public init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             launchId = try container.decodeIfPresent(String.self, forKey: .launchId)
+            restartIde = try container.decodeIfPresent(String.self, forKey: .restartIde)
         }
 
         public func encode(to encoder: any Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encodeIfPresent(launchId, forKey: .launchId)
+            try container.encodeIfPresent(restartIde, forKey: .restartIde)
         }
     }
 

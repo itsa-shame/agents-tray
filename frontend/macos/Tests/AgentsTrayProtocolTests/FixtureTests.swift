@@ -73,6 +73,17 @@ struct FixtureTests {
             == #"{"kind":"started"}"#)
     }
 
+    @Test func aStartedLaunchNamesTheIdeToRestart() throws {
+        let json = Data(#"{"kind":"started","launchId":"ab","restartIde":"WebStorm 2026.3"}"#.utf8)
+
+        try roundTrip(LaunchOutcome.self, json)
+        guard case .started(let started) = try WireJSON.decoder().decode(LaunchOutcome.self, from: json) else {
+            Issue.record("not started")
+            return
+        }
+        #expect(started.restartIde == "WebStorm 2026.3")
+    }
+
     @Test func aSettledLaunchIsANotification() throws {
         let line = Data(#"{"jsonrpc":"2.0","method":"launch.settled","params":{"launch":"ab","settlement":"timedOut"}}"#
             .utf8)

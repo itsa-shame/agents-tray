@@ -2,8 +2,10 @@ package app.agentstray.launcher.link
 
 import app.agentstray.launcher.rpc.RpcException
 import app.agentstray.launcher.rpc.blocking
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
@@ -154,6 +156,25 @@ class TrayLinkTest {
 
         assertEquals(true, answer["opened"]!!.jsonPrimitive.boolean)
         assertEquals(listOf(AgentTab(launch, folder, "Claude", listOf(cli, "run", "--cwd", folder, "--launch", launch))), host.opened)
+    }
+
+    @Test
+    fun servesSeveralOpensAtOnceAndAnswersEachWhenItsTabOpened() = blocking {
+        val (host, backend) = attached()
+        val ids = listOf(launch, launch.reversed(), "22222222222222222222222222222222")
+        val tabsOpened = ids.associateWith { CompletableDeferred<Unit>() }
+        host.openOutcome = { tab -> tabsOpened.getValue(tab.launch).await(); OpenOutcome.Opened }
+
+        val answers = ids.map { id -> async { backend.ask(TrayLink.OPEN, open(id, listOf(cli, "run", "--launch", id))) } }
+        withTimeout(5_000) { while (host.opened.size < ids.size) delay(10) }
+        assertTrue("none answered before its tab opened", answers.none { it.isCompleted })
+
+        for (index in ids.indices.reversed()) {
+            tabsOpened.getValue(ids[index]).complete(Unit)
+            assertEquals(true, answers[index].await()["opened"]!!.jsonPrimitive.boolean)
+            assertTrue("only that one answered", answers.take(index).none { it.isCompleted })
+        }
+        assertEquals(ids.toSet(), host.opened.map { it.launch }.toSet())
     }
 
     @Test

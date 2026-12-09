@@ -4,13 +4,18 @@ import app.agentstray.launcher.link.AgentTab
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.project.Project
-import com.intellij.ui.content.Content
 import kotlinx.coroutines.CompletableDeferred
 
 /** Opens an agent's tab in a project's window: the IDE's terminal ([TerminalOpener]), or a test's. UI thread. */
 fun interface TabOpener {
-    /** Opens the tab running the command; its content, or null when the terminal gives none. */
-    fun open(project: Project, tab: AgentTab): Content?
+    /**
+     * Opens the tab running the command, its process started at once (not when the tab is first shown): the tab's
+     * content and the start of its process.
+     */
+    fun open(project: Project, tab: AgentTab): OpenedTab
+
+    /** Whether the project's terminal can take a tab now; false while the project's tool windows are being set up. */
+    fun ready(project: Project): Boolean = true
 }
 
 /** Closes a project's window: the platform's ([ProjectWindows]), or a test's. UI thread. */

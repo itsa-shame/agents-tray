@@ -15,6 +15,15 @@ public interface IIdeHelpers
     /// <summary>Whether an attached helper of <paramref name="app" /> has <paramref name="folder" /> open.</summary>
     bool HasFolder(string app, string folder);
 
+    /// <summary>
+    ///     The helper of <paramref name="app" /> was just installed and loads only at the IDE's next start (a JetBrains
+    ///     IDE): until a helper of it attaches, launches in it wait for that restart.
+    /// </summary>
+    void AwaitRestart(string app);
+
+    /// <summary>Whether <paramref name="app" />'s new helper still waits for the IDE's restart (none of it attached since).</summary>
+    bool AwaitsRestart(string app);
+
     /// <summary>A launch that did not happen after all (the IDE could not be started): it waits no more.</summary>
     void Cancel(string launchId);
 

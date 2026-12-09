@@ -15,6 +15,14 @@ backend's requests to open an agent's tab, show it, or close its project's windo
 - The agent's tab runs the command directly (no shell), closes when the process ends, and is never restored when the
   project opens again, so a restart does not start the agent a second time: the classic terminal with a runner that is
   not persistent, or from 2026.3 the reworked terminal's builder with `restoreOnProjectReopen(false)`.
+- The tab's process starts at once, not when the tab is first shown, which both terminals do by default: of several
+  agents opened at once (launches that waited for the IDE to start), each tab taking the focus from the one before, a
+  tab that never got on screen would not start its agent until clicked. The classic runner starts its sessions with
+  `deferSessionStartUntilUiShown` off, the reworked builder is given `deferSessionStartUntilUiShown(false)`.
+- `ide.open` is answered `opened` once the tab's process started (the classic widget's connection to it, the reworked
+  view's session), up to 15 s; else `failed` with why (the backend then drops the launch and its pass, so a tab that
+  starts later ends at once). A project that is still setting up its tool windows is tried again every 250 ms, up to
+  40 times. A second `ide.open` of a launch joins its tab instead of opening another.
 - Without a backend (the tray not running) the plugin tries the channel every 2 s, quietly. A backend that refuses its
   protocol is logged once and not tried again until the IDE restarts.
 
@@ -55,7 +63,10 @@ Agents Tray installs it the same way from its settings.
   sockets too), and on Windows the named pipe transport against a throwaway pipe server in Windows PowerShell, which
   answers only after it read the client's line, so a client whose writes waited for its pending read would hang.
 - Platform tests: the IDE's side in a headless IDE with a test project: its folders, opening, showing and closing tabs,
-  with stand-ins for the terminal and for closing windows (the test project stays open).
+  several opens at once (each in its own tab, each answered once its own tab's process started, a terminal not ready
+  yet, a process that does not start), with stand-ins for the terminal and for closing windows (the test project stays
+  open); how a reworked tab is built, through stand-ins for the reworked terminal's classes (the platform the tests run
+  on has none).
 
 Checks of the project setup and of the built plugin:
 
@@ -93,6 +104,7 @@ installed IntelliJ IDEA. With a folder of its own and no backend there, it waits
 | `IdeLaunchHost` | the IDE's side: folders, the agents' tabs, the UI thread |
 | `TrayLinkService`, `LauncherStartup` | the application service that runs the link; started with the IDE's first window |
 | `TerminalOpener`, `ReworkedTerminal`, `ClassicTerminal` | the two terminal APIs |
+| `TabStart` | an opened tab and the wait for its process; how long `ide.open` waits |
 | `ProjectWindows` | closes a project's window as File \| Close Project does |
 | `TrayFolders`, `HostOs`, `TrayCommand` | the data folder, the IDE's code in the tray, what the tray may run |
 

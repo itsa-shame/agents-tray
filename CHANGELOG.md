@@ -31,6 +31,9 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - The IDE plugins 2.0.0 talk to Agents Tray over a local connection on this computer (nothing over the network)
   instead of files: an agent's tab opens at once when the IDE has the folder open, and a launch the plugin cannot take
   is told at once. The JetBrains plugin is written in Kotlin now.
+- The IDE plugins 2.1.0: a JetBrains IDE starts every agent of several launches that reach it at once (at its start one
+  tab could stay without its agent), and answers only once the agent's process runs. When a JetBrains IDE runs without
+  the plugin just installed, a launch in it says to restart the IDE, and the agent opens once it is back.
 - The plugins' pages in the IDEs (VS Code's Details, a JetBrains IDE's Settings › Plugins) say what the plugin does and
   how Agents Tray talks to it, with the app's icon.
 - **LazyVim** is a launch method too (Neovim set up with LazyVim; a Neovim without it is not offered): the agent

@@ -173,7 +173,7 @@ The IDE cases need VS Code and a JetBrains IDE (WebStorm or another) in `/Applic
 ### LCH-16 · Stop closes the whole window
 `P2` · `agent` `config`
 
-**Needs:** an agent in VS Code with the plugin 2.0.0 (LCH-08 / LCH-10).
+**Needs:** an agent in VS Code with the plugin 2.1.0 (LCH-08 / LCH-10).
 
 1. On the page check **Close the whole window** under **When Stop ends an agent:**, **OK**.
 2. Click **Stop** on the agent's session in the card, confirm.

@@ -53,6 +53,11 @@ def test_a_hierarchy_reads_each_case_by_its_kind() -> None:
     codec = models.LAUNCH_OUTCOME_CODEC
 
     assert from_json(codec, {"kind": "started"}) == LaunchOutcomeStarted()
+    restart = {"kind": "started", "launchId": "0123456789abcdef0123456789abcdef", "restartIde": "WebStorm 2026.3"}
+    assert from_json(codec, restart) == LaunchOutcomeStarted(
+        launch_id="0123456789abcdef0123456789abcdef", restart_ide="WebStorm 2026.3"
+    )
+    assert to_json(codec, from_json(codec, restart)) == restart
     assert from_json(codec, {"kind": "failed", "error": "x"}) == LaunchOutcomeFailed(error="x")
     assert to_json(models.SWITCH_PLAN_CODEC, SwitchPlanUnsupported(reason=models.SwitchBlock.TOOL_MISSING)) == {
         "kind": "unsupported",
