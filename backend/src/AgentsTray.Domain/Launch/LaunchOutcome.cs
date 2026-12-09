@@ -8,10 +8,8 @@ public abstract record LaunchOutcome
     /// <summary>
     ///     The terminal or the IDE took the launch; <paramref name="LaunchId" /> names it in <c>launch.settled</c>, which
     ///     tells when its agent opened (null for the terminals that are not an agent's: a sign-in token, an install).
-    ///     <paramref name="RestartIde" /> names an IDE that runs without its just installed plugin: the agent opens once the
-    ///     user restarts it.
     /// </summary>
-    public sealed record Started(string? LaunchId = null, string? RestartIde = null) : LaunchOutcome;
+    public sealed record Started(string? LaunchId = null) : LaunchOutcome;
 
     /// <summary>The folder the agent was to start in is gone.</summary>
     public sealed record FolderMissing(string Folder) : LaunchOutcome;

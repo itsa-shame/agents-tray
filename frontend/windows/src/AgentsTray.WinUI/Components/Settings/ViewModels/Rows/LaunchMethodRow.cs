@@ -17,6 +17,7 @@ namespace AgentsTray.WinUI.Components.Settings.ViewModels.Rows;
 /// <param name="IsNone">"Default (…)" or an app that is gone: the name in the secondary colour.</param>
 /// <param name="HelperText">The plugin's state, shown while it needs no button ("" for a terminal).</param>
 /// <param name="Note">What the last install said: "restart Rider", or why it failed; "" otherwise.</param>
+/// <param name="RestartTip">"Restart Rider to load the plugin." while the IDE has not loaded it; "" otherwise.</param>
 public sealed record LaunchMethodRow(
     string Id,
     LaunchApp? App,
@@ -31,13 +32,18 @@ public sealed record LaunchMethodRow(
     string InstallText,
     bool IsInstalling,
     string Note,
+    string RestartText,
+    string RestartTip,
     ICommand Choose,
     ICommand Install)
 {
     public bool HasTag => Tag.Length > 0;
 
+    /// <summary>The IDE has not loaded the plugin just installed: a yellow sign and "Restart needed" in its plugin cell.</summary>
+    public bool ShowRestart => RestartTip.Length > 0 && !ShowInstall;
+
     /// <summary>The plugin's state stands where "Install Plugin" would: an IDE that has the current plugin.</summary>
-    public bool HasHelperText => HelperText.Length > 0 && !ShowInstall;
+    public bool HasHelperText => HelperText.Length > 0 && !ShowInstall && !ShowRestart;
 
     /// <summary>A terminal (or "Default (…)") needs no plugin: its plugin cell shows a dash.</summary>
     public bool NeedsNoPlugin => HelperText.Length == 0 && !ShowInstall;

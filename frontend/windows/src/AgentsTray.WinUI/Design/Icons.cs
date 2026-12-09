@@ -27,6 +27,9 @@ public static class Icons
 
     public static string Minus { get; } = "M1.5,6 L10.5,6";
 
+    /// <summary>A triangle with an exclamation mark: something wants the user (an IDE to restart).</summary>
+    public static string Warning { get; } = "M6,1.3 L11,10.3 L1,10.3 Z M6,4.6 L6,7.1 M6,8.7 L6,8.75";
+
     /// <summary>Two chevrons apart (expand all) and toward each other (collapse all).</summary>
     public static string ExpandAll { get; } = "M3,4.5 L6,1.5 L9,4.5 M3,7.5 L6,10.5 L9,7.5";
 

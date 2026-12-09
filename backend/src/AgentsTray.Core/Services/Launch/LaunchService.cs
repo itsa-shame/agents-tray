@@ -141,10 +141,17 @@ public sealed class LaunchService(
         return LinuxTerminal(null);
     }
 
+    /// <summary>The apps, an IDE that has not loaded its just installed helper marked (it waits for its restart).</summary>
     public LaunchAppsSnapshot Apps(bool fresh)
     {
-        return apps?.Snapshot(fresh)
-               ?? new LaunchAppsSnapshot([], TerminalApps.SystemId(cli.Os));
+        var snapshot = apps?.Snapshot(fresh) ?? new LaunchAppsSnapshot([], TerminalApps.SystemId(cli.Os));
+        return ide is null
+            ? snapshot
+            : snapshot with
+            {
+                Apps = snapshot.Apps.Select(app => ide.AwaitsRestart(app.Id) ? app with { RestartPending = true } : app)
+                    .ToList()
+            };
     }
 
     public async Task<bool> FocusInIdeAsync(string launchId)
@@ -285,7 +292,7 @@ public sealed class LaunchService(
         }
 
         logger.LogInformation("launch: {Agent} in {App}, launch {Id}", AgentKinds.Code(request.Agent), found.App.Id, id);
-        return new LaunchOutcome.Started(id, IdeRestart.NameIfAwaited(found.App, ide));
+        return new LaunchOutcome.Started(id);
     }
 
     /// <summary>The IDE's launcher on the folder; for Neovim a new terminal window running it in the folder.</summary>

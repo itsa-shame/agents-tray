@@ -48,6 +48,61 @@ def test_an_outdated_plugin_offers_the_update_and_an_install_in_progress_says_so
     assert rows[3].note == note and rows[3].has_note
 
 
+def test_an_ide_that_has_not_loaded_the_plugin_asks_for_a_restart_in_place_of_its_state() -> None:
+    apps = dataclasses.replace(
+        APPS,
+        apps=tuple(
+            dataclasses.replace(app, helper=LaunchHelperState.INSTALLED, restart_pending=True)
+            if app.id == "webstorm"
+            else app
+            for app in APPS.apps
+        ),
+    )
+    rows = methods_page.rows(apps, launch_methods.NONE, methods_page.ALL_SCOPE, T, frozenset(), {})
+    webstorm = rows[3]
+
+    assert webstorm.show_restart
+    assert webstorm.restart_text == T.restart_needed == "Restart needed"
+    assert webstorm.restart_tip == "Restart WebStorm 2026.3 to load the plugin."
+    assert not webstorm.has_helper_text and not webstorm.show_install and not webstorm.needs_no_plugin
+    assert not any(row.show_restart for row in rows[:3])  # the others: no restart pending
+    assert rows[2].has_helper_text
+
+
+def test_a_restart_waits_behind_an_install_the_ide_still_lacks() -> None:
+    # A newer plugin than the one waiting for the restart: the button comes first.
+    apps = dataclasses.replace(
+        APPS,
+        apps=tuple(
+            dataclasses.replace(app, helper=LaunchHelperState.OUTDATED, restart_pending=True)
+            if app.id == "webstorm"
+            else app
+            for app in APPS.apps
+        ),
+    )
+    webstorm = methods_page.rows(apps, launch_methods.NONE, methods_page.ALL_SCOPE, T, frozenset(), {})[3]
+
+    assert webstorm.show_install and not webstorm.show_restart and not webstorm.has_helper_text
+
+
+def test_a_subscription_s_table_shows_the_restart_too_and_default_has_none() -> None:
+    apps = dataclasses.replace(
+        APPS,
+        apps=tuple(
+            dataclasses.replace(app, helper=LaunchHelperState.INSTALLED, restart_pending=True)
+            if app.id == "webstorm"
+            else app
+            for app in APPS.apps
+        ),
+    )
+    rows = methods_page.rows(
+        apps, launch_methods.NONE, methods_page.key_of(AgentKind.CLAUDE, "work"), T, frozenset(), {}
+    )
+
+    assert not rows[0].show_restart and rows[0].restart_tip == ""
+    assert rows[-1].id == "webstorm" and rows[-1].show_restart
+
+
 def test_a_subscription_starts_with_default_then_the_apps_and_keeps_a_choice_this_computer_lacks() -> None:
     methods = launch_methods.with_subscription(
         launch_methods.with_default(launch_methods.NONE, "vscode"), AgentKind.CLAUDE, "work", "gone-app"

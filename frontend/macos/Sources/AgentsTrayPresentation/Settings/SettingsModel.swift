@@ -96,6 +96,8 @@ public final class SettingsModel {
     var installingApps = Set<String>()
     var installNotes: [String: String] = [:]
     var loadingApps = false
+    /// A new scan was asked while one was on its way: it runs right after.
+    var rescanApps = false
     /// The apps changed (the card's tiles show their icons; set by the app).
     public var onLaunchAppsChanged: ((LaunchAppsSnapshot) -> Void)?
 
@@ -129,7 +131,11 @@ public final class SettingsModel {
 
     /// The window opens (or comes forward) on a page; with a folder form for Codex or Antigravity.
     public func open(page: SettingsPage?, folderForm agent: AgentKind?) {
+        let shown = selectedPage
         if let page { select(page) }
+        // The Method page shown again: the apps afresh (an IDE may have loaded its plugin since); a change of page
+        // scans in `select`.
+        if shown == .method, selectedPage == .method { refreshLaunchApps(fresh: true) }
         if let agent { beginAddFolder(agent) }
     }
 

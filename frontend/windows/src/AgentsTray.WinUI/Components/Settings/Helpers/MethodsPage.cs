@@ -48,17 +48,19 @@ public static class MethodsPage
             var detail = string.Join(" · ", new[] { tag, app.Version ?? "", app.Path }.Where(part => part.Length > 0));
             var showInstall = app.IsIde && app.Helper is LaunchHelperState.Missing or LaunchHelperState.Outdated;
             var isInstalling = installing.Contains(app.Id);
+            var restart = app.RestartPending == true;
             var installText = isInstalling ? t.InstallingPlugin
                 : app.Helper == LaunchHelperState.Outdated ? t.UpdatePlugin : t.InstallPlugin;
             return new LaunchMethodRow(app.Id, app, t.AppName(app), tag, app.Version ?? "", detail, isChecked, false,
                 t.HelperStateText(app.Helper), showInstall, installText, isInstalling,
-                notes.GetValueOrDefault(app.Id, ""), choose, install);
+                notes.GetValueOrDefault(app.Id, ""), restart ? t.RestartNeeded : "",
+                restart ? Texts.Fill(t.PluginRestartNote, app.Name) : "", choose, install);
         }
 
         LaunchMethodRow PlainRow(string id, string name, bool isChecked)
         {
-            return new LaunchMethodRow(id, null, name, "", "", "", isChecked, true, "", false, "", false, "", choose,
-                install);
+            return new LaunchMethodRow(id, null, name, "", "", "", isChecked, true, "", false, "", false, "", "", "",
+                choose, install);
         }
 
         if (ParseKey(scope) is not var (agent, accountId))

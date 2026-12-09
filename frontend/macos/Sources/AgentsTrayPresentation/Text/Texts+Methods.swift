@@ -14,6 +14,7 @@ extension Texts {
     public var updatePlugin: String { text("UpdatePlugin") }
     public var installingPlugin: String { text("InstallingPlugin") }
     public var pluginRestartNote: String { text("PluginRestartNote") }
+    public var restartNeeded: String { text("RestartNeeded") }
     public var pluginInstallFailed: String { text("PluginInstallFailed") }
     public var methodSaveBlocked: String { text("MethodSaveBlocked") }
     public var methodSubscriptionsHelp: String { text("MethodSubscriptionsHelp") }
@@ -37,7 +38,6 @@ extension Texts {
     public var appMissingText: String { text("AppMissingText") }
     public var helperMissingText: String { text("HelperMissingText") }
     public var helperSilentText: String { text("HelperSilentText") }
-    public var restartIdeText: String { text("RestartIdeText") }
     public var openMethodSettings: String { text("OpenMethodSettings") }
     public var searchWordsMethod: String { text("SearchWordsMethod") }
 

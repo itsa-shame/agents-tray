@@ -548,7 +548,5 @@ public sealed partial class AgentActions(
         if (!await TellAsync(launch, T.LaunchError) || launch.Result is not LaunchOutcome.Started started) return;
 
         if (started.LaunchId is { } id) LaunchStarted?.Invoke(id);
-        // The IDE runs without its just installed plugin: the launch waits for its restart.
-        if (started.RestartIde is { } ide) await InfoAsync(Texts.Fill(T.RestartIdeText, ide));
     }
 }

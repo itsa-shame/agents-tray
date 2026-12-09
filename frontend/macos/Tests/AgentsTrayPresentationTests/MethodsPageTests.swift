@@ -51,6 +51,30 @@ struct MethodsPageTests {
         #expect(rows[3].note == "Restart WebStorm")
     }
 
+    @Test func anIdeThatHasNotLoadedItsNewPluginAsksForARestartInsteadOfItsState() {
+        let restarting = LaunchAppsSnapshot(apps: [
+            LaunchApp(id: "webstorm", kind: .jetBrains, name: "WebStorm 2026.3", path: "/Applications/WebStorm.app",
+                      version: "2026.3", helper: .installed, restartPending: true),
+            LaunchApp(id: "rider", kind: .jetBrains, name: "Rider 2026.3", path: "/Applications/Rider.app",
+                      version: "2026.3", helper: .missing, restartPending: true),
+            LaunchApp(id: "vscode", kind: .vsCode, name: "Visual Studio Code", path: "/Applications/Code.app",
+                      helper: .installed)
+        ], systemId: LaunchAppIds.macTerminal)
+        let rows = MethodsPage.rows(restarting, .none, scope: MethodsPage.allScope, t, installing: [], notes: [:])
+
+        #expect(rows[0].isRestartPending)
+        #expect(rows[0].restartText == "Restart needed")
+        #expect(rows[0].restartTip == "Restart WebStorm 2026.3 to load the plugin.")
+        #expect(!rows[0].hasHelperText)
+        #expect(!rows[0].needsNoPlugin)
+        #expect(!rows[1].isRestartPending)
+        #expect(rows[1].showInstall)
+        #expect(!rows[2].isRestartPending)
+        #expect(rows[2].hasHelperText)
+        #expect(rows[2].restartTip.isEmpty)
+        #expect(Texts.russian.restartNeeded == "Нужен перезапуск")
+    }
+
     @Test func aSubscriptionStartsWithDefaultThenTheAppsAndKeepsAChoiceThisMacLacks() {
         let methods = LaunchMethods.none.withDefault("vscode").withSubscription(.claude, "work", "gone-app")
         let rows = MethodsPage.rows(apps, methods, scope: MethodsPage.keyOf(.claude, "work"), t, installing: [],

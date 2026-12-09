@@ -21,7 +21,7 @@ class MethodTexts(TextsBase):
     update_plugin = Text("UpdatePlugin")
     installing_plugin = Text("InstallingPlugin")
     plugin_restart_note = Text("PluginRestartNote")
-    restart_ide_text = Text("RestartIdeText")
+    restart_needed = Text("RestartNeeded")
     plugin_install_failed = Text("PluginInstallFailed")
     method_save_blocked = Text("MethodSaveBlocked")
     method_subscriptions_help = Text("MethodSubscriptionsHelp")

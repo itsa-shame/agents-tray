@@ -73,15 +73,15 @@ struct FixtureTests {
             == #"{"kind":"started"}"#)
     }
 
-    @Test func aStartedLaunchNamesTheIdeToRestart() throws {
-        let json = Data(#"{"kind":"started","launchId":"ab","restartIde":"WebStorm 2026.3"}"#.utf8)
+    @Test func anAppWaitingForItsRestartSaysSoAndOthersLeaveItOut() throws {
+        let json = Data((#"{"id":"webstorm","kind":"jetBrains","name":"WebStorm","path":"/w","#
+            + #""helper":"installed","restartPending":true}"#).utf8)
 
-        try roundTrip(LaunchOutcome.self, json)
-        guard case .started(let started) = try WireJSON.decoder().decode(LaunchOutcome.self, from: json) else {
-            Issue.record("not started")
-            return
-        }
-        #expect(started.restartIde == "WebStorm 2026.3")
+        try roundTrip(LaunchApp.self, json)
+        #expect(try WireJSON.decoder().decode(LaunchApp.self, from: json).restartPending == true)
+        let plain = String(decoding: try WireJSON.encoder().encode(LaunchApp(id: "kitty", kind: .terminal, name: "kitty",
+                                                                             path: "/k")), as: UTF8.self)
+        #expect(!plain.contains("restartPending"))
     }
 
     @Test func aSettledLaunchIsANotification() throws {

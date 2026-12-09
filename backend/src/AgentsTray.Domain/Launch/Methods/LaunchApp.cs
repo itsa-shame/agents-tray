@@ -11,6 +11,10 @@ namespace AgentsTray.Domain.Launch.Methods;
 ///     name in the icon theme (Linux); null = the client's own glyph for the kind.
 /// </param>
 /// <param name="Version">The app's version when the scan read one.</param>
+/// <param name="RestartPending">
+///     True while the IDE has not loaded the helper just installed (a JetBrains IDE loads it at its next start): the Method
+///     page asks for a restart; null otherwise.
+/// </param>
 public sealed record LaunchApp(
     string Id,
     LaunchAppKind Kind,
@@ -18,7 +22,8 @@ public sealed record LaunchApp(
     string Path,
     string? Icon = null,
     string? Version = null,
-    LaunchHelperState Helper = LaunchHelperState.NotNeeded)
+    LaunchHelperState Helper = LaunchHelperState.NotNeeded,
+    bool? RestartPending = null)
 {
     public bool IsIde => LaunchAppKinds.IsIde(Kind);
 }

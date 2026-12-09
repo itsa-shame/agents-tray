@@ -49,6 +49,8 @@ enum MethodColumns {
     static let headerPadding: CGFloat = 6
     static let rowHeight: CGFloat = 32
     static let iconSize: CGFloat = 16
+    /// Between the restart sign and its text.
+    static let signGap: CGFloat = 4
 
     /// A cell: the column's width (the rest of the row without one), padded, its content leading.
     @MainActor
@@ -80,6 +82,7 @@ private struct MethodRowView: View {
                          "IsDefault": .bool(row.isDefault), "IsNone": .bool(row.isNone),
                          "HelperText": .string(row.helperText), "ShowInstall": .bool(row.showInstall),
                          "IsInstalling": .bool(row.isInstalling), "Note": .string(row.note),
+                         "IsRestartPending": .bool(row.isRestartPending),
                          "Helper": .string(wireName((row.app?.helper ?? .notNeeded).rawValue))])
     }
 
@@ -114,6 +117,14 @@ private struct MethodRowView: View {
                 .fixedSize()
                 .control("install-plugin", text: row.installText, enabled: row.canInstall,
                          actions: ControlActions(click: { model.installHelper(row.id) }))
+        } else if row.isRestartPending {
+            // The IDE has not loaded the plugin just installed: a yellow sign, the restart asked in the tooltip.
+            HStack(spacing: MethodColumns.signGap) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.yellow)
+                Text(row.restartText).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+            }
+            .help(row.restartTip)
+            .control("plugin-restart", text: row.restartText, state: ["tooltip": .string(row.restartTip)])
         } else if row.hasHelperText {
             Text(row.helperText).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                 .control("plugin-state", text: row.helperText)

@@ -70,14 +70,22 @@ extension SettingsModel {
         }
     }
 
-    /// The apps from the backend (`fresh`: a new scan, as when the page opens or a plugin went in).
+    /// The apps from the backend (`fresh`: a new scan, as when the page opens or a plugin went in). A new scan asked
+    /// while an answer is on its way runs after it, so the newest answer is the one shown.
     public func refreshLaunchApps(fresh: Bool) {
-        guard !loadingApps else { return }
+        guard !loadingApps else {
+            rescanApps = rescanApps || fresh
+            return
+        }
         loadingApps = true
         let api = api
         Task {
-            defer { loadingApps = false }
             if let apps = try? await api.launch.apps(fresh: fresh) { showLaunchApps(apps) }
+            loadingApps = false
+            if rescanApps {
+                rescanApps = false
+                refreshLaunchApps(fresh: true)
+            }
         }
     }
 
@@ -104,7 +112,7 @@ extension SettingsModel {
             let name = launchApps.map { texts.appName($0, appId) } ?? appId
             installNotes[appId] = outcome.error.map { Texts.format(texts.pluginInstallFailed, $0) }
                 ?? (outcome.restartNeeded ? Texts.format(texts.pluginRestartNote, name) : "")
-            if let apps = try? await api.launch.apps(fresh: true) { showLaunchApps(apps) }
+            refreshLaunchApps(fresh: true)
         }
     }
 

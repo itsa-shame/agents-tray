@@ -172,7 +172,9 @@ class LaunchMethodRow:
     chosen app this computer lacks; `tag`: "system" next to the system's terminal; `detail`: the tag, version and path
     joined (the row's tooltip); `is_default`: checked, the method the picked subscription (or all of them) starts in;
     `is_none`: "Default (…)" or an app that is gone (the name in the secondary colour); `helper_text`: the plugin's
-    state ("" for a terminal); `note`: what the last install said ("restart Rider", or why it failed)."""
+    state ("" for a terminal); `note`: what the last install said ("restart Rider", or why it failed); `restart_text`
+    and `restart_tip`: "Restart needed" and "Restart Rider to load the plugin." while the IDE has not loaded the plugin
+    just installed, "" otherwise."""
 
     id: str
     app: LaunchApp | None
@@ -187,15 +189,23 @@ class LaunchMethodRow:
     install_text: str
     is_installing: bool
     note: str
+    restart_text: str = ""
+    restart_tip: str = ""
 
     @property
     def has_tag(self) -> bool:
         return bool(self.tag)
 
     @property
+    def show_restart(self) -> bool:
+        """The IDE has not loaded the plugin just installed: a yellow sign and "Restart needed" in its plugin cell."""
+        return bool(self.restart_tip) and not self.show_install
+
+    @property
     def has_helper_text(self) -> bool:
-        """The plugin's state stands where "Install Plugin" would: an IDE that has the current plugin."""
-        return bool(self.helper_text) and not self.show_install
+        """The plugin's state stands where "Install Plugin" would: an IDE that has the current plugin (and has loaded
+        it)."""
+        return bool(self.helper_text) and not self.show_install and not self.show_restart
 
     @property
     def needs_no_plugin(self) -> bool:

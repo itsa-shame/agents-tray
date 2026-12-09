@@ -232,21 +232,13 @@ final class AppActions: CardActions {
     }
 
     /// Every agent's launch (New agent, its folders, a tile's menu, the tray menu, Resume): one answered as started
-    /// with an id is waited on until its agent opens; an IDE that must restart to load its new plugin is said.
+    /// with an id is waited on until its agent opens.
     private func launch(_ request: LaunchRequest) {
         run(texts.launchError) { [backend, weak self] in
             let outcome = try await backend.api.launch.launch(request: request)
-            if let self, let started = StartedLaunch.of(outcome, self.texts) { self.follow(started) }
+            if case .started(let started) = outcome, let id = started.launchId { self?.onLaunchStarted?(id) }
             return outcome
         }
-    }
-
-    /// A started launch: the card waits for its id; the IDE's restart, when it needs one, is told (the wait goes on).
-    private func follow(_ started: StartedLaunch) {
-        if let id = started.launchId { onLaunchStarted?(id) }
-        guard let restart = started.restartText else { return }
-        ClientLog.shared.information("launch: \(started.launchId ?? "?") waits for the IDE's restart")
-        Task { await Dialogs.shared.alert(restart, "") }
     }
 
     /// A settings change: saved by the backend, then published; a failure is told.

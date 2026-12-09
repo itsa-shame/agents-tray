@@ -26,6 +26,9 @@ extension LaunchApp {
 
     /// An IDE that lacks the tray's plugin: a launch there would open the folder and nothing else.
     public var lacksPlugin: Bool { isIde && helper == .missing }
+
+    /// An IDE that has not loaded the plugin just installed: it must restart (a launch there waits for it).
+    public var needsRestart: Bool { restartPending == true }
 }
 
 extension LaunchAppsSnapshot {

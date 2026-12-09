@@ -97,7 +97,8 @@ def _app_row(
     installing: Set[str],
     notes: Mapping[str, str],
 ) -> LaunchMethodRow:
-    """An app's row: its tag, version and path (the tooltip), its plugin's state or "Install Plugin"."""
+    """An app's row: its tag, version and path (the tooltip), its plugin's state, "Install Plugin", or that the IDE
+    needs a restart to load the plugin just installed."""
     tag = t.method_system_tag if app.id == apps.system_id else ""
     version = app.version or ""
     is_installing = app.id in installing
@@ -105,6 +106,7 @@ def _app_row(
         install_text = t.installing_plugin
     else:
         install_text = t.update_plugin if app.helper == LaunchHelperState.OUTDATED else t.install_plugin
+    restart = app.restart_pending is True
     return LaunchMethodRow(
         id=app.id,
         app=app,
@@ -120,6 +122,8 @@ def _app_row(
         install_text=install_text,
         is_installing=is_installing,
         note=notes.get(app.id, ""),
+        restart_text=t.restart_needed if restart else "",
+        restart_tip=t.format_with(t.plugin_restart_note, t.app_name(app)) if restart else "",
     )
 
 

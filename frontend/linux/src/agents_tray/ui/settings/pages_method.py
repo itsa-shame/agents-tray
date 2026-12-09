@@ -12,12 +12,13 @@ from __future__ import annotations
 
 from gi.repository import Gtk
 
+from agents_tray.design import icons
 from agents_tray.presentation.settings.rows import LaunchMethodRow
 from agents_tray.presentation.settings.view_model import SettingsViewModel
 from agents_tray.protocol.models import StopAction
 from agents_tray.ui.app_icon import AppIcon
 from agents_tray.ui.automation import tag_model
-from agents_tray.ui.controls import ButtonKind, CardButton
+from agents_tray.ui.controls import ButtonKind, CardButton, Glyph
 from agents_tray.ui.settings.controls import Binder, Check, OptionRow, RadioGroup, Select, check_button
 from agents_tray.ui.settings.layout import (
     HELP_MARGIN,
@@ -47,6 +48,7 @@ from agents_tray.ui.settings.layout import (
 from agents_tray.ui.widgets import fill, hbox, label, vbox
 
 _NAME_SPACING = 8
+_RESTART_SPACING = 6
 _NO_PLUGIN = "—"
 
 
@@ -198,6 +200,8 @@ class MethodPage(Gtk.Box):
             install.set_halign(Gtk.Align.START)
             install.set_sensitive(item.can_install)
             return install
+        if item.show_restart:
+            return _restart(item)
         if item.has_helper_text:
             state = cell_label("at-secondary")
             state.set_label(item.helper_text)
@@ -206,6 +210,20 @@ class MethodPage(Gtk.Box):
         dash = cell_label("at-tertiary")
         dash.set_label(_NO_PLUGIN)
         return dash
+
+
+def _restart(item: LaunchMethodRow) -> Gtk.Widget:
+    """The IDE runs without the plugin just installed: a yellow warning sign and "Restart needed", the tooltip says what
+    to restart."""
+    sign = Glyph(icons.WARNING)
+    sign.add_css_class("at-caution")
+    text = cell_label("at-secondary")
+    text.set_label(item.restart_text)
+    text.set_hexpand(True)  # the rest of the cell (a cell label asks for no width of its own)
+    line = hbox(_RESTART_SPACING, sign, text)
+    line.set_tooltip_text(item.restart_tip)
+    line.set_name("plugin-restart")
+    return line
 
 
 def _name(item: LaunchMethodRow) -> Gtk.Widget:

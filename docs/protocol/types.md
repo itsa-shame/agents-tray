@@ -497,6 +497,7 @@ An app found on this machine that agents can start in (a launch method): a termi
 | `icon` | string | yes | Where a client reads the app's icon: an executable, an app bundle, an image file (a JetBrains IDE's SVG), or a name in the icon theme (Linux); null = the client's own glyph for the kind. |
 | `version` | string | yes | The app's version when the scan read one. |
 | `helper` | [LaunchHelperState](#launchhelperstate) |  |  |
+| `restartPending` | boolean | yes | True while the IDE has not loaded the plugin `launch.installHelper` just put in (a JetBrains IDE loads it at its next start; until a helper of it attaches): the Method page shows a yellow sign asking for a restart. A launch in it waits and opens once the IDE is back. |
 
 ### LaunchAppsSnapshot
 
@@ -609,7 +610,6 @@ The terminal or the IDE took the launch.
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
 | `launchId` | string | yes | Names the launch in `launch.settled`, which tells when its agent opened; an agent's launch (`launch.launch`) has one, the other terminals (a sign-in token, an install) none. |
-| `restartIde` | string | yes | The IDE's name when it runs without the plugin `launch.installHelper` just put in (a JetBrains IDE loads it at its next start): the launch waits, and its agent opens once the user restarts the IDE. The clients say so. |
 
 ### LaunchSettled
 

@@ -305,7 +305,7 @@ STRINGS: Mapping[str, str] = MappingProxyType(
         "RenameAccount": "Переименовать",
         "RescanTip": "Пересканировать и обновить список версий",
         "ResetsIn": "сброс через {0}",
-        "RestartIdeText": "Перезапустите {0}, чтобы он загрузил только что установленный плагин Agents Tray. Агент откроется в нём после перезапуска.",
+        "RestartNeeded": "Нужен перезапуск",
         "Resume": "Продолжить",
         "Running": "запущена",
         "SaveButton": "Сохранить",

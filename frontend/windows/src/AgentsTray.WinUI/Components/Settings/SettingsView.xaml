@@ -1235,6 +1235,14 @@
                                                                            Style="{StaticResource TypeBody}" VerticalAlignment="Center"
                                                                            Foreground="{StaticResource TextSecondaryBrush}"
                                                                            AutomationProperties.AutomationId="plugin-state" />
+                                                                <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind ShowRestart}"
+                                                                            VerticalAlignment="Center" ToolTipService.ToolTip="{x:Bind RestartTip}"
+                                                                            AutomationProperties.AutomationId="plugin-restart">
+                                                                    <controls:Glyph Icon="{x:Bind design:Icons.Warning}"
+                                                                                    Stroke="{StaticResource CautionBrush}" VerticalAlignment="Center" />
+                                                                    <TextBlock Text="{x:Bind RestartText}" Style="{StaticResource TypeBody}"
+                                                                               VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
+                                                                </StackPanel>
                                                                 <TextBlock Text="—" Visibility="{x:Bind NeedsNoPlugin}"
                                                                            Style="{StaticResource TypeBody}" VerticalAlignment="Center"
                                                                            Foreground="{StaticResource TextTertiaryBrush}" />

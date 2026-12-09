@@ -162,17 +162,11 @@ class AgentActionsCore:
         spawn(self._launch_watched(request), _log, "launch")
 
     async def _launch_watched(self, request: LaunchRequest) -> None:
-        """An agent's launch; one that started is told by its id ("New agent" looks busy until it settles). An IDE that
-        runs without the plugin just installed keeps the launch waiting until it is restarted: the user is told so."""
+        """An agent's launch; one that started is told by its id ("New agent" looks busy until it settles)."""
         outcome = await _outcome_of(self._backend.launch.launch(request))
-        if not isinstance(outcome, LaunchOutcomeStarted):
-            await self._tell_outcome(outcome, self._texts.launch_error)
-            return
-        if outcome.launch_id is not None:
+        if isinstance(outcome, LaunchOutcomeStarted) and outcome.launch_id is not None:
             self.launch_started.emit(outcome.launch_id)
-        if outcome.restart_ide is not None:
-            texts = self._texts
-            await self.info(texts.format_with(texts.restart_ide_text, outcome.restart_ide))
+        await self._tell_outcome(outcome, self._texts.launch_error)
 
     def _default_account_id(self, agent: AgentKind) -> str:
         """The subscription a request for the agent carries: its default one."""

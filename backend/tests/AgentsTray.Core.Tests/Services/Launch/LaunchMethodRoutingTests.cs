@@ -114,18 +114,19 @@ public class LaunchMethodRoutingTests
     }
 
     [Fact]
-    public void A_jetbrains_ide_waiting_for_its_restart_is_named_and_no_other_ide_is()
+    public void An_ide_waiting_for_its_restart_is_marked_in_the_apps()
     {
+        using var dir = new TempDir();
+        dir.Write("local/Programs/Microsoft VS Code/Code.exe", "");
         var ide = new FakeIdeHelpers();
-        var rider = new LaunchApp("rider", LaunchAppKind.JetBrains, "Rider 2026.3", @"C:\Tools\rider64.exe");
-        var neovim = new LaunchApp(LaunchAppIds.Neovim, LaunchAppKind.Neovim, "LazyVim", @"C:\Tools\nvim.exe");
+        var (service, _, _) = Make(dir, ide);
 
-        Assert.Null(IdeRestart.NameIfAwaited(rider, ide));
+        Assert.All(service.Apps(true).Apps, app => Assert.Null(app.RestartPending));
 
-        ide.AwaitRestart("rider");
-        ide.AwaitRestart(LaunchAppIds.Neovim);
-        Assert.Equal("Rider 2026.3", IdeRestart.NameIfAwaited(rider, ide));
-        Assert.Null(IdeRestart.NameIfAwaited(neovim, ide)); // a new Neovim loads it: nothing to restart
+        ide.AwaitRestart(LaunchAppIds.VsCode);
+        var apps = service.Apps(false).Apps;
+        Assert.True(apps.Single(app => app.Id == LaunchAppIds.VsCode).RestartPending);
+        Assert.All(apps.Where(app => app.Id != LaunchAppIds.VsCode), app => Assert.Null(app.RestartPending));
     }
 
     [Fact]

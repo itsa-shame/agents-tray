@@ -1272,6 +1272,7 @@ private let englishTexts: [String: String] = [
     "UpdatePlugin": "Update Plugin",
     "InstallingPlugin": "Installing…",
     "PluginRestartNote": "Restart {0} to load the plugin.",
+    "RestartNeeded": "Restart needed",
     "PluginInstallFailed": "The plugin was not installed: {0}",
     "MethodSaveBlocked": "Install the plugin of {0} to save, or choose another method.",
     "MethodSubscriptionsHelp": "This subscription's agents start in the method checked here; Default follows the method of All subscriptions.",
@@ -1295,7 +1296,6 @@ private let englishTexts: [String: String] = [
     "AppMissingText": "{0} is not on this computer any more. Choose another launch method in Settings › Launch › Method.",
     "HelperMissingText": "{0} has no Agents Tray plugin yet. Install it in Settings › Launch › Method.",
     "HelperSilentText": "{0} opened the folder but did not start the agent. If the plugin was installed just now, restart {0}; also check that the plugin is enabled.",
-    "RestartIdeText": "Restart {0} so that it loads the Agents Tray plugin installed just now. The agent opens in it once {0} is back.",
     "OpenMethodSettings": "Open Settings",
     "SearchWordsMethod": "launch method terminal ide vs code vscode cursor jetbrains rider idea intellij webstorm pycharm clion goland plugin wezterm alacritty iterm ghostty kitty console",
 ]
@@ -1722,6 +1722,7 @@ private let russianTexts: [String: String] = [
     "UpdatePlugin": "Обновить плагин",
     "InstallingPlugin": "Установка…",
     "PluginRestartNote": "Перезапустите {0}, чтобы загрузить плагин.",
+    "RestartNeeded": "Нужен перезапуск",
     "PluginInstallFailed": "Плагин не установлен: {0}",
     "MethodSaveBlocked": "Установите плагин для {0}, чтобы сохранить, или выберите другой способ.",
     "MethodSubscriptionsHelp": "Агенты этой подписки запускаются отмеченным здесь способом; «По умолчанию» берёт способ из «Все подписки».",
@@ -1745,7 +1746,6 @@ private let russianTexts: [String: String] = [
     "AppMissingText": "{0} больше нет на этом компьютере. Выберите другой способ запуска в Настройки › Запуск › Способ запуска.",
     "HelperMissingText": "В {0} ещё нет плагина Agents Tray. Установите его в Настройки › Запуск › Способ запуска.",
     "HelperSilentText": "{0} открыл папку, но не запустил агента. Если плагин только что установлен, перезапустите {0}; также проверьте, что плагин включён.",
-    "RestartIdeText": "Перезапустите {0}, чтобы он загрузил только что установленный плагин Agents Tray. Агент откроется в нём после перезапуска.",
     "OpenMethodSettings": "Открыть настройки",
     "SearchWordsMethod": "способ запуска терминал среда разработки иде плагин консоль",
 ]

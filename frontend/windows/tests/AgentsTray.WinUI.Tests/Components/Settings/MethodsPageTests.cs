@@ -64,6 +64,23 @@ public class MethodsPageTests
     }
 
     [Fact]
+    public void An_ide_waiting_for_its_restart_shows_the_sign_instead_of_its_plugin_state()
+    {
+        var apps = Apps with
+        {
+            Apps = Apps.Apps.Select(app => app.Id == LaunchAppIds.VsCode ? app with { RestartPending = true } : app).ToList()
+        };
+        var rows = MethodsPage.Rows(apps, LaunchMethods.None, MethodsPage.AllScope, T, new HashSet<string>(),
+            new Dictionary<string, string>(), Nothing, Nothing);
+        var vsCode = rows.Single(row => row.Id == LaunchAppIds.VsCode);
+
+        Assert.True(vsCode.ShowRestart);
+        Assert.False(vsCode.HasHelperText);
+        Assert.Equal((T.RestartNeeded, "Restart Visual Studio Code to load the plugin."), (vsCode.RestartText, vsCode.RestartTip));
+        Assert.All(rows.Where(row => row.Id != LaunchAppIds.VsCode), row => Assert.False(row.ShowRestart));
+    }
+
+    [Fact]
     public void The_select_lists_all_subscriptions_first_then_each_by_its_key()
     {
         var options = MethodsPage.ScopeOptions([Work], T);

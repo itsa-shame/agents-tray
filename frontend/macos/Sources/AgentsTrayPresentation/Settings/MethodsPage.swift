@@ -27,12 +27,18 @@ public struct MethodRow: Sendable, Hashable, Identifiable {
     public let isInstalling: Bool
     /// What the last install said: "restart WebStorm", or why it failed; "" otherwise.
     public let note: String
+    /// "Restart needed" while the IDE has not loaded the plugin just installed (a yellow sign before it); "" otherwise.
+    public let restartText: String
+    /// The restart sign's tooltip: "Restart WebStorm to load the plugin."; "" without the sign.
+    public let restartTip: String
 
     public var hasTag: Bool { !tag.isEmpty }
-    /// The plugin's state stands where "Install Plugin" would: an IDE that has the current plugin.
-    public var hasHelperText: Bool { !helperText.isEmpty && !showInstall }
+    /// The IDE must restart to load its new plugin: the sign stands where the plugin's state would.
+    public var isRestartPending: Bool { !restartText.isEmpty }
+    /// The plugin's state stands where "Install Plugin" would: an IDE that has the current plugin, loaded.
+    public var hasHelperText: Bool { !helperText.isEmpty && !showInstall && !isRestartPending }
     /// A terminal (or "Default (…)") needs no plugin: its plugin cell shows a dash.
-    public var needsNoPlugin: Bool { helperText.isEmpty && !showInstall }
+    public var needsNoPlugin: Bool { helperText.isEmpty && !showInstall && !isRestartPending }
     public var canInstall: Bool { showInstall && !isInstalling }
 }
 
@@ -109,8 +115,8 @@ public enum MethodsPage {
         app.lacksPlugin ? Texts.format(t.methodPluginNeeded, t.appName(app)) : t.appName(app)
     }
 
-    /// An app's row: its tag and version, the plugin's state and "Install Plugin" (or "Update Plugin") for an IDE that
-    /// lacks the current plugin.
+    /// An app's row: its tag and version, the plugin's state, "Install Plugin" (or "Update Plugin") for an IDE that lacks
+    /// the current plugin, and "Restart needed" for one that has not loaded the plugin just installed.
     private static func row(_ app: LaunchApp, _ apps: LaunchAppsSnapshot, _ t: Texts, isChecked: Bool,
                             isInstalling: Bool, note: String) -> MethodRow
     {
@@ -119,14 +125,18 @@ public enum MethodsPage {
         let detail = [tag, version, app.path].filter { !$0.isEmpty }.joined(separator: " · ")
         let showInstall = app.isIde && (app.helper == .missing || app.helper == .outdated)
         let installText = isInstalling ? t.installingPlugin : app.helper == .outdated ? t.updatePlugin : t.installPlugin
+        let restarts = app.needsRestart && !showInstall
         return MethodRow(id: app.id, app: app, name: t.appName(app), tag: tag, version: version, detail: detail,
                          isDefault: isChecked, isNone: false, helperText: t.helperStateText(app.helper),
-                         showInstall: showInstall, installText: installText, isInstalling: isInstalling, note: note)
+                         showInstall: showInstall, installText: installText, isInstalling: isInstalling, note: note,
+                         restartText: restarts ? t.restartNeeded : "",
+                         restartTip: restarts ? Texts.format(t.pluginRestartNote, t.appName(app)) : "")
     }
 
     /// "Default (…)" or a chosen app this Mac lacks: a name and nothing else.
     private static func plainRow(_ id: String, _ name: String, isChecked: Bool) -> MethodRow {
         MethodRow(id: id, app: nil, name: name, tag: "", version: "", detail: "", isDefault: isChecked, isNone: true,
-                  helperText: "", showInstall: false, installText: "", isInstalling: false, note: "")
+                  helperText: "", showInstall: false, installText: "", isInstalling: false, note: "", restartText: "",
+                  restartTip: "")
     }
 }

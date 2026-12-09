@@ -28,9 +28,11 @@ public struct LaunchApp: WireModel {
     public let icon: String?
     public let version: String?
     public let helper: LaunchHelperState
+    /// True while the IDE has not loaded the plugin just installed (a JetBrains IDE, until its next start); else nil.
+    public let restartPending: Bool?
 
     public init(id: String, kind: LaunchAppKind, name: String, path: String, icon: String? = nil,
-                version: String? = nil, helper: LaunchHelperState = .notNeeded) {
+                version: String? = nil, helper: LaunchHelperState = .notNeeded, restartPending: Bool? = nil) {
         self.id = id
         self.kind = kind
         self.name = name
@@ -38,6 +40,7 @@ public struct LaunchApp: WireModel {
         self.icon = icon
         self.version = version
         self.helper = helper
+        self.restartPending = restartPending
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -48,6 +51,7 @@ public struct LaunchApp: WireModel {
         case icon
         case version
         case helper
+        case restartPending
     }
 
     public init(from decoder: any Decoder) throws {
@@ -59,6 +63,7 @@ public struct LaunchApp: WireModel {
         icon = try container.decodeIfPresent(String.self, forKey: .icon)
         version = try container.decodeIfPresent(String.self, forKey: .version)
         helper = try container.decodeIfPresent(LaunchHelperState.self, forKey: .helper) ?? .notNeeded
+        restartPending = try container.decodeIfPresent(Bool.self, forKey: .restartPending)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -70,6 +75,7 @@ public struct LaunchApp: WireModel {
         try container.encodeIfPresent(icon, forKey: .icon)
         try container.encodeIfPresent(version, forKey: .version)
         try container.encode(helper, forKey: .helper)
+        try container.encodeIfPresent(restartPending, forKey: .restartPending)
     }
 }
 

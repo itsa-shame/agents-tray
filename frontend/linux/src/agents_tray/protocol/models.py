@@ -343,6 +343,7 @@ class LaunchApp:
     icon: str | None = None
     version: str | None = None
     helper: LaunchHelperState
+    restart_pending: bool | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -418,7 +419,6 @@ class LaunchOutcomeHelperMissing:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LaunchOutcomeStarted:
     launch_id: str | None = None
-    restart_ide: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -893,6 +893,7 @@ register(
         Field("icon", "icon", opt(STR)),
         Field("version", "version", opt(STR)),
         Field("helper", "helper", enum_of(LaunchHelperState)),
+        Field("restart_pending", "restartPending", opt(BOOL)),
     ),
 )
 register(
@@ -966,10 +967,7 @@ register(
 )
 register(
     LaunchOutcomeStarted,
-    (
-        Field("launch_id", "launchId", opt(STR)),
-        Field("restart_ide", "restartIde", opt(STR)),
-    ),
+    (Field("launch_id", "launchId", opt(STR)),),
 )
 register(
     LaunchSettled,
