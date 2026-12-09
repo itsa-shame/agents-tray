@@ -33,12 +33,13 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   is told at once. The JetBrains plugin is written in Kotlin now.
 - The plugins' pages in the IDEs (VS Code's Details, a JetBrains IDE's Settings › Plugins) say what the plugin does and
   how Agents Tray talks to it, with the app's icon.
-- **Neovim** is a launch method too: the agent runs in a terminal docked at the bottom of the folder's tab page (a
-  second one beside it, 40 % of the height, like LazyVim's terminal), started by the tray's Neovim plugin, which
-  **Install Plugin** copies into Neovim's own package folder with a small loader, so that lazy.nvim and LazyVim, which
-  leave the package folders out, load it too. A Neovim that already has the folder open takes the agent; otherwise a terminal opens with Neovim in the
-  folder. Clicking the session goes back to the agent's window, and **Stop** closes it (or quits Neovim when nothing is
-  unsaved). `require('agents_tray').setup({ position = 'right' })` docks it on the right, `'tab'` gives it a tab page.
+- **LazyVim** is a launch method too (Neovim set up with LazyVim; a Neovim without it is not offered): the agent
+  runs in a Snacks terminal in the bottom panel, the one Ctrl+/ opens, beside the shell terminal there. The tray's
+  plugin, which **Install Plugin** copies into Neovim's package folder with a small loader (lazy.nvim leaves package
+  folders out), adds a picker of the agents, keys in the AI group (`<leader>a`), the agents' count in the status line,
+  and takes the project's root as the folder it has open. A LazyVim that has the folder open takes the agent;
+  otherwise a terminal opens with Neovim in the folder. Clicking the session brings the agent's terminal back (also
+  after Ctrl+/ hid it), and **Stop** closes it (or quits Neovim when nothing is unsaved).
 - A folder reached through a link (macOS's `/tmp` and `/var` are links to `/private/…`) counts as the same folder for
   the IDEs that have it open.
 

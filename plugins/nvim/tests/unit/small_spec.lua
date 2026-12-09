@@ -38,11 +38,6 @@ t.describe('tray run', function()
 end)
 
 t.describe('terminal rules', function()
-  t.it('starts jobs with jobstart({term = true}) from 0.11, with termopen() on 0.10', function()
-    t.truthy(terminal.uses_jobstart_term(function(feature) return feature == 'nvim-0.11' and 1 or 0 end))
-    t.falsy(terminal.uses_jobstart_term(function() return 0 end))
-  end)
-
   t.it('names a buffer after its title, and numbers a taken name', function()
     local taken = {}
     local function exists(name) return taken[name] == true end
@@ -78,13 +73,24 @@ t.describe('terminal rules', function()
 end)
 
 t.describe('autostart', function()
-  t.it('starts with a UI, waits for one without, never nested or when turned off', function()
-    t.eq(autostart.decide({ has_ui = true }), 'start')
-    t.eq(autostart.decide({ autostart = true, has_ui = true }), 'start')
-    t.eq(autostart.decide({ has_ui = false }), 'wait-ui')
-    t.eq(autostart.decide({ nested = true, has_ui = true }), 'nested')
-    t.eq(autostart.decide({ autostart = false, has_ui = true }), 'off')
-    t.eq(autostart.decide({ autostart = 0, has_ui = true }), 'off')
+  local ready = { has_ui = true, supported = true, very_lazy_done = true }
+  local function with(changes) return vim.tbl_extend('force', ready, changes) end
+
+  t.it('starts in LazyVim once VeryLazy fired, with a UI', function()
+    t.eq(autostart.decide(ready), 'start')
+    t.eq(autostart.decide(with({ autostart = true })), 'start')
+  end)
+
+  t.it('waits for VeryLazy, then for a UI', function()
+    t.eq(autostart.decide(with({ very_lazy_done = false, supported = false })), 'wait-very-lazy')
+    t.eq(autostart.decide(with({ has_ui = false })), 'wait-ui')
+  end)
+
+  t.it('stays off outside LazyVim, nested, or when turned off', function()
+    t.eq(autostart.decide(with({ supported = false })), 'no-lazyvim')
+    t.eq(autostart.decide(with({ nested = true })), 'nested')
+    t.eq(autostart.decide(with({ autostart = false })), 'off')
+    t.eq(autostart.decide(with({ autostart = 0 })), 'off')
   end)
 end)
 

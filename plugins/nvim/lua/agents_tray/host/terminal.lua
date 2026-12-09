@@ -1,29 +1,19 @@
--- The agents' terminals in Neovim: the tray's CLI as a terminal job in a window of the launch's folder (a dock at the
--- bottom of its tab page by default, host/dock.lua), the buffer named `agents-tray://<title>`. The buffer is unlisted
--- and hidden rather than unloaded when its window closes (the agent keeps running; ide.focus shows it again). When the
--- process ends, or the Agents Tray closes it, its windows close (a tab page's last window shows an empty buffer
--- instead; with the 'tab' position the tab page closes), the buffer is wiped (no "[Process exited]" stays) and the
--- helper is told; also when the user deletes the buffer.
+-- The agents' terminals: Snacks terminals (Snacks.terminal.open), so an agent opens in the panel LazyVim's <C-/>
+-- terminal uses, beside the terminals already there, with Snacks' winbar ("N: title"), in the tab page of its folder
+-- (host/tabs.lua). The buffer is renamed `agents-tray://<title>` (host/session.lua says why). Hiding the window (q, or
+-- the toggle) keeps the agent running; ide.focus shows it again. When the process ends, or Agents Tray closes it, the
+-- Snacks terminal closes (window and buffer) and the helper is told; also when the user deletes the buffer.
 local constants = require('agents_tray.core.constants')
-local dock = require('agents_tray.host.dock')
+local placement = require('agents_tray.core.placement')
+local tabs = require('agents_tray.host.tabs')
 
 local M = {}
 
 --- Buffer types :qa does not ask about (Neovim's bt_dontwrite).
 local NOT_WRITTEN = { nofile = true, nowrite = true, terminal = true, prompt = true }
 
---- Whether this Neovim starts terminal jobs with jobstart({term = true}) (0.11 and newer) or termopen() (0.10).
-function M.uses_jobstart_term(has)
-  return has('nvim-0.11') == 1
-end
-
---- Starts `command` (a list: run directly, no shell) as a terminal job in the current buffer.
-function M.start_job(command, cwd, on_exit, has)
-  if M.uses_jobstart_term(has or vim.fn.has) then
-    return vim.fn.jobstart(command, { term = true, cwd = cwd, on_exit = on_exit })
-  end
-  return vim.fn.termopen(command, { cwd = cwd, on_exit = on_exit })
-end
+--- Snacks terminal number 1 is the shell of LazyVim's <C-/>: agents count from 2.
+local FIRST_AGENT_NUMBER = 2
 
 --- The buffer name for a title: `agents-tray://<title>`, with ` (2)`, ` (3)`, ... when `exists(name)` says it is taken.
 function M.buffer_name(title, exists)
@@ -49,11 +39,21 @@ function M.unsaved_names(infos, buftype_of)
   return names
 end
 
---- Whether to enter Terminal mode after showing an agent: only when the user was in Normal or Terminal mode, so the
---- agent is ready for typing (as a VS Code terminal takes the focus) but typing, a selection or a command line in
---- another buffer is never switched to another mode.
+--- Whether to enter Terminal mode when an agent opens: only when the user was in Normal or Terminal mode, so typing,
+--- a selection or a command line in another buffer is never switched to another mode.
 function M.enters_terminal_mode(mode)
   return mode == 'n' or mode == 'nt' or mode == 't'
+end
+
+--- The Snacks number for a new agent: past every Snacks terminal's (b:snacks_terminal.id), at least 2.
+function M.next_number(numbers)
+  local highest = FIRST_AGENT_NUMBER - 1
+  for _, number in ipairs(numbers) do
+    if type(number) == 'number' and number > highest then
+      highest = number
+    end
+  end
+  return highest + 1
 end
 
 local function name_exists(name)
@@ -102,49 +102,81 @@ local function window_of(buf)
   return windows[1]
 end
 
+--- The terminal job of a buffer (its channel), or nil when the buffer is no running terminal.
+local function terminal_job(buf)
+  if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= 'terminal' then
+    return nil
+  end
+  local channel = vim.bo[buf].channel
+  return channel > 0 and channel or nil
+end
+
 --- Whether a job still runs.
 local function running(job)
   return job ~= nil and vim.fn.jobwait({ job }, 0)[1] == -1
 end
 
-local function enter_terminal_mode(mode, buf)
-  if M.enters_terminal_mode(mode) and vim.bo[buf].buftype == 'terminal' then
-    vim.cmd('startinsert')
+--- The Snacks terminals there are now (a set of their objects).
+local function panels(snacks)
+  local ok, list = pcall(function()
+    return snacks.terminal.list()
+  end)
+  local set = {}
+  for _, panel in ipairs(ok and list or {}) do
+    set[panel] = true
+  end
+  return set
+end
+
+--- Closes the Snacks terminals an open that failed left (also when Snacks.terminal.open raised before returning one).
+local function discard_new_panels(snacks, before, panel)
+  local leftovers = panel and { [panel] = true } or {}
+  for known in pairs(panels(snacks)) do
+    if not before[known] then
+      leftovers[known] = true
+    end
+  end
+  for leftover in pairs(leftovers) do
+    pcall(function()
+      leftover:close()
+    end)
   end
 end
 
 --- options = {
 ---   os, logger, augroup,
 ---   placement(): { position, size } (core/placement.lua), read at each open,
----   start_job(command, cwd, on_exit) -> job id, stop_job(job): M.start_job and jobstop unless a test gives others,
---- }. Returns the host the helper drives (see core/ide/helper.lua).
+---   snacks(): the Snacks module (host/lazyvim.lua), root(buf): a buffer's project root,
+---   job_of(buf), stop_job(job): the terminal job of a buffer and jobstop, unless a test gives others,
+--- }. Returns the host the helper drives (see core/ide/helper.lua), with toggle() and terminals() besides.
 function M.new(options)
   local logger, augroup = options.logger, options.augroup
-  local start_job = options.start_job or M.start_job
+  local job_of = options.job_of or terminal_job
   local stop_job = options.stop_job or vim.fn.jobstop
   local open_terminals = {} -- launch id -> terminal, while it runs
+  local order = {} -- launch ids, oldest first
   local finished = {} -- terminal -> true
   local listeners = {}
 
-  local function is_agent(buf)
-    for _, terminal in pairs(open_terminals) do
-      if terminal.buf == buf then
-        return true
-      end
-    end
-    return false
+  local function numbers()
+    local snacks = options.snacks()
+    local ok, list = pcall(function()
+      return snacks.terminal.list()
+    end)
+    return vim.tbl_map(function(panel)
+      local info = vim.b[panel.buf].snacks_terminal
+      return type(info) == 'table' and info.id or nil
+    end, ok and list or {})
   end
 
-  --- The wipe closes its windows; in a dock, a tab page's last window shows an empty buffer instead (with the 'tab'
-  --- position the tab page closes).
-  local function remove_buffer(terminal)
-    if not vim.api.nvim_buf_is_valid(terminal.buf) then
-      return
+  --- The Snacks terminal closes (its window, and its buffer, whose wipe ends the job).
+  local function remove(terminal)
+    pcall(function()
+      terminal.panel:close()
+    end)
+    if vim.api.nvim_buf_is_valid(terminal.buf) then
+      pcall(vim.api.nvim_buf_delete, terminal.buf, { force = true })
     end
-    if terminal.position ~= 'tab' then
-      dock.keep_last_windows(terminal.buf)
-    end
-    pcall(vim.api.nvim_buf_delete, terminal.buf, { force = true })
   end
 
   local function finish(terminal, why, later)
@@ -153,13 +185,16 @@ function M.new(options)
     end
     finished = vim.tbl_extend('force', finished, { [terminal] = true })
     open_terminals = without(open_terminals, terminal.launch)
+    order = vim.tbl_filter(function(id)
+      return id ~= terminal.launch
+    end, order)
     logger.info(string.format('The terminal of launch %s closed: %s.', terminal.launch, why))
     if later then
       vim.schedule(function()
-        remove_buffer(terminal)
+        remove(terminal)
       end)
     else
-      remove_buffer(terminal)
+      remove(terminal)
     end
     for _, listener in ipairs(vim.list_slice(listeners, 1)) do
       listener(terminal)
@@ -176,75 +211,81 @@ function M.new(options)
         finish(terminal, 'its buffer was closed', true)
       end,
     })
+    vim.api.nvim_create_autocmd('TermClose', {
+      group = augroup,
+      buffer = terminal.buf,
+      once = true,
+      desc = 'Agents Tray: close an agent terminal whose process ended',
+      callback = function()
+        local status = type(vim.v.event) == 'table' and vim.v.event.status or nil
+        finish(terminal, 'its process ended with code ' .. tostring(status), true)
+      end,
+    })
   end
 
-  --- Starts the launch in the current (new, empty) buffer; returns the terminal.
-  local function start_here(open, buf, position, started)
-    local terminal
-    local job = start_job(open.command, open.folder, function(_, code)
-      if terminal ~= nil then
-        finish(terminal, string.format('its process ended with code %d', code), true)
-      end
-    end)
-    if job == 0 then
-      error('Neovim refused the command (invalid arguments).', 0)
-    elseif job == -1 then
-      error(open.command[1] .. ' is not executable.', 0)
-    end
-    started(job)
-    vim.bo[buf].buflisted = false
-    vim.bo[buf].bufhidden = 'hide'
-    rename(buf, M.buffer_name(open.title, name_exists))
-    vim.b[buf].agents_tray_launch = open.launch
-    terminal = { launch = open.launch, buf = buf, job = job, folder = open.folder, title = open.title, position = position }
-    watch(terminal)
-    return terminal
+  local function go_to_tab(folder)
+    vim.api.nvim_set_current_tabpage(tabs.target(folder, options.os, options.root))
   end
 
   local host = {}
 
-  --- Opens the launch's terminal where the placement says and shows it; raises (leaving nothing behind) when Neovim
-  --- cannot.
+  --- Opens the launch's Snacks terminal in its folder's tab page and focuses it; raises (leaving nothing behind)
+  --- when Snacks or the command cannot.
   function host.open(open)
     local mode = vim.api.nvim_get_mode().mode
-    local place = options.placement()
-    local win = dock.open_window(place, open.folder, options.os, nil, is_agent)
-    local buf = vim.api.nvim_win_get_buf(win)
-    local job = nil
-    local ok, result = pcall(start_here, open, buf, place.position, function(started)
-      job = started
-    end)
-    if not ok then
-      dock.discard(win, place)
-      pcall(vim.api.nvim_buf_delete, buf, { force = true })
-      if running(job) then
-        pcall(stop_job, job)
-      end
-      error(result, 0)
+    local snacks = options.snacks()
+    if snacks == nil then
+      error('Snacks (snacks.nvim) is not available.', 0)
     end
-    open_terminals = vim.tbl_extend('force', open_terminals, { [open.launch] = result })
-    enter_terminal_mode(mode, buf)
-    return result
+    go_to_tab(open.folder)
+    local before = panels(snacks)
+    local ok, panel = pcall(snacks.terminal.open, vim.list_slice(open.command, 1), {
+      cwd = open.folder,
+      count = M.next_number(numbers()),
+      interactive = true,
+      auto_close = false, -- the plugin closes it on any exit (Snacks keeps it on an error exit) and reports it
+      start_insert = M.enters_terminal_mode(mode),
+      win = placement.snacks_window(options.placement()),
+    })
+    local buf = ok and type(panel) == 'table' and panel.buf or nil
+    local job = buf and job_of(buf)
+    if job == nil then
+      discard_new_panels(snacks, before, ok and panel or nil)
+      error(open.command[1] .. ' is not executable' .. (ok and '.' or (' (' .. tostring(panel) .. ').')), 0)
+    end
+    rename(buf, M.buffer_name(open.title, name_exists))
+    vim.b[buf].agents_tray_launch = open.launch
+    vim.b[buf].term_title = open.title -- Snacks' winbar shows it until the agent sets a title of its own
+    local terminal = { launch = open.launch, buf = buf, job = job, folder = open.folder, title = open.title, panel = panel }
+    watch(terminal)
+    open_terminals = vim.tbl_extend('force', open_terminals, { [open.launch] = terminal })
+    order = vim.list_extend(vim.list_slice(order, 1), { open.launch })
+    return terminal
   end
 
-  --- Goes to the agent's window; when none shows it any more (its window was closed, the agent kept running), opens
-  --- one where the placement says (the dock of its folder's tab page). False when the agent is gone.
+  --- Whether an agent's terminal shows in a window.
+  function host.visible(terminal)
+    return vim.api.nvim_buf_is_valid(terminal.buf) and window_of(terminal.buf) ~= nil
+  end
+
+  --- Goes to the agent's window; when it is hidden, shows it again (in its folder's tab page) and focuses it. Snacks
+  --- enters Terminal mode on entering an agent's terminal, as with its other terminals. False when the agent is gone.
   function host.focus(terminal)
     if finished[terminal] or not vim.api.nvim_buf_is_valid(terminal.buf) then
       return false
     end
-    local mode = vim.api.nvim_get_mode().mode
     local win = window_of(terminal.buf)
     if win ~= nil then
       vim.api.nvim_set_current_win(win)
-    else
-      dock.open_window(options.placement(), terminal.folder, options.os, terminal.buf, is_agent)
+      return true
     end
-    enter_terminal_mode(mode, terminal.buf)
+    go_to_tab(terminal.folder)
+    terminal.panel:show()
+    terminal.panel:focus()
     return true
   end
 
-  --- Closes the agent: its windows, then its buffer, whose wipe ends the job. No jobstop before the wipe: on Neovim
+  --- Closes the agent: its Snacks terminal, whose buffer wipe ends the job. No jobstop before the wipe: on Neovim
   --- 0.12 (Windows) a jobstop, then the wipe of a terminal next to a window that just closed, crashes Neovim.
   function host.close(terminal)
     finish(terminal, 'Agents Tray closed it', false)
@@ -258,6 +299,33 @@ function M.new(options)
     for _, terminal in pairs(open_terminals) do
       host.close(terminal)
     end
+  end
+
+  --- Hides the agents shown in the current tab page, or, when none is shown there, shows every hidden agent and
+  --- focuses the last. Returns 'hidden', 'shown' or 'none' (no agents).
+  function host.toggle()
+    local agents = host.terminals()
+    if #agents == 0 then
+      return 'none'
+    end
+    local tab = vim.api.nvim_get_current_tabpage()
+    local shown_here = vim.tbl_filter(function(terminal)
+      local win = window_of(terminal.buf)
+      return win ~= nil and vim.api.nvim_win_get_tabpage(win) == tab
+    end, agents)
+    if #shown_here > 0 then
+      for _, terminal in ipairs(shown_here) do
+        terminal.panel:hide()
+      end
+      return 'hidden'
+    end
+    for _, terminal in ipairs(agents) do
+      if window_of(terminal.buf) == nil then
+        terminal.panel:show()
+      end
+    end
+    host.focus(agents[#agents])
+    return 'shown'
   end
 
   function host.on_closed(listener)
@@ -275,9 +343,11 @@ function M.new(options)
     end)
   end
 
-  --- The running agent terminals, for :checkhealth.
+  --- The running agent terminals, oldest first.
   function host.terminals()
-    return vim.tbl_values(open_terminals)
+    return vim.tbl_map(function(id)
+      return open_terminals[id]
+    end, order)
   end
 
   return host

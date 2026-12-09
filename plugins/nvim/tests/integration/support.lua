@@ -65,6 +65,37 @@ function M.install_loader(root, site)
   return target
 end
 
+--- snacks.nvim for the tests: `.tests/snacks.nvim` (git-ignored; scripts/ci-linux.sh clones it), or nil.
+function M.snacks_folder(root)
+  local folder = root .. '/.tests/snacks.nvim'
+  return vim.fn.filereadable(folder .. '/lua/snacks/init.lua') == 1 and folder or nil
+end
+
+--- A fake LazyVim global, as Lua code (for child Neovims too): LazyVim.root.get({ buf }) gives
+--- `_G.AGENTS_TRAY_TEST_ROOTS[buf]`, else the global working folder.
+M.FAKE_LAZYVIM = [[
+_G.AGENTS_TRAY_TEST_ROOTS = _G.AGENTS_TRAY_TEST_ROOTS or {}
+_G.LazyVim = _G.LazyVim or {
+  root = setmetatable({
+    get = function(opts)
+      return _G.AGENTS_TRAY_TEST_ROOTS[opts and opts.buf or vim.api.nvim_get_current_buf()] or vim.fn.getcwd(-1, -1)
+    end,
+  }, { __call = function(self, opts) return self.get(opts) end }),
+}
+]]
+
+--- Puts snacks.nvim on 'runtimepath' and the fake LazyVim in place in this Neovim; false without snacks.nvim.
+function M.lazyvim_here(root)
+  local snacks = M.snacks_folder(root)
+  if snacks == nil then
+    return false
+  end
+  vim.opt.runtimepath:prepend(snacks)
+  assert(loadstring(M.FAKE_LAZYVIM))()
+  require('snacks')
+  return true
+end
+
 --- The backend's channel for a data folder, computed here on its own (docs/protocol/ide-helpers.md, "The channel").
 function M.endpoint(data)
   if M.windows then

@@ -1,49 +1,57 @@
-# Agents Tray Launcher for Neovim
+# Agents Tray Launcher for LazyVim
 
-Starts your coding agents from Agents Tray (Claude Code, Codex, Antigravity) in a terminal docked at the bottom of
-Neovim, like an IDE's terminal panel.
+Starts your coding agents from Agents Tray (Claude Code, Codex, Antigravity) in LazyVim: each agent runs in a Snacks
+terminal in the bottom panel, the one `<C-/>` opens, beside your shell.
 
-The plugin is a companion to the Agents Tray app and does nothing on its own. Agents Tray installs it and keeps it up
-to date: in Agents Tray, open **Settings › Launch › Method**, choose Neovim and install the plugin there. Restart
-Neovim after the plugin was installed or updated. It needs no setup. It needs Neovim 0.10 or newer.
+The plugin is a companion to the Agents Tray app and does nothing on its own. It is made for LazyVim (Neovim 0.10 or
+newer); in plain Neovim or another configuration it stays off. Agents Tray installs it and keeps it up to date: in
+Agents Tray, open **Settings › Launch › Method**, choose LazyVim and install the plugin there. Restart Neovim after the
+plugin was installed or updated. Nothing goes into your LazyVim configuration.
 
 ## How it works
 
-Each Neovim keeps a local connection to the Agents Tray app on this computer and tells it which folders are open: the
-working folder and every tab page's. When Agents Tray is not running, Neovim waits quietly and connects as soon as it
-starts.
+LazyVim keeps a local connection to the Agents Tray app on this computer and tells it which folders are open: the
+working folders and the project root LazyVim finds for each tab page, so an agent started for a project lands here even
+when the working folder is a subfolder. When Agents Tray is not running, LazyVim waits quietly and connects as soon as
+it starts.
 
-When you start an agent in Agents Tray and its launch method is Neovim:
+When you start an agent in Agents Tray and its launch method is LazyVim:
 
-1. Agents Tray picks a Neovim that has the agent's folder open, or opens a new terminal window running Neovim in that
+1. Agents Tray picks a LazyVim that has the agent's folder open, or opens a new terminal window running Neovim in that
    folder.
-2. It asks that Neovim to start the agent. The plugin checks the request: the folder must be open in this Neovim, and
-   the program must be Agents Tray's own command-line tool.
-3. The plugin opens a terminal that runs the agent, docked at the bottom of the tab page whose working folder is the
-   agent's (across the whole width, 0.4 of the height, like LazyVim's terminal), and puts the cursor in it. A second
-   agent there opens beside the first.
+2. It asks that LazyVim to start the agent. The plugin checks the request: the folder must be open in it, and the
+   program must be Agents Tray's own command-line tool.
+3. The plugin opens the agent as a Snacks terminal in the bottom panel of the folder's tab page, beside the terminals
+   already there (its winbar reads `2: Claude`; the shell is 1), and puts the cursor in it.
 
 Later:
 
-- When you click the session in Agents Tray, the plugin shows its terminal again.
+- When you click the session in Agents Tray, the agent's terminal is shown again and gets the cursor.
 - When you stop the session, the agent ends and its terminal closes. If you chose to close the whole window on Stop in
   Agents Tray's settings, Neovim then quits (`:qa`), but only when no buffer has unsaved changes; otherwise it stays
   open and tells you why.
+
+## In LazyVim
+
+- `q` hides an agent's terminal, as with other Snacks terminals; the agent keeps running. `<C-/>` keeps toggling your
+  shell only. Clicking the session in Agents Tray, the picker or `<leader>aTt` brings the agent back.
+- Keys, in a group of their own under LazyVim's `<leader>a` (AI) group, clear of LazyVim's AI extras:
+  - `<leader>aTt`: toggle the agents (hide the ones shown in this tab page, or show the hidden ones);
+  - `<leader>aTp`: pick an agent: a Snacks picker with each agent's title, folder and state; `<CR>` shows it, `<C-x>`
+    stops it;
+  - `<leader>aTl`: the plugin's log.
+- The statusline (lualine, right side) shows how many agents run here, with a robot icon, and nothing when none do.
+- Options, in `lua/config/autocmds.lua`:
+  `require("agents_tray").setup({ position = "right", size = 0.4, keys = false, lualine = false })`. `position` is
+  Snacks' window position (`"bottom"` by default, `"top"`, `"left"`, `"right"`, `"float"`); `size` is a fraction of the
+  editor (default 0.4) or a number of lines or columns. See `:help agents-tray-setup`.
 
 ## Good to know
 
 - Nothing goes over the network. The connection stays on this computer, and only your user account can use it.
 - Agent terminals are never restored by a session, so an agent never starts again by itself.
-- When an agent ends, its window closes; your other windows and tab pages stay. Closing an agent's window only hides
-  it; clicking it in Agents Tray docks it again.
-- To dock agents at the right, or give each a tab page of its own, call `setup()` in your config:
-  `require("agents_tray").setup({ position = "right", size = 0.4 })`. `position` is `"bottom"` (default), `"right"`
-  or `"tab"`; `size` is a fraction of the editor (default 0.4) or a number of lines or columns. See
-  `:help agents-tray-setup`.
-- Only a Neovim with a user interface connects: not a headless one, and not one started inside another Neovim's
-  terminal (such as git's editor while an agent runs).
 - Agents Tray writes the plugin to Neovim's data folder: the package in
   `site/pack/agents-tray/start/agents-tray-launcher/` and a small loader, `site/plugin/agents-tray-launcher.lua`,
-  which loads it with any plugin manager. lazy.nvim (LazyVim) users need nothing in their config either.
-- To see what the plugin did, run `:AgentsTrayLog`; `:checkhealth agents_tray` shows the connection. The help is
-  `:help agents-tray`.
+  which lets lazy.nvim load it.
+- `:checkhealth agents_tray` shows whether LazyVim, Snacks and the connection are there; `:AgentsTrayLog` shows what the
+  plugin did. The help is `:help agents-tray`.

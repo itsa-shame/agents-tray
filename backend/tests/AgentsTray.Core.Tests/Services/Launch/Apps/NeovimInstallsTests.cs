@@ -10,16 +10,17 @@ public class NeovimInstallsTests
     private static readonly IReadOnlyDictionary<string, string> NoIcons = new Dictionary<string, string>();
 
     [Fact]
-    public void Neovim_on_path_is_an_ide_whose_plugin_goes_into_its_start_packages()
+    public void Neovim_on_path_with_lazyvim_is_an_ide_whose_plugin_goes_into_its_start_packages()
     {
         using var dir = new TempDir();
         var machine = new Machine(dir.Combine("home"), dir.Combine("local"), dir.Combine("roaming"), dir.Combine("pf"));
+        dir.Write(Path.Combine("local", "nvim", "lazyvim.json"), "{}");
 
         var found = NeovimInstalls.Find(HostOs.Windows, machine, name => name == "nvim.exe" ? @"C:\Tools\nvim.exe" : null,
             NoIcons);
 
         Assert.NotNull(found);
-        Assert.Equal((LaunchAppIds.Neovim, LaunchAppKind.Neovim, "Neovim", @"C:\Tools\nvim.exe"),
+        Assert.Equal((LaunchAppIds.Neovim, LaunchAppKind.Neovim, "LazyVim", @"C:\Tools\nvim.exe"),
             (found.App.Id, found.App.Kind, found.App.Name, found.App.Path));
         Assert.True(found.App.IsIde);
         Assert.Equal(LaunchHelperState.Missing, found.App.Helper);
@@ -35,6 +36,8 @@ public class NeovimInstallsTests
             { SystemRoot = dir.Combine("root") };
         var windows = dir.Write(Path.Combine("pf", "Neovim", "bin", "nvim.exe"), "");
         var linux = dir.Write(Path.Combine("root", "usr", "bin", "nvim"), "");
+        dir.Write(Path.Combine("local", "nvim", "lazyvim.json"), "{}");
+        dir.Write(Path.Combine("home", ".config", "nvim", "lazyvim.json"), "{}");
 
         Assert.Equal(windows, NeovimInstalls.Find(HostOs.Windows, machine, _ => null, NoIcons)?.App.Path);
         var onLinux = NeovimInstalls.Find(HostOs.Linux, machine, _ => null,
@@ -44,6 +47,19 @@ public class NeovimInstallsTests
 
         var forOneUser = dir.Write(Path.Combine("home", ".local", "bin", "nvim"), "");
         Assert.Equal(forOneUser, NeovimInstalls.Find(HostOs.MacOS, machine, _ => null, NoIcons)?.App.Path);
+    }
+
+    [Fact]
+    public void Neovim_without_lazyvim_is_not_offered_and_lazyvim_s_own_folder_counts_too()
+    {
+        using var dir = new TempDir();
+        var machine = new Machine(dir.Combine("home"), dir.Combine("local"), dir.Combine("roaming"), dir.Combine("pf"));
+        Func<string, string?> onPath = name => name == "nvim.exe" ? @"C:\Tools\nvim.exe" : null;
+
+        Assert.Null(NeovimInstalls.Find(HostOs.Windows, machine, onPath, NoIcons));
+
+        Directory.CreateDirectory(dir.Combine("local", "nvim-data", "lazy", "LazyVim"));
+        Assert.Equal("LazyVim", NeovimInstalls.Find(HostOs.Windows, machine, onPath, NoIcons)?.App.Name);
     }
 
     [Fact]

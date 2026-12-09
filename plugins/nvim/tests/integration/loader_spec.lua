@@ -7,7 +7,8 @@ local support = require('support')
 local root = _G.AGENTS_TRAY_PLUGIN_ROOT
 local ctx = {}
 
---- A startup like lazy.nvim's (lazy/core/config.lua, loader.lua): the module cache on (vim.loader), plugins off,
+--- A startup like lazy.nvim's with LazyVim (lazy/core/config.lua, loader.lua): the module cache on (vim.loader),
+--- plugins off, snacks.nvim on 'runtimepath' ($AGENTS_TRAY_TEST_SNACKS) and the LazyVim global (a fake),
 --- 'packpath' reset to $VIMRUNTIME,
 --- 'runtimepath' reset to the config folder, <data>/site, $VIMRUNTIME, Neovim's lib folder and the config's after/;
 --- then lazy sources the plugin/ files of every entry but after/ ($VIMRUNTIME's left out here: it does not matter).
@@ -17,7 +18,12 @@ vim.go.loadplugins = false
 local config, data = vim.fn.stdpath('config'), vim.fn.stdpath('data')
 local lib = vim.fn.fnamemodify(vim.v.progpath, ':p:h:h') .. '/lib/nvim'
 vim.go.packpath = vim.env.VIMRUNTIME
-vim.go.runtimepath = table.concat({ config, data .. '/site', vim.env.VIMRUNTIME, lib, config .. '/after' }, ',')
+local entries = { config, data .. '/site', vim.env.VIMRUNTIME, lib, config .. '/after' }
+if (vim.env.AGENTS_TRAY_TEST_SNACKS or '') ~= '' then
+  table.insert(entries, 2, vim.env.AGENTS_TRAY_TEST_SNACKS)
+end
+vim.go.runtimepath = table.concat(entries, ',')
+]] .. support.FAKE_LAZYVIM .. [[
 for _, path in ipairs(vim.opt.runtimepath:get()) do
   if not path:find('after/?$') and path ~= vim.env.VIMRUNTIME then
     for _, file in ipairs(vim.fn.glob(path .. '/plugin/**/*.lua', false, true)) do
@@ -108,9 +114,13 @@ t.describe('loader', function()
   end)
 
   t.it('loads the plugin in a lazy.nvim-like startup, and it attaches to the backend', function()
+    local snacks = support.snacks_folder(root)
+    if snacks == nil then
+      t.skip('no snacks.nvim in .tests/snacks.nvim (scripts/ci-linux.sh clones it)')
+    end
     local data = support.data_folder()
     local backend = support.backend(support.endpoint(data))
-    local home = new_home('lazy', { AGENTS_TRAY_DATA = data, AGENTS_TRAY_TEST_START = '1' })
+    local home = new_home('lazy', { AGENTS_TRAY_DATA = data, AGENTS_TRAY_TEST_START = '1', AGENTS_TRAY_TEST_SNACKS = snacks })
     support.install(root, home.site)
     support.install_loader(root, home.site)
     local child = vim.system(child_command(ctx.lazy_init, true), { env = home.env, text = true })

@@ -1,36 +1,20 @@
--- This Neovim's folders for the backend: the global working folder and every tab page's (getcwd(-1, tab)), full and
--- without duplicates, and the events that change them.
-local paths = require('agents_tray.core.paths')
+-- This Neovim's folders for the backend (host/tabs.lua: working folders and project roots) and the events that change
+-- them: a working folder, the tab pages, the buffer a window shows (its root), an LSP that attached (roots follow it).
+local tabs = require('agents_tray.host.tabs')
 
 local M = {}
 
---- The folders, global first: `os` spells them (on Windows `\` separators, as the backend writes folders).
-function M.folders(os)
-  local candidates = { vim.fn.getcwd(-1, -1) }
-  for tab = 1, vim.fn.tabpagenr('$') do
-    candidates[#candidates + 1] = vim.fn.getcwd(-1, tab)
-  end
-  local folders = {}
-  for _, candidate in ipairs(candidates) do
-    if candidate ~= '' then
-      local full = paths.full(candidate, os)
-      if not paths.contains(folders, full, os) then
-        folders = vim.list_extend(vim.list_slice(folders, 1), { full })
-      end
-    end
-  end
-  return folders
-end
+local EVENTS = { 'DirChanged', 'TabNew', 'TabClosed', 'BufEnter', 'WinEnter', 'LspAttach' }
 
---- { folders(), on_changed(listener) -> unsubscribe }: the listener runs after a working folder or the tab pages
---- changed (DirChanged, TabNew, TabClosed); the helper reports the list only when it differs.
-function M.new(os, augroup)
+--- { folders(), on_changed(listener) -> unsubscribe }; `root(buf)` gives a buffer's project root. The helper reports
+--- the list only when it differs.
+function M.new(os, augroup, root)
   return {
     folders = function()
-      return M.folders(os)
+      return tabs.folders(os, root)
     end,
     on_changed = function(listener)
-      local id = vim.api.nvim_create_autocmd({ 'DirChanged', 'TabNew', 'TabClosed' }, {
+      local id = vim.api.nvim_create_autocmd(EVENTS, {
         group = augroup,
         desc = 'Agents Tray: report the folders open in Neovim',
         callback = function()

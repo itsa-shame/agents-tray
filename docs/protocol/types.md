@@ -96,7 +96,7 @@ What kind of app a launch method opens.
 | `terminal` | A terminal emulator: the CLI runs in a new window or tab of it |
 | `vsCode` | A VS Code build (Code, Insiders, VSCodium, Cursor): its integrated terminal, through the tray's extension |
 | `jetBrains` | A JetBrains IDE: its integrated terminal, through the tray's plugin |
-| `neovim` | Neovim: a tab of its `:terminal`, through the tray's plugin (Neovim itself runs in a terminal) |
+| `neovim` | LazyVim (Neovim with a LazyVim config; the method's name is LazyVim): a Snacks terminal in its bottom panel, through the tray's plugin (Neovim itself runs in a terminal) |
 
 ### `LaunchHelperState`
 

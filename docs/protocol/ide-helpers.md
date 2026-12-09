@@ -4,7 +4,7 @@ How the backend starts an agent in an IDE's integrated terminal. Neither IDE fam
 command in its terminal (VS Code's CLI only opens folders and files; a JetBrains IDE's only opens projects), so the tray
 ships a helper for each, a project of its own with its tests: a VS Code extension (`plugins/vscode`, TypeScript, for
 every VS Code build), a JetBrains plugin (`plugins/jetbrains`, Kotlin on the IntelliJ Platform Gradle Plugin) and a
-Neovim plugin (`plugins/nvim`, Lua). A
+LazyVim plugin (`plugins/nvim`, Lua; Neovim set up with LazyVim only, agents in Snacks terminals). A
 helper talks to the backend over JSON-RPC on the backend's local channel, as runners do ([runner.md](runner.md)).
 Clients do not speak this; they see the result as a launch method ([types.md](types.md#launchapp)) and its helper's
 state. Both helpers carry the version of `IdeHelpers.Version` (2.0.0); an older one counts as outdated, and the Method
@@ -26,7 +26,8 @@ environment has it. The backend runs while the tray does; a helper that finds no
 2 s, quietly. A helper's connection does not keep an idle backend alive.
 
 Every VS Code window is a helper of its own (its extension host); a JetBrains IDE is one helper for all its projects;
-every Neovim is one, its `folders` its global working folder and its tabs' (`getcwd(-1, tab)`).
+every Neovim (LazyVim) is one, its `folders` its global working folder, its tabs' (`getcwd(-1, tab)`) and the project
+root of each tab's current window (`LazyVim.root.get`).
 
 ## Messages
 
@@ -108,7 +109,8 @@ extension host and the connection with it), or `false` for a launch it does not 
 tab if it is still open (ending its process) and closes its own window (`workbench.action.closeWindow`; unsaved files
 are asked about first, and the window may stay); a JetBrains IDE closes that project as File › Close Project does
 (`ProjectManager.closeAndDispose`), the tab with it (closing a running terminal tab on its own would ask first), and may
-then show its welcome screen; Neovim closes the agent's tab and quits (`:qa`) when no buffer has unsaved changes,
+then show its welcome screen; LazyVim closes the agent's Snacks terminal and quits (`:qa`) when no buffer has unsaved
+changes,
 which closes the terminal window it ran in. Every agent in that window ends with it. VS Code's extension runs the command named in
 `AGENTS_TRAY_TEST_CLOSE_COMMAND` instead when VS Code's environment has it (its integration tests). 5 s to answer.
 
@@ -119,7 +121,7 @@ which closes the terminal window it ran in. Every agent in that window ends with
    `Code.exe --new-window <folder>` (Windows, Linux: the build's command), `open -a <bundle> <folder>` (macOS), the
    JetBrains launcher (`bin/<ide>64.exe`, `bin/<ide>`, `Contents/MacOS/<ide>`) `<folder>`. A running IDE opens the
    folder's window or brings it forward; a closed one starts with it. Neovim runs in a terminal: when an attached
-   Neovim has the folder open the launch goes to it as it is, else the system's terminal (Launch › Terminal on
+   LazyVim has the folder open (a working folder or a project root) the launch goes to it as it is, else the system's terminal (Launch › Terminal on
    Linux) opens a new window running `nvim` in the folder.
 2. The backend sends `ide.open` to an attached helper of that `app` whose `folders` hold the folder: at once, or when
    one attaches or reports the folder. The helper that opened it runs the launch from then on (focus and close go to
@@ -162,7 +164,9 @@ that plugin and says so.
   `~/.local/share/JetBrains/<dataDirectoryName>`; `dataDirectoryName` from the install's `product-info.json`). The IDE
   loads it at its next start. Installed = a jar in `<plugins>/agents-tray-launcher/lib/` whose `META-INF/plugin.xml`
   names the plugin, with the backend's version there (the jar's own name carries a version too).
-- Neovim: the plugin's folder it carries (`plugins/agents-tray-launcher.nvim`: `plugin/`, `lua/`, `loader/`, `doc/`,
+- Neovim (offered as LazyVim, only when Neovim's config folder holds `lazyvim.json` or `<data>/lazy/LazyVim` exists:
+  the plugin works in LazyVim only): the plugin's folder it carries (`plugins/agents-tray-launcher.nvim`: `plugin/`,
+  `lua/`, `loader/`, `doc/`,
   `VERSION`) is copied beside, then put in place of, `<data>/site/pack/agents-tray/start/agents-tray-launcher/`, where
   `<data>` is Neovim's `stdpath("data")` (`%LOCALAPPDATA%\nvim-data`, else `$XDG_DATA_HOME/nvim` or
   `~/.local/share/nvim`; an `NVIM_APPNAME` is not read), and its `loader/agents-tray-launcher.lua` is copied to

@@ -35,7 +35,8 @@ plugins\      the IDE plugins the tray installs (docs/protocol/ide-helpers.md), 
               integration tests in a real VS Code through @vscode/test-cli, npm run package: build\agents-tray-
               launcher.vsix), jetbrains\ (the JetBrains plugin: Java on the IntelliJ Platform Gradle Plugin, JUnit unit
               tests and platform tests, gradlew buildPlugin: build\distributions\agents-tray-launcher.zip), nvim\ (the
-              Neovim plugin: Lua with no build, plugin\ lua\ doc\ VERSION; tests in headless Neovim: nvim -l
+              LazyVim plugin: Lua with no build, plugin\ lua\ loader\ doc\ VERSION, LazyVim only (Snacks
+              terminal, picker, keys, lualine); tests in headless Neovim: nvim -l
               tests/run.lua); the
               publish scripts build both (scripts\build-ide-plugins.ps1 / .sh) and the backend carries the packages
 ```
@@ -1162,7 +1163,7 @@ security find-identity -v -p codesigning                 # "Agents Tray Local Si
 tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to see the question again
 ```
 
-- The Neovim plugin needs no build: `nvim --headless --clean -l tests/run.lua` in `plugins/nvim` runs its tests (Neovim
+- The LazyVim plugin needs no build: `nvim --headless --clean -l tests/run.lua` in `plugins/nvim` runs its tests (Neovim
   0.10+; `sh scripts/ci-linux.sh` downloads one on Linux); the backend's publish carries its `plugin/ lua/ doc/ VERSION`
   as `plugins/agents-tray-launcher.nvim/`.
 - The IDE plugins: `npm ci && npm test && npm run test:integration && npm run package` in `plugins/vscode` (Node 22+;

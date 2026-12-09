@@ -1,7 +1,7 @@
-# Agents Tray Launcher for Neovim: development
+# Agents Tray Launcher for LazyVim: development
 
 How the plugin is laid out and tested. `README.md` and `doc/agents-tray.txt` are the user-facing pages. The plugin is
-plain Lua for Neovim 0.10 or newer, with no dependencies and nothing to build.
+plain Lua for LazyVim (lazy.nvim, snacks.nvim) on Neovim 0.10 or newer, with no other dependency and nothing to build.
 
 ## The contract
 
@@ -17,88 +17,105 @@ the reference implementation of the same contract. In short:
   - `<data>` is `AGENTS_TRAY_DATA` when that is set. Otherwise it is `%LOCALAPPDATA%\AgentsTray`,
     `~/Library/Application Support/AgentsTray`, `$XDG_DATA_HOME/AgentsTray` (when absolute) or
     `~/.local/share/AgentsTray`.
-  - Upper-casing follows .NET's `ToUpperInvariant`: ASCII by hand, other characters one by one with
-    `vim.fn.toupper`, except `ß` and `ı`, which .NET keeps and Neovim maps (to `ẞ` and `I`). Over all Unicode scalars
-    this matches .NET 10 on Windows (ICU) except 55 letters added in Unicode 16, which that ICU does not know yet;
+  - Upper-casing follows .NET's `ToUpperInvariant`: ASCII by hand, other characters one by one with `vim.fn.toupper`,
+    except `ß` and `ı`, which .NET keeps and Neovim maps (to `ẞ` and `I`). Over all Unicode scalars this matches
+    .NET 10 on Windows (ICU) except 55 letters added in Unicode 16, which that ICU does not know yet;
     `tests/unit/endpoint_spec.lua` holds pipe names .NET computed for non-ASCII and UNC paths.
-- **Attach.** On startup each Neovim with a UI connects and sends `ide.attach`
-  `{protocol: 1, app: "neovim", pid, plugin: "2.0.0", ide: "<major.minor.patch>", folders, launches}`.
-  - `folders`: the global working folder and every tab page's (`getcwd(-1, tab)`), full paths, each once.
+- **Attach.** `ide.attach` `{protocol: 1, app: "neovim", pid, plugin: "2.0.0", ide: "<major.minor.patch>", folders,
+  launches}`.
+  - `folders`: the global working folder, every tab page's (`getcwd(-1, tab)`) and the project root LazyVim gives each
+    tab page's current window (`LazyVim.root.get({ buf })`), full paths, each once (`host/tabs.lua`).
   - `launches`: the agent terminals it still runs, so a restarted backend can route focus and close again.
   - No backend, or a lost connection: it tries again every 2 s, logged once per outage.
   - An attach refused with `data.kind` `invalidArgument`: logged and shown once, not tried again until Neovim restarts.
   - Another error answer to the attach: tried again after 30 s. The attach must be answered within 10 s.
-- **The helper reports:** `ide.folders` `{folders}` when the list changed (DirChanged, TabNew, TabClosed), and
-  `ide.tabClosed` `{launch}` when an agent's terminal closed (its process ended, or its buffer was deleted). Changes
-  made while an attach was on its way are reported right after it.
+- **The helper reports:** `ide.folders` `{folders}` when the list changed (DirChanged, TabNew, TabClosed, BufEnter,
+  WinEnter, LspAttach), and `ide.tabClosed` `{launch}` when an agent's terminal closed (its process ended, or its buffer
+  was deleted). Changes made while an attach was on its way are reported right after it.
 - **The backend asks:**
   - `ide.open` `{launch, folder, title, command}` answers `{opened: true}` or `{opened: false, reason, message}`:
-    - `folderNotOpen`: the folder is not one of this Neovim's;
+    - `folderNotOpen`: the folder is not one of this Neovim's (working folders and project roots);
     - `refused`: the command is not `agents-tray-cli(.exe)` by an absolute path with `run`, or `launch` is not 32
       lower-case hex digits;
-    - `failed`: Neovim could not open the terminal (`:tcd` or the job failed).
+    - `failed`: Snacks could not open the terminal or the command did not start.
 
-    It starts the command as a terminal job (`jobstart(cmd, {term = true})` from 0.11, `termopen()` on 0.10) in a
-    window placed by `setup()`'s `position` (below). A second `ide.open` for a launch already open shows it again.
-  - `ide.focus` `{launch}` answers `{shown}`: it goes to a window showing the agent, or, when its window was closed
-    (the agent kept running), docks it again in its folder's tab page.
-  - `ide.close` `{launch}` answers `{closing}` first (false for a launch it does not run). Then it closes the agent
-    (its windows, then the buffer, whose wipe ends the job) and runs `:qa` (never `:qa!`) unless a buffer has unsaved
-    changes, in which case Neovim stays and the user is told why.
+    A second `ide.open` for a launch already open shows it again.
+  - `ide.focus` `{launch}` answers `{shown}`: it goes to the agent's window, or shows a hidden agent again.
+  - `ide.close` `{launch}` answers `{closing}` first (false for a launch it does not run). Then it closes the agent's
+    Snacks terminal (window, then buffer, whose wipe ends the job) and runs `:qa` (never `:qa!`) unless a buffer has
+    unsaved changes, in which case Neovim stays and the user is told why.
 
-Placement (`core/placement.lua` has the rules, `host/dock.lua` the windows), set by
-`require('agents_tray').setup({position, size})`:
+## LazyVim only
 
-- The tab page: the current one when its working folder (`getcwd(-1, tab)`) is the launch's, else the first tab page
-  with that folder of its own (`haslocaldir(-1, tab)`), else (only the global folder matches) the current one. No new
-  tab page; a dock window whose tab page works elsewhere gets `:lcd` to the folder.
-- `bottom` (default): `:botright {N}new`, N = `size` of the editor's height (default 0.4 as LazyVim's Snacks terminal,
-  at least 10 lines), with
-  `winfixheight` and the window variable `w:agents_tray_dock`. A second agent: `:rightbelow vertical new` from the
-  rightmost dock window of that tab page, so the agents sit side by side.
-- `right`: `:botright vertical {N}new` (at least 40 columns, `winfixwidth`); a second agent goes below the first.
-- `tab`: `$tabnew` and `:tcd` to the folder (the 1.x behaviour).
-- `size`: a fraction (0 < size < 1) or a number of lines or columns; a wrong value is reported and replaced.
-- Ex commands rather than `nvim_open_win` splits, whose top-level split (`win = -1`) Neovim 0.10 may not have.
+The plugin works in LazyVim and nowhere else (`host/lazyvim.lua`): it needs the `LazyVim` global (its project root)
+and Snacks with its terminal module. Without them it does not attach: the log says why once, `:checkhealth agents_tray`
+explains it, and the first of its commands run tells the user once.
 
-The agent's buffer: renamed `agents-tray://<title>` (` (2)`, ` (3)` when taken), the `term://` alternate buffer that
-the rename leaves is wiped, unlisted, `bufhidden=hide` (closing its window hides the agent; it keeps running). When
-the process ends or the buffer is deleted, its windows close (a tab page's last window keeps an empty buffer; with
-`tab` the tab page closes) and it is wiped (no `[Process exited]`).
+Startup (`autostart.lua`, `plugin/agents_tray.lua`): after `User VeryLazy` (at once when `vim.g.did_very_lazy` says it
+fired already), only with a UI (lazy.nvim fires VeryLazy after UIEnter; a headless LazyVim never starts the helper),
+not when `$NVIM` is set (inside another Neovim's terminal), not when `g:agents_tray_autostart` is false.
 
-No `jobstop` before the wipe: on Neovim 0.12.7 (Windows), `jobstop` and then the wipe of a terminal buffer right after
-another terminal's window closed beside it crashes Neovim (a segfault, reproduced with plain API calls; it does not
-happen without the `jobstop`, and a forced wipe ends the job anyway). `jobstop` runs only when a job still runs after
-the wipe. The integration tests run that sequence (an agent that ends beside another, then `ide.close`).
+### Agents as Snacks terminals (`host/terminal.lua`)
 
-Sessions: Neovim has no SessionWritePre, so the plugin cannot drop windows before a session is written. A session can
-only hold `edit agents-tray://<title>` (no `term://` name, no command, no `badd`); reading such a name makes an inert
-placeholder, which is closed and wiped after SessionLoadPost (the session's `doautoall` forbids closing windows inside
-the event, so the cleanup is scheduled). VimLeavePre stops every agent and wipes its buffer.
+- The tab page (`host/tabs.lua`, `core/placement.lua`): the current one when its working folder or project root is the
+  launch's folder; else the first tab page with that folder as its own (`:tcd`, or its project root); else (only the
+  global working folder matches) the current one.
+- `Snacks.terminal.open(command, { cwd, count, interactive = true, auto_close = false, start_insert, win })`:
+  - `win` = `{ position = "bottom", height = 0.4, stack = true }` by default (`setup({ position, size })`; left and
+    right take `width`): the panel of LazyVim's `<C-/>`, a second terminal stacked beside the first;
+  - `count`: past every Snacks terminal's `b:snacks_terminal.id`, at least 2 (1 is the `<C-/>` shell), so the winbar
+    reads `2: <title>`; `b:term_title` is set to the title until the agent sets one;
+  - `auto_close = false`: Snacks keeps a terminal whose process failed open; the plugin closes it on any exit
+    (TermClose) and sends `ide.tabClosed`;
+  - `start_insert` only from Normal or Terminal mode; afterwards Snacks' `auto_insert` applies (entering the
+    terminal starts Terminal mode).
+- A failed start (Snacks raised, or the buffer is no running terminal) closes every Snacks terminal the open created.
+- Hidden (`q`, the toggle): the job keeps running; `ide.focus` and the picker run `show()` and `focus()` in its
+  folder's tab page.
+- No `jobstop` before the wipe: on Neovim 0.12.7 (Windows), `jobstop` and then the wipe of a terminal buffer right after
+  another terminal's window closed beside it crashes Neovim (a segfault, reproduced with plain API calls; it does not
+  happen without the `jobstop`, and a forced wipe ends the job anyway). `jobstop` runs only when a job still runs after
+  the wipe. The integration tests run that sequence (an agent that ends beside another, then `ide.close`).
 
-Startup: `plugin/agents_tray.lua` connects after VimEnter (at once when Neovim has already started), only with a UI
-attached (else on the first UIEnter), not when `$NVIM` is set (inside another Neovim's terminal), and not when
-`g:agents_tray_autostart` is false.
+### Keys, picker, lualine
+
+- Keys (`host/keys.lua`): `<leader>aT` group "agents tray" (which-key), `t` toggle, `p` pick, `l` log. LazyVim's AI
+  extras (avante, claudecode, codeium, copilot-chat, copilot, sidekick, supermaven, tabnine) use `<leader>a` with a, b,
+  C, c, d, e, f, h, m, n, p, q, r, s, t, v and x. `setup({ keys = false })` leaves them out.
+- Picker (`host/picker.lua`): `Snacks.picker.pick({ source = "agents_tray", finder, format, layout = { preset =
+  "select" }, confirm, actions, win })`; `<CR>` shows and focuses, `<C-x>` stops (`host.close`, so `ide.tabClosed`).
+- lualine (`host/lualine.lua`): `{ fn, cond, agents_tray = true }`, the robot icon and the count; added to the front of
+  `lualine_x` with `lualine.get_config()` and `lualine.setup()` at start, or on `User LazyLoad` of lualine.nvim;
+  `require('agents_tray').lualine()` returns it; `setup({ lualine = false })` leaves it out (or takes it out).
+
+### Sessions
+
+The agent's buffer is renamed `agents-tray://<title>` (` (2)`, ` (3)` when taken) and the `term://` alternate buffer
+the rename leaves is wiped; Snacks finds its terminals by `b:snacks_terminal` and its own table, not by name. LazyVim's
+`'sessionoptions'` leave terminals out. With `terminal` in them a session can only hold `edit agents-tray://<title>`
+(no command); reading such a name makes an inert placeholder, closed and wiped after SessionLoadPost. VimLeavePre
+closes every agent. The tray's CLI also refuses a restored `run --launch`.
 
 ## Layout
 
-- `plugin/agents_tray.lua`: the entry: `:AgentsTrayLog`, autostart.
+- `plugin/agents_tray.lua`: the entry: `:AgentsTrayLog`, `:AgentsTrayPick`, `:AgentsTrayToggle`, autostart.
 - `loader/agents-tray-launcher.lua`: the loader the tray installs as `<data>/site/plugin/agents-tray-launcher.lua`.
 - `lua/agents_tray/version.lua`: the version (2.0.0) and the protocol (1). `VERSION` holds the same version for the
   backend to read; a test checks that they agree.
-- `lua/agents_tray/core/`: the logic, with no terminal, window or socket in it (`placement.lua`: where agents open).
+- `lua/agents_tray/core/`: the logic, with no terminal, window or socket in it.
   - `rpc/`: line framing, message classification, errors, the peer (ids, timeouts, error answers, after-send actions).
   - `ide/`: the request parameters, the CLI check, the launch registry, `ide.open`, the helper (answers and
     notifications) and the connector (attach, retries).
-  - The rest: constants, paths of every OS, the data folder, the endpoint, JSON helpers, the log.
-- `lua/agents_tray/host/`: Neovim and libuv behind the interfaces the core uses: the transport (`vim.uv` pipes), the
-  clock (`vim.uv` timers), the agent terminals and their dock windows, the workspace folders, the session guard, the
-  log view.
-- `lua/agents_tray/init.lua`: wiring; `setup()`, `start()`, `stop()`, `status()`, `show_log()`.
+  - The rest: constants, paths of every OS, the data folder, the endpoint, JSON helpers, the log, `placement.lua`.
+- `lua/agents_tray/host/`: Neovim, LazyVim, Snacks and libuv behind the interfaces the core uses: `lazyvim.lua`,
+  `tabs.lua`, `terminal.lua`, `workspace.lua`, `picker.lua`, `keys.lua`, `lualine.lua`, `session.lua`, `log_view.lua`,
+  `transport.lua` (`vim.uv` pipes), `clock.lua` (`vim.uv` timers).
+- `lua/agents_tray/init.lua`: wiring; `setup()`, `start()`, `stop()`, `status()`, `toggle()`, `pick()`, `count()`,
+  `lualine()`, `show_log()`.
 - `lua/agents_tray/autostart.lua`, `lua/agents_tray/health.lua` (`:checkhealth agents_tray`).
 - `doc/agents-tray.txt` and `doc/tags` (regenerate with `nvim --headless --clean -c "helptags doc" -c q`; a test
   checks that they agree).
-- `tests/`: the runner, a small harness, fakes, `unit/` and `integration/`.
+- `tests/`: the runner, a small harness, fakes (`fakes.lua`, `fake_snacks.lua`), `unit/` and `integration/`.
 
 The tray installs the plugin into Neovim's `stdpath("data")`:
 
@@ -107,61 +124,63 @@ The tray installs the plugin into Neovim's `stdpath("data")`:
 <data>/site/plugin/agents-tray-launcher.lua                a copy of loader/agents-tray-launcher.lua
 ```
 
-Nothing at run time needs other files (a test checks every `require`; the loader requires nothing).
+Nothing at run time needs other files (a test checks every `require`; the loader requires nothing). The loader exists
+for lazy.nvim: its `performance.reset_packpath` sets `'packpath'` to `$VIMRUNTIME`, so start packages never load, while
+its reset `'runtimepath'` keeps `<data>/site` and lazy sources every entry's `plugin/` files. The loader returns at once
+when `g:loaded_agents_tray` is set, returns quietly when the package is missing, adds the package to `'runtimepath'`
+when it is not there (compared with `/` separators, case aside on Windows), and sources the package's
+`plugin/agents_tray.lua`.
 
-The loader exists for lazy.nvim: its `performance.reset_packpath` sets `'packpath'` to `$VIMRUNTIME`, so start
-packages never load, while its reset `'runtimepath'` keeps `<data>/site` and lazy sources every entry's `plugin/`
-files. The loader returns at once when `g:loaded_agents_tray` is set, returns quietly when the package is missing,
-adds the package to `'runtimepath'` when it is not there (compared with `/` separators, case aside on Windows), and
-sources the package's `plugin/agents_tray.lua`. In plain Neovim `site/plugin` runs before `packloadall`, which then
-finds the package on `'runtimepath'` already and its entry stops at the loaded guard.
-
-`require('agents_tray').setup(options)` takes `position` and `size` (user-facing, read at every open) and, for tests,
-`quit` (what `ide.close` runs instead of `:qa`), `notify` (instead of `vim.notify`), `endpoint`, `connect`, `clock`
-(read at `start()`).
+`require('agents_tray').setup(options)` takes `position`, `size`, `keys`, `lualine` (user-facing) and, for tests,
+`quit` (what `ide.close` runs instead of `:qa`), `notify`, `endpoint`, `connect`, `clock`, `snacks` and `root` (with
+both, `start()` runs without LazyVim).
 
 ## Tests
 
-They run inside headless Neovim and download nothing:
+They run inside headless Neovim. The integration tests use real snacks.nvim from `.tests/snacks.nvim` (git-ignored):
+`scripts/ci-linux.sh` clones it at `e620d0144be6c3fba16026e94a98d4a56d56f1d1` (the "stable" tag LazyVim pins, v2.32.0);
+on a machine with LazyVim a copy of its own checkout works too
+(`git -C <stdpath data>/lazy/snacks.nvim archive e620d01 | tar -x -C .tests/snacks.nvim`). Without it the Snacks steps
+are skipped, and say so.
 
 ```sh
 nvim --headless --clean -l tests/run.lua                # unit tests, then the integration tests in a new Neovim
 nvim --headless --clean -l tests/run.lua unit           # unit tests only (fast)
 nvim --headless --clean -l tests/run.lua integration    # integration tests only
-nvim --headless --clean -l tests/run.lua unit peer      # tests whose name contains "peer"
+nvim --headless --clean -l tests/run.lua unit picker    # tests whose name contains "picker"
 ```
 
 The exit code is 0 when every test passed, else 1.
 
 - **Unit tests** (`tests/unit/`) load the plugin from this folder and drive the core with fakes: a clock, a
-  transport, a terminal host and a workspace (`tests/fakes.lua`). Some use Neovim itself but start no process: tab
-  pages, the session placeholder, the log view, and `dock_spec.lua`, which drives the real terminal host with fake
-  jobs (bottom dock, a second agent beside the first, the folder's tab page, a hidden agent docked again, a process end
-  closing only its window, a tab page's last window, the right dock, the `tab` position, sizes).
-- **Integration tests** (`tests/integration/`) run in a Neovim of their own. They copy the plugin as the tray does into
-  a temporary pack folder and load it from there; set `AGENTS_TRAY_DATA` to a temporary folder; start a fake backend
-  on that folder's real channel (a named pipe or a Unix socket), which names the channel and frames lines with its own
-  code; and drive `ide.open`, `ide.focus`, `ide.close`, a dropped connection, a session and VimLeavePre against the
-  real plugin, and check the dock (no new tab page, full width, 10 lines, a second agent beside the first).
-  `loader_spec.lua` runs child Neovims with homes of their own (`XDG_*`), the plugin installed as the tray does: a
-  lazy.nvim-like startup (`vim.loader` on, plugins off, `'packpath'` = `$VIMRUNTIME`, lazy's `'runtimepath'`, every
-  entry's `plugin/` sourced) loads the plugin through the loader and it attaches to a fake backend; plain Neovim
-  (`-u NORC`) loads it once with the package on `'runtimepath'` once; a loader without the package does nothing; and a
-  lazy.nvim-like startup without the loader never loads the package. The fake
-  `agents-tray-cli` is a shell script that writes its folder and sleeps (macOS, Linux), or a
-  copy of the running `nvim.exe` with its DLLs, run headless (Windows). `:qa` is replaced through `setup({quit})`.
-  On Windows the copied `nvim` prints `Caught deadly signal 'SIGHUP'` when the plugin stops it; that is its output, not
-  a failure.
+  transport, a terminal host and a workspace (`tests/fakes.lua`). `snacks_spec.lua` drives the real terminal host on a
+  fake Snacks (`tests/fake_snacks.lua`: the API of that commit, real windows and buffers, made-up jobs); `lazyvim_spec.lua`
+  covers detection, project roots, the picker, the keys and lualine with a fake LazyVim, which-key and lualine.
+- **Integration tests** (`tests/integration/`) run in a Neovim of their own.
+  - `backend_spec.lua` copies the plugin as the tray does into a temporary pack folder and loads it from there, with real
+    snacks.nvim and a fake `LazyVim` global (`support.FAKE_LAZYVIM`, per-buffer roots); sets `AGENTS_TRAY_DATA` to a
+    temporary folder; starts a fake backend on that folder's real channel, which names the channel and frames lines with
+    its own code; opens a `<C-/>`-like shell terminal (`Snacks.terminal.focus(nil, { shell })`); and drives `ide.open`
+    (into the panel beside the shell, a second agent beside the first), `ide.focus` after `hide()`, the picker,
+    project roots in `ide.folders`, a dropped connection, a process that ends, `ide.close`, a session and VimLeavePre.
+    The fake `agents-tray-cli` is a shell script that writes its folder and sleeps (macOS, Linux), or a copy of the
+    running `nvim.exe` with its DLLs, run headless (Windows). `:qa` is replaced through `setup({ quit })`. On Windows the
+    copied `nvim` prints `Caught deadly signal 'SIGHUP'` when the plugin stops it: its output, not a failure; the TUI
+    step is skipped there (a headless Neovim on Windows passes a terminal job's output to its console).
+  - `loader_spec.lua` runs child Neovims with homes of their own (`XDG_*`), the plugin installed as the tray does: a
+    lazy.nvim-like startup (`vim.loader` on, plugins off, `'packpath'` = `$VIMRUNTIME`, lazy's `'runtimepath'` with
+    snacks.nvim, the LazyVim global, every entry's `plugin/` sourced) loads the plugin through the loader and it
+    attaches to a fake backend; plain Neovim (`-u NORC`) loads it once with the package on `'runtimepath'` once; a
+    loader without the package does nothing; a lazy.nvim-like startup without the loader never loads the package.
 
 ## CI on Linux
 
 `scripts/ci-linux.sh [version] [run.lua arguments]` downloads an official Neovim release for Linux (x86_64 or arm64)
-into `.tests/` (git-ignored) and runs the tests with it:
+into `.tests/`, clones snacks.nvim into `.tests/snacks.nvim` and runs the tests:
 
 ```sh
 sh scripts/ci-linux.sh              # the latest stable release
 sh scripts/ci-linux.sh v0.10.4      # the oldest supported line
-sh scripts/ci-linux.sh v0.11.7
 ```
 
 A GitHub Actions step for the `plugins` job:

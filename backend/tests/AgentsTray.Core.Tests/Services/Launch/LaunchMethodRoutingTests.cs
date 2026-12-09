@@ -140,6 +140,7 @@ public class LaunchMethodRoutingTests
         dir.Write(Path.Combine("local", "nvim-data", "site", "pack", "agents-tray", "start", IdeHelpers.NeovimPluginName,
             IdeHelpers.NeovimVersionFile), IdeHelpers.Version);
         dir.Write(Path.Combine("local", "nvim-data", "site", "plugin", IdeHelpers.NeovimLoaderFile), "");
+        dir.Write(Path.Combine("local", "nvim", "lazyvim.json"), "{}");
         var ide = new FakeIdeHelpers();
         ide.OpenFolders.Add((LaunchAppIds.Neovim, dir.Path));
         var (service, settings, paths) = Make(dir, ide);

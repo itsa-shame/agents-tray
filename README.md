@@ -23,7 +23,7 @@ Linux: start agents, watch every subscription's limits and every running session
 - **New agent** opens a terminal with Claude Code, Codex or Antigravity on the subscription you picked, in the
   default, the last or a chosen folder, with that subscription's launch configuration (flags, model, variables).
 - **Launch methods**: the agent starts in the terminal you choose (Windows Terminal, the console, WezTerm, iTerm2,
-  Ghostty, kitty, any Linux emulator…) or in the integrated terminal of VS Code, a JetBrains IDE or Neovim (through a small
+  Ghostty, kitty, any Linux emulator…) or in the integrated terminal of VS Code, a JetBrains IDE or LazyVim (through a small
   plugin the tray installs) — one default, and per subscription if you like; each tile shows its method's icon.
 - **Subscriptions**: a tile per Claude, Codex and Antigravity account, whose rings fill with its 5-hour and weekly
   limits. Several accounts of one agent work side by side, each chosen per process: no credential files are swapped.

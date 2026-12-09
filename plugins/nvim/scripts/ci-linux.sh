@@ -1,9 +1,10 @@
 #!/bin/sh
-# Downloads an official Neovim release for Linux (x86_64 or arm64) into .tests/ and runs the plugin's tests with it.
+# Downloads an official Neovim release for Linux (x86_64 or arm64) into .tests/, clones snacks.nvim at the commit the
+# integration tests use into .tests/snacks.nvim, and runs the plugin's tests.
 #   scripts/ci-linux.sh                  # the latest stable release, unit and integration tests
 #   scripts/ci-linux.sh v0.10.4          # a given release (0.10.0 to 0.10.3 exist for x86_64 only)
 #   scripts/ci-linux.sh v0.11.7 unit     # arguments after the version go to tests/run.lua
-# Needs curl and tar. Exits with the tests' exit code.
+# Needs curl, tar and git. Exits with the tests' exit code.
 set -eu
 
 version="${1:-stable}"
@@ -28,6 +29,16 @@ if [ ! -x "$target/bin/nvim" ] || [ "$version" = "stable" ]; then
   fi
   tar -xzf "$target/nvim.tar.gz" -C "$target" --strip-components=1
   rm -f "$target/nvim.tar.gz"
+fi
+
+# snacks.nvim: the "stable" tag of the LazyVim this plugin was built against (v2.32.0).
+snacks_commit=e620d0144be6c3fba16026e94a98d4a56d56f1d1
+snacks="$root/.tests/snacks.nvim"
+if [ "$(cat "$snacks/.commit" 2>/dev/null)" != "$snacks_commit" ]; then
+  rm -rf "$snacks"
+  git clone --quiet --filter=blob:none https://github.com/folke/snacks.nvim "$snacks"
+  git -C "$snacks" checkout --quiet "$snacks_commit"
+  echo "$snacks_commit" > "$snacks/.commit"
 fi
 
 "$target/bin/nvim" --version | head -n 1
