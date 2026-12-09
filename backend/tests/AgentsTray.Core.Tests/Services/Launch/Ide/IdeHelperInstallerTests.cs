@@ -106,6 +106,9 @@ public class IdeHelperInstallerTests
         var packages = dir.Combine("packages");
         dir.Write(Path.Combine("packages", IdeHelpers.NeovimPackage, IdeHelpers.NeovimVersionFile), IdeHelpers.Version);
         dir.Write(Path.Combine("packages", IdeHelpers.NeovimPackage, "lua", "agents_tray", "init.lua"), "return {}");
+        dir.Write(Path.Combine("packages", IdeHelpers.NeovimPackage, IdeHelpers.NeovimLoaderFolder,
+            IdeHelpers.NeovimLoaderFile), "-- loader");
+        dir.Write(Path.Combine("nvim-data", "site", "plugin", IdeHelpers.NeovimLoaderFile), "-- old loader");
         var target = dir.Combine("nvim-data", "site", "pack", "agents-tray", "start", IdeHelpers.NeovimPluginName);
         dir.Write(Path.Combine("nvim-data", "site", "pack", "agents-tray", "start", IdeHelpers.NeovimPluginName,
             "old.lua"), "");
@@ -116,6 +119,9 @@ public class IdeHelperInstallerTests
         Assert.Equal(new HelperInstallOutcome(LaunchHelperState.Installed, true, null), outcome);
         Assert.True(File.Exists(Path.Combine(target, "lua", "agents_tray", "init.lua")));
         Assert.False(File.Exists(Path.Combine(target, "old.lua")));
+        Assert.Equal("-- loader", File.ReadAllText(dir.Combine("nvim-data", "site", "plugin", IdeHelpers.NeovimLoaderFile)));
+        Assert.Equal([IdeHelpers.NeovimLoaderFile],
+            Directory.GetFiles(dir.Combine("nvim-data", "site", "plugin")).Select(Path.GetFileName));
         Assert.Equal([IdeHelpers.NeovimPluginName], Directory.GetDirectories(Path.GetDirectoryName(target)!)
             .Select(Path.GetFileName));
     }

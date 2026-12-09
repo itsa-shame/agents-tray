@@ -47,20 +47,27 @@ public class NeovimInstallsTests
     }
 
     [Fact]
-    public void The_plugin_s_state_is_the_version_in_its_version_file()
+    public void The_plugin_s_state_is_the_version_in_its_version_file_and_its_loader()
     {
         using var dir = new TempDir();
-        var plugin = dir.Combine("plugin");
+        var start = Path.Combine("nvim-data", "site", "pack", "agents-tray", "start", IdeHelpers.NeovimPluginName);
+        var plugin = dir.Combine(start);
+        var version = Path.Combine(start, IdeHelpers.NeovimVersionFile);
 
         Assert.Equal(LaunchHelperState.Missing, IdeHelpers.NeovimState(plugin));
 
-        dir.Write(Path.Combine("plugin", IdeHelpers.NeovimVersionFile), "1.0.0\n");
+        dir.Write(version, "1.0.0\n");
         Assert.Equal(LaunchHelperState.Outdated, IdeHelpers.NeovimState(plugin));
 
-        dir.Write(Path.Combine("plugin", IdeHelpers.NeovimVersionFile), IdeHelpers.Version + "\n");
+        dir.Write(version, IdeHelpers.Version + "\n");
+        Assert.Equal(LaunchHelperState.Outdated, IdeHelpers.NeovimState(plugin)); // no loader: lazy.nvim skips it
+
+        dir.Write(Path.Combine("nvim-data", "site", "plugin", IdeHelpers.NeovimLoaderFile), "");
+        Assert.Equal(dir.Combine("nvim-data", "site", "plugin", IdeHelpers.NeovimLoaderFile),
+            IdeHelpers.NeovimLoaderPath(plugin));
         Assert.Equal(LaunchHelperState.Installed, IdeHelpers.NeovimState(plugin));
 
-        dir.Write(Path.Combine("plugin", IdeHelpers.NeovimVersionFile), "not a version");
+        dir.Write(version, "not a version");
         Assert.Equal(LaunchHelperState.Outdated, IdeHelpers.NeovimState(plugin));
     }
 }

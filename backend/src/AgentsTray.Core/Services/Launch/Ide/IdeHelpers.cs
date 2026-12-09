@@ -36,6 +36,15 @@ public static partial class IdeHelpers
     /// <summary>The file at the Neovim plugin's root that holds its version.</summary>
     public const string NeovimVersionFile = "VERSION";
 
+    /// <summary>
+    ///     The Neovim plugin's loader, in its <c>loader</c> folder: the tray puts a copy into <c>&lt;data&gt;/site/plugin</c>,
+    ///     which plugin managers that leave Neovim's package folders out keep (lazy.nvim resets <c>packpath</c>).
+    /// </summary>
+    public const string NeovimLoaderFile = "agents-tray-launcher.lua";
+
+    /// <summary>The loader's folder in the Neovim plugin.</summary>
+    public const string NeovimLoaderFolder = "loader";
+
     /// <summary>The version of both plugins this build carries (a test keeps the plugins' own projects in step).</summary>
     public const string Version = "2.0.0";
 
@@ -97,7 +106,20 @@ public static partial class IdeHelpers
         }
     }
 
-    /// <summary>Whether Neovim has the plugin: its folder in the start packages, by the version in its VERSION file.</summary>
+    /// <summary>
+    ///     Where the plugin's loader goes for a plugin folder <c>&lt;data&gt;/site/pack/agents-tray/start/&lt;name&gt;</c>:
+    ///     <c>&lt;data&gt;/site/plugin/agents-tray-launcher.lua</c>.
+    /// </summary>
+    public static string NeovimLoaderPath(string pluginFolder)
+    {
+        var site = Path.GetFullPath(Path.Combine(pluginFolder, "..", "..", "..", ".."));
+        return Path.Combine(site, "plugin", NeovimLoaderFile);
+    }
+
+    /// <summary>
+    ///     Whether Neovim has the plugin: its folder in the start packages, by the version in its VERSION file, and its
+    ///     loader (without it a plugin manager like lazy.nvim never loads it: outdated, so the page offers the update).
+    /// </summary>
     public static LaunchHelperState NeovimState(string pluginFolder)
     {
         var file = Path.Combine(pluginFolder, NeovimVersionFile);
@@ -105,9 +127,12 @@ public static partial class IdeHelpers
 
         try
         {
-            return SemanticVersion.Parse(File.ReadAllText(file).Trim()) is { } version
+            var state = SemanticVersion.Parse(File.ReadAllText(file).Trim()) is { } version
                 ? StateOf(version)
                 : LaunchHelperState.Outdated;
+            return state == LaunchHelperState.Installed && !File.Exists(NeovimLoaderPath(pluginFolder))
+                ? LaunchHelperState.Outdated
+                : state;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

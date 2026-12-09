@@ -229,6 +229,9 @@
     <GridLength x:Key="TableVersionColumn">84</GridLength>
     <!-- The Method page's plugin column: its state, or "Install Plugin". -->
     <GridLength x:Key="TablePluginColumn">150</GridLength>
+    <!-- A row of the Method page: as high as one with its "Install Plugin" button (32 + the cell padding), so rows
+         with a state text or a dash line up with it. -->
+    <x:Double x:Key="TableActionRowHeight">44</x:Double>
     <GridLength x:Key="TableArgumentsColumn">220</GridLength>
     <GridLength x:Key="TableFlagColumn">240</GridLength>
     <x:Double x:Key="AddPickerWidth">210</x:Double>

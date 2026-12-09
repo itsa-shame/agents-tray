@@ -162,8 +162,12 @@ that plugin and says so.
   `~/.local/share/JetBrains/<dataDirectoryName>`; `dataDirectoryName` from the install's `product-info.json`). The IDE
   loads it at its next start. Installed = a jar in `<plugins>/agents-tray-launcher/lib/` whose `META-INF/plugin.xml`
   names the plugin, with the backend's version there (the jar's own name carries a version too).
-- Neovim: the plugin's folder it carries (`plugins/agents-tray-launcher.nvim`: `plugin/`, `lua/`, `doc/`, `VERSION`)
-  is copied beside, then put in place of, `<data>/site/pack/agents-tray/start/agents-tray-launcher/`, where
+- Neovim: the plugin's folder it carries (`plugins/agents-tray-launcher.nvim`: `plugin/`, `lua/`, `loader/`, `doc/`,
+  `VERSION`) is copied beside, then put in place of, `<data>/site/pack/agents-tray/start/agents-tray-launcher/`, where
   `<data>` is Neovim's `stdpath("data")` (`%LOCALAPPDATA%\nvim-data`, else `$XDG_DATA_HOME/nvim` or
-  `~/.local/share/nvim`; an `NVIM_APPNAME` is not read). Neovim loads it at its next start. Installed = that folder
-  with the backend's version in its `VERSION` file.
+  `~/.local/share/nvim`; an `NVIM_APPNAME` is not read), and its `loader/agents-tray-launcher.lua` is copied to
+  `<data>/site/plugin/agents-tray-launcher.lua`. The loader adds the package to `runtimepath` and loads it where a
+  plugin manager leaves the package folders out: lazy.nvim (LazyVim) resets `packpath`, but keeps `<data>/site` on
+  `runtimepath` and runs its `plugin/` files. Neovim loads it at its next start. Installed = that folder with the
+  backend's version in its `VERSION` file and the loader in place (without the loader: outdated, so the Method page
+  offers the update).

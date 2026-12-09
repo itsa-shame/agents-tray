@@ -88,8 +88,9 @@ public sealed class IdeHelperInstaller(
     }
 
     /// <summary>
-    ///     Copies the plugin's folder beside its start-package folder, then puts it in place of the old one; Neovim loads it
-    ///     at its next start.
+    ///     Copies the plugin's folder beside its start-package folder, then puts it in place of the old one, and its loader
+    ///     into <c>&lt;data&gt;/site/plugin</c> (<see cref="IdeHelpers.NeovimLoaderFile" />); Neovim loads it at its next
+    ///     start.
     /// </summary>
     private HelperInstallOutcome InstallNeovimPlugin(FoundApp found)
     {
@@ -112,8 +113,30 @@ public sealed class IdeHelperInstaller(
             if (Directory.Exists(staging)) Directory.Delete(staging, true);
         }
 
+        PlaceNeovimLoader(target);
         logger.LogInformation("helper: Neovim plugin {Version} copied into {Folder}", IdeHelpers.Version, target);
         return new HelperInstallOutcome(IdeHelpers.NeovimState(target), true, null);
+    }
+
+    /// <summary>The loader from the copied plugin into <c>&lt;data&gt;/site/plugin</c>, through a file beside it.</summary>
+    private static void PlaceNeovimLoader(string pluginFolder)
+    {
+        var source = Path.Combine(pluginFolder, IdeHelpers.NeovimLoaderFolder, IdeHelpers.NeovimLoaderFile);
+        if (!File.Exists(source))
+            throw new IOException($"The Neovim plugin carries no {IdeHelpers.NeovimLoaderFolder}/{IdeHelpers.NeovimLoaderFile}.");
+
+        var loader = IdeHelpers.NeovimLoaderPath(pluginFolder);
+        Directory.CreateDirectory(Path.GetDirectoryName(loader)!);
+        var staging = loader + $".{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.Copy(source, staging);
+            File.Move(staging, loader, true);
+        }
+        finally
+        {
+            if (File.Exists(staging)) File.Delete(staging);
+        }
     }
 
     private static void CopyFolder(string source, string target)

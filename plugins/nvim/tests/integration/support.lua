@@ -40,16 +40,29 @@ local function copy_tree(from, to)
   end
 end
 
---- Copies plugin/, lua/, doc/ and VERSION into `<site>/pack/agents-tray/start/agents-tray-launcher/`, as the tray
---- does; returns the site folder (for 'packpath') and the plugin's folder.
-function M.install(root)
-  local site = M.temp_folder('site')
-  local target = M.join(site, 'pack', 'agents-tray', 'start', 'agents-tray-launcher')
-  for _, part in ipairs({ 'plugin', 'lua', 'doc' }) do
+--- The package's folder under a `site` folder.
+function M.package_folder(site)
+  return M.join(site, 'pack', 'agents-tray', 'start', 'agents-tray-launcher')
+end
+
+--- Copies plugin/, lua/, doc/, loader/ and VERSION into `<site>/pack/agents-tray/start/agents-tray-launcher/`, as the
+--- tray does (a new temporary `site` when none is given); returns the site folder (for 'packpath') and the plugin's.
+function M.install(root, site)
+  site = site or M.temp_folder('site')
+  local target = M.package_folder(site)
+  for _, part in ipairs({ 'plugin', 'lua', 'doc', 'loader' }) do
     copy_tree(root .. '/' .. part, target .. '/' .. part)
   end
   assert(vim.uv.fs_copyfile(root .. '/VERSION', target .. '/VERSION'))
   return site, target
+end
+
+--- Installs the loader as the tray does: `<site>/plugin/agents-tray-launcher.lua`, a copy of the package's loader/.
+function M.install_loader(root, site)
+  vim.fn.mkdir(M.join(site, 'plugin'), 'p')
+  local target = M.join(site, 'plugin', 'agents-tray-launcher.lua')
+  assert(vim.uv.fs_copyfile(root .. '/loader/agents-tray-launcher.lua', target))
+  return target
 end
 
 --- The backend's channel for a data folder, computed here on its own (docs/protocol/ide-helpers.md, "The channel").

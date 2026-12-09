@@ -42,6 +42,8 @@
               CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\..\..\plugins\nvim\lua\**\*" LinkBase="plugins\agents-tray-launcher.nvim\lua"
               CopyToOutputDirectory="PreserveNewest"/>
+        <None Include="..\..\..\plugins\nvim\loader\**\*" LinkBase="plugins\agents-tray-launcher.nvim\loader"
+              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
         <None Include="..\..\..\plugins\nvim\doc\**\*" LinkBase="plugins\agents-tray-launcher.nvim\doc"
               CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>

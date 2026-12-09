@@ -3,12 +3,13 @@
 --              IDE's terminal panel; a second agent goes beside the first in it;
 --              'right': a dock across the whole height at the right; a second agent goes below the first;
 --              'tab': a tab page of its own.
---   size     = a fraction of the editor (0 < size < 1; default 1/3) or a number of lines (bottom) or columns (right).
+--   size     = a fraction of the editor (0 < size < 1; default 0.4, as LazyVim's terminal) or a number of lines
+--              (bottom) or columns (right).
 local M = {}
 
 M.POSITIONS = { bottom = true, right = true, tab = true }
 M.DEFAULT_POSITION = 'bottom'
-M.DEFAULT_SIZE = 1 / 3
+M.DEFAULT_SIZE = 0.4
 
 --- The smallest dock, whatever the size says.
 M.MIN_LINES = 10

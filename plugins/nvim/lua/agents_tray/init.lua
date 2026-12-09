@@ -46,7 +46,7 @@ end
 
 --- Options, kept for the next start and the next agent:
 ---   position = 'bottom' (default) | 'right' | 'tab': where an agent's terminal opens (core/placement.lua);
----   size = a fraction of the editor (default 1/3) or a number of lines (bottom) or columns (right).
+---   size = a fraction of the editor (default 0.4) or a number of lines (bottom) or columns (right).
 --- For tests and special setups: quit (function: what ide.close runs instead of :qa), endpoint (string),
 --- connect (function(endpoint, callback)), clock, notify (function(text, level)).
 --- A wrong position or size is reported and replaced by its default.

@@ -1,4 +1,4 @@
--- The plugin as the tray installs it: VERSION, the help tags, and only plugin/, lua/, doc/ and VERSION needed.
+-- The plugin as the tray installs it: VERSION, the help tags, only plugin/, lua/, doc/, loader/ and VERSION needed.
 local t = require('harness')
 local version = require('agents_tray.version')
 
@@ -26,7 +26,15 @@ t.describe('package', function()
     vim.fn.delete(copy, 'rf')
   end)
 
-  t.it('needs nothing outside plugin/, lua/, doc/ and VERSION at run time', function()
+  t.it('has a loader that needs nothing but the package', function()
+    local text = read(root .. '/loader/agents-tray-launcher.lua')
+    t.falsy(text:find('require', 1, true), 'the loader requires nothing')
+    t.contains(text, "'/site/pack/agents-tray/start/agents-tray-launcher'")
+    t.contains(text, "'/plugin/agents_tray.lua'")
+    t.contains(text, 'vim.g.loaded_agents_tray ~= nil')
+  end)
+
+  t.it('needs nothing outside plugin/, lua/, doc/, loader/ and VERSION at run time', function()
     local sources = vim.fn.globpath(root, 'plugin/**/*.lua', false, true)
     vim.list_extend(sources, vim.fn.globpath(root, 'lua/**/*.lua', false, true))
     t.truthy(#sources > 10)

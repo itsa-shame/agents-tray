@@ -111,7 +111,7 @@ t.describe('integration', function()
     ctx.agent = buf
     t.truthy(vim.api.nvim_win_get_position(win)[1] > 0, 'at the bottom')
     t.eq(vim.api.nvim_win_get_width(win), vim.o.columns, 'across the whole width')
-    t.eq(vim.api.nvim_win_get_height(win), 10, 'a third of the 24 lines, at least 10')
+    t.eq(vim.api.nvim_win_get_height(win), 10, '0.4 of the 24 lines is less than the minimum, 10')
     t.truthy(vim.wo[win].winfixheight)
     t.eq(vim.bo[buf].buftype, 'terminal')
     t.eq(vim.api.nvim_buf_get_name(buf), 'agents-tray://Claude')
@@ -119,7 +119,8 @@ t.describe('integration', function()
     t.truthy(support.same_folder(vim.fn.getcwd(-1, vim.fn.tabpagenr()), ctx.workspace))
     t.eq(vim.fn.jobwait({ vim.bo[buf].channel }, 0)[1], -1, 'the job runs')
     local marker = support.join(ctx.workspace, 'cli-started.txt')
-    t.wait_for(function() return vim.fn.filereadable(marker) == 1 and #vim.fn.readfile(marker) > 0 end, 10000, marker)
+    -- 30 s: the first start of a freshly copied executable can be slow (a virus scanner looks at it first).
+    t.wait_for(function() return vim.fn.filereadable(marker) == 1 and #vim.fn.readfile(marker) > 0 end, 30000, marker)
     t.truthy(support.same_folder(vim.fn.readfile(marker)[1], ctx.workspace), 'the CLI runs in the folder')
     t.eq(#vim.tbl_filter(function(b) return vim.api.nvim_buf_get_name(b):find('term://', 1, true) == 1 end,
       vim.api.nvim_list_bufs()), 0, 'no term:// buffer is left by the rename')

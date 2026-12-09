@@ -139,6 +139,7 @@ public class LaunchMethodRoutingTests
         var nvim = dir.Write("local/Programs/Neovim/bin/nvim.exe", ""); // not a program: a new terminal would fail
         dir.Write(Path.Combine("local", "nvim-data", "site", "pack", "agents-tray", "start", IdeHelpers.NeovimPluginName,
             IdeHelpers.NeovimVersionFile), IdeHelpers.Version);
+        dir.Write(Path.Combine("local", "nvim-data", "site", "plugin", IdeHelpers.NeovimLoaderFile), "");
         var ide = new FakeIdeHelpers();
         ide.OpenFolders.Add((LaunchAppIds.Neovim, dir.Path));
         var (service, settings, paths) = Make(dir, ide);

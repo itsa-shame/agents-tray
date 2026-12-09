@@ -20,8 +20,8 @@ When you start an agent in Agents Tray and its launch method is Neovim:
 2. It asks that Neovim to start the agent. The plugin checks the request: the folder must be open in this Neovim, and
    the program must be Agents Tray's own command-line tool.
 3. The plugin opens a terminal that runs the agent, docked at the bottom of the tab page whose working folder is the
-   agent's (across the whole width, a third of the height), and puts the cursor in it. A second agent there opens
-   beside the first.
+   agent's (across the whole width, 0.4 of the height, like LazyVim's terminal), and puts the cursor in it. A second
+   agent there opens beside the first.
 
 Later:
 
@@ -38,11 +38,12 @@ Later:
   it; clicking it in Agents Tray docks it again.
 - To dock agents at the right, or give each a tab page of its own, call `setup()` in your config:
   `require("agents_tray").setup({ position = "right", size = 0.4 })`. `position` is `"bottom"` (default), `"right"`
-  or `"tab"`; `size` is a fraction of the editor (default 1/3) or a number of lines or columns. See
+  or `"tab"`; `size` is a fraction of the editor (default 0.4) or a number of lines or columns. See
   `:help agents-tray-setup`.
 - Only a Neovim with a user interface connects: not a headless one, and not one started inside another Neovim's
   terminal (such as git's editor while an agent runs).
-- With lazy.nvim, which resets Neovim's package path by default, add the plugin's folder to your specs:
-  `{ dir = vim.fn.stdpath("data") .. "/site/pack/agents-tray/start/agents-tray-launcher", lazy = false }`.
+- Agents Tray writes the plugin to Neovim's data folder: the package in
+  `site/pack/agents-tray/start/agents-tray-launcher/` and a small loader, `site/plugin/agents-tray-launcher.lua`,
+  which loads it with any plugin manager. lazy.nvim (LazyVim) users need nothing in their config either.
 - To see what the plugin did, run `:AgentsTrayLog`; `:checkhealth agents_tray` shows the connection. The help is
   `:help agents-tray`.

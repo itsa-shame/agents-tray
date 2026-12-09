@@ -52,7 +52,8 @@ Placement (`core/placement.lua` has the rules, `host/dock.lua` the windows), set
 - The tab page: the current one when its working folder (`getcwd(-1, tab)`) is the launch's, else the first tab page
   with that folder of its own (`haslocaldir(-1, tab)`), else (only the global folder matches) the current one. No new
   tab page; a dock window whose tab page works elsewhere gets `:lcd` to the folder.
-- `bottom` (default): `:botright {N}new`, N = `size` of the editor's height (default 1/3, at least 10 lines), with
+- `bottom` (default): `:botright {N}new`, N = `size` of the editor's height (default 0.4 as LazyVim's Snacks terminal,
+  at least 10 lines), with
   `winfixheight` and the window variable `w:agents_tray_dock`. A second agent: `:rightbelow vertical new` from the
   rightmost dock window of that tab page, so the agents sit side by side.
 - `right`: `:botright vertical {N}new` (at least 40 columns, `winfixwidth`); a second agent goes below the first.
@@ -82,6 +83,7 @@ attached (else on the first UIEnter), not when `$NVIM` is set (inside another Ne
 ## Layout
 
 - `plugin/agents_tray.lua`: the entry: `:AgentsTrayLog`, autostart.
+- `loader/agents-tray-launcher.lua`: the loader the tray installs as `<data>/site/plugin/agents-tray-launcher.lua`.
 - `lua/agents_tray/version.lua`: the version (2.0.0) and the protocol (1). `VERSION` holds the same version for the
   backend to read; a test checks that they agree.
 - `lua/agents_tray/core/`: the logic, with no terminal, window or socket in it (`placement.lua`: where agents open).
@@ -98,9 +100,21 @@ attached (else on the first UIEnter), not when `$NVIM` is set (inside another Ne
   checks that they agree).
 - `tests/`: the runner, a small harness, fakes, `unit/` and `integration/`.
 
-The tray installs the plugin by copying `plugin/`, `lua/`, `doc/` and `VERSION` into
-`<stdpath("data")>/site/pack/agents-tray/start/agents-tray-launcher/`. Nothing at run time needs other files (a test
-checks every `require`).
+The tray installs the plugin into Neovim's `stdpath("data")`:
+
+```
+<data>/site/pack/agents-tray/start/agents-tray-launcher/   plugin/, lua/, doc/, loader/, VERSION (the package)
+<data>/site/plugin/agents-tray-launcher.lua                a copy of loader/agents-tray-launcher.lua
+```
+
+Nothing at run time needs other files (a test checks every `require`; the loader requires nothing).
+
+The loader exists for lazy.nvim: its `performance.reset_packpath` sets `'packpath'` to `$VIMRUNTIME`, so start
+packages never load, while its reset `'runtimepath'` keeps `<data>/site` and lazy sources every entry's `plugin/`
+files. The loader returns at once when `g:loaded_agents_tray` is set, returns quietly when the package is missing,
+adds the package to `'runtimepath'` when it is not there (compared with `/` separators, case aside on Windows), and
+sources the package's `plugin/agents_tray.lua`. In plain Neovim `site/plugin` runs before `packloadall`, which then
+finds the package on `'runtimepath'` already and its entry stops at the loaded guard.
 
 `require('agents_tray').setup(options)` takes `position` and `size` (user-facing, read at every open) and, for tests,
 `quit` (what `ide.close` runs instead of `:qa`), `notify` (instead of `vim.notify`), `endpoint`, `connect`, `clock`
@@ -128,7 +142,12 @@ The exit code is 0 when every test passed, else 1.
   a temporary pack folder and load it from there; set `AGENTS_TRAY_DATA` to a temporary folder; start a fake backend
   on that folder's real channel (a named pipe or a Unix socket), which names the channel and frames lines with its own
   code; and drive `ide.open`, `ide.focus`, `ide.close`, a dropped connection, a session and VimLeavePre against the
-  real plugin, and check the dock (no new tab page, full width, 10 lines, a second agent beside the first). The fake
+  real plugin, and check the dock (no new tab page, full width, 10 lines, a second agent beside the first).
+  `loader_spec.lua` runs child Neovims with homes of their own (`XDG_*`), the plugin installed as the tray does: a
+  lazy.nvim-like startup (`vim.loader` on, plugins off, `'packpath'` = `$VIMRUNTIME`, lazy's `'runtimepath'`, every
+  entry's `plugin/` sourced) loads the plugin through the loader and it attaches to a fake backend; plain Neovim
+  (`-u NORC`) loads it once with the package on `'runtimepath'` once; a loader without the package does nothing; and a
+  lazy.nvim-like startup without the loader never loads the package. The fake
   `agents-tray-cli` is a shell script that writes its folder and sleeps (macOS, Linux), or a
   copy of the running `nvim.exe` with its DLLs, run headless (Windows). `:qa` is replaced through `setup({quit})`.
   On Windows the copied `nvim` prints `Caught deadly signal 'SIGHUP'` when the plugin stops it; that is its output, not

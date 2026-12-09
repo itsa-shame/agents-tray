@@ -4,9 +4,9 @@ local placement = require('agents_tray.core.placement')
 local EDITOR = { lines = 60, columns = 200, cmdheight = 1 }
 
 t.describe('placement', function()
-  t.it('defaults to a bottom dock of a third', function()
+  t.it('defaults to a bottom dock of 0.4', function()
     local place, problems = placement.normalize({})
-    t.eq(place, { position = 'bottom', size = 1 / 3 })
+    t.eq(place, { position = 'bottom', size = 0.4 })
     t.eq(problems, {})
   end)
 
@@ -17,7 +17,7 @@ t.describe('placement', function()
 
   t.it('replaces a wrong position or size by its default and says why', function()
     local place, problems = placement.normalize({ position = 'left', size = 1.5 })
-    t.eq(place, { position = 'bottom', size = 1 / 3 })
+    t.eq(place, { position = 'bottom', size = 0.4 })
     t.eq(#problems, 2)
     t.contains(problems[1], 'position "left"')
     t.contains(problems[2], 'size 1.5')
@@ -25,9 +25,12 @@ t.describe('placement', function()
     t.eq(#select(2, placement.normalize({ size = '10' })), 1)
   end)
 
-  t.it('makes a bottom dock a third of the editor\'s height, at least 10 lines', function()
-    t.eq(placement.dock_length({ position = 'bottom', size = 1 / 3 }, EDITOR), 19) -- (60 - 1 - 2) / 3
-    t.eq(placement.dock_length({ position = 'bottom', size = 1 / 3 }, { lines = 24, columns = 80, cmdheight = 1 }), 10)
+  t.it('makes a bottom dock 0.4 of the editor\'s height by default, at least 10 lines', function()
+    local default = placement.normalize({})
+    t.eq(placement.dock_length(default, EDITOR), 22) -- (60 - 1 - 2) * 0.4
+    t.eq(placement.dock_length(default, { lines = 40, columns = 120, cmdheight = 1 }), 14)
+    t.eq(placement.dock_length(default, { lines = 24, columns = 80, cmdheight = 1 }), 10, 'at least 10 lines')
+    t.eq(placement.dock_length({ position = 'bottom', size = 1 / 3 }, EDITOR), 19)
     t.eq(placement.dock_length({ position = 'bottom', size = 15 }, EDITOR), 15)
     t.eq(placement.dock_length({ position = 'bottom', size = 0.9 }, EDITOR), 51)
     t.eq(placement.dock_length({ position = 'bottom', size = 500 }, EDITOR), 54, 'leaves 3 lines')

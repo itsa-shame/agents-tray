@@ -71,7 +71,8 @@ else
   if [[ -f "$repo/plugins/nvim/VERSION" ]]; then
     nvim_plugin="$app/Contents/Resources/plugins/agents-tray-launcher.nvim"
     mkdir -p "$nvim_plugin"
-    cp -R "$repo/plugins/nvim/plugin" "$repo/plugins/nvim/lua" "$repo/plugins/nvim/doc" "$repo/plugins/nvim/VERSION" "$nvim_plugin/"
+    cp -R "$repo/plugins/nvim/plugin" "$repo/plugins/nvim/lua" "$repo/plugins/nvim/loader" "$repo/plugins/nvim/doc" \
+      "$repo/plugins/nvim/VERSION" "$nvim_plugin/"
   fi
 fi
 bash "$package/scripts/make-icon.sh" "$repo/assets/appicon.svg" "$app/Contents/Resources/AppIcon.icns" || echo "No icon: $?"

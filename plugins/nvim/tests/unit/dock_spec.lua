@@ -1,6 +1,7 @@
 -- The agent terminals' windows in a real Neovim, with fake jobs (no process starts): the bottom dock, a second agent
 -- beside the first, the folder's tab page, a hidden agent shown again, the end of a process, the right dock, the
--- 'tab' position. Headless Neovim's editor is 24 lines by 80 columns: a bottom dock is 10 lines, a right one 40 columns.
+-- 'tab' position. Headless Neovim's editor is 24 lines by 80 columns: a bottom dock is 10 lines (0.4 of 21 is 8, the
+-- minimum is 10), a right one 40 columns.
 local t = require('harness')
 local fakes = require('fakes')
 local paths = require('agents_tray.core.paths')
@@ -67,7 +68,7 @@ t.describe('dock', function()
     vim.fn.mkdir(base, 'p')
     base = vim.uv.fs_realpath(base) or base -- macOS's temporary folder is behind a link (/var -> /private/var)
     reset()
-    place, jobs, stopped, closed = { position = 'bottom', size = 1 / 3 }, {}, {}, {}
+    place, jobs, stopped, closed = require('agents_tray.core.placement').normalize({}), {}, {}, {}
     group = vim.api.nvim_create_augroup('agents_tray_dock_test', { clear = true })
     host = terminal.new({
       os = os,
@@ -89,7 +90,7 @@ t.describe('dock', function()
     reset()
   end)
 
-  t.it('opens a dock across the bottom of the current tab page, a third high, and focuses it', function()
+  t.it('opens a dock across the bottom of the current tab page and focuses it', function()
     local above = vim.api.nvim_get_current_win()
     local agent = open(1)
     local win = window_of(agent)

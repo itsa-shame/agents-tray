@@ -1189,7 +1189,7 @@
                                                 <Grid AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.MethodId(Id)}"
                                                       ToolTipService.ToolTip="{x:Bind Detail}">
                                                     <Border controls:Hover.Enabled="True">
-                                                        <Grid>
+                                                        <Grid MinHeight="{StaticResource TableActionRowHeight}">
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="{StaticResource TableShownColumn}" />
                                                                 <ColumnDefinition Width="*" />
