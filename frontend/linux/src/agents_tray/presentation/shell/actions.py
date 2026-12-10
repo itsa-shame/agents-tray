@@ -17,8 +17,10 @@ from agents_tray.protocol.models import (
     AgentFeed,
     AgentInstall,
     AgentKind,
+    HelperInstallOutcome,
     HistoryFolders,
     InstallMethod,
+    LaunchAppsSnapshot,
     SeedItem,
     SettingsDraft,
     SwitchPlan,
@@ -67,6 +69,14 @@ class SettingsActions(Protocol):
         ...
 
     def open_data_folder(self) -> None: ...
+
+    async def launch_apps(self, fresh: bool) -> LaunchAppsSnapshot:
+        """The launch methods this machine has (`fresh`: a new scan); raises BackendError when it cannot answer."""
+        ...
+
+    async def install_helper(self, app_id: str) -> HelperInstallOutcome:
+        """Installs the tray's plugin into the IDE `app_id`."""
+        ...
 
     async def automatic_terminal(self) -> str:
         """The terminal agents start in while none is set (the empty terminal field's hint)."""
@@ -139,6 +149,10 @@ class CardActions(SettingsActions, Protocol):
 
     def set_subscription_view(self, view: TileMode) -> None:
         """The view menu under "+", or a limit reached: the subscriptions as tiles, icons or a list (saved)."""
+        ...
+
+    def set_subscription_launch(self, agent: AgentKind, account_id: str, app_id: str | None) -> None:
+        """A tile's "Launch in": its own launch method, or None to follow the default (saved at once)."""
         ...
 
     def set_tile_look(self, account_id: str, look: TileLook) -> None:

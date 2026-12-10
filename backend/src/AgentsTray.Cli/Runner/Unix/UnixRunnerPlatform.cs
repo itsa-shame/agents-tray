@@ -21,6 +21,9 @@ internal sealed class UnixRunnerPlatform : IRunnerPlatform
 
     public bool Stopped => Volatile.Read(ref _stopped);
 
+    /// <summary>Never: each agent has a window of its own here (macOS's Terminal and iTerm2, Linux terminals).</summary>
+    public bool CloseWindowAsked => false;
+
     public string? Tty { get; }
 
     /// <summary>Rounds of ending: a process may start another while the others end.</summary>
@@ -35,6 +38,11 @@ internal sealed class UnixRunnerPlatform : IRunnerPlatform
         _commands = commands;
         Tty = tty;
         _logger = logger;
+    }
+
+    /// <summary>Nothing: the run's own window closes with it (the backend closes macOS Terminal's).</summary>
+    public void CloseWindow()
+    {
     }
 
     public void Dispose()
@@ -68,7 +76,7 @@ internal sealed class UnixRunnerPlatform : IRunnerPlatform
         throw new BackendException(BackendErrorCode.InvalidArgument, $"This runner does not serve {RunnerProtocol.Focus}.");
     }
 
-    public RunnerStopResult Stop(int pid, int spare)
+    public RunnerStopResult Stop(int pid, int spare, bool closeWindow)
     {
         var self = Environment.ProcessId;
         var rows = ProcessTable.Read(_commands);

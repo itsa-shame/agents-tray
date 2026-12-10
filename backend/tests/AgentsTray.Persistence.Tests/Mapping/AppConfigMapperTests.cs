@@ -1,6 +1,7 @@
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Persistence.Mapping;
 
 namespace AgentsTray.Persistence.Tests.Mapping;
@@ -177,7 +178,11 @@ public class AppConfigMapperTests
             History = new HistoryFolders([db.Dir.Combine("b"), db.Dir.Combine("a")], [db.Dir.Combine("hidden")]),
             PinnedSessions = new PinnedSessions([Pin(db, "second"), Pin(db, "first")]),
             Versions = AgentVersionPrefs.None.With(AgentKind.Codex, new AgentVersionPref(db.Dir.Combine("codex"), "1.2.3")),
-            LaunchConfigs = LaunchConfigs.None.With(AgentKind.Claude, claude).FillFrom(LaunchPresets.All)
+            LaunchConfigs = LaunchConfigs.None.With(AgentKind.Claude, claude).FillFrom(LaunchPresets.All),
+            LaunchMethods = LaunchMethods.None.WithDefault("wezterm")
+                .WithSubscription(AgentKind.Claude, "work", "vscode")
+                .WithSubscription(AgentKind.Codex, "codex", "rider"),
+            StopAction = StopAction.CloseWindow
         };
     }
 }

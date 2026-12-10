@@ -3,6 +3,7 @@ using System.Windows.Input;
 using AgentsTray.Protocol;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.WinUI.Common;
 using AgentsTray.WinUI.Common.Platform;
@@ -23,7 +24,7 @@ namespace AgentsTray.WinUI.Components.Card.ViewModels;
 ///     panels in place of the whole card (add subscription; the session search and the settings where
 ///     they do not open in windows of their own).
 /// </summary>
-public sealed class CardViewModel : ObservableObject
+public sealed partial class CardViewModel : ObservableObject
 {
     public Texts T
     {
@@ -142,11 +143,17 @@ public sealed class CardViewModel : ObservableObject
     public string NewAgentTip
     {
         get => _newAgentTip;
-        private set => Set(ref _newAgentTip, value);
+        private set
+        {
+            if (Set(ref _newAgentTip, value)) Raise(nameof(NewAgentButtonTip));
+        }
     }
 
     /// <summary>Recent folders of every agent, newest first (the arrow's "new agent in…" menu).</summary>
     public IReadOnlyList<string> RecentFolders { get; private set; } = [];
+
+    /// <summary>The launch methods found: each tile shows its own one's icon (set by the shell; the next Apply shows it).</summary>
+    public LaunchAppsSnapshot? LaunchApps { get; set; }
 
     /// <summary>The selected tile: "New agent" and the arrow's folders start its agent.</summary>
     public AccountRow? SelectedTile => Accounts.FirstOrDefault(item => item.IsSelected)?.Row;
@@ -517,7 +524,7 @@ public sealed class CardViewModel : ObservableObject
         FolderPinned = state.Config.PinnedFolder is not null;
         _view = state.Config.SubscriptionView;
         _looks = state.Config.Tiles;
-        var rows = AccountRows(snapshot, state, showAgent);
+        var rows = AccountRows(snapshot, state, showAgent, LaunchApps);
         var shown = rows.Where(row => !_looks.IsHidden(row.Id)).ToList();
         ShowAccounts(shown);
         HiddenTileCount = rows.Count - shown.Count;
@@ -601,7 +608,9 @@ public sealed class CardViewModel : ObservableObject
     ///     it starts the agent, which asks for the sign-in. A subscription is the default when its agent is the default agent
     ///     and it is that agent's default subscription.
     /// </summary>
-    private static List<AccountRow> AccountRows(SessionsSnapshot snapshot, IBackendState state, bool showAgent)
+    /// <param name="apps">The launch methods found (each tile's icon); null while they are not known.</param>
+    private static List<AccountRow> AccountRows(SessionsSnapshot snapshot, IBackendState state, bool showAgent,
+        LaunchAppsSnapshot? apps)
     {
         var texts = state.Texts;
         var accounts = state.Accounts;
@@ -615,12 +624,16 @@ public sealed class CardViewModel : ObservableObject
                 var plan = account.Agent == AgentKind.Claude ? account.IsMain ? snapshot.MainPlan : null : usage?.Plan;
                 var isDefault = defaultAgent == account.Agent && account.Id == accounts.DefaultFor(account.Agent).Id;
                 var config = state.Config.LaunchConfigs.For(account.Agent).ForSubscription(account.Id)?.Name ?? "";
+                var app = apps?.Find(apps.Resolve(
+                    state.Config.LaunchMethods.ForSubscription(account.Agent, account.Id)));
                 return CardRows.Account(account, plan, usage, isDefault, texts, snapshot.Now, showAgent) with
                 {
                     ConfigName = config,
                     ConfigTip = config.Length > 0
                         ? string.Format(CultureInfo.InvariantCulture, texts.ConfigurationTip, config)
-                        : ""
+                        : "",
+                    LaunchApp = app,
+                    LaunchTip = app is null ? "" : Texts.Fill(texts.LaunchMethodTip, texts.AppName(app))
                 };
             })
             .ToList();

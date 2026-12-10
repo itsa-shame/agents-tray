@@ -5,6 +5,7 @@ using AgentsTray.Core.Instance;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Launch.Commands;
+using AgentsTray.Core.Services.Launch.Ide;
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
@@ -143,6 +144,48 @@ public sealed class CliProcessTests : IDisposable
 
         Assert.Equal(new CliResult(0, "", ""), result);
         Assert.Equal(["--model gpt-5", _paths.FolderFor(AgentKind.Codex, "work")], AgentSaw());
+    }
+
+    [Fact]
+    public async Task A_launch_from_an_ide_uses_its_pass_once_and_a_restored_terminal_starts_nothing()
+    {
+        const string launch = "0123456789abcdef0123456789abcdef";
+        var agent = FakeAgent();
+        await using var backend = new FakeBackend(_paths.DataDir, _home.Path,
+            new LaunchSettings(new AgentVersionPref(agent, null), Work, [Plan]));
+        new IdeLaunchPasses(_paths).WritePass(launch, DateTimeOffset.UtcNow);
+
+        var first = await RunAsync(null, [.. RunWorkWithPlan, "--launch", launch]);
+
+        Assert.Equal(new CliResult(0, "", ""), first);
+        Assert.Equal(["--model gpt-5", _paths.FolderFor(AgentKind.Codex, "work")], AgentSaw());
+        Assert.Empty(Directory.GetFiles(_paths.IdeLaunchesDir));
+
+        File.Delete(_home.Combine("agent.txt"));
+        var again = await RunAsync(null, [.. RunWorkWithPlan, "--launch", launch]);
+
+        Assert.Equal(0, again.Code);
+        Assert.Contains("restored by the IDE", again.Output);
+        Assert.False(File.Exists(_home.Combine("agent.txt")));
+        Assert.Single(backend.Queries); // the second run did not even ask for its settings
+    }
+
+    [Fact]
+    public async Task A_launch_whose_pass_is_too_old_starts_nothing()
+    {
+        const string launch = "fedcba9876543210fedcba9876543210";
+        FakeAgent();
+        var requests = new IdeLaunchPasses(_paths);
+        requests.WritePass(launch, DateTimeOffset.UtcNow);
+        File.SetLastWriteTimeUtc(Path.Combine(_paths.IdeLaunchesDir, launch),
+            DateTime.UtcNow - IdeLaunchPasses.PassLifetime - TimeSpan.FromMinutes(1));
+
+        var result = await RunAsync(null, [.. RunWorkWithPlan, "--launch", launch]);
+
+        Assert.Equal(0, result.Code);
+        Assert.Contains("restored by the IDE", result.Output);
+        Assert.False(File.Exists(_home.Combine("agent.txt")));
+        Assert.Empty(Directory.GetFiles(_paths.IdeLaunchesDir));
     }
 
     /// <summary>

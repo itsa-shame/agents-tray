@@ -10,8 +10,14 @@ final class AppActions: CardActions {
     /// Hides the card when a window of its own takes its place (the history, the settings).
     var hideCard: (() -> Void)?
     var showSettings: ((SettingsPage?, AgentKind?) -> Void)?
+    /// Opens the settings on the Method page of a subscription.
+    var showMethods: ((AgentKind, String) -> Void)?
     var showHistory: (() -> Void)?
     var focusSession: ((SessionRow) async -> Bool)?
+    /// The launch methods the app knows (names in the messages).
+    var launchApps: (() -> LaunchAppsSnapshot?)?
+    /// An agent's launch was answered as started, with its id: the card waits for `launch.settled`.
+    var onLaunchStarted: ((String) -> Void)?
 
     init(backend: RemoteBackend) {
         self.backend = backend
@@ -142,6 +148,12 @@ final class AppActions: CardActions {
         }
     }
 
+    func setTileLaunch(agent: AgentKind, accountId: String, appId: String?) {
+        change { [backend] in
+            try await backend.api.settings.setSubscriptionLaunch(agent: agent, accountId: accountId, appId: appId)
+        }
+    }
+
     func setLanguage(_ language: Language) {
         change { [backend] in try await backend.api.settings.setLanguage(language: language) }
     }
@@ -185,6 +197,11 @@ final class AppActions: CardActions {
         showSettings?(page, nil)
     }
 
+    func openMethods(agent: AgentKind, accountId: String) {
+        hideCard?()
+        showMethods?(agent, accountId)
+    }
+
     func openFolderForm(_ agent: AgentKind) {
         hideCard?()
         showSettings?(.subscriptions, agent)
@@ -214,8 +231,14 @@ final class AppActions: CardActions {
         }
     }
 
+    /// Every agent's launch (New agent, its folders, a tile's menu, the tray menu, Resume): one answered as started
+    /// with an id is waited on until its agent opens.
     private func launch(_ request: LaunchRequest) {
-        run(texts.launchError) { [backend] in try await backend.api.launch.launch(request: request) }
+        run(texts.launchError) { [backend, weak self] in
+            let outcome = try await backend.api.launch.launch(request: request)
+            if case .started(let started) = outcome, let id = started.launchId { self?.onLaunchStarted?(id) }
+            return outcome
+        }
     }
 
     /// A settings change: saved by the backend, then published; a failure is told.
@@ -243,8 +266,38 @@ final class AppActions: CardActions {
         }
     }
 
+    /// An IDE launch no plugin took (`launch.helperSilent`).
+    func tellHelperSilent(_ silence: HelperSilence) {
+        let texts = texts
+        let name = launchApps?().map { texts.appName($0, silence.appId) } ?? silence.appId
+        ClientLog.shared.warning("launch: no helper of \(silence.appId) took the launch in \(silence.folder)")
+        Task { await Dialogs.shared.alert(texts.launchError, Texts.format(texts.helperSilentText, name)) }
+    }
+
+    /// A launch method gone, or an IDE without the plugin: said, with the way to the Method page.
+    private func tellMethod(_ message: String) async {
+        let texts = texts
+        ClientLog.shared.warning("launch: \(message)")
+        if await Dialogs.shared.confirm(texts.launchError, message, accept: texts.openMethodSettings,
+                                        cancel: texts.cancel)
+        {
+            openSettings(.method)
+        }
+    }
+
     private func tell(_ outcome: LaunchOutcome, errorTitle: String) async {
         let texts = texts
+        switch outcome {
+        case .appMissing(let missing):
+            var apps = launchApps?()
+            if apps?.find(missing.appId) == nil { apps = try? await backend.api.launch.apps(fresh: false) }
+            let name = apps.map { texts.appName($0, missing.appId) } ?? missing.appId
+            return await tellMethod(Texts.format(texts.appMissingText, name))
+        case .helperMissing(let missing):
+            return await tellMethod(Texts.format(texts.helperMissingText, missing.name))
+        default:
+            break
+        }
         let (title, detail): (String, String) = switch outcome {
         case .started: ("", "")
         case .agentNotFound(let missing): (Texts.format(texts.agentNotFound, missing.agent.displayName), missing.command)
@@ -252,6 +305,7 @@ final class AppActions: CardActions {
         case .folderMissing(let missing): (errorTitle, missing.folder)
         case .cliMissing(let missing): (errorTitle, missing.path)
         case .failed(let failed): (errorTitle, failed.error)
+        case .appMissing, .helperMissing: ("", "")
         }
         guard !title.isEmpty else { return }
         ClientLog.shared.warning("launch: \(title) \(detail)")

@@ -9,6 +9,7 @@ from agents_tray.design import icons, tile_tints
 from agents_tray.presentation.card.items import AccountItem
 from agents_tray.presentation.card.models import AccountRow, LimitGroup, LimitRow
 from agents_tray.ui import paint
+from agents_tray.ui.app_icon import AppIcon
 from agents_tray.ui.automation import tag_model
 from agents_tray.ui.card.sessions import TipRegistry
 from agents_tray.ui.controls import AgentMarkView, ButtonKind, CardButton, Glyph, LimitRings, Ring, RingLevel
@@ -23,6 +24,8 @@ ICON_RING_BOX = 30
 DEFAULT_DOT_SIZE = 6
 ICON_DOT_SIZE = 5
 CONFIG_MARK_SIZE = 9
+LAUNCH_ICON_SIZE = 12
+"""The launch method's icon in a tile's top-right corner and at a list line's end."""
 LIST_DISC_SIZE = 20
 LIST_MARK_SIZE = 14
 LIMIT_LABEL_COLUMN = 82
@@ -167,10 +170,19 @@ def _text_tip(widget: Gtk.Widget, row: AccountRow, tips: TipRegistry | None) -> 
 
 
 def tile_view(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) -> Gtk.Widget:
-    """A tile (76 square: rings 48, the name with the default's dot) or an icon (37: rings 30, a corner dot)."""
+    """A tile (76 square: rings 48, the name with the default's dot) or an icon (37: rings 30, a corner dot), the
+    launch method's icon in its top-right corner."""
     row = item.row
     size = ICON_SIZE if item.icon else TILE_WIDTH
-    tile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1 if item.icon else 2)
+    content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1 if item.icon else 2)
+    content.set_valign(Gtk.Align.CENTER)
+    tile = Gtk.Overlay()
+    tile.set_child(content)
+    launch = AppIcon(LAUNCH_ICON_SIZE, "tile-launch")
+    launch.show_app(row.launch_app)
+    launch.set_halign(Gtk.Align.END)
+    launch.set_valign(Gtk.Align.START)
+    tile.add_overlay(launch)
     tile.set_name(f"tile:{row.id}")
     tag_model(tile, item)
     tile.add_css_class("at-tile")
@@ -187,10 +199,11 @@ def tile_view(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) 
     rings_box.set_child(rings)
     if item.show_corner_dot:
         corner = Dot(ICON_DOT_SIZE, lambda: theme.colors.accent_fill)
-        corner.set_halign(Gtk.Align.END)
+        # The default's dot on the left: the launch method's icon takes the right corner.
+        corner.set_halign(Gtk.Align.START)
         corner.set_valign(Gtk.Align.START)
         rings_box.add_overlay(corner)
-    tile.append(rings_box)
+    content.append(rings_box)
     if item.show_name:
         name_row = hbox(4)
         name_row.set_halign(Gtk.Align.CENTER)
@@ -203,20 +216,21 @@ def tile_view(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) 
         if item.is_selected:
             name.add_css_class("at-strong")
         name_row.append(name)
-        tile.append(name_row)
+        content.append(name_row)
     bar = Gtk.Box()
     bar.add_css_class("at-selection-bar")
     bar.set_size_request(16, 3)
     bar.set_halign(Gtk.Align.CENTER)
     bar.set_opacity(1.0 if item.is_selected else 0.0)
-    tile.append(bar)
+    content.append(bar)
     on_click(tile, lambda: item.commands.select_account(row.id))
     on_click(tile, lambda: item.commands.tile_menu(row.id), button=3)
     return tile
 
 
 def list_line(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) -> Gtk.Widget:
-    """A line of the list view: the mark on the tile's colour, dot, name, plan, configuration, both percentages."""
+    """A line of the list view: the mark on the tile's colour, dot, name, plan, configuration, both percentages, the
+    launch method's icon."""
     row = item.row
     line = hbox(8)
     line.set_name(f"tile:{row.id}")
@@ -247,6 +261,9 @@ def list_line(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) 
         names.append(label(row.config_name, "at-caption", "at-tertiary"))
     line.append(names)
     line.append(label(item.rings_text, "at-caption"))
+    launch = AppIcon(LAUNCH_ICON_SIZE, "tile-launch")
+    launch.show_app(row.launch_app)
+    line.append(launch)
     on_click(line, lambda: item.commands.select_account(row.id))
     on_click(line, lambda: item.commands.tile_menu(row.id), button=3)
     return line

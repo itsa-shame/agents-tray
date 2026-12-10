@@ -25,6 +25,7 @@ public static class SettingsSearch
             SettingsPageId.Versions => t.SettingsVersions,
             SettingsPageId.Configurations => t.SettingsConfigurations,
             SettingsPageId.Launch => t.SettingsLaunch,
+            SettingsPageId.Method => t.SettingsMethod,
             SettingsPageId.Folders => t.SettingsFolders,
             SettingsPageId.Terminal or SettingsPageId.TerminalApp => t.SettingsTerminal,
             SettingsPageId.History => t.SettingsHistory,
@@ -104,6 +105,10 @@ public static class SettingsSearch
             case SettingsPageId.Configurations:
                 yield return new SettingsEntry(page, SettingsKeys.Configurations, InEveryLanguage(t =>
                     $"{t.ConfigurationsField} {t.ConfigurationsHelp} {t.ArgumentsField} {t.EnvironmentField} {t.AddFlag} {t.SearchWordsConfigurations}"));
+                break;
+            case SettingsPageId.Method:
+                yield return new SettingsEntry(page, SettingsKeys.Methods, InEveryLanguage(t =>
+                    $"{t.MethodScopeField} {t.MethodScopeAll} {t.MethodsField} {t.MethodHelp} {t.InstallPlugin} {t.MethodSubscriptionsHelp} {t.StopActionField} {t.SearchWordsMethod}"));
                 break;
             case SettingsPageId.Folders:
                 yield return new SettingsEntry(page, SettingsKeys.DefaultFolder, InEveryLanguage(t =>

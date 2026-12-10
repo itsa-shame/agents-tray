@@ -73,7 +73,8 @@ struct TileView: View {
     var body: some View {
         let size: CGFloat = tile.isIcon ? 30 : CardStyle.rings
         VStack(spacing: 2) {
-            ZStack(alignment: .topTrailing) {
+            // The default's dot sits top-left: the launch method's icon takes the tile's top-right corner.
+            ZStack(alignment: .topLeading) {
                 ZStack {
                     LimitRings(outer: tile.row.fiveHourRing, inner: tile.row.longRing, tint: CardStyle.tint(tile.tint),
                                size: size)
@@ -91,6 +92,12 @@ struct TileView: View {
             Capsule().fill(tile.isSelected ? Color.accentColor : .clear).frame(width: 16, height: 3)
         }
         .frame(width: tile.isIcon ? 37 : CardStyle.tile)
+        .overlay(alignment: .topTrailing) {
+            if let app = tile.row.launchApp {
+                AppIconView(app: app, size: tile.isIcon ? 10 : 12)
+                    .control("tile-launch", text: app.name)
+            }
+        }
         .contentShape(Rectangle())
         .onTapGesture { model.select(tile.id) }
         .contextMenu { MenuEntriesView(entries: model.tileMenu(tile.id)) }
@@ -147,6 +154,9 @@ struct TileList: View {
                             Text(tile.row.plan).font(CardStyle.caption).foregroundStyle(.secondary)
                             Spacer()
                             Text(tile.row.fiveHourRing?.percentText ?? "").font(CardStyle.caption)
+                            if let app = tile.row.launchApp {
+                                AppIconView(app: app, size: 12).control("tile-launch", text: app.name)
+                            }
                         }
                         .contentShape(Rectangle())
                         .onTapGesture { model.select(tile.id) }
@@ -180,7 +190,10 @@ struct TileDetails: View {
                         .font(CardStyle.caption).lineLimit(1)
                 }
                 .menuStyle(.borderlessButton)
-                if row.isDefault { Text(texts.defaultBadge).font(CardStyle.caption).foregroundStyle(Color.accentColor) }
+                if row.isDefault {
+                    Text(texts.defaultBadge).font(CardStyle.caption).fontWeight(.semibold)
+                        .foregroundStyle(Color.accentColor)
+                }
             }
             if let noData = row.noDataText {
                 Text(noData).font(CardStyle.caption).foregroundStyle(.secondary)

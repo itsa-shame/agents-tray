@@ -48,7 +48,8 @@ def test_linux_finds_the_emulator_page_and_not_windows_terminal() -> None:
     index = settings_search.index(linux, AGENTS, KEYS)
 
     kitty = settings_search.match(linux, index, "kitty")
-    assert kitty.hits == (SettingsPageId.TERMINAL_APP,)
+    # The Method page lists the terminals found, kitty among them.
+    assert kitty.hits == (SettingsPageId.METHOD, SettingsPageId.TERMINAL_APP)
     assert keys.TERMINAL_APP in kitty.keys
     assert SettingsPageId.TERMINAL_APP in settings_search.match(linux, index, "эмулятор").hits
     assert settings_search.match(linux, index, "windows terminal").hits == ()
@@ -57,7 +58,12 @@ def test_linux_finds_the_emulator_page_and_not_windows_terminal() -> None:
 def test_a_section_title_finds_the_whole_section() -> None:
     match = find("launch")
 
-    assert match.pages == (SettingsPageId.LAUNCH, SettingsPageId.FOLDERS, SettingsPageId.TERMINAL)
+    assert match.pages == (
+        SettingsPageId.LAUNCH,
+        SettingsPageId.METHOD,
+        SettingsPageId.FOLDERS,
+        SettingsPageId.TERMINAL,
+    )
     assert match.hits == match.pages
 
 

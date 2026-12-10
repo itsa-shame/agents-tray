@@ -40,6 +40,8 @@ def title(t: Texts, page: SettingsPageId) -> str:
             return t.settings_configurations
         case SettingsPageId.LAUNCH:
             return t.settings_launch
+        case SettingsPageId.METHOD:
+            return t.settings_method
         case SettingsPageId.FOLDERS:
             return t.settings_folders
         case SettingsPageId.TERMINAL | SettingsPageId.TERMINAL_APP:
@@ -161,6 +163,15 @@ def _entries(page: SettingsPageId, agents: Sequence[tuple[str, str]], hotkeys: H
                 lambda t: (
                     f"{t.configurations_field} {t.configurations_help} {t.arguments_field} "
                     f"{t.environment_field} {t.add_flag} {t.search_words_configurations}"
+                ),
+            )
+        case SettingsPageId.METHOD:
+            yield _entry(
+                page,
+                keys.METHODS,
+                lambda t: (
+                    f"{t.method_scope_field} {t.method_scope_all} {t.methods_field} {t.method_help} "
+                    f"{t.install_plugin} {t.method_subscriptions_help} {t.stop_action_field} {t.search_words_method}"
                 ),
             )
         case SettingsPageId.FOLDERS:

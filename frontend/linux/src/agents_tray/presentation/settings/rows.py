@@ -14,7 +14,7 @@ from agents_tray.presentation.settings.models import ShortcutGroup
 from agents_tray.presentation.settings.page_ids import SettingsPageId
 from agents_tray.presentation.settings.select_option import SelectOption
 from agents_tray.presentation.texts import Texts
-from agents_tray.protocol.models import AgentKind, HotkeyAction, TileColor, TileMode
+from agents_tray.protocol.models import AgentKind, HotkeyAction, LaunchApp, TileColor, TileMode
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -159,6 +159,66 @@ class SubscriptionConfigRow:
     name: str
     options: tuple[SelectOption[str], ...]
     selected: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LaunchMethodRow:
+    """A row of the Method page's table: a launch method of the subscription picked above (or the default one of all
+    of them), its radio (choose_method(id)), icon, name, version and plugin ("Install Plugin": install_helper(id));
+    for a subscription also "Default (…)" first, which follows the default, and a chosen app this computer lacks,
+    under its code.
+
+    `id`: the app's code, or methods_page.INHERIT_ROW_ID for "Default (…)"; `app`: None for "Default (…)" and for a
+    chosen app this computer lacks; `tag`: "system" next to the system's terminal; `detail`: the tag, version and path
+    joined (the row's tooltip); `is_default`: checked, the method the picked subscription (or all of them) starts in;
+    `is_none`: "Default (…)" or an app that is gone (the name in the secondary colour); `helper_text`: the plugin's
+    state ("" for a terminal); `note`: what the last install said ("restart Rider", or why it failed); `restart_text`
+    and `restart_tip`: "Restart needed" and "Restart Rider to load the plugin." while the IDE has not loaded the plugin
+    just installed, "" otherwise."""
+
+    id: str
+    app: LaunchApp | None
+    name: str
+    tag: str
+    version: str
+    detail: str
+    is_default: bool
+    is_none: bool
+    helper_text: str
+    show_install: bool
+    install_text: str
+    is_installing: bool
+    note: str
+    restart_text: str = ""
+    restart_tip: str = ""
+
+    @property
+    def has_tag(self) -> bool:
+        return bool(self.tag)
+
+    @property
+    def show_restart(self) -> bool:
+        """The IDE has not loaded the plugin just installed: a yellow sign and "Restart needed" in its plugin cell."""
+        return bool(self.restart_tip) and not self.show_install
+
+    @property
+    def has_helper_text(self) -> bool:
+        """The plugin's state stands where "Install Plugin" would: an IDE that has the current plugin (and has loaded
+        it)."""
+        return bool(self.helper_text) and not self.show_install and not self.show_restart
+
+    @property
+    def needs_no_plugin(self) -> bool:
+        """A terminal (or "Default (…)") needs no plugin: its plugin cell shows a dash."""
+        return not self.helper_text and not self.show_install
+
+    @property
+    def has_note(self) -> bool:
+        return bool(self.note)
+
+    @property
+    def can_install(self) -> bool:
+        return self.show_install and not self.is_installing
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

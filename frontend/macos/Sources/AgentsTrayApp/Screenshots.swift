@@ -3,8 +3,9 @@ import AgentsTrayProtocol
 import AppKit
 import SwiftUI
 
-/// `--screenshots <folder>`: the card over made-up data (the backend's `--demo`) drawn off screen into PNG files, light,
-/// dark and Russian, and the menu-bar icon's states; then the app exits. Needs no screen access, so it runs in a locked
+/// `--screenshots <folder>`: the card over made-up data (the backend's `--demo`, its made-up launch methods too) drawn off
+/// screen into PNG files, light, dark and Russian, the history and settings pages, and the menu-bar icon's states; then
+/// the app exits. Needs no screen access, so it runs in a locked
 /// session too.
 @MainActor
 enum Screenshots {
@@ -13,10 +14,12 @@ enum Screenshots {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let model = CardModel(actions: NoActions())
             let snapshot = try await scan(backend)
+            let apps = try await backend.api.launch.apps(fresh: false)
+            model.launchApps = apps
             model.apply(snapshot, state: backend.state)
             try render(CardView(model: model), appearance: .aqua, to: folder.appendingPathComponent("card-light.png"))
             try render(CardView(model: model), appearance: .darkAqua, to: folder.appendingPathComponent("card-dark.png"))
-            try await renderWindows(backend, snapshot: snapshot, to: folder)
+            try await renderWindows(backend, snapshot: snapshot, apps: apps, to: folder)
 
             try await backend.api.settings.setLanguage(language: .ru)
             model.apply(try await scan(backend), state: backend.state)
@@ -34,7 +37,9 @@ enum Screenshots {
     }
 
     /// The history and the settings' pages with tables, at their windows' sizes.
-    private static func renderWindows(_ backend: RemoteBackend, snapshot: SessionsSnapshot, to folder: URL) async throws {
+    private static func renderWindows(_ backend: RemoteBackend, snapshot: SessionsSnapshot, apps: LaunchAppsSnapshot,
+                                      to folder: URL) async throws
+    {
         let history = HistoryModel(actions: NoActions())
         history.begin(.english)
         history.apply(backend.state)
@@ -46,7 +51,8 @@ enum Screenshots {
 
         let settings = SettingsModel(actions: NoActions(), api: backend.api)
         settings.apply(backend.state, info: backend.info, snapshot: snapshot)
-        for page in [SettingsPage.subscriptions, .versions, .configurations, .tiles] {
+        settings.showLaunchApps(apps)
+        for page in [SettingsPage.subscriptions, .versions, .configurations, .tiles, .method] {
             settings.select(page)
             if page == .configurations { settings.selectConfig(settings.shownAgentConfigs.items.first?.id) }
             try await Task.sleep(for: .seconds(page == .versions ? 3 : 0.5))
@@ -130,6 +136,7 @@ private final class NoActions: CardActions {
     func setTileLook(_ id: String, _ look: TileLook) {}
     func showAllTiles() {}
     func setTileConfig(agent: AgentKind, accountId: String, choice: String?) {}
+    func setTileLaunch(agent: AgentKind, accountId: String, appId: String?) {}
     func setLanguage(_ language: Language) {}
     func setHistoryFolders(_ folders: HistoryFolders) {}
     func addClaude(name: String, token: String) async -> String? { nil }
@@ -138,6 +145,7 @@ private final class NoActions: CardActions {
     func choose(_ title: String, _ message: String, buttons: [String], cancel: String) async -> String? { nil }
     func pickFolder(_ title: String) async -> String? { nil }
     func openSettings(_ page: SettingsPage?) {}
+    func openMethods(agent: AgentKind, accountId: String) {}
     func openFolderForm(_ agent: AgentKind) {}
     func openHistory() {}
     func showMenu(_ entries: [MenuEntry], window: String) {}

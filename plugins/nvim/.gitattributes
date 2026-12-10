@@ -1,0 +1,2 @@
+# The plugin is copied as it is into Neovim's package folder on every OS: LF everywhere.
+* text=auto eol=lf

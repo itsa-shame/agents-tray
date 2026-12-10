@@ -44,12 +44,15 @@ public sealed class RunnerRegistry(Func<int, int?> parentOf)
         return _runners.GetValueOrDefault(connection);
     }
 
-    /// <summary>The runner of the session whose process is <paramref name="pid" />, when one is attached and can do <paramref name="capability" />.</summary>
-    public AttachedRunner? Find(int pid, string capability)
+    /// <summary>
+    ///     The runner of the session whose process is <paramref name="pid" />, when one is attached and can do
+    ///     <paramref name="capability" /> (null: whatever it can do).
+    /// </summary>
+    public AttachedRunner? Find(int pid, string? capability)
     {
         var byPid = new Dictionary<int, AttachedRunner>();
         foreach (var (connection, runner) in _runners)
-            if (runner.Can.Contains(capability, StringComparer.Ordinal))
+            if (capability is null || runner.Can.Contains(capability, StringComparer.Ordinal))
                 byPid[runner.Pid] = new AttachedRunner(runner, connection);
         if (byPid.Count == 0) return null;
 

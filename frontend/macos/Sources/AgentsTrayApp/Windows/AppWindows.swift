@@ -81,6 +81,12 @@ final class AppWindows {
         window.present()
     }
 
+    /// The settings on the Method page of `agent`'s subscription `accountId`.
+    func showMethods(of agent: AgentKind, accountId: String) {
+        showSettings(.method, folderForm: nil)
+        settings.showMethodsOf(agent, accountId)
+    }
+
     private func loadHistory() async {
         historyRequest += 1
         let request = historyRequest

@@ -5,7 +5,11 @@ namespace AgentsTray.Domain.Launch;
 /// <summary>What starting a terminal came to: started, or why not (the service has logged it).</summary>
 public abstract record LaunchOutcome
 {
-    public sealed record Started : LaunchOutcome;
+    /// <summary>
+    ///     The terminal or the IDE took the launch; <paramref name="LaunchId" /> names it in <c>launch.settled</c>, which
+    ///     tells when its agent opened (null for the terminals that are not an agent's: a sign-in token, an install).
+    /// </summary>
+    public sealed record Started(string? LaunchId = null) : LaunchOutcome;
 
     /// <summary>The folder the agent was to start in is gone.</summary>
     public sealed record FolderMissing(string Folder) : LaunchOutcome;
@@ -18,6 +22,12 @@ public abstract record LaunchOutcome
 
     /// <summary>No claude to run <c>setup-token</c> with.</summary>
     public sealed record ClaudeNotFound : LaunchOutcome;
+
+    /// <summary>The launch method (a terminal or an IDE) is not on this machine any more.</summary>
+    public sealed record AppMissing(string AppId) : LaunchOutcome;
+
+    /// <summary>The IDE lacks the tray's helper (Settings › Launch › Method installs it).</summary>
+    public sealed record HelperMissing(string AppId, string Name) : LaunchOutcome;
 
     /// <summary>The terminal did not start, or the request was not one a terminal could take.</summary>
     public sealed record Failed(string Error) : LaunchOutcome;

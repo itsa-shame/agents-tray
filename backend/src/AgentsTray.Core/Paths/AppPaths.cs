@@ -57,6 +57,15 @@ public sealed record AppPaths(string DataDir)
     /// <summary>The Antigravity CLI binaries the app replaced, one folder per version.</summary>
     public string AgyBackupsDir => Path.Combine(VersionsDir, "antigravity");
 
+    /// <summary>The IDE launches' files (docs/protocol/ide-helpers.md): launches/.</summary>
+    public string IdeDir => Path.Combine(DataDir, "ide");
+
+    /// <summary>
+    ///     One-time passes of IDE launches: the CLI's <c>run --launch &lt;id&gt;</c> uses one up, so a terminal the IDE
+    ///     restores and runs again starts nothing.
+    /// </summary>
+    public string IdeLaunchesDir => Path.Combine(IdeDir, "launches");
+
     public const string FolderName = "AgentsTray";
 
     /// <summary>The Codex folder of a Codex subscription; the main one has none here (it is Codex's own folder).</summary>

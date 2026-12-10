@@ -9,20 +9,35 @@ from collections.abc import Sequence
 from agents_tray.design import icons
 from agents_tray.domain import accounts as account_rules
 from agents_tray.domain import agents, launch, tile_looks
+from agents_tray.domain import launch_methods as methods_rules
 from agents_tray.presentation.card import card_rows, tile_layout
 from agents_tray.presentation.card.items import AccountItem, PageDot, TileRowItem
 from agents_tray.presentation.card.models import AccountRow
 from agents_tray.presentation.card.settings_port import PublishedState
 from agents_tray.presentation.card.view_model_state import CardState
 from agents_tray.presentation.texts import Texts
-from agents_tray.protocol.models import AgentKind, SessionsSnapshot, TileColor, TileLook, TileMode
+from agents_tray.protocol.models import (
+    AgentKind,
+    LaunchAppsSnapshot,
+    SessionsSnapshot,
+    TileColor,
+    TileLook,
+    TileMode,
+)
 
 
-def account_rows(snapshot: SessionsSnapshot, state: PublishedState, texts: Texts, show_agent: bool) -> list[AccountRow]:
+def account_rows(
+    snapshot: SessionsSnapshot,
+    state: PublishedState,
+    texts: Texts,
+    show_agent: bool,
+    apps: LaunchAppsSnapshot | None = None,
+) -> list[AccountRow]:
     """Every subscription of every installed agent (its executable found), Claude's first; an agent that is not
     installed shows none, whatever subscriptions it has. A main subscription that is not signed in yet shows too: "New
     agent" on it starts the agent, which asks for the sign-in. A subscription is the default when its agent is the
-    default agent and it is that agent's default subscription."""
+    default agent and it is that agent's default subscription. `apps`: the launch methods found (each tile's icon);
+    None while they are not known."""
     default_agent = agents.launch_default(state.config.default_agent, snapshot.installed)
     rows: list[AccountRow] = []
     for agent in (kind for kind in agents.ALL if kind in snapshot.installed):
@@ -40,11 +55,28 @@ def account_rows(snapshot: SessionsSnapshot, state: PublishedState, texts: Texts
             config = launch.for_subscription(configs, subscription.id)
             config_name = config.name if config is not None else ""
             row = card_rows.account(subscription, plan, usage, is_default, texts, snapshot.now, show_agent)
+            app = (
+                methods_rules.find(
+                    apps,
+                    methods_rules.resolve(
+                        apps,
+                        methods_rules.for_subscription(
+                            state.config.launch_methods, subscription.agent, subscription.id
+                        ),
+                    ),
+                )
+                if apps is not None
+                else None
+            )
             rows.append(
                 dataclasses.replace(
                     row,
                     config_name=config_name,
                     config_tip=texts.format_with(texts.configuration_tip, config_name) if config_name else "",
+                    launch_app=app,
+                    launch_tip=texts.format_with(texts.launch_method_tip, texts.app_name(app))
+                    if app is not None
+                    else "",
                 )
             )
     return rows
@@ -221,7 +253,8 @@ class TilesMixin(CardState):
             self.changed("show_tile_rows", "show_tile_list", "view_icon")
         # The tile's launch configuration shows after the subscription (none: nothing).
         tip = self._default_folder if selected is None else f"{selected.launch_name} · {self._default_folder}"
-        self._set("new_agent_tip", tip)
+        if self._set("new_agent_tip", tip):
+            self.changed("new_agent_button_tip")
         if self._set("launch_name", selected.launch_name if selected is not None else ""):
             self.changed("has_launch_name")
 

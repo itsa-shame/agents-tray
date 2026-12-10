@@ -40,7 +40,7 @@
           "agent": "claude",
           "title": "Release notes",
           "cwd": "/home/user/Projects/docs",
-          "lastActivity": "2026-11-17T12:03:20\u002B00:00"
+          "lastActivity": "2026-11-17T12:03:20+00:00"
         }
       ],
       "versions": {
@@ -232,7 +232,23 @@
           ],
           "subscriptions": {}
         }
-      }
+      },
+      "launchMethods": {
+        "defaultId": "kitty",
+        "subscriptions": [
+          {
+            "agent": "claude",
+            "accountId": "work",
+            "appId": "vscode"
+          },
+          {
+            "agent": "codex",
+            "accountId": "codex-team",
+            "appId": "rider"
+          }
+        ]
+      },
+      "stopAction": "closeWindow"
     }
   },
   "accounts": {
@@ -243,28 +259,28 @@
           "id": "main",
           "name": "Main",
           "isMain": true,
-          "createdAt": "2026-11-17T12:03:20\u002B00:00",
+          "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude"
         },
         {
           "id": "work",
           "name": "Work",
           "isMain": false,
-          "createdAt": "2026-11-17T12:03:20\u002B00:00",
+          "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude"
         },
         {
           "id": "codex",
           "name": "Main",
           "isMain": true,
-          "createdAt": "2026-11-17T12:03:20\u002B00:00",
+          "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "codex"
         },
         {
           "id": "codex-team",
           "name": "Team",
           "isMain": false,
-          "createdAt": "2026-11-17T12:03:20\u002B00:00",
+          "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude"
         }
       ],
@@ -288,7 +304,7 @@
           "usedTokens": 412000,
           "windowTokens": 1000000,
           "model": "claude-opus-5-5",
-          "startedAt": "2026-11-17T11:53:20\u002B00:00",
+          "startedAt": "2026-11-17T11:53:20+00:00",
           "procStart": 133000000000,
           "agent": "claude"
         },
@@ -299,7 +315,7 @@
           "status": "waiting",
           "cwd": "/home/user/Projects/importer",
           "accountId": "codex",
-          "startedAt": "2026-11-17T11:45:20\u002B00:00",
+          "startedAt": "2026-11-17T11:45:20+00:00",
           "agent": "codex"
         }
       ],
@@ -312,7 +328,7 @@
               "window": "fiveHour",
               "state": {
                 "percent": 34,
-                "resetsAt": "2026-11-17T14:03:20\u002B00:00",
+                "resetsAt": "2026-11-17T14:03:20+00:00",
                 "isReset": false
               }
             },
@@ -324,7 +340,7 @@
               }
             }
           ],
-          "observedAt": "2026-11-17T12:02:20\u002B00:00",
+          "observedAt": "2026-11-17T12:02:20+00:00",
           "plan": "Max 5x"
         }
       },
@@ -334,7 +350,7 @@
           "sessionId": "11111111-2222-4333-8444-555555555561",
           "title": "Migrate the build",
           "cwd": "/home/user/Projects/api",
-          "lastActivity": "2026-11-17T10:03:20\u002B00:00",
+          "lastActivity": "2026-11-17T10:03:20+00:00",
           "agent": "codex",
           "accountId": "codex-team",
           "promptText": "net10",
@@ -345,7 +361,7 @@
         "/home/user/Projects/site"
       ],
       "detailed": true,
-      "now": "2026-11-17T12:03:20\u002B00:00",
+      "now": "2026-11-17T12:03:20+00:00",
       "installed": [
         "claude",
         "codex"
@@ -414,7 +430,7 @@
         "latest": "2.1.332",
         "stable": "2.1.326"
       },
-      "fetchedAt": "2026-11-17T12:03:20\u002B00:00"
+      "fetchedAt": "2026-11-17T12:03:20+00:00"
     }
   },
   "plans": {
@@ -457,7 +473,8 @@
     "codec": "list_of(LAUNCH_OUTCOME_CODEC)",
     "value": [
       {
-        "kind": "started"
+        "kind": "started",
+        "launchId": "0123456789abcdef0123456789abcdef"
       },
       {
         "kind": "folderMissing",
@@ -474,6 +491,15 @@
       },
       {
         "kind": "claudeNotFound"
+      },
+      {
+        "kind": "appMissing",
+        "appId": "wezterm"
+      },
+      {
+        "kind": "helperMissing",
+        "appId": "rider",
+        "name": "Rider 2026.3"
       },
       {
         "kind": "failed",
@@ -547,7 +573,81 @@
       "launch": {},
       "terminalApp": {
         "app": "alacritty"
-      }
+      },
+      "methods": {
+        "defaultId": "vscode",
+        "subscriptions": [
+          {
+            "agent": "claude",
+            "accountId": "work",
+            "appId": "foot"
+          }
+        ]
+      },
+      "stop": "closeWindow"
+    }
+  },
+  "apps": {
+    "codec": "obj(LaunchAppsSnapshot)",
+    "value": {
+      "apps": [
+        {
+          "id": "linux-terminal",
+          "kind": "terminal",
+          "name": "kitty",
+          "path": "/usr/bin/kitty",
+          "icon": "kitty",
+          "helper": "notNeeded"
+        },
+        {
+          "id": "foot",
+          "kind": "terminal",
+          "name": "foot",
+          "path": "/usr/bin/foot",
+          "helper": "notNeeded"
+        },
+        {
+          "id": "vscode",
+          "kind": "vsCode",
+          "name": "Visual Studio Code",
+          "path": "/usr/bin/code",
+          "icon": "vscode",
+          "version": "1.106.0",
+          "helper": "installed"
+        },
+        {
+          "id": "rider",
+          "kind": "jetBrains",
+          "name": "Rider 2026.3",
+          "path": "/home/user/.local/share/JetBrains/Toolbox/apps/rider/bin/rider",
+          "icon": "/home/user/.local/share/JetBrains/Toolbox/apps/rider/bin/rider.svg",
+          "version": "2026.3",
+          "helper": "missing"
+        }
+      ],
+      "systemId": "linux-terminal"
+    }
+  },
+  "helper_install": {
+    "codec": "obj(HelperInstallOutcome)",
+    "value": {
+      "state": "installed",
+      "restartNeeded": true
+    }
+  },
+  "silence": {
+    "codec": "obj(HelperSilence)",
+    "value": {
+      "appId": "rider",
+      "folder": "/home/user/Projects/site",
+      "launch": "0123456789abcdef0123456789abcdef"
+    }
+  },
+  "settled": {
+    "codec": "obj(LaunchSettled)",
+    "value": {
+      "launch": "0123456789abcdef0123456789abcdef",
+      "settlement": "opened"
     }
   }
 }

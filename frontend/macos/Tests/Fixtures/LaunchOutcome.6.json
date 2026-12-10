@@ -1,4 +1,4 @@
 {
-  "kind": "failed",
-  "error": "wt.exe not found"
+  "kind": "appMissing",
+  "appId": "wezterm"
 }

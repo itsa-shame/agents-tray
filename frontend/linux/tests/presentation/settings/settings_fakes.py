@@ -26,8 +26,11 @@ from agents_tray.protocol.models import (
     AgentKind,
     AppConfig,
     BackendInfo,
+    HelperInstallOutcome,
     InstallMethod,
     Language,
+    LaunchAppsSnapshot,
+    LaunchHelperState,
     SeedItem,
     SettingsDraft,
     SwitchBlock,
@@ -126,6 +129,10 @@ class FakeSettingsActions:
     install_plan: SwitchPlan = UNKNOWN_PLAN
     uninstall_plan: SwitchPlan = UNKNOWN_PLAN
     scans: int = 0
+    apps: LaunchAppsSnapshot = field(default_factory=lambda: LaunchAppsSnapshot(apps=(), system_id="linux-terminal"))
+    helper_outcome: HelperInstallOutcome = field(
+        default_factory=lambda: HelperInstallOutcome(state=LaunchHelperState.INSTALLED, restart_needed=True)
+    )
     _chord: asyncio.Future[KeyChord | None] | None = None
 
     def named(self, name: str) -> list[tuple[object, ...]]:
@@ -180,6 +187,16 @@ class FakeSettingsActions:
 
     def open_data_folder(self) -> None:
         self.calls.append(("open_data_folder", ()))
+
+    async def launch_apps(self, fresh: bool) -> LaunchAppsSnapshot:
+        self.calls.append(("launch_apps", (fresh,)))
+        await asyncio.sleep(0)
+        return self.apps
+
+    async def install_helper(self, app_id: str) -> HelperInstallOutcome:
+        self.calls.append(("install_helper", (app_id,)))
+        await asyncio.sleep(0)
+        return self.helper_outcome
 
     async def automatic_terminal(self) -> str:
         self.calls.append(("automatic_terminal", ()))

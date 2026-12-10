@@ -30,6 +30,15 @@ e2e\          the end-to-end harness: the Playwright project at the top, sandbox
 docs\         the backend's protocol (protocol\: what each client implements), the manual test plans and the
               harness's docs (testing\), README screenshots, plans
 scripts\      build, publish, package and install scripts; assets\ the app icon
+plugins\      the IDE plugins the tray installs (docs/protocol/ide-helpers.md), each a project of its own with its
+              tests and README: vscode\ (the VS Code extension: TypeScript bundled by esbuild, mocha unit tests,
+              integration tests in a real VS Code through @vscode/test-cli, npm run package: build\agents-tray-
+              launcher.vsix), jetbrains\ (the JetBrains plugin: Java on the IntelliJ Platform Gradle Plugin, JUnit unit
+              tests and platform tests, gradlew buildPlugin: build\distributions\agents-tray-launcher.zip), nvim\ (the
+              LazyVim plugin: Lua with no build, plugin\ lua\ loader\ doc\ VERSION, LazyVim only (Snacks
+              terminal, picker, keys, lualine); tests in headless Neovim: nvim -l
+              tests/run.lua); the
+              publish scripts build both (scripts\build-ide-plugins.ps1 / .sh) and the backend carries the packages
 ```
 
 Every .NET project is in one of the two solutions; a project both need (Core, common\) is in both. CI and the scripts build projects by path, not a solution.
@@ -59,7 +68,11 @@ backend\src\AgentsTray.Domain     net10.0, no references: the domain models, wit
                           LaunchOutcome, AutomationPermission + ScriptFailure (macOS: osascript failed after a launch);
                           Configurations\: KnownFlags (each CLI's --help flags, documented variables, reserved ones),
                           LaunchConfigRules (checks, command line), TrayVariables (what the tray sets itself), FlagSpec,
-                          EnvSpec, LaunchProblem: what the configuration editor checks while it types
+                          EnvSpec, LaunchProblem: what the configuration editor checks while it types; Methods\:
+                          launch methods (docs/launch-methods/PLAN.md): LaunchApp (a terminal or an IDE found here: code,
+                          kind, name, path, icon, version, helper state), LaunchAppIds (the codes, a JetBrains product's
+                          code), LaunchAppsSnapshot (the apps, the system's terminal), LaunchMethods (the default and each
+                          subscription's own, LaunchMethodChoice), HelperInstallOutcome, HelperSilence
   Sessions\               what a client shows of the sessions: SessionsSnapshot (one scan: sessions or the error, limits per
                           subscription, installed and signed-in agents; with Detailed the recent sessions and folders),
                           SessionsQuery, ActiveSession, RecentSession, AccountUsage + UsageWindow + WindowState +
@@ -101,7 +114,8 @@ backend\src\AgentsTray.Backend    net10.0: the Protocol's API over Core and Pers
                           thread), AnswerLaunch (the CLI's `launch` question, from the saved state only); Api\: one class
                           per API (reads and scans on the thread pool; a change on the caller's thread, saved before it
                           is published); Sessions\: ISessionSource (LiveSessionSource: the sessions and history services;
-                          the demo's), SessionStopper (the session's runner, else the process tree, W4); Runners\:
+                          the demo's), SessionStopper (the session's runner, else the process tree, W4); Ide\: IdeHelperHub (the attached IDE
+                          helpers, the launches waiting for one, ide.open/focus/close); Runners\:
                           RunnerRegistry (the CLI runners attached on the channel; a session's runner is the one whose
                           process is above the session's), AttachedRunner (runner.focus / runner.stop with their
                           timeouts), RunnerActions (focus and stop through the runner; not handled without one);
@@ -181,7 +195,15 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
                           configuration checked again; RunRequest in, refusals as RunRefusedException); Commands\: agent
                           commands (resume flags, a launch configuration's flags and variables), FolderCommand, shell
                           quoting; Terminals\: terminal commands per OS (wt / osascript+Terminal / Linux terminals; run,
-                          setup-token, switch); Focus\: session focus (macOS tty + AppleScript, Hyprland);
+                          setup-token, switch) and AppTerminals (the other terminals: conhost, WezTerm, Alacritty;
+                          iTerm2 by AppleScript, Ghostty, kitty, WezTerm, Alacritty through the login shell); Apps\: the
+                          launch methods found (LaunchAppScanner over TerminalApps, VsCodeBuilds, JetBrainsInstalls
+                          (product-info.json), DesktopEntries (Linux icons), Executables; LaunchApps: the scan kept 3 s,
+                          a screenshot run's made-up apps); Ide\: the IDE helpers (IdeHelpers: ids, version, state;
+                          IdeRequest: a launch in an IDE; IIdeHelpers: the attached helpers (the backend's IdeHelperHub);
+                          IdeLaunchPasses: one-time passes; IdeCommands: the IDE's launcher on a folder,
+                          --install-extension; IdeHelperInstaller: the .vsix and the ZIP the install carries); Focus\: session
+                          focus (macOS tty + AppleScript, Hyprland);
                           Helpers\:
                           ProcessLauncher, HelperCopy (the CLI the macOS bundle carries -> <data>/bin when missing or
                           older, by rename), AutomationConsent (--request-automation: macOS's Terminal / iTerm2
@@ -224,7 +246,7 @@ backend\src\AgentsTray.Persistence  net10.0: the settings database <data>/agents
                           renamed *.imported)
   Migrations\             EF Core migrations (InitialCreate)
 backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|antigravity] | run [--agent …] [--sign-in]
-                          [--config <id>] | switch --agent … --install <path> --to <version> | install --agent …
+                          [--config <id>] [--launch <id>] | switch --agent … --install <path> --to <version> | install --agent …
                           --method … | uninstall --agent … --install <path> | versions | install-statusline |
                           uninstall-statusline (both with [--agent claude|antigravity]) | --help
   Commands\               Command (base: name, usage lines, CommandWindow, options and flags; reads the Arguments,
@@ -508,6 +530,17 @@ tray "New agent" -> terminal running: agents-tray-cli run [--cwd <folder>] (--ac
    macOS:   osascript (Terminal.app "do script" with argv) "printf '<clear>' && cd '<folder>' && exec '<cli>' 'run' …"
             (screen and scrollback cleared first: login's "Last login" and the command the window shows twice)
    Linux:   <terminal> [-e|--|…] <cli> run --cwd <folder> …   (no shell in between)
+   another launch method (the subscription's own, else the default; LaunchService.StartWithMethod): a terminal of
+            AppTerminals (conhost / WezTerm / Alacritty; iTerm2, Ghostty, kitty, WezTerm, Alacritty) or a Linux emulator
+            by its program; an IDE: the launch (run --cwd <folder> --launch <id>) waits in the backend's IdeHelperHub,
+            then the IDE's launcher on the folder; the IDE's helper (JSON-RPC on the backend's channel: ide.attach,
+            ide.folders, ide.tabClosed) gets ide.open once it has the folder open and opens a terminal tab running
+            it; a launch no helper opened in 3 minutes is dropped (launch.helperSilent). With the launch goes a
+            one-time pass (<data>/ide/launches/<id>), which run --launch uses up first: a tab an IDE restores and runs
+            again finds none, starts nothing and ends with 0. Sign-ins never open an IDE.
+   sessions.focus / sessions.stop of an IDE launch: ide.focus / ide.close (Stop = close the window,
+            AppConfig.StopAction) to the helper that runs it; runner.stop carries closeWindow, and a Windows runner in a
+            Windows Terminal tab posts WM_CLOSE to that tab's window once the run ended.
    run: asks the running backend for the launch's settings (BackendLaunchSettings -> `launch.settings` over JSON-RPC
         -> LocalBackend.AnswerLaunch: LaunchSettings.From the state in use, as LaunchWire's JSON); no backend (the CLI
         never starts one), a backend that could not read the database (its state is not the saved one) or no answer
@@ -588,7 +621,10 @@ State outside the repository (never commit, never reset without asking). `<data>
 
 | Path | Holds |
 |---|---|
-| `<data>/agents-tray.db` (+ `-wal`, `-shm`) | the settings and subscriptions (SQLite; `user_version` = the schema version). `general_settings` (one row: language, terminal, terminal_app (Linux), default_agent, pinned_folder, last_folder, subscription_view), `hotkeys`, `tile_looks`, `history_folders`, `pinned_sessions`, `agent_versions`, `launch_agents` (an agent listed; not listed = the presets) + `launch_configs` + `launch_arguments` + `launch_variables` + `launch_choices`, `accounts` (Claude tokens DPAPI-encrypted on Windows, `v1:` AES-GCM on macOS/Linux), `default_accounts`; `__EFMigrationsHistory`. A file that is not a database is moved to `agents-tray.db.corrupt-<time>` |
+| `<data>/agents-tray.db` (+ `-wal`, `-shm`) | the settings and subscriptions (SQLite; `user_version` = the schema version). `general_settings` (one row: language, terminal, terminal_app (Linux), default_agent, pinned_folder, last_folder, subscription_view, launch_app, stop_action), `hotkeys`, `tile_looks`, `history_folders`, `pinned_sessions`, `agent_versions`, `launch_methods` (a subscription's own launch method; the default is `general_settings.launch_app`), `launch_agents` (an agent listed; not listed = the presets) + `launch_configs` + `launch_arguments` + `launch_variables` + `launch_choices`, `accounts` (Claude tokens DPAPI-encrypted on Windows, `v1:` AES-GCM on macOS/Linux), `default_accounts`; `__EFMigrationsHistory`. A file that is not a database is moved to `agents-tray.db.corrupt-<time>` |
+| `<data>/ide/` | the IDE launches' one-time passes (docs/protocol/ide-helpers.md; the helpers talk JSON-RPC on the backend's channel): `launches/<id>` (one-time passes: `run --launch <id>` uses one up, so a terminal an IDE restores starts nothing) |
+| `~/.vscode/extensions/agentstray.agents-tray-launcher-<version>/` (and Insiders', VSCodium's, Cursor's folders) | the VS Code extension, installed from Settings › Launch › Method through the build's `--install-extension` |
+| `<IDE plugins folder>/agents-tray-launcher/lib/agents-tray-launcher.jar` | the JetBrains plugin, unpacked from its ZIP by Settings › Launch › Method (`%APPDATA%\JetBrains\<IDE><version>\plugins`, `~/Library/Application Support/JetBrains/<IDE><version>/plugins`, `~/.local/share/JetBrains/<IDE><version>`) |
 | `<data>/config.json.imported`, `accounts.json.imported` | the settings files of 0.8.0 and before, imported once into the database and renamed; never read again (rename back to return to 0.8.0) |
 | `<data>/versions/` | feeds.json (version lists, an hour; Antigravity builds seen), probes.json (`--version` answers by file size and time), staging/ (downloads), antigravity/<version>/ (replaced agy binaries, five kept) |
 | `~/.claude/settings.json` `env.DISABLE_AUTOUPDATER` | written by "Freeze updates" for Claude Code (backup `settings.json.bak-agents-tray-*`, one a day) |
@@ -818,6 +854,11 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | `--screenshots` renders the backend's DemoData off-screen | README images without personal data and without driving the desktop. The Windows and macOS clients: the Linux client parses the switch but has no screenshot run yet, so its README card is a screen capture of the client on a backend started with --demo (its own XDG_DATA_HOME). |
 | Right click = menu; session actions: go to window, open folder, stop, resume | Platform conventions; the management a running session needs without switching to it. |
 | The CLI's run is the session's runner, attached to the backend while the agent runs | The process that started the agent knows its console, its window and every process below it, so the backend asks it instead of searching: no AttachConsole juggling, no walk over every window, and new requests are a method each. The runner connects to the backend (not the reverse): the open connection is the heartbeat (the system closes it however the runner ends), no folder or pipe per runner to find or clean; it never starts or retires a backend (an old runner must not stop a new backend) and keeps none running. |
+| Launch methods: a terminal or an IDE per subscription (its own, else the default, else the system's terminal), chosen in Settings › Launch › Method; a tile's corner shows its app's own icon | The terminals and IDEs a machine has differ, and so does where a person wants each subscription's agents. Only apps the scan finds are offered (files read, nothing started); no default stored keeps the system's terminal, so older settings launch as before. The icon comes from the system (exe thumbnail, the package's logo for Windows Terminal, NSWorkspace, the icon theme, a JetBrains IDE's SVG): no logos in the repository (docs/launch-methods/PLAN.md). |
+| An IDE runs the agent's CLI in its own terminal through a helper of ours (VS Code extension, JetBrains plugin) that reads request files in `<data>/ide/` | Neither IDE can be told from outside to run a command in its terminal (VS Code's CLI only opens folders, its one hook is a `runOn: folderOpen` task in a workspace file, off by default; a JetBrains IDE's CLI only opens projects). Files work for an open window and for one the launch opens, need no port or URL scheme, and one contract serves both helpers; a claim is a rename, so two windows never both start one. The CLI stays the runner, so focus, stop, subscriptions and configurations work as in a terminal. VS Code asks to trust a folder before a terminal may start there; a JetBrains IDE loads the plugin after a restart. |
+| The IDE plugins are projects of their own on each family's standard tooling (VS Code: TypeScript, @vscode/test-cli, vsce; JetBrains: the IntelliJ Platform Gradle Plugin against IntelliJ IDEA Community 2024.3), the backend installing the packages they build | Real tests: VS Code's integration tests run a real VS Code, the JetBrains platform tests a real (headless) IDE, and the plugin verifier checks the API across IDE releases; the compile-only stubs hid that the classic terminal call the 1.0.0 plugin used does not exist in 2024.3. The cost (Node and a JDK in the publish builds, a 1 GB platform download cached by CI) stays out of the .NET builds: a build without a toolchain leaves that plugin out with a warning. |
+| Saving the settings waits while a chosen IDE lacks the plugin (OK / Apply disabled, "Install Plugin" beside it) | A launch there would open the IDE and nothing else. Only a draft that changes the methods is held back, so other settings still save. |
+| Focus of a session in an IDE: the helper shows its tab, the runner names the IDE's window (the ancestor's window titled with the folder), the client brings it forward | Windows lets only the process with the user's last input take the foreground; the backend's IDE launcher alone only flashes the taskbar, and one VS Code process owns every VS Code window. |
 | Windows Stop through the runner's job object; run ends with 0 after it | The runner joins a job object before it starts the agent, so the agent and everything it starts are in it from the first instruction, orphans too (a tree snapshot misses a process whose parent ended); breaking away stays allowed, and closing the job ends nothing. Windows Terminal keeps a tab whose program exited with a non-zero code ("[process exited with code …]"), which a killed agent always had; the runner exits 0 after a stop it was asked for, so the tab closes. A session without a runner is still stopped by the process tree below. |
 | macOS and Linux Stop through the runner's process group; macOS closes the window of a run that ended with 0 | The process group is the Unix job object: the agent and what it starts stay in it, orphans too, and a Linux terminal starts the runner as its leader. On macOS the runner replaces the shell of a Terminal tab and `login` leads the group, so the runner's ancestors are never ended, and a runner whose group holds other commands of the shell that ran it offers no stop. Terminal's default profile keeps a window whose command ended ("[Process completed]"); the runner tells the backend how the run ended (`runner.end`) and the backend, which already has the Automation permission to open Terminal windows, closes the window after a run that ended with 0, once nothing runs in it. A failed run keeps its window and its last output, as on Windows. |
 | A title several tabs share is replaced for a moment to find the tab | Agents name their tabs alike ("✳ Claude Code" in every Claude tab), so a title often fits several tabs and the first one was selected, wrongly. The console (the runner's own, or the session's through AttachConsole) takes a unique title until its tab shows it (WT takes about 150 ms), that tab is selected and the title goes back. Tabs are found with a tab-item condition the terminal evaluates, not by reading every element. |
@@ -1122,6 +1163,16 @@ security find-identity -v -p codesigning                 # "Agents Tray Local Si
 tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to see the question again
 ```
 
+- The LazyVim plugin needs no build: `nvim --headless --clean -l tests/run.lua` in `plugins/nvim` runs its tests (Neovim
+  0.10+; `sh scripts/ci-linux.sh` downloads one on Linux); the backend's publish carries its `plugin/ lua/ doc/ VERSION`
+  as `plugins/agents-tray-launcher.nvim/`.
+- The IDE plugins: `npm ci && npm test && npm run test:integration && npm run package` in `plugins/vscode` (Node 22+;
+  the integration tests download VS Code into `.vscode-test/`), `./gradlew test buildPlugin` in `plugins/jetbrains` (a
+  JDK 17+ as `JAVA_HOME` runs Gradle, a JetBrains IDE's own jbr does; it compiles with JDK 21, installed or downloaded,
+  and downloads the IDE platform, about 1 GB, into `~/.gradle` once). `scripts/build-ide-plugins.ps1` / `.sh` build both
+  before the backend's publish, which carries the packages (`plugins/` beside the backend; the macOS bundle:
+  `Contents/Resources/plugins`). A change of a plugin raises its version and `IdeHelpers.Version` together (a Core
+  test compares them); installed older plugins then count as outdated and the Method page offers to update them.
 - Changing the settings schema (an entity or its configuration): add a migration and raise
   `AppDatabase.SchemaVersion` to the number of migrations; tests fail on each step left out
   (`Every_model_change_has_a_migration`, `The_schema_version_counts_the_migrations_and_is_kept_in_the_file`).

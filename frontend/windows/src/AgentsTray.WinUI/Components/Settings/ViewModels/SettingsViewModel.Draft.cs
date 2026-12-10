@@ -13,8 +13,11 @@ public sealed partial class SettingsViewModel
 {
     private SettingsDraft _draft = SettingsDraft.None;
 
-    /// <summary>Something is drafted: Apply is enabled.</summary>
-    public bool CanApply => !_draft.IsEmpty;
+    /// <summary>Something is drafted and nothing blocks saving it: Apply is enabled.</summary>
+    public bool CanApply => !_draft.IsEmpty && CanSave;
+
+    /// <summary>Nothing blocks saving the draft (a chosen IDE without the tray's plugin does): OK is enabled.</summary>
+    public bool CanSave => MethodBlockedBy is null;
 
     /// <summary>Saves the draft and closes.</summary>
     public ICommand OkCommand { get; }
@@ -48,6 +51,8 @@ public sealed partial class SettingsViewModel
     /// <summary>OK / Apply: a recording in progress stops, then the draft is saved and the pages show the saved settings.</summary>
     private void ApplyDraft()
     {
+        if (!CanSave) return;
+
         StopRecording();
         var draft = _draft;
         _draft = SettingsDraft.None;

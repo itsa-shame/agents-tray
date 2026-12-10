@@ -59,6 +59,9 @@ public interface ISettingsService
     /// </summary>
     void SetSubscriptionConfig(AgentKind agent, string accountId, string? choice);
 
+    /// <summary>The subscription's own launch method (an app's code), or null so it follows the default.</summary>
+    void SetSubscriptionLaunch(AgentKind agent, string accountId, string? appId);
+
     /// <summary>The agent's choices on the versions page: the install the tray runs and the version it is frozen at.</summary>
     void SetVersionPref(AgentKind agent, AgentVersionPref pref);
 }

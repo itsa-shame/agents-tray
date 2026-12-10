@@ -6,6 +6,9 @@
 # - build: compiles the platform's client (Windows: the WinUI client; macOS: the Swift client in frontend/macos;
 #   Linux: the Python client's checks) and the CLI in Release.
 # - tests: the Core unit tests on that OS (macOS: also the Swift client's tests).
+# - plugins (Linux, whatever the OS): the IDE plugins' tests: plugins/jetbrains (unit and platform tests through
+#   Gradle), plugins/nvim (headless Neovim) and plugins/vscode (unit tests, the integration tests in a real VS Code on
+#   Xvfb); every package waits for it.
 # - package: the release archive (package-<os> script: app + install script; on macOS only the app,
 #   its helper inside), a smoke install into a scratch home (macOS: a check of the bundle, its
 #   signature and its helper), and the archive as the run artifact release-<os>. The repository keeps
@@ -81,6 +84,37 @@ jobs:
           done
           echo "Building: $target"
 
+  # ---------------------------------------------------------------- IDE plugins
+  # Their tests on Linux for every OS's chain: the plugins are the same on each.
+  plugins:
+    needs: [select]
+    if: needs.select.outputs.win == 'true' || needs.select.outputs.linux == 'true' || needs.select.outputs.mac == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: JDK 21
+        uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - name: Gradle and its cache
+        uses: gradle/actions/setup-gradle@v6
+      - name: Node 22
+        uses: actions/setup-node@v6
+        with: { node-version: '22' }
+      - name: JetBrains plugin   # unit and platform tests, the plugin ZIP and its structure checks
+        working-directory: plugins/jetbrains
+        run: ./gradlew --console=plain test buildPlugin verifyPluginProjectConfiguration verifyPluginStructure
+      - name: Neovim plugin   # unit and integration tests in headless Neovim (the latest release, downloaded)
+        working-directory: plugins/nvim
+        run: sh scripts/ci-linux.sh
+      - name: VS Code extension   # unit tests, the .vsix, the integration tests in a real VS Code (downloaded) on Xvfb
+        working-directory: plugins/vscode
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run package
+          xvfb-run -a npm run test:integration
+
   # ---------------------------------------------------------------- Windows
   windows-build:
     needs: [select]
@@ -150,7 +184,7 @@ jobs:
         run: dotnet test backend\tests\AgentsTray.Cli.Tests -c Release
 
   windows-package:
-    needs: [windows-tests]
+    needs: [windows-tests, plugins]
     runs-on: windows-2025
     timeout-minutes: 30
     env: { MAUI_WORKLOAD: '' }   # NativeAOT links with the image's MSVC tools
@@ -162,6 +196,17 @@ jobs:
       - uses: actions/checkout@v7
       - *restore-sdk
       - *setup-sdk
+      - &setup-java
+        name: JDK 21 (the JetBrains plugin, plugins/jetbrains)
+        uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - &setup-gradle
+        name: Gradle and its cache (the IDE platform the JetBrains plugin compiles against, about 1 GB)
+        uses: gradle/actions/setup-gradle@v6
+      - &setup-node
+        name: Node 22 (the VS Code extension, plugins/vscode)
+        uses: actions/setup-node@v6
+        with: { node-version: '22' }
       - name: Release archive
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -OutDir out
       - name: Smoke install
@@ -244,7 +289,7 @@ jobs:
         run: dotnet test backend/tests/AgentsTray.Cli.IntegrationTests -c Release
 
   linux-package:
-    needs: [linux-tests]
+    needs: [linux-tests, plugins]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     env: { MAUI_WORKLOAD: '' }
@@ -255,6 +300,9 @@ jobs:
       - uses: actions/checkout@v7
       - *restore-sdk
       - *setup-sdk
+      - *setup-java
+      - *setup-gradle
+      - *setup-node
       - name: Release archive
         run: bash scripts/package-linux.sh out x64
       - name: Smoke install   # into a scratch home, with the client's packages; no display, so the app is not started
@@ -328,7 +376,7 @@ jobs:
         run: dotnet test backend/tests/AgentsTray.Cli.Tests -c Release
 
   macos-package:
-    needs: [macos-tests]
+    needs: [macos-tests, plugins]
     runs-on: xcode-27
     timeout-minutes: 45
     env:
@@ -341,6 +389,9 @@ jobs:
       - uses: actions/checkout@v7
       - *restore-sdk
       - *setup-sdk
+      - *setup-java
+      - *setup-gradle
+      - *setup-node
       - name: Release archive
         run: bash scripts/package-macos.sh out arm64
       - name: Check the archive   # only the app, its helpers inside, a sealed signature; the helper runs (in a scratch home)

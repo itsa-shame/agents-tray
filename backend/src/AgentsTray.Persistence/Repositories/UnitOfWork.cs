@@ -32,6 +32,8 @@ internal sealed class UnitOfWork : IUnitOfWork
 
     public ILaunchChoiceRepository LaunchChoices { get; }
 
+    public ILaunchMethodRepository LaunchMethods { get; }
+
     public IAccountRepository Accounts { get; }
 
     public IDefaultAccountRepository DefaultAccounts { get; }
@@ -50,6 +52,7 @@ internal sealed class UnitOfWork : IUnitOfWork
         LaunchAgents = new LaunchAgentRepository(context);
         LaunchConfigs = new LaunchConfigRepository(context);
         LaunchChoices = new LaunchChoiceRepository(context);
+        LaunchMethods = new LaunchMethodRepository(context);
         Accounts = new AccountRepository(context);
         DefaultAccounts = new DefaultAccountRepository(context);
     }

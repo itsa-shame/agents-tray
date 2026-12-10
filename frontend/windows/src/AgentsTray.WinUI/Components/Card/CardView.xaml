@@ -92,7 +92,8 @@
                                              AutomationProperties.AutomationId="card-new-agent"
                                              Text="{x:Bind ViewModel.T.NewAgent, Mode=OneWay}"
                                              Command="{x:Bind ViewModel.NewAgentCommand}"
-                                             ToolTipService.ToolTip="{x:Bind ViewModel.NewAgentTip, Mode=OneWay}" />
+                                             IsBusy="{x:Bind ViewModel.IsLaunching, Mode=OneWay}"
+                                             ToolTipService.ToolTip="{x:Bind ViewModel.NewAgentButtonTip, Mode=OneWay}" />
                         <controls:CardButton Kind="Accent" Icon="{x:Bind design:Icons.ChevronDown}"
                                              AutomationProperties.AutomationId="card-new-agent-folders"
                                              Command="{x:Bind ViewModel.FoldersMenuCommand}"

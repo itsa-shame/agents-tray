@@ -22,7 +22,7 @@ export const linuxClient: ClientTarget = {
   settingsPages: [
     'Appearance', 'Language', 'Tiles', 'System',
     'Agents', 'Subscriptions', 'Versions', 'Configurations',
-    'Launch', 'Folders', 'TerminalApp',
+    'Launch', 'Method', 'Folders', 'TerminalApp',
     'History',
   ],
   tokenProtection: 'aes-gcm-keyring',

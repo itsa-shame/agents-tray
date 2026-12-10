@@ -14,7 +14,8 @@ public sealed record SettingsHighlight(
     bool HistoryFolders,
     bool Installs,
     bool Freeze,
-    bool Configurations)
+    bool Configurations,
+    bool Methods)
 {
     public static SettingsHighlight From(IReadOnlySet<string> keys)
     {
@@ -31,6 +32,7 @@ public sealed record SettingsHighlight(
             keys.Contains(SettingsKeys.HistoryFolders),
             keys.Contains(SettingsKeys.Installs),
             keys.Contains(SettingsKeys.Freeze),
-            keys.Contains(SettingsKeys.Configurations));
+            keys.Contains(SettingsKeys.Configurations),
+            keys.Contains(SettingsKeys.Methods));
     }
 }

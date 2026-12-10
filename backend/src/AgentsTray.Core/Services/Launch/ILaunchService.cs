@@ -2,6 +2,7 @@ using AgentsTray.Core.Processes;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Methods;
 
 namespace AgentsTray.Core.Services.Launch;
 
@@ -16,6 +17,9 @@ public interface ILaunchService
     ///     refused or unanswered, …). Raised off the calling thread.
     /// </summary>
     event Action<CommandResult>? ScriptFailed;
+
+    /// <summary>An IDE launch no helper picked up in time (the request was withdrawn). Raised off the calling thread.</summary>
+    event Action<HelperSilence>? HelperSilent;
 
     /// <summary>
     ///     The agent in a terminal, with the agent's launch configuration for the subscription (none when signing in);
@@ -43,4 +47,22 @@ public interface ILaunchService
 
     /// <summary>The Linux terminal agents start in while none is set: what an empty terminal field picks.</summary>
     string AutomaticTerminal();
+
+    /// <summary>The launch methods this machine has; <paramref name="fresh" /> scans again whatever the last scan's age.</summary>
+    LaunchAppsSnapshot Apps(bool fresh);
+
+    /// <summary>
+    ///     The terminal of an IDE launch shown by its helper, and the IDE's window of its folder brought forward by the
+    ///     IDE's launcher (when this backend made the launch); false when no attached helper runs it.
+    /// </summary>
+    Task<bool> FocusInIdeAsync(string launchId);
+
+    /// <summary>
+    ///     The helper of an IDE launch asked to close its tab and the window that holds it (a Stop with "close the
+    ///     window" chosen); false when no attached helper runs it.
+    /// </summary>
+    Task<bool> CloseInIdeAsync(string launchId);
+
+    /// <summary>The tray's helper installed into the IDE <paramref name="appId" />.</summary>
+    HelperInstallOutcome InstallHelper(string appId);
 }

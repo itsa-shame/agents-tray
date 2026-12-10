@@ -19,6 +19,7 @@ trap 'rm -rf "$build"' EXIT
 bash "$repo/scripts/stage-linux-client.sh" "$build"
 dotnet publish "$repo/backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj" -c Release -r "$rid" --self-contained false \
   -o "$build" --nologo -v quiet
+bash "$repo/scripts/build-ide-plugins.sh"
 dotnet publish "$repo/backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj" -c Release -r "$rid" \
   --self-contained false -o "$build" --nologo -v quiet
 bash "$repo/scripts/deploy-linux.sh" --source "$build" "$@"

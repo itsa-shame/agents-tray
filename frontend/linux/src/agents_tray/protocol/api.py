@@ -15,11 +15,13 @@ from .models import (
     AgentInstalls,
     AgentKind,
     AgentVersionPref,
+    HelperInstallOutcome,
     HistoryFolders,
     Hotkey,
     HotkeyAction,
     InstallMethod,
     Language,
+    LaunchAppsSnapshot,
     LaunchOutcome,
     LaunchRequest,
     RecentSession,
@@ -38,13 +40,15 @@ from .models import (
 )
 
 # The protocol's constants (BackendProtocol).
-VERSION = 1
+VERSION = 2
 INSTANCE_FOLDER = "backend"
 SOCKET_NAME = "backend.sock"
 HELLO = "hello"
 EXIT = "backend.exit"
 STATE_CHANGED = "state.changed"
 SCRIPT_FAILED = "launch.scriptFailed"
+HELPER_SILENT = "launch.helperSilent"
+LAUNCH_SETTLED = "launch.settled"
 SESSIONS_SCAN = "sessions.scan"
 SESSIONS_HISTORY = "sessions.history"
 SESSIONS_RECENT_FOLDERS = "sessions.recentFolders"
@@ -70,6 +74,7 @@ SETTINGS_SET_HISTORY_FOLDERS = "settings.setHistoryFolders"
 SETTINGS_TOGGLE_PINNED_SESSION = "settings.togglePinnedSession"
 SETTINGS_SET_SUBSCRIPTION_CONFIG = "settings.setSubscriptionConfig"
 SETTINGS_SET_VERSION_PREF = "settings.setVersionPref"
+SETTINGS_SET_SUBSCRIPTION_LAUNCH = "settings.setSubscriptionLaunch"
 INSTALLATIONS_SNAPSHOT = "installations.snapshot"
 INSTALLATIONS_SCAN = "installations.scan"
 INSTALLATIONS_CACHED_FEED = "installations.cachedFeed"
@@ -87,6 +92,8 @@ LAUNCH_UNINSTALL = "launch.uninstall"
 LAUNCH_OPEN_FOLDER = "launch.openFolder"
 LAUNCH_OPEN_DATA_FOLDER = "launch.openDataFolder"
 LAUNCH_AUTOMATIC_TERMINAL = "launch.automaticTerminal"
+LAUNCH_APPS = "launch.apps"
+LAUNCH_INSTALL_HELPER = "launch.installHelper"
 LAUNCH_SETTINGS = "launch.settings"
 
 
@@ -160,6 +167,11 @@ _SETTINGS_SET_VERSION_PREF_PARAMS: Params = (
     ("agent", enum_of(AgentKind)),
     ("pref", obj(AgentVersionPref)),
 )
+_SETTINGS_SET_SUBSCRIPTION_LAUNCH_PARAMS: Params = (
+    ("agent", enum_of(AgentKind)),
+    ("accountId", STR),
+    ("appId", opt(STR)),
+)
 _INSTALLATIONS_SNAPSHOT_RESULT: Codec[VersionsSnapshot] = obj(VersionsSnapshot)
 _INSTALLATIONS_SCAN_PARAMS: Params = (("agent", enum_of(AgentKind)),)
 _INSTALLATIONS_SCAN_RESULT: Codec[AgentInstalls] = obj(AgentInstalls)
@@ -208,6 +220,10 @@ _LAUNCH_OPEN_FOLDER_PARAMS: Params = (("folder", STR),)
 _LAUNCH_OPEN_FOLDER_RESULT: Codec[LaunchOutcome] = LAUNCH_OUTCOME_CODEC
 _LAUNCH_OPEN_DATA_FOLDER_RESULT: Codec[LaunchOutcome] = LAUNCH_OUTCOME_CODEC
 _LAUNCH_AUTOMATIC_TERMINAL_RESULT: Codec[str] = STR
+_LAUNCH_APPS_PARAMS: Params = (("fresh", BOOL),)
+_LAUNCH_APPS_RESULT: Codec[LaunchAppsSnapshot] = obj(LaunchAppsSnapshot)
+_LAUNCH_INSTALL_HELPER_PARAMS: Params = (("appId", STR),)
+_LAUNCH_INSTALL_HELPER_RESULT: Codec[HelperInstallOutcome] = obj(HelperInstallOutcome)
 
 
 class SessionsApi:
@@ -341,6 +357,13 @@ class SettingsApi:
             SETTINGS_SET_VERSION_PREF, encode_params(_SETTINGS_SET_VERSION_PREF_PARAMS, agent, pref), NONE
         )
 
+    async def set_subscription_launch(self, agent: AgentKind, account_id: str, app_id: str | None) -> None:
+        return await self._call(
+            SETTINGS_SET_SUBSCRIPTION_LAUNCH,
+            encode_params(_SETTINGS_SET_SUBSCRIPTION_LAUNCH_PARAMS, agent, account_id, app_id),
+            NONE,
+        )
+
 
 class InstallationsApi:
     def __init__(self, call: Caller) -> None:
@@ -437,3 +460,11 @@ class LaunchApi:
 
     async def automatic_terminal(self) -> str:
         return await self._call(LAUNCH_AUTOMATIC_TERMINAL, None, _LAUNCH_AUTOMATIC_TERMINAL_RESULT)
+
+    async def apps(self, fresh: bool) -> LaunchAppsSnapshot:
+        return await self._call(LAUNCH_APPS, encode_params(_LAUNCH_APPS_PARAMS, fresh), _LAUNCH_APPS_RESULT)
+
+    async def install_helper(self, app_id: str) -> HelperInstallOutcome:
+        return await self._call(
+            LAUNCH_INSTALL_HELPER, encode_params(_LAUNCH_INSTALL_HELPER_PARAMS, app_id), _LAUNCH_INSTALL_HELPER_RESULT
+        )

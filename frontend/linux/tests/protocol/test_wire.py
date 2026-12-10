@@ -49,6 +49,16 @@ def test_the_settings_sample_reads_into_typed_values() -> None:
     assert config.history.hidden == ("/tmp/scratch",)
 
 
+def test_an_ide_awaiting_its_restart_is_marked_and_the_mark_is_left_out_otherwise() -> None:
+    sample = FIXTURES["apps"]["value"]["apps"][3]
+    marked = {**sample, "restartPending": True}
+    codec = obj(models.LaunchApp)
+
+    assert from_json(codec, sample).restart_pending is None
+    assert from_json(codec, marked).restart_pending is True
+    assert to_json(codec, from_json(codec, marked)) == marked
+
+
 def test_a_hierarchy_reads_each_case_by_its_kind() -> None:
     codec = models.LAUNCH_OUTCOME_CODEC
 

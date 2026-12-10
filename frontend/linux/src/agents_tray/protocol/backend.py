@@ -20,6 +20,8 @@ from agents_tray.protocol.models import (
     AppConfig,
     BackendInfo,
     BackendWelcome,
+    HelperSilence,
+    LaunchSettled,
     PublishedState,
     ScriptFailure,
 )
@@ -63,6 +65,10 @@ class RemoteBackend:
         self._disposed = False
         self.state = BackendState(welcome)
         self.script_failed = Event[ScriptFailure]()
+        self.helper_silent = Event[HelperSilence]()
+        self.launch_settled = Event[LaunchSettled]()
+        self.reconnected = Signal()
+        """A backend that had gone was connected again: what the old one was doing (its launches) is gone with it."""
         self.sessions = api.SessionsApi(self._call)
         self.subscriptions = api.SubscriptionsApi(self._call)
         self.settings = api.SettingsApi(self._call)
@@ -114,6 +120,7 @@ class RemoteBackend:
             connection, welcome = await self._connector.connect(self.on_notification)
             self._connection = connection
             self.state.publish(welcome.state, welcome.info)
+            self.reconnected.emit()
             return connection
 
     def on_notification(self, method: str, params: object) -> None:
@@ -122,5 +129,9 @@ class RemoteBackend:
                 self.state.publish(from_json(obj(PublishedState), params))
             elif method == api.SCRIPT_FAILED:
                 self.script_failed.emit(from_json(obj(ScriptFailure), params))
+            elif method == api.HELPER_SILENT:
+                self.helper_silent.emit(from_json(obj(HelperSilence), params))
+            elif method == api.LAUNCH_SETTLED:
+                self.launch_settled.emit(from_json(obj(LaunchSettled), params))
         except WireError:
             _log.exception("backend: a %s notification does not read", method)

@@ -26,6 +26,8 @@ if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed for the client' }
 dotnet publish (Join-Path $repo 'backend\src\AgentsTray.Cli\AgentsTray.Cli.csproj') -c Release -r win-x64 `
     --self-contained false -p:PublishReadyToRun=true -o $Output --nologo -v quiet
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed for the CLI' }
+# The IDE plugins go beside the backend (plugins\): built first, so the backend's publish carries them.
+& (Join-Path $PSScriptRoot 'build-ide-plugins.ps1')
 dotnet publish (Join-Path $repo 'backend\src\AgentsTray.BackendHost\AgentsTray.BackendHost.csproj') -c Release -r win-x64 `
     --self-contained false -p:PublishReadyToRun=true -o $Output --nologo -v quiet
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed for the backend' }

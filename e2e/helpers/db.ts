@@ -100,3 +100,15 @@ export function accounts(sandbox: Sandbox): AccountRow[] {
 export function savedHotkey(sandbox: Sandbox, action: string): string | undefined {
   return querySettings<{ hotkey: string }>(sandbox, 'select h.hotkey from hotkeys h where h.action = ?', action)[0]?.hotkey;
 }
+
+/** general_settings.launch_app: the default launch method's code; null = the system's terminal. */
+export function defaultLaunchApp(sandbox: Sandbox): string | null {
+  return querySettings<{ launch_app: string | null }>(sandbox,
+    'select gs.launch_app from general_settings gs')[0]?.launch_app ?? null;
+}
+
+/** A subscription's own launch method (launch_methods), or null when it follows the default. */
+export function subscriptionLaunchApp(sandbox: Sandbox, agent: string, accountId: string): string | null {
+  return querySettings<{ app_id: string }>(sandbox,
+    'select lm.app_id from launch_methods lm where lm.agent = ? and lm.account_id = ?', agent, accountId)[0]?.app_id ?? null;
+}

@@ -23,6 +23,7 @@ The property names a view must watch (each is raised through `changed(name)`):
 
     title strip, launch line: t, direction, opens_downward, title_strip_at_bottom, session_summary, has_agents,
         no_agents, default_folder, folder_pinned, launch_name, has_launch_name, new_agent_tip
+    launching (view_model_launching.py): is_launching, new_agent_button_tip
     tiles: accounts, tile_rows, list_tiles, tile_mode, show_tile_rows, show_tile_list, view_icon, hidden_tile_count,
         all_tiles_hidden, page_dots, show_pager, can_go_to_previous_page, can_go_to_next_page, tile_query
     sessions: sessions, has_no_sessions, session_count, recent, has_recent, error, has_error
@@ -43,6 +44,7 @@ from agents_tray.presentation.card import card_rows, recent_list
 from agents_tray.presentation.card.items import RowCommands, SessionItem
 from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
 from agents_tray.presentation.card.settings_port import CardSettings, PublishedState
+from agents_tray.presentation.card.view_model_launching import LaunchingMixin
 from agents_tray.presentation.card.view_model_panels import PanelsMixin
 from agents_tray.presentation.card.view_model_state import RECENT_FOLDER_COUNT, RECENT_SESSION_COUNT
 from agents_tray.presentation.card.view_model_tiles import TilesMixin, account_rows
@@ -58,7 +60,7 @@ __all__ = ["RECENT_FOLDER_COUNT", "RECENT_SESSION_COUNT", "CardViewModel"]
 _log = logging.getLogger(__name__)
 
 
-class CardViewModel(TilesMixin, PanelsMixin):
+class CardViewModel(TilesMixin, PanelsMixin, LaunchingMixin):
     def __init__(
         self,
         actions: CardActions,
@@ -95,12 +97,13 @@ class CardViewModel(TilesMixin, PanelsMixin):
         if self._set("has_agents", sessions.any_agent(snapshot)):
             self.changed("no_agents")
         show_agent = len(snapshot.installed) > 1
-        self._set("t", texts)
+        if self._set("t", texts):
+            self.changed("new_agent_button_tip")
         self._set("default_folder", config.default_folder(state.config))
         self._set("folder_pinned", state.config.pinned_folder is not None)
         self._view = state.config.subscription_view
         self._looks = state.config.tiles
-        rows = account_rows(snapshot, state, texts, show_agent)
+        rows = account_rows(snapshot, state, texts, show_agent, self._launch_apps)
         shown = [row for row in rows if not tile_looks.is_hidden(self._looks, row.id)]
         self._show_accounts(shown)
         self._set_hidden_tile_count(len(rows) - len(shown))

@@ -74,4 +74,10 @@ internal sealed class RemoteSettingsApi(RemoteBackend backend) : ISettingsApi
     {
         return backend.CallAsync(BackendProtocol.SettingsSetVersionPref, RpcArgs.Of("agent", agent, "pref", pref));
     }
+
+    public Task SetSubscriptionLaunchAsync(AgentKind agent, string accountId, string? appId)
+    {
+        return backend.CallAsync(BackendProtocol.SettingsSetSubscriptionLaunch,
+            RpcArgs.Of("agent", agent, "accountId", accountId, "appId", appId));
+    }
 }

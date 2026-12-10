@@ -39,6 +39,7 @@ public sealed partial class Texts
     public string AppTitle => Get();
     public string NewAgent => Get();
     public string NewAgentIn => Get();
+    public string NewAgentOpening => Get();
     public string ChooseFolder => Get();
     public string DefaultFolderMenu => Get();
     public string LastUsedFolder => Get();

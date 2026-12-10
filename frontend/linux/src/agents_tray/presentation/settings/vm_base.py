@@ -26,7 +26,7 @@ from agents_tray.presentation.settings.page_ids import SettingsPageId, TerminalS
 from agents_tray.presentation.settings.vm_support import NotifyingModel
 from agents_tray.presentation.shell.actions import SettingsActions
 from agents_tray.presentation.texts import Texts
-from agents_tray.protocol.models import AgentKind, AppConfig, Hotkeys, SettingsDraft
+from agents_tray.protocol.models import AgentKind, AppConfig, Hotkeys, LaunchApp, SettingsDraft
 
 AGENT_ORDER: tuple[AgentKind, ...] = (AgentKind.CLAUDE, AgentKind.CODEX, AgentKind.ANTIGRAVITY)
 """The agents in the order the pages offer them (C#: AgentOrder)."""
@@ -74,8 +74,13 @@ class SettingsBase(NotifyingModel):
 
     @property
     def can_apply(self) -> bool:
-        """Something is drafted: Apply is enabled."""
-        return not drafts.is_empty(self._draft)
+        """Something is drafted and nothing blocks saving it: Apply is enabled."""
+        return not drafts.is_empty(self._draft) and self.can_save
+
+    @property
+    def can_save(self) -> bool:
+        """Nothing blocks saving the draft (a chosen IDE without the tray's plugin does): OK is enabled."""
+        return self._blocking_app is None
 
     @property
     def _saved_default_id(self) -> str | None:
@@ -193,6 +198,18 @@ class SettingsBase(NotifyingModel):
         raise NotImplementedError
 
     def _update_hotkeys(self) -> None:
+        raise NotImplementedError
+
+    @property
+    def _blocking_app(self) -> LaunchApp | None:
+        """The chosen IDE that lacks the plugin while the draft changes the methods (methods)."""
+        raise NotImplementedError
+
+    def _refresh_launch_apps(self, fresh: bool) -> None:
+        """The Method page shows: the apps from the backend (methods)."""
+        raise NotImplementedError
+
+    def _show_methods(self) -> None:
         raise NotImplementedError
 
     def _refresh_versions(self, force: bool) -> None:

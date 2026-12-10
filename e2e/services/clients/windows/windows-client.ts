@@ -23,7 +23,7 @@ export const windowsClient: ClientTarget = {
   settingsPages: [
     'Appearance', 'Language', 'Tiles', 'System',
     'Agents', 'Subscriptions', 'Versions', 'Configurations',
-    'Launch', 'Folders', 'Terminal',
+    'Launch', 'Method', 'Folders', 'Terminal',
     'History', 'Shortcuts',
   ],
   tokenProtection: 'dpapi',

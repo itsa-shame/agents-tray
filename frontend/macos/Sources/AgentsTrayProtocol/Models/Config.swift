@@ -50,8 +50,10 @@ public struct AppConfig: WireModel {
     public let pinnedSessions: PinnedSessions
     public let versions: AgentVersionPrefs
     public let launchConfigs: LaunchConfigs
+    public let launchMethods: LaunchMethods
+    public let stopAction: StopAction
 
-    public init(language: Language, home: String, terminal: TerminalTarget, terminalApp: String? = nil, defaultAgent: AgentKind = .claude, pinnedFolder: String? = nil, lastFolder: String? = nil, hotkeys: Hotkeys, subscriptionView: TileMode? = nil, tiles: TileLooks, history: HistoryFolders, pinnedSessions: PinnedSessions, versions: AgentVersionPrefs, launchConfigs: LaunchConfigs) {
+    public init(language: Language, home: String, terminal: TerminalTarget, terminalApp: String? = nil, defaultAgent: AgentKind = .claude, pinnedFolder: String? = nil, lastFolder: String? = nil, hotkeys: Hotkeys, subscriptionView: TileMode? = nil, tiles: TileLooks, history: HistoryFolders, pinnedSessions: PinnedSessions, versions: AgentVersionPrefs, launchConfigs: LaunchConfigs, launchMethods: LaunchMethods = .none, stopAction: StopAction = .closeTab) {
         self.language = language
         self.home = home
         self.terminal = terminal
@@ -66,6 +68,8 @@ public struct AppConfig: WireModel {
         self.pinnedSessions = pinnedSessions
         self.versions = versions
         self.launchConfigs = launchConfigs
+        self.launchMethods = launchMethods
+        self.stopAction = stopAction
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -83,6 +87,8 @@ public struct AppConfig: WireModel {
         case pinnedSessions
         case versions
         case launchConfigs
+        case launchMethods
+        case stopAction
     }
 
     public init(from decoder: any Decoder) throws {
@@ -101,6 +107,8 @@ public struct AppConfig: WireModel {
         pinnedSessions = try container.decode(PinnedSessions.self, forKey: .pinnedSessions)
         versions = try container.decode(AgentVersionPrefs.self, forKey: .versions)
         launchConfigs = try container.decode(LaunchConfigs.self, forKey: .launchConfigs)
+        launchMethods = try container.decodeIfPresent(LaunchMethods.self, forKey: .launchMethods) ?? .none
+        stopAction = try container.decodeIfPresent(StopAction.self, forKey: .stopAction) ?? .closeTab
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -119,6 +127,8 @@ public struct AppConfig: WireModel {
         try container.encode(pinnedSessions, forKey: .pinnedSessions)
         try container.encode(versions, forKey: .versions)
         try container.encode(launchConfigs, forKey: .launchConfigs)
+        try container.encode(launchMethods, forKey: .launchMethods)
+        try container.encode(stopAction, forKey: .stopAction)
     }
 }
 
@@ -310,6 +320,12 @@ public typealias PinnedSessions = [PinnedSession]
 public enum TerminalTarget: String, WireEnum {
     case newWindow
     case newTab
+}
+
+/// AgentsTray.Domain.Launch.Methods.StopAction
+public enum StopAction: String, WireEnum {
+    case closeTab
+    case closeWindow
 }
 
 /// AgentsTray.Domain.Config.TileColor

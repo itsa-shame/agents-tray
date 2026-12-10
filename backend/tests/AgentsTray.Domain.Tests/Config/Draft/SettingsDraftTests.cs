@@ -1,6 +1,7 @@
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
+using AgentsTray.Domain.Launch.Methods;
 
 namespace AgentsTray.Domain.Tests.Config.Draft;
 
@@ -28,6 +29,16 @@ public class SettingsDraftTests
         Assert.Null(new SettingsDraft(TerminalApp: TerminalAppChoice.From("   ")).ApplyTo(saved).TerminalApp);
         Assert.True(new SettingsDraft(TerminalApp: TerminalAppChoice.From("foot")).Against(saved, "main").IsEmpty);
         Assert.Equal(TerminalAppChoice.MaxLength, TerminalAppChoice.From(new string('x', 300)).App!.Length);
+    }
+
+    [Fact]
+    public void The_stop_action_is_drafted_and_saved_and_its_saved_value_is_no_change()
+    {
+        var draft = new SettingsDraft(Stop: StopAction.CloseWindow);
+
+        Assert.Equal(draft, draft.Against(Saved, "main"));
+        Assert.Equal(StopAction.CloseWindow, draft.ApplyTo(Saved).StopAction);
+        Assert.True(new SettingsDraft(Stop: StopAction.CloseTab).Against(Saved, "main").IsEmpty);
     }
 
     [Fact]

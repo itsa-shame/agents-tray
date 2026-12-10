@@ -43,6 +43,11 @@ public struct AccountRow: Sendable, Hashable, Identifiable {
     public var configName = ""
     /// The tip's line naming the configuration; "" without one.
     public var configTip = ""
+    /// The app a launch on this subscription opens (its own method, else the default, else the system's terminal):
+    /// the tile's corner shows its icon; nil until the apps are known, or when the chosen app is gone.
+    public var launchApp: LaunchApp?
+    /// The tip's line naming the launch method ("Starts in: WebStorm 2026.3"); "" while it is not known.
+    public var launchTip = ""
 
     public var hasConfig: Bool { !configName.isEmpty }
 
@@ -70,14 +75,15 @@ public struct AccountRow: Sendable, Hashable, Identifiable {
         return groups
     }
 
-    /// The tile's tip: name and plan, then what both rings show, then the configuration.
+    /// The tile's tip: name and plan, then what both rings show, then the configuration and the launch method.
     public var tooltip: String {
         let title = plan.isEmpty ? name : name + Self.separator + plan
         let rings = [fiveHourRing, longRing].compactMap { $0 }
             .map { ring in ring.group.map { "\(ring.label) \(ring.percentText) (\($0))" } ?? "\(ring.label) \(ring.percentText)" }
             .joined(separator: Self.separator)
         let tip = rings.isEmpty ? title : title + "\n" + rings
-        return configTip.isEmpty ? tip : tip + "\n" + configTip
+        let configured = configTip.isEmpty ? tip : tip + "\n" + configTip
+        return launchTip.isEmpty ? configured : configured + "\n" + launchTip
     }
 
     /// "New agent" with this tile selected: its agent, on this subscription.

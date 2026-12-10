@@ -1,0 +1,50 @@
+<!-- The build adds <id>, <version> and <idea-version> from gradle.properties. Developer notes: README.md. -->
+<idea-plugin>
+    <name>Agents Tray Launcher</name>
+    <vendor>Agents Tray</vendor>
+    <description><![CDATA[
+<p>Opens the coding agents of <b>Agents Tray</b> (Claude Code, OpenAI Codex, Google Antigravity) in this IDE's own
+terminal.</p>
+
+<p><b>How it works</b></p>
+<ul>
+  <li>The plugin keeps a local connection to the Agents Tray app on this computer and tells it which projects are open
+    in this IDE. When Agents Tray is not running, the plugin waits quietly and connects once it starts.</li>
+  <li>When you start an agent in Agents Tray with this IDE as its launch method, the tray opens the agent's folder as a
+    project here and asks the plugin to open the agent. The plugin opens a terminal tab in that project's window running
+    the agent, only for a folder that is open as a project and only with the tray's own command-line tool.</li>
+  <li>When you click the agent's session in the tray, the plugin shows its tab and brings the window forward.</li>
+  <li>When you stop the agent, its tab closes. If "close the window" is chosen in the tray, the project's window closes
+    too.</li>
+</ul>
+
+<p>Nothing goes over the network: the plugin talks only to the Agents Tray app on this computer, over a connection that
+only your user account can open. The agents' tabs are not restored when the IDE restarts, so an agent never starts again
+on its own.</p>
+
+<p>Without Agents Tray the plugin does nothing. Agents Tray installs and updates it from its Settings &rsaquo; Launch
+&rsaquo; Method; the IDE loads it after a restart.</p>
+    ]]></description>
+    <change-notes><![CDATA[
+<ul>
+  <li>Talks to Agents Tray over a local connection instead of files: the tray knows which projects are open here, and
+    an agent's tab opens as soon as its project is open.</li>
+  <li>Several agents started at once, also while the IDE is still starting, each run in a tab of their own.</li>
+  <li>Stopping an agent in Agents Tray with "close the window" chosen closes the agent's project window.</li>
+  <li>The agents' tabs are not restored when the IDE restarts, so an agent never starts again on its own.</li>
+  <li>Agents open in 2024.3 versions of the IDEs too.</li>
+</ul>
+    ]]></change-notes>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>org.jetbrains.plugins.terminal</depends>
+
+    <applicationListeners>
+        <listener class="app.agentstray.launcher.LauncherStartup" topic="com.intellij.ide.AppLifecycleListener"/>
+        <listener class="app.agentstray.launcher.ProjectClosed" topic="com.intellij.openapi.project.ProjectManagerListener"/>
+    </applicationListeners>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <postStartupActivity implementation="app.agentstray.launcher.ProjectOpened"/>
+    </extensions>
+</idea-plugin>

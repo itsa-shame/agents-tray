@@ -63,6 +63,14 @@ DEFAULT_COLUMN = 112
 PLAN_COLUMN = 160
 METHOD_COLUMN = 136
 VERSION_COLUMN = 84
+PLUGIN_COLUMN = 150
+"""The Method page's plugin column: its state, or "Install Plugin"."""
+BUTTON_HEIGHT = CONTROL_HEIGHT + 2
+"""A standard button's height: 32 inside its 1 px border (ui/theme.py, button.at-btn.at-standard)."""
+TABLE_ACTION_ROW_HEIGHT = BUTTON_HEIGHT + TABLE_CELL_PADDING[1] + TABLE_CELL_PADDING[3]
+"""A row of the Method page: as high as one with its "Install Plugin" button and the cell padding, so rows with a state
+text or a dash line up with it."""
+METHOD_ICON_SIZE = 16
 ARGUMENTS_COLUMN = 220
 FLAG_COLUMN = 240
 ADD_PICKER_WIDTH = 210
@@ -130,8 +138,11 @@ def caption(margin: Margin = (0, 0, 0, 0), *classes: str, name: str | None = Non
 
 
 def match_caption(margin: Margin = (0, 0, 0, 0), name: str | None = None) -> Gtk.Label:
-    """A wrapping caption a search can mark (the help under a table)."""
-    return spaced(match_label("at-caption", wrap=True, name=name), margin)
+    """A wrapping caption a search can mark (the help under a table). It takes the page's width: a wrapping label that
+    hugs its text gets GTK's guess of a paragraph's width and breaks its lines well short of the table's edge."""
+    widget = match_label("at-caption", wrap=True, name=name)
+    widget.set_halign(Gtk.Align.FILL)
+    return spaced(widget, margin)
 
 
 def glyph(icon: str) -> Glyph:

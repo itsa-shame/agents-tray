@@ -1,0 +1,4 @@
+# The wrapper's shell script runs in sh (Git Bash on Windows too): LF always. The batch file wants CRLF.
+/gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary

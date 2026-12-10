@@ -19,6 +19,7 @@ HISTORY_FOLDERS = "historyFolders"
 INSTALLS = "installs"
 FREEZE = "freeze"
 CONFIGURATIONS = "configurations"
+METHODS = "methods"
 
 
 def agent(account_id: str) -> str:

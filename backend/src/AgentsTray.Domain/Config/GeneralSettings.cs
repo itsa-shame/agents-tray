@@ -1,10 +1,12 @@
 using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Launch.Methods;
 
 namespace AgentsTray.Domain.Config;
 
 /// <summary>
 ///     The plain settings of <see cref="AppConfig" />: everything but its collections and the home folder, which is
-///     never saved. Stored as one row (general_settings).
+///     never saved, and the default launch method (<see cref="LaunchApp" />) out of its <see cref="AppConfig.LaunchMethods" />.
+///     Stored as one row (general_settings).
 /// </summary>
 public sealed record GeneralSettings(
     Language Language,
@@ -13,7 +15,9 @@ public sealed record GeneralSettings(
     AgentKind DefaultAgent,
     string? PinnedFolder,
     string? LastFolder,
-    TileMode? SubscriptionView)
+    TileMode? SubscriptionView,
+    string? LaunchApp = null,
+    StopAction StopAction = StopAction.CloseTab)
 {
     /// <summary>What a value that is missing or not valid falls back to: the values of <see cref="AppConfig.Defaults" />.</summary>
     public static readonly GeneralSettings Default =
@@ -22,6 +26,7 @@ public sealed record GeneralSettings(
     public static GeneralSettings Of(AppConfig config)
     {
         return new GeneralSettings(config.Language, config.Terminal, config.TerminalApp, config.DefaultAgent,
-            config.PinnedFolder, config.LastFolder, config.SubscriptionView);
+            config.PinnedFolder, config.LastFolder, config.SubscriptionView, config.LaunchMethods.DefaultId,
+            config.StopAction);
     }
 }

@@ -16,15 +16,16 @@ public class SettingsTreeTests
                 SettingsPageId.Appearance, SettingsPageId.Language, SettingsPageId.Tiles, SettingsPageId.System,
                 SettingsPageId.Agents, SettingsPageId.Subscriptions, SettingsPageId.Versions,
                 SettingsPageId.Configurations,
-                SettingsPageId.Launch, SettingsPageId.Folders, SettingsPageId.Terminal, SettingsPageId.History,
-                SettingsPageId.Shortcuts
+                SettingsPageId.Launch, SettingsPageId.Method, SettingsPageId.Folders, SettingsPageId.Terminal,
+                SettingsPageId.History, SettingsPageId.Shortcuts
             ],
             Full.Select(node => node.Page));
         Assert.Equal(
             [
                 SettingsPageId.Appearance, SettingsPageId.Language, SettingsPageId.Tiles, SettingsPageId.System,
                 SettingsPageId.Agents, SettingsPageId.Subscriptions, SettingsPageId.Versions,
-                SettingsPageId.Configurations, SettingsPageId.Launch, SettingsPageId.Folders, SettingsPageId.History
+                SettingsPageId.Configurations, SettingsPageId.Launch, SettingsPageId.Method, SettingsPageId.Folders,
+                SettingsPageId.History
             ],
             Plain.Select(node => node.Page));
     }
@@ -70,9 +71,9 @@ public class SettingsTreeTests
     [Fact]
     public void A_section_lists_the_pages_under_it()
     {
-        Assert.Equal([SettingsPageId.Folders, SettingsPageId.Terminal],
+        Assert.Equal([SettingsPageId.Method, SettingsPageId.Folders, SettingsPageId.Terminal],
             SettingsTree.Children(Full, SettingsPageId.Launch));
-        Assert.Equal([SettingsPageId.Folders], SettingsTree.Children(Plain, SettingsPageId.Launch));
+        Assert.Equal([SettingsPageId.Method, SettingsPageId.Folders], SettingsTree.Children(Plain, SettingsPageId.Launch));
         Assert.Equal([SettingsPageId.Subscriptions, SettingsPageId.Versions, SettingsPageId.Configurations],
             SettingsTree.Children(Full, SettingsPageId.Agents));
         Assert.Empty(SettingsTree.Children(Full, SettingsPageId.History));

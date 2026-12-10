@@ -12,6 +12,7 @@ public enum SettingsPageId
     Versions,
     Configurations,
     Launch,
+    Method,
     Folders,
     Terminal,
     TerminalApp,

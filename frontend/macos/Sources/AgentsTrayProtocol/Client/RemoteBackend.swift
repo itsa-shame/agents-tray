@@ -14,6 +14,15 @@ public final class RemoteBackend: RpcCalling {
     /// macOS: osascript failed after a launch had been reported as started.
     public var onScriptFailed: ((ScriptFailure) -> Void)?
 
+    /// An IDE launch no helper picked up in time (the request was withdrawn).
+    public var onHelperSilent: ((HelperSilence) -> Void)?
+
+    /// A launch answered as started has come out: its agent opened, its IDE launch was dropped, or its time is up.
+    public var onLaunchSettled: ((LaunchSettled) -> Void)?
+
+    /// The connection was made again (a new backend, maybe): what was waited on before is not coming.
+    public var onReconnected: (() -> Void)?
+
     public nonisolated var api: BackendAPI { BackendAPI(rpc: self) }
 
     private let connector: BackendConnector
@@ -87,6 +96,7 @@ public final class RemoteBackend: RpcCalling {
     private func adopt(_ fresh: RpcConnection, welcome: BackendWelcome) {
         connection = fresh
         listen(to: fresh)
+        onReconnected?()
         publish(welcome.state, info: welcome.info)
     }
 
@@ -110,6 +120,10 @@ public final class RemoteBackend: RpcCalling {
                 publish(published, info: info)
             case .scriptFailed(let failure):
                 onScriptFailed?(failure)
+            case .helperSilent(let silence):
+                onHelperSilent?(silence)
+            case .launchSettled(let settled):
+                onLaunchSettled?(settled)
             case nil:
                 ClientLog.shared.debug("backend: a \(notification.method) notification this client does not know")
             }

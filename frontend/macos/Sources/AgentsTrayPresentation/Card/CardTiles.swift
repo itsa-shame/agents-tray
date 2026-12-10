@@ -4,7 +4,10 @@ import AgentsTrayProtocol
 /// not signed in yet shows too ("New agent" on it starts the agent, which asks for the sign-in). A subscription is the
 /// default when its agent is the default agent and it is that agent's default subscription.
 enum CardTiles {
-    static func rows(_ snapshot: SessionsSnapshot, state: PublishedState, texts: Texts, showAgent: Bool) -> [AccountRow] {
+    /// `apps`: the launch methods found (each tile's icon and tip line); nil while they are not known.
+    static func rows(_ snapshot: SessionsSnapshot, state: PublishedState, texts: Texts, showAgent: Bool,
+                     apps: LaunchAppsSnapshot? = nil) -> [AccountRow]
+    {
         let accounts = state.accounts
         let defaultAgent = AgentKind.launchDefault(state.config.defaultAgent, installed: snapshot.installed)
         return AgentKind.ordered.filter(snapshot.installed.contains)
@@ -18,6 +21,11 @@ enum CardTiles {
                                            now: snapshot.now, showAgent: showAgent)
                 row.configName = config
                 row.configTip = config.isEmpty ? "" : Texts.format(texts.configurationTip, config)
+                if let apps {
+                    let app = apps.find(apps.resolve(state.config.launchMethods.forSubscription(account.agent, account.id)))
+                    row.launchApp = app
+                    row.launchTip = app.map { Texts.format(texts.launchMethodTip, texts.appName($0)) } ?? ""
+                }
                 return row
             }
     }

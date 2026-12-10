@@ -10,8 +10,8 @@ namespace AgentsTray.WinUI.Common.Shell;
 
 /// <summary>
 ///     <c>--screenshots &lt;folder&gt;</c>: renders the card with made-up data (the backend's demo) in dark and light (also
-///     with the Antigravity tile selected), the session history, the settings (the subscriptions, tiles, history, versions
-///     and configurations pages, and a search), the add-subscription panel and the tray icons into PNGs for the README, then
+///     with the Antigravity tile selected), the session history, the settings (the subscriptions, tiles, history, launch
+///     method, versions and configurations pages, and a search), the add-subscription panel and the tray icons into PNGs for the README, then
 ///     quits. The windows open off-screen; nothing is read from or written to the user's data. The MAUI client's card-tip
 ///     image is left out: WinUI shows a session's tip as a tooltip outside the card.
 /// </summary>
@@ -28,6 +28,7 @@ internal sealed partial class TrayController
             Directory.CreateDirectory(folder);
             IconPreview.Save(folder);
             _last = await _backend.Sessions.ScanAsync(new SessionsQuery(true));
+            await RefreshLaunchAppsAsync();
             _viewModel.Apply(_last, _state);
             _cardVisible = true;
             _viewModel.Direction = _card!.Direction();
@@ -46,6 +47,7 @@ internal sealed partial class TrayController
                 await CaptureSettingsPageAsync(SettingsPageId.Subscriptions, Path.Combine(folder, $"settings-{name}.png"));
                 await CaptureSettingsPageAsync(SettingsPageId.Tiles, Path.Combine(folder, $"settings-tiles-{name}.png"));
                 await CaptureSettingsPageAsync(SettingsPageId.History, Path.Combine(folder, $"settings-history-{name}.png"));
+                await CaptureSettingsPageAsync(SettingsPageId.Method, Path.Combine(folder, $"settings-method-{name}.png"));
                 SelectSettingsPage(SettingsPageId.Versions);
                 await Task.Delay(LayoutDelay);
                 _viewModel.Settings.ChooseTargetVersionCommand.Execute("2.1.330");

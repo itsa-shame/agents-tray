@@ -15,6 +15,9 @@ internal interface IRunnerPlatform : IDisposable
     /// <summary>Set once a stop the backend asked for has ended the session: the run then ends as a success.</summary>
     bool Stopped { get; }
 
+    /// <summary>The stop asked to close the whole window (<see cref="CloseWindow" /> once the run ended).</summary>
+    bool CloseWindowAsked { get; }
+
     /// <summary>The runner's terminal device on macOS and Linux (<see cref="RunnerAttach.Tty" />); null on Windows.</summary>
     string? Tty { get; }
 
@@ -24,6 +27,14 @@ internal interface IRunnerPlatform : IDisposable
     RunnerFocusResult Focus(int pid);
 
     /// <summary>Ends every process of the session, but the runner itself and <paramref name="spare" /> with what it started.</summary>
+    /// <param name="closeWindow">Close the whole window that holds the runner's tab once the run ended.</param>
     /// <exception cref="BackendException"><see cref="BackendErrorCode.InvalidArgument" />: not the runner's process.</exception>
-    RunnerStopResult Stop(int pid, int spare);
+    RunnerStopResult Stop(int pid, int spare, bool closeWindow);
+
+    /// <summary>
+    ///     Closes the window that holds the runner's tab, every tab in it (a stop that asked for it, once the run ended):
+    ///     Windows Terminal's window, which asks first when other tabs are open. Nothing where the runner's tab is its
+    ///     window's only one (a window of its own closes with the run) or the window is an IDE's (its plugin closes it).
+    /// </summary>
+    void CloseWindow();
 }

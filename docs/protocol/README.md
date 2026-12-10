@@ -6,6 +6,8 @@ implements it by hand from this description; nothing is generated.
 - [methods.md](methods.md): the methods, by area, with their parameters and results.
 - [runner.md](runner.md): the CLI's `run` on the backend's channel while its agent runs (attach, focus, stop); clients
   do not speak it.
+- [ide-helpers.md](ide-helpers.md): the files the backend and the IDE helpers (VS Code extension, JetBrains plugin)
+  exchange to start an agent in an IDE's terminal; clients do not speak it.
 - [types.md](types.md): every type they carry: enums, closed hierarchies, objects with their fields.
 - [samples.md](samples.md): the protocol's samples as JSON.
 
@@ -29,7 +31,9 @@ samples (`Samples.cs`) and the clients' copies of them (`frontend/linux/tests/fi
 `frontend/macos/Tests/Fixtures/`). A field added with a null default is read by older clients as left out; they keep
 working without a version change.
 
-Version now: **1**.
+Version now: **2** (2: launch methods: `launch.apps`, `launch.installHelper`, `settings.setSubscriptionLaunch`,
+`launch.helperSilent`, the `appMissing` and `helperMissing` launch outcomes). Added since without a version change:
+`launch.settled` and `started`'s `launchId`, `helperSilence`'s `launch`, `launchApp`'s `restartPending`.
 
 ## The backend process
 
@@ -125,6 +129,8 @@ Messages without an `id`, from the backend to every client. `params` is the valu
 |---|---|---|
 | `state.changed` | [PublishedState](types.md#publishedstate) | After every change to the settings or the subscriptions is saved, before the call that made it is answered |
 | `launch.scriptFailed` | [ScriptFailure](types.md#scriptfailure) | macOS: the terminal could not be opened (osascript) for a launch already answered as started |
+| `launch.helperSilent` | [HelperSilence](types.md#helpersilence) | An IDE launch no helper picked up within 3 minutes: the request was withdrawn, the agent did not start |
+| `launch.settled` | [LaunchSettled](types.md#launchsettled) | A `launch.launch` answered `started` came out: its agent's runner attached (`opened`), its IDE launch was withdrawn (`dropped`, after or with `launch.helperSilent`), or no runner came in time (`timedOut`: 1 minute for a terminal, 3½ for an IDE). The clients show the launch as going on until then |
 
 The published subscriptions never carry their protected tokens (`protectedToken` is left out): only the backend and
 the CLI read them.

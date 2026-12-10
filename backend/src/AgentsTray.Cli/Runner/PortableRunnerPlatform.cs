@@ -13,7 +13,13 @@ internal sealed class PortableRunnerPlatform : IRunnerPlatform
 
     public bool Stopped => false;
 
+    public bool CloseWindowAsked => false;
+
     public string? Tty => null;
+
+    public void CloseWindow()
+    {
+    }
 
     public void Dispose()
     {
@@ -24,7 +30,7 @@ internal sealed class PortableRunnerPlatform : IRunnerPlatform
         throw Unsupported(RunnerProtocol.Focus);
     }
 
-    public RunnerStopResult Stop(int pid, int spare)
+    public RunnerStopResult Stop(int pid, int spare, bool closeWindow)
     {
         throw Unsupported(RunnerProtocol.Stop);
     }

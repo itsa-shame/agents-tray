@@ -4,6 +4,7 @@ using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Processes;
 using AgentsTray.Domain.Sessions;
 
@@ -33,7 +34,11 @@ internal static class Samples
             .Add(new LaunchConfig("plan", "Plan", [new LaunchArgument("--permission-mode", "plan")],
                 [new EnvVariable("MAX_THINKING_TOKENS", "16000")]))
             .WithDefault("plan")
-            .WithSubscription("work", "plan"))
+            .WithSubscription("work", "plan")),
+        LaunchMethods = LaunchMethods.None.WithDefault("kitty")
+            .WithSubscription(AgentKind.Claude, "work", "vscode")
+            .WithSubscription(AgentKind.Codex, "codex-team", "rider"),
+        StopAction = StopAction.CloseWindow
     };
 
     public static AccountsState Accounts { get; } = new(
@@ -89,10 +94,28 @@ internal static class Samples
 
     public static IReadOnlyList<LaunchOutcome> Outcomes { get; } =
     [
-        new LaunchOutcome.Started(), new LaunchOutcome.FolderMissing("/gone"), new LaunchOutcome.CliMissing("/cli"),
+        new LaunchOutcome.Started("0123456789abcdef0123456789abcdef"), new LaunchOutcome.FolderMissing("/gone"), new LaunchOutcome.CliMissing("/cli"),
         new LaunchOutcome.AgentNotFound(AgentKind.Codex, "codex"), new LaunchOutcome.ClaudeNotFound(),
+        new LaunchOutcome.AppMissing("wezterm"), new LaunchOutcome.HelperMissing("rider", "Rider 2026.3"),
         new LaunchOutcome.Failed("wt.exe not found")
     ];
+
+    public static LaunchAppsSnapshot Apps { get; } = new(
+    [
+        new LaunchApp(LaunchAppIds.LinuxTerminal, LaunchAppKind.Terminal, "kitty", "/usr/bin/kitty", "kitty"),
+        new LaunchApp("foot", LaunchAppKind.Terminal, "foot", "/usr/bin/foot"),
+        new LaunchApp(LaunchAppIds.VsCode, LaunchAppKind.VsCode, "Visual Studio Code", "/usr/bin/code", "vscode",
+            "1.106.0", LaunchHelperState.Installed),
+        new LaunchApp("rider", LaunchAppKind.JetBrains, "Rider 2026.3", "/home/user/.local/share/JetBrains/Toolbox/apps/rider/bin/rider",
+            "/home/user/.local/share/JetBrains/Toolbox/apps/rider/bin/rider.svg", "2026.3", LaunchHelperState.Missing)
+    ], LaunchAppIds.LinuxTerminal);
+
+    public static HelperInstallOutcome HelperInstall { get; } =
+        new(LaunchHelperState.Installed, true, null);
+
+    public static HelperSilence Silence { get; } = new("rider", "/home/user/Projects/site", "0123456789abcdef0123456789abcdef");
+
+    public static LaunchSettled Settled { get; } = new("0123456789abcdef0123456789abcdef", LaunchSettlement.Opened);
 
     public static IReadOnlyList<SessionStopOutcome> StopOutcomes { get; } =
         [new SessionStopOutcome.NotRunning(), new SessionStopOutcome.Stopped(2, 3), new SessionStopOutcome.Failed("denied")];
@@ -104,5 +127,7 @@ internal static class Samples
         Language.En, new DefaultChoice("work", AgentKind.Claude), new FolderPin(null), TerminalTarget.NewWindow,
         Hotkeys.None, new ViewChoice(TileMode.TwoRows), TileLooks.None.With("work", new TileLook(true)),
         HistoryFolders.None.Pin("/x"), VersionChoices.None.WithInstall(AgentKind.Claude, "/c").WithFreeze(AgentKind.Codex, true),
-        LaunchConfigs.None, TerminalAppChoice.From("alacritty"));
+        LaunchConfigs.None, TerminalAppChoice.From("alacritty"),
+        LaunchMethods.None.WithDefault("vscode").WithSubscription(AgentKind.Claude, "work", "foot"),
+        StopAction.CloseWindow);
 }

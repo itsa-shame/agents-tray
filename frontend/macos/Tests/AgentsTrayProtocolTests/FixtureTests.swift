@@ -57,6 +57,47 @@ struct FixtureTests {
         #expect(run.spec.environment["REMOVED"] == .some(nil))
     }
 
+    @Test func aStartedLaunchNamesItselfAndItsSettlementNamesIt() throws {
+        let outcome = try read(LaunchOutcome.self, "LaunchOutcome.1.json")
+        guard case .started(let started) = outcome else {
+            Issue.record("not started: \(outcome)")
+            return
+        }
+        let settled = try read(LaunchSettled.self, "LaunchSettled.1.json")
+
+        #expect(started.launchId == "0123456789abcdef0123456789abcdef")
+        #expect(settled.launch == started.launchId)
+        #expect(settled.settlement == .opened)
+        #expect(try read(HelperSilence.self, "HelperSilence.1.json").launch == started.launchId)
+        #expect(String(decoding: try WireJSON.encoder().encode(LaunchOutcome.started(.init())), as: UTF8.self)
+            == #"{"kind":"started"}"#)
+    }
+
+    @Test func anAppWaitingForItsRestartSaysSoAndOthersLeaveItOut() throws {
+        let json = Data((#"{"id":"webstorm","kind":"jetBrains","name":"WebStorm","path":"/w","#
+            + #""helper":"installed","restartPending":true}"#).utf8)
+
+        try roundTrip(LaunchApp.self, json)
+        #expect(try WireJSON.decoder().decode(LaunchApp.self, from: json).restartPending == true)
+        let plain = String(decoding: try WireJSON.encoder().encode(LaunchApp(id: "kitty", kind: .terminal, name: "kitty",
+                                                                             path: "/k")), as: UTF8.self)
+        #expect(!plain.contains("restartPending"))
+    }
+
+    @Test func aSettledLaunchIsANotification() throws {
+        let line = Data(#"{"jsonrpc":"2.0","method":"launch.settled","params":{"launch":"ab","settlement":"timedOut"}}"#
+            .utf8)
+
+        let decoded = try BackendNotification.decode(method: BackendMethod.launchSettled, line: line,
+                                                     using: WireJSON.decoder())
+        guard case .launchSettled(let settled) = decoded else {
+            Issue.record("not a settled launch: \(String(describing: decoded))")
+            return
+        }
+        #expect(settled.launch == "ab")
+        #expect(settled.settlement == .timedOut)
+    }
+
     private func read<T: WireModel>(_ type: T.Type, _ name: String) throws -> T {
         try WireJSON.decoder().decode(T.self, from: Data(contentsOf: Self.folder.appendingPathComponent(name)))
     }

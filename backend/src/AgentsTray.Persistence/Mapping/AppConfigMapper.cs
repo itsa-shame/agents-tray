@@ -1,5 +1,6 @@
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Persistence.Repositories;
 
 namespace AgentsTray.Persistence.Mapping;
@@ -31,12 +32,14 @@ public static class AppConfigMapper
         {
             Hotkeys = ReadHotkeys(work.Hotkeys.FindAll()),
             SubscriptionView = general.SubscriptionView,
+            StopAction = general.StopAction,
             Tiles = ReadTiles(work.TileLooks.FindAll()),
             History = ReadHistory(work.HistoryFolders.FindAll()),
             PinnedSessions = new PinnedSessions(work.PinnedSessions.FindAll()),
             Versions = work.AgentVersions.FindAll()
                 .Aggregate(AgentVersionPrefs.None, (prefs, setting) => prefs.With(setting.Agent, setting.Pref)),
-            LaunchConfigs = ReadLaunchConfigs(work, defaults.LaunchConfigs)
+            LaunchConfigs = ReadLaunchConfigs(work, defaults.LaunchConfigs),
+            LaunchMethods = LaunchMethods.Of(general.LaunchApp, work.LaunchMethods.FindAll())
         };
     }
 
@@ -59,6 +62,7 @@ public static class AppConfigMapper
                 .Select(entry => new AgentVersionSetting(entry.Key, entry.Value)),
             setting => setting.Agent);
         WriteLaunchConfigs(work, config.LaunchConfigs);
+        ItemSync.Apply(work.LaunchMethods, config.LaunchMethods.Choices, choice => choice.Key);
     }
 
     private static Hotkeys ReadHotkeys(IReadOnlyList<HotkeyBinding> bindings)

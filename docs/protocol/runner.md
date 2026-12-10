@@ -59,12 +59,16 @@ Result: [RunnerFocusResult](#runnerfocusresult).
 
 Ends every process of the session, orphans included, but the runner itself and `spare` with everything below it (the
 backend, when it was started from a terminal inside the session). The runner then ends as a success, so the terminal
-closes the tab. 10 s to answer.
+closes the tab. 10 s to answer. With `closeWindow`, a Windows runner whose console is a Windows Terminal tab then
+posts WM_CLOSE to that tab's window (its pseudo console's owner: the right window even when several are open); the
+terminal asks first when other tabs are open. Elsewhere the run's window is its own and closes with the run; an IDE
+launch's window is closed by the IDE's plugin ([ide-helpers.md](ide-helpers.md#close)).
 
 | Parameter | Type |
 |---|---|
 | `pid` | integer: the session's process |
 | `spare` | integer: the backend's process |
+| `closeWindow` | boolean, optional (false): once the run ended, close the whole window that holds the runner's tab (the Stop setting `closeWindow`); a runner before it ignores it |
 
 Result: [RunnerStopResult](#runnerstopresult).
 
@@ -91,6 +95,7 @@ Result: [RunnerStopResult](#runnerstopresult).
 | `startedAt` | date-time |  | when it started the agent |
 | `build` | string | yes | the build it was made from (`<Version>+<commit>`) |
 | `tty` | string | yes | its terminal device on macOS and Linux (`/dev/ttys003`, `/dev/pts/2`); null on Windows |
+| `launch` | string | yes | the IDE launch request it came from (`run --launch <id>`, [ide-helpers.md](ide-helpers.md)): the backend asks that IDE's helper to show its tab; null in a terminal |
 
 ### RunnerWelcome
 

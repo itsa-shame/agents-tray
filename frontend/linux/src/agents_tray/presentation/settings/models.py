@@ -70,6 +70,7 @@ class SettingsHighlight:
     installs: bool = False
     freeze: bool = False
     configurations: bool = False
+    methods: bool = False
 
 
 def highlight_from(marked: Set[str]) -> SettingsHighlight:
@@ -88,4 +89,5 @@ def highlight_from(marked: Set[str]) -> SettingsHighlight:
         installs=keys.INSTALLS in marked,
         freeze=keys.FREEZE in marked,
         configurations=keys.CONFIGURATIONS in marked,
+        methods=keys.METHODS in marked,
     )

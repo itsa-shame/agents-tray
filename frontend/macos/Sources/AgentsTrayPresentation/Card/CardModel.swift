@@ -40,6 +40,12 @@ public final class CardModel {
     public private(set) var folderPinned = false
     public private(set) var launchName = ""
     public private(set) var hasAgents = true
+    /// The launch methods found: each tile shows its own one's icon (set by the app; the next apply shows it).
+    public var launchApps: LaunchAppsSnapshot?
+    /// The agents' launches whose agent has not opened yet: "New agent" looks busy while there is any.
+    public private(set) var launches = PendingLaunches.none
+
+    public var isLaunching: Bool { !launches.isEmpty }
 
     /// The list's search box: the lines keep the subscriptions whose name, agent or plan hold every word.
     public var tileQuery = "" {
@@ -68,6 +74,8 @@ public final class CardModel {
     private var chosenView: TileMode?
     private var lastCount: Int?
     private var recentSessions: [RecentSession] = []
+    /// Drops the launches past their time when the oldest one's comes.
+    private var launchExpiry: Task<Void, Never>?
 
     public init(actions: any CardActions) {
         self.actions = actions
@@ -87,7 +95,7 @@ public final class CardModel {
         chosenView = state.config.subscriptionView
         looks = state.config.tiles
 
-        let all = CardTiles.rows(snapshot, state: state, texts: texts, showAgent: showAgent)
+        let all = CardTiles.rows(snapshot, state: state, texts: texts, showAgent: showAgent, apps: launchApps)
         let shown = all.filter { !looks.isHidden($0.id) }
         hiddenTileCount = all.count - shown.count
         show(shown)
@@ -154,6 +162,33 @@ public final class CardModel {
 
     public func openHistory() { actions?.openHistory() }
 
+    // The launches waited on until their agent opens.
+
+    /// A launch answered as started with its id (`launchId`).
+    public func launchStarted(_ id: String, now: Date = Date()) {
+        launches = launches.started(id, at: now)
+        watchLaunchExpiry()
+    }
+
+    /// `launch.settled`: its agent opened, its IDE launch was dropped, or its time is up.
+    public func launchSettled(_ id: String, now: Date = Date()) {
+        launches = launches.settled(id, at: now)
+        watchLaunchExpiry()
+    }
+
+    /// The backend's connection was made again: the launches it watched are not coming.
+    public func forgetLaunches() {
+        launches = .none
+        watchLaunchExpiry()
+    }
+
+    /// The safety net: launches past `PendingLaunches.maxAge` go.
+    public func pruneLaunches(now: Date = Date()) {
+        let kept = launches.pruned(now: now)
+        if kept != launches { launches = kept }
+        watchLaunchExpiry()
+    }
+
     // The card's menus: their data (shown natively by the views) and, for the test engine, showing them.
 
     /// "+": which agent to add a subscription for.
@@ -174,7 +209,16 @@ public final class CardModel {
     public func tileMenu(_ id: String) -> [MenuEntry] {
         guard let actions, let state, let row = rows.first(where: { $0.id == id }) else { return [] }
         return CardMenus.tile(row, look: look(of: id), configs: state.config.launchConfigs.configs(for: row.agent),
-                              texts: texts, actions: actions)
+                              texts: texts, actions: actions, launchMethods: launchMenu(id))
+    }
+
+    /// A tile's "Launch in" entries: its own launch method; nil while the apps are not known.
+    public func launchMenu(_ id: String) -> [MenuEntry]? {
+        guard let actions, let state, let apps = launchApps, let row = rows.first(where: { $0.id == id }) else {
+            return nil
+        }
+        return CardMenus.tileLaunch(apps, methods: state.config.launchMethods, agent: row.agent, accountId: row.id,
+                                    texts: texts, actions: actions)
     }
 
     /// The configuration in the selected tile's details.
@@ -190,7 +234,7 @@ public final class CardModel {
         return CardMenus.folders(state.config, texts: texts, recentFolders: recentFolders,
                                  start: { actions.newAgent(tile, folder: $0) },
                                  choose: { actions.chooseFolderAndStart(tile) }, actions: actions,
-                                 configurations: configMenu(tile.id))
+                                 configurations: configMenu(tile.id), launchMethods: launchMenu(tile.id))
     }
 
     /// The menu-bar icon's menu.
@@ -256,6 +300,21 @@ public final class CardModel {
         tileMode = layout.mode
         listTiles = layout.mode == .list ? tiles.filter { TileLayout.matches($0.row, query: tileQuery) } : []
         launchName = selected?.launchName ?? ""
+    }
+
+    /// Wakes at the oldest launch's expiry to drop it (nothing waits while no launch is waited on).
+    private func watchLaunchExpiry() {
+        launchExpiry?.cancel()
+        guard let expiry = launches.nextExpiry else {
+            launchExpiry = nil
+            return
+        }
+        let delay = max(0, expiry.timeIntervalSinceNow)
+        launchExpiry = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            self?.pruneLaunches()
+        }
     }
 
     /// The chosen view, else the one the number fits; past a limit of that view, the next view once, saved.

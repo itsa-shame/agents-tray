@@ -29,12 +29,13 @@ public sealed record AttachedRunner(RunnerAttach Info, RpcConnection Connection)
     }
 
     /// <param name="spare">A process the runner leaves running with everything below it (the backend itself).</param>
+    /// <param name="closeWindow">Close the whole window that holds the runner's tab once the run ended.</param>
     /// <exception cref="BackendException">The runner refused, failed or went away.</exception>
     /// <exception cref="OperationCanceledException">It did not answer within <see cref="StopTimeout" />.</exception>
-    public async Task<RunnerStopResult> StopAsync(int pid, int spare)
+    public async Task<RunnerStopResult> StopAsync(int pid, int spare, bool closeWindow = false)
     {
         using var timeout = new CancellationTokenSource(StopTimeout);
-        return await Connection.CallAsync<RunnerStopResult>(RunnerProtocol.Stop, RpcArgs.Of("pid", pid, "spare", spare),
-            timeout.Token).ConfigureAwait(false);
+        return await Connection.CallAsync<RunnerStopResult>(RunnerProtocol.Stop,
+            RpcArgs.Of("pid", pid, "spare", spare, "closeWindow", closeWindow), timeout.Token).ConfigureAwait(false);
     }
 }

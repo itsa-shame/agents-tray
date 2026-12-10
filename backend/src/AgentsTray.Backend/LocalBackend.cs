@@ -1,3 +1,5 @@
+using AgentsTray.Backend.Ide;
+using AgentsTray.Backend.Launch;
 using AgentsTray.Backend.Runners;
 using AgentsTray.Backend.Sessions;
 using AgentsTray.Core.Services.Installations;
@@ -33,6 +35,11 @@ public sealed class LocalBackend : IBackend
     /// <summary>What the backend does for and with its runners (a run's end: <see cref="Rpc.BackendServer" />).</summary>
     internal RunnerActions RunnerActions { get; }
 
+    internal IdeHelperHub IdeHelpers { get; }
+
+    /// <summary>The launches the clients wait on until their agent opened (runners settle them).</summary>
+    internal LaunchWatch LaunchWatch { get; }
+
     private readonly IInstallationService _installations;
     private readonly ILogger<LocalBackend> _logger;
     private readonly bool _saved;
@@ -49,6 +56,8 @@ public sealed class LocalBackend : IBackend
         Launch = parts.Launch;
         Runners = parts.Runners;
         RunnerActions = parts.RunnerActions;
+        IdeHelpers = parts.IdeHelpers;
+        LaunchWatch = parts.LaunchWatch;
         _state = parts.AppState;
         _saved = parts.Saved;
         _sessions = parts.SessionSource;

@@ -238,7 +238,23 @@ a change to a sample changes them by hand, in the same change.
       ],
       "subscriptions": {}
     }
-  }
+  },
+  "launchMethods": {
+    "defaultId": "kitty",
+    "subscriptions": [
+      {
+        "agent": "claude",
+        "accountId": "work",
+        "appId": "vscode"
+      },
+      {
+        "agent": "codex",
+        "accountId": "codex-team",
+        "appId": "rider"
+      }
+    ]
+  },
+  "stopAction": "closeWindow"
 }
 ```
 
@@ -477,7 +493,8 @@ a change to a sample changes them by hand, in the same change.
 ```json
 [
   {
-    "kind": "started"
+    "kind": "started",
+    "launchId": "0123456789abcdef0123456789abcdef"
   },
   {
     "kind": "folderMissing",
@@ -500,6 +517,25 @@ a change to a sample changes them by hand, in the same change.
     "error": "wt.exe not found"
   }
 ]
+```
+
+## `silence`: [HelperSilence](types.md#helpersilence)
+
+```json
+{
+  "appId": "rider",
+  "folder": "/home/user/Projects/site",
+  "launch": "0123456789abcdef0123456789abcdef"
+}
+```
+
+## `settled`: [LaunchSettled](types.md#launchsettled)
+
+```json
+{
+  "launch": "0123456789abcdef0123456789abcdef",
+  "settlement": "opened"
+}
 ```
 
 ## `stopOutcomes`: every case of [SessionStopOutcome](types.md#sessionstopoutcome)
@@ -573,6 +609,17 @@ a change to a sample changes them by hand, in the same change.
   "launch": {},
   "terminalApp": {
     "app": "alacritty"
-  }
+  },
+  "methods": {
+    "defaultId": "vscode",
+    "subscriptions": [
+      {
+        "agent": "claude",
+        "accountId": "work",
+        "appId": "foot"
+      }
+    ]
+  },
+  "stop": "closeWindow"
 }
 ```

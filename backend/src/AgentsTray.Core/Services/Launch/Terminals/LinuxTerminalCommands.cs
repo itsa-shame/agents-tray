@@ -23,6 +23,14 @@ public sealed class LinuxTerminalCommands(string terminal) : ITerminalCommands
             ProcessStartSpec.NoEnvironment, request.Folder);
     }
 
+    public ProcessStartSpec ForProgram(string program, string folder)
+    {
+        TerminalCommands.RequireFullPath(HostOs.Linux, program, nameof(program));
+        TerminalCommands.RequireFullPath(HostOs.Linux, folder, nameof(folder));
+        return new ProcessStartSpec(Terminal, [.. LinuxTerminals.CommandPrefix(Terminal), program],
+            TerminalCommands.WithoutNvim, folder);
+    }
+
     public ProcessStartSpec ForSetupToken(string claudePath, string folder)
     {
         TerminalCommands.RequireFullPath(HostOs.Linux, claudePath, nameof(claudePath));

@@ -1,6 +1,7 @@
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Methods;
 
 namespace AgentsTray.Protocol.Api;
 
@@ -9,6 +10,12 @@ public interface ILaunchApi
 {
     /// <summary>macOS: osascript failed after a launch had been reported as started (raised off the UI thread).</summary>
     event EventHandler<ScriptFailure>? ScriptFailed;
+
+    /// <summary>An IDE launch no helper picked up in time: the folder opened, the agent did not start (raised off the UI thread).</summary>
+    event EventHandler<HelperSilence>? HelperSilent;
+
+    /// <summary>A launch answered as started came out: its agent opened, or not (raised off the UI thread).</summary>
+    event EventHandler<LaunchSettled>? LaunchSettled;
 
     Task<LaunchOutcome> LaunchAsync(LaunchRequest request);
 
@@ -29,4 +36,13 @@ public interface ILaunchApi
 
     /// <summary>The Linux terminal agents start in while none is set: what an empty terminal field picks.</summary>
     Task<string> AutomaticTerminalAsync();
+
+    /// <summary>
+    ///     The launch methods this machine has (terminals, IDEs with their helpers' state); <paramref name="fresh" /> scans
+    ///     again whatever the last scan's age (a few seconds).
+    /// </summary>
+    Task<LaunchAppsSnapshot> AppsAsync(bool fresh);
+
+    /// <summary>The tray's helper (VS Code extension, JetBrains plugin) installed into the IDE <paramref name="appId" />.</summary>
+    Task<HelperInstallOutcome> InstallHelperAsync(string appId);
 }

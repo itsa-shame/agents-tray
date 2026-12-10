@@ -67,8 +67,10 @@ public struct SettingsDraft: WireModel {
     public let versions: VersionChoices?
     public let launch: LaunchConfigs?
     public let terminalApp: TerminalAppChoice?
+    public let methods: LaunchMethods?
+    public let stop: StopAction?
 
-    public init(language: Language? = nil, `default`: DefaultChoice? = nil, folder: FolderPin? = nil, terminal: TerminalTarget? = nil, hotkeys: Hotkeys? = nil, view: ViewChoice? = nil, tiles: TileLooks? = nil, history: HistoryFolders? = nil, versions: VersionChoices? = nil, launch: LaunchConfigs? = nil, terminalApp: TerminalAppChoice? = nil) {
+    public init(language: Language? = nil, `default`: DefaultChoice? = nil, folder: FolderPin? = nil, terminal: TerminalTarget? = nil, hotkeys: Hotkeys? = nil, view: ViewChoice? = nil, tiles: TileLooks? = nil, history: HistoryFolders? = nil, versions: VersionChoices? = nil, launch: LaunchConfigs? = nil, terminalApp: TerminalAppChoice? = nil, methods: LaunchMethods? = nil, stop: StopAction? = nil) {
         self.language = language
         self.`default` = `default`
         self.folder = folder
@@ -80,6 +82,8 @@ public struct SettingsDraft: WireModel {
         self.versions = versions
         self.launch = launch
         self.terminalApp = terminalApp
+        self.methods = methods
+        self.stop = stop
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -94,6 +98,8 @@ public struct SettingsDraft: WireModel {
         case versions
         case launch
         case terminalApp
+        case methods
+        case stop
     }
 
     public init(from decoder: any Decoder) throws {
@@ -109,6 +115,8 @@ public struct SettingsDraft: WireModel {
         versions = try container.decodeIfPresent(VersionChoices.self, forKey: .versions)
         launch = try container.decodeIfPresent(LaunchConfigs.self, forKey: .launch)
         terminalApp = try container.decodeIfPresent(TerminalAppChoice.self, forKey: .terminalApp)
+        methods = try container.decodeIfPresent(LaunchMethods.self, forKey: .methods)
+        stop = try container.decodeIfPresent(StopAction.self, forKey: .stop)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -124,6 +132,8 @@ public struct SettingsDraft: WireModel {
         try container.encodeIfPresent(versions, forKey: .versions)
         try container.encodeIfPresent(launch, forKey: .launch)
         try container.encodeIfPresent(terminalApp, forKey: .terminalApp)
+        try container.encodeIfPresent(methods, forKey: .methods)
+        try container.encodeIfPresent(stop, forKey: .stop)
     }
 }
 

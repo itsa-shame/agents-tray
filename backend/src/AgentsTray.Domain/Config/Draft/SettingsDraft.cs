@@ -1,5 +1,6 @@
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Methods;
 
 namespace AgentsTray.Domain.Config.Draft;
 
@@ -21,7 +22,9 @@ public sealed record SettingsDraft(
     HistoryFolders? History = null,
     VersionChoices? Versions = null,
     LaunchConfigs? Launch = null,
-    TerminalAppChoice? TerminalApp = null)
+    TerminalAppChoice? TerminalApp = null,
+    LaunchMethods? Methods = null,
+    StopAction? Stop = null)
 {
     public bool IsEmpty => this == None;
 
@@ -41,7 +44,9 @@ public sealed record SettingsDraft(
             History == config.History ? null : History,
             Versions?.Against(config.Versions),
             Launch == config.LaunchConfigs ? null : Launch,
-            TerminalApp is { } app && app.App == config.TerminalApp ? null : TerminalApp);
+            TerminalApp is { } app && app.App == config.TerminalApp ? null : TerminalApp,
+            Methods == config.LaunchMethods ? null : Methods,
+            Stop == config.StopAction ? null : Stop);
     }
 
     /// <summary>The config as saving the draft makes it (a Claude default subscription also changes the subscriptions).</summary>
@@ -59,7 +64,9 @@ public sealed record SettingsDraft(
             History = History ?? config.History,
             Versions = Versions is { } versions ? versions.ApplyTo(config.Versions) : config.Versions,
             LaunchConfigs = Launch ?? config.LaunchConfigs,
-            TerminalApp = TerminalApp is { } app ? app.App : config.TerminalApp
+            TerminalApp = TerminalApp is { } app ? app.App : config.TerminalApp,
+            LaunchMethods = Methods ?? config.LaunchMethods,
+            StopAction = Stop ?? config.StopAction
         };
     }
 

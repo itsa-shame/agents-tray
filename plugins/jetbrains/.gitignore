@@ -1,0 +1,10 @@
+# Gradle and the IntelliJ Platform Gradle Plugin
+.gradle/
+.intellijPlatform/
+.kotlin/
+build/
+
+# IDE files
+.idea/
+*.iml
+out/

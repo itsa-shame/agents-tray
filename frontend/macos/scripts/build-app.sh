@@ -53,6 +53,27 @@ else
   done
   install -m 755 "$work/AgentsTray.Cli/agents-tray-cli" "$app/Contents/Helpers/agents-tray-cli"
   install -m 755 "$work/AgentsTray.BackendHost/agents-tray-backend" "$app/Contents/Helpers/agents-tray-backend"
+
+  # The IDE plugins the backend installs (scripts/build-ide-plugins.sh; one whose toolchain is missing is left out). In
+  # Resources, which the bundle's signature seals: a non-Mach-O file among the helpers would carry its signature in
+  # extended attributes, which an archive may drop. The backend looks there (BackendOptions.IdePlugins).
+  bash "$repo/scripts/build-ide-plugins.sh"
+  for plugin in "$repo/plugins/vscode/build/agents-tray-launcher.vsix" \
+                "$repo/plugins/jetbrains/build/distributions/agents-tray-launcher.zip"; do
+    if [[ -f "$plugin" ]]; then
+      mkdir -p "$app/Contents/Resources/plugins"
+      install -m 644 "$plugin" "$app/Contents/Resources/plugins/"
+    else
+      echo "Left out of the bundle: $(basename "$plugin")" >&2
+    fi
+  done
+  # The Neovim plugin is its Lua files as they are.
+  if [[ -f "$repo/plugins/nvim/VERSION" ]]; then
+    nvim_plugin="$app/Contents/Resources/plugins/agents-tray-launcher.nvim"
+    mkdir -p "$nvim_plugin"
+    cp -R "$repo/plugins/nvim/plugin" "$repo/plugins/nvim/lua" "$repo/plugins/nvim/loader" "$repo/plugins/nvim/doc" \
+      "$repo/plugins/nvim/VERSION" "$nvim_plugin/"
+  fi
 fi
 bash "$package/scripts/make-icon.sh" "$repo/assets/appicon.svg" "$app/Contents/Resources/AppIcon.icns" || echo "No icon: $?"
 plutil -lint "$app/Contents/Info.plist" > /dev/null

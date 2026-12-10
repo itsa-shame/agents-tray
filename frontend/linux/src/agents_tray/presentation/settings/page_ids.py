@@ -18,6 +18,7 @@ class SettingsPageId(enum.Enum):
     VERSIONS = "versions"
     CONFIGURATIONS = "configurations"
     LAUNCH = "launch"
+    METHOD = "method"
     FOLDERS = "folders"
     TERMINAL = "terminal"
     TERMINAL_APP = "terminalApp"

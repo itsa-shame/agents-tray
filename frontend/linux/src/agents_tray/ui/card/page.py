@@ -137,7 +137,7 @@ class CardPage(Gtk.Overlay):
         for name in ("direction", "opens_downward", "title_strip_at_bottom"):
             model.watch(name, self._arrange)
         for name in ("has_agents", "no_agents", "launch_name", "has_launch_name", "default_folder", "folder_pinned",
-                     "new_agent_tip"):  # fmt: skip
+                     "new_agent_button_tip", "is_launching"):  # fmt: skip
             model.watch(name, self._launch_line)
         for name in ("error", "has_error"):
             model.watch(name, self._show_error)
@@ -231,7 +231,8 @@ class CardPage(Gtk.Overlay):
         self._pin.set_visible(model.folder_pinned)
         self._default_folder.set_label(model.default_folder)
         self._launch.set_tooltip_text(model.default_folder)
-        self._new_agent.set_tooltip_text(model.new_agent_tip)
+        self._new_agent.set_tooltip_text(model.new_agent_button_tip)
+        self._new_agent.set_busy(model.is_launching)
 
     def _show_error(self) -> None:
         self._error.set_label(self._model.error or "")

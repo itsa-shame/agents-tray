@@ -94,6 +94,14 @@ public sealed class SettingsService(AppState state, ILogger<SettingsService> log
         }, "subscription's launch configuration changed");
     }
 
+    public void SetSubscriptionLaunch(AgentKind agent, string accountId, string? appId)
+    {
+        Update(config => config with
+        {
+            LaunchMethods = config.LaunchMethods.WithSubscription(agent, accountId, appId)
+        }, "subscription's launch method changed");
+    }
+
     public void SetVersionPref(AgentKind agent, AgentVersionPref pref)
     {
         if (state.Config.Versions.For(agent) == pref) return;

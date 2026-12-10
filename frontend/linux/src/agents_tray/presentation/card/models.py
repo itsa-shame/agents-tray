@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 
 from agents_tray.domain import agents
 from agents_tray.presentation.tips.models import EMPTY_TIP, SessionTip
-from agents_tray.protocol.models import AgentKind, LaunchRequest, LimitWindow, RecentSession
+from agents_tray.protocol.models import AgentKind, LaunchApp, LaunchRequest, LimitWindow, RecentSession
 
 _SEPARATOR = " · "
 
@@ -65,6 +65,9 @@ class AccountRow:
     plan_name: the plan alone ("Max 5x", "token", "Plus"), without the agent `plan` may carry.
     config_name: the launch configuration a launch on this subscription uses ("" = none).
     config_tip: the tooltip's line naming the configuration ("Configuration: Plan"); "" without one.
+    launch_app: the app a launch on this subscription opens (its own method, else the default, else the system's
+    terminal): the tile's corner shows its icon; None until the apps are known, or when the chosen app is gone.
+    launch_tip: the tooltip's line naming the launch method ("Starts in: Rider 2026.3"); "" while it is not known.
     """
 
     id: str
@@ -79,6 +82,8 @@ class AccountRow:
     plan_name: str = ""
     config_name: str = ""
     config_tip: str = ""
+    launch_app: LaunchApp | None = None
+    launch_tip: str = ""
 
     @property
     def has_config(self) -> bool:
@@ -144,7 +149,8 @@ class AccountRow:
             if ring is not None
         )
         tip = title + "\n" + rings if rings else title
-        return tip + "\n" + self.config_tip if self.config_tip else tip
+        tip = tip + "\n" + self.config_tip if self.config_tip else tip
+        return tip + "\n" + self.launch_tip if self.launch_tip else tip
 
     @property
     def has_no_data(self) -> bool:

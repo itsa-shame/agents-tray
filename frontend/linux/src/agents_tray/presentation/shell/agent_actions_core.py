@@ -11,6 +11,7 @@ import logging
 from collections.abc import Awaitable, Callable, Sequence
 
 from agents_tray.domain import accounts, agents
+from agents_tray.events import Event
 from agents_tray.presentation.shell.ports import CardHost, Dialogs, PlatformActions
 from agents_tray.presentation.tasks import spawn
 from agents_tray.presentation.texts import Texts, state_texts
@@ -18,12 +19,15 @@ from agents_tray.protocol.backend import BackendState, RemoteBackend
 from agents_tray.protocol.models import (
     AccountsChange,
     AgentKind,
+    LaunchAppsSnapshot,
     LaunchOutcome,
     LaunchOutcomeAgentNotFound,
+    LaunchOutcomeAppMissing,
     LaunchOutcomeClaudeNotFound,
     LaunchOutcomeCliMissing,
     LaunchOutcomeFailed,
     LaunchOutcomeFolderMissing,
+    LaunchOutcomeHelperMissing,
     LaunchOutcomeStarted,
     LaunchRequest,
 )
@@ -38,6 +42,15 @@ OK_BUTTON = "OK"
 def every_agent() -> Sequence[AgentKind]:
     """InstalledAgents' default: until the card's first snapshot, every agent counts as installed."""
     return agents.ALL
+
+
+async def _outcome_of(launch: Awaitable[LaunchOutcome]) -> LaunchOutcome:
+    """The call's outcome; a call that failed is a failed launch (logged here)."""
+    try:
+        return await launch
+    except BackendError as error:
+        _log.exception("launch failed")
+        return LaunchOutcomeFailed(error=error.message)
 
 
 class AgentActionsCore:
@@ -58,6 +71,10 @@ class AgentActionsCore:
         self._host = host
         self._dialogs = dialogs
         self._installed_agents = installed_agents
+        self.open_method_settings: Callable[[], None] = lambda: None
+        """Opens Settings › Launch › Method (the controller sets it)."""
+        self.launch_started = Event[str]()
+        """An agent's launch started: its id, until `launch.settled` names it."""
 
     @property
     def _state(self) -> BackendState:
@@ -78,12 +95,10 @@ class AgentActionsCore:
 
     async def _tell(self, launch: Awaitable[LaunchOutcome], error_title: str) -> bool:
         """Tells why a terminal did not open; True when it did."""
-        try:
-            outcome = await launch
-        except BackendError as error:
-            _log.exception("launch failed")
-            outcome = LaunchOutcomeFailed(error=error.message)
+        return await self._tell_outcome(await _outcome_of(launch), error_title)
 
+    async def _tell_outcome(self, outcome: LaunchOutcome, error_title: str) -> bool:
+        """Tells why a terminal did not open; True when it did."""
         texts = self._texts
         match outcome:
             case LaunchOutcomeStarted():
@@ -96,9 +111,29 @@ class AgentActionsCore:
                 await self.info(error_title, folder)
             case LaunchOutcomeCliMissing(path=path):
                 await self.info(error_title, path)
+            case LaunchOutcomeAppMissing(app_id=app_id):
+                await self._tell_app_missing(app_id)
+            case LaunchOutcomeHelperMissing(name=name):
+                await self._tell_method(texts.format_with(texts.helper_missing_text, name))
             case LaunchOutcomeFailed(error=failure):
                 await self.info(error_title, failure)
         return False
+
+    async def _tell_method(self, message: str) -> None:
+        """A launch method gone, or an IDE without the plugin: said, with the way to the Method page."""
+        texts = self._texts
+        if await self._confirm(texts.launch_error, message, texts.open_method_settings):
+            self.open_method_settings()
+
+    async def _tell_app_missing(self, app_id: str) -> None:
+        apps: LaunchAppsSnapshot | None = None
+        try:
+            apps = await self._backend.launch.apps(False)
+        except BackendError:
+            _log.exception("launch: the apps could not be read")
+        texts = self._texts
+        name = texts.app_name_in(apps, app_id) if apps is not None else app_id
+        await self._tell_method(texts.format_with(texts.app_missing_text, name))
 
     def _change(self, change: Callable[[], Awaitable[None]]) -> None:
         """A change to the settings, started now; one that cannot be saved is told in a dialog."""
@@ -124,7 +159,14 @@ class AgentActionsCore:
             await self.info(self._texts.action_error, error.message)
 
     def _launch(self, request: LaunchRequest) -> None:
-        spawn(self._tell(self._backend.launch.launch(request), self._texts.launch_error), _log, "launch")
+        spawn(self._launch_watched(request), _log, "launch")
+
+    async def _launch_watched(self, request: LaunchRequest) -> None:
+        """An agent's launch; one that started is told by its id ("New agent" looks busy until it settles)."""
+        outcome = await _outcome_of(self._backend.launch.launch(request))
+        if isinstance(outcome, LaunchOutcomeStarted) and outcome.launch_id is not None:
+            self.launch_started.emit(outcome.launch_id)
+        await self._tell_outcome(outcome, self._texts.launch_error)
 
     def _default_account_id(self, agent: AgentKind) -> str:
         """The subscription a request for the agent carries: its default one."""

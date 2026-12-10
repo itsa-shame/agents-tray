@@ -97,6 +97,8 @@ public sealed class BackendMethods
             p.Get<AgentKind>("agent"), p.Get<string>("accountId"), p.Optional<string>("choice")));
         AddVoid(BackendProtocol.SettingsSetVersionPref,
             (p, _) => settings.SetVersionPrefAsync(p.Get<AgentKind>("agent"), p.Get<AgentVersionPref>("pref")));
+        AddVoid(BackendProtocol.SettingsSetSubscriptionLaunch, (p, _) => settings.SetSubscriptionLaunchAsync(
+            p.Get<AgentKind>("agent"), p.Get<string>("accountId"), p.Optional<string>("appId")));
     }
 
     private void AddInstallations()
@@ -133,6 +135,8 @@ public sealed class BackendMethods
         Add(BackendProtocol.LaunchOpenFolder, (p, _) => launch.OpenFolderAsync(p.Get<string>("folder")));
         Add(BackendProtocol.LaunchOpenDataFolder, (_, _) => launch.OpenDataFolderAsync());
         Add(BackendProtocol.LaunchAutomaticTerminal, (_, _) => launch.AutomaticTerminalAsync());
+        Add(BackendProtocol.LaunchApps, (p, _) => launch.AppsAsync(p.Optional<bool>("fresh")));
+        Add(BackendProtocol.LaunchInstallHelper, (p, _) => launch.InstallHelperAsync(p.Get<string>("appId")));
         _methods[BackendProtocol.LaunchSettings] = (p, _) =>
         {
             var query = new LaunchQuery(p.Get<AgentKind>("agent"), p.Get<string>("account"), p.Optional<string>("config"));

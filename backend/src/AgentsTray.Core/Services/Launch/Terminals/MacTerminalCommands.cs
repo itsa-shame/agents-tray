@@ -17,6 +17,9 @@ public sealed class MacTerminalCommands : ITerminalCommands
 {
     public const string OsaScript = "/usr/bin/osascript";
 
+    /// <summary>macOS's open: an app with arguments (<c>open -na &lt;app&gt; --args …</c>), a folder in an app.</summary>
+    public const string Open = "/usr/bin/open";
+
     /// <summary>When claude is not found in the usual places the login shell's PATH resolves it.</summary>
     public const string BareClaude = "claude";
 
@@ -103,6 +106,13 @@ public sealed class MacTerminalCommands : ITerminalCommands
         var command =
             $"{ClearScreen} && cd {ShellQuote.Posix(request.Folder)} && exec {ShellQuote.Posix(cliPath)} {ShellQuote.Join(run)}";
         return Osa(command);
+    }
+
+    public ProcessStartSpec ForProgram(string program, string folder)
+    {
+        TerminalCommands.RequireFullPath(HostOs.MacOS, folder, nameof(folder));
+        TerminalCommands.RequireFullPath(HostOs.MacOS, program, nameof(program));
+        return Osa($"{ClearScreen} && cd {ShellQuote.Posix(folder)} && unset NVIM && exec {ShellQuote.Posix(program)}");
     }
 
     public ProcessStartSpec ForSetupToken(string claudePath, string folder)

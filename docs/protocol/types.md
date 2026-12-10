@@ -87,6 +87,38 @@ How an agent got onto the machine: each way its official documentation (or its p
 | `en` |
 | `ru` |
 
+### `LaunchAppKind`
+
+What kind of app a launch method opens.
+
+| Value | Meaning |
+|---|---|
+| `terminal` | A terminal emulator: the CLI runs in a new window or tab of it |
+| `vsCode` | A VS Code build (Code, Insiders, VSCodium, Cursor): its integrated terminal, through the tray's extension |
+| `jetBrains` | A JetBrains IDE: its integrated terminal, through the tray's plugin |
+| `neovim` | LazyVim (Neovim with a LazyVim config; the method's name is LazyVim): a Snacks terminal in its bottom panel, through the tray's plugin (Neovim itself runs in a terminal) |
+
+### `LaunchHelperState`
+
+Whether an IDE has the tray's helper a launch in it needs.
+
+| Value | Meaning |
+|---|---|
+| `notNeeded` | A terminal |
+| `missing` | Not installed: a launch would open the folder and nothing else |
+| `outdated` | Installed, older than the one the backend carries |
+| `installed` | The backend's version is installed (a JetBrains IDE loads it after its next start) |
+
+### `LaunchSettlement`
+
+How a launch the clients wait on came out ([LaunchSettled](#launchsettled)).
+
+| Value | Meaning |
+|---|---|
+| `opened` | The agent's runner attached: the agent opened in its terminal or IDE |
+| `dropped` | The IDE launch was withdrawn: no helper picked it up, or the helper refused or failed it |
+| `timedOut` | No runner attached in time; the agent may still open later |
+
 ### `LimitWindow`
 
 | Value |
@@ -103,6 +135,16 @@ How an agent got onto the machine: each way its official documentation (or its p
 | `busy` |
 | `idle` |
 | `waiting` |
+
+### `StopAction`
+
+What Stop closes besides ending the agent: its tab, or the whole window that holds it (an IDE's window, closed by
+its plugin; Windows Terminal's window with every tab in it). Elsewhere each agent has a window of its own.
+
+| Value |
+|---|
+| `closeTab` |
+| `closeWindow` |
 
 ### `SwitchBlock`
 
@@ -162,6 +204,8 @@ What starting a terminal came to: started, or why not (the service has logged it
 | `cliMissing` | [LaunchOutcome.CliMissing](#launchoutcomeclimissing) |
 | `agentNotFound` | [LaunchOutcome.AgentNotFound](#launchoutcomeagentnotfound) |
 | `claudeNotFound` | [LaunchOutcome.ClaudeNotFound](#launchoutcomeclaudenotfound) |
+| `appMissing` | [LaunchOutcome.AppMissing](#launchoutcomeappmissing) |
+| `helperMissing` | [LaunchOutcome.HelperMissing](#launchoutcomehelpermissing) |
 | `failed` | [LaunchOutcome.Failed](#launchoutcomefailed) |
 
 ### `SessionStopOutcome`
@@ -324,6 +368,8 @@ The app's settings, stored in the settings database (AgentsTray.Persistence): th
 | `pinnedSessions` | [PinnedSession](#pinnedsession)[] |  |  |
 | `versions` | map&lt;[AgentKind](#agentkind), [AgentVersionPref](#agentversionpref)&gt; |  |  |
 | `launchConfigs` | map&lt;[AgentKind](#agentkind), [AgentLaunchConfigs](#agentlaunchconfigs)&gt; |  |  |
+| `launchMethods` | [LaunchMethods](#launchmethods) |  | Where agents start: the default launch method and each subscription's own. |
+| `stopAction` | [StopAction](#stopaction) |  | What Stop closes besides the agent; `closeTab` by default. |
 
 ### BackendHello
 
@@ -390,6 +436,26 @@ Whether an agent's updates are frozen, and the files or keys that say so (for th
 | `isFrozen` | boolean |  |  |
 | `places` | string[] |  |  |
 
+### HelperInstallOutcome
+
+What installing the tray's helper into an IDE came to (`launch.installHelper`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `state` | [LaunchHelperState](#launchhelperstate) |  | The helper's state in the IDE afterwards. |
+| `restartNeeded` | boolean |  | The IDE loads it only after its next start (a JetBrains IDE). |
+| `error` | string | yes | Why it failed (the IDE's own words when it gave any); null when it was installed. |
+
+### HelperSilence
+
+An IDE launch no helper picked up in time (`launch.helperSilent`): the IDE opened the folder, the agent did not start.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `appId` | string |  | The IDE's [LaunchApp](#launchapp) `id`. |
+| `folder` | string |  |  |
+| `launch` | string | yes | The launch's id (`started`'s `launchId`). |
+
 ### HistoryFolders
 
 Config `history` on the wire: project folders the session history treats apart. A pinned folder's tab comes right after "All", in pin order; a hidden folder leaves the history with its sessions; a folder is pinned or hidden, never both.
@@ -418,6 +484,30 @@ The global shortcuts (config `hotkeys`); each action has at most one, and no two
 | `newAgent` | [Hotkey](#hotkey) | yes |  |
 | `history` | [Hotkey](#hotkey) | yes |  |
 
+### LaunchApp
+
+An app found on this machine that agents can start in (a launch method): a terminal or an IDE.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  | Its code, what the settings store: lower-case words joined by dashes, one per app on every system (`windows-terminal`, `console`, `mac-terminal`, `iterm2`, `ghostty`, `wezterm`, `kitty`, `alacritty`, `linux-terminal`, a Linux emulator's program name, `vscode`, `vscode-insiders`, `vscodium`, `cursor`, a JetBrains IDE: `rider`, `idea`, `webstorm`, `pycharm`, `clion`, `goland`, `phpstorm`, `rubymine`, `rustrover`, `datagrip`, `dataspell`, `aqua`, else `jetbrains-<product code>`). |
+| `kind` | [LaunchAppKind](#launchappkind) |  |  |
+| `name` | string |  | Its own name, as the system shows it ("Windows Terminal", "Rider 2026.3"); `linux-terminal`'s is the terminal Launch › Terminal resolves to. |
+| `path` | string |  | The program the backend starts, or the app bundle (macOS). |
+| `icon` | string | yes | Where a client reads the app's icon: an executable, an app bundle, an image file (a JetBrains IDE's SVG), or a name in the icon theme (Linux); null = the client's own glyph for the kind. |
+| `version` | string | yes | The app's version when the scan read one. |
+| `helper` | [LaunchHelperState](#launchhelperstate) |  |  |
+| `restartPending` | boolean | yes | True while the IDE has not loaded the plugin `launch.installHelper` just put in (a JetBrains IDE loads it at its next start; until a helper of it attaches): the Method page shows a yellow sign asking for a restart. A launch in it waits and opens once the IDE is back. |
+
+### LaunchAppsSnapshot
+
+The launch methods this machine has (`launch.apps`), in the order the settings list them: the system's terminal first, then the other terminals, then the IDEs.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `apps` | [LaunchApp](#launchapp)[] |  |  |
+| `systemId` | string |  | The system's terminal (`windows-terminal`, `mac-terminal`, `linux-terminal`): the method of a launch while no default is chosen; listed in `apps` even when its program is missing. |
+
 ### LaunchArgument
 
 A flag a configuration passes to the agent: `--model opus`, or a switch without a value (`--verbose` ).
@@ -438,6 +528,25 @@ A named launch configuration of one agent, like an IDE's run configuration: its 
 | `arguments` | [LaunchArgument](#launchargument)[] |  |  |
 | `environment` | [EnvVariable](#envvariable)[] |  |  |
 
+### LaunchMethodChoice
+
+A subscription's own launch method instead of the default.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `agent` | [AgentKind](#agentkind) |  |  |
+| `accountId` | string |  |  |
+| `appId` | string |  | A [LaunchApp](#launchapp) `id`. |
+
+### LaunchMethods
+
+Where agents start (Settings › Launch › Method): the default method and each subscription's own. Codes only: whether the app is there is the scan's business. A launch on a subscription uses its own choice, else `defaultId`, else the system's terminal ([LaunchAppsSnapshot](#launchappssnapshot) `systemId`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `defaultId` | string | yes | The default method's code; null = the system's terminal. |
+| `subscriptions` | [LaunchMethodChoice](#launchmethodchoice)[] |  | One per subscription at most, by agent then id. |
+
 ### LaunchOutcome.AgentNotFound
 
 The agent's executable is nowhere (Windows, Linux; on macOS the CLI looks again with a full PATH).
@@ -446,6 +555,14 @@ The agent's executable is nowhere (Windows, Linux; on macOS the CLI looks again 
 |---|---|---|---|
 | `agent` | [AgentKind](#agentkind) |  |  |
 | `command` | string |  |  |
+
+### LaunchOutcome.AppMissing
+
+The launch method (a terminal or an IDE) is not on this machine any more.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `appId` | string |  |  |
 
 ### LaunchOutcome.ClaudeNotFound
 
@@ -477,9 +594,31 @@ The folder the agent was to start in is gone.
 |---|---|---|---|
 | `folder` | string |  |  |
 
+### LaunchOutcome.HelperMissing
+
+The IDE lacks the tray's helper (Settings › Launch › Method installs it).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `appId` | string |  |  |
+| `name` | string |  | The IDE's name, for the message. |
+
 ### LaunchOutcome.Started
 
-No fields.
+The terminal or the IDE took the launch.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `launchId` | string | yes | Names the launch in `launch.settled`, which tells when its agent opened; an agent's launch (`launch.launch`) has one, the other terminals (a sign-in token, an install) none. |
+
+### LaunchSettled
+
+A launch answered as started has come out (`launch.settled`): its agent opened, its IDE launch was dropped, or its time is up. A terminal's launch settles when a runner of its agent, subscription and folder attaches (the oldest such launch first), an IDE's when the runner of its launch id does.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `launch` | string |  | The launch's id, as `started`'s `launchId` gave it. |
+| `settlement` | [LaunchSettlement](#launchsettlement) |  |  |
 
 ### LaunchRequest
 
@@ -652,6 +791,8 @@ Settings changed in the settings window and not saved yet, like an IDE's: Apply 
 | `versions` | [VersionChoices](#versionchoices) | yes |  |
 | `launch` | map&lt;[AgentKind](#agentkind), [AgentLaunchConfigs](#agentlaunchconfigs)&gt; | yes |  |
 | `terminalApp` | [TerminalAppChoice](#terminalappchoice) | yes |  |
+| `methods` | [LaunchMethods](#launchmethods) | yes |  |
+| `stop` | [StopAction](#stopaction) | yes |  |
 
 ### SwitchPlan.RemoveFiles
 

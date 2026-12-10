@@ -89,6 +89,11 @@ What the Swift engine had to match in the MAUI engine's behaviour:
 signature; started with a scratch home it ran the backend from the bundle with its own build string, installed the CLI
 into the data folder, set the status line and quit on `--exit` (59 MB RSS for the app).
 
+`build-app.sh` also builds the JetBrains plugin (launch methods, `docs/protocol/ide-helpers.md`) with the first JDK 21+
+it finds (`JAVAC`, `JAVA_HOME`, a JetBrains IDE's own `jbr` in `/Applications` or `~/Applications`, `/Library/Java`) and
+puts the jar into `Contents/Resources/helpers`, which the bundle's signature seals; the backend looks for it there.
+Without a JDK the bundle is built without it (a JetBrains IDE then cannot get the plugin from that build).
+
 ## Open
 
 - A pass through `docs/testing/macos/` by hand: the e2e engine calls the controls' actions, so real clicks, the card's

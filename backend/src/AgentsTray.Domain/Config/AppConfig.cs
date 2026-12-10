@@ -1,5 +1,6 @@
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Methods;
 
 namespace AgentsTray.Domain.Config;
 
@@ -57,6 +58,15 @@ public sealed record AppConfig(
     ///     own choice (launch_agents, launch_configs, launch_choices).
     /// </summary>
     public LaunchConfigs LaunchConfigs { get; init; } = LaunchConfigs.None;
+
+    /// <summary>
+    ///     Where agents start: the default launch method (general_settings.launch_app; none = the system's terminal) and
+    ///     each subscription's own (launch_methods).
+    /// </summary>
+    public LaunchMethods LaunchMethods { get; init; } = LaunchMethods.None;
+
+    /// <summary>What Stop closes besides ending the agent (general_settings.stop_action).</summary>
+    public StopAction StopAction { get; init; } = StopAction.CloseTab;
 
     /// <summary>English, the user's home folder, a new terminal window, Claude, no folder pinned, the launch presets.</summary>
     public static AppConfig Defaults(string userHome)

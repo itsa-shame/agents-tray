@@ -54,6 +54,23 @@ class CardMenus:
             lambda: controller.panels.show_settings_page(SettingsPageId.CONFIGURATIONS),
         )
 
+    def tile_launch(self, account_id: str) -> tuple[MenuEntry, ...] | None:
+        """A tile's "Launch in" entries: its own launch method, saved at once; None while the apps are not known."""
+        controller = self._controller
+        backend, model, actions = controller.backend, controller.model, controller.actions
+        if backend is None or model is None or actions is None or model.launch_apps is None:
+            return None
+        agent = next((item.row.agent for item in model.accounts if item.row.id == account_id), AgentKind.CLAUDE)
+        return tray_menus.tile_launch(
+            state_texts(backend.state),
+            model.launch_apps,
+            backend.state.config.launch_methods,
+            agent,
+            account_id,
+            lambda choice: actions.set_subscription_launch(agent, account_id, choice),
+            lambda: controller.panels.show_methods_of(agent, account_id),
+        )
+
     def _show(self, menu: Sequence[MenuEntry], in_history: bool = False) -> None:
         spawn(self._show_async(menu, in_history), _log, "card menu")
 
@@ -117,6 +134,7 @@ class CardMenus:
                 actions.pin_folder,
                 choose_pin,
                 self.tile_config(tile.id),
+                self.tile_launch(tile.id),
             ),
         )
         self._show(menu)
@@ -137,6 +155,7 @@ class CardMenus:
                 background,
                 self._tile_settings,
                 self.tile_config(account_id),
+                self.tile_launch(account_id),
             )
         )
 

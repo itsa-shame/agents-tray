@@ -1,6 +1,7 @@
 """What a `waitFor` waits for, and one look at the control (Commands/Models/WaitCondition.cs, WaitCheck.cs).
 
-A state (`attached`, `detached`, `visible`, `hidden`, `enabled`, `disabled`, `actionable` = shown and enabled), a text
+A state (`attached`, `detached`, `visible`, `hidden`, `enabled`, `disabled`, `actionable` = shown, enabled and laid out:
+a control GTK has not given a size yet, as in a window just shown, takes no click), a text
 shown exactly or in part, and property values (`{"match": {"model.Row.Working": true, "model.Row.PercentText":
 "40%"}}`; a path walks the properties' objects, and a key with dots of its own is found whole).
 """
@@ -83,8 +84,9 @@ class WaitCondition:
         return True
 
 
-def reached(state: str, found: bool, shown: bool, enabled: bool) -> bool:
-    """Whether a control in this condition is in `state` (`found` False: none matches)."""
+def reached(state: str, found: bool, shown: bool, enabled: bool, laid_out: bool = True) -> bool:
+    """Whether a control in this condition is in `state` (`found` False: none matches; `laid_out` False: it has no
+    size yet)."""
     match state:
         case "attached":
             return found
@@ -97,7 +99,7 @@ def reached(state: str, found: bool, shown: bool, enabled: bool) -> bool:
         case "enabled":
             return found and enabled
         case "actionable":
-            return found and shown and enabled
+            return found and shown and enabled and laid_out
         case _:
             return found and not enabled
 
@@ -116,11 +118,21 @@ def wait_check[N](tree: UiTree[N], target: UiTarget, condition: WaitCondition) -
     shown = node is not None and is_shown(tree, node)
     enabled = props is None or props.get("enabled") is not False
     done = (
-        reached(condition.state, node is not None, shown, enabled)
+        reached(condition.state, node is not None, shown, enabled, _laid_out(props))
         and condition.text_matches(props)
         and condition.values_match(props)
     )
     return WaitCheck(done, props)
+
+
+def _laid_out(props: Props | None) -> bool:
+    """Whether the control has a size: its bounds are not empty (a control without bounds, as a menu entry, counts)."""
+    bounds = props.get("bounds") if props is not None else None
+    if not isinstance(bounds, Mapping):
+        return True
+    box: Mapping[str, object] = bounds  # pyright: ignore[reportUnknownVariableType]
+    width, height = box.get("width"), box.get("height")
+    return not (isinstance(width, int | float) and isinstance(height, int | float)) or (width > 0 and height > 0)
 
 
 def _resolve(node: object, path: str) -> tuple[bool, object]:

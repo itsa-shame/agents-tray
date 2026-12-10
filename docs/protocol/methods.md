@@ -246,6 +246,19 @@ Result: `null`.
 
 Result: `null`.
 
+### `settings.setSubscriptionLaunch`
+
+The subscription's own launch method (a [LaunchApp](types.md#launchapp)'s `id`), or `null` so it follows the default
+([LaunchMethods](types.md#launchmethods)). A code that is not one clears it too.
+
+| Parameter | Type |
+|---|---|
+| `agent` | [AgentKind](types.md#agentkind) |
+| `accountId` | string |
+| `appId` | string \| null |
+
+Result: `null`.
+
 ## Installations
 
 ### `installations.snapshot`
@@ -336,11 +349,16 @@ Result: [AgentInstalls](types.md#agentinstalls).
 
 ### `launch.launch`
 
+The agent in the subscription's launch method ([LaunchMethods](types.md#launchmethods): its own, else the default, else
+the system's terminal). A terminal opens with the CLI's `run`; an IDE opens the folder and its helper starts `run` in its
+terminal ([ide-helpers.md](ide-helpers.md)). A sign-in never opens an IDE: it takes the system's terminal.
+
 | Parameter | Type |
 |---|---|
 | `request` | [LaunchRequest](types.md#launchrequest) |
 
-Result: [LaunchOutcome](types.md#launchoutcome).
+Result: [LaunchOutcome](types.md#launchoutcome): `appMissing` when the method's app is gone, `helperMissing` when the
+IDE lacks the tray's helper.
 
 ### `launch.setupToken`
 
@@ -401,3 +419,27 @@ The Linux terminal agents start in while none is set: what an empty terminal fie
 Parameters: none.
 
 Result: string.
+
+### `launch.apps`
+
+The launch methods this machine has: the system's terminal first (even when its program is missing), the other
+terminals found, then the IDEs with the state of the tray's helper in each. Files are read, nothing is started; a scan
+is kept for a few seconds.
+
+| Parameter | Type |
+|---|---|
+| `fresh` | boolean (optional, default `false`): scan again whatever the last scan's age |
+
+Result: [LaunchAppsSnapshot](types.md#launchappssnapshot).
+
+### `launch.installHelper`
+
+The tray's helper installed into an IDE: the VS Code extension through the build's own `--install-extension` (it
+loads in open windows at once), the JetBrains plugin copied into the IDE's plugins folder (loaded at its next start;
+a jar the running IDE holds open on Windows fails until the IDE is closed). Takes seconds.
+
+| Parameter | Type |
+|---|---|
+| `appId` | string: an IDE's [LaunchApp](types.md#launchapp) `id` |
+
+Result: [HelperInstallOutcome](types.md#helperinstalloutcome).

@@ -1,5 +1,5 @@
 {
-  "protocol": 1,
+  "protocol": 2,
   "info": {
     "dataDir": "/home/user/Library/Application Support/AgentsTray",
     "savesChanges": true
@@ -236,7 +236,23 @@
           ],
           "subscriptions": {}
         }
-      }
+      },
+      "launchMethods": {
+        "defaultId": "kitty",
+        "subscriptions": [
+          {
+            "agent": "claude",
+            "accountId": "work",
+            "appId": "vscode"
+          },
+          {
+            "agent": "codex",
+            "accountId": "codex-team",
+            "appId": "rider"
+          }
+        ]
+      },
+      "stopAction": "closeWindow"
     },
     "accounts": {
       "accounts": [

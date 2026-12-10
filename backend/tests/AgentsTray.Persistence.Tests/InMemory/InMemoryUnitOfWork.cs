@@ -33,6 +33,8 @@ internal sealed class InMemoryUnitOfWork(InMemoryUnitOfWorkFactory factory) : IU
 
     public ILaunchChoiceRepository LaunchChoices => _launchChoices;
 
+    public ILaunchMethodRepository LaunchMethods => _launchMethods;
+
     public IAccountRepository Accounts => _accounts;
 
     public IDefaultAccountRepository DefaultAccounts => _defaultAccounts;
@@ -46,6 +48,7 @@ internal sealed class InMemoryUnitOfWork(InMemoryUnitOfWorkFactory factory) : IU
     private readonly InMemoryLaunchAgentRepository _launchAgents = new();
     private readonly InMemoryLaunchConfigRepository _launchConfigs = new();
     private readonly InMemoryLaunchChoiceRepository _launchChoices = new();
+    private readonly InMemoryLaunchMethodRepository _launchMethods = new();
     private readonly InMemoryAccountRepository _accounts = new();
     private readonly InMemoryDefaultAccountRepository _defaultAccounts = new();
 
@@ -70,6 +73,7 @@ internal sealed class InMemoryUnitOfWork(InMemoryUnitOfWorkFactory factory) : IU
         _launchAgents.CopyFrom(source._launchAgents);
         _launchConfigs.CopyFrom(source._launchConfigs);
         _launchChoices.CopyFrom(source._launchChoices);
+        _launchMethods.CopyFrom(source._launchMethods);
         _accounts.CopyFrom(source._accounts);
         _defaultAccounts.CopyFrom(source._defaultAccounts);
     }

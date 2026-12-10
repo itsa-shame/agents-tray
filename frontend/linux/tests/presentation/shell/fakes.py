@@ -13,7 +13,7 @@ from typing import cast
 
 from agents_tray.domain import accounts, config
 from agents_tray.domain.hotkeys import KeyChord
-from agents_tray.events import Event
+from agents_tray.events import Event, Signal
 from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
 from agents_tray.presentation.shell.agent_actions import AgentActions
 from agents_tray.protocol import api
@@ -28,9 +28,11 @@ from agents_tray.protocol.models import (
     AppConfig,
     BackendInfo,
     BackendWelcome,
+    HelperSilence,
     Language,
     LaunchOutcomeStarted,
     LaunchRequest,
+    LaunchSettled,
     PublishedState,
     ScriptFailure,
     SessionFocusOutcome,
@@ -106,6 +108,9 @@ class ScriptedBackend(RemoteBackend):
         info = BackendInfo(data_dir=HOME + "/.local/share/AgentsTray", saves_changes=True)
         self.state = BackendState(BackendWelcome(protocol=api.VERSION, info=info, state=published))
         self.script_failed = Event[ScriptFailure]()
+        self.helper_silent = Event[HelperSilence]()
+        self.launch_settled = Event[LaunchSettled]()
+        self.reconnected = Signal()
         self.calls: list[tuple[str, Params]] = []
         self.answers: dict[str, Answer] = {}
         self.sessions = api.SessionsApi(self._call)

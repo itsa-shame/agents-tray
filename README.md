@@ -22,6 +22,9 @@ Linux: start agents, watch every subscription's limits and every running session
 
 - **New agent** opens a terminal with Claude Code, Codex or Antigravity on the subscription you picked, in the
   default, the last or a chosen folder, with that subscription's launch configuration (flags, model, variables).
+- **Launch methods**: the agent starts in the terminal you choose (Windows Terminal, the console, WezTerm, iTerm2,
+  Ghostty, kitty, any Linux emulator…) or in the integrated terminal of VS Code, a JetBrains IDE or LazyVim (through a small
+  plugin the tray installs) — one default, and per subscription if you like; each tile shows its method's icon.
 - **Subscriptions**: a tile per Claude, Codex and Antigravity account, whose rings fill with its 5-hour and weekly
   limits. Several accounts of one agent work side by side, each chosen per process: no credential files are swapped.
 - **Active sessions**: every running session of every agent, also the ones started by hand, with its title, state
@@ -47,6 +50,7 @@ Linux: start agents, watch every subscription's limits and every running session
 <img src="docs/screenshots/settings-tiles-dark.png" alt="Settings: tiles" width="720">
 <img src="docs/screenshots/settings-versions-dark.png" alt="Settings: an agent's installations" width="720">
 <img src="docs/screenshots/settings-configurations-dark.png" alt="Settings: launch configurations" width="720">
+<img src="docs/screenshots/settings-method-dark.png" alt="Settings: launch methods, terminals and IDEs" width="720">
 <img src="docs/screenshots/tray-icons.png" alt="Tray icon states at 16, 24 and 32 px on light and dark panels" width="480">
 
 </details>

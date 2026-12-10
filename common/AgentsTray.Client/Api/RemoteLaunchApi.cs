@@ -1,6 +1,7 @@
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Api;
 
@@ -11,6 +12,12 @@ internal sealed class RemoteLaunchApi(RemoteBackend backend) : ILaunchApi
 {
     /// <summary>Raised on the connection's reading thread.</summary>
     public event EventHandler<ScriptFailure>? ScriptFailed;
+
+    /// <summary>Raised on the connection's reading thread.</summary>
+    public event EventHandler<HelperSilence>? HelperSilent;
+
+    /// <summary>Raised on the connection's reading thread.</summary>
+    public event EventHandler<LaunchSettled>? LaunchSettled;
 
     public Task<LaunchOutcome> LaunchAsync(LaunchRequest request)
     {
@@ -52,8 +59,28 @@ internal sealed class RemoteLaunchApi(RemoteBackend backend) : ILaunchApi
         return backend.CallAsync<string>(BackendProtocol.LaunchAutomaticTerminal, null);
     }
 
+    public Task<LaunchAppsSnapshot> AppsAsync(bool fresh)
+    {
+        return backend.CallAsync<LaunchAppsSnapshot>(BackendProtocol.LaunchApps, RpcArgs.Of("fresh", fresh));
+    }
+
+    public Task<HelperInstallOutcome> InstallHelperAsync(string appId)
+    {
+        return backend.CallAsync<HelperInstallOutcome>(BackendProtocol.LaunchInstallHelper, RpcArgs.Of("appId", appId));
+    }
+
     internal void OnScriptFailed(ScriptFailure failure)
     {
         ScriptFailed?.Invoke(this, failure);
+    }
+
+    internal void OnHelperSilent(HelperSilence silence)
+    {
+        HelperSilent?.Invoke(this, silence);
+    }
+
+    internal void OnLaunchSettled(LaunchSettled settled)
+    {
+        LaunchSettled?.Invoke(this, settled);
     }
 }

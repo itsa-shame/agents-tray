@@ -108,6 +108,12 @@ public static class SettingsUi
         return "subscription-config:" + id;
     }
 
+    /// <summary>A row of the Method page's table: by its app's code (<c>method:default</c> for "Default (…)").</summary>
+    public static string MethodId(string id)
+    {
+        return "method:" + id;
+    }
+
     public static string EnvId(string name)
     {
         return "env:" + name;

@@ -15,7 +15,7 @@ from typing import Final
 from agents_tray.design import robot_mark
 from agents_tray.design.outline import Outline, outline_of
 from agents_tray.design.svg_path_data import fit_xaml, simplify_xaml
-from agents_tray.protocol.models import TileMode
+from agents_tray.protocol.models import LaunchAppKind, TileMode
 
 DESIGN_SIZE: Final = 12.0
 """The grid the icons are drawn on (Glyph.DesignSize)."""
@@ -41,6 +41,9 @@ SMALL_ICONS: Final = (
 """Two rows of small squares: show the subscriptions as icons."""
 
 MINUS: Final = "M1.5,6 L10.5,6"
+
+WARNING: Final = "M6,1.3 L11,10.3 L1,10.3 Z M6,4.6 L6,7.1 M6,8.7 L6,8.75"
+"""A triangle with an exclamation mark: something wants the user (an IDE to restart)."""
 
 EXPAND_ALL: Final = "M3,4.5 L6,1.5 L9,4.5 M3,7.5 L6,10.5 L9,7.5"
 """Two chevrons apart (expand all)."""
@@ -91,6 +94,12 @@ AGENT: Final = "M2.5,4 L9.5,4 L9.5,10 L2.5,10 Z M6,4 L6,2 M4.5,6.5 L4.7,6.5 M7.3
 TERMINAL: Final = "M1.5,2 L10.5,2 L10.5,10 L1.5,10 Z M3.5,4.75 L5.25,6.25 L3.5,7.75 M6.5,7.75 L8.5,7.75"
 """A console window with a prompt."""
 
+CODE: Final = "M4,3 L1.5,6 L4,9 M8,3 L10.5,6 L8,9 M6.8,2 L5.2,10"
+"""Code brackets and a slash: a VS Code build without an icon of its own."""
+
+IDE: Final = "M1.5,1.5 L10.5,1.5 L10.5,10.5 L1.5,10.5 Z M3.5,8.5 L7,8.5"
+"""A square with a bar at its foot: a JetBrains IDE without an icon of its own."""
+
 KEYBOARD: Final = "M1,3 L11,3 L11,9 L1,9 Z M3,5 L3.2,5 M5,5 L5.2,5 M7,5 L7.2,5 M9,5 L9.2,5 M3.5,7 L8.5,7"
 """A keyboard: keys and a space bar."""
 
@@ -110,6 +119,7 @@ ALL: Final = MappingProxyType(
         "Tiles": TILES,
         "SmallIcons": SMALL_ICONS,
         "Minus": MINUS,
+        "Warning": WARNING,
         "ExpandAll": EXPAND_ALL,
         "CollapseAll": COLLAPSE_ALL,
         "ChevronDown": CHEVRON_DOWN,
@@ -135,6 +145,8 @@ ALL: Final = MappingProxyType(
         "Rename": RENAME,
         "Agent": AGENT,
         "Terminal": TERMINAL,
+        "Code": CODE,
+        "Ide": IDE,
         "Keyboard": KEYBOARD,
         "Settings": SETTINGS,
     }
@@ -168,3 +180,16 @@ def fitted(data: str, size: float) -> Outline:
 def mark(size: float) -> Outline:
     """The robot head, so the card and the tray icon draw the same shape; non-zero fill."""
     return fitted(robot_mark.PATH_DATA, size)
+
+
+def for_launch_app(kind: LaunchAppKind) -> str:
+    """The glyph of a launch method's kind, when the app has no icon a client can read."""
+    match kind:
+        case LaunchAppKind.VS_CODE:
+            return CODE
+        case LaunchAppKind.JET_BRAINS:
+            return IDE
+        case LaunchAppKind.NEOVIM:
+            return CODE
+        case _:
+            return TERMINAL
