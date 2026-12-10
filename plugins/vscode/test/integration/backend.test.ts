@@ -97,8 +97,12 @@ describe('Agents Tray Launcher against a backend', () => {
       isTransient: true,
     });
     opened.push(other);
-    other.show(false);
-    await waitFor(() => vscode.window.activeTerminal === other, 'the other terminal to be the active one');
+    // Shown until it is the active one: in a fresh VS Code on Xvfb a show sent while the terminal is still being created
+    // can be lost (a CI run once waited the full 15 s for it).
+    await waitFor(() => {
+      if (vscode.window.activeTerminal !== other) other.show(false);
+      return vscode.window.activeTerminal === other;
+    }, 'the other terminal to be the active one');
 
     assert.deepEqual(await backend.request('ide.focus', { launch }), { shown: true });
     await waitFor(() => vscode.window.activeTerminal === terminal, 'our terminal to be the active one again');

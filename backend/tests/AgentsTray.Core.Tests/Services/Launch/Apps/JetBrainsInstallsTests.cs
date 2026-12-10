@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Launch.Apps;
 
@@ -52,7 +53,9 @@ public class JetBrainsInstallsTests
 
         var rider = Assert.Single(installs);
         Assert.Equal("263.10.1", rider.Build);
-        Assert.Equal(dir.Combine("b", "bin", "rider64.exe"), rider.Launcher);
+        // The launcher of this machine's architecture: arm64.exe on an Arm machine (a macOS runner), else rider64.exe.
+        var launcher = RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "arm64.exe" : "rider64.exe";
+        Assert.Equal(dir.Combine("b", "bin", launcher), rider.Launcher);
         Assert.Null(rider.Icon);
     }
 
