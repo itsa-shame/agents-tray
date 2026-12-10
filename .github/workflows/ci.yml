@@ -96,8 +96,18 @@ jobs:
       - name: JDK 21
         uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21' }
-      - name: Gradle and its cache
-        uses: gradle/actions/setup-gradle@v6
+      # The repository allows only GitHub's own actions, so Gradle's caches go through actions/cache: the wrapper
+      # (gradlew) fetches Gradle itself, and the cache keeps it and the IDE platform the plugin compiles against
+      # (about 1 GB) for the run's later jobs on the same OS and for re-runs.
+      - &gradle-cache
+        name: Gradle's caches (the wrapper's Gradle, the IDE platform the JetBrains plugin compiles against)
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('plugins/jetbrains/*.gradle.kts', 'plugins/jetbrains/gradle.properties', 'plugins/jetbrains/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
       - name: Node 22
         uses: actions/setup-node@v6
         with: { node-version: '22' }
@@ -200,9 +210,7 @@ jobs:
         name: JDK 21 (the JetBrains plugin, plugins/jetbrains)
         uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21' }
-      - &setup-gradle
-        name: Gradle and its cache (the IDE platform the JetBrains plugin compiles against, about 1 GB)
-        uses: gradle/actions/setup-gradle@v6
+      - *gradle-cache
       - &setup-node
         name: Node 22 (the VS Code extension, plugins/vscode)
         uses: actions/setup-node@v6
@@ -301,7 +309,7 @@ jobs:
       - *restore-sdk
       - *setup-sdk
       - *setup-java
-      - *setup-gradle
+      - *gradle-cache
       - *setup-node
       - name: Release archive
         run: bash scripts/package-linux.sh out x64
@@ -390,7 +398,7 @@ jobs:
       - *restore-sdk
       - *setup-sdk
       - *setup-java
-      - *setup-gradle
+      - *gradle-cache
       - *setup-node
       - name: Release archive
         run: bash scripts/package-macos.sh out arm64
