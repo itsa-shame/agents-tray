@@ -16,6 +16,15 @@ public sealed class BackendLaunchSettingsTests : IDisposable
     private static readonly LaunchSettings Settings = new(new AgentVersionPref(null, null),
         new Account("work", "Work", false, null, DateTimeOffset.UnixEpoch), null);
 
+    /// <summary>
+    ///     Time for a backend that answers: an answer comes at once, but a busy machine (a CI runner running the other
+    ///     tests) can take longer than run's own second for the first connection.
+    /// </summary>
+    private static readonly TimeSpan Answers = TimeSpan.FromSeconds(30);
+
+    /// <summary>Time for a backend that never answers: short, the test waits all of it.</summary>
+    private static readonly TimeSpan Silence = TimeSpan.FromMilliseconds(300);
+
     private readonly TempDir _data = new();
 
     public void Dispose()
@@ -41,7 +50,7 @@ public sealed class BackendLaunchSettingsTests : IDisposable
         await using var backend = new FakeBackend(_data.Path, _data.Path, Settings);
         var logger = new ListLogger();
 
-        var settings = await BackendLaunchSettings.AskAsync(BackendDir(), Query, logger);
+        var settings = await BackendLaunchSettings.AskAsync(BackendDir(), Query, logger, Answers);
 
         Assert.Equal(Settings, settings);
         Assert.Equal([Query], backend.Queries);
@@ -54,9 +63,9 @@ public sealed class BackendLaunchSettingsTests : IDisposable
         await using var backend = new FakeBackend(_data.Path, _data.Path, Settings, silent: true);
         var logger = new ListLogger();
 
-        Assert.Null(await BackendLaunchSettings.AskAsync(BackendDir(), Query, logger));
+        Assert.Null(await BackendLaunchSettings.AskAsync(BackendDir(), Query, logger, Silence));
 
-        Assert.Contains("did not answer", Assert.Single(logger.At(LogLevel.Warning)));
+        Assert.Contains("did not answer within 0.3 s", Assert.Single(logger.At(LogLevel.Warning)));
     }
 
     [Fact]
@@ -65,7 +74,7 @@ public sealed class BackendLaunchSettingsTests : IDisposable
         await using var backend = new FakeBackend(_data.Path, _data.Path, null, rawAnswer: "{\"status\": \"ok\"}");
         var logger = new ListLogger();
 
-        Assert.Null(await BackendLaunchSettings.AskAsync(BackendDir(), Query, logger));
+        Assert.Null(await BackendLaunchSettings.AskAsync(BackendDir(), Query, logger, Answers));
 
         Assert.Contains("not usable (the install)", Assert.Single(logger.At(LogLevel.Warning)));
     }
@@ -76,7 +85,7 @@ public sealed class BackendLaunchSettingsTests : IDisposable
         await using var backend = new FakeBackend(_data.Path, _data.Path, null);
         var logger = new ListLogger();
 
-        Assert.Null(await BackendLaunchSettings.AskAsync(BackendDir(), Query, logger));
+        Assert.Null(await BackendLaunchSettings.AskAsync(BackendDir(), Query, logger, Answers));
 
         Assert.Empty(logger.At(LogLevel.Warning));
     }

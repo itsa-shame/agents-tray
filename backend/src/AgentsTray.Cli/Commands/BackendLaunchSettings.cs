@@ -17,9 +17,12 @@ public static class BackendLaunchSettings
 {
     public static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(1);
 
-    public static async Task<LaunchSettings?> AskAsync(string backendDir, LaunchQuery query, ILogger logger)
+    /// <param name="answerTimeout">How long the backend has for its answer; null = <see cref="AnswerTimeout" />.</param>
+    public static async Task<LaunchSettings?> AskAsync(string backendDir, LaunchQuery query, ILogger logger,
+        TimeSpan? answerTimeout = null)
     {
-        using var timeout = new CancellationTokenSource(AnswerTimeout);
+        var limit = answerTimeout ?? AnswerTimeout;
+        using var timeout = new CancellationTokenSource(limit);
         var connector = new BackendConnector(new BackendClientOptions(backendDir, "agents-tray-cli"), logger);
         RpcConnection connection;
         try
@@ -34,7 +37,7 @@ public static class BackendLaunchSettings
         catch (OperationCanceledException)
         {
             logger.LogWarning("settings: the backend did not answer within {Seconds} s; reading the database",
-                AnswerTimeout.TotalSeconds);
+                limit.TotalSeconds);
             return null;
         }
 
@@ -49,7 +52,7 @@ public static class BackendLaunchSettings
             catch (OperationCanceledException)
             {
                 logger.LogWarning("settings: the backend did not answer within {Seconds} s; reading the database",
-                    AnswerTimeout.TotalSeconds);
+                    limit.TotalSeconds);
                 return null;
             }
             catch (BackendException error)
