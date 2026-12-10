@@ -92,6 +92,7 @@ public class LaunchMethodRoutingTests
         Assert.Equal(LaunchAppIds.WindowsTerminal, apps.Apps[0].Id);
     }
 
+    [Trait("Paths", "Windows")] // the launch's folder must be a full Windows path
     [Fact]
     public void An_ide_that_does_not_start_cancels_its_launch_and_drops_its_pass()
     {
@@ -148,6 +149,7 @@ public class LaunchMethodRoutingTests
         Assert.Null(told);
     }
 
+    [Trait("Paths", "Windows")] // the launch's folder must be a full Windows path
     [Fact]
     public void A_neovim_that_has_the_folder_open_takes_the_launch_without_a_new_terminal()
     {

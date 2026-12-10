@@ -16,12 +16,16 @@ public static class NeovimInstalls
     public const string Name = "LazyVim";
 
     /// <summary>LazyVim, when this machine has Neovim and a LazyVim config: its program, the plugin's folder.</summary>
+    /// <param name="variables">
+    ///     The environment's variables (<c>XDG_CONFIG_HOME</c>, <c>XDG_DATA_HOME</c>); null = this process's.
+    /// </param>
     public static FoundApp? Find(HostOs os, Machine machine, Func<string, string?> onPath,
-        IReadOnlyDictionary<string, string> icons)
+        IReadOnlyDictionary<string, string> icons, Func<string, string?>? variables = null)
     {
-        if (Program(os, machine, onPath) is not { } program || !HasLazyVim(os, machine)) return null;
+        variables ??= Environment.GetEnvironmentVariable;
+        if (Program(os, machine, onPath) is not { } program || !HasLazyVim(os, machine, variables)) return null;
 
-        var plugin = PluginFolder(os, machine);
+        var plugin = PluginFolder(os, machine, variables);
         return new FoundApp(new LaunchApp(LaunchAppIds.Neovim, LaunchAppKind.Neovim, Name, program,
             icons.GetValueOrDefault("nvim"), null, IdeHelpers.NeovimState(plugin)), plugin);
     }
@@ -30,10 +34,10 @@ public static class NeovimInstalls
     ///     Whether Neovim is set up with LazyVim: the <c>lazyvim.json</c> LazyVim keeps in Neovim's config folder, or
     ///     LazyVim itself in lazy.nvim's plugin folder (<c>&lt;data&gt;/lazy/LazyVim</c>).
     /// </summary>
-    public static bool HasLazyVim(HostOs os, Machine machine)
+    private static bool HasLazyVim(HostOs os, Machine machine, Func<string, string?> variables)
     {
-        return File.Exists(Path.Combine(ConfigFolder(os, machine), "lazyvim.json")) ||
-               Directory.Exists(Path.Combine(DataFolder(os, machine), "lazy", "LazyVim"));
+        return File.Exists(Path.Combine(ConfigFolder(os, machine, variables), "lazyvim.json")) ||
+               Directory.Exists(Path.Combine(DataFolder(os, machine, variables), "lazy", "LazyVim"));
     }
 
     /// <summary>
@@ -41,33 +45,35 @@ public static class NeovimInstalls
     ///     <c>&lt;data&gt;</c> is Neovim's <c>stdpath("data")</c> (<c>%LOCALAPPDATA%\nvim-data</c>, else
     ///     <c>$XDG_DATA_HOME/nvim</c> or <c>~/.local/share/nvim</c>, macOS too; an <c>NVIM_APPNAME</c> is not read).
     /// </summary>
-    public static string PluginFolder(HostOs os, Machine machine)
+    private static string PluginFolder(HostOs os, Machine machine, Func<string, string?> variables)
     {
-        return Path.Combine(DataFolder(os, machine), "site", "pack", "agents-tray", "start", IdeHelpers.NeovimPluginName);
+        return Path.Combine(DataFolder(os, machine, variables), "site", "pack", "agents-tray", "start",
+            IdeHelpers.NeovimPluginName);
     }
 
     /// <summary>Neovim's <c>stdpath("data")</c>.</summary>
-    private static string DataFolder(HostOs os, Machine machine)
+    private static string DataFolder(HostOs os, Machine machine, Func<string, string?> variables)
     {
         return os == HostOs.Windows
             ? Path.Combine(machine.LocalAppData, "nvim-data")
-            : Path.Combine(XdgFolder("XDG_DATA_HOME", Path.Combine(machine.Home, ".local", "share")), "nvim");
+            : Path.Combine(XdgFolder(variables, "XDG_DATA_HOME", Path.Combine(machine.Home, ".local", "share")),
+                "nvim");
     }
 
     /// <summary>
     ///     Neovim's <c>stdpath("config")</c>: <c>%LOCALAPPDATA%\nvim</c>, else <c>$XDG_CONFIG_HOME/nvim</c> or
     ///     <c>~/.config/nvim</c>.
     /// </summary>
-    private static string ConfigFolder(HostOs os, Machine machine)
+    private static string ConfigFolder(HostOs os, Machine machine, Func<string, string?> variables)
     {
         return os == HostOs.Windows
             ? Path.Combine(machine.LocalAppData, "nvim")
-            : Path.Combine(XdgFolder("XDG_CONFIG_HOME", Path.Combine(machine.Home, ".config")), "nvim");
+            : Path.Combine(XdgFolder(variables, "XDG_CONFIG_HOME", Path.Combine(machine.Home, ".config")), "nvim");
     }
 
-    private static string XdgFolder(string variable, string fallback)
+    private static string XdgFolder(Func<string, string?> variables, string variable, string fallback)
     {
-        return Environment.GetEnvironmentVariable(variable) is { Length: > 0 } folder ? folder : fallback;
+        return variables(variable) is { Length: > 0 } folder ? folder : fallback;
     }
 
     /// <summary>The <c>nvim</c> program: on PATH, else its installers' places (a macOS app's PATH is short).</summary>

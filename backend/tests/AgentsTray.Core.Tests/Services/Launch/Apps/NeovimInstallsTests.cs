@@ -9,6 +9,9 @@ public class NeovimInstallsTests
 {
     private static readonly IReadOnlyDictionary<string, string> NoIcons = new Dictionary<string, string>();
 
+    /// <summary>No XDG variables: a runner's own (GitHub's sets XDG_CONFIG_HOME) stays out of the tests.</summary>
+    private static readonly Func<string, string?> NoVariables = _ => null;
+
     [Fact]
     public void Neovim_on_path_with_lazyvim_is_an_ide_whose_plugin_goes_into_its_start_packages()
     {
@@ -41,12 +44,33 @@ public class NeovimInstallsTests
 
         Assert.Equal(windows, NeovimInstalls.Find(HostOs.Windows, machine, _ => null, NoIcons)?.App.Path);
         var onLinux = NeovimInstalls.Find(HostOs.Linux, machine, _ => null,
-            new Dictionary<string, string> { ["nvim"] = "nvim" });
+            new Dictionary<string, string> { ["nvim"] = "nvim" }, NoVariables);
         Assert.Equal((linux, "nvim"), (onLinux?.App.Path, onLinux?.App.Icon));
-        Assert.Null(NeovimInstalls.Find(HostOs.MacOS, machine, _ => null, NoIcons));
+        Assert.Null(NeovimInstalls.Find(HostOs.MacOS, machine, _ => null, NoIcons, NoVariables));
 
         var forOneUser = dir.Write(Path.Combine("home", ".local", "bin", "nvim"), "");
-        Assert.Equal(forOneUser, NeovimInstalls.Find(HostOs.MacOS, machine, _ => null, NoIcons)?.App.Path);
+        Assert.Equal(forOneUser, NeovimInstalls.Find(HostOs.MacOS, machine, _ => null, NoIcons, NoVariables)?.App.Path);
+    }
+
+    [Fact]
+    public void Linux_reads_neovim_s_folders_from_the_xdg_variables()
+    {
+        using var dir = new TempDir();
+        var machine = new Machine(dir.Combine("home"), "", "", "") { SystemRoot = dir.Combine("root") };
+        dir.Write(Path.Combine("root", "usr", "bin", "nvim"), "");
+        dir.Write(Path.Combine("home", ".config", "nvim", "lazyvim.json"), "{}"); // not read: XDG_CONFIG_HOME is set
+        Func<string, string?> xdg = name => name switch
+        {
+            "XDG_CONFIG_HOME" => dir.Combine("config"),
+            "XDG_DATA_HOME" => dir.Combine("data"),
+            _ => null
+        };
+
+        Assert.Null(NeovimInstalls.Find(HostOs.Linux, machine, _ => null, NoIcons, xdg));
+
+        dir.Write(Path.Combine("config", "nvim", "lazyvim.json"), "{}");
+        Assert.Equal(dir.Combine("data", "nvim", "site", "pack", "agents-tray", "start", IdeHelpers.NeovimPluginName),
+            NeovimInstalls.Find(HostOs.Linux, machine, _ => null, NoIcons, xdg)?.HelperFolder);
     }
 
     [Fact]

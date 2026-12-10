@@ -28,9 +28,14 @@ local function agent_buffers()
   end, vim.api.nvim_list_bufs())
 end
 
+-- Terminals of agents: the plugin's own (agents-tray://) and any that runs the CLI, as one restored from a session
+-- would. Not any name with "agents-tray" in it: a terminal's name holds its folder and command, and a checkout of this
+-- repository puts that in the shell terminal's (the test Neovim it runs lies under it).
 local function agent_terminals()
   return vim.tbl_filter(function(buf)
-    return vim.bo[buf].buftype == 'terminal' and vim.api.nvim_buf_get_name(buf):find('agents-tray', 1, true) ~= nil
+    local name = vim.api.nvim_buf_get_name(buf)
+    return vim.bo[buf].buftype == 'terminal'
+      and (name:find('agents-tray://', 1, true) == 1 or name:find('agents-tray-cli', 1, true) ~= nil)
   end, vim.api.nvim_list_bufs())
 end
 
