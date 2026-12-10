@@ -53,6 +53,11 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - A folder reached through a link (macOS's `/tmp` and `/var` are links to `/private/…`) counts as the same folder for
   the IDEs that have it open.
 
+### macOS
+
+- The card's **Default** mark beside the selected subscription's configuration is semibold, so it reads on the
+  translucent card (Liquid Glass on macOS 26).
+
 ## 0.9.0 — 2026-12-08
 
 ### Apps

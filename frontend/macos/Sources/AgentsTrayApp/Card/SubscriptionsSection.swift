@@ -190,7 +190,10 @@ struct TileDetails: View {
                         .font(CardStyle.caption).lineLimit(1)
                 }
                 .menuStyle(.borderlessButton)
-                if row.isDefault { Text(texts.defaultBadge).font(CardStyle.caption).foregroundStyle(Color.accentColor) }
+                if row.isDefault {
+                    Text(texts.defaultBadge).font(CardStyle.caption).fontWeight(.semibold)
+                        .foregroundStyle(Color.accentColor)
+                }
             }
             if let noData = row.noDataText {
                 Text(noData).font(CardStyle.caption).foregroundStyle(.secondary)
