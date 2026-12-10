@@ -3,40 +3,32 @@
 A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and published as one GitHub release,
 `vX.Y.Z`, with the three archives; its notes here cover all three, and the release shows its version's section.
 
-## Unreleased
+## 0.10.0 — 2026-12-10
 
 ### Launch methods
 
 - Agents can start in other terminals and in IDEs. Settings › Launch › Method lists what the computer has: Windows
   Terminal, the console window, WezTerm, Alacritty on Windows; Terminal, iTerm2, Ghostty, WezTerm, kitty, Alacritty on
-  macOS; the terminal emulators found on Linux; and on every system VS Code (also Insiders, VSCodium, Cursor) and
-  JetBrains IDEs. One method is the default; a subscription can have its own (the page's table, or **Launch in ▸** in a
-  tile's menu and the arrow next to **New agent**). Without a choice agents start where they did before.
+  macOS; the terminal emulators found on Linux; and on every system VS Code (also Insiders, VSCodium, Cursor), JetBrains
+  IDEs (IntelliJ IDEA included) and LazyVim. One method is the default; a subscription can have its own (the page's
+  table, or **Launch in ▸** in a tile's menu and the arrow next to **New agent**). Without a choice agents start where
+  they did before.
 - Each tile shows its launch method's icon in its top-right corner (the app's own icon), and its tooltip names it.
-- In an IDE the agent runs in the IDE's own terminal, in a tab of the folder's window: the tray opens the folder in the
-  IDE and a small plugin of the tray starts the agent there. **Install Plugin** on the page installs it (VS Code loads
-  it at once, a JetBrains IDE after its next start); while a chosen IDE lacks it, OK and Apply wait. Clicking the
-  session in the card brings the IDE forward with the agent's tab; **Stop** ends it and closes the tab.
+- In VS Code or a JetBrains IDE the agent runs in the IDE's own terminal, in a tab of the folder's window: the tray
+  opens the folder in the IDE and a small plugin of the tray (2.1.0) starts the agent there. **Install Plugin** on the
+  page installs it: VS Code loads it at once; a JetBrains IDE loads it after a restart, and until then the page shows a
+  yellow **Restart needed** sign (an agent launched meanwhile opens once the IDE is back). While a chosen IDE lacks the
+  plugin, OK and Apply wait. Clicking the session in the card brings the IDE forward with the agent's tab; **Stop** ends
+  it and closes the tab.
+- The plugins talk to Agents Tray over a local connection on this computer (nothing over the network). An IDE does not
+  start old agents' tabs again at its next start, and several launches that reach a JetBrains IDE at once each get
+  their agent. The plugins' pages in the IDEs (VS Code's Details, a JetBrains IDE's Settings › Plugins) say what the
+  plugin does and how Agents Tray talks to it.
+- **When Stop ends an agent** (Settings › Launch › Method): close its tab, as before, or the whole window that holds
+  it: the IDE's window or Windows Terminal's window with all its tabs (Windows Terminal asks first when other tabs are
+  open). Other terminals give each agent a window of its own.
 - A method that is gone, an IDE without its plugin and an IDE launch the plugin did not pick up within three minutes are
   each told in a message with the way to the Method page.
-- The IDE plugins 1.1.0: an IDE no longer keeps the agents' tabs for its next start and runs them again (VS Code
-  restored the old tabs and started their agents anew); a terminal restored from an earlier launch now starts nothing
-  and closes. JetBrains IDEs 2024.3 get the agent's tab (1.0.0 could not open one there). VS Code shows the terminal
-  also when a new window was still laying itself out. The Method page offers **Update Plugin** for 1.0.0.
-- **When Stop ends an agent** (Settings › Launch › Method): close its tab, as before, or the whole window that holds
-  it: the IDE's window (with the IDE plugins 1.2.0) or Windows Terminal's window with all its tabs (Windows Terminal
-  asks first when other tabs are open). Other terminals give each agent a window of its own.
-- IntelliJ IDEA (the unified IDEA, Ultimate and Community) is found like the other JetBrains IDEs, and the plugin is
-  checked against it.
-- The IDE plugins 2.0.0 talk to Agents Tray over a local connection on this computer (nothing over the network)
-  instead of files: an agent's tab opens at once when the IDE has the folder open, and a launch the plugin cannot take
-  is told at once. The JetBrains plugin is written in Kotlin now.
-- The IDE plugins 2.1.0: a JetBrains IDE starts every agent of several launches that reach it at once (at its start one
-  tab could stay without its agent), and answers only once the agent's process runs. A JetBrains IDE that has not
-  loaded the plugin just installed has a yellow sign on the Method page asking for its restart; an agent launched in it
-  meanwhile opens once it is back.
-- The plugins' pages in the IDEs (VS Code's Details, a JetBrains IDE's Settings › Plugins) say what the plugin does and
-  how Agents Tray talks to it, with the app's icon.
 - **LazyVim** is a launch method too (Neovim set up with LazyVim; a Neovim without it is not offered): the agent
   runs in a Snacks terminal in the bottom panel, the one Ctrl+/ opens, beside the shell terminal there. The tray's
   plugin, which **Install Plugin** copies into Neovim's package folder with a small loader (lazy.nvim leaves package
@@ -48,8 +40,6 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   since an IDE can take a while to start; its tooltip says the agent is opening. It stays clickable. The backend tells
   the apps when a launch has come out (`launch.settled`), or gives up on it after a minute (a terminal) or three and a
   half (an IDE).
-- Settings › Launch › Method looks alike on Windows, macOS and Linux: the subscription on top, one table of the launch
-  methods below with rows of one height.
 - A folder reached through a link (macOS's `/tmp` and `/var` are links to `/private/…`) counts as the same folder for
   the IDEs that have it open.
 
