@@ -1394,6 +1394,111 @@ Open for later:
   would let them run there (two rows of remote.yml's `pick` table).
 - A user's `Host` alias as a setup login's address (above).
 
+### R9 — in progress (2026-12-12)
+
+The Linux client's screens (`frontend/linux`, Python on GTK 4 + libadwaita): R7's screens ported with their view
+models, helpers and tests, the same element ids and texts; the Linux notes in [ui.md](ui.md) (The Linux client, with
+`docs/screenshots/linux-remote-*.png`); the test plan `docs/testing/linux/12-remote-agents.md` (REM-01 … REM-25).
+Not committed (branch `feature/remote-agents-r9`). What is in place:
+
+- **Presentation** (no gi): `presentation/machines/` (Settings › Machines, Add machine as a flow in mixins, a run's
+  steps, Clean, the helpers MachineStates, RunSteps, ProbeFindings, ExistingInstallChoices; MachinesActions),
+  `presentation/folders/` (the review, a mapping's details, FolderStates, IgnoreLines; FoldersActions), the card's
+  servers (`card/view_model_machines.py`, `recent_places.py`: the server mark, the tile faint and New agent waiting with
+  the reason while its machine is not connected, the first copy on the tile and the launch line, detached with Attach
+  and a busy row, Open folder of the mapping, Resolve, Recent and Resume through the mapping), the settings' machine
+  select (`settings/vm_machines.py`: subscription keys on the Subscriptions, Tiles and Method pages, a server's version
+  choices drafted apart and written by OK / Apply), the shell's calls (`shell/agent_actions_machines.py`,
+  `_folders.py`: the review before a server folder's first copy, Unmap's question, rename, remove); `domain/machines.py`
+  and `domain/folders.py` (R7's rules: a diverged branch counts with the conflicts); texts: 268 keys in English and
+  Russian (`text_machines.py`, `text_folders.py`; sizes in decimal units).
+- **Views** (GTK): `ui/settings/pages_machines.py` (+ `machine_select.py` on Subscriptions and Installations),
+  `ui/machines/` (Add machine, Clean, a run's steps, their CSS), `ui/folders/` (the review, a mapping's details), the
+  card's tiles and session rows, `ui/controller_machines.py` (the machines, the runs' progress, the windows
+  `add-machine`, `clean-machine`, `folder-review`); the key file picker in `LinuxShell`; `Dialogs.choose` with a
+  message.
+- **Test engine**: a password box reports `isEmpty`, never its text, and a fill of it is journaled `(hidden)`; a
+  capture of a window's page is cut from the window's drawing (it lost its top padding and background before), a
+  control's is drawn whole over the page's colour, and a capture waits a few frames for a widget that has not drawn its
+  last change.
+- **Corrections from the coordinator** (the Windows specs' findings): the ids `add-machine-step:<Step>` (with
+  `isCurrent`, `isDone`), `add-machine-password-label`, `machine-name-error`, `versions-installs-field`,
+  `menu-item:choose-folder`; the host key trusted before Access opens (Back shows it trusted); "detached" last also
+  after a subscription's name.
+
+Found and fixed during the walks on the Ubuntu VM: captures without the window's top padding or cut by a scroll (the
+engine, above); the fingerprint, git's rules and a run's output shown selected when the focus passed through them; the
+Machines table's name cut to "…"; the review and Clean scrolled to the focused control; in Russian, Sync now cut to
+"Син…" beside a long copy path and New agent to "Новый …" beside the reason a server is not connected (both buttons
+keep their text now, `CardButton.keep_whole`); an empty select (the Agent select of a server not connected yet) showed
+GTK's own "(None)" in the system's language.
+
+Verified:
+
+- Linux client: pytest 1399 passed, 3 skipped (1237 at 7b16b3f); ruff check and ruff format clean; pyright strict 0
+  errors (whole client before the last four UI edits, those four files after them).
+- The fake-server walk (a Playwright spec outside the repository, run in the harness's sandbox on the Ubuntu 26.04 VM
+  with `test.use({ remote: true })`), English and Russian, light and dark, all four passing with 27 captures each:
+  REM-01, 02 (empty address; key file), 03 – 07 (the steps, Back to a trusted key, Access with a new key pair, Check,
+  Install running and done, result above the steps), 11 (password box `isEmpty`, journaled hidden), 12's way in, 14
+  (Subscriptions and Installations of a server), 15 (review, first copy on the tile), 16 (detached), 18 (a file
+  conflict on the details and the card, Keep this computer's), 19 (Unmap keeping the copy, English), 20 (unreachable on
+  the page and the card, New agent disabled, back), 21 (an older build: Update offered; the fake's update fails its
+  check by design), 22 (rename, the empty name's error), 23 (Clean with Copies unticked, then the result), 24 (Remove,
+  English). Each capture was looked at; the repository's images come from these runs.
+- The real-server walk on the same VM through `localhost` (a throwaway sudo login made and removed by root; the client
+  in the harness's sandbox with Ptyxis as terminal; this tree's server part `package-linux-server.sh` 0.10.0 and the
+  pinned Mutagen archive through `AGENTS_TRAY_SERVER_PACKAGES` / `AGENTS_TRAY_MUTAGEN_ARCHIVES`), three passes of which
+  none ran to the end, together: Add machine with all nine steps (linger included) → connected; REM-08 Retry (back to
+  Server asking for the password again, then set up); REM-10 (another install's part: the refusal with Clean first,
+  cleaned in place, set up after a new Add); REM-13 (the server's Claude switched 2.1.346 → 2.1.332 in Ptyxis through
+  `ssh -t`, with the not-frozen note); REM-12's way in (`claude setup-token` running on the server; stopped there, a
+  person signs in); REM-15 (review, first copy, the agent in tmux on the server; Claude's folder-trust question answered
+  through tmux to get a session row, with `hasCompletedOnboarding` set in the service account); REM-16 (terminal
+  closed → detached, Attach, Stop); REM-18 (an edit here reached the server copy; a file conflict made while the
+  server's Mutagen agent was paused, kept this computer's; a diverged branch after commits on both sides, kept the
+  server's). After the last pass the server part was removed by its own helper (`agents-tray-remote clean` with all
+  three kinds) and the VM compared: the server snapshot (accounts, groups, packages, sudoers.d, `/usr/local/lib`,
+  linger, the record, homes, units, sshd, iptables) equals the one before except `packagekit.service` now loaded (apt's
+  purge started it), the checksums of `user`'s `~/.local/share/AgentsTray`, `~/.claude`, `~/.codex`, `~/.gemini`,
+  `~/.claude.json` are unchanged, no `agents-tray` or throwaway account, nothing of this branch in `/tmp/at-e2e` or
+  `~`.
+
+Not verified: REM-20 on the real server (the first block covered IPv4 only and `localhost` reconnected over `::1`;
+the plan now says to drop both; the pass with both was stopped for the day before it got there), REM-23's clean
+keeping the copies, Add again over it and REM-24's Remove, REM-25 (the full clean through Add machine) on the real
+server; REM-09 / REM-21 with a real older build; REM-17 (Open folder, Resume through the mapping) live; Codex and
+Antigravity on a server; GNOME scale 150 %; the existing e2e suite on the VM after these changes (baseline 46 passed,
+3 skipped, plus the harness's remote smoke checks); CI.
+
+Known problems:
+
+- **Backend race** (reported to the coordinator, for the backend's owner): a clean's job sleeps 20 s after its status
+  and then runs `rm -rf /run/agents-tray-remote` (`agents-tray-remote.sh`, `at_job_after`). A setup started within
+  those 20 s (Clean first → Close → Add machine again at once) loses its jobs folder: "Install record" fails with
+  `cp: cannot create regular file '/run/agents-tray-remote/jobs/update.sh'`. Retry (password again) sets the server up.
+  A walk waits 30 s after a clean.
+- Retry shows "Enter the password again to retry." twice, under the box and as the step's error: so does WinUI (R7).
+- A capture right after a click can catch GTK's 200 ms check-box animation (an unticked box still filled).
+
+Remaining work, in order:
+
+1. The real-server walk to its end: REM-20 with `iptables` and `ip6tables` on the loopback (and `ss -K` for 127.0.0.1
+   and ::1), then REM-23 (Clean with Copies unticked), Add again, REM-24 Remove, REM-25 Clean first through Add
+   machine; compare the server before / after as above. Its shape: Settings › Machines › + with `localhost`, a sudo
+   login made for the walk, Back to the trusted key, Check (wait for Set up, a part or a refusal, not for the findings
+   box), Set up; Installations › build box: wait for the version list (it comes seconds after the page), pick a version
+   without "(installed)", Switch; Subscriptions › + › get token (close its terminal); New agent on the server's tile
+   with a small git repository (CRLF files, `.gitignore` with `bin/` and `.env`) → review → Copy and start → answer
+   Claude's trust in the service user's tmux (`tmux -S ~agents-tray/.local/share/AgentsTray/tmux/sessions send-keys
+   Down Enter`) → session row; close Ptyxis → detached → hover the row → Attach / Stop (Stop sits in the row's hover
+   actions); conflicts by pausing the service user's `mutagen-agent` (SIGSTOP / SIGCONT) while both sides edit. A
+   terminal that opens takes the focus and hides the card: open the card only while hidden (the tray's click within
+   0.4 s of a hide is ignored), and wait 30 s after a clean.
+2. The existing e2e suite once on the VM (`pnpm exec playwright test` from `e2e` with the Linux client; compare with
+   46 passed, 3 skipped and the remote smoke checks).
+3. pyright strict over the whole client once more; then "R9 — done" here.
+
 ### For R2, from S7
 
 The self-contained linux-x64 build of `master` was run in containers of Debian 12 and 13 and Ubuntu 22.04, 24.04 and

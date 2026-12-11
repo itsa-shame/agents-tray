@@ -35,9 +35,11 @@ def _noop() -> None:
     pass
 
 
-def _command(text: str, *, default: bool = False, checked: bool = False, enabled: bool = True) -> MenuCommand:
+def _command(
+    text: str, *, default: bool = False, checked: bool = False, enabled: bool = True, id: str | None = None
+) -> MenuCommand:
     """An expected command: commands compare without their `run`."""
-    return MenuCommand(text, _noop, is_default=default, is_checked=checked, is_enabled=enabled)
+    return MenuCommand(text, _noop, is_default=default, is_checked=checked, is_enabled=enabled, id=id)
 
 
 def _menu(shell: Shell, agents: Sequence[AgentKind], folders: Sequence[str] = ()) -> tuple[MenuEntry, ...]:
@@ -64,7 +66,7 @@ def _folder_menu_of_home() -> SubMenu:
         (
             _command(HOME, default=True),
             MenuSeparator(),
-            _command(T.choose_folder),
+            _command(T.choose_folder, id="choose-folder"),
             MenuSeparator(),
             SubMenu(
                 T.default_folder_menu,
@@ -190,7 +192,7 @@ def test_the_folder_menu_lists_the_default_folder_first_then_the_others_once() -
         _command(HOME + "/last"),
         _command(HOME + "/a"),
         MenuSeparator(),
-        _command(T.choose_folder),
+        _command(T.choose_folder, id="choose-folder"),
         MenuSeparator(),
         SubMenu(
             T.default_folder_menu,

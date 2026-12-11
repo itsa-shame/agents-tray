@@ -20,6 +20,7 @@ INSTALLS = "installs"
 FREEZE = "freeze"
 CONFIGURATIONS = "configurations"
 METHODS = "methods"
+MACHINES = "machines"
 
 
 def agent(account_id: str) -> str:

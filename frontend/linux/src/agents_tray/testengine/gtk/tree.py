@@ -99,7 +99,16 @@ def drop_down_values(drop_down: Gtk.DropDown) -> tuple[list[str], list[str]]:
     return list(texts), texts
 
 
+def is_secret(node: Gtk.Widget) -> bool:
+    """A password box, or the text widget inside one: the engine reports whether it is empty, never its text."""
+    return isinstance(node, Gtk.PasswordEntry) or (
+        isinstance(node, Gtk.Text) and isinstance(node.get_parent(), Gtk.PasswordEntry)
+    )
+
+
 def _text(node: Gtk.Widget) -> str | None:
+    if is_secret(node):
+        return None
     if isinstance(node, Gtk.Label):
         return node.get_text()
     if isinstance(node, TEXT_FIELDS):
@@ -163,6 +172,8 @@ def _state(node: Gtk.Widget) -> dict[str, object]:
         if placeholder:
             state["placeholder"] = placeholder
         state["isFocused"] = _has_focus_within(node)
+    if isinstance(node, Gtk.PasswordEntry):
+        state["isEmpty"] = not node.get_text()
     return state
 
 

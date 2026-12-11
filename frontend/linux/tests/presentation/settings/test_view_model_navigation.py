@@ -18,6 +18,7 @@ LINUX_PAGES = [
     SettingsPageId.SUBSCRIPTIONS,
     SettingsPageId.VERSIONS,
     SettingsPageId.CONFIGURATIONS,
+    SettingsPageId.MACHINES,
     SettingsPageId.LAUNCH,
     SettingsPageId.METHOD,
     SettingsPageId.FOLDERS,

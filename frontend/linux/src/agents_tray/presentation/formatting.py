@@ -42,6 +42,28 @@ def duration(span: timedelta, language: Language) -> str:
     return _unit(texts.duration_minutes, minutes)
 
 
+def size(count: int, language: Language) -> str:
+    """A size in the language's units, decimal (MB = 10⁶ bytes, as downloads count): 950 KB, 12.4 MB, 1.2 GB; a
+    comma for the point in Russian (the Windows client's Formatting.Size)."""
+    texts = texts_for(language)
+    if count >= 1_000_000_000:
+        value, unit = count / 1e9, texts.size_gigabytes
+    elif count >= 1_000_000:
+        value, unit = count / 1e6, texts.size_megabytes
+    elif count >= 1_000:
+        value, unit = count / 1e3, texts.size_kilobytes
+    else:
+        value, unit = float(max(0, count)), texts.size_bytes
+    if value >= 100 or count < 1_000:
+        # Math.Round: to even, as .NET's default rounding does.
+        number = str(round(value))
+    else:
+        tenths = math.floor(value * 10)
+        whole, tenth = divmod(tenths, 10)
+        number = f"{whole}.{tenth}" if tenth else str(whole)
+    return format_invariant(unit, number.replace(".", ",") if language == Language.RU else number)
+
+
 def percent(value: float) -> str:
     """42%: clamped to 0–100 and rounded half away from zero."""
     clamped = value if math.isnan(value) else min(max(value, 0.0), 100.0)

@@ -55,6 +55,10 @@ class Panels:
     def set_settings_model(self, settings: SettingsViewModel) -> None:
         self._settings_model = settings
 
+    @property
+    def settings_model(self) -> SettingsViewModel | None:
+        return self._settings_model
+
     def dismissed(self, window: object) -> None:
         """Esc in a panel window (the shell's event; each window also reports its own)."""
         if window is self.settings_window:
@@ -85,10 +89,12 @@ class Panels:
             return
         model.open_settings()
 
-    def show_settings_page(self, page: SettingsPageId) -> None:
+    def show_settings_page(self, page: SettingsPageId, machine_id: str | None = None) -> None:
+        """The settings on `page`; with a machine, the Subscriptions or Installations page shows it, the Machines page
+        selects it."""
         self.show_settings()
         if self._settings_model is not None:
-            self._settings_model.show_page(page)
+            self._settings_model.show_page(page, machine_id)
 
     def show_methods_of(self, agent: AgentKind, account_id: str) -> None:
         """A tile's "Edit launch methods…": the Method page on that subscription."""

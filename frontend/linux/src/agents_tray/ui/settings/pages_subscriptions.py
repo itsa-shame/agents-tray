@@ -62,6 +62,7 @@ from agents_tray.ui.settings.layout import (
     toolbar,
     tree_form,
 )
+from agents_tray.ui.settings.machine_select import MachineSelect
 from agents_tray.ui.widgets import fill, hbox, label, vbox
 
 _NAME_MAX_LENGTH = 32
@@ -80,6 +81,12 @@ class SubscriptionsPage(Gtk.Box):
         self._renaming: str | None = None
         self._claude_shown = False
         self._folder_shown = False
+        self._machine = MachineSelect(
+            "subscriptions",
+            lambda: model.machine_options,
+            lambda: model.selected_subscriptions_machine,
+            model.choose_subscriptions_machine,
+        )
         self._agent_field = label("", "at-body")
         self._agent = Select(
             lambda: model.agent_type_options,
@@ -113,6 +120,7 @@ class SubscriptionsPage(Gtk.Box):
             self._empty,
         )
         for child in (
+            self._machine.widget,
             field_row(self._agent_field, self._agent.widget),
             self._table_label,
             subscriptions,
@@ -122,6 +130,12 @@ class SubscriptionsPage(Gtk.Box):
         ):
             self.append(child)
         binder.watch(model, "t", self._texts)
+        binder.watch(model, ("machine_options", "selected_subscriptions_machine"), self._machine.refresh)
+        binder.watch(
+            model,
+            ("has_servers", "subscriptions_machine_note", "has_subscriptions_machine_note"),
+            lambda: self._machine.show(model.has_servers, model.subscriptions_machine_note),
+        )
         binder.watch(model, ("agent_type_options", "selected_agent_type"), self._agent.refresh)
         binder.watch(model, "rows", self._rebuild)
         binder.watch(
@@ -134,6 +148,7 @@ class SubscriptionsPage(Gtk.Box):
 
     def _texts(self) -> None:
         t = self._model.t
+        self._machine.set_texts(t.machine_select_field)
         self._agent_field.set_label(t.agent_field)
         self._table_label.set_label(t.subscriptions_field)
         self._remove.set_tooltip_text(t.remove_account)

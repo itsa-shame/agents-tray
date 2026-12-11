@@ -117,6 +117,10 @@ class CardButton(Gtk.Button):
         self._label.set_label(text)
         self._label.set_visible(bool(text))
 
+    def keep_whole(self) -> None:
+        """The text is never cut: the button keeps its full width and a wrapping neighbour gives way."""
+        self._label.set_ellipsize(Pango.EllipsizeMode.NONE)
+
     def set_icon(self, icon: str) -> None:
         self._icon = icon
         self._glyph.set_icon(icon)

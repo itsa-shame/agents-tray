@@ -40,6 +40,7 @@ class BackendState:
     def __init__(self, welcome: BackendWelcome) -> None:
         self._state = welcome.state
         self._info = welcome.info
+        self._build = welcome.build
         self.changed = Signal()
 
     @property
@@ -60,10 +61,18 @@ class BackendState:
     def info(self) -> BackendInfo:
         return self._info
 
-    def publish(self, state: PublishedState, info: BackendInfo | None = None) -> None:
+    @property
+    def build(self) -> str | None:
+        """The backend's build (its welcome's): what an update puts on a server (the archives it carries are of it);
+        None from a backend that did not say."""
+        return self._build
+
+    def publish(self, state: PublishedState, info: BackendInfo | None = None, build: str | None = None) -> None:
         self._state = state
         if info is not None:
             self._info = info
+        if build is not None:
+            self._build = build
         self.changed.emit()
 
 
@@ -137,7 +146,7 @@ class RemoteBackend:
             _log.warning("backend: the connection was lost; connecting again")
             connection, welcome = await self._connector.connect(self.on_notification)
             self._connection = connection
-            self.state.publish(welcome.state, welcome.info)
+            self.state.publish(welcome.state, welcome.info, welcome.build)
             self.reconnected.emit()
             return connection
 

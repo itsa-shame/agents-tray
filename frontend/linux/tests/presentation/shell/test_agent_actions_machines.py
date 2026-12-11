@@ -15,6 +15,8 @@ from agents_tray.protocol.models import (
     Account,
     AccountsState,
     AgentKind,
+    FolderAnswers,
+    FolderReview,
     Language,
     LaunchOutcomeFolderMissing,
     LaunchOutcomeStarted,
@@ -79,16 +81,42 @@ def test_new_agent_on_a_server_default_names_the_server_and_starts_nothing_here(
 def test_a_claude_session_resumes_on_the_default_only_on_the_default_s_machine() -> None:
     async def scenario() -> None:
         shell = make_shell(accounts_state=with_server("build-server/main"))
+        shell.actions.review_folder = no_review
         local = recent_row(AgentKind.CLAUDE, None)
         shell.actions.resume(local)
-        shell.actions.resume(dataclasses.replace(local, machine_id=SERVER))
+        copy = "/home/agents-tray/projects/site-0a1b2c3d"
+        shell.actions.resume(
+            dataclasses.replace(local, machine_id=SERVER, cwd=copy, local_folder="/home/user/Projects/site")
+        )
         await settle()
 
         here, there = shell.backend.launched()
-        assert (here.machine_id, here.account_id) == (None, accounts.MAIN_ID)
-        assert (there.machine_id, there.account_id) == (SERVER, accounts.MAIN_ID)
+        assert (here.machine_id, here.account_id, here.folder) == (None, accounts.MAIN_ID, local.cwd)
+        # A server's session resumes through the local folder its copy is of (U20).
+        assert (there.machine_id, there.account_id, there.folder) == (
+            SERVER,
+            accounts.MAIN_ID,
+            "/home/user/Projects/site",
+        )
 
     asyncio.run(scenario())
+
+
+def test_a_server_session_whose_folder_is_no_longer_mapped_says_so_and_launches_nothing() -> None:
+    async def scenario() -> None:
+        shell = make_shell(accounts_state=with_server())
+        copy = "/home/agents-tray/projects/site-0a1b2c3d"
+        shell.actions.resume(dataclasses.replace(recent_row(AgentKind.CLAUDE, None), machine_id=SERVER, cwd=copy))
+        await settle()
+
+        assert shell.backend.launched() == []
+        assert shell.dialogs.told() == [(T.launch_error, T.format_with(T.resume_not_mapped, copy))]
+
+    asyncio.run(scenario())
+
+
+async def no_review(_review: FolderReview, _for_launch: bool) -> FolderAnswers | None:
+    return None
 
 
 def test_a_server_tile_s_configuration_and_launch_method_name_its_machine() -> None:

@@ -19,9 +19,10 @@ from datetime import UTC, datetime
 from agents_tray.domain import history, pinned
 from agents_tray.domain.text import distinct_ignore_case
 from agents_tray.events import Event, Signal
-from agents_tray.presentation.card import card_rows
+from agents_tray.presentation.card import card_rows, recent_places
 from agents_tray.presentation.card.bindable import Bindable
 from agents_tray.presentation.card.items import RowCommands
+from agents_tray.presentation.card.recent_places import RecentPlaces
 from agents_tray.presentation.history import pager, session_search
 from agents_tray.presentation.history.items import PagerItem, RecentItem, SearchTabItem
 from agents_tray.presentation.texts import Texts
@@ -50,6 +51,7 @@ class SessionSearchViewModel(Bindable):
         self._page_count = 1
         self._pages: tuple[PagerItem, ...] = ()
         self._pins: tuple[PinnedSession, ...] = pinned.NONE
+        self._places: RecentPlaces = recent_places.NONE
         self._query = ""
         self._range_text = ""
         self._results: tuple[RecentItem, ...] = ()
@@ -193,6 +195,13 @@ class SessionSearchViewModel(Bindable):
         self._accounts = accounts
         self._update()
 
+    def apply_places(self, places: RecentPlaces) -> None:
+        """The servers and folder mappings changed: a server's rows name it and resume in the local folder."""
+        if places == self._places:
+            return
+        self._places = places
+        self._update()
+
     def _open_tab_menu(self, folder: str | None) -> None:
         if folder is not None:
             self.tab_menu_requested.emit(folder)
@@ -237,6 +246,7 @@ class SessionSearchViewModel(Bindable):
                     self._show_agent,
                     pinned.contains(self._pins, session.session_id, session.machine_id),
                     self._accounts,
+                    self._places,
                 ),
                 self._rows,
                 self._t,

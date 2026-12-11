@@ -107,7 +107,7 @@ def test_a_refresh_soon_after_does_not_scan_again_but_rescan_does() -> None:
         opened.view_model.rescan()
         await settle()
         assert opened.actions.scans == 2
-        assert opened.actions.named("version_feed")[-1] == (AgentKind.CLAUDE, True)
+        assert opened.actions.named("version_feed")[-1] == (None, AgentKind.CLAUDE, True)
 
     run(scenario)
 
@@ -192,7 +192,7 @@ def test_an_agent_without_installs_offers_its_install_methods() -> None:
         view_model.choose_install_method(InstallMethod.NPM)
         await settle()
         view_model.install_agent()
-        assert opened.actions.named("install_agent") == [(AgentKind.CODEX, InstallMethod.NPM)]
+        assert opened.actions.named("install_agent") == [(None, AgentKind.CODEX, InstallMethod.NPM)]
 
     run(scenario)
 
@@ -244,7 +244,7 @@ def test_a_frozen_agent_that_moved_on_goes_back_or_keeps_the_new_version() -> No
         view_model.keep_version()
 
         assert fake.named("switch_version") == [(NATIVE, "2.1.330")]
-        assert fake.named("pin_version") == [(AgentKind.CLAUDE, "2.1.332")]
+        assert fake.named("pin_version") == [(None, AgentKind.CLAUDE, "2.1.332")]
 
     run(scenario)
 

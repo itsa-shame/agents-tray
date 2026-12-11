@@ -111,6 +111,10 @@ class CardState(Bindable):
         self._launch_apps: LaunchAppsSnapshot | None = None
         self.page_turned = Event[int]()
         """The tiles turned to another page: +1 forward, -1 back (the view slides the new page in from that side)."""
+        self.folder_requested = Event[FolderState]()
+        """A server's session's Resolve: the settings open on that mapping (view_model_machines)."""
+        self.machine_requested = Event[str]()
+        """A tile's machine mark: Settings › Machines opens on that machine (its id)."""
 
     @property
     def t(self) -> Texts:
@@ -140,16 +144,6 @@ class CardState(Bindable):
     @launch_apps.setter
     def launch_apps(self, value: LaunchAppsSnapshot | None) -> None:
         self._launch_apps = value
-
-    @property
-    def folder_mappings(self) -> tuple[FolderState, ...]:
-        """The folder mappings: a server's session row says how the files of its folder stand (set by the controller;
-        the next apply() shows them)."""
-        return self._folder_mappings
-
-    @folder_mappings.setter
-    def folder_mappings(self, value: tuple[FolderState, ...]) -> None:
-        self._folder_mappings = value
 
     @property
     def search(self) -> SessionSearchViewModel:

@@ -16,10 +16,12 @@ from agents_tray.presentation.card.items import AccountItem, PageDot, TileRowIte
 from agents_tray.presentation.card.models import AccountRow
 from agents_tray.presentation.card.settings_port import PublishedState
 from agents_tray.presentation.card.view_model_state import CardState
+from agents_tray.presentation.machines import machine_states
 from agents_tray.presentation.texts import Texts
 from agents_tray.protocol.models import (
     AgentKind,
     LaunchAppsSnapshot,
+    Machine,
     SessionsSnapshot,
     TileColor,
     TileLook,
@@ -33,13 +35,15 @@ def account_rows(
     texts: Texts,
     show_agent: bool,
     apps: LaunchAppsSnapshot | None = None,
+    machines: Sequence[Machine] = (),
 ) -> list[AccountRow]:
     """Every subscription of every agent installed on its machine (its executable found there), Claude's first, this
     computer's before a server's; an agent that is not installed shows none, whatever subscriptions it has. A main
     subscription that is not signed in yet shows too: "New agent" on it starts the agent, which asks for the sign-in. A
     subscription is the default when its agent is the default agent and it is that agent's default subscription. What a
     tile shows of a server's subscription comes from that server (its usage, plan and configurations). `apps`: the
-    launch methods found (each tile's icon); None while they are not known."""
+    launch methods found (each tile's icon); None while they are not known. `machines`: the machines as last told (a
+    server's tile names its machine and says when it cannot be reached)."""
     default_agent = agents.launch_default(state.config.default_agent, snapshot.installed)
     rows: list[AccountRow] = []
     for agent in agents.ALL:
@@ -60,7 +64,18 @@ def account_rows(
             )
             config = launch_rules.for_subscription(configs, subscription.id)
             config_name = config.name if config is not None else ""
-            row = card_rows.account(subscription, plan, usage, is_default, texts, snapshot.now, show_agent)
+            machine = next((item for item in machines if item.id == subscription.machine_id), None)
+            row = card_rows.account(
+                subscription,
+                plan,
+                usage,
+                is_default,
+                texts,
+                snapshot.now,
+                show_agent,
+                machine.name if machine is not None else "",
+            )
+            available = subscription.is_local or machine_states.is_available(machine)
             app = (
                 methods_rules.find(
                     apps,
@@ -77,6 +92,10 @@ def account_rows(
             rows.append(
                 dataclasses.replace(
                     row,
+                    is_available=available,
+                    unavailable_text=""
+                    if available or machine is None
+                    else machine_states.unavailable_text(machine, texts),
                     config_name=config_name,
                     config_tip=texts.format_with(texts.configuration_tip, config_name) if config_name else "",
                     launch_app=app,
@@ -247,6 +266,7 @@ class TilesMixin(CardState):
                 self._t,
                 icon=as_icons,
                 tint=tile_looks.look_for(self._looks, row.key).color,
+                progress=self._tile_progress(row),
             )
             for row in rows
         )
@@ -265,12 +285,26 @@ class TilesMixin(CardState):
         self._set("list_tiles", self._filter_tiles(self._accounts) if layout.mode == TileMode.LIST else ())
         if self._set("tile_mode", layout.mode):
             self.changed("show_tile_rows", "show_tile_list", "view_icon")
-        # The tile's launch configuration shows after the subscription (none: nothing).
-        tip = self._default_folder if selected is None else f"{selected.launch_name} · {self._default_folder}"
+        # The tile's launch configuration shows after the subscription (none: nothing); a server's that cannot be
+        # reached says why instead.
+        if selected is None:
+            tip = self._default_folder
+        elif selected.is_available:
+            tip = f"{selected.launch_name} · {self._default_folder}"
+        else:
+            tip = selected.unavailable_text
         if self._set("new_agent_tip", tip):
             self.changed("new_agent_button_tip")
         if self._set("launch_name", selected.launch_name if selected is not None else ""):
             self.changed("has_launch_name")
+        self._after_selection(selected)
+
+    def _tile_progress(self, row: AccountRow) -> float | None:
+        """A launch's first copy on its tile (view_model_machines); None here."""
+        return None
+
+    def _after_selection(self, selected: AccountRow | None) -> None:
+        """What follows the selected tile besides the launch line (view_model_machines: "New agent" and its note)."""
 
     def _choose_selected(self, rows: Sequence[AccountRow]) -> AccountRow | None:
         kept = next((row for row in rows if row.key == self._selected_key), None)

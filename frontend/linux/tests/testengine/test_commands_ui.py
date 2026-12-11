@@ -199,3 +199,14 @@ def test_a_note_and_the_exit_are_journaled(tmp_path: Path) -> None:
     assert exited == {"delivered": True}
     assert test_rig.app.exits == 1
     assert test_rig.entries()[-1]["action"] == "exit"
+
+
+def test_a_fill_of_a_password_box_is_journaled_without_its_text(tmp_path: Path) -> None:
+    password = node("PasswordEntry", "add-machine-password", state={"isEmpty": True})
+    test_rig = rig(tmp_path, FakeTree(window("add-machine", password)))
+
+    asyncio.run(test_rig.call("fill", {"target": "add-machine-password", "text": "made-up secret"}))
+
+    entry = test_rig.entries()[-1]
+    assert entry["args"] == {"text": "(hidden)", "submit": False}
+    assert password.text == "made-up secret"

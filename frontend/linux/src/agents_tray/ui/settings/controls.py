@@ -72,12 +72,26 @@ class SelectDropDown(Gtk.DropDown):
     def __init__(self) -> None:
         super().__init__()
         self.option_keys: tuple[str, ...] = ()
+        _blank_empty_value(self)
 
     def choose_key(self, key: str) -> bool:
         if key not in self.option_keys:
             return False
         self.set_selected(self.option_keys.index(key))
         return True
+
+
+def _blank_empty_value(widget: Gtk.Widget) -> None:
+    """GTK's box shows "(None)" (in the system's language) while nothing is chosen; the WinUI box shows nothing (a
+    server not connected yet has no agents to offer)."""
+    child = widget.get_first_child()
+    while child is not None:
+        if isinstance(child, Gtk.Stack):
+            empty = child.get_child_by_name("empty")
+            if isinstance(empty, Gtk.Label):
+                empty.set_label("")
+        _blank_empty_value(child)
+        child = child.get_next_sibling()
 
 
 class Select[T]:

@@ -324,7 +324,8 @@ class ConfigurationsPart(SettingsBase):
         default_text = self._t.agent_default(default.name if default is not None else None)
         rows: list[SubscriptionConfigRow] = []
         for tile in self._tiles:
-            if tile.agent != agent:
+            # This computer's configurations: a server's subscriptions choose among the server's own (decision 4).
+            if tile.agent != agent or not tile.is_local:
                 continue
             prefix = tile.id + CHOICE_SEPARATOR
             choice = launch.choice_of(configs, tile.id)

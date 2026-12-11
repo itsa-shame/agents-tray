@@ -115,7 +115,7 @@ class PanelsMixin(CardState):
 
     def get_token(self) -> None:
         """Opens a terminal running `claude setup-token`."""
-        self._actions.open_setup_token()
+        self._actions.open_setup_token(None)
 
     def confirm_add(self) -> asyncio.Task[Any] | None:
         """The add button: adds the Claude subscription; None (nothing started) while one is being added."""
@@ -126,7 +126,7 @@ class PanelsMixin(CardState):
 
     async def _add_account(self) -> None:
         try:
-            self._set_add_error(await self._actions.add_account(self._account_name, self._account_token))
+            self._set_add_error(await self._actions.add_account(None, self._account_name, self._account_token))
             if self._add_error is None:
                 self.close_add()
         finally:

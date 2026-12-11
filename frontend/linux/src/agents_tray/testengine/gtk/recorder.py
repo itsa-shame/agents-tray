@@ -19,7 +19,7 @@ from gi.repository import Gdk, GLib, Gtk
 
 from agents_tray.testengine.element_props import element_props
 from agents_tray.testengine.gtk.tree import TEXT_FIELDS, GtkTree, TextField, automation_id
-from agents_tray.testengine.journal import ActionJournal, JournalEntry, JournalOrigin
+from agents_tray.testengine.journal import HIDDEN_TEXT, ActionJournal, JournalEntry, JournalOrigin
 from agents_tray.testengine.tree import path_of, window_name_of
 
 _log = logging.getLogger(__name__)
@@ -125,6 +125,10 @@ class InputRecorder:
         if text == before:
             return
         self._texts[id(field)] = text
+        if isinstance(field, Gtk.PasswordEntry):
+            # Typed into a password box: journaled, its text never.
+            self._write(field, "fill", {"text": HIDDEN_TEXT}, {"isEmpty": not before})
+            return
         self._write(field, "fill", {"text": text}, {"text": before})
 
     def _write(

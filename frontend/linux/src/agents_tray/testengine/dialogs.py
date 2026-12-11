@@ -32,14 +32,20 @@ class EngineDialogs:
         return await self._ask("confirm", title, message, (accept, cancel), show) == accept
 
     async def choose(
-        self, owner: object, title: str, cancel: str, destruction: str | None, buttons: Sequence[str]
+        self,
+        owner: object,
+        title: str,
+        cancel: str,
+        destruction: str | None,
+        buttons: Sequence[str],
+        message: str = "",
     ) -> str | None:
         choices = [*buttons, *((destruction,) if destruction is not None else ()), cancel]
 
         def show() -> Awaitable[str | None]:
-            return self._inner.choose(owner, title, cancel, destruction, buttons)
+            return self._inner.choose(owner, title, cancel, destruction, buttons, message)
 
-        return await self._ask("choose", title, "", tuple(choices), show)
+        return await self._ask("choose", title, message, tuple(choices), show)
 
     def close(self) -> None:
         self.answers.cancel_all(None)

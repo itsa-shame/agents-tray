@@ -111,6 +111,21 @@ SETTINGS: Final = (
 )
 """A cog with eight teeth around a ring (settings)."""
 
+PENDING: Final = (
+    "M6,3.5 L6.8,3.6 L7.5,4 L8,4.5 L8.4,5.2 L8.5,6 L8.4,6.8 L8,7.5 L7.5,8 L6.8,8.4 "
+    "L6,8.5 L5.2,8.4 L4.5,8 L4,7.5 L3.6,6.8 L3.5,6 L3.6,5.2 L4,4.5 L4.5,4 L5.2,3.6 Z"
+)
+"""A small open circle: a step that has not started."""
+
+SERVER: Final = (
+    "M1.5,1.5 L10.5,1.5 L10.5,5.25 L1.5,5.25 Z M1.5,6.75 L10.5,6.75 L10.5,10.5 L1.5,10.5 Z M3.5,3.4 L3.6,3.4 "
+    "M3.5,8.6 L3.6,8.6"
+)
+"""Two stacked units with a light each: a server (a machine other than this computer)."""
+
+DETACHED: Final = "M1.5,10.5 L4.5,7.5 M7.5,4.5 L10.5,1.5 M3.5,4.5 L5.5,6.5 M6.5,5.5 L8.5,7.5"
+"""A cord pulled apart: a server's session that no terminal here shows."""
+
 ALL: Final = MappingProxyType(
     {
         "Plus": PLUS,
@@ -149,6 +164,9 @@ ALL: Final = MappingProxyType(
         "Ide": IDE,
         "Keyboard": KEYBOARD,
         "Settings": SETTINGS,
+        "Pending": PENDING,
+        "Server": SERVER,
+        "Detached": DETACHED,
     }
 )
 """Every stroke icon by its C# name."""

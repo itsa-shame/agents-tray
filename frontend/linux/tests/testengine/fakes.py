@@ -171,6 +171,9 @@ class FakePlatform:
     async def pick_folder(self, owner: object | None, initial: str) -> str | None:
         return "/native/folder"
 
+    async def pick_file(self, owner: object | None) -> str | None:
+        return "/native/file"
+
     async def record_hotkey(self) -> KeyChord | None:
         return None
 
@@ -186,7 +189,13 @@ class FakeDialogs:
         return True
 
     async def choose(
-        self, owner: object, title: str, cancel: str, destruction: str | None, buttons: Sequence[str]
+        self,
+        owner: object,
+        title: str,
+        cancel: str,
+        destruction: str | None,
+        buttons: Sequence[str],
+        message: str = "",
     ) -> str | None:
         return buttons[0] if buttons else cancel
 

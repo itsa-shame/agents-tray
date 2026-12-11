@@ -82,7 +82,8 @@ def test_a_server_s_tiles_follow_this_computer_s_with_its_own_plan_and_agents() 
     rows = [item.row for item in view_model.accounts]
     assert [row.key for row in rows] == ["main", "build-server/main", "build-server/codex"]
     assert [row.plan for row in rows] == ["Max 5x", "Pro", "Plus"]
-    assert [tile.key for tile in settings.tiles] == ["main"]
+    # The settings get every machine's subscriptions; each page takes the ones it lists (R7).
+    assert [tile.key for tile in settings.tiles] == ["main", "build-server/main", "build-server/codex"]
 
 
 def test_a_server_not_in_the_scan_shows_no_tiles() -> None:
@@ -171,4 +172,6 @@ def test_the_folder_mappings_the_controller_sets_show_on_the_next_apply() -> Non
 
     assert EN.files_preparing not in before
     assert view_model.folder_mappings == (preparing,)
-    assert view_model.sessions[0].row.details == before.replace("site-0a1b2c3d", "site-0a1b2c3d · files: preparing")
+    # The mark comes right after the server's name (U19; no machines told here: the id stands for the name).
+    assert before.startswith(SERVER + " · ")
+    assert view_model.sessions[0].row.details == before.replace(SERVER + " · ", SERVER + " · files: preparing · ", 1)

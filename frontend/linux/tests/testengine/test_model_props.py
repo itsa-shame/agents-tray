@@ -136,4 +136,4 @@ def _commands() -> RowCommands:
     def nothing(*_args: object) -> None:
         return None
 
-    return RowCommands(nothing, nothing, nothing, nothing, nothing, nothing, nothing, nothing, nothing)
+    return RowCommands(nothing, nothing, nothing, nothing, nothing, nothing, nothing, nothing, nothing, nothing)

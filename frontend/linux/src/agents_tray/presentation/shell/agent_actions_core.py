@@ -2,7 +2,9 @@
 told to the user (the constructor and the private members of UI/Common/Shell/AgentActions.cs).
 
 C#'s partial class is split by subject: this core, the Installations page's actions (agent_actions_versions.py,
-AgentActions.Versions.cs) and the card's, the tray's and the settings' actions (agent_actions.py, AgentActions.cs).
+AgentActions.Versions.cs), the machines' (agent_actions_machines.py, AgentActions.Machines.cs), the folders'
+(agent_actions_folders.py, AgentActions.Folders.cs) and the card's, the tray's and the settings' actions
+(agent_actions.py, AgentActions.cs), each a base of the next.
 """
 
 from __future__ import annotations
@@ -11,7 +13,7 @@ import logging
 import uuid
 from collections.abc import Awaitable, Callable, Sequence
 
-from agents_tray.domain import accounts, agents, folders
+from agents_tray.domain import accounts, agents
 from agents_tray.events import Event
 from agents_tray.presentation.shell.ports import CardHost, Dialogs, PlatformActions
 from agents_tray.presentation.tasks import spawn
@@ -21,8 +23,8 @@ from agents_tray.protocol.models import (
     Account,
     AccountsChange,
     AgentKind,
-    FolderMapOutcomeMapped,
-    FolderMapOutcomeRefused,
+    FolderAnswers,
+    FolderReview,
     LaunchAppsSnapshot,
     LaunchOutcome,
     LaunchOutcomeAgentNotFound,
@@ -35,6 +37,8 @@ from agents_tray.protocol.models import (
     LaunchOutcomeHelperMissing,
     LaunchOutcomeStarted,
     LaunchRequest,
+    Machine,
+    MachineProgress,
     is_local_machine,
 )
 from agents_tray.protocol.rpc import BackendError
@@ -53,8 +57,13 @@ def every_agent() -> Sequence[AgentKind]:
     return agents.ALL
 
 
-async def _outcome_of(launch: Awaitable[LaunchOutcome]) -> LaunchOutcome:
-    """The call's outcome; a call that failed is a failed launch (logged here)."""
+async def _no_review(_review: FolderReview, _for_launch: bool) -> FolderAnswers | None:
+    """Until the controller sets the review window: nothing is mapped."""
+    return None
+
+
+async def _outcome_of(launch: Awaitable[LaunchOutcome | None]) -> LaunchOutcome | None:
+    """The call's outcome (None: a review was cancelled); a call that failed is a failed launch (logged here)."""
     try:
         return await launch
     except BackendError as error:
@@ -88,6 +97,19 @@ class AgentActionsCore:
         self.launch_call_returned = Event[str]()
         """A server's launch call returned (it waits for its folder's first pass): the id the client marked it with
         before the call, settled now."""
+        self.launch_waiting = Event[tuple[str, LaunchRequest]]()
+        """A launch on a server is on its way (its placeholder id until the call returns, and the request): the card
+        shows its folder's first pass on the tile meanwhile."""
+        self.review_folder: Callable[[FolderReview, bool], Awaitable[FolderAnswers | None]] = _no_review
+        """Shows a review in its window and waits for the answers; None when it was cancelled (the controller sets it).
+        The flag: a launch waits for it ("Copy and start")."""
+        self.name_of_machine: Callable[[str | None], str] = lambda machine_id: machine_id or ""
+        """A machine's name by its id, as the machines list has it (the controller sets it); the id while unknown."""
+        self.open_add_machine_window: Callable[[], None] = lambda: None
+        """Opens the Add machine window (the controller sets it)."""
+        self.open_clean_window: Callable[[Machine], None] = lambda _machine: None
+        """Opens the Clean window of a stored server (the controller sets it)."""
+        self._machine_progress = Event[MachineProgress]()
 
     @property
     def _state(self) -> BackendState:
@@ -108,7 +130,8 @@ class AgentActionsCore:
 
     async def _tell(self, launch: Awaitable[LaunchOutcome], error_title: str) -> bool:
         """Tells why a terminal did not open; True when it did."""
-        return await self._tell_outcome(await _outcome_of(launch), error_title)
+        outcome = await _outcome_of(launch)
+        return outcome is not None and await self._tell_outcome(outcome, error_title)
 
     async def _tell_outcome(self, outcome: LaunchOutcome, error_title: str) -> bool:
         """Tells why a terminal did not open; True when it did."""
@@ -178,40 +201,37 @@ class AgentActionsCore:
         spawn(self._launch_watched(request), _log, "launch")
 
     async def _launch_watched(self, request: LaunchRequest) -> None:
-        """A launch here; on a server, its folder mapped first when it has no mapping there, and "New agent" busy while
-        the call waits (a placeholder id, settled when it returns)."""
+        """A launch here; on a server "New agent" is busy while the call waits (a placeholder id, settled when it
+        returns; the card shows the folder's first pass on the tile), and a folder without a copy there is reviewed
+        first (the review window), mapped with the answers, then launched again once."""
         if is_local_machine(request.machine_id):
             await self._watch_launch(self._backend.launch.launch(request))
             return
         placeholder = f"{PLACEHOLDER_PREFIX}{uuid.uuid4().hex}"
         self.launch_started.emit(placeholder)
-        await self._watch_launch(self._launch_mapped(request), placeholder)
+        self.launch_waiting.emit((placeholder, request))
+        await self._watch_launch(self._launch_mapping_first(request), placeholder)
 
-    async def _launch_mapped(self, request: LaunchRequest) -> LaunchOutcome:
-        """launch.launch on a server: a folder without a mapping there yet (folderNotMapped) is mapped with its review's
-        defaults, unattended, and launched once more (that call waits for the first pass). A refused mapping comes back
-        as a failed launch, worded."""
+    async def _launch_mapping_first(self, request: LaunchRequest) -> LaunchOutcome | None:
+        """The launch, and once more after the folder was reviewed and mapped; None when the review was cancelled."""
         outcome = await self._backend.launch.launch(request)
-        if not isinstance(outcome, LaunchOutcomeFolderNotMapped):
-            return outcome
-        review = outcome.review
-        answers = folders.default_answers(review)
-        mapped = await self._backend.folders.map(review.machine_id, review.local_folder, answers)
-        if isinstance(mapped, FolderMapOutcomeMapped):
-            _log.info("launch: %s mapped to %s, launching again", review.local_folder, mapped.folder.server_folder)
-            return await self._backend.launch.launch(request)
-        if isinstance(mapped, FolderMapOutcomeRefused):
-            _log.warning("launch: %s was not mapped: %s %s", review.local_folder, mapped.reason.value, mapped.detail)
-            texts = self._texts
-            detail = mapped.detail or mapped.reason.value
-            return LaunchOutcomeFailed(error=texts.format_with(texts.folder_map_refused, detail))
-        _log.warning("launch: %s was answered with a review again", review.local_folder)
+        if isinstance(outcome, LaunchOutcomeFolderNotMapped):
+            return await self._map_then_launch(request, outcome.review)
         return outcome
 
-    async def _watch_launch(self, launch: Awaitable[LaunchOutcome], placeholder: str | None = None) -> None:
+    async def pick_folder(self) -> str | None:
+        """Lets the user pick a folder; None when cancelled (agent_actions)."""
+        raise NotImplementedError
+
+    async def _map_then_launch(self, request: LaunchRequest, review: FolderReview) -> LaunchOutcome | None:
+        """The review, the mapping with its answers, the launch again (agent_actions_folders)."""
+        raise NotImplementedError
+
+    async def _watch_launch(self, launch: Awaitable[LaunchOutcome | None], placeholder: str | None = None) -> None:
         """An agent's launch (launch.launch, sessions.attach); one that started is told by its id ("New agent" looks
-        busy until it settles), one that did not is told why. `placeholder`: the id the client marked the call with,
-        settled once it returns (after the started launch's own id is told, so "New agent" stays busy)."""
+        busy until it settles), one that did not is told why, a cancelled review not at all. `placeholder`: the id the
+        client marked the call with, settled once it returns (after the started launch's own id is told, so "New agent"
+        stays busy)."""
         try:
             outcome = await _outcome_of(launch)
             if isinstance(outcome, LaunchOutcomeStarted) and outcome.launch_id is not None:
@@ -219,7 +239,8 @@ class AgentActionsCore:
         finally:
             if placeholder is not None:
                 self.launch_call_returned.emit(placeholder)
-        await self._tell_outcome(outcome, self._texts.launch_error)
+        if outcome is not None:
+            await self._tell_outcome(outcome, self._texts.launch_error)
 
     def _default_account(self, agent: AgentKind) -> Account:
         """The subscription a request for the agent carries: its default one (a server's, maybe)."""
