@@ -56,7 +56,8 @@ starts the agent there, and `sessions.focus` of a server's session goes to the t
 `unsupported`). Added to 4 without a version change (folder mappings, stage R6): the `folders.*` methods and the
 notification `folders.changed` ([methods.md](methods.md#folders)), the [LaunchOutcome](types.md#launchoutcome) case
 `folderNotMapped` (a launch on a server in a folder without a mapping), and the server-only `folders.prepareCopy`,
-`copyRefs`, `moveCopyRefs`, `setAsideInCopy`, `removeCopy`.
+`copyRefs`, `moveCopyRefs`, `setAsideInCopy`, `removeCopy`. Added to 4 without a version change (the clients' screens,
+stage R7): [`machines.rename`](methods.md#machinesrename).
 
 ## Machines
 

@@ -207,9 +207,11 @@ public sealed class BackendProtocolTests : IAsyncLifetime
         var refused = await Refused(() => _client.Machines.ProbeAsync(
             new Domain.Machines.SetupLogin("203.0.113.10", 22, "admin", Domain.Machines.SetupAuth.Password) { Password = "pw" }));
         var keys = await Refused(() => _client.Machines.PublicKeysAsync());
+        var renamed = await Refused(() => _client.Machines.RenameAsync("build", "build box"));
 
         Assert.Equal(BackendErrorCode.Unsupported, refused.Code);
         Assert.Equal(BackendErrorCode.Unsupported, keys.Code);
+        Assert.Equal(BackendErrorCode.Unsupported, renamed.Code);
     }
 
     [Fact]

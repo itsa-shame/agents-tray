@@ -150,6 +150,20 @@ address and port unless another stored server shares them); nothing on the serve
 
 Result: `null`.
 
+### `machines.rename`
+
+Changes a stored server's name here: trimmed, 1 to 40 characters, one line (`invalidArgument` otherwise, or for an id no
+stored server has). Its id, its SSH configuration entry, its link and the server itself stay as they are; the tiles and
+sessions name it by the new name at once. `machines.changed` follows. A server's backend and a screenshot run refuse it
+(`unsupported`).
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string: a stored server |
+| `name` | string |
+
+Result: [Machine](types.md#machine): the server as stored now, with its `connection`.
+
 ### `machines.cancel`
 
 Cancels a run: the ssh of its step ends, the run answers `cancelled`.

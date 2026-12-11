@@ -110,11 +110,22 @@
               DestinationFiles="@(AgentsTrayIdePlugins->'$(OutDir)plugins\%(RecursiveDir)%(Filename)%(Extension)')"
               SkipUnchangedFiles="true"/>
         <Copy SourceFiles="@(AgentsTrayHelperFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true"/>
-        <!-- The CLI as Mutagen's ssh and scp (its mutagen-ssh folder, beside the CLI as in a release). -->
+        <!--
+          The CLI as Mutagen's ssh and scp (its mutagen-ssh folder, beside the CLI as in a release): both hosts by name from
+          the CLI's own output, not a wildcard over the helpers' folders. A test build once came out with ssh.exe alone, and
+          Mutagen needs scp to put its agent on a server, so a missing one fails the build here instead of a folder's first
+          copy later.
+        -->
         <ItemGroup>
-            <AgentsTraySshShim Include="%(AgentsTrayHelperFolder.Identity)mutagen-ssh\*.exe"/>
+            <AgentsTrayCliAssembly Include="@(AgentsTrayHelperAssembly)" Condition="'%(Filename)' == 'agents-tray-cli'"/>
+            <AgentsTraySshShim Include="@(AgentsTrayCliAssembly->'%(RootDir)%(Directory)mutagen-ssh\ssh.exe')"/>
+            <AgentsTraySshShim Include="@(AgentsTrayCliAssembly->'%(RootDir)%(Directory)mutagen-ssh\scp.exe')"/>
         </ItemGroup>
+        <Error Condition="!Exists('%(AgentsTraySshShim.FullPath)')"
+               Text="The CLI's build has no %(AgentsTraySshShim.FullPath): Mutagen's ssh and scp come from it (AgentsTray.Cli.csproj, CreateSshShimHosts)."/>
         <Copy SourceFiles="@(AgentsTraySshShim)" DestinationFolder="$(OutDir)mutagen-ssh" SkipUnchangedFiles="true"/>
+        <Error Condition="!Exists('$(OutDir)mutagen-ssh\ssh.exe') Or !Exists('$(OutDir)mutagen-ssh\scp.exe')"
+               Text="$(OutDir)mutagen-ssh lacks ssh.exe or scp.exe after the copy: a folder mapping from this build would fail."/>
         <Copy SourceFiles="@(AgentsTrayHelperNatives)" DestinationFiles="@(AgentsTrayHelperNatives->'$(OutDir)runtimes\%(RecursiveDir)%(Filename)%(Extension)')"
               SkipUnchangedFiles="true"/>
     </Target>

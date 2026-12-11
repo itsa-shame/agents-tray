@@ -23,10 +23,8 @@ public sealed class SetUpFlow(SetupContext context)
     /// <exception cref="ArgumentException">The name or the public key does not read.</exception>
     public SetUpPlan Plan(SetupSession session, SetupRequest request)
     {
-        var name = ValueChecks.Trimmed(request.Name, Machine.MaxNameLength) is { Length: > 0 } trimmed &&
-                   trimmed.Length == request.Name.Trim().Length
-            ? trimmed
-            : throw new ArgumentException($"Not a machine name: {request.Name}", nameof(request));
+        var name = Machine.CheckedName(request.Name) ??
+                   throw new ArgumentException($"Not a machine name: {request.Name}", nameof(request));
         var key = PublicKeys.Read(request.PublicKey) ??
                   throw new ArgumentException($"{request.PublicKey} holds no public key.", nameof(request));
         var endpoint = SshEndpoint.Checked(session.Login.Address, session.Login.Port, ServerLayout.ServiceUser,

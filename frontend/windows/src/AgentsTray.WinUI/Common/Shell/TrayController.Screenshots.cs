@@ -11,8 +11,8 @@ namespace AgentsTray.WinUI.Common.Shell;
 /// <summary>
 ///     <c>--screenshots &lt;folder&gt;</c>: renders the card with made-up data (the backend's demo) in dark and light (also
 ///     with the Antigravity tile selected), the session history, the settings (the subscriptions, tiles, history, launch
-///     method, versions and configurations pages, and a search), the add-subscription panel and the tray icons into PNGs for the README, then
-///     quits. The windows open off-screen; nothing is read from or written to the user's data. The MAUI client's card-tip
+///     method, versions and configurations pages, and a search), the add-subscription panel and the tray icons into PNGs for the README,
+///     and remote agents' screens over made-up servers (remote-*.png, docs/remote-agents/ui.md), then quits. The windows open off-screen; nothing is read from or written to the user's data. The MAUI client's card-tip
 ///     image is left out: WinUI shows a session's tip as a tooltip outside the card.
 /// </summary>
 internal sealed partial class TrayController
@@ -62,12 +62,14 @@ internal sealed partial class TrayController
                 _viewModel.StartAddCommand.Execute(null);
                 await CaptureCardAsync(Path.Combine(folder, $"add-subscription-{name}.png"));
                 _viewModel.CloseAdd();
+                await CaptureRemoteAsync(folder, name, !light);
             }
 
             await _backend.Settings.SetLanguageAsync(Language.Ru);
             _viewModel.Apply(await _backend.Sessions.ScanAsync(new SessionsQuery(true)), _state);
             ApplyColors(new ThemeInfo(false, false, ScreenshotAccent, false));
             await CaptureCardAsync(Path.Combine(folder, "card-ru.png"));
+            await CaptureRemoteAsync(folder, "ru", false);
             _logger.LogInformation("screenshots saved to {Folder}", folder);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException

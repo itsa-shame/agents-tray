@@ -252,6 +252,7 @@ def _answers() -> dict[str, Any]:
         "machines.update": outcomes[0],
         "machines.clean": outcomes[1],
         "machines.remove": None,
+        "machines.rename": FIXTURES["machines"]["value"][1],
         "machines.cancel": True,
         "machines.endSession": None,
     }
@@ -282,6 +283,7 @@ def test_each_server_setup_call_sends_its_method_and_named_params() -> None:
         cleaned = await machines.clean("clean-1", SERVER, None, data)
         await machines.clean("clean-2", None, SESSION, CLEAN_EVERYTHING)
         removed = await machines.remove(SERVER)
+        renamed = await machines.rename(SERVER, "build box")
         cancelled = await machines.cancel("add-1")
         ended = await machines.end_session(SESSION)
 
@@ -298,6 +300,7 @@ def test_each_server_setup_call_sends_its_method_and_named_params() -> None:
             ("machines.clean", {"run": "clean-1", "machineId": SERVER, "data": FIXTURES["clean_data"]["value"]}),
             ("machines.clean", {"run": "clean-2", "session": SESSION, "data": everything}),
             ("machines.remove", {"machineId": SERVER}),
+            ("machines.rename", {"machineId": SERVER, "name": "build box"}),
             ("machines.cancel", {"run": "add-1"}),
             ("machines.endSession", {"session": SESSION}),
         ]
@@ -308,6 +311,7 @@ def test_each_server_setup_call_sends_its_method_and_named_params() -> None:
         assert set_up == updated == from_json(obj(MachineRunOutcome), answers["machines.setUp"])
         assert cleaned.kept_packages == ("libssl3",)
         assert (removed, cancelled, ended) == (None, True, None)
+        assert renamed.id == FIXTURES["machines"]["value"][1]["id"]
         await remote.close()
 
     asyncio.run(run())

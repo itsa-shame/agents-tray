@@ -18,7 +18,8 @@ needs carries one.
 - Composite controls (`CardButton`, `SelectBox`, `RadioRow`) take the id on the control itself; the engine finds the
   tap inside it. Parts with no id of their own are never targets.
 - Renaming an id changes the specs that use it in the same commit.
-- Windows are named after their page: `card`, `history`, `settings` (`VisualTree.WindowName`).
+- Windows are named after their page: `card`, `history`, `settings`, and remote agents' `add-machine`, `clean-machine`,
+  `folder-review` (`VisualTree.WindowName`; the Windows client registers them in `OpenWindows`).
 
 ## Ids
 
@@ -70,4 +71,27 @@ needs carries one.
 | settings | `versions-feed-status`, `versions-switch-help`, `versions-still-updating` | the feed's line (`latest X · checked HH:MM`), what a switch runs, the updates-still-on note |
 | settings | `versions-updates-title`, `versions-freeze`, `versions-freeze-help`, `versions-updates-note` | the **Updates** title (`isMatch` when a search hits it), **Freeze updates**, what it writes, who updates the install |
 | settings | `versions-drift`, `versions-drift-text`, `versions-switch-back`, `versions-keep` | a frozen agent that moved on: the warning, **Switch back to …**, **Keep …** |
+| card | `tile:<machine>/<id>` | a server's subscription's tile (its key); its mark `tile-machine`, a launch's first-copy bar `tile-progress`; the details' `details-unavailable` (why its machine cannot be reached) |
+| card | `card-launch-note` | under the launch line: a first copy's progress, or why the selected server cannot be reached |
+| card | `session:<id>` of a server | also `session-machine` (the server mark), `session-detached`, `session-attaching` (the ring), and the hover buttons `attach` (detached) and `resolve` (conflicts or a diverged branch) |
+| settings | `settings-nav:Machines` | Settings › Machines |
+| settings | `machines-add`, `machines-remove`, `machines-rename` | the machines table's "+ − ✎" |
+| settings | `machines-rows` | the rows; each `machine:<id>` (`machine:local` first; `model`: `Name`, `Address`, `State`, `IsSelected`, `IsEditing`) with its cells `name`, `address`, `state`; while renamed `machine-name`, `machine-name-save` |
+| settings | `machine-details`, `machine-connection`, `machine-problem`, `machine-address`, `machine-key`, `machine-build` | the selected server's details |
+| settings | `machine-update`, `machine-update-help`, `machine-update-done`, `machine-clean`, `machine-subscriptions`, `machine-installs` | Update (its steps `run-step:*` under it), Clean…, the links to its pages |
+| settings | `folders-add`, `folders-unmap`, `folders-rows`, `folders-empty` | the server's folders table; rows `folder:<local folder>` |
+| settings | `folder-details`, `folder-state`, `folder-facts`, `folder-exchange`, `folder-open` | the selected mapping |
+| settings | `folder-conflicts`, `conflict:<path>`, `diverged:<ref>` with `keep-local`, `keep-server` | its conflicts and diverged refs |
+| settings | `folder-problems`, `folder-problem:<FolderProblemKind>` | its problems |
+| settings | `folder-patterns`, `folder-save-patterns`, `folder-patterns-error`, `folder-git-rules` | its own patterns and git's rules |
+| settings | `subscriptions-machine`, `subscriptions-machine-note`, `versions-machine`, `versions-machine-note` | the machine select on Subscriptions and Installations (options: machine ids, `local` first) and a server's not-connected note |
+| add-machine | `add-machine-steps`, `add-machine-back`, `add-machine-busy`, `add-machine-error` | the step header, Back, a call on its way, the step's problem |
+| add-machine | `add-machine-address`, `add-machine-port`, `add-machine-login`, `add-machine-auth:<SetupAuth>`, `add-machine-key-file`, `add-machine-browse`, `add-machine-password`, `add-machine-password-again`, `add-machine-next` | Server |
+| add-machine | `add-machine-key-type`, `add-machine-fingerprint`, `add-machine-key-trusted`, `add-machine-key-moved`, `add-machine-trust` | Host key |
+| add-machine | `add-machine-name`, `add-machine-key`, `add-machine-new-key`, `add-machine-no-keys`, `add-machine-agent:<AgentKind>`, `add-machine-note`, `add-machine-check` | Access |
+| add-machine | `add-machine-findings`, `add-machine-refusal`, `add-machine-existing`, `add-machine-setup`, `add-machine-clean-first` | Check |
+| add-machine | `add-machine-cancel-run`, `add-machine-retry`, `add-machine-done`, `add-machine-close` | Install |
+| add-machine, clean-machine, settings | `run-steps`, `run-step:<step>[:<agent>]` (`model`: `Name`, `State`, `IsCurrent`), `run-output`, `run-output-toggle`, `run-failure` | a run's steps (`run-step:agent:Codex`), its output and its failure |
+| clean-machine, add-machine | `clean-intro`, `clean-sign-ins`, `clean-transcripts`, `clean-projects`, `clean-all-note`, `clean-keep-note`, `clean-confirm`, `clean-cancel-run`, `clean-result`, `clean-kept`, `clean-close` | the clean's choices, run and result |
+| folder-review | `review-intro`, `review-git-rules`, `review-ignored-now`, `review-patterns`, `review-crlf`, `review-crlf:Lf`, `review-crlf:Crlf`, `review-crlf-uncommitted`, `review-error`, `review-confirm`, `review-cancel` | a folder's review before its first copy |
 | any | `select-option:<value>` | an option's row in an open select's list (`SelectOption.IdOf`) |

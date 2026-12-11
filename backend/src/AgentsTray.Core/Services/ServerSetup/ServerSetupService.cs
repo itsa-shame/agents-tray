@@ -141,6 +141,18 @@ public sealed class ServerSetupService : IServerSetupService
         _context.Logger.LogInformation("setup: forgot the server {Id}", server.Id);
     }
 
+    public Machine Rename(string machineId, string name)
+    {
+        var server = Stored(machineId);
+        var renamed = server with
+        {
+            Name = Machine.CheckedName(name) ?? throw new ArgumentException($"Not a machine name: {name}", nameof(name))
+        };
+        if (renamed.Name != server.Name) _context.Store.Save(renamed);
+        _context.Logger.LogInformation("setup: renamed the server {Id}", server.Id);
+        return renamed;
+    }
+
     public bool Cancel(string run)
     {
         lock (_gate)

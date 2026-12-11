@@ -24,10 +24,10 @@ public sealed class ContentDialogs : IDialogs
     ///     button; the dialogs the app asks never offer more.
     /// </summary>
     public async Task<string?> ChooseAsync(XamlRoot root, string title, string cancel, string? destruction,
-        IReadOnlyList<string> buttons)
+        IReadOnlyList<string> buttons, string message = "")
     {
         var choices = (destruction is null ? buttons : [destruction, .. buttons]).Take(2).ToList();
-        var dialog = Dialog(root, title, "", cancel);
+        var dialog = Dialog(root, title, message, cancel);
         if (choices.Count > 0) dialog.PrimaryButtonText = choices[0];
         if (choices.Count > 1) dialog.SecondaryButtonText = choices[1];
         return await dialog.ShowAsync() switch

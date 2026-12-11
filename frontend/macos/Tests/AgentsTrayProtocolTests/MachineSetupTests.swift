@@ -218,6 +218,7 @@ struct MachineSetupTests {
         (BackendMethod.machinesUpdate, "machines.update"),
         (BackendMethod.machinesClean, "machines.clean"),
         (BackendMethod.machinesRemove, "machines.remove"),
+        (BackendMethod.machinesRename, "machines.rename"),
         (BackendMethod.machinesCancel, "machines.cancel"),
         (BackendMethod.machinesEndSession, "machines.endSession")
     ])

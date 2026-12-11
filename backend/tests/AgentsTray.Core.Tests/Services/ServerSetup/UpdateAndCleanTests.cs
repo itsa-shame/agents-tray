@@ -169,6 +169,20 @@ public sealed class UpdateAndCleanTests : IDisposable
         Assert.Throws<ArgumentException>(() => _setup.Service.Remove("twin"));
     }
 
+    [Fact]
+    public void A_renamed_server_keeps_its_id_and_endpoint_and_takes_a_checked_name_only()
+    {
+        var renamed = _setup.Service.Rename(Build.Id, "  build box  ");
+
+        Assert.Equal("build box", renamed.Name);
+        Assert.Equal(Build with { Name = "build box" }, _setup.Store.Servers.Find(Build.Id));
+        Assert.Throws<ArgumentException>(() => _setup.Service.Rename(Build.Id, " "));
+        Assert.Throws<ArgumentException>(() => _setup.Service.Rename(Build.Id, "two\nlines"));
+        Assert.Throws<ArgumentException>(() => _setup.Service.Rename(Build.Id, new string('x', 41)));
+        Assert.Throws<ArgumentException>(() => _setup.Service.Rename("unknown", "lab"));
+        Assert.Equal("build box", _setup.Store.Servers.Find(Build.Id)?.Name);
+    }
+
     /// <summary>A reporting command's words, its job token left out: <c>exec sh -c '…; echo agents-tray-exit:$?'</c>.</summary>
     private static string Words(string command)
     {

@@ -15,19 +15,19 @@ namespace AgentsTray.WinUI.Common.Shell;
 /// </summary>
 public sealed partial class AgentActions
 {
-    public Task<VersionsSnapshot> ScanVersionsAsync()
+    public Task<VersionsSnapshot> ScanVersionsAsync(string? machineId)
     {
-        return backend.Installations.SnapshotAsync(MachineIds.Local);
+        return backend.Installations.SnapshotAsync(machineId ?? MachineIds.Local);
     }
 
-    public Task<AgentFeed> VersionFeedAsync(AgentKind agent, bool refresh)
+    public Task<AgentFeed> VersionFeedAsync(string? machineId, AgentKind agent, bool refresh)
     {
-        return backend.Installations.FeedAsync(MachineIds.Local, agent, refresh);
+        return backend.Installations.FeedAsync(machineId ?? MachineIds.Local, agent, refresh);
     }
 
-    public Task<AgentFeed?> CachedVersionFeedAsync(AgentKind agent)
+    public Task<AgentFeed?> CachedVersionFeedAsync(string? machineId, AgentKind agent)
     {
-        return backend.Installations.CachedFeedAsync(MachineIds.Local, agent);
+        return backend.Installations.CachedFeedAsync(machineId ?? MachineIds.Local, agent);
     }
 
     public Task<SwitchPlan> PlanSwitchAsync(AgentInstall install, string version)
@@ -35,20 +35,23 @@ public sealed partial class AgentActions
         return backend.Installations.PlanSwitchAsync(install, version);
     }
 
-    public Task<IReadOnlyList<InstallMethod>> InstallMethodsAsync(AgentKind agent)
+    public Task<IReadOnlyList<InstallMethod>> InstallMethodsAsync(string? machineId, AgentKind agent)
     {
-        return backend.Installations.InstallMethodsAsync(MachineIds.Local, agent);
+        return backend.Installations.InstallMethodsAsync(machineId ?? MachineIds.Local, agent);
     }
 
-    public Task<SwitchPlan> PlanInstallAsync(AgentKind agent, InstallMethod method)
+    public Task<SwitchPlan> PlanInstallAsync(string? machineId, AgentKind agent, InstallMethod method)
     {
-        return backend.Installations.PlanInstallAsync(MachineIds.Local, agent, method);
+        return backend.Installations.PlanInstallAsync(machineId ?? MachineIds.Local, agent, method);
     }
 
-    /// <summary>A terminal installing the agent by the method: the CLI plans the command again and runs it.</summary>
-    public void InstallAgent(AgentKind agent, InstallMethod method)
+    /// <summary>
+    ///     A terminal installing the agent by the method: the CLI plans the command again and runs it (a server's through
+    ///     ssh there).
+    /// </summary>
+    public void InstallAgent(string? machineId, AgentKind agent, InstallMethod method)
     {
-        _ = TellAsync(backend.Launch.InstallAsync(MachineIds.Local, agent, method), T.LaunchError);
+        _ = TellAsync(backend.Launch.InstallAsync(machineId ?? MachineIds.Local, agent, method), T.LaunchError);
     }
 
     public Task<SwitchPlan> PlanUninstallAsync(AgentInstall install)
@@ -71,11 +74,11 @@ public sealed partial class AgentActions
         _ = SwitchVersionAsync(install, version);
     }
 
-    /// <summary>The version the tray keeps the agent at (agent_versions.pinned).</summary>
-    public void PinVersion(AgentKind agent, string version)
+    /// <summary>The version the tray keeps the agent at on the machine (agent_versions.pinned; a server's there).</summary>
+    public void PinVersion(string? machineId, AgentKind agent, string version)
     {
-        SaveVersionPref(agent,
-            State.Config.Versions.For(agent) with { Pinned = SemanticVersion.Parse(version)?.ToString() });
+        SaveVersionPref(machineId, agent,
+            State.VersionsOf(machineId).For(agent) with { Pinned = SemanticVersion.Parse(version)?.ToString() });
     }
 
     /// <summary>
@@ -89,7 +92,7 @@ public sealed partial class AgentActions
             {
                 var installs = await backend.Installations.SetFreezeAsync(MachineIds.Local, agent, frozen);
                 var tray = installs.Chosen(State.Config);
-                SaveVersionPref(agent,
+                SaveVersionPref(null, agent,
                     State.Config.Versions.For(agent) with { Pinned = frozen ? tray?.Version : null });
                 _logger.LogInformation("versions: {Agent} updates {State}", AgentKinds.Code(agent),
                     frozen ? "frozen at " + (tray?.Version ?? "?") : "thawed");
@@ -99,6 +102,35 @@ public sealed partial class AgentActions
                 _logger.LogError(error, "versions: could not {Change} {Agent}", frozen ? "freeze" : "thaw",
                     AgentKinds.Code(agent));
                 _ = InfoAsync(T.ActionError, error.Message);
+            }
+    }
+
+    /// <summary>
+    ///     A server's drafted installs and freezes (its own settings, decision 4): the install the tray runs and the version
+    ///     a freeze keeps are saved there; a freeze written there. A failure is told; the rest goes on.
+    /// </summary>
+    public async Task ApplyServerVersionsAsync(string machineId, VersionChoices choices)
+    {
+        foreach (var (agent, executable) in choices.Installs)
+            await ChangeAsync(() => backend.Settings.SetVersionPrefAsync(machineId, agent,
+                State.VersionsOf(machineId).For(agent) with { Install = executable }));
+
+        foreach (var (agent, frozen) in choices.Freezes)
+            try
+            {
+                var installs = await backend.Installations.SetFreezeAsync(machineId, agent, frozen);
+                var prefs = State.VersionsOf(machineId).For(agent);
+                var tray = installs.Find(prefs.Install) ?? installs.Default;
+                await ChangeAsync(() => backend.Settings.SetVersionPrefAsync(machineId, agent,
+                    prefs with { Pinned = frozen ? tray?.Version : null }));
+                _logger.LogInformation("versions: {Agent} updates on {Machine} {State}", AgentKinds.Code(agent),
+                    machineId, frozen ? "frozen" : "thawed");
+            }
+            catch (BackendException error)
+            {
+                _logger.LogError(error, "versions: could not {Change} {Agent} on {Machine}",
+                    frozen ? "freeze" : "thaw", AgentKinds.Code(agent), machineId);
+                await InfoAsync(T.ActionError, error.Message);
             }
     }
 
@@ -114,12 +146,12 @@ public sealed partial class AgentActions
     private async Task SwitchVersionAsync(AgentInstall install, string version)
     {
         if (await TellAsync(backend.Launch.SwitchAsync(install, version), T.LaunchError) &&
-            State.Config.Versions.For(install.Agent).Pinned is not null)
-            PinVersion(install.Agent, version);
+            State.VersionsOf(install.MachineId).For(install.Agent).Pinned is not null)
+            PinVersion(install.MachineId, install.Agent, version);
     }
 
-    private void SaveVersionPref(AgentKind agent, AgentVersionPref pref)
+    private void SaveVersionPref(string? machineId, AgentKind agent, AgentVersionPref pref)
     {
-        Change(() => backend.Settings.SetVersionPrefAsync(MachineIds.Local, agent, pref));
+        Change(() => backend.Settings.SetVersionPrefAsync(machineId ?? MachineIds.Local, agent, pref));
     }
 }

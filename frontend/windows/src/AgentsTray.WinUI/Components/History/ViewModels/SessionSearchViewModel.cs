@@ -26,6 +26,7 @@ public sealed class SessionSearchViewModel : ObservableObject
     private readonly RowCommands _rows;
     private readonly ICommand _tabMenu;
     private AccountsState? _accounts;
+    private RecentPlaces _places = RecentPlaces.None;
     private string? _error;
     private string? _folder;
     private HistoryFolders _folders = HistoryFolders.None;
@@ -220,6 +221,15 @@ public sealed class SessionSearchViewModel : ObservableObject
         Update();
     }
 
+    /// <summary>The servers and folder mappings changed: a server's rows name it and resume in the local folder.</summary>
+    public void ApplyPlaces(RecentPlaces places)
+    {
+        if (places == _places) return;
+
+        _places = places;
+        Update();
+    }
+
     private void GoToPage(int page)
     {
         if (page < 0 || page >= _pageCount || page == _page) return;
@@ -242,7 +252,8 @@ public sealed class SessionSearchViewModel : ObservableObject
         Results = view.Results
             .Select(session =>
                 new RecentItem(
-                    CardRows.Recent(session, T, _now, _showAgent, _pins.Contains(session.MachineId, session.SessionId), _accounts), _rows,
+                    CardRows.Recent(session, T, _now, _showAgent, _pins.Contains(session.MachineId, session.SessionId), _accounts,
+                        _places), _rows,
                     T)
                 {
                     InHistory = true

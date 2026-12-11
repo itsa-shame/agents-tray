@@ -5,14 +5,17 @@ using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.WinUI.Components.Card.Models;
+using AgentsTray.WinUI.Components.Folders.ViewModels;
+using AgentsTray.WinUI.Components.Machines.ViewModels;
 
 namespace AgentsTray.WinUI.Components.Settings.ViewModels;
 
 /// <summary>
 ///     What the settings change; implemented by the shell's AgentActions over the backend. What returns a value is
-///     asynchronous: the backend answers it.
+///     asynchronous: the backend answers it. A subscription's or an install's call names its machine (null = this
+///     computer); the Machines page's calls are the machines' and folders' own.
 /// </summary>
-public interface ISettingsActions
+public interface ISettingsActions : IMachinesActions, IFoldersActions
 {
     /// <summary>OK / Apply: saves the drafted changes (language, default subscription, folder, terminal, shortcuts) at once.</summary>
     void ApplySettings(SettingsDraft draft);
@@ -21,28 +24,29 @@ public interface ISettingsActions
     Task<string?> PickFolderAsync();
 
     /// <summary>Renames a subscription; returns the error text, or null when it was renamed.</summary>
-    Task<string?> RenameAccountAsync(string id, string name);
+    Task<string?> RenameAccountAsync(string? machineId, string id, string name);
 
     /// <summary>Removes a subscription after asking (Codex, Antigravity: keep or delete its folder).</summary>
     Task RemoveAccountAsync(AccountRow row);
 
     /// <summary>Adds a Claude subscription; returns the error text, or null when it was added.</summary>
-    Task<string?> AddAccountAsync(string name, string token);
+    Task<string?> AddAccountAsync(string? machineId, string name, string token);
 
     /// <summary>What the agent's main folder has to copy into a new subscription's folder (Codex, Antigravity).</summary>
-    Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent);
+    Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent);
 
     /// <summary>
     ///     Adds a Codex or Antigravity subscription with the chosen items copied, then opens its sign-in; returns the
     ///     error text, or null when it was added.
     /// </summary>
-    Task<string?> AddFolderAccountAsync(AgentKind agent, string name, IReadOnlyCollection<SeedItem> items);
+    Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,
+        IReadOnlyCollection<SeedItem> items);
 
-    /// <summary>Opens a terminal running <c>claude setup-token</c>.</summary>
-    void OpenSetupToken();
+    /// <summary>Opens a terminal running <c>claude setup-token</c> on the machine (a server's through ssh).</summary>
+    void OpenSetupToken(string? machineId);
 
-    /// <summary>Signs Codex or Antigravity in, in a terminal.</summary>
-    void SignIn(AgentKind agent);
+    /// <summary>Signs Codex or Antigravity in on the machine, in a terminal.</summary>
+    void SignIn(string? machineId, AgentKind agent);
 
     void OpenDataFolder();
 
@@ -61,16 +65,16 @@ public interface ISettingsActions
     void CancelHotkeyRecording();
 
     /// <summary>Every install of every agent and the freeze states, scanned on a background thread.</summary>
-    Task<VersionsSnapshot> ScanVersionsAsync();
+    Task<VersionsSnapshot> ScanVersionsAsync(string? machineId);
 
     /// <summary>
     ///     The versions an agent can be switched to: cached while fresh (unless <paramref name="refresh" />), else
     ///     fetched; throws when the feed fails.
     /// </summary>
-    Task<AgentFeed> VersionFeedAsync(AgentKind agent, bool refresh);
+    Task<AgentFeed> VersionFeedAsync(string? machineId, AgentKind agent, bool refresh);
 
     /// <summary>The cached version list, however old; null before the first fetch.</summary>
-    Task<AgentFeed?> CachedVersionFeedAsync(AgentKind agent);
+    Task<AgentFeed?> CachedVersionFeedAsync(string? machineId, AgentKind agent);
 
     /// <summary>How the install would move to the version (the page shows the command or why it cannot).</summary>
     Task<SwitchPlan> PlanSwitchAsync(AgentInstall install, string version);
@@ -79,16 +83,16 @@ public interface ISettingsActions
     void SwitchVersion(AgentInstall install, string version);
 
     /// <summary>"Keep": the version the agent's updates are frozen at becomes <paramref name="version" />.</summary>
-    void PinVersion(AgentKind agent, string version);
+    void PinVersion(string? machineId, AgentKind agent, string version);
 
     /// <summary>The methods an agent without installs can be installed with here, its own installer first.</summary>
-    Task<IReadOnlyList<InstallMethod>> InstallMethodsAsync(AgentKind agent);
+    Task<IReadOnlyList<InstallMethod>> InstallMethodsAsync(string? machineId, AgentKind agent);
 
     /// <summary>The command the method installs the agent with (the page shows it, or why it cannot run).</summary>
-    Task<SwitchPlan> PlanInstallAsync(AgentKind agent, InstallMethod method);
+    Task<SwitchPlan> PlanInstallAsync(string? machineId, AgentKind agent, InstallMethod method);
 
     /// <summary>Opens a terminal installing the agent with the method (<c>agents-tray-cli install</c>).</summary>
-    void InstallAgent(AgentKind agent, InstallMethod method);
+    void InstallAgent(string? machineId, AgentKind agent, InstallMethod method);
 
     /// <summary>What removing the install runs or removes (the page shows it, or why it cannot).</summary>
     Task<SwitchPlan> PlanUninstallAsync(AgentInstall install);
@@ -98,4 +102,7 @@ public interface ISettingsActions
 
     /// <summary>OK / Apply: writes the drafted freezes (off the UI thread) and keeps the versions they froze at.</summary>
     Task ApplyFreezesAsync(VersionChoices choices);
+
+    /// <summary>OK / Apply: a server's drafted installs and freezes written there (its own settings, decision 4).</summary>
+    Task ApplyServerVersionsAsync(string machineId, VersionChoices choices);
 }

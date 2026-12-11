@@ -14,6 +14,15 @@ public sealed record RecentRow(string SessionId, string Title, string Details, s
 
     public bool IsLocal => Domain.Config.Machines.MachineIds.IsLocal(MachineId);
 
+    /// <summary>A server's session: the local folder its copy is of (<see cref="Helpers.RecentPlaces" />); null when none.</summary>
+    public string? LocalFolder { get; init; }
+
+    /// <summary>
+    ///     Where Resume starts the agent: this computer's folder, or for a server's session the local folder its copy is
+    ///     of (the launch finds the copy through the mapping); null when no mapping is left.
+    /// </summary>
+    public string? ResumeFolder => IsLocal ? Cwd : LocalFolder;
+
     /// <summary>The Codex subscription whose folder holds the thread; resuming runs there.</summary>
     public string? AccountId { get; init; }
 

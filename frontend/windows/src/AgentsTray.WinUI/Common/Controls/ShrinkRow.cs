@@ -64,6 +64,15 @@ public sealed partial class ShrinkRow : Panel
     protected override Size ArrangeOverride(Size finalSize)
     {
         var children = Visible();
+        if (_widths.Length != children.Count)
+        {
+            // A child turned visible or collapsed since the last measure (a button's text set after it showed): it is
+            // placed at its own width now and the row measures again, instead of leaving it out until something else
+            // changes.
+            _widths = children.Select(child => child.DesiredSize.Width).ToArray();
+            InvalidateMeasure();
+        }
+
         var x = 0.0;
         for (var i = 0; i < children.Count && i < _widths.Length; i++)
         {

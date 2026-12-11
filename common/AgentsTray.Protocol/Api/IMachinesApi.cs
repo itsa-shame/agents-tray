@@ -54,6 +54,12 @@ public interface IMachinesApi
     /// <summary>Forgets a stored server here; nothing on the server changes.</summary>
     Task RemoveAsync(string machineId, CancellationToken cancel = default);
 
+    /// <summary>
+    ///     A stored server's name changed here (trimmed, 1 to 40, one line); its id, its link and the server stay as they
+    ///     are. The machine as stored now; <c>machines.changed</c> follows.
+    /// </summary>
+    Task<Machine> RenameAsync(string machineId, string name, CancellationToken cancel = default);
+
     /// <summary>Cancels a run; false when none of that id runs.</summary>
     Task<bool> CancelAsync(string run, CancellationToken cancel = default);
 

@@ -69,7 +69,8 @@ backend\src\AgentsTray.Domain     net10.0, no references: the domain models, wit
                           ViewChoice, TerminalAppChoice, VersionChoices: installs and freezes), FolderChoices (folder
                           menu lists); Machines\ (docs/remote-agents/PLAN.md): Machine (this computer, MachineIds.Local
                           `local`, never stored; or a server: SshEndpoint (address, port, user, identity file path, each
-                          checked as ssh would read it), known build, its link's Connection (never stored)), MachineIds (IsLocal: null or `local`; a server's
+                          checked as ssh would read it), known build, its link's Connection (never stored); CheckedName:
+                          a server's name as setup and a rename store it, trimmed, 1 to 40, one line), MachineIds (IsLocal: null or `local`; a server's
                           id from its name), StoredMachines (config's servers, this computer left out), FolderMapping
                           (+ FolderMappingKey: machine, local folder, server folder, ignores, LineEndingChoice, the refs
                           of the last exchange) + FolderMappings. What belongs to a machine carries its MachineId (null =
@@ -120,7 +121,7 @@ common\AgentsTray.Protocol  net10.0, references Domain: the backend as a client 
                           IBackend: IBackendState (the settings and subscriptions as last published, BackendInfo, Changed
                           after the save) + one asynchronous API per area: IMachinesApi (this computer, then the stored
                           servers; adding, updating and cleaning a server: host key, public keys, probe, setUp, update,
-                          clean, remove, cancel, endSession; Progress and Changed), ISessionsApi (scan, history, recent folders, focus, stop), ISubscriptionsApi,
+                          clean, remove, rename (R7), cancel, endSession; Progress and Changed), ISessionsApi (scan, history, recent folders, focus, stop), ISubscriptionsApi,
                           ISettingsApi, IInstallationsApi (snapshot, scans, feeds, plans, freeze), ILaunchApi (the
                           terminals, ScriptFailed; the `*Command` methods a server's backend answers); IFoldersApi (folder
                           mappings: list, map, unmap, setIgnores, resolve, exchange, Changed; the copies' methods a server's
@@ -542,14 +543,21 @@ frontend\windows\src\AgentsTray.WinUI  the Windows client (agents-tray.exe; net1
                           see Traps). Program.Main (the single instance before WinUI starts), App (logging, the backend,
                           TrayController). Common\ (Mvvm: RelayCommand; Controls: the card's controls, x:Bind's functions
                           in Ui, Hover, Tap/Submit, BindableItems; Platform: IPlatformShell and the menu model; Shell:
-                          TrayController with its partials Menus, History, Settings, Panels, AgentActions, TrayMenus,
-                          ContentDialogs, OpenWindows), Components\ (Card, History, Settings, Tips, Menus: XAML views over
-                          the view models), Design\, Resources\ (Theme.xaml, the texts) — view models, texts and drawing
-                          math copied from the MAUI UI (docs/native-clients/PLAN.md, stage W); Platform\ (Windows: the
-                          shell, CardWindow, PanelWindow, the tray icon and its Win32 menu, global shortcuts, terminal focus
-                          through UI Automation's COM API, screen geometry, theme). TestEngine\ only in a test build
-                          (-p:TestEngine=true): the e2e engine on WinUI's tree (the MAUI engine's protocol, locators,
-                          window names and journal). A Debug build copies the CLI and the backend beside the app
+                          TrayController with its partials Menus, History, Settings, Panels, Machines (the machines, the
+                          runs' progress, the Add machine, Clean and folder review windows), Screenshots(.Machines),
+                          AgentActions (+ .Machines, .Folders: remote agents' calls), TrayMenus, ContentDialogs,
+                          OpenWindows; Demo\: made-up servers for --screenshots), Components\ (Card, History, Settings,
+                          Tips, Menus, and remote agents' Machines: Settings › Machines, Add machine, a run's steps, Clean;
+                          Folders: the review before a first copy, a mapping's details — docs/remote-agents/ui.md: XAML views
+                          over the view models), Design\, Resources\ (Theme.xaml, the texts; Texts.Machines/.Folders word
+                          remote agents' kinds) — view models, texts and drawing math copied from the MAUI UI
+                          (docs/native-clients/PLAN.md, stage W), remote agents' written here first (R7) for the macOS and
+                          Linux clients to port; Platform\ (Windows: the shell, CardWindow, PanelWindow, the tray icon and
+                          its Win32 menu, global shortcuts, terminal focus through UI Automation's COM API, screen geometry,
+                          theme, the folder and file pickers). TestEngine\ only in a test build (-p:TestEngine=true): the
+                          e2e engine on WinUI's tree (the MAUI engine's protocol, locators, window names and journal). A
+                          Debug build copies the CLI, the backend and the CLI's mutagen-ssh\ssh.exe and scp.exe beside the
+                          app (the build fails when either shim is missing)
 frontend\macos            the macOS client: a Swift package (tools 6.0, macOS 14, Swift 6 strict concurrency; built with
                           `swift build`, not part of a .NET solution) and its bundle (Bundle\Info.plist,
                           scripts\build-app.sh: the app, the icon, the backend and the CLI in Contents\Helpers, a
@@ -649,7 +657,11 @@ backend\tests\AgentsTray.Persistence.Tests   the database on temp files: schema,
                           migrated, a schema 4 one whose rows stay this computer's and take a server's beside them
                           (SchemaUpgradeTests); InMemory\ the repositories over lists (ItemSync's tests)
 frontend\windows\tests\AgentsTray.WinUI.Tests  the Windows client's copy of the UI tests (the logic it copied:
-                          design, the components' builders, texts, menus) and its ArchitectureTests; starts no XAML
+                          design, the components' builders, texts, menus), remote agents' view models and helpers
+                          (Components\Machines: Add machine's steps over FakeMachineActions, the run's steps, Clean, the
+                          Machines page; Components\Folders: states, patterns, the review, a mapping's details;
+                          Card\ServerRowsTests; Resources\RemoteTextsTests: every kind worded in both languages) and its
+                          ArchitectureTests; starts no XAML
 frontend\maui\tests\AgentsTray.UI.Tests  mirrors the UI's folders: Design (palette, marks, rings, row widths, SVG paths, tile tints,
                           the tray icon raster), Components\ Card (card rows, tiles, recent list), History (session
                           search), Settings (settings tree and search, shortcuts, versions page), Tips (session tips),
@@ -1095,6 +1107,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Protocol 4: the local backend merges every stored server's subscriptions, own settings, usage, installs and sessions into its answers (stamped with the machine) and routes a call naming a server to that server's backend (`MachineRouter`); a setting or a map names a subscription by its key, the id here and `<machineId>/<id>` on a server | A subscription's id is unique within its machine only (every server has a `main`), so tile looks, launch-method choices, defaults and usage keyed by id collided; the key keeps this computer's values as they were (stored rows and the wire), and the meaning changed for an older client, hence the version. What lives in a server's database (subscriptions, launch-configuration and version choices, installs, freezes) is changed there; the local user's choices about a server (its tiles' looks, launch methods, the default, pins) are saved here and go when the server is forgotten. An answer about this computer never waits for a server: each scan starts the next read of every server and takes the server's part as it stands (`readAt`, `stale`); while a server is unreachable its subscriptions and last usage stay, its sessions do not (nothing can act on them). |
 | On a server a sign-in, `claude setup-token` and a CLI's install, switch or uninstall run in a terminal here through `ssh -t`, the command being the server backend's own (`launch.*Command`: absolute paths, its PATH with `~/.local/bin` first, the Antigravity freeze, Codex's `--device-auth`) | The server has no desktop and its CLIs need a person at a terminal (links to open, codes to paste, sudo or installer questions); the server knows its own paths and choices, so the local side only wraps them. An SSH login's PATH lacks `~/.local/bin` and may hold a machine's own copy of a CLI first (an npm Codex in `/usr/local/bin`); a freeze in `~/.config/environment.d` reaches no SSH login, so the commands carry what they need. The server's backend also writes the agents' status lines to its own CLI (no installer runs there), so a server's limits come as on a desktop. |
 | A server's backend is reached by the system's `ssh` running `agents-tray-cli relay` there, with the tray's own SSH configuration (`<data>/ssh/config`, `-F`): a Host entry per server, then an `Include` of the user's `~/.ssh/config`; the C# client talks to it over the ssh process (`ServerConnector`) | No port is opened anywhere, and the relay, the terminals and Mutagen share one description of a server (docs/remote-agents/PLAN.md, decisions 6 and 8). ssh takes the first value per keyword, so the tray's entries win for its hosts and the user's file adds a jump host or an agent; the user's files are never written. The relay's ssh never asks (`BatchMode`); the server's backend must be of this protocol and build, else the server part needs an update. Every ssh child gets a kill timeout, and a command whose result matters reports its exit code in its output (`RemoteCommand.Reporting`): the Windows client now and then crashes at exit and loses it (see Traps). |
+| Remote agents' screens (R7, Windows first; docs/remote-agents/ui.md): Settings › Machines as a top-level page (a table of machines, the selected server's details and folders), a server's subscriptions and CLIs on the existing Subscriptions and Installations pages through a Machine select, Add machine / Clean / a folder's review as windows of their own, the password only in the view's box | The settings are a fixed tree of pages with tables; one implementation of each table serves every machine. Flows with forms, long lists and minutes of output need a window, not a dialog over the card. The password is read at the probe's call and cleared after it and on close (decision 10), so no view model holds it. A server's version choices are drafted like this computer's and written by OK / Apply with calls naming the server (they live in its database). The only protocol change: `machines.rename`. |
 | The backend's server mode (`--server`, started by relay): no desktop parts (`launch.*` refused as `unsupported`), the token key in a 0600 file, alive while a client or a runner is attached, a clean stop on SIGTERM, the database opened before the channel, the data folder 0700, refused calls logged; OpenSSL checked at the start | One backend serves both machines (decision 5), and what a server lacks says so instead of failing with a stack trace or aborting (measured on Debian and Ubuntu, PLAN.md "For R2, from S7"). A runner keeps it because sessions on a server outlive every connection. The new error kind `unsupported` is read as `failed` by older clients, so protocol 3 stays. |
 | Setup passwords reach ssh through the CLI as `SSH_ASKPASS` (`SSH_ASKPASS_REQUIRE=force`), which asks the local backend by a random reference (`askpass.password`); the backend keeps the password in memory for the setup run only | The Windows client starts only an executable as its helper (S1), and ssh hands the helper nothing but the prompt; the reference in the environment keeps the password off command lines, disks and logs. The CLI answers only a login's password prompt, never a passphrase or a host key question. |
 | A server's host key is read through ssh itself (`-F none`, `accept-new` into a throwaway known-hosts file, every login method off), not ssh-keyscan; a confirmed key goes into the tray's `known_hosts` | The key shown is the one ssh negotiates and checks later; the Windows ssh-keyscan (9.5) offers a key exchange it does not support and got no key from current servers. |
@@ -1348,7 +1361,14 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **Running from bin\Debug.** The app starts agents through `agents-tray-cli` next to it, which the
   app project never built: a copy left there from an older build answered "Unexpected argument:
   --agent". A Debug build of the Windows client builds the CLI and the backend and copies them beside the app
-  (`CopyHelpersNextToApp` in AgentsTray.WinUI.csproj); releases get all three from `publish-windows.ps1`.
+  (`CopyHelpersNextToApp` in AgentsTray.WinUI.csproj); releases get all three from `publish-windows.ps1`. The CLI's
+  `mutagen-ssh\ssh.exe` and `scp.exe` (Mutagen's ssh and scp: scp installs its agent on a server) go too, by name from
+  the CLI's own output: a test build once came out with ssh.exe alone (the earlier wildcard over the helpers' folders),
+  and a folder's first copy then failed. The client's target, the CLI's own build and publish (`CheckSshShimOutput`,
+  `CheckSshShimPublish`) and `publish-windows.ps1` now fail when either is missing; a CLI test checks its test output.
+- **A nested WinUI view whose x:Bind getter throws while it has no view model** (the pattern of SubscriptionsView,
+  MachinesPage) must get it before its first layout: a view model made later (Add machine's Clean first) gets its view
+  made then (`CleanHost.Child = new CleanMachineView { ViewModel = … }`), not one declared in the XAML.
 - **NativeAOT publish of the Windows client:** the IL compiler finds the MSVC linker through vswhere, which it calls from
   PATH; without the Visual Studio Installer folder there, the link command came out as "'vswhere.exe' is not recognized…"
   glued to link.exe's path (exit 123). `publish-windows.ps1` puts the folder on PATH.
@@ -1569,6 +1589,11 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   before the backend's publish, which carries the packages (`plugins/` beside the backend; the macOS bundle:
   `Contents/Resources/plugins`). A change of a plugin raises its version and `IdeHelpers.Version` together (a Core
   test compares them); installed older plugins then count as outdated and the Method page offers to update them.
+- The remote screens by hand (`docs/testing/windows/12-remote-agents.md`): a test build (`-p:TestEngine=true`) with
+  `AGENTS_TRAY_SANDBOX` (its own home and data folder), `AGENTS_TRAY_SERVER_PACKAGES` and `AGENTS_TRAY_MUTAGEN_ARCHIVES`,
+  the launch method **Console window** (Windows Terminal starts its tabs outside the sandbox), and a throwaway sudo login
+  on the server. A server's session gets a row only once its agent has written a transcript: an agent on its sign-in or
+  first-run screen has none, here as on this computer.
 - Setting a server up from a Debug run (the IDE, `dotnet run`, a clone's build, a debug macOS bundle): the backend has
   no `server/` beside it, so `machines.setUp` fails before any step (`machines.update` after its probe step) with
   `archiveMissing` (step `upload`; the detail names the archive the server's architecture needs, e.g.

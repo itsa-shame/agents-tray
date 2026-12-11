@@ -30,12 +30,13 @@ public sealed class EngineDialogs(IDialogs inner, ActionJournal journal, bool na
     }
 
     public Task<string?> ChooseAsync(XamlRoot root, string title, string cancel, string? destruction,
-        IReadOnlyList<string> buttons)
+        IReadOnlyList<string> buttons, string message = "")
     {
         var choices = new List<string>(buttons);
         if (destruction is not null) choices.Add(destruction);
         choices.Add(cancel);
-        return AskAsync("choose", title, "", choices, () => inner.ChooseAsync(root, title, cancel, destruction, buttons));
+        return AskAsync("choose", title, message, choices,
+            () => inner.ChooseAsync(root, title, cancel, destruction, buttons, message));
     }
 
     private async Task<string?> AskAsync(string kind, string title, string message, IReadOnlyList<string> buttons,

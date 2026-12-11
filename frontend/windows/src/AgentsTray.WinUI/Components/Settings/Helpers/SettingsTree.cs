@@ -18,6 +18,7 @@ public static class SettingsTree
         new(SettingsPageId.Subscriptions, SettingsPageId.Agents, false),
         new(SettingsPageId.Versions, SettingsPageId.Agents, false),
         new(SettingsPageId.Configurations, SettingsPageId.Agents, false),
+        new(SettingsPageId.Machines, null, false),
         new(SettingsPageId.Launch, null, true),
         new(SettingsPageId.Method, SettingsPageId.Launch, false),
         new(SettingsPageId.Folders, SettingsPageId.Launch, false),

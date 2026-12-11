@@ -27,8 +27,8 @@ public static class MethodsPage
         return
         [
             new SelectOption(AllScope, t.MethodScopeAll),
-            .. tiles.Select(tile => new SelectOption(KeyOf(tile.Agent, tile.Id),
-                $"{AgentKinds.DisplayName(tile.Agent)} · {tile.Name}"))
+            .. tiles.Select(tile => new SelectOption(KeyOf(tile.Agent, tile.Key),
+                $"{AgentKinds.DisplayName(tile.Agent)} · {tile.ListName}"))
         ];
     }
 

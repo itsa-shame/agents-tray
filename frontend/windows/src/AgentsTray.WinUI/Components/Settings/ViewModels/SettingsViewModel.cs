@@ -6,6 +6,7 @@ using AgentsTray.Domain.Config.Draft;
 using AgentsTray.WinUI.Common;
 using AgentsTray.WinUI.Common.Controls;
 using AgentsTray.WinUI.Components.Card.Models;
+using AgentsTray.WinUI.Components.Machines.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Helpers;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Editors;
@@ -119,6 +120,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly ISettingsActions _actions;
     private readonly ICommand _choose;
     private AppConfig? _config;
+    private IBackendState? _state;
     private string _dataFolder = "";
     private bool _folderPinned;
     private Language _language;
@@ -142,15 +144,18 @@ public sealed partial class SettingsViewModel : ObservableObject
         _nodes = SettingsTree.For(terminal, showHotkeys);
         _hasTerminalApp = terminal == TerminalSetting.Emulator;
         _selectedPage = SettingsTree.FirstPage(_nodes);
+        Machines = new MachinesViewModel(actions, actions, texts, ShowPage);
         _choose = new RelayCommand<string>(Choose);
         _rename = new RelayCommand<string>(StartRename);
         _selectRow = new RelayCommand<string>(SelectRow);
         ChooseAgentTypeCommand = new RelayCommand<AgentKind>(ChooseAgentType);
+        ChooseSubscriptionsMachineCommand = new RelayCommand<string>(ChooseSubscriptionsMachine);
         AddRowCommand = new RelayCommand(AddRow);
         RemoveRowCommand = new RelayCommand(RemoveRow);
         RenameRowCommand = new RelayCommand(RenameRow);
         _renameEditor = new RenameEditor(SaveRename, CancelRename);
-        Add = new AddSubscriptionEditor(ConfirmAddAsync, CancelAdd, _actions.OpenSetupToken);
+        Add = new AddSubscriptionEditor(ConfirmAddAsync, CancelAdd,
+            () => _actions.OpenSetupToken(ShownSubscriptionsMachine));
         AddFolder = new AddFolderEditor(ConfirmAddFolderAsync, CancelAddFolder);
         _record = new RelayCommand<HotkeyAction>(action => _ = RecordAsync(action));
         _toggleShortcutGroup = new RelayCommand<ShortcutGroup>(ToggleShortcutGroup);
@@ -187,15 +192,20 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>Shows the current settings: called on every refresh and every settings change.</summary>
-    /// <param name="tiles">The card's tiles: Claude subscriptions, then the signed-in Codex and Antigravity logins.</param>
-    /// <param name="installed">The agents found on this machine; <paramref name="signedIn" /> the ones signed in.</param>
-    public void Apply(IBackendState state, IReadOnlyList<AccountRow> tiles, IReadOnlyList<AgentKind> installed,
-        IReadOnlyList<AgentKind> signedIn)
+    /// <param name="tiles">
+    ///     Every subscription of every machine (hidden tiles too): this computer's, then each server's; each page
+    ///     takes the ones it lists.
+    /// </param>
+    /// <param name="scan">The card's last scan: the agents installed and signed in on each machine.</param>
+    public void Apply(IBackendState state, IReadOnlyList<AccountRow> tiles, Domain.Sessions.SessionsSnapshot scan)
     {
+        _state = state;
         _config = state.Config;
         _tiles = tiles;
-        _installed = installed;
-        _signedIn = signedIn;
+        _scan = scan;
+        _installed = scan.Installed;
+        _signedIn = scan.SignedIn;
+        if (!ReferenceEquals(T, state.Texts)) Machines.ShowTexts(state.Texts);
         T = state.Texts;
         DataFolder = state.Info.DataDir;
         _draft = _draft.Against(state.Config, SavedDefaultId);
@@ -213,7 +223,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         StopRecording();
         _problems = new Dictionary<HotkeyAction, string>();
         _draft = SettingsDraft.None;
-        _selectedRowId = null;
+        _serverVersions = new Dictionary<string, VersionChoices>();
+        _selectedRowKey = null;
         _selectedTileId = null;
         _addedFolders = [];
         _selectedShortcut = null;

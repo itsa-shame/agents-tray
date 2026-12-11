@@ -86,11 +86,16 @@
                             <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.DefaultFolder, Mode=OneWay}" controls:Ellipsis.Middle="True"
                                        Style="{StaticResource TypeCaption}" />
                         </Grid>
+                        <!-- A launch on a server copying its folder there, or why the selected server cannot be reached. -->
+                        <TextBlock Text="{x:Bind ViewModel.LaunchNote, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasLaunchNote, Mode=OneWay}"
+                                   AutomationProperties.AutomationId="card-launch-note"
+                                   Style="{StaticResource TypeCaption}" Foreground="{StaticResource CautionBrush}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                         <controls:CardButton Kind="Accent" Icon="{x:Bind design:Icons.Plus}"
                                              AutomationProperties.AutomationId="card-new-agent"
                                              Text="{x:Bind ViewModel.T.NewAgent, Mode=OneWay}"
+                                             IsEnabled="{x:Bind ViewModel.CanStartAgent, Mode=OneWay}"
                                              Command="{x:Bind ViewModel.NewAgentCommand}"
                                              IsBusy="{x:Bind ViewModel.IsLaunching, Mode=OneWay}"
                                              ToolTipService.ToolTip="{x:Bind ViewModel.NewAgentButtonTip, Mode=OneWay}" />
@@ -160,7 +165,17 @@
                                                              VerticalAlignment="Top" Margin="0,6,0,0" IsHitTestVisible="False"
                                                              Fill="{x:Bind controls:Ui.SessionDot(Row.Working, Row.Waiting)}" />
                                                     <StackPanel Grid.Column="1" Margin="0,0,8,0" IsHitTestVisible="False">
-                                                        <TextBlock Text="{x:Bind Row.Title}" Style="{StaticResource TypeBody}" />
+                                                        <!-- A server's session: its machine's mark; detached: the cord pulled apart. -->
+                                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                                            <controls:Glyph Icon="{x:Bind design:Icons.Server}" Visibility="{x:Bind Row.IsServer}"
+                                                                            AutomationProperties.AutomationId="session-machine" />
+                                                            <controls:Glyph Icon="{x:Bind design:Icons.Detached}" Visibility="{x:Bind Row.Detached}"
+                                                                            Stroke="{StaticResource CautionBrush}"
+                                                                            AutomationProperties.AutomationId="session-detached" />
+                                                            <ProgressRing IsActive="{x:Bind Row.Attaching}" Visibility="{x:Bind Row.Attaching}"
+                                                                          Width="12" Height="12" AutomationProperties.AutomationId="session-attaching" />
+                                                            <TextBlock Text="{x:Bind Row.Title}" Style="{StaticResource TypeBody}" />
+                                                        </StackPanel>
                                                         <TextBlock Text="{x:Bind Row.Details}" Style="{StaticResource TypeCaption}"
                                                                    Margin="0,2,0,0" />
                                                     </StackPanel>
@@ -178,17 +193,29 @@
                                                     <StackPanel Grid.Column="2" Orientation="Horizontal"
                                                                 HorizontalAlignment="Right" VerticalAlignment="Center"
                                                                 Visibility="Collapsed" controls:Hover.Role="Reveal">
+                                                        <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Warning}"
+                                                                             Visibility="{x:Bind Row.HasConflicts}"
+                                                                             AutomationProperties.AutomationId="resolve"
+                                                                             Command="{x:Bind Commands.Resolve}"
+                                                                             CommandParameter="{x:Bind Row}"
+                                                                             ToolTipService.ToolTip="{x:Bind T.ConflictsTip}" />
+                                                        <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Terminal}"
+                                                                             Visibility="{x:Bind Row.ShowAttach}"
+                                                                             AutomationProperties.AutomationId="attach"
+                                                                             Command="{x:Bind Commands.Focus}"
+                                                                             CommandParameter="{x:Bind Row}"
+                                                                             ToolTipService.ToolTip="{x:Bind T.AttachSession}" />
                                                         <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Window}"
-                                                                             Visibility="{x:Bind Row.IsLocal}"
+                                                                             Visibility="{x:Bind Row.ShowFocus}"
                                                                              AutomationProperties.AutomationId="focus"
                                                                              Command="{x:Bind Commands.Focus}"
                                                                              CommandParameter="{x:Bind Row}"
                                                                              ToolTipService.ToolTip="{x:Bind T.GoToWindow}" />
                                                         <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Folder}"
-                                                                             Visibility="{x:Bind Row.IsLocal}"
+                                                                             Visibility="{x:Bind Row.CanOpenFolder}"
                                                                              AutomationProperties.AutomationId="open-folder"
                                                                              Command="{x:Bind Commands.OpenFolder}"
-                                                                             CommandParameter="{x:Bind Row.Cwd}"
+                                                                             CommandParameter="{x:Bind Row.FolderToOpen}"
                                                                              ToolTipService.ToolTip="{x:Bind T.OpenFolder}" />
                                                         <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Stop}"
                                                                              AutomationProperties.AutomationId="stop"

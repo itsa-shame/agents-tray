@@ -19,7 +19,9 @@ methods, the backend kept while a setup runs; S3 measured; verified in Ubuntu 22
 Ubuntu 26.04 machine), R6 done (folders: Mutagen downloaded on first use and driven by the local backend, the history
 exchanged by git, the ignore list from git's rules, line endings, conflicts and diverged refs resolved, a launch waiting
 for its first pass; S4 and S5 measured; verified in Debian 12 and Ubuntu 26.04 containers and on an Ubuntu 26.04
-machine); see [State of the stages](#state-of-the-stages). R7 – R10 not started.
+machine), R7 done (the Windows client's screens: Settings › Machines with the folders, Add machine, Clean, the folder
+review, the machine select, a server's tiles and sessions on the card; `machines.rename`; verified on a Windows 11 VM
+against an Ubuntu 26.04 VM); see [State of the stages](#state-of-the-stages). R8 – R10 not started.
 This file is the hand-over: it holds every decision, what was measured, and the order of work. `AGENTS.md` holds the
 repository's conventions and applies to all of it.
 
@@ -231,7 +233,9 @@ Paths from a survey of the code on 2026-12-10; check each before relying on it.
 
 | Folders (R6) | `backend/src/AgentsTray.Core/Services/FolderSync/` (Mutagen\, Git\, History\, Copies\, Helpers\, Models\), `Processes/KillOnCloseJob.cs`, `Paths/AppPaths.cs` (MutagenDir, FoldersDir); `backend/src/AgentsTray.Domain/Folders/`; `common/AgentsTray.Protocol/Api/IFoldersApi.cs`, `common/AgentsTray.Client/Api/RemoteFoldersApi.cs`; `backend/src/AgentsTray.Backend/Folders/` (FolderSync, FolderWorker, FolderWork, HistoryExchange, MutagenHost, FolderReviews, TurnEnds), `Api/FoldersApi.cs`, `Api/ServerFoldersApi.cs`, `Machines/IFolderSync.cs`; `backend/src/AgentsTray.Cli/Shim/` + the project's `mutagen-ssh` hosts; the clients' folder models and marks (`frontend/windows/.../Card/Helpers/FolderMarks.cs`, `frontend/linux/src/agents_tray/protocol/models/folders.py` + `domain/folders.py`, `frontend/macos/Sources/AgentsTrayProtocol/Models/Folders.swift` + `FolderMapping.swift`, `AgentsTrayPresentation/Card/FolderMarks.swift`); `backend/tests/AgentsTray.Remote.IntegrationTests/FolderSyncTests.cs`, `RealFolderSyncTests.cs`; `docs/remote-agents/measurements/s4-s5-folders.md` |
 
-Every path above was checked on 2026-12-10 (R1, and R2's row after R2) and 2026-12-11 (R3's, R4's and R5's rows): each
+| The Windows client's screens (R7) | `frontend/windows/src/AgentsTray.WinUI/Components/Machines/` (MachinesPage, AddMachineView, CleanMachineView + CleanWindowView, RunStepsView, MachinesUi; ViewModels\ MachinesViewModel, AddMachineViewModel.*, CleanMachineViewModel, RunViewModel, IMachinesActions; Helpers\ MachineStates, RunSteps, ProbeFindings, ExistingInstallChoices), `Components/Folders/` (FolderReviewView, FolderDetailsView; ViewModels\, Helpers\ FolderStates, IgnoreLines), `Components/Settings/ViewModels/SettingsViewModel.Machines.cs`, `Components/Card/Helpers/RecentPlaces.cs`, `CardViewModel.Machines.cs`, `Common/Shell/AgentActions.Machines.cs`, `AgentActions.Folders.cs`, `TrayController.Machines.cs`, `Demo/DemoMachines.cs`, `Resources/Texts.Machines.cs`, `Texts.Folders.cs`; tests under `frontend/windows/tests/AgentsTray.WinUI.Tests/Components/{Machines,Folders}/`; `docs/remote-agents/ui.md`; `docs/testing/windows/12-remote-agents.md` |
+
+Every path above was checked on 2026-12-10 (R1, and R2's row after R2) and 2026-12-11 (R3's to R7's rows): each
 exists.
 
 What assumes one machine and must learn about machines: the folder checks (`Directory.Exists`), the search for an
@@ -1170,6 +1174,98 @@ Open for later stages:
 - A watcher on `.git` would shorten the 30 s exchange round; Mutagen's 10 s poll on the Linux side delays the first file
   of a new folder there → here (a flush at the turn's end covers agents).
 - Many tracked files under ignored folders make many patterns (one per file): not measured at scale.
+
+### R7 — done 2026-12-11 (not committed)
+
+The Windows client's screens; their decisions, data, element ids and texts are in [ui.md](ui.md) (U1–U21), the test plan
+is `docs/testing/windows/12-remote-agents.md` (REM-01 … REM-25). What is in place:
+
+- **Settings › Machines** (`Components/Machines/`): a top-level page after Agents. The machines table ("This computer
+  (host)" first; a server's address `user@host[:port]`, its state coloured, + − ✎), the selected server's connection
+  with the problem, what to do and when it tries again, address, key, server part; **Update** inline (its steps under
+  the details; the accent while the server part needs it), **Clean…**, links to the server's subscriptions and CLIs;
+  **Rename** inline (checked 1–40, one line) and **Remove** with a question that says it changes nothing on the server.
+  The server's **folders**: a table (local folder, the copy, the state: paused, problem, conflicts — a diverged branch
+  counts as one — or the activity with progress), + (pick a folder, the review, map) and − (keep or delete the copy),
+  and the selected folder's details: state and facts, Sync now, Open folder, the conflicts and diverged refs with Keep
+  this computer's / Keep the server's, the problems worded, the own patterns (checked, saved), git's rules.
+- **The machine select** on Subscriptions and Installations (shown once a server is stored): every call on those pages
+  names the machine; a server's version choices are drafted like this computer's and written by OK / Apply; a server
+  that is not connected shows its last data with a note.
+- **Add machine** (window `add-machine`): Server → Host key → Access → Check → Install. The password lives only in the
+  view's box (read at the probe, cleared after it and on close; never in a view model, the log shows `(hidden)`); a
+  refused login goes back to Server with the reason; the host key with its fingerprint (trusted keys say so); the key
+  for the agents' account (`~/.ssh/*.pub` or a new pair) and the agents; decision 22's note; the probe's findings;
+  decision 20's box with Update in place / Set up again / Clean first (the clean in place, then the setup on the same
+  session); the run's steps with their output (collapsible), Cancel, the failure with its reason and Retry; the result
+  above the steps.
+- **Clean** (window `clean-machine`): what goes, the three boxes ticked (unticking says what stays), the danger button
+  naming the server, the steps, the result with the packages kept.
+- **The folder review** (window `folder-review`) before a folder's first copy, from a launch and from the folders' +:
+  git's rules, the paths git ignores now, the own patterns, the CRLF question with Switch to LF preselected (CRLF and LF
+  disabled while there are uncommitted changes); it replaced R6's silent defaults.
+- **The card**: a server's tile has the server mark, its machine in the plan line and the tooltip, is drawn faint while
+  the machine is not connected, with New agent disabled and the reason under the launch line; a launch on a server shows
+  its folder's first copy on the tile and the launch line; a server's session row has the server mark, the machine first
+  in its details, then the folder's mark (`files: conflicts`), the detached mark with Attach (a ring until a terminal
+  shows it), Focus once attached, Open folder (the local folder), Resolve (Settings › Machines on that folder); Recent
+  and the history name a server's session by its server and local folder and resume it through the mapping.
+- **Texts**: about 280 keys in English and Russian (every `SetupFailureReason`, connection problem, folder problem,
+  conflict kind, refusal, step); `Texts.Machines.cs`, `Texts.Folders.cs`; sizes in decimal units.
+- **Protocol**: `machines.rename` (protocol 4, no version change) in the backend, the docs and the three clients'
+  protocol layers (`Machine.CheckedName` is the one check). Nothing else changed in the protocol.
+- **Screenshots** (`--screenshots`, made-up data: "build box" at 203.0.113.10, "lab" at 198.51.100.7): `remote-*.png` in
+  `docs/screenshots`; the README's settings screenshots retaken (the tree has Machines).
+- **The ssh shim in the client's build** (found by the coordinator: a test build had `mutagen-ssh\ssh.exe` without
+  `scp.exe`): the client copies both by name from the CLI's output; the client's target, the CLI's build and publish
+  (`CheckSshShimOutput`, `CheckSshShimPublish`) and `publish-windows.ps1` fail when either is missing; a CLI test checks
+  its output.
+
+Found and fixed during the walk on the VMs: a button whose text was set while it showed stayed blank (`ShrinkRow` placed
+only what it had measured; the button now measures again and the row arranges what it has); the run's step marks were
+inverted; Resume of a server's session sent the server's path as a local folder; the folder mark was cut off at the end
+of a session's details; the setup's result was below the fold; the Installations label said "this computer" for a
+server; the Add window went behind the settings on success; a greyed button stayed greyed for a capture right after it
+was enabled.
+
+Verified:
+
+- Unit tests: Domain 258, Core 1025, Persistence 98, Backend 132, Protocol 29, Cli 100, WinUI 355, UI 255, TestEngine
+  29, Sandbox 101, CLI integration (Docker) 5; the Linux client (pytest 1237, ruff, pyright strict) and the Swift
+  package (build without warnings, tests 55 + 65) for `machines.rename`; the .NET units also in a Linux SDK container
+  (Alpine, filtered as CI does): Domain 254, Core 988, Persistence 96, Backend 131, Protocol 29, Cli 100.
+- The WinUI client builds without warnings (Debug, test build); `publish-windows.ps1` (NativeAOT): no warning, trimming
+  ones included, `agents-tray.exe` 19.8 MB native, `mutagen-ssh\ssh.exe` and `scp.exe` in the output (the package zips
+  that output whole).
+- The walk on a Windows 11 VM (this branch's test build in a sandbox of its own: home, data folder, keys) against an
+  Ubuntu 26.04 VM with a throwaway sudo login, Console window as the method, English light and Russian dark, 100 % and
+  150 %: REM-01, 03, 04, 05, 06 (a wrong password: back to Server, the box empty), 07 (twice, Claude and Codex, then
+  Claude), 14, 15 (a CRLF repository: the review, the progress on the tile and the launch line, the agent there), 16
+  (detached, Attach, Focus, Stop), 17 (Open folder; Resume after its fix), 20 (sshd stopped and the tray's connections
+  cut: connecting, unreachable with the reason and the next try, the tiles faint, New agent disabled; back by itself),
+  22, Update of the same build (its four steps inline; REM-21's offer for an older build not), 23 (a clean keeping the
+  copies, then Add found the part, Clean first in place, set up again on the same session), 24, 25 passed; REM-13 (the
+  server's Claude switched 2.1.346 → 2.1.332; Freeze not tried), REM-18 (a file conflict made while sshd was stopped,
+  kept the server's; no diverged branch), REM-19 (patterns kept, Sync now; no unmap) and REM-10 (Clean first on this
+  tray's own part; no other install's part at hand) in part; REM-02's refusals and REM-08 (Cancel, Retry) by unit tests
+  only. After the walk the server's snapshot (accounts, groups, packages, linger, sudoers.d, `/usr/local/lib`, the
+  install record, homes, units, sshd) equals the one before; nothing of the run is left on the Windows VM (its sandbox
+  folder, tasks, theme, scale and Run history back as they were).
+
+Not verified: REM-09 / REM-21 (an older server part: needs another build's server part), REM-11's "never kept" beyond
+the log and the view (no memory inspection), REM-12's sign-in (a person signs in), a real agent's reply on the server
+(the walk's Claude had no sign-in; its onboarding was marked done in the server account to get a transcript), the macOS
+and Linux clients' screens (R8, R9), e2e specs (R10).
+
+Open for later stages:
+
+- **R8, R9**: port the view models and helpers with their tests (`ui.md`, For the macOS and Linux clients); the folder
+  mark right after the server's name (U19), Recent's server rows and Resume through the mapping (U20) and the run's
+  result above its steps (U21) apply to them too; their R6 marks still put the folder mark last.
+- **R10**: e2e specs for these screens (the automation ids are in `docs/testing/harness/ui-ids.md`; the windows are
+  `add-machine`, `clean-machine`, `folder-review`), with a server stand-in.
+- An older server part to update (REM-09, REM-21) needs another build's archive; a person's sign-in on a server (REM-12)
+  and an agent's real replies there.
 
 ### For R2, from S7
 

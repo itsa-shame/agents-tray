@@ -32,6 +32,15 @@ public sealed record Machine(string Id, string Name)
     /// <summary>The longest known build kept (a version and a commit fit many times).</summary>
     public const int MaxBuildLength = 100;
 
+    /// <summary>
+    ///     A server's name as it is stored: trimmed, 1 to <see cref="MaxNameLength" /> long, one line; null for a name that
+    ///     is not one (empty, too long, a line break or another control character in it). Setup and a rename take it.
+    /// </summary>
+    public static string? CheckedName(string? name)
+    {
+        return ValueChecks.Trimmed(name, MaxNameLength) is { } trimmed && !trimmed.Any(char.IsControl) ? trimmed : null;
+    }
+
     /// <summary>This computer, by its host name.</summary>
     public static Machine Local(string name)
     {

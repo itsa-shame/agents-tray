@@ -79,6 +79,17 @@ public static class Icons
     public static string Agent { get; } =
         "M2.5,4 L9.5,4 L9.5,10 L2.5,10 Z M6,4 L6,2 M4.5,6.5 L4.7,6.5 M7.3,6.5 L7.5,6.5 M4.5,8.3 L7.5,8.3";
 
+    /// <summary>A small open circle: a step that has not started.</summary>
+    public static string Pending { get; } = "M6,3.5 L6.8,3.6 L7.5,4 L8,4.5 L8.4,5.2 L8.5,6 L8.4,6.8 L8,7.5 L7.5,8 L6.8,8.4 " +
+                                            "L6,8.5 L5.2,8.4 L4.5,8 L4,7.5 L3.6,6.8 L3.5,6 L3.6,5.2 L4,4.5 L4.5,4 L5.2,3.6 Z";
+
+    /// <summary>Two stacked units with a light each: a server (a machine other than this computer).</summary>
+    public static string Server { get; } =
+        "M1.5,1.5 L10.5,1.5 L10.5,5.25 L1.5,5.25 Z M1.5,6.75 L10.5,6.75 L10.5,10.5 L1.5,10.5 Z M3.5,3.4 L3.6,3.4 M3.5,8.6 L3.6,8.6";
+
+    /// <summary>A cord pulled apart: a server's session that no terminal here shows.</summary>
+    public static string Detached { get; } = "M1.5,10.5 L4.5,7.5 M7.5,4.5 L10.5,1.5 M3.5,4.5 L5.5,6.5 M6.5,5.5 L8.5,7.5";
+
     /// <summary>A console window with a prompt.</summary>
     public static string Terminal { get; } =
         "M1.5,2 L10.5,2 L10.5,10 L1.5,10 Z M3.5,4.75 L5.25,6.25 L3.5,7.75 M6.5,7.75 L8.5,7.75";

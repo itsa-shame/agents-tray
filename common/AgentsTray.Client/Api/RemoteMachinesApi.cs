@@ -72,6 +72,12 @@ internal sealed class RemoteMachinesApi(RemoteBackend backend) : IMachinesApi
         return backend.CallAsync(BackendProtocol.MachinesRemove, RpcArgs.Of("machineId", machineId), cancel);
     }
 
+    public Task<Machine> RenameAsync(string machineId, string name, CancellationToken cancel = default)
+    {
+        return backend.CallAsync<Machine>(BackendProtocol.MachinesRename,
+            RpcArgs.Of("machineId", machineId, "name", name), cancel);
+    }
+
     public Task<bool> CancelAsync(string run, CancellationToken cancel = default)
     {
         return backend.CallAsync<bool>(BackendProtocol.MachinesCancel, RpcArgs.Of("run", run), cancel);

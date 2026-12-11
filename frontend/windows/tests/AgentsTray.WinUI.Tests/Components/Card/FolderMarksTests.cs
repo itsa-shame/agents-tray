@@ -44,7 +44,8 @@ public class FolderMarksTests
     {
         var conflict = new FolderConflict("a.txt", FolderConflictKind.BothChanged, new FolderSide(FolderEntryKind.File),
             new FolderSide(FolderEntryKind.File));
-        var problem = new FolderProblem(FolderProblemKind.Diverged, "main moved on both sides");
+        var problem = new FolderProblem(FolderProblemKind.History, "fetch failed");
+        var diverged = new FolderProblem(FolderProblemKind.Diverged, "") { Ref = "refs/heads/main" };
 
         Assert.Equal("files: paused", FolderMarks.Text(Folder(FolderActivity.Paused) with { Problems = [problem] }, En));
         Assert.Equal("files: problem", FolderMarks.Text(Folder(FolderActivity.InStep) with
@@ -52,6 +53,7 @@ public class FolderMarksTests
             Problems = [problem], Conflicts = [conflict]
         }, En));
         Assert.Equal("files: conflicts", FolderMarks.Text(Folder(FolderActivity.Syncing) with { Conflicts = [conflict] }, En));
+        Assert.Equal("files: conflicts", FolderMarks.Text(Folder(FolderActivity.InStep) with { Problems = [diverged] }, En));
         Assert.Equal("files: preparing", FolderMarks.Text(Folder(FolderActivity.Preparing), En));
         Assert.Equal("files: copying", FolderMarks.Text(Folder(FolderActivity.FirstPass), En));
         Assert.Equal("files: stopped", FolderMarks.Text(Folder(FolderActivity.Stopped), En));
@@ -62,21 +64,28 @@ public class FolderMarksTests
     }
 
     [Fact]
-    public void The_row_s_details_carry_the_mark_after_detached()
+    public void The_row_s_details_carry_the_mark_first_where_a_narrow_card_does_not_cut_it_off()
     {
         var row = CardRows.Session(ServerSession() with { Detached = true, Launch = "0123456789abcdef0123456789abcdef" },
             En, AccountsState.Initial(Now), folder: Folder(FolderActivity.FirstPass));
 
-        Assert.EndsWith("· detached · files: copying", row.Details, StringComparison.Ordinal);
+        Assert.StartsWith("files: copying · ", row.Details, StringComparison.Ordinal);
+        Assert.EndsWith("· detached", row.Details, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Without_the_review_s_screen_the_proposed_patterns_are_taken_and_crlf_is_kept()
+    public void Conflicts_and_a_diverged_branch_want_resolving_and_other_problems_do_not()
     {
-        var repository = new FolderReview("build", "/home/user/Projects/site", true) { Crlf = new CrlfFacts(12, true) };
-        var plain = new FolderReview("build", "/home/user/notes", false) { Ignores = FolderIgnores.Default };
+        var conflict = new FolderConflict("README.md", FolderConflictKind.BothChanged, new FolderSide(FolderEntryKind.File),
+            new FolderSide(FolderEntryKind.File));
+        var diverged = new FolderProblem(FolderProblemKind.Diverged, "") { Ref = "refs/heads/main" };
 
-        Assert.Equal(new FolderAnswers([], LineEndingChoice.Crlf), FolderMarks.DefaultAnswers(repository));
-        Assert.Equal(new FolderAnswers(FolderIgnores.Default, LineEndingChoice.None), FolderMarks.DefaultAnswers(plain));
+        Assert.True(FolderMarks.NeedsResolving(Folder(FolderActivity.InStep) with { Conflicts = [conflict] }));
+        Assert.True(FolderMarks.NeedsResolving(Folder(FolderActivity.InStep) with { Problems = [diverged] }));
+        Assert.False(FolderMarks.NeedsResolving(Folder(FolderActivity.InStep) with
+        {
+            Problems = [new FolderProblem(FolderProblemKind.History, "fetch failed")]
+        }));
+        Assert.False(FolderMarks.NeedsResolving(null));
     }
 }

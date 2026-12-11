@@ -103,6 +103,11 @@ public struct MachinesAPI: Sendable {
         try await rpc.perform(BackendMethod.machinesRemove, params: MachinesRemoveParams(machineId: machineId))
     }
 
+    /// machines.rename: a stored server's name changed here; the machine as stored now.
+    public func rename(machineId: String, name: String) async throws -> Machine {
+        try await rpc.call(BackendMethod.machinesRename, params: MachinesRenameParams(machineId: machineId, name: name))
+    }
+
     /// machines.cancel
     public func cancel(run: String) async throws -> Bool {
         try await rpc.call(BackendMethod.machinesCancel, params: MachinesCancelParams(run: run))
@@ -473,6 +478,16 @@ private struct MachinesRemoveParams: Encodable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case machineId
+    }
+}
+
+private struct MachinesRenameParams: Encodable, Sendable {
+    let machineId: String
+    let name: String
+
+    enum CodingKeys: String, CodingKey {
+        case machineId
+        case name
     }
 }
 

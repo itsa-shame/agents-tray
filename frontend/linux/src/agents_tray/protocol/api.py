@@ -75,6 +75,7 @@ MACHINES_SET_UP = "machines.setUp"
 MACHINES_UPDATE = "machines.update"
 MACHINES_CLEAN = "machines.clean"
 MACHINES_REMOVE = "machines.remove"
+MACHINES_RENAME = "machines.rename"
 MACHINES_CANCEL = "machines.cancel"
 MACHINES_END_SESSION = "machines.endSession"
 # Folder mappings; the copies' methods (folders.prepareCopy, copyRefs, moveCopyRefs, setAsideInCopy, removeCopy) are
@@ -345,6 +346,11 @@ _MACHINES_CLEAN_PARAMS: Params = (
 )
 _MACHINES_CLEAN_RESULT: Codec[MachineRunOutcome] = obj(MachineRunOutcome)
 _MACHINES_REMOVE_PARAMS: Params = (("machineId", STR),)
+_MACHINES_RENAME_PARAMS: Params = (
+    ("machineId", STR),
+    ("name", STR),
+)
+_MACHINES_RENAME_RESULT: Codec[Machine] = obj(Machine)
 _MACHINES_CANCEL_PARAMS: Params = (("run", STR),)
 _MACHINES_CANCEL_RESULT: Codec[bool] = BOOL
 _MACHINES_END_SESSION_PARAMS: Params = (("session", STR),)
@@ -483,6 +489,13 @@ class MachinesApi:
     async def remove(self, machine_id: str) -> None:
         """Forgets a stored server here; nothing on the server changes."""
         return await self._call(MACHINES_REMOVE, encode_params(_MACHINES_REMOVE_PARAMS, machine_id), NONE)
+
+    async def rename(self, machine_id: str, name: str) -> Machine:
+        """A stored server's name changed here (trimmed, 1 to 40, one line); its id, link and server stay as they
+        are. The machine as stored now; machines.changed follows."""
+        return await self._call(
+            MACHINES_RENAME, encode_params(_MACHINES_RENAME_PARAMS, machine_id, name), _MACHINES_RENAME_RESULT
+        )
 
     async def cancel(self, run: str) -> bool:
         """Cancels a run; False when none of that id runs."""

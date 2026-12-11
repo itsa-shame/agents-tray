@@ -15,6 +15,7 @@
              xmlns:controls="using:AgentsTray.WinUI.Common.Controls"
              xmlns:design="using:AgentsTray.WinUI.Design"
              xmlns:editors="using:AgentsTray.WinUI.Components.Settings.ViewModels.Editors"
+             xmlns:machines="using:AgentsTray.WinUI.Components.Machines"
              xmlns:rows="using:AgentsTray.WinUI.Components.Settings.ViewModels.Rows"
              xmlns:settings="using:AgentsTray.WinUI.Components.Settings">
     <Grid Background="{StaticResource SurfaceFillBrush}">
@@ -322,12 +323,33 @@
                           click renames it, Enter saves, Esc cancels), the help, and the new subscription's forms under it.
                         -->
                         <StackPanel Visibility="{x:Bind ViewModel.IsSubscriptionsPage, Mode=OneWay}">
+                            <!-- Once a server is stored: the machine this page shows (decision 4: a server has its own). -->
+                            <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFormMargin}"
+                                  Visibility="{x:Bind ViewModel.HasServers, Mode=OneWay}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Bind ViewModel.T.MachineSelectField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                           MinWidth="{StaticResource SelectLabelWidth}" />
+                                <controls:SelectBox Grid.Column="1" Width="{StaticResource SelectWidth}" PopupWidth="320"
+                                                    AutomationProperties.AutomationId="subscriptions-machine"
+                                                    Options="{x:Bind ViewModel.MachineOptions, Mode=OneWay}"
+                                                    SelectedValue="{x:Bind ViewModel.SelectedSubscriptionsMachine, Mode=OneWay}"
+                                                    ChooseCommand="{x:Bind ViewModel.ChooseSubscriptionsMachineCommand}" />
+                            </Grid>
+                            <TextBlock Text="{x:Bind ViewModel.SubscriptionsMachineNote, Mode=OneWay}"
+                                       Visibility="{x:Bind ViewModel.HasSubscriptionsMachineNote, Mode=OneWay}"
+                                       AutomationProperties.AutomationId="subscriptions-machine-note"
+                                       Style="{StaticResource TypeWrap}" Foreground="{StaticResource CautionBrush}"
+                                       Margin="{StaticResource SettingsEditorMargin}" />
                             <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFormMargin}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="{x:Bind ViewModel.T.AgentField, Mode=OneWay}" Style="{StaticResource TypeBody}" />
+                                <TextBlock Text="{x:Bind ViewModel.T.AgentField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                           MinWidth="{StaticResource SelectLabelWidth}" />
                                 <controls:SelectBox Grid.Column="1" Width="{StaticResource SelectWidth}"
                                                     AutomationProperties.AutomationId="subscriptions-agent"
                                                     Options="{x:Bind ViewModel.AgentTypeOptions, Mode=OneWay}"
@@ -566,12 +588,33 @@
                           install, and a frozen agent that moved on.
                         -->
                         <StackPanel Visibility="{x:Bind ViewModel.IsVersionsPage, Mode=OneWay}">
+                            <!-- Once a server is stored: the machine this page shows (decision 4: a server has its own). -->
+                            <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFormMargin}"
+                                  Visibility="{x:Bind ViewModel.HasServers, Mode=OneWay}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Bind ViewModel.T.MachineSelectField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                           MinWidth="{StaticResource SelectLabelWidth}" />
+                                <controls:SelectBox Grid.Column="1" Width="{StaticResource SelectWidth}" PopupWidth="320"
+                                                    AutomationProperties.AutomationId="versions-machine"
+                                                    Options="{x:Bind ViewModel.MachineOptions, Mode=OneWay}"
+                                                    SelectedValue="{x:Bind ViewModel.SelectedVersionMachine, Mode=OneWay}"
+                                                    ChooseCommand="{x:Bind ViewModel.ChooseVersionMachineCommand}" />
+                            </Grid>
+                            <TextBlock Text="{x:Bind ViewModel.VersionsMachineNote, Mode=OneWay}"
+                                       Visibility="{x:Bind ViewModel.HasVersionsMachineNote, Mode=OneWay}"
+                                       AutomationProperties.AutomationId="versions-machine-note"
+                                       Style="{StaticResource TypeWrap}" Foreground="{StaticResource CautionBrush}"
+                                       Margin="{StaticResource SettingsEditorMargin}" />
                             <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" Margin="{StaticResource SettingsFormMargin}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="{x:Bind ViewModel.T.AgentField, Mode=OneWay}" Style="{StaticResource TypeBody}" />
+                                <TextBlock Text="{x:Bind ViewModel.T.AgentField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                           MinWidth="{StaticResource SelectLabelWidth}" />
                                 <controls:SelectBox Grid.Column="1" Width="{StaticResource SelectWidth}"
                                                     AutomationProperties.AutomationId="versions-agent"
                                                     Options="{x:Bind ViewModel.VersionAgentOptions, Mode=OneWay}"
@@ -585,7 +628,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <controls:MatchLabel Text="{x:Bind ViewModel.T.InstallsField, Mode=OneWay}"
+                                <controls:MatchLabel Text="{x:Bind ViewModel.InstallsFieldText, Mode=OneWay}"
                                                      IsMatch="{x:Bind ViewModel.Highlight.Installs, Mode=OneWay}"
                                                      TextStyle="{StaticResource TypeBody}" VerticalAlignment="Center" />
                                 <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Bind design:Icons.Refresh}"
@@ -1292,6 +1335,9 @@
                                        Margin="{StaticResource SettingsHelpMargin}"
                                        AutomationProperties.AutomationId="stop-action-help" />
                         </StackPanel>
+
+                        <!-- Machines: this computer and the servers, a server's details and folders (MachinesPage). -->
+                        <machines:MachinesPage x:Name="Machines" Visibility="{x:Bind ViewModel.IsMachinesPage, Mode=OneWay}" />
 
                         <!-- Folders: the default one. -->
                         <StackPanel Visibility="{x:Bind ViewModel.IsFoldersPage, Mode=OneWay}">

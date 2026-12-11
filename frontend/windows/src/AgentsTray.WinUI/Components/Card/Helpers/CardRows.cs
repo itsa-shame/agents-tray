@@ -20,10 +20,14 @@ public static class CardRows
     /// <param name="showAgent">Whether to name the agent (more than one is installed).</param>
     /// <param name="now">The moment the tooltip's "started … ago" counts from; null = now.</param>
     /// <param name="folder">The mapping of a server's session's folder (<see cref="FolderMarks.MappingOf" />).</param>
+    /// <param name="machineName">A server's name: the row's first detail and its mark; empty for this computer.</param>
     public static SessionRow Session(ActiveSession session, Texts texts, AccountsState accounts, bool showAgent = false,
-        DateTimeOffset? now = null, Domain.Folders.FolderState? folder = null)
+        DateTimeOffset? now = null, Domain.Folders.FolderState? folder = null, string machineName = "")
     {
         var parts = new List<string>();
+        if (machineName.Length > 0) parts.Add(machineName);
+        // Right after the server: the row's details end in "…" on a narrow card, and this one asks for something.
+        if (FolderMarks.Text(folder, texts) is { } mark) parts.Add(mark);
         if (showAgent) parts.Add(AgentKinds.DisplayName(session.Agent));
 
         parts.Add(session.UsedTokens is { } used && session.WindowTokens is { } window
@@ -38,7 +42,6 @@ public static class CardRows
         });
         parts.Add(session.FolderName);
         if (session.IsDetached) parts.Add(texts.Detached);
-        if (FolderMarks.Text(folder, texts) is { } mark) parts.Add(mark);
         if (AgentKinds.HasSubscriptions(session.Agent) && accounts.Of(session.Agent).Count > 1
                                                        && accounts.Find(session.MachineId, session.AccountId) is
                                                            { } account &&
@@ -64,6 +67,9 @@ public static class CardRows
             MachineId = session.MachineId,
             Waiting = session.Status == SessionStatus.Waiting,
             Detached = session.IsDetached,
+            MachineName = machineName,
+            LocalFolder = folder?.LocalFolder,
+            HasConflicts = FolderMarks.NeedsResolving(folder),
             Tip = SessionTooltips.Active(session, texts, accounts, now ?? DateTimeOffset.UtcNow)
         };
     }
@@ -74,18 +80,18 @@ public static class CardRows
     ///     reports it.
     /// </param>
     /// <param name="showAgent">Whether to put the agent before the plan (other agents are listed too).</param>
+    /// <param name="machineName">A server's name, after the plan and in the tooltip; empty for this computer.</param>
     public static AccountRow Account(Account account, string? planLabel, AccountUsage? usage, bool isDefault,
         Texts texts, DateTimeOffset now,
-        bool showAgent = false)
+        bool showAgent = false, string machineName = "")
     {
         var plan = planLabel ?? (account.IsMain || account.Agent != AgentKind.Claude ? "" : texts.TokenBadge);
         var limits = Limits(usage, texts, now);
         return new AccountRow(
             account.Id,
             texts.AccountName(account),
-            showAgent
-                ? string.Join(Separator, new[] { AgentKinds.DisplayName(account.Agent), plan }.Where(p => p.Length > 0))
-                : plan,
+            string.Join(Separator, new[] { showAgent ? AgentKinds.DisplayName(account.Agent) : "", plan, machineName }
+                .Where(p => p.Length > 0)),
             isDefault,
             !account.IsMain,
             limits,
@@ -94,26 +100,33 @@ public static class CardRows
         {
             Agent = account.Agent,
             MachineId = account.MachineId,
-            PlanName = plan
+            PlanName = plan,
+            MachineName = machineName,
+            MachineTip = machineName.Length > 0 ? Texts.Fill(texts.MachineTip, machineName) : ""
         };
     }
 
     /// <param name="showAgent">Whether to name the agent (more than one is installed).</param>
     /// <param name="pinned">Pinned to the top of Recent.</param>
     /// <param name="accounts">The subscriptions, so the tip can name a Codex or Antigravity session's.</param>
+    /// <param name="places">A server's session: its server's name first, the local folder its copy is of.</param>
     public static RecentRow Recent(RecentSession recent, Texts texts, DateTimeOffset now, bool showAgent = false,
         bool pinned = false,
-        AccountsState? accounts = null)
+        AccountsState? accounts = null, RecentPlaces? places = null)
     {
         var parts = new List<string>();
+        var machineName = places?.MachineName(recent.MachineId) ?? "";
+        var mapping = places?.MappingOf(recent);
+        if (machineName.Length > 0) parts.Add(machineName);
         if (showAgent) parts.Add(AgentKinds.DisplayName(recent.Agent));
 
-        parts.Add(recent.FolderName);
+        parts.Add(mapping is null ? recent.FolderName : ActiveSession.FolderNameOf(mapping.LocalFolder));
         parts.Add(string.Format(texts.Ago, Formatting.Duration(now - recent.LastActivity, texts.Language)));
         return new RecentRow(recent.SessionId, recent.Title, string.Join(Separator, parts), recent.Cwd)
         {
             Agent = recent.Agent,
             MachineId = recent.MachineId,
+            LocalFolder = mapping?.LocalFolder,
             AccountId = recent.AccountId,
             LastActivity = recent.LastActivity,
             IsPinned = pinned,

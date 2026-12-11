@@ -70,6 +70,8 @@ public sealed class BackendMethods
         Add(BackendProtocol.MachinesClean, (p, c) => machines.CleanAsync(p.Get<string>("run"),
             p.Optional<string>("machineId"), p.Optional<string>("session"), p.Get<CleanData>("data"), c));
         AddVoid(BackendProtocol.MachinesRemove, (p, c) => machines.RemoveAsync(p.Get<string>("machineId"), c));
+        Add(BackendProtocol.MachinesRename,
+            (p, c) => machines.RenameAsync(p.Get<string>("machineId"), p.Get<string>("name"), c));
         Add(BackendProtocol.MachinesCancel, (p, c) => machines.CancelAsync(p.Get<string>("run"), c));
         AddVoid(BackendProtocol.MachinesEndSession, (p, c) => machines.EndSessionAsync(p.Get<string>("session"), c));
     }

@@ -16,6 +16,19 @@ public sealed record AccountItem(AccountRow Row, bool IsSelected, RowCommands Co
     /// <summary>The background behind the tile, its icon and its list line (config <c>tiles</c>).</summary>
     public TileColor Tint { get; init; }
 
+    /// <summary>A launch from this tile waits for its folder's first copy to a server: how far, 0 to 100; null for none.</summary>
+    public double? Progress { get; init; }
+
+    public bool HasProgress => Progress is not null;
+
+    public double ProgressValue => Progress ?? 0;
+
+    /// <summary>A server's tile: its machine's mark in the corner (a tile, not an icon).</summary>
+    public bool ShowMachineMark => Row.IsServer;
+
+    /// <summary>A server that cannot be reached: the tile is drawn faint.</summary>
+    public double Opacity => Row.IsAvailable ? 1 : 0.45;
+
     public bool ShowName => !Icon;
 
     public bool ShowCornerDot => Icon && Row.IsDefault;

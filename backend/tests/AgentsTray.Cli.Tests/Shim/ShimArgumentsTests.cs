@@ -41,6 +41,20 @@ public sealed class ShimArgumentsTests
         Assert.Null(ShimArguments.Parse(["-o", "BatchMode=yes"], WithValue));
     }
 
+    /// <summary>
+    ///     The CLI's build puts both hosts into mutagen-ssh\ (and so beside every project that references it, as here):
+    ///     Mutagen needs scp to install its agent on a server; a build once carried ssh.exe alone.
+    /// </summary>
+    [Fact]
+    public void The_cli_s_build_carries_both_ssh_and_scp_in_its_mutagen_ssh_folder()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        var folder = Path.Combine(AppContext.BaseDirectory, "mutagen-ssh");
+        Assert.True(File.Exists(Path.Combine(folder, "ssh.exe")), "ssh.exe beside the CLI's build");
+        Assert.True(File.Exists(Path.Combine(folder, "scp.exe")), "scp.exe beside the CLI's build");
+    }
+
     [Fact]
     public void The_cli_is_the_shim_only_from_its_mutagen_ssh_folder()
     {

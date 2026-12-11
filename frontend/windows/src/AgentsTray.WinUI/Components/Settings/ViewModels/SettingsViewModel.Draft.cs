@@ -14,7 +14,7 @@ public sealed partial class SettingsViewModel
     private SettingsDraft _draft = SettingsDraft.None;
 
     /// <summary>Something is drafted and nothing blocks saving it: Apply is enabled.</summary>
-    public bool CanApply => !_draft.IsEmpty && CanSave;
+    public bool CanApply => (!_draft.IsEmpty || _serverVersions.Count > 0) && CanSave;
 
     /// <summary>Nothing blocks saving the draft (a chosen IDE without the tray's plugin does): OK is enabled.</summary>
     public bool CanSave => MethodBlockedBy is null;
@@ -25,8 +25,8 @@ public sealed partial class SettingsViewModel
     /// <summary>Saves the draft and stays open.</summary>
     public ICommand ApplyCommand { get; }
 
-    /// <summary>The default tile as saved (the card marks it); the draft's choice is compared with it.</summary>
-    private string? SavedDefaultId => _tiles.FirstOrDefault(tile => tile.IsDefault)?.Id;
+    /// <summary>The default tile's subscription key as saved (the card marks it); the draft's choice is compared with it.</summary>
+    private string? SavedDefaultId => _tiles.FirstOrDefault(tile => tile.IsDefault)?.Key;
 
     /// <summary>The default tile the pages show: the drafted one, else the saved one.</summary>
     private string? ShownDefaultId => _draft.Default?.Id ?? SavedDefaultId;
@@ -55,8 +55,13 @@ public sealed partial class SettingsViewModel
 
         StopRecording();
         var draft = _draft;
+        var servers = _serverVersions;
         _draft = SettingsDraft.None;
+        _serverVersions = new Dictionary<string, VersionChoices>();
         if (!draft.IsEmpty) _actions.ApplySettings(draft);
+
+        // A server's choices are its own settings: written there, each with the call that changes it.
+        foreach (var (machine, choices) in servers) _ = ApplyServerVersionsAsync(machine, choices);
 
         if (draft.Versions is { Freezes.Count: > 0 } versions)
             // Shown as applied at once; read back from the agents' files once written.
@@ -64,5 +69,12 @@ public sealed partial class SettingsViewModel
         else if (draft.Versions is not null) RescanVersionsNow();
 
         ShowSettings();
+    }
+
+    /// <summary>A server's drafted installs and freezes written there, then its installs read again.</summary>
+    private async Task ApplyServerVersionsAsync(string machineId, VersionChoices choices)
+    {
+        await _actions.ApplyServerVersionsAsync(machineId, choices);
+        if (ShownVersionMachine == machineId) RescanVersionsNow();
     }
 }

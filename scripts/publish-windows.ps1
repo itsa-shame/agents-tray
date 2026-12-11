@@ -51,6 +51,10 @@ if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed for the client' }
 dotnet publish (Join-Path $repo 'backend\src\AgentsTray.Cli\AgentsTray.Cli.csproj') -c Release -r win-x64 `
     --self-contained false -p:PublishReadyToRun=true -o $Output --nologo -v quiet
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed for the CLI' }
+# Mutagen's ssh and scp: the CLI under those names in mutagen-ssh\ (a folder mapping needs both: scp installs its agent).
+foreach ($shim in 'ssh.exe', 'scp.exe') {
+    if (-not (Test-Path (Join-Path $Output "mutagen-ssh\$shim"))) { throw "the CLI's publish has no mutagen-ssh\$shim" }
+}
 # The IDE plugins go beside the backend (plugins\): built first, so the backend's publish carries them.
 & (Join-Path $PSScriptRoot 'build-ide-plugins.ps1')
 dotnet publish (Join-Path $repo 'backend\src\AgentsTray.BackendHost\AgentsTray.BackendHost.csproj') -c Release -r win-x64 `

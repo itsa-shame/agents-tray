@@ -1386,4 +1386,808 @@
     <data name="SearchWordsMethod" xml:space="preserve">
     <value>launch method terminal ide vs code vscode cursor jetbrains rider idea intellij webstorm pycharm clion goland plugin wezterm alacritty iterm ghostty kitty console</value>
   </data>
+    <data name="SettingsMachines" xml:space="preserve">
+    <value>Machines</value>
+  </data>
+    <data name="MachinesField" xml:space="preserve">
+    <value>Machines:</value>
+  </data>
+    <data name="MachinesHelp" xml:space="preserve">
+    <value>Agents run on this computer or on a Debian or Ubuntu server added here. A server keeps its own subscriptions and agents' CLIs; the tray reaches it over SSH with your key.</value>
+  </data>
+    <data name="AddMachine" xml:space="preserve">
+    <value>Add machine…</value>
+  </data>
+    <data name="RemoveMachine" xml:space="preserve">
+    <value>Remove from the tray…</value>
+  </data>
+    <data name="RenameMachine" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+    <data name="ColumnAddress" xml:space="preserve">
+    <value>Address</value>
+  </data>
+    <data name="ColumnState" xml:space="preserve">
+    <value>State</value>
+  </data>
+    <data name="ThisComputer" xml:space="preserve">
+    <value>This computer</value>
+  </data>
+    <data name="ThisComputerOption" xml:space="preserve">
+    <value>This computer ({0})</value>
+  </data>
+    <data name="ThisComputerHelp" xml:space="preserve">
+    <value>This computer's subscriptions are in Agents › Subscriptions, its agents' CLIs in Agents › Installations.</value>
+  </data>
+    <data name="StateConnecting" xml:space="preserve">
+    <value>connecting…</value>
+  </data>
+    <data name="StateConnected" xml:space="preserve">
+    <value>connected</value>
+  </data>
+    <data name="StateUnreachable" xml:space="preserve">
+    <value>unreachable</value>
+  </data>
+    <data name="StateNeedsUpdate" xml:space="preserve">
+    <value>needs update</value>
+  </data>
+    <data name="StateNotChecked" xml:space="preserve">
+    <value>not checked yet</value>
+  </data>
+    <data name="MachineConnectionField" xml:space="preserve">
+    <value>Connection:</value>
+  </data>
+    <data name="MachineAddressField" xml:space="preserve">
+    <value>Address:</value>
+  </data>
+    <data name="MachineKeyField" xml:space="preserve">
+    <value>Key:</value>
+  </data>
+    <data name="MachineKeyAgent" xml:space="preserve">
+    <value>your SSH agent or SSH configuration</value>
+  </data>
+    <data name="MachineBuildField" xml:space="preserve">
+    <value>Server part:</value>
+  </data>
+    <data name="MachineBuildUnknown" xml:space="preserve">
+    <value>not known yet</value>
+  </data>
+    <data name="RetryAt" xml:space="preserve">
+    <value>tries again at {0}</value>
+  </data>
+    <data name="MachineSubscriptionsLink" xml:space="preserve">
+    <value>Subscriptions on {0}</value>
+  </data>
+    <data name="MachineInstallsLink" xml:space="preserve">
+    <value>Agents' CLIs on {0}</value>
+  </data>
+    <data name="UpdateMachine" xml:space="preserve">
+    <value>Update</value>
+  </data>
+    <data name="CleanMachine" xml:space="preserve">
+    <value>Clean…</value>
+  </data>
+    <data name="UpdateHelp" xml:space="preserve">
+    <value>The server part there is build {0}; this tray is {1}. Update puts this tray's build there.</value>
+  </data>
+    <data name="CleanHelp" xml:space="preserve">
+    <value>Clean removes what the tray installed there; Remove only makes the tray forget the server.</value>
+  </data>
+    <data name="RemoveMachineTitle" xml:space="preserve">
+    <value>Remove {0}?</value>
+  </data>
+    <data name="RemoveMachineText" xml:space="preserve">
+    <value>The tray forgets the server and its folder mappings. Nothing on the server changes: its server part, agents and copies stay. To remove them too, use Clean… instead.</value>
+  </data>
+    <data name="RemoveMachineConfirm" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+    <data name="MachineNameInvalid" xml:space="preserve">
+    <value>A name is 1 to 40 characters on one line.</value>
+  </data>
+    <data name="MachineSelectField" xml:space="preserve">
+    <value>Machine:</value>
+  </data>
+    <data name="MachineNotConnected" xml:space="preserve">
+    <value>{0} is not connected: {1}</value>
+  </data>
+    <data name="SearchWordsMachines" xml:space="preserve">
+    <value>machine machines server servers ssh remote host vps debian ubuntu add clean update folder folders sync mapping copy conflicts</value>
+  </data>
+    <data name="ProblemSshMissing" xml:space="preserve">
+    <value>This computer has no ssh client. Install OpenSSH Client (Settings › System › Optional features).</value>
+  </data>
+    <data name="ProblemHostKeyUnknown" xml:space="preserve">
+    <value>The server's host key is not trusted. Remove the machine and add it again to confirm its key.</value>
+  </data>
+    <data name="ProblemHostKeyChanged" xml:space="preserve">
+    <value>The server presents another host key than before. If it was reinstalled, remove the machine and add it again; otherwise someone may be in between.</value>
+  </data>
+    <data name="ProblemAuthenticationFailed" xml:space="preserve">
+    <value>The server refused the key. Check that the key file is still there, or set the server up again.</value>
+  </data>
+    <data name="ProblemUnreachable" xml:space="preserve">
+    <value>The server does not answer. Check that it runs and that this computer reaches its address and port.</value>
+  </data>
+    <data name="ProblemNotInstalled" xml:space="preserve">
+    <value>The server has no server part of this tray any more. Remove the machine here, or add it again.</value>
+  </data>
+    <data name="ProblemOtherBuild" xml:space="preserve">
+    <value>The server part there is of another build ({0}). Update it.</value>
+  </data>
+    <data name="ProblemFailed" xml:space="preserve">
+    <value>The connection failed.</value>
+  </data>
+    <data name="MachineTip" xml:space="preserve">
+    <value>Runs on {0}</value>
+  </data>
+    <data name="AttachSession" xml:space="preserve">
+    <value>Attach a terminal</value>
+  </data>
+    <data name="Attaching" xml:space="preserve">
+    <value>attaching…</value>
+  </data>
+    <data name="ConflictsTip" xml:space="preserve">
+    <value>Resolve in Settings › Machines</value>
+  </data>
+    <data name="LaunchCopying" xml:space="preserve">
+    <value>Copying to {0}: {1}</value>
+  </data>
+    <data name="LaunchPreparing" xml:space="preserve">
+    <value>Preparing the copy on {0}…</value>
+  </data>
+    <data name="AddMachineTitle" xml:space="preserve">
+    <value>Add machine</value>
+  </data>
+    <data name="StepServer" xml:space="preserve">
+    <value>Server</value>
+  </data>
+    <data name="StepHostKey" xml:space="preserve">
+    <value>Host key</value>
+  </data>
+    <data name="StepAccess" xml:space="preserve">
+    <value>Access</value>
+  </data>
+    <data name="StepCheck" xml:space="preserve">
+    <value>Check</value>
+  </data>
+    <data name="StepInstall" xml:space="preserve">
+    <value>Install</value>
+  </data>
+    <data name="AddressField" xml:space="preserve">
+    <value>Address:</value>
+  </data>
+    <data name="AddressHint" xml:space="preserve">
+    <value>host name or IP address</value>
+  </data>
+    <data name="PortField" xml:space="preserve">
+    <value>Port:</value>
+  </data>
+    <data name="LoginField" xml:space="preserve">
+    <value>Login:</value>
+  </data>
+    <data name="LoginHelp" xml:space="preserve">
+    <value>root, or a user who may use sudo. Used for the setup only, never stored.</value>
+  </data>
+    <data name="AuthField" xml:space="preserve">
+    <value>Sign in with:</value>
+  </data>
+    <data name="AuthPassword" xml:space="preserve">
+    <value>Password</value>
+  </data>
+    <data name="AuthKeyFile" xml:space="preserve">
+    <value>Key file</value>
+  </data>
+    <data name="AuthSshConfig" xml:space="preserve">
+    <value>As in my SSH configuration</value>
+  </data>
+    <data name="PasswordField" xml:space="preserve">
+    <value>Password:</value>
+  </data>
+    <data name="SudoPasswordField" xml:space="preserve">
+    <value>sudo password (if sudo asks for one):</value>
+  </data>
+    <data name="PasswordHelp" xml:space="preserve">
+    <value>Kept in memory for the setup only: never saved, logged or shown.</value>
+  </data>
+    <data name="KeyFileField" xml:space="preserve">
+    <value>Private key:</value>
+  </data>
+    <data name="Browse" xml:space="preserve">
+    <value>Browse…</value>
+  </data>
+    <data name="Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+    <data name="AddressInvalid" xml:space="preserve">
+    <value>Enter a host name or an IP address.</value>
+  </data>
+    <data name="PortInvalid" xml:space="preserve">
+    <value>A port is a number from 1 to 65535.</value>
+  </data>
+    <data name="LoginInvalid" xml:space="preserve">
+    <value>Enter the login name.</value>
+  </data>
+    <data name="KeyFileMissing" xml:space="preserve">
+    <value>Choose the private key file.</value>
+  </data>
+    <data name="ReadingHostKey" xml:space="preserve">
+    <value>Reading the server's host key…</value>
+  </data>
+    <data name="HostKeyText" xml:space="preserve">
+    <value>The server presents this host key. Before you trust it, compare it with the one the server shows itself (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub there).</value>
+  </data>
+    <data name="HostKeyTypeField" xml:space="preserve">
+    <value>Type:</value>
+  </data>
+    <data name="FingerprintField" xml:space="preserve">
+    <value>Fingerprint:</value>
+  </data>
+    <data name="HostKeyTrusted" xml:space="preserve">
+    <value>This key is trusted already.</value>
+  </data>
+    <data name="TrustHostKey" xml:space="preserve">
+    <value>Trust and continue</value>
+  </data>
+    <data name="HostKeyMoved" xml:space="preserve">
+    <value>The server now presents another key: compare again.</value>
+  </data>
+    <data name="MachineNameField" xml:space="preserve">
+    <value>Name in the tray:</value>
+  </data>
+    <data name="PublicKeyField" xml:space="preserve">
+    <value>Key for the agents' account:</value>
+  </data>
+    <data name="PublicKeyHelp" xml:space="preserve">
+    <value>From now on the tray signs in to the server with this key. It stays in your ~/.ssh; only its public part goes to the server.</value>
+  </data>
+    <data name="NewKeyPair" xml:space="preserve">
+    <value>New key pair</value>
+  </data>
+    <data name="NoPublicKeys" xml:space="preserve">
+    <value>No key in ~/.ssh yet: make a new pair.</value>
+  </data>
+    <data name="KeyInAgent" xml:space="preserve">
+    <value>{0} (in the SSH agent)</value>
+  </data>
+    <data name="AgentsToInstallField" xml:space="preserve">
+    <value>Agents to install:</value>
+  </data>
+    <data name="AgentsNote" xml:space="preserve">
+    <value>The server is for your own agents. The providers' terms — who may use the account and from where — apply there as they do on this computer.</value>
+  </data>
+    <data name="CheckServer" xml:space="preserve">
+    <value>Check the server</value>
+  </data>
+    <data name="PublicKeyRequired" xml:space="preserve">
+    <value>Choose a key or make a new pair.</value>
+  </data>
+    <data name="Checking" xml:space="preserve">
+    <value>Checking the server…</value>
+  </data>
+    <data name="FindingSystem" xml:space="preserve">
+    <value>System:</value>
+  </data>
+    <data name="FindingRoot" xml:space="preserve">
+    <value>Administrator rights:</value>
+  </data>
+    <data name="FindingSpace" xml:space="preserve">
+    <value>Free in /home:</value>
+  </data>
+    <data name="FindingInstall" xml:space="preserve">
+    <value>Will install:</value>
+  </data>
+    <data name="RootRoot" xml:space="preserve">
+    <value>root login</value>
+  </data>
+    <data name="RootSudoNoPassword" xml:space="preserve">
+    <value>sudo without a password</value>
+  </data>
+    <data name="RootSudoPassword" xml:space="preserve">
+    <value>sudo with the password</value>
+  </data>
+    <data name="InstallPackages" xml:space="preserve">
+    <value>packages: {0}</value>
+  </data>
+    <data name="InstallServerPart" xml:space="preserve">
+    <value>the tray's server part (account agents-tray)</value>
+  </data>
+    <data name="SetUp" xml:space="preserve">
+    <value>Set up</value>
+  </data>
+    <data name="CheckRefused" xml:space="preserve">
+    <value>This server cannot be set up as it is:</value>
+  </data>
+    <data name="ExistingTitle" xml:space="preserve">
+    <value>A server part is there already</value>
+  </data>
+    <data name="ExistingCurrent" xml:space="preserve">
+    <value>It is this tray's, of this build. Setting up again repairs it and adds the agents you chose.</value>
+  </data>
+    <data name="ExistingOlder" xml:space="preserve">
+    <value>It is this tray's, of an older build ({0}). Update it in place: subscriptions, sign-ins and copies stay.</value>
+  </data>
+    <data name="ExistingIncomplete" xml:space="preserve">
+    <value>It is this tray's, but a setup or a clean stopped half-way. Setting up again finishes it.</value>
+  </data>
+    <data name="ExistingNewer" xml:space="preserve">
+    <value>It is of a newer build ({0}) than this tray ({1}). Update this tray, or clean the server to set it up with this build.</value>
+  </data>
+    <data name="ExistingForeign" xml:space="preserve">
+    <value>It belongs to another tray install. Two trays cannot share one server part: clean it first, then set the server up for this tray.</value>
+  </data>
+    <data name="ExistingBroken" xml:space="preserve">
+    <value>Its install record does not read. Clean it, then set the server up again.</value>
+  </data>
+    <data name="UpdateInPlace" xml:space="preserve">
+    <value>Update in place</value>
+  </data>
+    <data name="SetUpAgain" xml:space="preserve">
+    <value>Set up again</value>
+  </data>
+    <data name="CleanFirst" xml:space="preserve">
+    <value>Clean first…</value>
+  </data>
+    <data name="RunStepProbe" xml:space="preserve">
+    <value>Look at the server</value>
+  </data>
+    <data name="RunStepPrepare" xml:space="preserve">
+    <value>Prepare</value>
+  </data>
+    <data name="RunStepPackages" xml:space="preserve">
+    <value>Packages</value>
+  </data>
+    <data name="RunStepServiceUser" xml:space="preserve">
+    <value>Agents' account and key</value>
+  </data>
+    <data name="RunStepLinger" xml:space="preserve">
+    <value>Keep running after logout</value>
+  </data>
+    <data name="RunStepHelper" xml:space="preserve">
+    <value>Maintenance helper</value>
+  </data>
+    <data name="RunStepUpload" xml:space="preserve">
+    <value>Server part</value>
+  </data>
+    <data name="RunStepAgent" xml:space="preserve">
+    <value>Install {0}</value>
+  </data>
+    <data name="RunStepRecord" xml:space="preserve">
+    <value>Install record</value>
+  </data>
+    <data name="RunStepVerify" xml:space="preserve">
+    <value>Check the connection</value>
+  </data>
+    <data name="RunStepClean" xml:space="preserve">
+    <value>Clean</value>
+  </data>
+    <data name="RunStepConfirm" xml:space="preserve">
+    <value>Confirm it is gone</value>
+  </data>
+    <data name="StepSkipped" xml:space="preserve">
+    <value>nothing to do</value>
+  </data>
+    <data name="StepUnavailable" xml:space="preserve">
+    <value>not available on this server</value>
+  </data>
+    <data name="ShowOutput" xml:space="preserve">
+    <value>Show output</value>
+  </data>
+    <data name="HideOutput" xml:space="preserve">
+    <value>Hide output</value>
+  </data>
+    <data name="RunTakesMinutes" xml:space="preserve">
+    <value>This takes a few minutes: packages and the agents' installers download from the internet.</value>
+  </data>
+    <data name="Cancelling" xml:space="preserve">
+    <value>Stopping…</value>
+  </data>
+    <data name="RunStopped" xml:space="preserve">
+    <value>Stopped at “{0}”:</value>
+  </data>
+    <data name="Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+    <data name="RetryNeedsPassword" xml:space="preserve">
+    <value>Enter the password again to retry.</value>
+  </data>
+    <data name="SetUpDone" xml:space="preserve">
+    <value>{0} is set up.</value>
+  </data>
+    <data name="UpdateDone" xml:space="preserve">
+    <value>{0} is updated.</value>
+  </data>
+    <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+    <data name="FailSshMissing" xml:space="preserve">
+    <value>This computer has no ssh client. Install OpenSSH Client (Settings › System › Optional features), then try again.</value>
+  </data>
+    <data name="FailHostKeyUnknown" xml:space="preserve">
+    <value>The server's host key is not trusted yet. Go back and confirm it.</value>
+  </data>
+    <data name="FailHostKeyChanged" xml:space="preserve">
+    <value>The server presents another host key than the one trusted. If it was reinstalled, remove its old key from your known hosts; otherwise someone may be in between.</value>
+  </data>
+    <data name="FailAuthenticationFailed" xml:space="preserve">
+    <value>The login or the password was not accepted. Check them and try again.</value>
+  </data>
+    <data name="FailPasswordExpired" xml:space="preserve">
+    <value>The password has expired. Sign in once with ssh in a terminal to change it, then try again.</value>
+  </data>
+    <data name="FailUnreachable" xml:space="preserve">
+    <value>The server does not answer. Check the address, the port, and that the server runs.</value>
+  </data>
+    <data name="FailSudoMissing" xml:space="preserve">
+    <value>This login is not root and the server has no sudo. Use the root login.</value>
+  </data>
+    <data name="FailSudoPasswordNeeded" xml:space="preserve">
+    <value>sudo asks for a password. Enter it in the sudo password field.</value>
+  </data>
+    <data name="FailWrongPassword" xml:space="preserve">
+    <value>sudo did not accept the password. Check it and try again.</value>
+  </data>
+    <data name="FailNotAllowed" xml:space="preserve">
+    <value>This login may not use sudo. Use root or a user in the sudo group.</value>
+  </data>
+    <data name="FailRequireTty" xml:space="preserve">
+    <value>sudo on this server needs a terminal (requiretty). Use the root login, or take requiretty out of its sudoers.</value>
+  </data>
+    <data name="FailUnsupportedOs" xml:space="preserve">
+    <value>The tray sets up Debian 12 or newer and Ubuntu 22.04 or newer only.</value>
+  </data>
+    <data name="FailUnsupportedArchitecture" xml:space="preserve">
+    <value>The server's processor is neither x86-64 nor ARM64.</value>
+  </data>
+    <data name="FailOldGlibc" xml:space="preserve">
+    <value>The server's C library is older than 2.34. Upgrade the system first.</value>
+  </data>
+    <data name="FailLowSpace" xml:space="preserve">
+    <value>Less than 2 GB are free under /home. Free some space and try again.</value>
+  </data>
+    <data name="FailServiceUserTaken" xml:space="preserve">
+    <value>The server has an account named agents-tray that this tray did not make. Remove or rename it, then try again.</value>
+  </data>
+    <data name="FailForeignInstall" xml:space="preserve">
+    <value>The server part belongs to another tray install. Clean it first.</value>
+  </data>
+    <data name="FailNewerInstall" xml:space="preserve">
+    <value>The server part is of a newer build than this tray. Update this tray, or clean the server.</value>
+  </data>
+    <data name="FailBrokenInstall" xml:space="preserve">
+    <value>The server part's install record does not read. Clean it first.</value>
+  </data>
+    <data name="FailNotInstalled" xml:space="preserve">
+    <value>The server has no server part of this tray. Add the machine again.</value>
+  </data>
+    <data name="FailArchiveMissing" xml:space="preserve">
+    <value>This tray carries no server part for this server's processor. Install the tray from its release package.</value>
+  </data>
+    <data name="FailArchiveDamaged" xml:space="preserve">
+    <value>The server part arrived damaged. Retry.</value>
+  </data>
+    <data name="FailStepFailed" xml:space="preserve">
+    <value>A step failed on the server. Its output is below: fix what it names, then retry.</value>
+  </data>
+    <data name="FailBuildMismatch" xml:space="preserve">
+    <value>The server answered with another build than the one sent. Retry.</value>
+  </data>
+    <data name="FailVerifyFailed" xml:space="preserve">
+    <value>The check after the install failed: the tray could not reach the server with the key. The detail is below.</value>
+  </data>
+    <data name="FailHelperRefused" xml:space="preserve">
+    <value>The maintenance helper did not run without a password. Clean the server through Add machine with the setup login.</value>
+  </data>
+    <data name="FailSessionExpired" xml:space="preserve">
+    <value>The setup session expired after 30 minutes. Check the server again.</value>
+  </data>
+    <data name="FailBusy" xml:space="preserve">
+    <value>Another setup, update or clean works on this server now. Wait for it to end.</value>
+  </data>
+    <data name="FailCancelled" xml:space="preserve">
+    <value>Cancelled. A step already started on the server runs to its end; the next run picks it up.</value>
+  </data>
+    <data name="FailFailed" xml:space="preserve">
+    <value>Something failed. The detail is below.</value>
+  </data>
+    <data name="CleanTitle" xml:space="preserve">
+    <value>Clean {0}</value>
+  </data>
+    <data name="CleanIntro" xml:space="preserve">
+    <value>Cleaning stops the agents' sessions on {0} and removes what the tray installed there: its server part, the agents' CLIs, the maintenance helper with its sudo rule, and the packages the setup added (a package something else came to need stays).</value>
+  </data>
+    <data name="CleanDataField" xml:space="preserve">
+    <value>Also remove:</value>
+  </data>
+    <data name="CleanSignIns" xml:space="preserve">
+    <value>The agents' sign-ins and the server's subscriptions</value>
+  </data>
+    <data name="CleanTranscripts" xml:space="preserve">
+    <value>Sessions and their transcripts</value>
+  </data>
+    <data name="CleanProjects" xml:space="preserve">
+    <value>Copies of local folders (~/projects)</value>
+  </data>
+    <data name="CleanAllNote" xml:space="preserve">
+    <value>With all three, the agents' account (agents-tray) is removed too.</value>
+  </data>
+    <data name="CleanKeepNote" xml:space="preserve">
+    <value>What is unticked stays in the agents-tray account on the server; setting the server up again finds it there.</value>
+  </data>
+    <data name="CleanButton" xml:space="preserve">
+    <value>Clean {0}</value>
+  </data>
+    <data name="CleanDone" xml:space="preserve">
+    <value>{0} is clean. The tray has forgotten it.</value>
+  </data>
+    <data name="CleanKeptPackages" xml:space="preserve">
+    <value>Kept, because something else needs them: {0}</value>
+  </data>
+    <data name="CleanDoneContinue" xml:space="preserve">
+    <value>The server is clean. Continue with the setup.</value>
+  </data>
+    <data name="MachineFoldersField" xml:space="preserve">
+    <value>Folders:</value>
+  </data>
+    <data name="MachineFoldersHelp" xml:space="preserve">
+    <value>Local folders and their copies on this server. Files are kept in step both ways; branches and tags go by git. A new agent there in a local folder adds its folder.</value>
+  </data>
+    <data name="ColumnLocalFolder" xml:space="preserve">
+    <value>Folder here</value>
+  </data>
+    <data name="ColumnServerFolder" xml:space="preserve">
+    <value>Copy on the server</value>
+  </data>
+    <data name="AddFolderMapping" xml:space="preserve">
+    <value>Copy a folder to this server…</value>
+  </data>
+    <data name="UnmapFolder" xml:space="preserve">
+    <value>Stop keeping in step…</value>
+  </data>
+    <data name="ExchangeNow" xml:space="preserve">
+    <value>Sync now</value>
+  </data>
+    <data name="NoFolders" xml:space="preserve">
+    <value>No folder is copied to this server yet.</value>
+  </data>
+    <data name="FolderPreparingDownload" xml:space="preserve">
+    <value>downloading Mutagen: {0}</value>
+  </data>
+    <data name="FolderPreparingConnecting" xml:space="preserve">
+    <value>connecting</value>
+  </data>
+    <data name="FolderPreparingHistory" xml:space="preserve">
+    <value>sending the history</value>
+  </data>
+    <data name="FolderFirstPass" xml:space="preserve">
+    <value>copying: {0}</value>
+  </data>
+    <data name="FolderCopying" xml:space="preserve">
+    <value>copying</value>
+  </data>
+    <data name="FolderInStep" xml:space="preserve">
+    <value>in step</value>
+  </data>
+    <data name="FolderSyncing" xml:space="preserve">
+    <value>syncing</value>
+  </data>
+    <data name="FolderPausedState" xml:space="preserve">
+    <value>paused: the server is unreachable</value>
+  </data>
+    <data name="FolderStoppedState" xml:space="preserve">
+    <value>stopped</value>
+  </data>
+    <data name="FolderProblemState" xml:space="preserve">
+    <value>problem</value>
+  </data>
+    <data name="ConflictsOne" xml:space="preserve">
+    <value>conflict</value>
+  </data>
+    <data name="ConflictsFew" xml:space="preserve">
+    <value>conflicts</value>
+  </data>
+    <data name="ConflictsMany" xml:space="preserve">
+    <value>conflicts</value>
+  </data>
+    <data name="ProgressFiles" xml:space="preserve">
+    <value>files: {0} of {1}</value>
+  </data>
+    <data name="ProgressFilesSoFar" xml:space="preserve">
+    <value>files: {0}</value>
+  </data>
+    <data name="ProgressBytes" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+    <data name="HistoryExchanged" xml:space="preserve">
+    <value>history synced {0} ago</value>
+  </data>
+    <data name="LineEndingsLf" xml:space="preserve">
+    <value>Line endings: switched to LF.</value>
+  </data>
+    <data name="LineEndingsCrlf" xml:space="preserve">
+    <value>Line endings: CRLF here; the server's git converts.</value>
+  </data>
+    <data name="ConflictsField" xml:space="preserve">
+    <value>Conflicts:</value>
+  </data>
+    <data name="ConflictsHelp" xml:space="preserve">
+    <value>Both sides changed these paths. Keep one side: the other side's version is moved aside on its machine, never deleted.</value>
+  </data>
+    <data name="ColumnConflict" xml:space="preserve">
+    <value>Conflict</value>
+  </data>
+    <data name="ConflictBothChanged" xml:space="preserve">
+    <value>changed on both sides</value>
+  </data>
+    <data name="ConflictBothCreated" xml:space="preserve">
+    <value>made on both sides</value>
+  </data>
+    <data name="ConflictKindsDiffer" xml:space="preserve">
+    <value>a file on one side, a folder on the other</value>
+  </data>
+    <data name="ConflictOther" xml:space="preserve">
+    <value>differs</value>
+  </data>
+    <data name="KeepLocal" xml:space="preserve">
+    <value>Keep this computer's</value>
+  </data>
+    <data name="KeepServer" xml:space="preserve">
+    <value>Keep the server's</value>
+  </data>
+    <data name="DivergedField" xml:space="preserve">
+    <value>History:</value>
+  </data>
+    <data name="DivergedText" xml:space="preserve">
+    <value>{0} moved on both sides; nothing moves until you choose. To merge instead, merge {1} here: the next sync moves the server on.</value>
+  </data>
+    <data name="ProblemsField" xml:space="preserve">
+    <value>Problems:</value>
+  </data>
+    <data name="FolderProblemDownload" xml:space="preserve">
+    <value>Mutagen, the file synchronizer, could not be downloaded from GitHub. Check the connection; it is tried again.</value>
+  </data>
+    <data name="FolderProblemUnsupported" xml:space="preserve">
+    <value>Mutagen has no build for this system.</value>
+  </data>
+    <data name="FolderProblemDaemon" xml:space="preserve">
+    <value>Mutagen's background process did not start. The backend's log says why.</value>
+  </data>
+    <data name="FolderProblemSession" xml:space="preserve">
+    <value>The synchronization could not start. It is tried again.</value>
+  </data>
+    <data name="FolderProblemConnection" xml:space="preserve">
+    <value>The server cannot be reached; changes wait on each side.</value>
+  </data>
+    <data name="FolderProblemScan" xml:space="preserve">
+    <value>{0} could not be read.</value>
+  </data>
+    <data name="FolderProblemTransition" xml:space="preserve">
+    <value>{0} could not be written.</value>
+  </data>
+    <data name="FolderProblemHalted" xml:space="preserve">
+    <value>Synchronization stopped: a side's folder was emptied, deleted or replaced. Check both sides, then stop keeping it in step and copy the folder again.</value>
+  </data>
+    <data name="FolderProblemGitMissing" xml:space="preserve">
+    <value>Git is not installed here: the files are kept in step, the history is not.</value>
+  </data>
+    <data name="FolderProblemHistory" xml:space="preserve">
+    <value>The history could not be synced; it is tried again.</value>
+  </data>
+    <data name="FolderProblemDiverged" xml:space="preserve">
+    <value>{0} changed on both sides.</value>
+  </data>
+    <data name="FolderProblemHistoryWaits" xml:space="preserve">
+    <value>A rebase, merge or cherry-pick is open on one side: the history waits until it ends.</value>
+  </data>
+    <data name="IgnoresField" xml:space="preserve">
+    <value>Also not copied (one pattern a line):</value>
+  </data>
+    <data name="IgnoresHelp" xml:space="preserve">
+    <value>As in .gitignore; a line that starts with ! copies what an earlier pattern left out. Git's own rules apply first.</value>
+  </data>
+    <data name="SaveIgnores" xml:space="preserve">
+    <value>Save patterns</value>
+  </data>
+    <data name="IgnoreInvalid" xml:space="preserve">
+    <value>Not a pattern: {0}</value>
+  </data>
+    <data name="GitRulesField" xml:space="preserve">
+    <value>Git's rules, not copied:</value>
+  </data>
+    <data name="GitRulesNone" xml:space="preserve">
+    <value>none</value>
+  </data>
+    <data name="UnmapTitle" xml:space="preserve">
+    <value>Stop keeping {0} in step?</value>
+  </data>
+    <data name="UnmapText" xml:space="preserve">
+    <value>The folder here stays as it is. The copy on {0} can stay there or be deleted.</value>
+  </data>
+    <data name="UnmapKeepCopy" xml:space="preserve">
+    <value>Keep the copy</value>
+  </data>
+    <data name="UnmapDeleteCopy" xml:space="preserve">
+    <value>Delete the copy</value>
+  </data>
+    <data name="ReviewTitle" xml:space="preserve">
+    <value>Copy folder to {0}</value>
+  </data>
+    <data name="ReviewIntro" xml:space="preserve">
+    <value>{0} is not on {1} yet. Before the first copy, check what stays on this computer.</value>
+  </data>
+    <data name="ReviewRepository" xml:space="preserve">
+    <value>A git repository: its branches and tags are synced by git; .git itself is never copied.</value>
+  </data>
+    <data name="ReviewPlainFolder" xml:space="preserve">
+    <value>Not a git repository: the files are copied, but the patterns below.</value>
+  </data>
+    <data name="ReviewIgnoredNow" xml:space="preserve">
+    <value>Git ignores now:</value>
+  </data>
+    <data name="ReviewIgnoredMore" xml:space="preserve">
+    <value>and more (only the first {0} are listed)</value>
+  </data>
+    <data name="ReviewOwnHelp" xml:space="preserve">
+    <value>A file git does not ignore is copied to the server — a .env with secrets too, unless it is listed here.</value>
+  </data>
+    <data name="ReviewCrlfTitle" xml:space="preserve">
+    <value>Line endings</value>
+  </data>
+    <data name="ReviewCrlfText" xml:space="preserve">
+    <value>{0} files here have CRLF line endings that git stores as LF. Copied as they are, git on the server would show them all as changed.</value>
+  </data>
+    <data name="ReviewCrlfLf" xml:space="preserve">
+    <value>Switch this repository to LF (recommended)</value>
+  </data>
+    <data name="ReviewCrlfLfDetail" xml:space="preserve">
+    <value>Sets core.autocrlf=false and core.eol=lf in this repository and checks its files out again.</value>
+  </data>
+    <data name="ReviewCrlfKeep" xml:space="preserve">
+    <value>Keep CRLF here</value>
+  </data>
+    <data name="ReviewCrlfKeepDetail" xml:space="preserve">
+    <value>The server's repository converts (core.autocrlf=true); scripts with CRLF may not run there.</value>
+  </data>
+    <data name="ReviewCrlfUncommitted" xml:space="preserve">
+    <value>This repository has uncommitted changes: commit them before switching to LF.</value>
+  </data>
+    <data name="ReviewConfirmLaunch" xml:space="preserve">
+    <value>Copy and start</value>
+  </data>
+    <data name="ReviewConfirmMap" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+    <data name="ReviewFirstPassNote" xml:space="preserve">
+    <value>The first copy of a large folder takes a while; the tile shows its progress.</value>
+  </data>
+    <data name="RefusalFolderMissing" xml:space="preserve">
+    <value>The folder is not there any more.</value>
+  </data>
+    <data name="RefusalLineEndingsNeeded" xml:space="preserve">
+    <value>Choose what to do about the line endings.</value>
+  </data>
+    <data name="RefusalUncommittedChanges" xml:space="preserve">
+    <value>The repository has uncommitted changes: commit or stash them, then switch to LF.</value>
+  </data>
+    <data name="RefusalGitFailed" xml:space="preserve">
+    <value>git failed: {0}</value>
+  </data>
+    <data name="SizeBytes" xml:space="preserve">
+    <value>{0} B</value>
+  </data>
+    <data name="SizeKilobytes" xml:space="preserve">
+    <value>{0} KB</value>
+  </data>
+    <data name="SizeMegabytes" xml:space="preserve">
+    <value>{0} MB</value>
+  </data>
+    <data name="SizeGigabytes" xml:space="preserve">
+    <value>{0} GB</value>
+  </data>
+  <data name="InstallsFieldOn" xml:space="preserve">
+    <value>Found on {0}:</value>
+  </data>
+  <data name="ResumeNotMapped" xml:space="preserve">
+    <value>The session's folder {0} is not kept in step with a folder on this computer any more: map it again on the Machines page to resume the session from here.</value>
+  </data>
 </root>

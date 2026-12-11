@@ -18,7 +18,7 @@ internal sealed partial class TrayController
         _viewModel.InstallationsRequested += (_, _) => ShowSettingsPage(SettingsPageId.Versions);
         _viewModel.AddMenuRequested += (_, _) => ShowCardMenu(
             TrayMenus.AddSubscription(_last?.Installed ?? AgentKinds.All, _last?.SignedIn ?? [AgentKind.Claude],
-                () => _viewModel.StartAddCommand.Execute(null), ShowAddFolder, _actions.SignIn));
+                () => _viewModel.StartAddCommand.Execute(null), ShowAddFolder, agent => _actions.SignIn(null, agent)));
         _viewModel.ViewMenuRequested += (_, _) => ShowCardMenu(
             TrayMenus.SubscriptionViews(_state.Texts, _viewModel.TileMode, _viewModel.ChooseView,
                 _viewModel.HiddenTileCount, _viewModel.ShowAllTiles, ShowTileSettings));
@@ -86,7 +86,7 @@ internal sealed partial class TrayController
             () =>
             {
                 ShowSettingsPage(SettingsPageId.Method);
-                _viewModel.Settings.ShowMethodsOf(tile.Agent, tile.Id);
+                _viewModel.Settings.ShowMethodsOf(tile.Agent, tile.Key);
             });
     }
 }

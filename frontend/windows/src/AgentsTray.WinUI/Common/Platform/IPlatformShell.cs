@@ -58,6 +58,9 @@ public interface IPlatformShell : IDisposable
     /// <summary>A folder the user picks, or null when they cancel.</summary>
     Task<string?> PickFolderAsync(Window owner, string initialFolder);
 
+    /// <summary>A file the user picks (Add machine's private key), or null when they cancel.</summary>
+    Task<string?> PickFileAsync(Window owner);
+
     /// <summary>
     ///     Registers the global shortcuts in place of the earlier ones. Returns the actions whose shortcut
     ///     could not be registered (another app holds it).

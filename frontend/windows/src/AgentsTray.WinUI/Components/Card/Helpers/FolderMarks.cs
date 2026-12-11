@@ -8,7 +8,8 @@ namespace AgentsTray.WinUI.Components.Card.Helpers;
 /// <summary>
 ///     A server's session row says when its folder's synchronization is not in step (docs/protocol/types.md, FolderState):
 ///     the mapping whose copy is the session's folder; paused first, then a problem, conflicts, then what it is doing.
-///     In step or syncing says nothing. The same rules in the three clients.
+///     A branch that moved on both sides counts with the conflicts (it is resolved the same way, R7). In step or syncing
+///     says nothing. The same rules in the three clients.
 /// </summary>
 public static class FolderMarks
 {
@@ -25,8 +26,8 @@ public static class FolderMarks
     {
         if (folder is null) return null;
         if (folder.Activity == FolderActivity.Paused) return texts.FilesPaused;
-        if (folder.Problems.Count > 0) return texts.FilesProblem;
-        if (folder.Conflicts.Count > 0) return texts.FilesConflicts;
+        if (folder.Problems.Any(problem => !IsDiverged(problem))) return texts.FilesProblem;
+        if (NeedsResolving(folder)) return texts.FilesConflicts;
 
         return folder.Activity switch
         {
@@ -37,12 +38,21 @@ public static class FolderMarks
         };
     }
 
-    /// <summary>
-    ///     The answers a client without the review's screen gives (R7 – R9 bring it): the proposed own patterns, and for a
-    ///     CRLF tree "keep CRLF" (the server's git converts), which changes nothing in the local repository.
-    /// </summary>
-    public static FolderAnswers DefaultAnswers(FolderReview review)
+    /// <summary>The folder has conflicts or a branch that moved on both sides: something for the user to resolve.</summary>
+    public static bool NeedsResolving(FolderState? folder)
     {
-        return new FolderAnswers(review.Ignores, review.Crlf is null ? LineEndingChoice.None : LineEndingChoice.Crlf);
+        return folder is not null && (folder.Conflicts.Count > 0 || folder.Problems.Any(IsDiverged));
+    }
+
+    /// <summary>How many things to resolve: the conflicts and the branches that moved on both sides.</summary>
+    public static int ToResolve(FolderState folder)
+    {
+        return folder.Conflicts.Count + folder.Problems.Count(IsDiverged);
+    }
+
+    /// <summary>A branch or tag that moved on both sides: resolved like a conflict, not a problem of the synchronization.</summary>
+    public static bool IsDiverged(FolderProblem problem)
+    {
+        return problem.Kind == FolderProblemKind.Diverged;
     }
 }

@@ -12,7 +12,6 @@ public interface ICardActions : ISettingsActions
 
     void Resume(RecentRow row);
     Task FocusAsync(SessionRow row);
-    void OpenFolder(string? folder);
     Task StopAsync(SessionRow row);
 
     /// <summary>

@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Machines;
 
 namespace AgentsTray.Core.Services.ServerSetup;
@@ -50,6 +51,11 @@ public interface IServerSetupService
     /// <exception cref="ArgumentException">No stored server of that id.</exception>
     /// <exception cref="IOException">The change could not be saved.</exception>
     void Remove(string machineId);
+
+    /// <summary>A stored server's name changed here (its id, its link and the server stay as they are); the machine as stored.</summary>
+    /// <exception cref="ArgumentException">No stored server of that id, or a name that is not one (<see cref="Machine.CheckedName" />).</exception>
+    /// <exception cref="IOException">The change could not be saved.</exception>
+    Machine Rename(string machineId, string name);
 
     /// <summary>Cancels a run; false when none of that id runs.</summary>
     bool Cancel(string run);

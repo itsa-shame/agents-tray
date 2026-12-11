@@ -363,6 +363,7 @@ public class ProtocolJsonTests
         Assert.Equal("machines.probe", BackendProtocol.MachinesProbe);
         Assert.Equal("machines.setUp", BackendProtocol.MachinesSetUp);
         Assert.Equal("machines.endSession", BackendProtocol.MachinesEndSession);
+        Assert.Equal("machines.rename", BackendProtocol.MachinesRename);
         Assert.Equal("machines.progress", BackendProtocol.MachinesProgress);
         Assert.Equal("machines.changed", BackendProtocol.MachinesChanged);
         Assert.Equal("folders.changed", BackendProtocol.FoldersChanged);

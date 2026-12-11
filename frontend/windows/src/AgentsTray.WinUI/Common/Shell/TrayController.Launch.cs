@@ -17,6 +17,7 @@ internal sealed partial class TrayController
     {
         _backend.Launch.HelperSilent += (_, silence) => _actions.TellHelperSilent(silence, _viewModel.LaunchApps);
         _actions.LaunchStarted += OnLaunchStarted;
+        _actions.LaunchWaiting += (id, request) => Dispatcher.TryEnqueue(() => _viewModel.LaunchWaiting(id, request));
         _actions.LaunchCallReturned += id =>
             Dispatcher.TryEnqueue(() => _viewModel.LaunchSettled(id, DateTimeOffset.UtcNow));
         _backend.Folders.Changed += (_, change) => Dispatcher.TryEnqueue(() => _viewModel.Folders = change.Folders);

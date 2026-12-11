@@ -81,6 +81,8 @@
     <!-- The launch method's icon in a tile's top-right corner (and at a list line's end). -->
     <x:Double x:Key="TileLaunchIconSize">12</x:Double>
     <Thickness x:Key="TileLaunchIconMargin">0,-2,-2,0</Thickness>
+    <!-- A server's tile: the machine's mark in the corner opposite the launch method's icon. -->
+    <Thickness x:Key="TileMachineMarkMargin">-2,-2,0,0</Thickness>
     <!-- An app's icon in a row of the Method page's table. -->
     <x:Double x:Key="MethodIconSize">16</x:Double>
     <x:Double x:Key="TileContentSpacing">2</x:Double>
@@ -203,6 +205,8 @@
     <x:Double x:Key="FormLabelSpacing">12</x:Double>
     <Thickness x:Key="SettingsFormMargin">0,4,0,0</Thickness>
     <x:Double x:Key="SelectWidth">200</x:Double>
+    <!-- A select's label where two selects stand one under the other (Machine:, Agent:): the selects line up. -->
+    <x:Double x:Key="SelectLabelWidth">72</x:Double>
     <!-- A link on a section's page: a text button pulled left by its padding, so the words line up with the breadcrumbs. -->
     <Thickness x:Key="LinkMargin">-8,0,0,0</Thickness>
     <!-- The tree: a chevron cell (opens a section) then the title cell; each level indents 16 (SettingsUi.TreeIndent). -->
@@ -249,6 +253,45 @@
     <x:Double x:Key="KeymapIconSpacing">6</x:Double>
     <Thickness x:Key="TreeFormPadding">12</Thickness>
     <Thickness x:Key="TreeFormMargin">0,12,0,6</Thickness>
+
+    <!--
+      Remote agents' screens (docs/remote-agents/ui.md): a run's steps, a step's output in a monospace box, the machines'
+      and folders' tables, the Add machine window's step header and its form.
+    -->
+    <!-- A run's result over its steps. -->
+    <Thickness x:Key="RunResultMargin">0,0,0,8</Thickness>
+    <Thickness x:Key="RunStepsPadding">4</Thickness>
+    <Thickness x:Key="RunStepPadding">8,4,8,4</Thickness>
+    <x:Double x:Key="RunStepSpacing">10</x:Double>
+    <GridLength x:Key="RunMarkColumn">16</GridLength>
+    <x:Double x:Key="RunMarkSize">14</x:Double>
+    <x:Double x:Key="OutputHeight">160</x:Double>
+    <GridLength x:Key="TableAddressColumn">190</GridLength>
+    <GridLength x:Key="TableStateColumn">140</GridLength>
+    <GridLength x:Key="TableCopyColumn">240</GridLength>
+    <GridLength x:Key="TableKeepColumn">320</GridLength>
+    <GridLength x:Key="FormLabelColumn">170</GridLength>
+    <x:Double x:Key="PortWidth">90</x:Double>
+    <x:Double x:Key="PatternsHeight">120</x:Double>
+    <x:Double x:Key="StepHeaderSpacing">18</x:Double>
+    <Thickness x:Key="WizardPadding">24,16,24,8</Thickness>
+    <Thickness x:Key="FormRowMargin">0,6,0,0</Thickness>
+
+    <Style x:Key="OutputBox" TargetType="Border">
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{StaticResource ControlStrokeBrush}" />
+        <Setter Property="Background" Value="{StaticResource ControlFillBrush}" />
+        <Setter Property="Padding" Value="8,6,8,6" />
+        <Setter Property="Height" Value="{StaticResource OutputHeight}" />
+    </Style>
+
+    <Style x:Key="OutputText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+        <Setter Property="FontSize" Value="{StaticResource SizeCaption}" />
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+    </Style>
 
     <!-- The settings table's box: a hairline around toolbar, headers and rows. -->
     <Style x:Key="Table" TargetType="Border">

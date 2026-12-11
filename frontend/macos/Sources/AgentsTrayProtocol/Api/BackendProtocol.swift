@@ -28,6 +28,7 @@ public enum BackendMethod {
     public static let machinesUpdate = "machines.update"
     public static let machinesClean = "machines.clean"
     public static let machinesRemove = "machines.remove"
+    public static let machinesRename = "machines.rename"
     public static let machinesCancel = "machines.cancel"
     public static let machinesEndSession = "machines.endSession"
     public static let sessionsScan = "sessions.scan"

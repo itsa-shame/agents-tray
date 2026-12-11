@@ -41,22 +41,25 @@ public sealed partial class CardButton : Button
     };
     private readonly TextBlock _label = new()
         { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 };
+    private readonly ShrinkRow _row = new()
+        { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
     private bool _hovered;
 
     public CardButton()
     {
-        var row = new ShrinkRow
-            { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        row.Children.Add(_ring);
-        row.Children.Add(_glyph);
-        row.Children.Add(_label);
+        _row.Children.Add(_ring);
+        _row.Children.Add(_glyph);
+        _row.Children.Add(_label);
         ShrinkRow.SetShrinks(_label, true);
-        Content = row;
+        Content = _row;
         PointerEntered += (_, _) => SetHover(true);
         PointerExited += (_, _) => SetHover(false);
         PointerCanceled += (_, _) => SetHover(false);
+        // The event follows the effective value (a disabled parent too) but comes after the change; the callback comes
+        // with it, so a capture or a render right after a binding sets IsEnabled sees the right colours.
         IsEnabledChanged += (_, _) => Restyle();
+        RegisterPropertyChangedCallback(IsEnabledProperty, (_, _) => Restyle());
         Restyle();
     }
 
@@ -98,6 +101,9 @@ public sealed partial class CardButton : Button
         _glyph.Visibility = Icon.Length > 0 && !IsBusy ? Visibility.Visible : Visibility.Collapsed;
         _ring.IsActive = IsBusy;
         _ring.Visibility = IsBusy ? Visibility.Visible : Visibility.Collapsed;
+        // A text set while the button shows (Add machine's "Set up" after the check) came out blank: the row measures
+        // again whenever what it holds changes.
+        _row.InvalidateMeasure();
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this, Text.Length > 0 ? Text : ToolTipText());
     }
 

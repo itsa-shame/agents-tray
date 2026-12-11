@@ -21,6 +21,21 @@ public class MachinesTests
         Assert.Equal(Endpoint, Build.Endpoint);
     }
 
+    [Theory]
+    [InlineData("build box", "build box")]
+    [InlineData("  сборка  ", "сборка")]
+    [InlineData("", null)]
+    [InlineData("   ", null)]
+    [InlineData("two\nlines", null)]
+    [InlineData("tab\there", null)]
+    [InlineData(null, null)]
+    public void A_server_name_is_trimmed_one_line_and_at_most_40(string? name, string? stored)
+    {
+        Assert.Equal(stored, Machine.CheckedName(name));
+        Assert.Equal(new string('x', 40), Machine.CheckedName(new string('x', 40)));
+        Assert.Null(Machine.CheckedName(new string('x', 41)));
+    }
+
     [Fact]
     public void This_computer_is_never_stored_and_an_id_is_kept_once()
     {

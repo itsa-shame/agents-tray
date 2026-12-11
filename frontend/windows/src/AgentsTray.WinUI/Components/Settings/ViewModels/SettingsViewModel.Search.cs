@@ -37,7 +37,7 @@ public sealed partial class SettingsViewModel
     /// <summary>Runs the search over what the pages show now, then rebuilds the navigation and the marked rows.</summary>
     private void UpdateSearch()
     {
-        var agents = _tiles.Select(tile => (tile.Id, tile.LaunchName)).ToList();
+        var agents = _tiles.Select(tile => (tile.Key, tile.LaunchName)).ToList();
         var index = SettingsSearch.Index(_nodes, agents, ShownHotkeys);
         var hadResults = HasResults;
         _match = SettingsSearch.Match(_nodes, index, Query);

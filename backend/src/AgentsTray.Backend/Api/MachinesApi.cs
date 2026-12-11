@@ -111,6 +111,12 @@ public sealed class MachinesApi : IMachinesApi
         return WithSetup(setup => BackendErrors.Now(() => setup.Remove(machineId)));
     }
 
+    public Task<Machine> RenameAsync(string machineId, string name, CancellationToken cancel = default)
+    {
+        return WithSetup(setup => BackendErrors.Now(() =>
+            setup.Rename(machineId, name) with { Connection = _links?.Find(machineId)?.State }));
+    }
+
     public Task<bool> CancelAsync(string run, CancellationToken cancel = default)
     {
         return WithSetup(setup => BackendErrors.Now(() => setup.Cancel(run)));

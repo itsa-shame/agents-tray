@@ -19,6 +19,7 @@ public sealed partial class SettingsView : UserControl
     {
         ViewModel = viewModel;
         InitializeComponent();
+        Machines.ViewModel = viewModel.Machines;
         viewModel.PropertyChanged += OnViewModelChanged;
         Unloaded += (_, _) => viewModel.PropertyChanged -= OnViewModelChanged;
     }

@@ -71,4 +71,15 @@
         </ItemGroup>
     </Target>
 
+    <!-- Every host in the output and the publish folder, or the build fails: Mutagen needs both (scp installs its agent). -->
+    <Target Name="CheckSshShimOutput" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(SshShimOn)' == 'true'">
+        <Error Condition="!Exists('$(OutDir)$(SshShimFolder)\%(SshShimHost.Identity)')"
+               Text="$(OutDir)$(SshShimFolder)\%(SshShimHost.Identity) is missing after the build."/>
+    </Target>
+
+    <Target Name="CheckSshShimPublish" AfterTargets="Publish" Condition="'$(SshShimOn)' == 'true'">
+        <Error Condition="!Exists('$(PublishDir)$(SshShimFolder)\%(SshShimHost.Identity)')"
+               Text="$(PublishDir)$(SshShimFolder)\%(SshShimHost.Identity) is missing after the publish."/>
+    </Target>
+
 </Project>

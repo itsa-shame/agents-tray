@@ -144,6 +144,19 @@ public sealed class EngineShell : IPlatformShell
         return folder;
     }
 
+    /// <summary>A file picker's answer comes the folder picker's way (<c>shell.answerPicker</c>): a path, or null.</summary>
+    public async Task<string?> PickFileAsync(Window owner)
+    {
+        var args = new Dictionary<string, object?> { ["kind"] = "file" };
+        Note("picker", "requested", args);
+        if (_native) return await _inner.PickFileAsync(owner);
+
+        var file = await Folders.RequestAsync(args);
+        Note("picker", file is null ? "cancelled" : "answered", new Dictionary<string, object?> { ["file"] = file },
+            JournalOrigin.Engine);
+        return file;
+    }
+
     public IReadOnlyList<HotkeyAction> RegisterHotkeys(Hotkeys hotkeys)
     {
         Note("hotkey", "registered", new Dictionary<string, object?> { ["hotkeys"] = hotkeys.ToString() });

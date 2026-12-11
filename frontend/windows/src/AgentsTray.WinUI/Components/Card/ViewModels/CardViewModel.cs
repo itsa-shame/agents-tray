@@ -9,6 +9,7 @@ using AgentsTray.WinUI.Common;
 using AgentsTray.WinUI.Common.Platform;
 using AgentsTray.WinUI.Components.Card.Helpers;
 using AgentsTray.WinUI.Components.Card.Models;
+using AgentsTray.WinUI.Components.Machines.Helpers;
 using AgentsTray.WinUI.Components.History.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Components.Settings.ViewModels;
@@ -464,7 +465,7 @@ public sealed partial class CardViewModel : ObservableObject
         SettingsInCard = settingsInCard;
         _rows = new RowCommands(
             new RelayCommand<AccountRow>(row => _ = actions.RemoveAccountAsync(row)),
-            new RelayCommand<SessionRow>(row => _ = actions.FocusAsync(row)),
+            new RelayCommand<SessionRow>(row => _ = FocusAsync(actions, row)),
             new RelayCommand<string>(actions.OpenFolder),
             new RelayCommand<SessionRow>(row => _ = actions.StopAsync(row)),
             new RelayCommand<RecentRow>(row =>
@@ -475,13 +476,14 @@ public sealed partial class CardViewModel : ObservableObject
             new RelayCommand<string>(SelectAccount),
             new RelayCommand<string>(id => TileMenuRequested?.Invoke(this, id)),
             new RelayCommand<string>(id => ConfigMenuRequested?.Invoke(this, id)),
-            new RelayCommand<RecentRow>(actions.TogglePinnedSession));
+            new RelayCommand<RecentRow>(actions.TogglePinnedSession),
+            new RelayCommand<SessionRow>(RequestFolder));
         Search = new SessionSearchViewModel(_rows, texts, CloseSearch);
         Settings = new SettingsViewModel(actions, texts, terminal, showHotkeys, CloseSettings);
         Search.FoldersRead += (_, _) => Settings.SetKnownFolders(KnownFolders());
         NewAgentCommand = new RelayCommand(() =>
         {
-            if (SelectedTile is { } tile) actions.NewAgent(tile, null);
+            if (SelectedTile is { IsAvailable: true } tile) actions.NewAgent(tile, null);
         });
         FoldersMenuCommand = new RelayCommand(() => FoldersMenuRequested?.Invoke(this, EventArgs.Empty));
         OpenSearchCommand = new RelayCommand(OpenSearch);
@@ -495,7 +497,7 @@ public sealed partial class CardViewModel : ObservableObject
         NextPageCommand = new RelayCommand(() => GoToPage(_tilePage + 1));
         _actions = actions;
         CancelAddCommand = new RelayCommand(CloseAdd);
-        GetTokenCommand = new RelayCommand(actions.OpenSetupToken);
+        GetTokenCommand = new RelayCommand(() => actions.OpenSetupToken(null));
         ConfirmAddCommand = new RelayCommand(async () => await ConfirmAddAsync(actions), () => !Busy);
     }
 
@@ -524,14 +526,18 @@ public sealed partial class CardViewModel : ObservableObject
         FolderPinned = state.Config.PinnedFolder is not null;
         _view = state.Config.SubscriptionView;
         _looks = state.Config.Tiles;
-        var rows = AccountRows(snapshot, state, showAgent, LaunchApps);
+        var rows = AccountRows(snapshot, state, showAgent, LaunchApps, Machines);
         var shown = rows.Where(row => !_looks.IsHidden(row.Key)).ToList();
         ShowAccounts(shown);
         HiddenTileCount = rows.Count - shown.Count;
         Raise(nameof(AllTilesHidden));
+        _attaching = FreshAttaches(snapshot);
         Sessions = snapshot.Sessions.Select(s =>
             new SessionItem(CardRows.Session(s, texts, accounts, showAgent, snapshot.Now,
-                FolderMarks.MappingOf(Folders, s)), _rows, texts)).ToList();
+                FolderMarks.MappingOf(Folders, s), MachineNameOf(s.MachineId)) with
+            {
+                Attaching = s.IsDetached && _attaching.ContainsKey(AttachKey(s.MachineId, s.Pid))
+            }, _rows, texts)).ToList();
         SessionCount = Sessions.Count > 0 ? Sessions.Count.ToString(CultureInfo.InvariantCulture) : "";
         var working = snapshot.Sessions.Count(s => s.Working);
         SessionSummary = texts.SessionSummary(working, snapshot.Sessions.Count - working);
@@ -547,15 +553,16 @@ public sealed partial class CardViewModel : ObservableObject
         Recent = RecentList.Compose(_recentSessions, state.Config.PinnedSessions, running,
                 RecentSessionCount)
             .Select(entry =>
-                new RecentItem(CardRows.Recent(entry.Session, texts, snapshot.Now, showAgent, entry.IsPinned, accounts),
+                new RecentItem(CardRows.Recent(entry.Session, texts, snapshot.Now, showAgent, entry.IsPinned, accounts,
+                        new RecentPlaces(Folders, Machines)),
                     _rows, texts))
             .ToList();
         Search.ApplyConfig(state.Config.History, state.Config.PinnedSessions, accounts);
         Settings.SetKnownFolders(KnownFolders());
 
-        // The settings list every subscription of this computer, hidden tiles too (that is where they come back); a
-        // server's have their place in the machines' pages (a later stage).
-        Settings.Apply(state, rows.Where(row => row.IsLocal).ToList(), snapshot.Installed, snapshot.SignedIn);
+        // The settings list every subscription, hidden tiles too (that is where they come back); each page takes the
+        // machines it shows.
+        Settings.Apply(state, rows, snapshot);
     }
 
     public void CloseSearch()
@@ -619,7 +626,7 @@ public sealed partial class CardViewModel : ObservableObject
     /// </summary>
     /// <param name="apps">The launch methods found (each tile's icon); null while they are not known.</param>
     private static List<AccountRow> AccountRows(SessionsSnapshot snapshot, IBackendState state, bool showAgent,
-        LaunchAppsSnapshot? apps)
+        LaunchAppsSnapshot? apps, IReadOnlyList<Domain.Config.Machines.Machine> machines)
     {
         var texts = state.Texts;
         var accounts = state.Accounts;
@@ -638,8 +645,14 @@ public sealed partial class CardViewModel : ObservableObject
                              "";
                 var app = apps?.Find(apps.Resolve(
                     state.Config.LaunchMethods.ForSubscription(account.Agent, account.Key)));
-                return CardRows.Account(account, plan, usage, isDefault, texts, snapshot.Now, showAgent) with
+                var machine = machines.FirstOrDefault(item => item.Id == account.MachineId);
+                return CardRows.Account(account, plan, usage, isDefault, texts, snapshot.Now, showAgent,
+                    machine?.Name ?? "") with
                 {
+                    IsAvailable = account.IsLocal || MachineStates.IsAvailable(machine),
+                    UnavailableText = account.IsLocal || MachineStates.IsAvailable(machine) || machine is null
+                        ? ""
+                        : MachineStates.UnavailableText(machine, texts),
                     ConfigName = config,
                     ConfigTip = config.Length > 0
                         ? string.Format(CultureInfo.InvariantCulture, texts.ConfigurationTip, config)
@@ -666,7 +679,9 @@ public sealed partial class CardViewModel : ObservableObject
         var layout = TileLayout.For(rows.Count, ViewFor(rows.Count));
         var icons = layout.Mode == TileMode.TwoRows;
         Accounts = rows.Select(row => new AccountItem(row, row.Key == _selectedKey, _rows, T)
-            { Icon = icons, Tint = _looks.For(row.Key).Color }).ToList();
+        {
+            Icon = icons, Tint = _looks.For(row.Key).Color, Progress = LaunchProgressOf(row)
+        }).ToList();
         if (selectionMoved || layout.Mode != TileMode)
             _tilePage = selected is null ? 0 : layout.PageOf(rows.ToList().IndexOf(selected));
 
@@ -679,9 +694,14 @@ public sealed partial class CardViewModel : ObservableObject
             : [];
         ListTiles = layout.Mode == TileMode.List ? FilterTiles(Accounts) : [];
         TileMode = layout.Mode;
-        // The tile's launch configuration shows after the subscription (none: nothing).
-        NewAgentTip = selected is null ? DefaultFolder : $"{selected.LaunchName} · {DefaultFolder}";
+        // The tile's launch configuration shows after the subscription (none: nothing); a server's that cannot be
+        // reached says why instead.
+        NewAgentTip = selected is null ? DefaultFolder
+            : selected.IsAvailable ? $"{selected.LaunchName} · {DefaultFolder}"
+            : selected.UnavailableText;
         LaunchName = selected?.LaunchName ?? "";
+        CanStartAgent = selected is { IsAvailable: true };
+        ShowLaunchNote(selected);
     }
 
     /// <summary>
@@ -756,7 +776,7 @@ public sealed partial class CardViewModel : ObservableObject
         Busy = true;
         try
         {
-            AddError = await actions.AddAccountAsync(AccountName, AccountToken);
+            AddError = await actions.AddAccountAsync(null, AccountName, AccountToken);
             if (AddError is null) CloseAdd();
         }
         finally

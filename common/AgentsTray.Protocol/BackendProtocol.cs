@@ -49,6 +49,7 @@ public static class BackendProtocol
     public const string MachinesUpdate = "machines.update";
     public const string MachinesClean = "machines.clean";
     public const string MachinesRemove = "machines.remove";
+    public const string MachinesRename = "machines.rename";
     public const string MachinesCancel = "machines.cancel";
     public const string MachinesEndSession = "machines.endSession";
 
