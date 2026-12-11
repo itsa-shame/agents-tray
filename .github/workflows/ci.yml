@@ -11,7 +11,9 @@
 #   Xvfb); every package waits for it.
 # - package: the release archive (package-<os> script: app + install script; on macOS only the app,
 #   its helper inside), a smoke install into a scratch home (macOS: a check of the bundle, its
-#   signature and its helper), and the archive as the run artifact release-<os>. The repository keeps
+#   signature and its helper), and the archive as the run artifact release-<os>. Linux also packs the
+#   server part of remote agents (package-linux-server.sh: backend + CLI, x64 and arm64; artifact
+#   release-linux-server) and checks that it answers hello through relay. The repository keeps
 #   only the newest artifact of each name (prune-artifacts.ps1).
 # - publish (tags): every archive with a .sha256 goes to the release vX.Y.Z (publish-release.ps1: it
 #   creates the release on this run's commit when the version has none, else adds to it, replacing an
@@ -335,6 +337,33 @@ jobs:
           retention-days: 90
       - shell: pwsh
         run: ./scripts/prune-artifacts.ps1 -Name release-linux -KeepId ${{ steps.upload.outputs.artifact-id }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      # The server part of remote agents (docs/remote-agents/PLAN.md): the backend and the CLI only, x64 and arm64.
+      - name: Server archives
+        run: |
+          bash scripts/package-linux-server.sh out-server x64
+          bash scripts/package-linux-server.sh out-server arm64
+      - name: Server smoke test   # the x64 server part, unpacked in a scratch home, answers hello through relay
+        run: |
+          home="$(mktemp -d)"; mkdir -p "$home/.local/lib/agents-tray"
+          tar -xzf out-server/agents-tray-server-*-linux-x64.tar.gz -C "$home/.local/lib/agents-tray"
+          cli="$(echo "$home"/.local/lib/agents-tray/agents-tray-server-*-linux-x64/agents-tray-cli)"
+          hello='{"jsonrpc":"2.0","id":1,"method":"hello","params":{"protocol":0,"client":"ci"}}'
+          # relay ends when its input does: the input stays open long enough for the backend's first start.
+          answer="$( (printf '%s\n' "$hello"; sleep 10) | env -u XDG_DATA_HOME HOME="$home" "$cli" relay | head -n 1 )"
+          echo "$answer"
+          grep -q '"result":{"protocol":' <<< "$answer" || { echo "::error::the server part did not answer hello through relay"; exit 1; }
+          test "$(stat -c %a "$home/.local/share/AgentsTray")" = 700 || { echo "::error::the server's data folder is not 0700"; exit 1; }
+      - id: upload-server
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-linux-server
+          path: out-server/*.tar.gz
+          if-no-files-found: error
+          retention-days: 90
+      - shell: pwsh
+        run: ./scripts/prune-artifacts.ps1 -Name release-linux-server -KeepId ${{ steps.upload-server.outputs.artifact-id }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
 

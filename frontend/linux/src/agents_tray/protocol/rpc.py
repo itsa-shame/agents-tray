@@ -35,6 +35,8 @@ class BackendErrorCode(enum.StrEnum):
     FAILED = "failed"
     MACHINE_UNAVAILABLE = "machineUnavailable"
     """The call named a machine the backend cannot act on (not this computer); nothing was done."""
+    UNSUPPORTED = "unsupported"
+    """The backend cannot do this where it runs (a server has no desktop, or lacks OpenSSL); nothing was done."""
     UNAVAILABLE = "unavailable"
 
 

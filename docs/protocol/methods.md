@@ -4,7 +4,7 @@ The backend's methods, by area: `area.method`, the C# API's method name without 
 named (`params` is an object of them, see [README](README.md#messages)); types link to [types.md](types.md). A call
 about what belongs to a machine names the machine ([README](README.md#machines)). The
 connection's own methods (`hello`, `backend.exit`), the CLI's `launch.settings` and the notifications are in the
-[README](README.md).
+[README](README.md); the CLI's `askpass.password` in [relay.md](relay.md#the-clis-askpass-question).
 
 ## Machines
 

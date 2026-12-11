@@ -1,8 +1,10 @@
 using AgentsTray.Backend.Ide;
 using AgentsTray.Backend.Launch;
+using AgentsTray.Backend.Machines;
 using AgentsTray.Backend.Runners;
 using AgentsTray.Backend.Sessions;
 using AgentsTray.Core.Services.Installations;
+using AgentsTray.Core.Services.Remote;
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Protocol;
@@ -42,10 +44,17 @@ public sealed class LocalBackend : IBackend
     /// <summary>The launches the clients wait on until their agent opened (runners settle them).</summary>
     internal LaunchWatch LaunchWatch { get; }
 
+    /// <summary>The SSH layer: the tray's SSH configuration, relays to servers, the setup runs' passwords for askpass.</summary>
+    internal IRemoteService Remote { get; }
+
+    /// <summary>A desktop's backend or a server's.</summary>
+    public BackendMode Mode { get; }
+
     private readonly IInstallationService _installations;
     private readonly ILogger<LocalBackend> _logger;
     private readonly bool _saved;
     private readonly ISessionSource _sessions;
+    private readonly SshConfigSync? _sshConfig;
     private readonly AppState _state;
 
     internal LocalBackend(BackendParts parts, ILogger<LocalBackend> logger)
@@ -61,18 +70,25 @@ public sealed class LocalBackend : IBackend
         RunnerActions = parts.RunnerActions;
         IdeHelpers = parts.IdeHelpers;
         LaunchWatch = parts.LaunchWatch;
+        Remote = parts.Remote;
+        Mode = parts.Mode;
         _state = parts.AppState;
         _saved = parts.Saved;
         _sessions = parts.SessionSource;
         _installations = parts.InstallationService;
+        _sshConfig = parts.SshConfig;
         _logger = logger;
     }
 
-    /// <summary>Off the caller's thread: prunes old status records and launch markers, logs the installs it finds.</summary>
+    /// <summary>
+    ///     Off the caller's thread: prunes old status records and launch markers, logs the installs it finds, writes the
+    ///     tray's SSH configuration (a desktop's).
+    /// </summary>
     public void Start()
     {
         _ = Task.Run(Housekeeping);
         _ = Task.Run(LogInstalls);
+        _sshConfig?.Start();
     }
 
     /// <summary>

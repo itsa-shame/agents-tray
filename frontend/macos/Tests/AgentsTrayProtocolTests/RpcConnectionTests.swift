@@ -35,6 +35,31 @@ struct RpcConnectionTests {
         }
     }
 
+    @Test func aServerModeRefusalReadsAsUnsupported() async throws {
+        let server = try TestSocketServer()
+        server.serve { request in
+            #"{"jsonrpc":"2.0","id":\#(request["id"]!),"error":{"code":-32000,"message":"no desktop","data":{"kind":"unsupported"}}}"#
+        }
+        let connection = try await connect(server)
+
+        await #expect(throws: BackendError(.unsupported, "no desktop")) {
+            _ = try await BackendAPI(rpc: connection).launch.automaticTerminal()
+        }
+    }
+
+    // A kind added after this client was built must still fail the call, as the catch-all the protocol promises.
+    @Test func aKindThisClientDoesNotKnowReadsAsFailed() async throws {
+        let server = try TestSocketServer()
+        server.serve { request in
+            #"{"jsonrpc":"2.0","id":\#(request["id"]!),"error":{"code":-32000,"message":"later","data":{"kind":"someday"}}}"#
+        }
+        let connection = try await connect(server)
+
+        await #expect(throws: BackendError(.failed, "later")) {
+            try await BackendAPI(rpc: connection).settings.showAllTiles()
+        }
+    }
+
     @Test func nullIsNoneForAnOptionalResult() async throws {
         let server = try TestSocketServer()
         server.serve { request in #"{"jsonrpc":"2.0","id":\#(request["id"]!),"result":null}"# }

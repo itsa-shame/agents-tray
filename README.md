@@ -114,6 +114,9 @@ The [wiki](../../wiki) has the details:
 | [Configuration](../../wiki/Configuration) | The data folder, the command line |
 | [Troubleshooting](../../wiki/Troubleshooting) | Common problems and fixes |
 
+In the repository: [the architecture in two pictures](docs/architecture/README.md) (one computer, and an agent on a
+server) and [the backend's protocol](docs/protocol/README.md).
+
 ## From source
 
 The source installers build the app and install it like the archives (same options). They need the

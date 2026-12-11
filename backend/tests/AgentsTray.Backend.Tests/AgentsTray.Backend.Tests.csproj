@@ -17,6 +17,11 @@
     </ItemGroup>
 
     <ItemGroup>
+        <!-- Core's tests' logger, shared instead of copied. -->
+        <Compile Include="..\AgentsTray.Core.Tests\ListLogger.cs" Link="ListLogger.cs"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\..\src\AgentsTray.Backend\AgentsTray.Backend.csproj"/>
         <ProjectReference Include="..\..\src\AgentsTray.BackendHost\AgentsTray.BackendHost.csproj"/>
         <ProjectReference Include="..\..\..\common\AgentsTray.Client\AgentsTray.Client.csproj"/>

@@ -233,7 +233,9 @@ extension SettingsModel {
             guard await actions.confirm(texts.removeTitle, Texts.format(texts.removeText, tile.name),
                                         accept: texts.removeAccount, cancel: texts.cancel)
             else { return }
-            if let error = await subscriptionChange({ try await self.api.subscriptions.remove(id: tile.id) }) {
+            if let error = await subscriptionChange({
+                try await self.api.subscriptions.remove(machineId: tile.machineId, id: tile.id)
+            }) {
                 await actions.alert(error, "")
             }
             return
@@ -242,13 +244,15 @@ extension SettingsModel {
         let choice = await actions.choose(Texts.format(texts.folderRemoveTitle, tile.name), "",
                                           buttons: [texts.folderDelete, keep], cancel: texts.cancel)
         guard let choice else { return }
-        if let error = await subscriptionChange({ try await self.api.subscriptions.remove(id: tile.id) }) {
+        if let error = await subscriptionChange({
+            try await self.api.subscriptions.remove(machineId: tile.machineId, id: tile.id)
+        }) {
             await actions.alert(error, "")
             return
         }
         guard choice == texts.folderDelete else { return }
         do {
-            try await api.subscriptions.deleteFolder(agent: tile.agent, id: tile.id)
+            try await api.subscriptions.deleteFolder(machineId: tile.machineId, agent: tile.agent, id: tile.id)
         } catch {
             await actions.alert(texts.actionError, Texts.format(texts.folderNotDeleted, error.localizedDescription))
         }

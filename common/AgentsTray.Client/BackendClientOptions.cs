@@ -13,4 +13,10 @@ public sealed record BackendClientOptions(
 {
     /// <summary>How long a started backend has to open its channel.</summary>
     public TimeSpan StartTimeout { get; init; } = TimeSpan.FromSeconds(20);
+
+    /// <summary>
+    ///     Whether a started backend gets none of this process's stdin, stdout and stderr (the CLI's <c>relay</c>: they are
+    ///     the SSH channel, which a backend holding them would keep open after relay ended).
+    /// </summary>
+    public bool DetachStdio { get; init; }
 }

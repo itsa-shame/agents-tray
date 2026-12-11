@@ -17,4 +17,10 @@ public sealed record RpcHandlers
 
     /// <summary>A handler's failure that is neither of the above (a bug): for the log; the peer gets an internal error.</summary>
     public Action<string, Exception>? Error { get; init; }
+
+    /// <summary>
+    ///     A request answered with a <see cref="BackendException" /> (refused, or failed in a way the peer is told): for
+    ///     the log. Its message never holds a secret.
+    /// </summary>
+    public Action<string, BackendException>? Refused { get; init; }
 }

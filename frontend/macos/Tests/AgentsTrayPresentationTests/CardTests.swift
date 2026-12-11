@@ -77,6 +77,32 @@ struct CardRowsTests {
         #expect(list.map(\.session.sessionId) == ["old", "r1", "r2", "r3", "r4"])
         #expect(list.first?.pinned == true)
     }
+
+    @Test func rowsKeepTheirMachineAndSendItBack() {
+        let accounts = AccountsState(accounts: [], defaultAccountId: "main", defaultCodexAccountId: "codex",
+                                     defaultAntigravityAccountId: "antigravity")
+        let active = ActiveSession(pid: 41, sessionId: "s1", title: "Add dark mode", status: .busy,
+                                   cwd: "/home/user/Projects/site", accountId: "main", startedAt: now, agent: .claude,
+                                   machineId: "build-server")
+        let local = ActiveSession(pid: 42, sessionId: "s2", title: "Local", status: .idle, cwd: "/home/user/Projects/site",
+                                  accountId: "main", startedAt: now, agent: .claude)
+        let account = Account(id: "main", name: "Main", isMain: true, createdAt: now, agent: .claude,
+                              machineId: "build-server")
+        let finished = RecentSession(sessionId: "abc", title: "Release notes", cwd: "/home/user/site",
+                                     lastActivity: now.addingTimeInterval(-7_200), agent: .claude, promptText: "",
+                                     machineId: "build-server")
+
+        let session = CardRows.session(active, texts: .english, accounts: accounts, showAgent: false)
+        let tile = CardRows.account(account, planLabel: nil, usage: nil, isDefault: false, texts: .english, now: now,
+                                    showAgent: false)
+        let recent = CardRows.recent(finished, texts: .english, now: now, showAgent: false, pinned: false)
+
+        #expect(session.machineId == "build-server")
+        #expect(session.stop.machineId == "build-server")
+        #expect(CardRows.session(local, texts: .english, accounts: accounts, showAgent: false).machineId == nil)
+        #expect(tile.newAgentRequest(folder: "/home/user").machineId == "build-server")
+        #expect(recent.session.machineId == "build-server")
+    }
 }
 
 struct MarkPathTests {

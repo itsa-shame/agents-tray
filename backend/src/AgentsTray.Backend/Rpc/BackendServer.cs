@@ -14,19 +14,25 @@ namespace AgentsTray.Backend.Rpc;
 ///     change of the state and osascript's late failures go to every client. It counts its clients, so the process can
 ///     end when none is left (<see cref="IdleSince" />), and ends at once when one asks (<see cref="ExitRequested" />).
 ///     A runner (the CLI's <c>run</c>, <see cref="RunnerProtocol" />) that attaches on a connection is no client: it is kept
-///     in <see cref="LocalBackend.Runners" /> while its connection is open, hears no notification and keeps no backend
-///     running.
+///     in <see cref="LocalBackend.Runners" /> while its connection is open and hears no notification; it keeps a desktop's
+///     backend from ending only in server mode (<see cref="BackendMode.Server" />, where the agents' sessions outlive the
+///     connections), which also logs every refused call.
 /// </summary>
 public sealed class BackendServer : IAsyncDisposable
 {
-    /// <summary>When the last client went (or the server started without one); null while any is connected.</summary>
+    /// <summary>
+    ///     When the last client went (or the server started without one); null while any is connected. In server mode a
+    ///     runner counts as company too: null while a client or a runner is attached.
+    /// </summary>
     public DateTime? IdleSince
     {
         get
         {
             lock (_gate)
             {
-                return _connections.IsEmpty ? _idleSince : null;
+                if (_backend.Mode != BackendMode.Server) return _connections.IsEmpty ? _idleSince : null;
+
+                return _connections.IsEmpty && _backend.Runners.Count == 0 ? _companyIdleSince : null;
             }
         }
     }
@@ -43,6 +49,7 @@ public sealed class BackendServer : IAsyncDisposable
     private readonly BackendMethods _methods;
     private readonly CancellationTokenSource _stop = new();
     private DateTime _idleSince = DateTime.UtcNow;
+    private DateTime _companyIdleSince = DateTime.UtcNow;
 
     public BackendServer(LocalBackend backend, ILocalListener listener, ILogger<BackendServer> logger)
     {
@@ -95,7 +102,8 @@ public sealed class BackendServer : IAsyncDisposable
         {
             Request = (method, parameters, cancel) => Handle(connection!, method, parameters, cancel),
             Notification = (method, parameters) => Notified(connection!, method, parameters),
-            Error = (method, error) => _logger.LogError(error, "backend: {Method} failed", method)
+            Error = (method, error) => _logger.LogError(error, "backend: {Method} failed", method),
+            Refused = _backend.Mode == BackendMode.Server ? LogRefusal : null
         });
         lock (_gate)
         {
@@ -156,7 +164,11 @@ public sealed class BackendServer : IAsyncDisposable
         var welcome = _backend.IdeHelpers.Attach(connection, attach);
         lock (_gate)
         {
-            if (_connections.TryRemove(connection, out _) && _connections.IsEmpty) _idleSince = DateTime.UtcNow;
+            if (_connections.TryRemove(connection, out _) && _connections.IsEmpty)
+            {
+                _idleSince = DateTime.UtcNow;
+                if (_backend.Runners.Count == 0) _companyIdleSince = _idleSince;
+            }
         }
 
         return JsonSerializer.SerializeToElement(welcome, ProtocolJson.Info<IdeWelcome>());
@@ -207,7 +219,15 @@ public sealed class BackendServer : IAsyncDisposable
                 _logger.LogInformation("backend: runner pid {Pid} detached ({Agent} pid {AgentPid})", runner.Pid,
                     runner.Agent, runner.AgentPid);
             }
+
+            if (_connections.IsEmpty && _backend.Runners.Count == 0) _companyIdleSince = DateTime.UtcNow;
         }
+    }
+
+    /// <summary>Server mode: a call answered with a refusal leaves a line in the log (its message holds no secret).</summary>
+    private void LogRefusal(string method, BackendException refusal)
+    {
+        _logger.LogWarning("backend: {Method} refused ({Kind}): {Message}", method, refusal.Code, refusal.Message);
     }
 
     private PublishedState Published()

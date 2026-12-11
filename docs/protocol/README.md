@@ -6,6 +6,9 @@ implements it by hand from this description; nothing is generated.
 - [methods.md](methods.md): the methods, by area, with their parameters and results.
 - [runner.md](runner.md): the CLI's `run` on the backend's channel while its agent runs (attach, focus, stop); clients
   do not speak it.
+- [relay.md](relay.md): how the local backend reaches a server's backend over ssh (the tray's SSH configuration, host
+  keys, the CLI's `relay`), the backend's server mode (`--server`) and the CLI's askpass question; clients do not speak
+  it.
 - [ide-helpers.md](ide-helpers.md): the files the backend and the IDE helpers (VS Code extension, JetBrains plugin)
   exchange to start an agent in an IDE's terminal; clients do not speak it.
 - [types.md](types.md): every type they carry: enums, closed hierarchies, objects with their fields.
@@ -21,7 +24,8 @@ methods in the API interfaces (`common/AgentsTray.Protocol/Api`), the connection
 | Windows (WinUI, C#) | uses the C# implementation itself (`common/AgentsTray.Client`, `common/AgentsTray.Protocol`) |
 | macOS (Swift) | `frontend/macos/Sources/AgentsTrayProtocol`: `Models/` (types; `WireTypes.swift` lists them by name), `Api/` (`BackendProtocol.swift`: version and method names; `BackendAPI.swift`: the calls), `Wire/`, `Rpc/`, `Transport/`, `Client/` |
 | Linux (Python) | `frontend/linux/src/agents_tray/protocol`: `models.py` (types), `api.py` (methods), `_wire.py` (JSON), `rpc.py`, `connector.py`, `backend.py` |
-| The CLI (C#) | `backend/src/AgentsTray.Cli/Commands/BackendLaunchSettings.cs` (`launch.settings` only) and `backend/src/AgentsTray.Cli/Runner/RunnerSession.cs` (the [runner protocol](runner.md)) |
+| The CLI (C#) | `backend/src/AgentsTray.Cli/Commands/BackendLaunchSettings.cs` (`launch.settings` only), `backend/src/AgentsTray.Cli/Runner/RunnerSession.cs` (the [runner protocol](runner.md)), `AskpassCommand.cs` (`askpass.password`) and `RelayCommand.cs` (bytes only, [relay.md](relay.md)) |
+| A server's backend (C#) | `backend/src/AgentsTray.Backend/Machines/SshRelayConnector.cs`: the local backend as a client of a server's backend over `ssh … relay` ([relay.md](relay.md)) |
 
 ## Changing the protocol
 
@@ -35,7 +39,9 @@ Version now: **3** (3: machines, [below](#machines): `machines.list`, a `machine
 installs, launch configurations and usage and on every call about one of them, the `machineUnavailable` error; 2: launch
 methods: `launch.apps`, `launch.installHelper`, `settings.setSubscriptionLaunch`, `launch.helperSilent`, the
 `appMissing` and `helperMissing` launch outcomes). Added to 2 without a version change: `launch.settled` and
-`started`'s `launchId`, `helperSilence`'s `launch`, `launchApp`'s `restartPending`.
+`started`'s `launchId`, `helperSilence`'s `launch`, `launchApp`'s `restartPending`. Added to 3 without a version change:
+the `unsupported` error (a server-mode backend's refusal; an older client reads it as `failed`) and the CLI's
+`askpass.password` ([relay.md](relay.md)).
 
 ## Machines
 
@@ -63,14 +69,16 @@ Agents run on a machine: this computer, or a server added in the settings and re
 One backend per user and data folder: it holds `<data>/backend/backend.lock` while it runs.
 
 ```
-agents-tray-backend [--cli <path>] [--instance <folder>] [--demo]
+agents-tray-backend [--cli <path>] [--instance <folder>] [--demo] [--server]
 ```
 
-- Started by a tray client when its channel is not there, never by the CLI: from beside the CLI the client runs agents
-  through (macOS: the bundle's `Contents/Helpers`). `--cli` names that CLI, `--instance` the lock and channel folder
-  (default `<data>/backend`), `--demo` made-up data (screenshots).
-- Ends when a client asks (`backend.exit`), 3 s after its last client went, or 30 s after start when none came. A
-  second one started for a folder whose lock is held ends at once.
+- Started by a tray client when its channel is not there: from beside the CLI the client runs agents through (macOS:
+  the bundle's `Contents/Helpers`). `--cli` names that CLI, `--instance` the lock and channel folder (default
+  `<data>/backend`), `--demo` made-up data (screenshots). On a server the CLI's `relay` starts it with `--server`, the
+  server mode ([relay.md](relay.md#the-server-mode)); the CLI starts no other backend.
+- Ends when a client asks (`backend.exit`), 3 s after its last client went, or 30 s after start when none came (in
+  server mode a runner counts as a client, and SIGTERM stops it cleanly). A second one started for a folder whose lock
+  is held ends at once.
 - Logs to `backend-*.log` in the data folder's logs.
 
 ## The channel
@@ -142,6 +150,7 @@ JSON-RPC 2.0 over the channel:
 | `invalidArgument` | The call named something the backend does not know (an install it no longer finds) |
 | `failed` | Anything else; the message says what |
 | `machineUnavailable` | The call named a machine the backend cannot act on (not this computer, not a server it is connected to, or an id it does not know); nothing was done ([Machines](#machines)) |
+| `unsupported` | The backend cannot do this where it runs: a server-mode backend has no desktop (terminals, launch apps, folders to open), or a library the call needs is missing (OpenSSL); nothing was done ([relay.md](relay.md#the-server-mode)) |
 
 Clients add `unavailable` of their own: no backend could be reached, or the connection ended before the answer.
 

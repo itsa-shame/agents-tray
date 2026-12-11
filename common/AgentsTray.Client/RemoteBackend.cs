@@ -11,7 +11,8 @@ namespace AgentsTray.Client;
 
 /// <summary>
 ///     The backend in another process, as <see cref="IBackend" />. A call to a backend that has gone connects again
-///     first (starting it, when the options name an executable), and the state it then publishes replaces the mirror.
+///     first through its connector (starting it, when the options name an executable; another <c>ssh … relay</c> for a
+///     server's backend), and the state it then publishes replaces the mirror.
 /// </summary>
 public sealed class RemoteBackend : IBackend, IAsyncDisposable
 {
@@ -30,14 +31,14 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
     public ILaunchApi Launch => _launch;
 
     private readonly SemaphoreSlim _connecting = new(1, 1);
-    private readonly BackendConnector _connector;
+    private readonly IBackendConnector _connector;
     private readonly RemoteLaunchApi _launch;
     private readonly ILogger _logger;
     private readonly RemoteState _state;
     private RpcConnection _connection;
     private bool _disposed;
 
-    private RemoteBackend(BackendConnector connector, RpcConnection connection, BackendWelcome welcome, ILogger logger)
+    private RemoteBackend(IBackendConnector connector, RpcConnection connection, BackendWelcome welcome, ILogger logger)
     {
         _connector = connector;
         _connection = connection;
@@ -59,10 +60,17 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
 
     /// <summary>Connects (starting the backend when the options say how) and mirrors its state.</summary>
     /// <exception cref="BackendException"><see cref="BackendErrorCode.Unavailable" />: no backend could be reached.</exception>
-    public static async Task<RemoteBackend> ConnectAsync(BackendClientOptions options, ILogger logger,
+    public static Task<RemoteBackend> ConnectAsync(BackendClientOptions options, ILogger logger,
         CancellationToken cancel = default)
     {
-        var connector = new BackendConnector(options, logger);
+        return ConnectAsync(new BackendConnector(options, logger), logger, cancel);
+    }
+
+    /// <summary>Connects through <paramref name="connector" /> (now, and again whenever the connection is lost) and mirrors the state.</summary>
+    /// <exception cref="BackendException">The connector's failure: no backend could be reached, or not one to talk to.</exception>
+    public static async Task<RemoteBackend> ConnectAsync(IBackendConnector connector, ILogger logger,
+        CancellationToken cancel = default)
+    {
         RemoteBackend? backend = null;
         var handlers = new RpcHandlers { Notification = (method, parameters) => backend?.OnNotification(method, parameters) };
         var (connection, welcome) = await connector.ConnectAsync(handlers, cancel).ConfigureAwait(false);

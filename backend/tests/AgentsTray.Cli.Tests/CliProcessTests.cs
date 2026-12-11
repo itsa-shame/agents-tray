@@ -216,26 +216,81 @@ public sealed class CliProcessTests : IDisposable
         return file;
     }
 
-    private async Task<CliResult> RunAsync(string? input, params string[] args)
+    [Fact]
+    public async Task Relay_carries_the_protocol_both_ways_and_prints_nothing_else()
     {
-        var info = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
+        await using var backend = new FakeBackend(_paths.DataDir, _home.Path, null);
+        using var process = Start(null, "relay");
+
+        await process.StandardInput.WriteAsync(
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"hello\",\"params\":{\"protocol\":3,\"client\":\"tests\"}}\n");
+        await process.StandardInput.FlushAsync();
+        var answer = await process.StandardOutput.ReadLineAsync().WaitAsync(Timeout);
+        process.StandardInput.Close();
+        var rest = await process.StandardOutput.ReadToEndAsync().WaitAsync(Timeout);
+        await process.WaitForExitAsync().WaitAsync(Timeout);
+
+        Assert.StartsWith("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocol\":3,", answer);
+        Assert.Equal("", rest);
+        Assert.Equal(0, process.ExitCode);
+    }
+
+    [Fact]
+    public async Task Relay_without_a_backend_to_start_tells_stderr_and_fails()
+    {
+        var result = await RunAsync("", "relay");
+
+        Assert.Equal(1, result.Code);
+        Assert.Equal("", result.Output);
+        Assert.StartsWith("agents-tray-cli relay: The backend is missing:", result.Error);
+    }
+
+    [Fact]
+    public async Task As_ssh_s_askpass_helper_it_prints_the_backend_s_password_and_nothing_else()
+    {
+        await using var backend = new FakeBackend(_paths.DataDir, _home.Path, null);
+        backend.Passwords["0123abcd"] = "secret password";
+
+        var result = await RunAsync(null, Askpass("0123abcd"), "root@203.0.113.10's password: ");
+
+        Assert.Equal(new CliResult(0, "secret password\n", ""), result);
+        Assert.Equal(["root@203.0.113.10's password: "], backend.Prompts);
+        Assert.DoesNotContain("secret password",
+            File.ReadAllText(Assert.Single(Directory.GetFiles(_paths.LogDir, "cli-*.log"))));
+    }
+
+    [Theory]
+    [InlineData("0123abcd", "Enter passphrase for key '/home/user/.ssh/id_ed25519': ")]
+    [InlineData("ffff0000", "root@203.0.113.10's password: ")]
+    public async Task An_askpass_prompt_it_cannot_answer_leaves_stdout_empty_and_fails(string reference, string prompt)
+    {
+        await using var backend = new FakeBackend(_paths.DataDir, _home.Path, null);
+        backend.Passwords["0123abcd"] = "secret password";
+
+        var result = await RunAsync(null, Askpass(reference), prompt);
+
+        Assert.Equal(new CliResult(1, "", ""), result);
+    }
+
+    /// <summary>The variables ssh's askpass helper runs with: the reference, the backend's channel folder.</summary>
+    private Dictionary<string, string> Askpass(string reference)
+    {
+        return new Dictionary<string, string>
         {
-            UseShellExecute = false,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardInputEncoding = new UTF8Encoding(false)
+            ["AGENTS_TRAY_ASKPASS"] = reference,
+            ["AGENTS_TRAY_INSTANCE"] = Path.Combine(_paths.DataDir, "backend")
         };
-        info.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "agents-tray-cli.dll"));
-        foreach (var argument in args) info.ArgumentList.Add(argument);
+    }
 
-        info.Environment["USERPROFILE"] = _home.Path;
-        info.Environment["HOME"] = _home.Path;
-        info.Environment["XDG_DATA_HOME"] = _home.Combine("share");
-        // A session started by the tray carries its subscription; the test's records belong to none.
-        info.Environment.Remove(ClaudeCommand.AccountVariable);
+    private Task<CliResult> RunAsync(string? input, params string[] args)
+    {
+        return RunAsync(input, null, args);
+    }
 
-        using var process = Process.Start(info) ?? throw new InvalidOperationException("The CLI did not start.");
+    private async Task<CliResult> RunAsync(string? input, IReadOnlyDictionary<string, string>? environment,
+        params string[] args)
+    {
+        using var process = Start(environment, args);
         var output = process.StandardOutput.ReadToEndAsync();
         var error = process.StandardError.ReadToEndAsync();
         if (input is not null) await process.StandardInput.WriteAsync(input);
@@ -253,6 +308,31 @@ public sealed class CliProcessTests : IDisposable
         }
 
         return new CliResult(process.ExitCode, await output, await error);
+    }
+
+    /// <summary>The built CLI started on the scratch home, its standard streams redirected.</summary>
+    private Process Start(IReadOnlyDictionary<string, string>? environment, params string[] args)
+    {
+        var info = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
+        {
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardInputEncoding = new UTF8Encoding(false)
+        };
+        info.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "agents-tray-cli.dll"));
+        foreach (var argument in args) info.ArgumentList.Add(argument);
+
+        info.Environment["USERPROFILE"] = _home.Path;
+        info.Environment["HOME"] = _home.Path;
+        info.Environment["XDG_DATA_HOME"] = _home.Combine("share");
+        // A session started by the tray carries its subscription; the test's records belong to none.
+        info.Environment.Remove(ClaudeCommand.AccountVariable);
+        info.Environment.Remove("AGENTS_TRAY_ASKPASS");
+        foreach (var (name, value) in environment ?? new Dictionary<string, string>()) info.Environment[name] = value;
+
+        return Process.Start(info) ?? throw new InvalidOperationException("The CLI did not start.");
     }
 
     private sealed record CliResult(int Code, string Output, string Error);

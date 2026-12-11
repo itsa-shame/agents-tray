@@ -90,6 +90,19 @@ public class ArgumentsTests
             Fails(() => Read("--agent", "gemini").Agent()));
     }
 
+    [Fact]
+    public void A_command_that_takes_a_value_on_its_own_gets_it_and_no_more()
+    {
+        var arguments = Arguments.Read(["root@203.0.113.10's password: "], Options, Flags, 1);
+
+        Assert.Equal(["root@203.0.113.10's password: "], arguments.Positionals);
+        Assert.Empty(Read().Positionals);
+        Assert.Equal("Unexpected argument: two",
+            Fails(() => Arguments.Read(["one", "two"], Options, Flags, 1)));
+        Assert.Equal("Unexpected argument: --nosuch",
+            Fails(() => Arguments.Read(["--nosuch"], Options, Flags, 1)));
+    }
+
     private static Arguments Read(params string[] args)
     {
         return Arguments.Read(args, Options, Flags);

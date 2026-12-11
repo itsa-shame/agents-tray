@@ -241,6 +241,7 @@ public sealed class RpcConnection : IAsyncDisposable
         }
         catch (BackendException error)
         {
+            _handlers.Refused?.Invoke(method, error);
             SendError(id, RpcErrorCodes.Backend, error.Message,
                 JsonNamingPolicy.CamelCase.ConvertName(error.Code.ToString()));
         }

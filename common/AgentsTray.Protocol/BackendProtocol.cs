@@ -18,6 +18,12 @@ public static class BackendProtocol
     /// <summary>The channel's socket file on macOS and Linux.</summary>
     public const string SocketName = "backend.sock";
 
+    /// <summary>
+    ///     The backend process's switch for a server (docs/protocol/relay.md): no desktop parts, a key file instead of the
+    ///     key ring, alive while a client or a runner is attached. The CLI's <c>relay</c> starts it so.
+    /// </summary>
+    public const string ServerSwitch = "--server";
+
     // The connection.
     public const string Hello = "hello";
     public const string Exit = "backend.exit";
@@ -91,4 +97,11 @@ public static class BackendProtocol
     ///     (the same JSON the CLI checked before), or null when the backend's state is not the saved one.
     /// </summary>
     public const string LaunchSettings = "launch.settings";
+
+    /// <summary>
+    ///     The CLI's question as <c>ssh</c>'s askpass helper while a server is set up (docs/protocol/relay.md):
+    ///     <c>{reference, prompt}</c>, answered with the password the backend holds in memory for that reference, or
+    ///     refused (<see cref="BackendErrorCode.InvalidArgument" />) when it holds none.
+    /// </summary>
+    public const string AskpassPassword = "askpass.password";
 }

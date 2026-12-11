@@ -27,8 +27,10 @@ common\       what the backend and the clients share: Transport (local channels)
               build properties of every .NET project and the product's <Version> (backend\, frontend\ and e2e\sandbox\
               import it from their own Directory.Build.props)
 e2e\          the end-to-end harness: the Playwright project at the top, sandbox\ (the stand-ins and their tests)
-docs\         the backend's protocol (protocol\: what each client implements), the manual test plans and the
-              harness's docs (testing\), README screenshots, plans
+docs\         the backend's protocol (protocol\: what each client implements), the architecture in two pictures
+              (architecture\: local.svg = one computer, remote.svg = an agent on a server; a change to the parts or to
+              what talks to what updates them), the manual test plans and the harness's docs (testing\), README
+              screenshots, plans
 scripts\      build, publish, package and install scripts; assets\ the app icon
 plugins\      the IDE plugins the tray installs (docs/protocol/ide-helpers.md), each a project of its own with its
               tests and README: vscode\ (the VS Code extension: TypeScript bundled by esbuild, mocha unit tests,
@@ -113,20 +115,32 @@ common\AgentsTray.Protocol  net10.0, references Domain: the backend as a client 
                           the peer goes), LineReader, RpcParams, RpcErrorCodes; Models\: BackendHello / BackendWelcome
                           (protocol, build, the state), PublishedState (the subscriptions without their tokens),
                           BackendInfo; BackendBuild (the build a client restarts a backend of another one by)
-common\AgentsTray.Client    net10.0, Protocol + Transport: RemoteBackend (IBackend over the backend's channel: the state
-                          mirrored from the welcome and state.changed, a lost connection made again), BackendConnector
-                          (the channel, else the backend started and waited for; hello; a backend of another protocol or
-                          build told to exit and started again), BackendClientOptions, BackendExecutable; Api\: one proxy
-                          per API (RemoteMachinesApi included). The tray app and the CLI use it
+common\AgentsTray.Client    net10.0, Protocol + Transport: RemoteBackend (IBackend over a connector: the state mirrored from
+                          the welcome and state.changed, a lost connection made again through the connector),
+                          IBackendConnector (how each connection is made: BackendConnector for the local channel, the
+                          backend's SshRelayConnector for a server), BackendConnector (BackendChannel, then hello; a
+                          backend of another protocol or build told to exit and started again), BackendChannel (the
+                          channel as a stream, else the backend started and waited for; DetachStdio: the started backend
+                          gets none of this process's standard streams, for relay), BackendHandshake (hello),
+                          BackendClientOptions, BackendExecutable; Api\: one proxy per API (RemoteMachinesApi included).
+                          The tray app, the CLI and the backend (a server's backend over ssh) use it
 backend\src\AgentsTray.Backend    net10.0: the Protocol's API over Core and Persistence, served by the backend process
-                          (BackendHost). BackendFactory.Open(BackendOptions: OS, CLI path, demo) opens the state
-                          (State\OpenedState: the database, else the defaults in memory, unsaved) and wires Core's
-                          services; LocalBackend: the APIs, Start (housekeeping, the installs logged, off the caller's
-                          thread), AnswerLaunch (the CLI's `launch` question, from the saved state only); Api\: one class
-                          per API (reads and scans on the thread pool; a change on the caller's thread, saved before it
-                          is published; MachinesApi: this computer by its host name, then config's servers);
-                          Machines\MachineGuard (a call naming another machine than this computer fails with
-                          MachineUnavailable before anything runs: protocol 3 has no connection to servers yet);
+                          (BackendHost); references Client too (a server's backend). BackendFactory.Open(BackendOptions:
+                          OS, CLI path, demo, Mode (BackendMode: Desktop | Server), HasOpenSsl, InstanceDir) opens the
+                          state (State\OpenedState: the database, else the defaults in memory, unsaved) and wires Core's
+                          services (server mode: the token key in a file, ServerLaunchApi, no SSH configuration; without
+                          OpenSSL token protection and downloads refuse); LocalBackend: the APIs, Remote (Core's SSH
+                          layer), Mode, Start (housekeeping, the installs logged, the SSH configuration written, off the
+                          caller's thread), AnswerLaunch (the CLI's `launch` question, from the saved state only); Api\:
+                          one class per API (reads and scans on the thread pool; a change on the caller's thread, saved
+                          before it is published; MachinesApi: this computer by its host name, then config's servers;
+                          ServerLaunchApi: a server's, every method refused as Unsupported); Machines\: MachineGuard (a
+                          call naming another machine than this computer fails with MachineUnavailable before anything
+                          runs: nothing routes to servers yet, R4), SshConfigSync (the tray's SSH configuration written at
+                          the start and when the stored servers change), ServerConnector + SshRelayConnector + ServerLink
+                          (the local side of a server: `ssh … relay`, hello, protocol and build checked, RemoteBackend
+                          over the ssh process; failures MachineUnavailable with a ServerConnectException + ServerProblem
+                          inside; docs/protocol/relay.md);
                           Sessions\: ISessionSource (LiveSessionSource: the sessions and history services;
                           the demo's), SessionStopper (the session's runner, else the process tree, W4); Ide\: IdeHelperHub (the attached IDE
                           helpers, the launches waiting for one, ide.open/focus/close); Runners\:
@@ -135,15 +149,18 @@ backend\src\AgentsTray.Backend    net10.0: the Protocol's API over Core and Pers
                           timeouts), RunnerActions (focus and stop through the runner; not handled without one);
                           Errors\BackendErrors (Core's failures as BackendException); Demo\: DemoData (made-up sessions,
                           history, state), DemoVersions, DemoInstallationService (screenshots); Rpc\: BackendMethods
-                          (each protocol method one API call), BackendServer (a connection per client, hello and exit,
-                          runner.attach (a runner is no client: not counted, no notifications), state.changed and
-                          launch.scriptFailed to every client, counts its clients)
-backend\src\AgentsTray.BackendHost  agents-tray-backend [--cli <path>] [--instance <folder>] [--demo]: the backend
-                          process. BackendLock (<data>/backend/backend.lock: one per data folder), the channel
+                          (each protocol method one API call; askpass.password, the CLI's askpass question), BackendServer
+                          (a connection per client, hello and exit, runner.attach (a runner is no client: no
+                          notifications, counted as company in server mode only), state.changed and launch.scriptFailed to
+                          every client, counts its clients; server mode: refused calls logged)
+backend\src\AgentsTray.BackendHost  agents-tray-backend [--cli <path>] [--instance <folder>] [--demo] [--server]: the
+                          backend process. BackendLock (<data>/backend/backend.lock: one per data folder), the channel
                           (<data>/backend/backend.sock, a named pipe on Windows), BackendServer, BackendLifetime (ends
-                          when a client asks, or 3 s after its last client went, 30 s when none came); logs to
-                          backend-*.log. Started by the tray app (beside the CLI; on macOS from the bundle's
-                          Contents/Helpers), never by the CLI
+                          when a client asks, when stopped, or 3 s after its last client went, 30 s when none came;
+                          IsIdle the rule); logs to backend-*.log. Started by the tray app (beside the CLI; on macOS from
+                          the bundle's Contents/Helpers); on a server by the CLI's relay with --server (server mode,
+                          docs/protocol/relay.md: the data folder 0700 before the log, OpenSSL checked, the database
+                          before the channel, a runner keeps it, StopSignals: SIGTERM / SIGINT stop it cleanly)
 backend\src\AgentsTray.Core       net10.0, the logic over the domain models + file access, fully unit-tested. A feature is a
                           service with its interface (I<Feature>Service), used by the backend (BackendFactory) and the
                           CLI (its Program builds what a command needs); what is particular to an agent is a part the
@@ -153,12 +170,16 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
                           Machine: the machine as Core reads it where environment variables cannot redirect it (known
                           folders, the user environment store, URLs, absolute program paths, registry, which processes
                           are the user's agents): this machine, or a test build's sandbox (SandboxFile, UrlRewrite,
-                          ProcessScope; docs/testing/harness)
+                          ProcessScope; docs/testing/harness); OpenSsl (whether .NET's cryptography can work: on Linux
+                          libssl loads, else the first encryption or HTTPS call aborts the process), MissingLibraryException
+                          (a part refused instead: the backend answers it as Unsupported)
   Paths\                  AppPaths: the app's data folder per OS and what lives in it (database, status records, logs,
-                          the instance folder, subscription folders, the versions page's files)
+                          the instance folder, subscription folders, the versions page's files, the tray's SSH files
+                          ssh/config + ssh/known_hosts, a server's token.key)
   IO\                     SharedFile (a write replaces the file in one step, a read survives a concurrent replace),
-                          TailReader (the end of a file others append to), JsonRead (lenient reading of other programs'
-                          JSON), JsonOptions (the app's own JSON)
+                          PrivateFolder (0700, made or narrowed) + PrivateFile (0600 from its creation, replaced in one
+                          step, CreateNew; IsOwnerOnly), TailReader (the end of a file others append to), JsonRead
+                          (lenient reading of other programs' JSON), JsonOptions (the app's own JSON)
   Processes\              ICommandRunner + ProcessCommandRunner (a helper command run to completion, secrets through
                           stdin; CommandResult), ProcessEnvironment
   Instance\               the tray app's single instance (SingleInstance: the lock file, serving the channel on a
@@ -202,7 +223,31 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
     Subscriptions\        ISubscriptionsService + SubscriptionsService (add with a token or a folder, rename, remove,
                           default, delete a folder, FoldersOf); Abstractions\: IAgentSubscriptions; Folders\:
                           SubscriptionFolders, FolderSeed (copies from the main folder, delete); Protection\: DPAPI |
-                          AES-GCM + Keychain / Secret Service key; Helpers\: plan labels
+                          AES-GCM + Keychain / Secret Service key, or on a server (TokenProtectors.ForServer) the
+                          FileKeySource (<data>/token.key, 0600; one others may read is refused); RefusingTokenProtector
+                          (OpenSSL missing); Helpers\: plan labels
+    Remote\               IRemoteService + RemoteService: the SSH layer of remote agents (docs/remote-agents/PLAN.md,
+                          docs/protocol/relay.md); every ssh it builds reads the tray's configuration (-F), the user's
+                          own SSH files are never written. Config\: SshConfigText (one Host entry per server,
+                          agents-tray-<id>, then an Include of the user's ~/.ssh/config), SshConfigValue (quoting, %%,
+                          forward slashes; null for what ssh cannot read back), SshConfigWriter (<data>/ssh/config, 0600,
+                          written when its text would change); Ssh\: SshExecutable (System32\OpenSSH, /usr/bin, PATH),
+                          SshCommandLine (Batch: the relay's ssh, never asking; WithPassword: the setup login through the
+                          askpass helper), SshProcess (no window, stdio redirected, stderr kept and logged, closed input
+                          then a kill after the timeout; RunAsync: a command to its end, stdin open until ssh exits) +
+                          SshProcessStream (the process as one two-way stream), RemoteExit (a reporting command's exit
+                          code from its last line), SshFailures (exit code and messages -> SshFailureKind); HostKeys\:
+                          HostKeyScanner (the key ssh
+                          negotiates, read with -F none, accept-new into a throwaway file, every login method off; not
+                          ssh-keyscan), HostKeyLines (known_hosts lines, the blob checked against its type,
+                          SHA256 fingerprints), KnownHostsFile (the tray's known_hosts: a confirmed key replaces the
+                          host's lines); Askpass\: AskpassVault (setup passwords in memory by a random reference, until
+                          the ticket is disposed or 30 min), AskpassEnvironment (SSH_ASKPASS = the CLI, force, the
+                          reference, the backend's folder), AskpassPrompts (a login's password prompt only); Models\:
+                          SshTarget, SshLogin, SshUserFiles, RemoteCommand (Exec: exec + POSIX-quoted words; Reporting:
+                          run by sh, its exit code as the last line), ServerLayout (the
+                          service user, .local/lib/agents-tray/current/agents-tray-cli), HostKey, HostKeyScan, SshFailure,
+                          SshException, AskpassTicket; Helpers\: SshAddresses
     Launch\               ILaunchService + LaunchService (the terminals the app opens: an agent through run, setup-token,
                           install / switch / uninstall, a folder; ScriptFailed for osascript); Run\:
                           RunPlanner (what `run` starts: the chosen install, a subscription's token or folder, the
@@ -229,7 +274,8 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
                           agent brings: FeedSource, InstallerScripts, its scan into a ScanContext); Scan\: InstallScanner
                           (the agent's installs, then the rest of PATH) + InstallFinders + ToolFinder, CachedVersionProbe
                           (--version once per file), VersionFiles; Feeds\: VersionFeeds (npm / GitHub tags / agy
-                          manifest + winget-pkgs, an hour), FeedParsers, HttpText; Plans\: SwitchPlans (each method's
+                          manifest + winget-pkgs, an hour), FeedParsers, HttpText (RefusingHttpText while OpenSSL is
+                          missing); Plans\: SwitchPlans (each method's
                           command), InstallPlans (installing an agent: its own installer, npm, Homebrew, WinGet),
                           UninstallPlans (removing an install: the package manager's command, or an own installer's
                           files, only inside home), AgyBinarySwap (download, hash, backup, swap); Freeze\: UpdateFreeze
@@ -263,15 +309,23 @@ backend\src\AgentsTray.Persistence  net10.0: the settings database <data>/agents
 backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|antigravity] | run [--agent …] [--sign-in]
                           [--config <id>] [--launch <id>] | switch --agent … --install <path> --to <version> | install --agent …
                           --method … | uninstall --agent … --install <path> | versions | install-statusline |
-                          uninstall-statusline (both with [--agent claude|antigravity]) | --help
-  Commands\               Command (base: name, usage lines, CommandWindow, options and flags; reads the Arguments,
-                          reports a CommandFailure with its ExitCodes, ignores Ctrl+C and waits for Enter where the
-                          window asks; RunVisibly for an install method's command), one class per command
+                          uninstall-statusline (both with [--agent claude|antigravity]) | relay | askpass <prompt> | --help
+  Commands\               Command (base: name, usage lines, CommandWindow, options, flags and positionals,
+                          PrivateDataFolder; reads the Arguments, reports a CommandFailure with its ExitCodes, ignores
+                          Ctrl+C and waits for Enter where the window asks; RunVisibly for an install method's command),
+                          one class per command; RelayCommand (on a server, through ssh: the backend's channel, starting
+                          agents-tray-backend --server when none listens, bytes both ways, nothing else on stdout;
+                          docs/protocol/relay.md), AskpassCommand (ssh's SSH_ASKPASS: Program comes here whenever
+                          AGENTS_TRAY_ASKPASS is set and no command is named; prints the backend's password for that
+                          reference, nothing else)
+  Relay\                  ByteRelay (stdin -> channel, channel -> stdout, each chunk flushed, until either side closes),
+                          RelayEnd
   Runner\                 run as the session's runner (docs/protocol/runner.md): RunnerSession (attaches to the backend
                           while the agent runs, tries again every 2 s, serves runner.focus / runner.stop, says runner.end
                           after the requests it still serves), IRunnerPlatform (Windows\WindowsRunnerPlatform: the run in
                           a JobObject before the agent starts, ConsoleTabFocus over UiAutomation; Unix\UnixRunnerPlatform:
-                          stop through the runner's process group, ProcessTable over ps; PortableRunnerPlatform when
+                          stop through the runner's process group, ProcessTable (Linux: /proc through ProcTable, no ps
+                          needed; macOS: ps); PortableRunnerPlatform when
                           neither can be set up: attach only), SessionProcesses (what a stop ends), RunnerLog (its lines
                           to cli-*.log only, never the agent's terminal)
   PlainConsole            the printing commands' stdout / stderr on the raw descriptors on macOS and Linux (no terminfo
@@ -438,10 +492,12 @@ backend\tests\AgentsTray.Domain.Tests   the domain models on their own: agent co
                           sessions, the versions snapshot, machines (ids, SSH endpoints, stored servers, folder
                           mappings) and the machine ids on sessions and launch configurations
 backend\tests\AgentsTray.Backend.Tests   the backend's own parts: the made-up backend of screenshots (Demo), Core's failures as
-                          BackendException (Errors), the machine guard and machines.list (Machines), the protocol end to
-                          end (Rpc: the client and the server over a real channel, the made-up backend behind it; every
-                          method served; a call without a machine id is this computer's, one naming another machine is
-                          refused and changes nothing)
+                          BackendException (Errors), the machine guard and machines.list, the SSH configuration's sync,
+                          what the local side accepts of a server's welcome (Machines), the server's launch API (Api),
+                          the protocol end to end (Rpc: the client and the server over a real channel, the made-up backend
+                          behind it; every method served; a call without a machine id is this computer's, one naming
+                          another machine is refused and changes nothing; server mode: refusals logged, a runner keeps
+                          it, the askpass question), the host's lifetime rule and switches (Lifetime)
 common\AgentsTray.Protocol.Tests   every model the protocol carries written and read back (Json)
 backend\tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return early elsewhere): the agents and their parts,
                           the services (subscriptions, settings, launch and run planning, sessions and history, status
@@ -463,11 +519,19 @@ frontend\maui\tests\AgentsTray.UI.Tests  mirrors the UI's folders: Design (palet
 backend\tests\AgentsTray.Cli.Tests    the CLI: Arguments, the Command base (failures, exit codes, Enter), PlainConsole, uninstall's file
                           removal (links as junctions on Windows), run's question to the backend (FakeBackend: answered,
                           silent, unusable, none), the runner (RunnerSession on FakeBackend: attach, requests, a backend
-                          that comes later or goes, a refused attach; SessionProcesses), and the built CLI run as a
-                          process on a scratch home (usage, argument errors, status line, run's settings from a backend
-                          or the database)
+                          that comes later or goes, a refused attach; SessionProcesses; /proc's table), the relay's
+                          copying (Relay), and the built CLI run as a process on a scratch home (usage, argument errors,
+                          status line, run's settings from a backend or the database, relay to a FakeBackend, askpass)
 backend\tests\AgentsTray.Cli.IntegrationTests   switch's download of an Antigravity build (hash, archive, 404) from an nginx
                           container (Testcontainers): needs a Docker engine that runs Linux containers
+backend\tests\AgentsTray.Remote.IntegrationTests   remote agents against a real sshd (trait Needs=Docker; not in CI yet, R10):
+                          the server part published for linux-x64 once per run (or AGENTS_TRAY_SERVER_PACKAGE), a
+                          Debian 12 / Ubuntu 22.04 / 24.04 / 26.04 image with openssh-server, the service user with a
+                          throwaway key and the part hand-installed, a password user; from this computer through the
+                          system's ssh: an untrusted host key refused, the key read and trusted, hello and sessions.scan
+                          through relay, the server mode (data folder 0700, a refusal logged, the end without company,
+                          SIGTERM), a password login through the CLI as ssh's askpass helper. Needs Docker with Linux
+                          containers and OpenSSH's client
 e2e\sandbox\AgentsTray.Sandbox.Tests   mirrors the Sandbox's folders: the roles, the key stores' output byte for byte,
                           session files, rollouts, status lines, rate limits, sign-ins and setup-token on a captured
                           terminal (TerminalCapture: the real loggers), the updater's switches, wt's and WinGet's command
@@ -509,6 +573,10 @@ scripts\deploy.ps1 | deploy-macos.sh | deploy-linux.sh   install a published fol
                           --request-automation) before it starts the app
 scripts\package-windows.ps1 | package-macos.sh | package-linux.sh   release archives: app + install script (macOS: only
                           "Agents Tray.app", its helper inside)
+scripts\package-linux-server.sh  [out] [x64|arm64]: the server part of remote agents,
+                          agents-tray-server-<version>-linux-<arch>.tar.gz: the backend and the CLI self-contained
+                          (-p:IdePlugins=false: no IDE plugins), no client, no desktop entry, no install script (setup is
+                          R3; by hand: unpack under the service user's ~/.local/lib/agents-tray/ and link current)
 scripts\publish-release.ps1  CI only (PowerShell 7; runs in Windows PowerShell 5.1 too): archives + .sha256 -> the
                           version's one GitHub release vX.Y.Z (the first OS's run creates it, which tags its commit; the
                           others add their archives; an archive of the same name is replaced); its text, written again
@@ -518,8 +586,9 @@ scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest artif
 .github\workflows\ci.yml  tags win/X.Y.Z | linux/X.Y.Z | mac/X.Y.Z (and manual runs) only: select picks the OS, then its
                           chain build -> tests -> package (archive + smoke install; Linux's tests also run the client's
                           pytest, pyright and ruff, its smoke install the client's packages
-                          first; macOS: a check of the bundle, its signature and helper) on GitHub-hosted runners;
-                          publish puts the archive into the version's release vX.Y.Z
+                          first, and its package job also packs the server part, x64 and arm64, and checks that the x64
+                          one answers hello through relay; macOS: a check of the bundle, its signature and helper) on
+                          GitHub-hosted runners; publish puts the archives into the version's release vX.Y.Z
 docs\screenshots\         README images, made-up data: --screenshots of the Windows client, macos-* of the macOS
                           one's; linux-* the GNOME card captured on a backend started with --demo
 ```
@@ -640,6 +709,8 @@ State outside the repository (never commit, never reset without asking). `<data>
 | Path | Holds |
 |---|---|
 | `<data>/agents-tray.db` (+ `-wal`, `-shm`) | the settings and subscriptions (SQLite; `user_version` = the schema version). `general_settings` (one row: language, terminal, terminal_app (Linux), default_agent, pinned_folder, last_folder, subscription_view, launch_app, stop_action), `hotkeys`, `tile_looks`, `history_folders`, `pinned_sessions`, `agent_versions`, `launch_methods` (a subscription's own launch method; the default is `general_settings.launch_app`), `launch_agents` (an agent listed; not listed = the presets) + `launch_configs` + `launch_arguments` + `launch_variables` + `launch_choices`, `accounts` (Claude tokens DPAPI-encrypted on Windows, `v1:` AES-GCM on macOS/Linux), `default_accounts`, `machines` (the servers: name, address, port, user, identity file path, known build; never a key or a password; this computer has no row) + `folder_mappings` (machine, local folder, server folder, ignores, line endings, exchanged refs; removed with their machine); `__EFMigrationsHistory`. A file that is not a database is moved to `agents-tray.db.corrupt-<time>` |
+| `<data>/ssh/` | the tray's own SSH files (docs/protocol/relay.md; 0700): `config` (0600: one Host entry per stored server, `agents-tray-<id>`, then an Include of `~/.ssh/config`; written by the backend at its start and when the servers change, none while there never was a server; read by every ssh the tray starts with `-F`), `known_hosts` (0600: host keys confirmed for the servers, read before the user's `~/.ssh/known_hosts`); a host-key read's throwaway file lives here for a moment. The user's own `~/.ssh` files are never written |
+| `<data>/token.key` | a server-mode backend's subscription token key (64 hex digits, 0600), there instead of a key ring; a desktop has none |
 | `<data>/ide/` | the IDE launches' one-time passes (docs/protocol/ide-helpers.md; the helpers talk JSON-RPC on the backend's channel): `launches/<id>` (one-time passes: `run --launch <id>` uses one up, so a terminal an IDE restores starts nothing) |
 | `~/.vscode/extensions/agentstray.agents-tray-launcher-<version>/` (and Insiders', VSCodium's, Cursor's folders) | the VS Code extension, installed from Settings › Launch › Method through the build's `--install-extension` |
 | `<IDE plugins folder>/agents-tray-launcher/lib/agents-tray-launcher.jar` | the JetBrains plugin, unpacked from its ZIP by Settings › Launch › Method (`%APPDATA%\JetBrains\<IDE><version>\plugins`, `~/Library/Application Support/JetBrains/<IDE><version>/plugins`, `~/.local/share/JetBrains/<IDE><version>`) |
@@ -808,6 +879,10 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Linux client: distribution packages only at run time (Python ≥ 3.12, PyGObject ≥ 3.50, GTK 4, libadwaita, pycairo); no pip, no venv | Nothing to download or build at install, updates come with the system, no PyPI supply chain at run time. `deploy-linux.sh` checks them with one `python3` import and prints the apt / dnf / pacman command; the launcher runs `python3 -E -s`, so the user's `PYTHON*` variables and user site-packages stay out. Cost: a distribution with PyGObject 3.50 (Ubuntu 26.04 and later; 24.04's 3.48 is too old). The backend and the CLI stay self-contained .NET in the archive. |
 | The protocol is described in `docs/protocol` and each client implements it by hand; nothing is generated (the texts, marks and launch rules the Swift and Python clients carry are kept in step by hand too) | The contracts are settled (protocol 1), and the two generators (C# tools walking `ProtocolJson`'s metadata, one per client) cost more than the code they wrote: they needed the .NET SDK beside Python and Swift, bound each client's sources to C#'s reflection (the Linux one broke when the protocol's JSON moved to compile-time metadata), and a reader still had to learn the wire from generated code. The document names every method, type, field and JSON rule; a protocol change updates the C# side, the document and each client in one change (`docs/protocol/README.md`). Nothing compares a client with C# automatically any more: the samples' JSON (C#'s tests pin it, the clients' fixtures are copies of it) and the e2e suite, which drives each client against the real backend, show a mismatch. |
 | Protocol 3: what belongs to a machine (sessions, subscriptions, installs, launch configurations, usage) carries a `machineId`, absent for this computer (whose id is `local`); a call about it names the machine, and one the backend cannot act on is refused with `machineUnavailable` before anything runs (`MachineGuard`) | Remote agents (`docs/remote-agents/PLAN.md`, decision 7): the clients talk to the local backend only, which answers for every machine. Leaving this computer's id out keeps every local value as it was on the wire. Refusing instead of falling back means a call meant for a server is never done here. Until the backend has connections to servers (stages R2–R4) every machine but this computer is refused, a stored one and an unknown id alike. The settings draft stays this computer's (its launch configurations are refused for another machine); pins keep no machine, so only this computer's sessions are pinned. |
+| A server's backend is reached by the system's `ssh` running `agents-tray-cli relay` there, with the tray's own SSH configuration (`<data>/ssh/config`, `-F`): a Host entry per server, then an `Include` of the user's `~/.ssh/config`; the C# client talks to it over the ssh process (`ServerConnector`) | No port is opened anywhere, and the relay, the terminals and Mutagen share one description of a server (docs/remote-agents/PLAN.md, decisions 6 and 8). ssh takes the first value per keyword, so the tray's entries win for its hosts and the user's file adds a jump host or an agent; the user's files are never written. The relay's ssh never asks (`BatchMode`); the server's backend must be of this protocol and build, else the server part needs an update. Every ssh child gets a kill timeout, and a command whose result matters reports its exit code in its output (`RemoteCommand.Reporting`): the Windows client now and then crashes at exit and loses it (see Traps). |
+| The backend's server mode (`--server`, started by relay): no desktop parts (`launch.*` refused as `unsupported`), the token key in a 0600 file, alive while a client or a runner is attached, a clean stop on SIGTERM, the database opened before the channel, the data folder 0700, refused calls logged; OpenSSL checked at the start | One backend serves both machines (decision 5), and what a server lacks says so instead of failing with a stack trace or aborting (measured on Debian and Ubuntu, PLAN.md "For R2, from S7"). A runner keeps it because sessions on a server outlive every connection. The new error kind `unsupported` is read as `failed` by older clients, so protocol 3 stays. |
+| Setup passwords reach ssh through the CLI as `SSH_ASKPASS` (`SSH_ASKPASS_REQUIRE=force`), which asks the local backend by a random reference (`askpass.password`); the backend keeps the password in memory for the setup run only | The Windows client starts only an executable as its helper (S1), and ssh hands the helper nothing but the prompt; the reference in the environment keeps the password off command lines, disks and logs. The CLI answers only a login's password prompt, never a passphrase or a host key question. |
+| A server's host key is read through ssh itself (`-F none`, `accept-new` into a throwaway known-hosts file, every login method off), not ssh-keyscan; a confirmed key goes into the tray's `known_hosts` | The key shown is the one ssh negotiates and checks later; the Windows ssh-keyscan (9.5) offers a key exchange it does not support and got no key from current servers. |
 | The servers and folder mappings are stored with the settings (`AppConfig.Machines`, `FolderMappings`; tables `machines`, `folder_mappings`, schema 4) but kept off the wire (`WireOmissions`) | They save through the same unit of work and migrations as every other setting. `machines.list` gives the clients the machines with this computer first, which is never stored; the folder mappings, with the refs each exchange records, are the backend's business, so `state.changed` does not carry them. |
 | Linux client: GTK's cairo renderer unless `GSK_RENDERER` is set; the client's value is not passed to the backend | A tray card needs no GPU, and the GL / Vulkan renderers' driver memory nearly doubled the client's: measured with the card open (PSS) 172 MB with the GPU renderer, 91 MB with cairo (the MAUI GTK head: 287 MB); the backend, about 100–120 MB, either way. The backend starts the agents' terminals, which would inherit the variable (`connector.keep_from_backend`). |
 | Linux client: a subscription's tile and list line show their tooltip in the card's tip layer, not GTK's | GTK 4 places the tooltip of a widget taller than 48 px at the pointer (`gtk_tooltip_position`; the tip area does not move it), so over a 76 px tile it lay on the tile's own name, which libadwaita's see-through tooltip let show through. The tip layer puts a plain text card (`TextTipView`) under the tile, above it without room, after the same 0.5 s; the text stays the widget's `tooltip-text` with GTK's tooltip off, as the test engine reads it. Small buttons keep GTK's tooltip: GTK places theirs under them. |
@@ -910,6 +985,25 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 
 ## Traps found
 
+- **Windows OpenSSH at exit.** The client (9.5) logs "close - IO is still pending on closed socket" when its channel
+  ends and now and then crashes there, after the remote command's output has arrived (exit -1073741819 = 0xC0000005, or
+  -1073740940 = 0xC0000374, heap corruption), whether its stdin was closed early or kept open: 4 of the first 6 password
+  logins of the integration runs. Its exit code is lost then, so a command whose result matters reports it in-band
+  (`RemoteCommand.Reporting`: run by sh, the last line `agents-tray-exit:<code>`, read by `SshProcess.RunAsync` /
+  `RemoteExit`), `SshFailures` also reads the shell's "not found" under a crash code, a command's ssh keeps its stdin
+  open until it exits, and every ssh child is killed after a timeout.
+- **Windows ssh-keyscan (9.5)** fails against current servers with "choose_kex: unsupported KEX method
+  sntrup761x25519-sha512@openssh.com" and prints no key; ssh itself negotiates fine. Host keys are read through ssh
+  (`HostKeyScanner`).
+- **`Machine` twice.** `AgentsTray.Core.Platform.Machine` (this computer as Core reads it) and
+  `AgentsTray.Domain.Config.Machines.Machine` (a place agents run): a file that imports both namespaces aliases the
+  second (`using ServerMachine = AgentsTray.Domain.Config.Machines.Machine;`).
+- **A backend started by relay** must get none of relay's standard streams (`BackendClientOptions.DetachStdio`): they
+  are the SSH channel, and a backend holding them keeps ssh's session open after relay ended.
+- **Process streams read and written directly** (`StandardOutput.BaseStream`, `StandardInput.BaseStream`) are not
+  closed by `Process.Dispose`; `SshProcess` closes them itself.
+- **Test images and apt.** A mirror answered "Hash Sum mismatch" now and then while the integration tests' images were
+  built; their apt step tries five times.
 - **Inherited session environment (Windows).** A process started from inside a Claude Code session
   carries `CLAUDECODE`, `CLAUDE_PID`, `CLAUDE_CODE_SESSION_ID`, `CLAUDE_CODE_CHILD_SESSION`… A claude
   started with them believes it is a child session ("Transcript saving is off", no session file).
@@ -1158,12 +1252,15 @@ dotnet test backend\tests\AgentsTray.Cli.Tests
 dotnet test frontend\maui\tests\AgentsTray.TestEngine.Tests
 dotnet test e2e\sandbox\AgentsTray.Sandbox.Tests
 dotnet test backend\tests\AgentsTray.Cli.IntegrationTests   # needs Docker with Linux containers
+dotnet test backend\tests\AgentsTray.Remote.IntegrationTests   # needs Docker with Linux containers and OpenSSH's client;
+                                                             # publishes the linux-x64 server part, 4 images, ~6 min
 cd e2e; pnpm install; pnpm test                             # end-to-end: builds the test build, runs the specs
 dotnet build frontend\windows\src\AgentsTray.WinUI -p:Platform=x64   # the Windows client (no workload)
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1 -Target <scratch> -NoStatusLine -NoStart
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Uninstall -Target <scratch>
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -OutDir <scratch>   # Windows archive
 bash scripts/package-linux.sh /c/<scratch> x64                                              # Linux archive (any OS)
+bash scripts/package-linux-server.sh /c/<scratch> x64                                       # the server part (any OS)
 agents-tray --show                                           # open the card of the running app
 agents-tray --screenshots docs\screenshots                   # regenerate the Windows README images; the macOS app's
                                                              # run into a scratch folder, its card-*.png kept as

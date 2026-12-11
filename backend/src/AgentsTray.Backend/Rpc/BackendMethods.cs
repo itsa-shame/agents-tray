@@ -39,6 +39,7 @@ public sealed class BackendMethods
         AddSettings();
         AddInstallations();
         AddLaunch();
+        AddAskpass();
     }
 
     public Task<JsonElement?> HandleAsync(string method, RpcParams parameters, CancellationToken cancel)
@@ -154,6 +155,14 @@ public sealed class BackendMethods
             using var answer = JsonDocument.Parse(LaunchWire.Encode(_backend.AnswerLaunch(query)));
             return Task.FromResult<JsonElement?>(answer.RootElement.Clone());
         };
+    }
+
+    /// <summary>ssh's askpass helper (the CLI) asks for a setup run's password; neither it nor the reference is logged.</summary>
+    private void AddAskpass()
+    {
+        Add(BackendProtocol.AskpassPassword, (p, _) => Task.FromResult(
+            _backend.Remote.Askpass.Answer(p.Get<string>("reference")) ??
+            throw new BackendException(BackendErrorCode.InvalidArgument, "No password is held for this reference.")));
     }
 
     /// <summary>The machine a call names: its optional <c>machineId</c>; absent or null = this computer.</summary>

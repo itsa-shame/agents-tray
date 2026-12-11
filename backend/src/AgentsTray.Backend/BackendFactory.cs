@@ -18,28 +18,37 @@ using AgentsTray.Core.Services.Launch.Ide;
 using AgentsTray.Core.Services.Launch.Terminals;
 using AgentsTray.Core.Services.Launch.Helpers;
 using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Core.Services.Remote;
+using AgentsTray.Core.Services.Remote.Models;
 using AgentsTray.Core.Services.Sessions;
 using AgentsTray.Core.Services.Sessions.Models;
 using AgentsTray.Core.Services.Sessions.Processes;
 using AgentsTray.Core.Services.Settings;
 using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Core.Services.Subscriptions.Protection;
+using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Config;
+using AgentsTray.Protocol;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Backend;
 
 /// <summary>
 ///     Wires a backend: the state (the saved one, or a screenshot run's made-up one), Core's services over it, the APIs
-///     over them. One backend per process.
+///     over them. One backend per process. A server's (<see cref="BackendMode.Server" />) keeps its token key in a file,
+///     refuses the desktop parts, and refuses what needs OpenSSL while it is missing.
 /// </summary>
 public static class BackendFactory
 {
     /// <summary>A VS Code build's --install-extension starts the build's Node first: give it time.</summary>
     private static readonly TimeSpan HelperInstallTimeout = TimeSpan.FromSeconds(90);
 
+    /// <summary>How long a host-key read's ssh may take, its connect timeout included.</summary>
+    private static readonly TimeSpan KeyScanTimeout = TimeSpan.FromSeconds(15);
+
     public static LocalBackend Open(BackendOptions options, ILoggerFactory loggers)
     {
+        var server = options.Mode == BackendMode.Server;
         var demo = options.Demo ? new DemoData(options.Os, DateTimeOffset.UtcNow) : null;
         var opened = demo is null
             ? OpenedState.OpenSaved(loggers.CreateLogger<OpenedState>())
@@ -49,11 +58,14 @@ public static class BackendFactory
         var cli = new TrayCli(options.Os, options.CliPath);
 
         var settings = new SettingsService(state, loggers.CreateLogger<SettingsService>());
-        var subscriptions = new SubscriptionsService(agents, state, TokenProtectors.ForCurrentHost, cli,
+        Func<ITokenProtector> protector = !options.HasOpenSsl ? () => new RefusingTokenProtector(OpenSsl.MissingMessage)
+            : server ? () => TokenProtectors.ForServer(state.Paths)
+            : TokenProtectors.ForCurrentHost;
+        var subscriptions = new SubscriptionsService(agents, state, protector, cli,
             loggers.CreateLogger<SubscriptionsService>());
         var installations = demo is null
             ? (IInstallationService)new InstallationService(agents, state.Paths, () => state.Accounts.Accounts,
-                new HttpText())
+                options.HasOpenSsl ? new HttpText() : new RefusingHttpText(OpenSsl.MissingMessage))
             : new DemoInstallationService(agents, options.Os, DemoVersions.Snapshot(options.Os, demo.Home),
                 agent => DemoVersions.Feed(agent, DateTimeOffset.UtcNow),
                 DemoVersions.Environment(options.Os, demo.Home) with { AgyBackups = state.Paths.AgyBackupsDir });
@@ -74,6 +86,13 @@ public static class BackendFactory
 
         var launchWatch = new LaunchWatch(options.Os, TimeProvider.System, loggers.CreateLogger<LaunchWatch>());
         var machines = new MachineGuard(() => state.Config.Machines);
+        var remote = new RemoteService(state.Paths, options.Os, SshUserFiles.Default, () => state.Config.Machines,
+            new ProcessCommandRunner(KeyScanTimeout), options.CliPath,
+            options.InstanceDir ?? Path.Combine(state.Paths.DataDir, BackendProtocol.InstanceFolder), loggers);
+        // A server reaches no other machine; a screenshot run touches no file.
+        var sshConfig = server || demo is not null
+            ? null
+            : new SshConfigSync(state, remote, loggers.CreateLogger<SshConfigSync>());
         var parts = new BackendParts(
             new BackendState(state, opened.Saved),
             new MachinesApi(demo is null ? Environment.MachineName : DemoData.MachineName,
@@ -83,8 +102,9 @@ public static class BackendFactory
             new SubscriptionsApi(subscriptions, machines),
             new SettingsApi(settings, machines),
             new InstallationsApi(installations, machines),
-            new LaunchApi(launches, state.Paths.DataDir, launchWatch, machines),
-            state, opened.Saved, sessionSource, installations, runners, runnerActions, ideHelpers, launchWatch);
+            server ? new ServerLaunchApi() : new LaunchApi(launches, state.Paths.DataDir, launchWatch, machines),
+            state, opened.Saved, sessionSource, installations, runners, runnerActions, ideHelpers, launchWatch, remote,
+            options.Mode, sshConfig);
         return new LocalBackend(parts, loggers.CreateLogger<LocalBackend>());
     }
 

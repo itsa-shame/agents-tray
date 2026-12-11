@@ -32,11 +32,20 @@ internal abstract class Command
 
     public abstract CommandWindow Window { get; }
 
+    /// <summary>
+    ///     Whether the data folder must be private (0700) before anything is written there, its log included: on a server,
+    ///     where other users may look around (relay).
+    /// </summary>
+    public virtual bool PrivateDataFolder => false;
+
     /// <summary>The arguments that take a value ("--agent").</summary>
     protected virtual IReadOnlyCollection<string> Options => [];
 
     /// <summary>The arguments that stand on their own ("--sign-in").</summary>
     protected virtual IReadOnlyCollection<string> Flags => [];
+
+    /// <summary>How many values without a name the command takes (askpass's prompt).</summary>
+    protected virtual int MaxPositionals => 0;
 
     /// <param name="args">The arguments after the command's name.</param>
     public async Task<int> RunAsync(IReadOnlyList<string> args, ILogger logger)
@@ -49,7 +58,7 @@ internal abstract class Command
         var failed = false;
         try
         {
-            code = await RunAsync(Arguments.Read(args, Options, Flags), logger);
+            code = await RunAsync(Arguments.Read(args, Options, Flags, MaxPositionals), logger);
         }
         catch (CommandFailure failure)
         {

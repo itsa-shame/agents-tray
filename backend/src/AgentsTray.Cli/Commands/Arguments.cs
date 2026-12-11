@@ -3,45 +3,62 @@ using AgentsTray.Domain.Agents;
 namespace AgentsTray.Cli.Commands;
 
 /// <summary>
-///     The command line after the command's name: options with a value ("--agent codex") and flags on their own
-///     ("--sign-in"). <see cref="Read" /> checks the shape (an unknown name, a name given twice, an option without its
-///     value), the readers check the values. Every problem is a <see cref="CommandFailure" /> with the usage exit code
-///     that names the argument.
+///     The command line after the command's name: options with a value ("--agent codex"), flags on their own
+///     ("--sign-in") and, for a command that takes them, values on their own (askpass's prompt). <see cref="Read" />
+///     checks the shape (an unknown name, a name given twice, an option without its value, a value too many), the readers
+///     check the values. Every problem is a <see cref="CommandFailure" /> with the usage exit code that names the argument.
 /// </summary>
 internal sealed class Arguments
 {
+    /// <summary>The values given on their own, in their order.</summary>
+    public IReadOnlyList<string> Positionals { get; }
+
     private const string AgentOption = "--agent";
 
     private readonly IReadOnlyDictionary<string, string?> _given;
 
-    private Arguments(IReadOnlyDictionary<string, string?> given)
+    private Arguments(IReadOnlyDictionary<string, string?> given, IReadOnlyList<string> positionals)
     {
         _given = given;
+        Positionals = positionals;
     }
 
     /// <summary>Reads the arguments after the command's name.</summary>
     /// <param name="args">The arguments after the command's name.</param>
     /// <param name="options">The names that take a value.</param>
     /// <param name="flags">The names that stand on their own.</param>
+    /// <param name="maxPositionals">How many values on their own the command takes (none: every value is a name's).</param>
     public static Arguments Read(IReadOnlyList<string> args, IReadOnlyCollection<string> options,
-        IReadOnlyCollection<string> flags)
+        IReadOnlyCollection<string> flags, int maxPositionals = 0)
     {
         var given = new Dictionary<string, string?>(StringComparer.Ordinal);
+        var positionals = new List<string>();
         var rest = new Queue<string>(args);
         while (rest.TryDequeue(out var name))
         {
             string? value;
             if (flags.Contains(name))
+            {
                 value = null;
+            }
             else if (options.Contains(name))
+            {
                 value = TakeValue(name, rest);
+            }
+            else if (positionals.Count < maxPositionals && !name.StartsWith("--", StringComparison.Ordinal))
+            {
+                positionals.Add(name);
+                continue;
+            }
             else
+            {
                 throw Problem($"Unexpected argument: {name}");
+            }
 
             if (!given.TryAdd(name, value)) throw Problem($"{name} is given twice.");
         }
 
-        return new Arguments(given);
+        return new Arguments(given, positionals);
     }
 
     public bool Has(string flag)

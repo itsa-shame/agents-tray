@@ -6,7 +6,8 @@ and keeps the project's files in step with a copy on the server. A server is set
 (password or key), the way a self-hosted VPN client sets up its server: the tray installs everything the agents need
 and can remove it again.
 
-State: R1 done (domain, schema 4, protocol 3; see [State of the stages](#state-of-the-stages)), R2 – R10 not started.
+State: R1 done (domain, schema 4, protocol 3), R2 done (the SSH layer, relay, the server mode, the server package;
+verified with Windows, macOS and Linux as the local side); see [State of the stages](#state-of-the-stages). R3 – R10 not started.
 This file is the hand-over: it holds every decision, what was measured, and the order of work. `AGENTS.md` holds the
 repository's conventions and applies to all of it.
 
@@ -33,7 +34,7 @@ sharing one server, other server OSes, a server that reaches the local machine.
 | # | Decision | Why |
 |---|---|---|
 | 1 | The agent's CLI runs on the server; the local machine runs a terminal with `ssh` and the tray | The agent's traffic leaves from the server only. The tray itself makes no calls to the agents' providers, on either machine |
-| 2 | Server OS: Debian and Ubuntu, x64 and arm64. Tested targets: Debian 12+, Ubuntu 22.04+ (confirm in S7) | One package manager, one init system, the versions the three agents and .NET support |
+| 2 | Server OS: Debian and Ubuntu, x64 and arm64. Targets: Debian 12+, Ubuntu 22.04+ (the backend needs glibc 2.34: S7) | One package manager, one init system, the versions the three agents and .NET support |
 | 3 | The vendors' own CLIs, unmodified, signed in on the server through each CLI's own remote flow (a link opened in the local browser, a code pasted into the terminal) | The providers allow their own CLI with the user's own subscription; they do not allow another app to offer their sign-in or to route requests through subscription credentials |
 | 4 | A server has its own list of subscriptions. A subscription belongs to one machine; its tile names the machine. The tray copies no tokens or sign-in folders between machines | Nothing secret travels; a server subscription keeps working whatever happens to the local sign-ins |
 | 5 | The server part is the same backend and CLI, published self-contained for Linux, in a server mode: no terminals, no launch-app scans, no keyring, no exit while runners are attached | The scanners, subscriptions, installs and the runner already work on Linux. A second implementation would drift |
@@ -57,6 +58,8 @@ sharing one server, other server OSes, a server that reaches the local machine.
 
 ## Shape
 
+A simplified picture of this, next to the one of a single computer: [docs/architecture](../architecture/README.md).
+
 ```
 local machine                                        server (Debian / Ubuntu)
 ┌────────────────────────────────────┐               ┌──────────────────────────────────────────────┐
@@ -79,7 +82,8 @@ local machine                                        server (Debian / Ubuntu)
 ```
 /home/agents-tray/
   .local/lib/agents-tray/<build>/        the backend and the CLI (self-contained)
-  .local/share/agents-tray/              the server part's data folder: database, status files, backend socket
+  .local/share/AgentsTray/               the server part's data folder (0700): database, status files, backend socket,
+                                         token.key, logs (AppPaths, as on a desktop)
   .local/bin/                            claude, codex, agy (each vendor's own installer)
   .claude/  .codex/  .gemini/            the agents' own folders: main sign-ins, transcripts
   .mutagen/                              Mutagen's agent, put there by Mutagen
@@ -102,14 +106,28 @@ in the data folder (there is no keyring): the same protection the agents' own si
 2. The host key: its fingerprint is shown and, once confirmed, added to `known_hosts`.
 3. Probe with the setup login: OS and version, architecture, `sudo`, free space, an install record.
 4. An install record present: the dialog of decision 20.
-5. Install, as a list of steps with their output: packages (`tmux`, `git`, `bubblewrap`, `ca-certificates`, `curl`),
-   the service user and its key, the helper and its rule, the server part's files, the chosen agents (each by its
-   vendor's installer, as the service user), the install record.
+5. Install, as a list of steps with their output: packages (`tmux`, `git`, `bubblewrap`, `ca-certificates`, `curl`,
+   `procps`, `libssl3` (the name resolves to `libssl3t64` where the release has that), and `sudo` when it is missing),
+   the service user and its key, linger for it, the helper and its rule, the server part's files, the chosen agents
+   (each by its vendor's installer, as the service user, in a call with the key), the install record.
 6. Verify: connect as the service user with the key, `relay`, `hello`.
 7. The password leaves memory. From here on every connection is the service user with the key.
 
 Password logins: `SSH_ASKPASS` names the tray's CLI, `SSH_ASKPASS_REQUIRE=force`; the CLI gets the password from the
 backend over the local channel. The helper must be an executable: the Windows client does not start a script (S1).
+
+Root steps (S1b): one ssh call a step. Its stdin is the password line and then the step's script; its command is a
+fixed wrapper with the script's byte count and SHA-256. The wrapper reads exactly that, then runs the script directly
+(a root login), with `sudo -n` (a passwordless rule) or with the line fed to `sudo -k -S -p ''` only; the script's own
+stdin is `/dev/null`. The password is in no command line, file or environment on either side. A login that is not root
+on a server without `sudo` is refused with that reason (`su -c` with root's password would work the same way: later).
+A step that takes long (packages) must survive the loss of its ssh session: it runs detached on the server, with a log
+and a status the tray follows and can pick up again.
+
+The server part's archive comes from the local machine: the local backend takes the archive of the server's
+architecture from a folder beside it (`server/`), or from a folder named by an override for development and tests, and
+sends it through ssh with its hash. Whether the tray's packages ship those archives or the tray downloads them on first
+use is open (see Limits and risks).
 
 ## Launching
 
@@ -183,7 +201,9 @@ Paths from a survey of the code on 2026-12-10; check each before relying on it.
 | Stand-ins for tests | `e2e/sandbox/AgentsTray.Sandbox/Emulators/EmulatorRoles.cs` (no `ssh`, `tmux` or `mutagen` stand-in yet) |
 | Machines (R1) | `backend/src/AgentsTray.Domain/Config/Machines/` (Machine, SshEndpoint, MachineIds, StoredMachines, FolderMapping(s)); `AppConfig.Machines` / `FolderMappings`; `Machines/` under `backend/src/AgentsTray.Persistence/` `Entities`, `Configurations` and `Repositories`, migration `AddMachines`; `common/AgentsTray.Protocol/Api/IMachinesApi.cs`, `Json/WireOmissions.cs`; `backend/src/AgentsTray.Backend/Api/MachinesApi.cs`, `Machines/MachineGuard.cs` (the one place that refuses another machine) |
 
-Every path above was checked on 2026-12-10 (R1): each exists.
+| SSH layer, relay, server mode (R2) | `backend/src/AgentsTray.Core/Services/Remote/` (RemoteService: Config\ the tray's SSH configuration, Ssh\ the command lines, SshProcess, failures, HostKeys\, Askpass\, Models\ ServerLayout); `backend/src/AgentsTray.Backend/Machines/` (ServerConnector, SshRelayConnector, ServerLink, SshConfigSync), `Api/ServerLaunchApi.cs`, `BackendMode.cs`; `backend/src/AgentsTray.BackendHost/` (`--server`, StopSignals, BackendLifetime); `backend/src/AgentsTray.Cli/Commands/RelayCommand.cs`, `AskpassCommand.cs`, `Relay/`, `Runner/Unix/ProcTable.cs`; `common/AgentsTray.Client/` (IBackendConnector, BackendChannel, BackendHandshake); `scripts/package-linux-server.sh`; `docs/protocol/relay.md`; `backend/tests/AgentsTray.Remote.IntegrationTests/` |
+
+Every path above was checked on 2026-12-10 (R1, and R2's row after R2): each exists.
 
 What assumes one machine and must learn about machines: the folder checks (`Directory.Exists`), the search for an
 agent's executable, a session's identity (pid), the runner's search by parent processes, the installs' scans, the
@@ -195,7 +215,9 @@ Windows 11 client, Ubuntu 26.04 server, local network.
 
 | Id | Result |
 |---|---|
-| S1 | OpenSSH for Windows 9.5p2 and 10.0p2: with `SSH_ASKPASS_REQUIRE=force` the client asks an `.exe` helper for the password and logs in, with or without `DISPLAY`. A `.cmd` helper is never started. Not run yet: a password piped to `sudo -S`, macOS, Linux |
+| S1 | OpenSSH for Windows 9.5p2 and 10.0p2: with `SSH_ASKPASS_REQUIRE=force` the client asks an `.exe` helper for the password and logs in, with or without `DISPLAY`. A `.cmd` helper is never started. macOS (OpenSSH 10.3p1) and Linux (9.2p1, 9.6p1): the same with a script or the CLI as the helper, also from a path with a space; the prompts are `<user>@<host>'s password: ` and, for keyboard-interactive, `(<user>@<host>) Password: `. |
+| S1b | [measurements/s1b-s6.md](measurements/s1b-s6.md), parts A and B. A password reaches `sudo` through `ssh` without a terminal on Debian 12 / 13 and Ubuntu 22.04 / 24.04 / 26.04, with classic sudo and with sudo-rs, when one ssh call carries the password line and the script on stdin and a fixed wrapper reads exactly one line and exactly N bytes, then feeds the line to `sudo -k -S -p ''` only: 42 of 42 runs right from the Windows client (password sudo, passwordless sudo, root login, not in sudoers, wrong password, a password with quotes, `$`, a backslash and Cyrillic, no sudo), the password in no process's arguments or environment. The plain form (`sudo -S sh -s` with password + script) is unsafe: with a passwordless rule the shell runs the password line as a command and prints it, and a wrong password eats script lines. A validated timestamp does not carry over to the next ssh call. Windows `ssh.exe` 9.5p2 delivered stdin whole up to 1 MB (110 of 110) and crashed at exit in 98 of those runs: the exit code stays in-band. Once a 20 s session from Windows ended early and stopped the remote script with it |
+| S6, the parts without a sign-in | the same file, parts C and D, on Ubuntu 26.04 with logind. tmux survives the last logout without linger while `KillUserProcesses=no` (the default); with `KillUserProcesses=yes` only linger plus `systemd-run --user --scope` survives. `/run/user/<uid>` goes when nothing of the user runs. The three vendors' installers run without a terminal as the service user (33 s, 10 s, 6 s; 1.1 GB in all; no node or unzip), each into `~/.local/bin`, which a plain ssh command does not have on its PATH. Codex's sandbox works there without a sign-in and uses the system `bwrap`. One name, `libssl3`, installs the right library on all five releases. The archive built on Windows had no executable bits |
 | S2 | Both Windows clients, started windowless from the interactive session: 200 round trips of a 200-byte JSON line through `ssh … cat` without a loss, 1.5 – 2.2 ms each, 0.2 – 0.35 s to connect; exit 0 at once when stdin closes, when the remote command ends with stdin open, and when the server ends first. Started from inside an SSH session of the same Windows machine (no desktop) the client hangs after the channel closes: the relay keeps a kill timeout, and tests on a Windows guest run through an interactive scheduled task |
 
 Mutagen 0.18.1 (`--ignore-vcs`, two-way-safe) and Unison 2.54.0 (`-batch -auto -repeat watch`), a repository of 2,186
@@ -223,9 +245,7 @@ arrive within 60 s (not seen again). Not tested: git on both sides at once, `git
 | S3 | Each agent's TUI inside tmux through Windows Terminal, macOS Terminal and a Linux emulator: keys (Shift+Enter, Esc), colours, mouse and scrollback, clipboard (OSC 52), resize | R5 |
 | S4 | Mutagen driven by the tray: an `ssh` given through `MUTAGEN_SSH_PATH` that adds `-F <the tray's config>`; machine-readable state (`sync list` with a template); a lost and restored connection; a laptop's sleep; idle CPU with an IDE open on the folder; macOS and Linux as the local side | R6 |
 | S5 | The history exchange on a real repository: first push, a commit on each side, a branch switch on each side, a rebase, both sides at once; with LF and with CRLF | R6 |
-| S6 | The agents on a server with no desktop, as the service user: Claude's sign-in in tmux over SSH, `codex login --device-auth`, agy's file token, the status line with the server CLI's path, Codex's sandbox with `bubblewrap`; do sessions survive the last logout without `loginctl enable-linger` | R3, R5 |
-| S7 | The self-contained backend on Debian 12 and Ubuntu 22.04 – 26.04, x64 and arm64: start, scan, memory | R2 |
-| S1b | A password piped to `sudo -S` through `ssh`; askpass on macOS and Linux | R3 |
+| S6 | What is left of it, each needing a sign-in: Claude's sign-in in tmux over SSH, `codex login --device-auth`, agy's file token, the status line with the server CLI's path. Also not measured: Debian on a real logind system (a container has none) | R4, R5 |
 
 ## Stages
 
@@ -267,9 +287,10 @@ What is in place:
   `machines.list`); the samples and every client fixture.
 
 What was verified, on Windows only: every .NET test project except the Docker-based CLI integration tests, the Linux
-client's pytest, pyright (strict) and ruff in a scratch environment. Not verified: the Swift package was not built or
-tested (no Mac in this stage); no e2e run; no client was started against the new backend; nothing ran on macOS or
-Linux.
+client's pytest, pyright (strict) and ruff in a scratch environment. Afterwards, on a Mac (Swift 6.4, arm64): the Swift
+package builds in debug and release without warnings and its tests pass (protocol 20, presentation 36, the fixture
+round trip over all 39 fixtures). Not verified: no e2e run; no client was started against the new backend; nothing
+else ran on macOS or Linux.
 
 Open for later stages:
 
@@ -281,6 +302,132 @@ Open for later stages:
 - `FolderMapping.ExchangedRefs` lives in `AppConfig`, so saving it goes through `AppState.UpdateConfig`, which publishes
   `state.changed` to every client: R6 should write the refs of an exchange without that (a repository write of its own).
 
+### R2 — done 2026-12-10 (not committed)
+
+What is in place (the details in `docs/protocol/relay.md`):
+
+- **The tray's SSH configuration** (decision 8): `<data>/ssh/config` (0600, folder 0700), one `Host agents-tray-<id>`
+  per stored server (HostName, Port, User, IdentityFile + IdentitiesOnly when stored, UserKnownHostsFile = the tray's
+  `<data>/ssh/known_hosts` then `~/.ssh/known_hosts`, StrictHostKeyChecking yes, ServerAlive 15 × 3, ConnectTimeout
+  10), then `Include ~/.ssh/config`; written by the desktop backend at its start and whenever a saved change alters the
+  stored servers (`SshConfigSync`; none while there never was a server), and before every relay. The user's SSH files
+  are never written.
+- **Targets and command lines** (`Core/Services/Remote`): `SshTarget`, `RemoteCommand` (exec + POSIX-quoted words),
+  `SshExecutable` (System32\OpenSSH, /usr/bin, PATH), `SshCommandLine.Batch` (the relay: `-F … -T -o BatchMode=yes
+  agents-tray-<id> -- "exec '.local/lib/agents-tray/current/agents-tray-cli' 'relay'"`), `SshCommandLine.WithPassword`
+  (the setup login through askpass); `SshProcess` (no window, stdio redirected, stderr kept and logged, closed input then
+  a kill after 3 s; `RunAsync` runs a command to its end, stdin open until ssh exits), `RemoteCommand.Reporting` +
+  `RemoteExit` (the exit code as the output's last line: the Windows client crashed at exit in 4 of the first 6
+  password logins, 0xC0000005 / 0xC0000374, losing its own), `SshFailures` (exit code + messages → host key
+  unknown / changed, authentication, unreachable, not installed, other).
+- **Host keys**: read through ssh itself (`-F none`, `accept-new` into a throwaway file, no login method), not
+  ssh-keyscan (the Windows build offers a key exchange it does not support); fingerprint as ssh shows it; a confirmed
+  key replaces the host's lines in the tray's `known_hosts`.
+- **Askpass** (decision 10): `AskpassVault` (passwords in memory by a 256-bit reference, until the ticket is disposed or
+  30 min), the CLI as `SSH_ASKPASS` (`SSH_ASKPASS_REQUIRE=force`, `AGENTS_TRAY_ASKPASS`, `AGENTS_TRAY_INSTANCE`), which
+  asks the backend `askpass.password`; password prompts only.
+- **CLI `relay`**: the user's backend channel, starting `agents-tray-backend --server` (without relay's stdio) when none
+  listens, bytes both ways until either side closes, nothing else on stdout, a failure on stderr; the data folder 0700
+  before its log. On Linux the runner reads `/proc` instead of `ps`.
+- **Server mode** (`--server`, `BackendMode.Server`): a runner counts as company; SIGTERM / SIGINT stop it cleanly; the
+  database before the channel; the data folder 0700; the token key in `<data>/token.key` (0600; refused when others may
+  read it); OpenSSL checked at the start (missing: a logged error, token protection and downloads refuse); every
+  `launch.*` refused; refused calls logged. New error kind `unsupported` (older clients read `failed`; no version
+  change). Desktop mode is unchanged.
+- **The local side** (`Backend/Machines`): `ServerConnector` → `SshRelayConnector` (ssh … relay, hello, protocol and
+  build checked) → `ServerLink` (the C# client's `RemoteBackend` over the ssh process, reconnecting with a new ssh). A
+  failure is `machineUnavailable` with a `ServerConnectException` (`ServerProblem`) inside. Nothing routes there yet:
+  `MachineGuard` refuses every other machine.
+- **Server package**: `scripts/package-linux-server.sh` → `agents-tray-server-<version>-linux-<x64|arm64>.tar.gz`
+  (backend + CLI self-contained, `-p:IdePlugins=false`); CI's Linux package job builds both, checks that the x64 one
+  answers hello through relay, uploads `release-linux-server`, and the release lists them.
+
+What was verified, on Windows only (OpenSSH for Windows 9.5p2): every .NET test project of the backend, common and the
+clients (Domain 201, Core 734, Persistence 96, Backend 94, Protocol 19, CLI 86, WinUI 274, UI 255, TestEngine 29,
+Sandbox 101, the CLI's Docker tests 5); the Linux client's pytest (1103, 3 skipped), ruff and pyright (strict); the
+WinUI client's build; `package-linux-server.sh x64` (the archive holds the backend and the CLI only); and
+`AgentsTray.Remote.IntegrationTests` against debian:12-slim, ubuntu:22.04, ubuntu:24.04 and ubuntu:26.04 containers
+with a hand-installed linux-x64 server part: an untrusted host key refused, the key read through ssh and trusted, hello
+and `sessions.scan` through relay with the build check, the data folder 0700, `launch.apps` refused and logged, the
+backend gone 3 s after the last connection, a clean SIGTERM stop, and a password login through the CLI as askpass.
+
+Then on macOS and Linux, 2026-12-10. Unit tests on a Mac (arm64, macOS 26, SDK 10.0.404) and in an Ubuntu 24.04 SDK
+container as a non-root user, the same on both: Domain 197, Core 702, Persistence 94, Backend 93 (each with
+`Paths!=Windows`), Protocol 19, CLI 86 (its relay and askpass tests run the built CLI). The Swift client got `case
+unsupported` and a test of it (and one that an unknown kind still reads as `failed`); its package builds in debug and
+release without warnings, tests: protocol 22, presentation 36. As the local side, against the linux-x64 server part
+hand-installed on Debian 12 (sshd in a container), with macOS's own ssh (OpenSSH 10.3p1) and Linux's (Ubuntu 24.04:
+9.6p1, Debian 12: 9.2p1), by hand and through the product's code (a throwaway program over `ServerConnector`,
+`RemoteService` and the CLI as askpass helper):
+
+- the host-key probe stores the key ssh negotiates, and its fingerprint is the server's `ssh-keygen -l`;
+- the configuration as `SshConfigWriter` writes it, paths with spaces quoted (as macOS's `Application Support`), is
+  read back by `ssh -G`, with `Include ~/.ssh/config` and `~/.ssh/known_hosts` second too (`controlmaster false`,
+  `updatehostkeys false`; a missing user configuration is taken silently). ssh expands that `~` from the user's
+  account, not `$HOME`: a test that moves `HOME` still reads the real `~/.ssh/config` unless it passes its own
+  `SshUserFiles`;
+- an untrusted key refused as `HostKeyUnknown`; once trusted, hello with the build check, `sessions.scan`,
+  `machines.list`, `launch.apps` refused as `unsupported`; ssh exits 0 at once when its input closes (11 – 30 ms); a key
+  the server refuses, a changed host key, nothing listening, a name that does not resolve and a user without the server
+  part each classified as such from that ssh's messages;
+- a password login through a shell-script helper and through the CLI as `SSH_ASKPASS` (on macOS also from a path with
+  a space), no terminal: the prompts ssh passes are `user@host's password: ` (password) and `(user@host) Password: `
+  (keyboard-interactive), both answered by `AskpassPrompts` (S1b's askpass part; `sudo -S` is still open);
+- timings: a first connection 1.1 – 1.7 s (the server's backend started), 0.3 s to a running backend; 100 round trips,
+  median 1.0 ms over a Docker network, 8 ms from the Mac through an SSH tunnel to the container;
+- on the server: SIGINT stops the backend as cleanly as SIGTERM (log line, socket removed, the relay ends); the runner's
+  `/proc` table agrees with ps on the same processes and finds its own terminal.
+
+No defect was found in the Unix paths; nothing in the backend or `common/` changed for them.
+
+Not verified: a macOS or Linux desktop backend writing the configuration at its start (`SshConfigSync`: unit tests
+only); a real server over a network from macOS (the tests reached a container through a tunnel); arm64 (built only); a
+server without libssl (the probe and the refusals have unit tests only: sshd itself needs OpenSSL); CI's new steps (not
+run); no e2e run; no client was started against the new backend.
+
+Open for later stages:
+
+- **R3**: the installer must put the server part into `~/.local/lib/agents-tray/<build>/` and link `current` (the path
+  the relay runs; `ServerLayout`); the package's folder is `agents-tray-server-<version>-linux-<arch>`. Setup commands
+  run as `RemoteCommand.Reporting` through `RemoteService.PasswordCommand` + `SshProcess.RunAsync` (ssh's own exit code
+  is unreliable on Windows); the key-file and "as in my SSH configuration" logins have no command line yet; a
+  password piped to `sudo -S` is unmeasured (S1b); the host-key probe logs in as `agents-tray` with no method (a failed
+  attempt in the server's log; fail2ban may count it). Verify step: `StartRelay` writes the machine into the
+  configuration even before it is stored.
+- **R4**: route through `ServerLink`s (one per connected server), stamp the machine id on merged items; the server's
+  launch API refuses, so sign-ins and CLI installs are the local backend's `ssh -t` terminals; Antigravity's update
+  freeze writes `~/.config/environment.d`, which an SSH login does not read.
+- **R5**: the CLI's `run` on a server must use `TokenProtectors.ForServer` and check OpenSSL before it decrypts (it
+  uses the key ring today, and would abort without libssl); whether the server's backend and tmux survive the last
+  logout without linger (S6).
+- The server layout above said `.local/share/agents-tray/`; the code (AppPaths) uses `.local/share/AgentsTray/`, as on
+  a desktop, and the layout now says so.
+
+### For R2, from S7
+
+The self-contained linux-x64 build of `master` was run in containers of Debian 12 and 13 and Ubuntu 22.04, 24.04 and
+26.04, as a plain user with no desktop, D-Bus, keyring or display (no systemd, no real agents; arm64 only under
+emulation, on Debian 12).
+
+| What | Seen |
+|---|---|
+| Start | answers `hello` and `sessions.scan` on all five; first answer 2 s on an empty home (the database is created), 1.5 s afterwards; later scans 2 – 4 ms |
+| Memory, size | 95 MiB resident after the first scan (22 MiB of it private heap), 100 MiB after a minute of polling; backend + CLI published: 89 MiB x64, 95 MiB arm64 |
+| glibc | 2.34 at least, set by the bundled SQLite library (the .NET runtime alone needs 2.27): Debian 11 and Ubuntu 20.04 crash at start, after the socket is already open |
+| OpenSSL | without `libssl.so.3` the process aborts on the first encryption or HTTPS call, with nothing in its log (a slim Debian 12 has none); without `ca-certificates` the version feeds fail with a `network` error |
+| Lifetime | exits 31.5 s after a start with no client and 3 s after the last one, code 0; a second copy for the same user exits at once, also with 0; after `kill -9` the next start replaces the stale socket; on SIGTERM it exits with 143, logs nothing and leaves the socket file |
+| Token protection | with no `secret-tool` or no session bus `subscriptions.addWithToken` fails (`tokenProtection`): a server cannot add a Claude token subscription until the key has a file source |
+| Launch parts | `launch.launch`, `launch.openFolder`, `launch.openDataFolder` return a failure and log an error with a stack trace; `launch.automaticTerminal` answers `xterm` and `launch.apps` lists it though it is not installed |
+| Data folder | `~/.local/share/AgentsTray` (or under `XDG_DATA_HOME`) is created 0755 and the database and logs 0644 under umask 022: readable by other users of the server. `backend/` is 0700, the socket 0600 |
+| Refused calls | an answer that is a `BackendException` leaves no line in the backend's log |
+
+So the server mode needs, beyond what the plan already says: a clean stop on SIGTERM; a start that loads the database
+before it listens, and a clear error instead of an abort when OpenSSL is missing; the data folder created 0700; the
+launch parts switched off rather than failing; refused calls logged. From the code, not run: the CLI runner's process
+table calls `/bin/ps` and returns nothing when it is missing (slim images have no `procps`); the packaging scripts
+always include the GTK client and its desktop entry; Antigravity's update freeze writes
+`~/.config/environment.d/`, which an SSH login does not read.
+
 ## Limits and risks
 
 | Item | Note |
@@ -291,4 +438,7 @@ Open for later stages:
 | Executable bits | A file created on Windows arrives without one; Mutagen keeps the bit of a file that exists on the server |
 | Secrets in a folder | A file git does not ignore is copied to the server. The ignore list is shown before the first pass |
 | Staged changes | Moving a branch after a commit on the other side resets the index: what was staged becomes unstaged (nothing is lost) |
-| Windows OpenSSH | Seen spinning or crashing at exit when its stdin is closed early in some sessions: every `ssh` child gets a kill timeout |
+| Windows OpenSSH | Seen spinning or crashing at exit when its stdin is closed early in some sessions: every `ssh` child gets a kill timeout. 9.5p2 crashed at exit in most measured runs though the remote command had finished: a remote command's exit code is read from its output, never from `ssh.exe` |
+| Where the server part's archive comes from (open) | 40 MB an architecture. Shipping both in each of the tray's packages adds 80 MB to every download and needs no network and no address of the project in the product; downloading on first use keeps the packages small but ties setup to a release page and to a build of exactly the tray's commit. R3 reads it from a folder beside the backend, which serves either way |
+| `KillUserProcesses=yes` | An administrator's setting kills everything of a user at the last logout. Setup enables linger for the service user, and R5 starts tmux with `systemd-run --user --scope`: the one combination that survived (S6) |
+| Sign-in prompts | A server whose PAM asks for a one-time code under a prompt containing "password" would get the account password as its answer (not measured); the setup login prefers the password method, whose prompt is the client's own |

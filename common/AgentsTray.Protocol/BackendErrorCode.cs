@@ -24,6 +24,12 @@ public enum BackendErrorCode
     /// </summary>
     MachineUnavailable,
 
+    /// <summary>
+    ///     The backend cannot do this where it runs: a server-mode backend has no desktop (no terminals, launch apps or
+    ///     folders to open), or a system library the call needs is missing (OpenSSL). Nothing was done.
+    /// </summary>
+    Unsupported,
+
     /// <summary>The backend could not be reached, or went away before it answered.</summary>
     Unavailable
 }

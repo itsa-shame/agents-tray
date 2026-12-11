@@ -1,3 +1,4 @@
+using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
 using AgentsTray.Domain.Accounts;
@@ -21,5 +22,14 @@ public static class TokenProtectors
     public static ITokenProtector ForCurrentHost()
     {
         return For(Host.Current, new ProcessCommandRunner());
+    }
+
+    /// <summary>
+    ///     A server's (the backend's server mode): AES-GCM with the key file of the data folder (<see cref="FileKeySource" />),
+    ///     no key ring.
+    /// </summary>
+    public static ITokenProtector ForServer(AppPaths paths)
+    {
+        return new AesGcmTokenProtector(new FileKeySource(paths.TokenKeyFile));
     }
 }

@@ -6,16 +6,18 @@ using AgentsTray.Domain.Processes;
 namespace AgentsTray.Cli.Runner.Unix;
 
 /// <summary>
-///     Every process as ps lists it on macOS and Linux (pid, parent, process group, command name), and a process's
-///     terminal.
+///     Every process on macOS and Linux (pid, parent, process group, command name), and a process's terminal: on Linux
+///     from <c>/proc</c> (<see cref="ProcTable" />: a server may have no <c>ps</c>), on macOS as ps lists them.
 /// </summary>
 internal static class ProcessTable
 {
     public const string Ps = "/bin/ps";
 
-    /// <summary>The processes now; empty when ps fails.</summary>
+    /// <summary>The processes now; empty when they cannot be read.</summary>
     public static IReadOnlyList<ProcessRow> Read(ICommandRunner commands)
     {
+        if (ProcTable.IsHere()) return ProcTable.Read();
+
         var result = commands.Run(ProcessStartSpec.Of(Ps, "-A", "-o", "pid=,ppid=,pgid=,comm="));
         return result.Succeeded ? Parse(result.Output) : [];
     }
@@ -38,6 +40,8 @@ internal static class ProcessTable
     /// <summary>The process's terminal device (<c>/dev/ttys003</c>, <c>/dev/pts/2</c>); null without one.</summary>
     public static string? TtyOf(ICommandRunner commands, int pid)
     {
+        if (ProcTable.IsHere()) return ProcTable.TtyOf(pid);
+
         var result = commands.Run(MacSessionFocus.TtyQuery(pid));
         return result.Succeeded ? MacSessionFocus.ParseTty(result.Output) : null;
     }

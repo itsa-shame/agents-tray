@@ -27,6 +27,12 @@ internal sealed class FakeBackend : IAsyncDisposable
     /// <summary>Every runner.end: the exit code and whether a stop ended the run.</summary>
     public ConcurrentQueue<(int ExitCode, bool Stopped)> Ended { get; } = new();
 
+    /// <summary>The passwords askpass.password answers, by reference; another reference is refused.</summary>
+    public ConcurrentDictionary<string, string> Passwords { get; } = new();
+
+    /// <summary>The prompts askpass.password was asked with.</summary>
+    public ConcurrentQueue<string> Prompts { get; } = new();
+
     private readonly LaunchSettings? _answer;
     private readonly string? _rawAnswer;
     private readonly bool _silent;
@@ -122,6 +128,11 @@ internal sealed class FakeBackend : IAsyncDisposable
             case RunnerProtocol.End:
                 Ended.Enqueue((parameters.Get<int>("exitCode"), parameters.Get<bool>("stopped")));
                 return Task.FromResult<JsonElement?>(null);
+            case BackendProtocol.AskpassPassword:
+                Prompts.Enqueue(parameters.Get<string>("prompt"));
+                return Passwords.TryGetValue(parameters.Get<string>("reference"), out var password)
+                    ? Task.FromResult<JsonElement?>(JsonSerializer.SerializeToElement(password, ProtocolJson.Info<string>()))
+                    : throw new BackendException(BackendErrorCode.InvalidArgument, "No password is held for this reference.");
             default:
                 throw RpcException.UnknownMethod(method);
         }

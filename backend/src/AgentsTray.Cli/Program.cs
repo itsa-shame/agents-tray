@@ -1,11 +1,13 @@
 using AgentsTray.Cli;
 using AgentsTray.Cli.Commands;
+using AgentsTray.Core.IO;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Services.Agents;
 using Microsoft.Extensions.Logging;
 
 var paths = AppPaths.Default();
 var agents = AgentsService.Default();
+var askpass = new AskpassCommand(paths);
 Command[] commands =
 [
     new StatusLineCommand(paths, agents),
@@ -15,14 +17,22 @@ Command[] commands =
     new UninstallCommand(paths, agents),
     new VersionsCommand(paths, agents),
     new StatusLineSettingsCommand(true, paths, agents),
-    new StatusLineSettingsCommand(false, paths, agents)
+    new StatusLineSettingsCommand(false, paths, agents),
+    new RelayCommand(paths),
+    askpass
 ];
+
+// ssh runs the CLI itself as its askpass helper, with the prompt as the only argument (docs/protocol/relay.md).
+if (AskpassCommand.IsAsked(args, commands.Select(c => c.Name))) args = [askpass.Name, .. args];
 
 var command = args is [var name, ..] ? commands.FirstOrDefault(c => c.Name == name) : null;
 
 // The usage text is printed like any command's lines.
 var window = command?.Window ?? CommandWindow.Lines;
 if (window == CommandWindow.Lines) PlainConsole.Use();
+
+// On a server the data folder is made 0700 before the log creates it.
+if (command?.PrivateDataFolder == true && !MadePrivate(paths.DataDir)) return ExitCodes.Failed;
 
 using var loggers = LoggingConfiguration.Create(paths.LogDir, window != CommandWindow.None);
 return command is not null
@@ -47,4 +57,20 @@ static int PrintUsage(IEnumerable<Command> commands, bool asked, ILogger logger)
 
     logger.LogWarning("{Usage}", usage);
     return ExitCodes.Usage;
+}
+
+// No log yet: it would go into the folder that could not be made private. stderr reaches ssh's caller.
+static bool MadePrivate(string dataDir)
+{
+    try
+    {
+        PrivateFolder.Ensure(dataDir);
+        return true;
+    }
+    catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+    {
+        using var stderr = Console.OpenStandardError();
+        stderr.Write(System.Text.Encoding.UTF8.GetBytes($"agents-tray-cli: the data folder {dataDir}: {error.Message}\n"));
+        return false;
+    }
 }
