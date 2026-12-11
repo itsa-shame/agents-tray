@@ -23,6 +23,7 @@ from agents_tray.presentation.settings.page_ids import TerminalSetting
 from agents_tray.presentation.settings.view_model import SettingsViewModel
 from agents_tray.presentation.shell import tray_menus
 from agents_tray.presentation.shell.agent_actions import AgentActions
+from agents_tray.presentation.shell.folder_mappings import FolderMappings
 from agents_tray.presentation.shell.ports import Dialogs, PlatformActions
 from agents_tray.presentation.tasks import spawn
 from agents_tray.presentation.texts import state_texts
@@ -115,6 +116,7 @@ class TrayController:
         self.panels = Panels(self)
         self.card_menus = CardMenus(self)
         self._launch: LaunchMethodsLink | None = None
+        self.folders: FolderMappings | None = None
         shell.card.connect("notify::is-active", self._on_active_changed)
         keys = Gtk.EventControllerKey()
         keys.connect("key-pressed", self._on_card_key)
@@ -149,6 +151,9 @@ class TrayController:
         )
         self.panels.connect(model)
         model.adding_changed.connect(self.resize_soon)
+        folders = FolderMappings(backend)
+        self.folders = folders
+        folders.changed.connect(self._on_folders_changed)
         backend.state.changed.connect(self._on_state_changed)
         self.shell.tray_activated.connect(self._toggle_card)
         self.shell.tray_menu_requested.connect(self._tray_menu_soon)
@@ -159,6 +164,7 @@ class TrayController:
         self._set_refresh_interval(CLOSED_REFRESH)
         spawn(self._refresh(), _log, "refresh")
         self._launch.refresh()
+        folders.reload()
         _log.info("started on Linux")
         if self.options.show_card:
             GLib.timeout_add(STARTUP_SHOW_DELAY, self._show_once)
@@ -319,6 +325,14 @@ class TrayController:
         self._update_tray_icon(force=True)
         self.panels.rename()
         spawn(self._refresh(), _log, "refresh")
+
+    def _on_folders_changed(self) -> None:
+        """A folder mapping changed: the server sessions' rows show how their files stand now."""
+        if self.backend is None or self.model is None or self.folders is None:
+            return
+        self.model.folder_mappings = self.folders.folders
+        if self.last is not None:
+            self.model.apply(self.last, self.backend.state)
 
     async def _refresh(self) -> None:
         if self._refreshing or self._exiting or self.backend is None or self.model is None:

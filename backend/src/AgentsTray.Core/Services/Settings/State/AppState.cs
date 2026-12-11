@@ -19,12 +19,40 @@ public sealed class AppState(AppPaths paths, AppConfig config, AccountsState acc
 
     public event EventHandler? Changed;
 
+    private readonly Lock _gate = new();
+
     /// <summary>Throws an <see cref="IOException" /> when the change cannot be saved; the state stays as it was.</summary>
     public void UpdateConfig(AppConfig config)
     {
-        store.Save(config);
-        Config = config;
+        lock (_gate)
+        {
+            store.Save(config);
+            Config = config;
+        }
+
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    ///     A change made on the settings as they are at that moment (no other change slips between the read and the save),
+    ///     saved, and published unless <paramref name="publish" /> is false: the folder mappings' own bookkeeping (the refs
+    ///     of an exchange, docs/remote-agents/PLAN.md R1's note), which no client sees, publishes nothing.
+    /// </summary>
+    /// <exception cref="IOException">The change cannot be saved; the state stays as it was.</exception>
+    public AppConfig ChangeConfig(Func<AppConfig, AppConfig> change, bool publish)
+    {
+        AppConfig next;
+        lock (_gate)
+        {
+            next = change(Config);
+            if (next == Config) return next;
+
+            store.Save(next);
+            Config = next;
+        }
+
+        if (publish) Changed?.Invoke(this, EventArgs.Empty);
+        return next;
     }
 
     /// <summary>Throws an <see cref="IOException" /> when the change cannot be saved; the state stays as it was.</summary>

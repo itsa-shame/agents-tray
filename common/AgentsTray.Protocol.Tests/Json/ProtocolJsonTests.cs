@@ -5,6 +5,7 @@ using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Installations;
+using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Sessions;
@@ -364,6 +365,45 @@ public class ProtocolJsonTests
         Assert.Equal("machines.endSession", BackendProtocol.MachinesEndSession);
         Assert.Equal("machines.progress", BackendProtocol.MachinesProgress);
         Assert.Equal("machines.changed", BackendProtocol.MachinesChanged);
+        Assert.Equal("folders.changed", BackendProtocol.FoldersChanged);
+        Assert.Equal("folders.moveCopyRefs", BackendProtocol.FoldersMoveCopyRefs);
+    }
+
+    [Fact]
+    public void The_folder_mappings_come_back_equal()
+    {
+        Assert.All(FolderSamples.Folders, folder => Assert.Equal(folder, RoundTrip(folder)));
+        Assert.Equal(FolderSamples.Folders, RoundTrip(FolderSamples.Change).Folders);
+        Assert.Equal(FolderSamples.Review, RoundTrip(FolderSamples.Review));
+        Assert.Equal(FolderSamples.Answers, RoundTrip(FolderSamples.Answers));
+        Assert.All(FolderSamples.Resolutions, resolution => Assert.Equal(resolution, RoundTrip(resolution)));
+        Assert.Equal(FolderSamples.Setup, RoundTrip(FolderSamples.Setup));
+        Assert.All(FolderSamples.Refs, refs => Assert.Equal(refs, RoundTrip(refs)));
+        Assert.Equal(FolderSamples.Moves, RoundTrip(FolderSamples.Moves));
+        Assert.Equal(FolderSamples.MovesOutcome, RoundTrip(FolderSamples.MovesOutcome));
+    }
+
+    [Fact]
+    public void Every_case_of_a_mapping_s_outcome_comes_back_as_itself_with_its_kind()
+    {
+        Assert.Equal(DomainPolymorphism.CasesOf(typeof(FolderMapOutcome)).Count, FolderSamples.MapOutcomes.Count);
+        foreach (var outcome in FolderSamples.MapOutcomes) Assert.Equal(outcome, RoundTrip(outcome));
+        Assert.StartsWith("{\"kind\":\"refused\"",
+            JsonSerializer.Serialize(FolderSamples.MapOutcomes[2], ProtocolJson.Options), StringComparison.Ordinal);
+        Assert.StartsWith("{\"kind\":\"folderNotMapped\"",
+            JsonSerializer.Serialize<LaunchOutcome>(new LaunchOutcome.FolderNotMapped(FolderSamples.Review),
+                ProtocolJson.Options), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_folder_state_writes_its_enums_in_camel_case_and_leaves_out_what_it_lacks()
+    {
+        var json = JsonSerializer.Serialize(FolderSamples.Folders[3], ProtocolJson.Options);
+
+        Assert.Contains("\"activity\":\"preparing\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"preparing\":\"download\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"lineEndings\":\"none\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("exchangedAt", json, StringComparison.Ordinal);
     }
 
     /// <summary>Written, read back, written again: the same JSON, and the value read.</summary>

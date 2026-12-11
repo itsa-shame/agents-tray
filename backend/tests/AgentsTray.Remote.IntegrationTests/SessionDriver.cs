@@ -44,7 +44,23 @@ internal sealed class SessionDriver(TestBackend backend, ITestServer server, Ser
     /// <summary>The launch's terminal here, its runner in a pseudo console (whatever the agent shows).</summary>
     public Task<LocalTerminal> OpenLaunchAsync(LaunchRequest request)
     {
-        return OpenAsync(() => backend.Client.Launch.LaunchAsync(request));
+        return OpenAsync(() => LaunchMappedAsync(request));
+    }
+
+    /// <summary>
+    ///     The launch as a client without the review's screen makes it (R6): a folder without a copy there is mapped with
+    ///     the review's own proposal (CRLF kept as it is), then launched again, which waits for the first pass.
+    /// </summary>
+    public async Task<LaunchOutcome> LaunchMappedAsync(LaunchRequest request)
+    {
+        var outcome = await backend.Client.Launch.LaunchAsync(request);
+        if (outcome is not LaunchOutcome.FolderNotMapped { Review: var review }) return outcome;
+
+        var answers = new Domain.Folders.FolderAnswers(review.Ignores,
+            review.Crlf is null ? Domain.Config.Machines.LineEndingChoice.None : Domain.Config.Machines.LineEndingChoice.Crlf);
+        Assert.IsType<Domain.Folders.FolderMapOutcome.Mapped>(
+            await backend.Client.Folders.MapAsync(review.MachineId, review.LocalFolder, answers));
+        return await backend.Client.Launch.LaunchAsync(request);
     }
 
     /// <summary>

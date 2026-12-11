@@ -530,7 +530,8 @@ public sealed partial class CardViewModel : ObservableObject
         HiddenTileCount = rows.Count - shown.Count;
         Raise(nameof(AllTilesHidden));
         Sessions = snapshot.Sessions.Select(s =>
-            new SessionItem(CardRows.Session(s, texts, accounts, showAgent, snapshot.Now), _rows, texts)).ToList();
+            new SessionItem(CardRows.Session(s, texts, accounts, showAgent, snapshot.Now,
+                FolderMarks.MappingOf(Folders, s)), _rows, texts)).ToList();
         SessionCount = Sessions.Count > 0 ? Sessions.Count.ToString(CultureInfo.InvariantCulture) : "";
         var working = snapshot.Sessions.Count(s => s.Working);
         SessionSummary = texts.SessionSummary(working, snapshot.Sessions.Count - working);

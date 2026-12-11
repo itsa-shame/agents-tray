@@ -58,6 +58,123 @@ What a server part found by a probe is to this tray (its install record): set up
 
 `current`: this install's, of this build; `older`: this install's, of another build that is not newer (set up again = updated in place); `newer`: of a newer build than this tray (clean only); `incomplete`: this install's, no build recorded (a setup cut short, or a clean that kept data: set up again finishes it); `foreign`: another tray install's (clean only); `broken`: a record that does not read (clean only).
 
+### `FolderActivity`
+
+What a folder mapping's synchronization is doing ([FolderState](#folderstate)). A client words a mapping by its
+problems first, then its conflicts, then this.
+
+| Value |
+|---|
+| `preparing` |
+| `firstPass` |
+| `inStep` |
+| `syncing` |
+| `paused` |
+| `stopped` |
+
+`preparing` (not synchronizing yet: `preparing` says what it waits for), `firstPass` (the copy is being filled,
+`progress`; a launch there waits for it), `inStep` (both sides hold the same files, but the ignored ones and the
+conflicts), `syncing` (a change on its way after the first pass), `paused` (the server cannot be reached: changes wait on
+each side), `stopped` (nothing runs for this mapping; a problem says why).
+
+### `FolderConflictKind`
+
+The shape of a [FolderConflict](#folderconflict). An edit on one side against a deletion on the other is no
+conflict: the edit wins and the deleted side gets the file back.
+
+| Value |
+|---|
+| `bothChanged` |
+| `bothCreated` |
+| `kindsDiffer` |
+| `other` |
+
+`bothChanged` (a file both sides changed since the last pass), `bothCreated` (a path both sides made, with different
+contents), `kindsDiffer` (a file on one side, a folder or a link on the other).
+
+### `FolderEntryKind`
+
+What a path is on one side of a conflict ([FolderSide](#folderside)).
+
+| Value |
+|---|
+| `missing` |
+| `file` |
+| `directory` |
+| `symlink` |
+| `other` |
+
+`other`: something the synchronization does not carry (a device, a socket, an unreadable entry).
+
+### `FolderKeep`
+
+Which side's version a [FolderResolution](#folderresolution) keeps.
+
+| Value |
+|---|
+| `local` |
+| `server` |
+
+`local`: this computer's; the server's version is moved aside there (a diverged ref: the server's ref is moved to this
+computer's value). `server`: the reverse.
+
+### `FolderPreparation`
+
+What a `preparing` mapping waits for ([FolderState](#folderstate)).
+
+| Value |
+|---|
+| `download` |
+| `connecting` |
+| `history` |
+
+`download` (Mutagen being downloaded, once per tray install; `progress` has the bytes), `connecting` (the
+synchronization session being made; the first time on a server Mutagen installs its agent there), `history` (git being
+set up in the copy and the history sent there).
+
+### `FolderProblemKind`
+
+Why a mapping does not synchronize, or what it could not carry ([FolderProblem](#folderproblem)).
+
+| Value |
+|---|
+| `download` |
+| `unsupported` |
+| `daemon` |
+| `session` |
+| `connection` |
+| `scan` |
+| `transition` |
+| `halted` |
+| `gitMissing` |
+| `history` |
+| `diverged` |
+| `historyWaits` |
+
+`download` (Mutagen could not be downloaded, or not with the pinned hash), `unsupported` (no Mutagen build for this
+system: only Windows, macOS and Linux on x64 and arm64), `daemon` (Mutagen's daemon could not be started), `session` (the
+session could not be made or resumed), `connection` (the session lost the server and tries again), `scan` / `transition`
+(a `path` could not be read / written on one side; an absolute symbolic link is a scan problem), `halted` (Mutagen
+stopped because one side's folder was emptied, deleted or replaced), `gitMissing` (no git here: the files are
+synchronized, the history is not), `history` (the exchange failed; it is tried again), `diverged` (a `ref` changed on both
+sides: nothing moves until it is resolved), `historyWaits` (a rebase, merge, cherry-pick or revert is open on one side).
+
+### `FolderRefusal`
+
+Why `folders.map` made no mapping ([FolderMapOutcome.Refused](#foldermapoutcomerefused)).
+
+| Value |
+|---|
+| `folderMissing` |
+| `lineEndingsNeeded` |
+| `uncommittedChanges` |
+| `invalidIgnore` |
+| `gitFailed` |
+
+`lineEndingsNeeded` (the working tree has CRLF endings and the answers chose `none`), `uncommittedChanges` (`lf` chosen
+while the tree has uncommitted changes), `invalidIgnore` (a pattern Mutagen would not read; the detail names it),
+`gitFailed` (git failed in the local repository; its message in the detail).
+
 ### `HotkeyAction`
 
 What a global shortcut does.
@@ -141,6 +258,21 @@ How a launch the clients wait on came out ([LaunchSettled](#launchsettled)).
 | `fiveHour` |
 | `weekly` |
 | `monthly` |
+
+### `LineEndingChoice`
+
+What a folder mapping does about a working tree with CRLF line endings (decision 19 of
+`docs/remote-agents/PLAN.md`), asked once.
+
+| Value |
+|---|
+| `none` |
+| `lf` |
+| `crlf` |
+
+`none` (nothing asked: an LF tree, a folder without git), `lf` (the local repository was switched to LF: its own
+`core.autocrlf=false`, `core.eol=lf`, the files checked out again), `crlf` (the tree keeps CRLF; the server's repository
+has `core.autocrlf=true`).
 
 ### `MachineConnectionState`
 
@@ -344,6 +476,16 @@ How the subscriptions are drawn above the selected one's details; the block keep
 
 ## Closed hierarchies
 
+### `FolderMapOutcome`
+
+What `folders.map` came to.
+
+| `kind` | Case |
+|---|---|
+| `review` | [FolderMapOutcome.Review](#foldermapoutcomereview) |
+| `mapped` | [FolderMapOutcome.Mapped](#foldermapoutcomemapped) |
+| `refused` | [FolderMapOutcome.Refused](#foldermapoutcomerefused) |
+
 ### `LaunchOutcome`
 
 What starting a terminal came to: started, or why not (the service has logged it).
@@ -358,6 +500,7 @@ What starting a terminal came to: started, or why not (the service has logged it
 | `appMissing` | [LaunchOutcome.AppMissing](#launchoutcomeappmissing) |
 | `helperMissing` | [LaunchOutcome.HelperMissing](#launchoutcomehelpermissing) |
 | `failed` | [LaunchOutcome.Failed](#launchoutcomefailed) |
+| `folderNotMapped` | [LaunchOutcome.FolderNotMapped](#launchoutcomefoldernotmapped) |
 
 ### `SessionStopOutcome`
 
@@ -570,6 +713,37 @@ The data a clean removes besides the server part: the clean dialog's checkboxes,
 | `transcripts` | boolean |  | The agents' sessions and transcripts, the status records. |
 | `projects` | boolean |  | The copies of local folders (`~/projects`). |
 
+### CopyRefs
+
+A repository's refs as the history exchange compares them (`folders.copyRefs`, asked of a server's backend): `HEAD`,
+`refs/heads/*` and `refs/tags/*` → an object id, or for a `HEAD` on a branch `ref:<branch>`. A `HEAD` on a branch with no
+commit yet is left out.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `refs` | map<string, string> |  |  |
+| `busy` | string | yes | What is open in the repository (`rebase-merge`, `rebase-apply`, `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`): the exchange waits. |
+
+### CopySetup
+
+How a server's copy is set up (`folders.prepareCopy`, asked of a server's backend).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `repository` | bool |  | Git in the copy (`git init` when missing). |
+| `lineEndings` | [LineEndingChoice](#lineendingchoice) |  | `crlf`: the copy's repository gets `core.autocrlf=true`. |
+| `userName` | string | yes | The identity the copy's commits carry: the local repository's `user.name`. |
+| `userEmail` | string | yes | Its `user.email`. |
+
+### CrlfFacts
+
+A repository whose working tree has CRLF endings git stores as LF ([FolderReview](#folderreview)).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `files` | integer |  | How many files git converts (`git ls-files --eol`: `i/lf w/crlf`). |
+| `uncommitted` | bool |  | The tree has uncommitted changes: `lf` is refused until they are committed. |
+
 ### DefaultChoice
 
 The default subscription or login: its tile's id and its agent.
@@ -599,6 +773,51 @@ A server part a probe found, by its install record (the data of the existing-ins
 | `userCreated` | boolean |  | Its setup created the service user (a full clean removes it). |
 | `packagesAdded` | string[] |  | The packages its setup added, dependencies included. |
 
+### FolderAnswers
+
+The user's answers to a [FolderReview](#folderreview) (`folders.map`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `ignores` | string[] |  | The mapping's own patterns. |
+| `lineEndings` | [LineEndingChoice](#lineendingchoice) |  | `lf` or `crlf` when the review had `crlf` facts, else `none`. |
+
+### FolderConflict
+
+A path the two sides changed in different ways: both kept as they are until it is resolved (`folders.resolve`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `path` | string |  | Relative to the folder, `/` between its parts. |
+| `kind` | [FolderConflictKind](#folderconflictkind) |  |  |
+| `local` | [FolderSide](#folderside) |  | This computer's side. |
+| `server` | [FolderSide](#folderside) |  | The server's side. |
+
+### FolderMapOutcome.Mapped
+
+The mapping is stored (or was already); its first pass goes on in the background.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folder` | [FolderState](#folderstate) |  | Its state now. |
+
+### FolderMapOutcome.Refused
+
+No mapping was made and nothing was changed.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `reason` | [FolderRefusal](#folderrefusal) |  |  |
+| `detail` | string |  | The raw text behind it (the pattern, git's message). |
+
+### FolderMapOutcome.Review
+
+Asked without answers: what the mapping would do. Nothing was stored or run.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folder` | [FolderReview](#folderreview) |  |  |
+
 ### FolderPin
 
 Where new agents start: always `Folder`, or the last used folder when it is null.
@@ -606,6 +825,95 @@ Where new agents start: always `Folder`, or the last used folder when it is null
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
 | `folder` | string | yes |  |
+
+### FolderProblem
+
+A mapping's problem, typed ([FolderState](#folderstate)).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [FolderProblemKind](#folderproblemkind) |  |  |
+| `detail` | string |  | The raw text behind it (Mutagen's or git's); never prose. |
+| `path` | string | yes | The path a `scan` or `transition` problem is about. |
+| `ref` | string | yes | The ref a `diverged` problem is about (`HEAD`, `refs/heads/main`…). |
+| `local` | string | yes | A diverged ref's value here (an object id, or `ref:<branch>` for a `HEAD`); left out when it is not there. |
+| `server` | string | yes | Its value on the server, the same way. |
+
+### FolderProgress
+
+How far a download or a pass has come ([FolderState](#folderstate)).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `files` | integer |  | Files so far (0 for a download). |
+| `bytes` | integer |  | Bytes so far. |
+| `totalFiles` | integer | yes | Of how many, when known. |
+| `totalBytes` | integer | yes | Of how many bytes, when known. |
+
+### FolderResolution
+
+How one conflict is resolved (`folders.resolve`): a file conflict by its `path`, or a diverged ref by its `ref` (exactly
+one of the two). The losing side's version is moved aside, never deleted: a file into a backup folder on its own
+machine (here `<data>/folders/aside/<mapping>/<time>/`, on the server `~/.local/share/AgentsTray/folders/aside/<copy>/<time>/`),
+a ref's value under `refs/agents-tray/kept/<ref>` in that side's repository.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `keep` | [FolderKeep](#folderkeep) |  |  |
+| `path` | string | yes | A conflict's `path`. |
+| `ref` | string | yes | A diverged problem's `ref`. |
+
+### FolderReview
+
+What a new mapping would do, for the user to confirm before the first pass (`folders.map` without answers).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `machineId` | string |  |  |
+| `localFolder` | string |  |  |
+| `repository` | bool |  | The folder is a git repository: its history is exchanged too. |
+| `gitIgnores` | string[] |  | Git's ignore rules as Mutagen's patterns, then exceptions for the files git tracks although a rule matches them (shown, not edited; empty without git). |
+| `ignores` | string[] |  | The proposed own patterns: none for a repository, the default list for a folder without git. |
+| `ignoredNow` | string[] |  | The paths git ignores now (folders end with `/`), at most 200. |
+| `crlf` | [CrlfFacts](#crlffacts) | yes | The working tree has CRLF endings git converts: the answers must choose `lf` or `crlf`. |
+
+### FoldersChange
+
+The mappings changed (the notification `folders.changed`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folders` | [FolderState](#folderstate)[] |  | As `folders.list` gives them now. |
+
+### FolderSide
+
+One side of a [FolderConflict](#folderconflict): what its path is there now.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [FolderEntryKind](#folderentrykind) |  |  |
+| `digest` | string | yes | A file's content hash (hex). |
+| `executable` | bool |  | A file with the executable bit (where the side's file system keeps one). |
+
+### FolderState
+
+A folder mapping as the clients see it (`folders.list`, `folders.changed`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `machineId` | string |  | The server of the copy. |
+| `localFolder` | string |  | The folder on this computer, as the mapping keys it. |
+| `serverFolder` | string |  | The copy on the server (a full POSIX path). |
+| `activity` | [FolderActivity](#folderactivity) |  |  |
+| `preparing` | [FolderPreparation](#folderpreparation) | yes | What a `preparing` mapping waits for. |
+| `progress` | [FolderProgress](#folderprogress) | yes | The download's or the pass's progress, while one goes on. |
+| `conflicts` | [FolderConflict](#folderconflict)[] |  |  |
+| `problems` | [FolderProblem](#folderproblem)[] |  |  |
+| `gitIgnores` | string[] |  | What git ignores in the folder, as Mutagen's patterns, with the tracked files' exceptions at the end (read again when a `.gitignore` changes); empty without git. |
+| `ignores` | string[] |  | The mapping's own patterns, after git's (additions; exceptions start with `!`). |
+| `lineEndings` | [LineEndingChoice](#lineendingchoice) |  |  |
+| `repository` | bool |  | The folder is a git repository: its history is exchanged. |
+| `exchangedAt` | date-time | yes | When the history was last exchanged. |
 
 ### FreezeState
 
@@ -796,6 +1104,15 @@ The folder the agent was to start in is gone.
 |---|---|---|---|
 | `folder` | string |  |  |
 
+### LaunchOutcome.FolderNotMapped
+
+A launch on a server in a folder that has no copy there yet: nothing was started. The client confirms the review
+(`folders.map` with answers) and launches again.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `review` | [FolderReview](#folderreview) |  |  |
+
 ### LaunchOutcome.HelperMissing
 
 The IDE lacks the tray's helper (Settings › Launch › Method installs it).
@@ -977,6 +1294,25 @@ A finished session that can be resumed.
 | `usedTokens` | integer | yes |  |
 | `windowTokens` | integer | yes |  |
 | `model` | string | yes |  |
+
+### RefMove
+
+One ref moved by the exchange, guarded by its old value (`folders.moveCopyRefs`): `update-ref <ref> <to> <from>`.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `ref` | string |  | `HEAD`, `refs/heads/…`, `refs/tags/…`. |
+| `from` | string | yes | The value it must have now; left out: it must not exist. |
+| `to` | string | yes | The value it gets; left out: it is deleted. A `HEAD` takes `ref:<branch>` or an object id. |
+
+### RefMovesOutcome
+
+What became of a set of [RefMove](#refmove)s.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `moved` | string[] |  | The refs moved. |
+| `refused` | string[] |  | The refs whose old value had changed meanwhile: left as they were. |
 
 ### ScriptFailure
 

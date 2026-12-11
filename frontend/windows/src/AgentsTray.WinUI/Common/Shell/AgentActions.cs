@@ -6,10 +6,12 @@ using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Config.Machines;
+using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol;
 using AgentsTray.WinUI.Common.Platform;
+using AgentsTray.WinUI.Components.Card.Helpers;
 using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Card.ViewModels;
 using AgentsTray.WinUI.Resources;
@@ -40,6 +42,12 @@ public sealed partial class AgentActions(
 
     /// <summary>An agent's launch started (on the UI thread): its id, until <c>launch.settled</c> names it.</summary>
     public event Action<string>? LaunchStarted;
+
+    /// <summary>
+    ///     A launch's call returned: the id <see cref="LaunchStarted" /> gave it while the call was on its way (a server's
+    ///     launch waits there for its folder's first pass).
+    /// </summary>
+    public event Action<string>? LaunchCallReturned;
 
     /// <summary>"New agent" with a tile selected: its agent, on that subscription for Claude.</summary>
     public void NewAgent(AccountRow tile, string? folder)
@@ -584,12 +592,53 @@ public sealed partial class AgentActions(
         _ = LaunchWatchedAsync(request);
     }
 
-    /// <summary>A launch; one that started is told by its id ("New agent" looks busy until it settles).</summary>
+    /// <summary>
+    ///     A launch; one that started is told by its id ("New agent" looks busy until it settles). On a server it is busy
+    ///     from the call on (the call waits for the folder's first pass), and a folder without a copy there is mapped with
+    ///     the review's defaults (the review's screen comes with R7), then launched again once.
+    /// </summary>
     private async Task LaunchWatchedAsync(LaunchRequest request)
     {
-        var launch = backend.Launch.LaunchAsync(request);
-        if (!await TellAsync(launch, T.LaunchError) || launch.Result is not LaunchOutcome.Started started) return;
+        var placeholder = request.MachineId is null ? null : "call-" + Guid.NewGuid().ToString("N");
+        if (placeholder is not null) LaunchStarted?.Invoke(placeholder);
+        try
+        {
+            var launch = await LaunchMappingFirstAsync(request);
+            if (!await TellAsync(Task.FromResult(launch), T.LaunchError) || launch is not LaunchOutcome.Started started)
+                return;
 
-        if (started.LaunchId is { } id) LaunchStarted?.Invoke(id);
+            if (started.LaunchId is { } id) LaunchStarted?.Invoke(id);
+        }
+        finally
+        {
+            if (placeholder is not null) LaunchCallReturned?.Invoke(placeholder);
+        }
+    }
+
+    /// <summary>The launch, and once more after the folder's mapping was made with the review's defaults.</summary>
+    private async Task<LaunchOutcome> LaunchMappingFirstAsync(LaunchRequest request)
+    {
+        try
+        {
+            var outcome = await backend.Launch.LaunchAsync(request);
+            if (outcome is not LaunchOutcome.FolderNotMapped notMapped) return outcome;
+
+            var review = notMapped.Review;
+            var mapped = await backend.Folders.MapAsync(review.MachineId, review.LocalFolder,
+                FolderMarks.DefaultAnswers(review));
+            if (mapped is FolderMapOutcome.Refused refused)
+                return new LaunchOutcome.Failed(Texts.Fill(T.FolderMapRefused,
+                    refused.Detail.Length > 0 ? refused.Detail : refused.Reason.ToString()));
+
+            var again = await backend.Launch.LaunchAsync(request);
+            return again is LaunchOutcome.FolderNotMapped
+                ? new LaunchOutcome.Failed(Texts.Fill(T.FolderMapRefused, review.LocalFolder))
+                : again;
+        }
+        catch (BackendException error)
+        {
+            _logger.LogError(error, "launch failed");
+            return new LaunchOutcome.Failed(error.Message);
+        }
     }
 }

@@ -19,8 +19,9 @@ public static class CardRows
 
     /// <param name="showAgent">Whether to name the agent (more than one is installed).</param>
     /// <param name="now">The moment the tooltip's "started … ago" counts from; null = now.</param>
+    /// <param name="folder">The mapping of a server's session's folder (<see cref="FolderMarks.MappingOf" />).</param>
     public static SessionRow Session(ActiveSession session, Texts texts, AccountsState accounts, bool showAgent = false,
-        DateTimeOffset? now = null)
+        DateTimeOffset? now = null, Domain.Folders.FolderState? folder = null)
     {
         var parts = new List<string>();
         if (showAgent) parts.Add(AgentKinds.DisplayName(session.Agent));
@@ -37,6 +38,7 @@ public static class CardRows
         });
         parts.Add(session.FolderName);
         if (session.IsDetached) parts.Add(texts.Detached);
+        if (FolderMarks.Text(folder, texts) is { } mark) parts.Add(mark);
         if (AgentKinds.HasSubscriptions(session.Agent) && accounts.Of(session.Agent).Count > 1
                                                        && accounts.Find(session.MachineId, session.AccountId) is
                                                            { } account &&

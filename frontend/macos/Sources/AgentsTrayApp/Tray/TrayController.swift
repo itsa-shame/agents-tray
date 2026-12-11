@@ -18,6 +18,8 @@ final class TrayController: NSObject {
     let panel: CardPanel
     private let statusItem: NSStatusItem
     private(set) var snapshot: SessionsSnapshot?
+    /// The folder mappings: `folders.list` at the start and after a reconnect, then each `folders.changed`.
+    private var mappings = FolderMappings.none
     private var scanning: Task<Void, Never>?
     private var wakeRequested = false
     private var showAfterScan = false
@@ -39,6 +41,7 @@ final class TrayController: NSObject {
         windows.lastSnapshot = { [weak self] in self?.snapshot }
         actions.launchApps = { [weak self] in self?.model.launchApps }
         actions.onLaunchStarted = { [weak self] id in self?.model.launchStarted(id) }
+        actions.onLaunchAnswered = { [weak self] id in self?.model.launchSettled(id) }
         windows.settings.onLaunchAppsChanged = { [weak self] apps in
             self?.model.launchApps = apps
             self?.applyLast()
@@ -61,9 +64,39 @@ final class TrayController: NSObject {
         }
         backend.onHelperSilent = { [weak self] silence in self?.actions.tellHelperSilent(silence) }
         backend.onLaunchSettled = { [weak self] settled in self?.launchSettled(settled) }
-        backend.onReconnected = { [weak self] in self?.model.forgetLaunches() }
+        backend.onReconnected = { [weak self] in
+            self?.model.forgetLaunches()
+            self?.refreshFolders()
+        }
+        backend.onFoldersChanged = { [weak self] change in
+            guard let self else { return }
+            keep(mappings.changed(change.folders))
+        }
         scanning = Task { [weak self] in await self?.scanLoop() }
         refreshLaunchApps()
+        refreshFolders()
+    }
+
+    /// The folder mappings as the backend has them (`folders.list`); a `folders.changed` that came meanwhile wins.
+    func refreshFolders() {
+        let asked = mappings.changes
+        Task { [weak self, backend] in
+            do {
+                let folders = try await backend.api.folders.list()
+                guard let self else { return }
+                keep(mappings.listed(folders, askedAt: asked))
+            } catch {
+                ClientLog.shared.error("folders: the mappings could not be read: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// The mappings kept, and the session lines' marks for them shown.
+    private func keep(_ next: FolderMappings) {
+        guard next != mappings else { return }
+        mappings = next
+        model.folders = next.folders
+        applyLast()
     }
 
     /// The launch methods the backend found (a scan a few seconds old will do): the tiles' icons and "Launch in" menus,

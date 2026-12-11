@@ -24,4 +24,6 @@ public interface IBackend
     IInstallationsApi Installations { get; }
 
     ILaunchApi Launch { get; }
+
+    IFoldersApi Folders { get; }
 }

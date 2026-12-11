@@ -85,4 +85,13 @@ public enum BackendMethod {
     public static let launchUninstallCommand = "launch.uninstallCommand"
     public static let launchPrepareFolder = "launch.prepareFolder"
     public static let launchSettings = "launch.settings"
+    public static let foldersChanged = "folders.changed"
+    public static let foldersList = "folders.list"
+    public static let foldersMap = "folders.map"
+    public static let foldersUnmap = "folders.unmap"
+    public static let foldersSetIgnores = "folders.setIgnores"
+    public static let foldersResolve = "folders.resolve"
+    public static let foldersExchange = "folders.exchange"
+    // What the local backend asks of a server's backend about its copies (folders.prepareCopy, copyRefs,
+    // moveCopyRefs, setAsideInCopy, removeCopy): clients never call them, so they are not named here.
 }

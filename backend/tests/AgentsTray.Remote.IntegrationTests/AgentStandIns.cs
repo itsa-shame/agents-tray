@@ -41,17 +41,27 @@ internal static class AgentStandIns
             echo "sk-ant-oat01-$(printf %s "$code" | tr -cd 'A-Za-z0-9')-0123456789abcdef0123456789" ;;
           "")
             # A session (R5): the session file the server's scan reads, then a prompt that answers each line typed.
+            # "write <name>" plays a turn (R6): busy, the file made in the folder, idle again.
             file="$HOME/.claude/sessions/$$.json"
+            id="$(cat /proc/sys/kernel/random/uuid)"
+            started="$(date +%s%3N)"
             mkdir -p "$HOME/.claude/sessions"
-            printf '{"pid":%s,"sessionId":"%s","cwd":"%s","startedAt":%s,"status":"idle"}' "$$" \
-              "$(cat /proc/sys/kernel/random/uuid)" "$PWD" "$(date +%s%3N)" > "$file"
+            state() {
+              printf '{"pid":%s,"sessionId":"%s","cwd":"%s","startedAt":%s,"status":"%s"}' "$$" "$id" "$PWD" \
+                "$started" "$1" > "$file.tmp" && mv "$file.tmp" "$file"
+            }
+            state idle
             trap 'rm -f "$file"' EXIT
             trap 'exit 129' HUP
             trap 'exit 143' TERM
             echo "stand-in claude in $PWD"
             while printf '> ' && read -r line; do
               [ "$line" = exit ] && break
-              echo "you said: $line"
+              case "$line" in
+                write\ *) state busy; sleep 3; echo "made by the agent" > "${line#write }"; sleep 3; state idle
+                         echo "wrote ${line#write }" ;;
+                *) echo "you said: $line" ;;
+              esac
             done ;;
           *) echo "stand-in claude: $*" ;;
         esac

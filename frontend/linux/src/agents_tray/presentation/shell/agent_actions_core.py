@@ -8,9 +8,10 @@ AgentActions.Versions.cs) and the card's, the tray's and the settings' actions (
 from __future__ import annotations
 
 import logging
+import uuid
 from collections.abc import Awaitable, Callable, Sequence
 
-from agents_tray.domain import accounts, agents
+from agents_tray.domain import accounts, agents, folders
 from agents_tray.events import Event
 from agents_tray.presentation.shell.ports import CardHost, Dialogs, PlatformActions
 from agents_tray.presentation.tasks import spawn
@@ -20,6 +21,8 @@ from agents_tray.protocol.models import (
     Account,
     AccountsChange,
     AgentKind,
+    FolderMapOutcomeMapped,
+    FolderMapOutcomeRefused,
     LaunchAppsSnapshot,
     LaunchOutcome,
     LaunchOutcomeAgentNotFound,
@@ -28,9 +31,11 @@ from agents_tray.protocol.models import (
     LaunchOutcomeCliMissing,
     LaunchOutcomeFailed,
     LaunchOutcomeFolderMissing,
+    LaunchOutcomeFolderNotMapped,
     LaunchOutcomeHelperMissing,
     LaunchOutcomeStarted,
     LaunchRequest,
+    is_local_machine,
 )
 from agents_tray.protocol.rpc import BackendError
 
@@ -38,6 +43,9 @@ _log = logging.getLogger(__name__)
 
 OK_BUTTON = "OK"
 """The alert's only button (not translated, as in the MAUI client)."""
+
+PLACEHOLDER_PREFIX = "client-"
+"""The ids the client gives its own pending launches (a server's launch.launch call), unlike the backend's hex ids."""
 
 
 def every_agent() -> Sequence[AgentKind]:
@@ -75,7 +83,11 @@ class AgentActionsCore:
         self.open_method_settings: Callable[[], None] = lambda: None
         """Opens Settings › Launch › Method (the controller sets it)."""
         self.launch_started = Event[str]()
-        """An agent's launch started: its id, until `launch.settled` names it."""
+        """An agent's launch started: its id, until `launch.settled` names it (or `launch_call_returned`, for an id the
+        client gave a call of its own)."""
+        self.launch_call_returned = Event[str]()
+        """A server's launch call returned (it waits for its folder's first pass): the id the client marked it with
+        before the call, settled now."""
 
     @property
     def _state(self) -> BackendState:
@@ -118,6 +130,9 @@ class AgentActionsCore:
                 await self._tell_method(texts.format_with(texts.helper_missing_text, name))
             case LaunchOutcomeFailed(error=failure):
                 await self.info(error_title, failure)
+            case LaunchOutcomeFolderNotMapped(review=review):
+                # Still not mapped after folders.map, or from a call that maps nothing: the folder is named.
+                await self.info(error_title, review.local_folder)
         return False
 
     async def _tell_method(self, message: str) -> None:
@@ -163,14 +178,47 @@ class AgentActionsCore:
         spawn(self._launch_watched(request), _log, "launch")
 
     async def _launch_watched(self, request: LaunchRequest) -> None:
-        await self._watch_launch(self._backend.launch.launch(request))
+        """A launch here; on a server, its folder mapped first when it has no mapping there, and "New agent" busy while
+        the call waits (a placeholder id, settled when it returns)."""
+        if is_local_machine(request.machine_id):
+            await self._watch_launch(self._backend.launch.launch(request))
+            return
+        placeholder = f"{PLACEHOLDER_PREFIX}{uuid.uuid4().hex}"
+        self.launch_started.emit(placeholder)
+        await self._watch_launch(self._launch_mapped(request), placeholder)
 
-    async def _watch_launch(self, launch: Awaitable[LaunchOutcome]) -> None:
+    async def _launch_mapped(self, request: LaunchRequest) -> LaunchOutcome:
+        """launch.launch on a server: a folder without a mapping there yet (folderNotMapped) is mapped with its review's
+        defaults, unattended, and launched once more (that call waits for the first pass). A refused mapping comes back
+        as a failed launch, worded."""
+        outcome = await self._backend.launch.launch(request)
+        if not isinstance(outcome, LaunchOutcomeFolderNotMapped):
+            return outcome
+        review = outcome.review
+        answers = folders.default_answers(review)
+        mapped = await self._backend.folders.map(review.machine_id, review.local_folder, answers)
+        if isinstance(mapped, FolderMapOutcomeMapped):
+            _log.info("launch: %s mapped to %s, launching again", review.local_folder, mapped.folder.server_folder)
+            return await self._backend.launch.launch(request)
+        if isinstance(mapped, FolderMapOutcomeRefused):
+            _log.warning("launch: %s was not mapped: %s %s", review.local_folder, mapped.reason.value, mapped.detail)
+            texts = self._texts
+            detail = mapped.detail or mapped.reason.value
+            return LaunchOutcomeFailed(error=texts.format_with(texts.folder_map_refused, detail))
+        _log.warning("launch: %s was answered with a review again", review.local_folder)
+        return outcome
+
+    async def _watch_launch(self, launch: Awaitable[LaunchOutcome], placeholder: str | None = None) -> None:
         """An agent's launch (launch.launch, sessions.attach); one that started is told by its id ("New agent" looks
-        busy until it settles), one that did not is told why."""
-        outcome = await _outcome_of(launch)
-        if isinstance(outcome, LaunchOutcomeStarted) and outcome.launch_id is not None:
-            self.launch_started.emit(outcome.launch_id)
+        busy until it settles), one that did not is told why. `placeholder`: the id the client marked the call with,
+        settled once it returns (after the started launch's own id is told, so "New agent" stays busy)."""
+        try:
+            outcome = await _outcome_of(launch)
+            if isinstance(outcome, LaunchOutcomeStarted) and outcome.launch_id is not None:
+                self.launch_started.emit(outcome.launch_id)
+        finally:
+            if placeholder is not None:
+                self.launch_call_returned.emit(placeholder)
         await self._tell_outcome(outcome, self._texts.launch_error)
 
     def _default_account(self, agent: AgentKind) -> Account:

@@ -9,8 +9,9 @@ public enum CardRows {
     private static let separator = " · "
 
     /// - Parameter showAgent: name the agent (more than one is installed).
+    /// - Parameter folders: the folder mappings: a server's session says what its folder's copy is doing (FolderMark).
     public static func session(_ session: ActiveSession, texts: Texts, accounts: AccountsState, showAgent: Bool,
-                               now: Date = Date())
+                               now: Date = Date(), folders: [FolderState] = [])
         -> SessionRow
     {
         var parts: [String] = []
@@ -23,6 +24,9 @@ public enum CardRows {
         parts.append(statusText(session, texts))
         parts.append(session.folderName)
         if session.isDetached { parts.append(texts.detached) }
+        if let mark = FolderMark.of(machineId: session.machineId, cwd: session.cwd, in: folders) {
+            parts.append(texts.folderMark(mark))
+        }
         if accounts.of(session.agent).count > 1,
            let account = accounts.find(machineId: session.machineId, id: session.accountId),
            account.agent == session.agent

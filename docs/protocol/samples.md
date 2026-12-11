@@ -622,8 +622,44 @@ a change to a sample changes them by hand, in the same change.
     "kind": "claudeNotFound"
   },
   {
+    "kind": "appMissing",
+    "appId": "wezterm"
+  },
+  {
+    "kind": "helperMissing",
+    "appId": "rider",
+    "name": "Rider 2026.3"
+  },
+  {
     "kind": "failed",
     "error": "wt.exe not found"
+  },
+  {
+    "kind": "folderNotMapped",
+    "review": {
+      "machineId": "build-server",
+      "localFolder": "/home/user/Projects/site",
+      "repository": true,
+      "gitIgnores": [
+        "bin/",
+        "obj/",
+        "*.log",
+        ".env",
+        "node_modules/"
+      ],
+      "ignores": [],
+      "ignoredNow": [
+        ".env",
+        "bin/",
+        "debug.log",
+        "obj/",
+        "src/web/node_modules/"
+      ],
+      "crlf": {
+        "files": 4550,
+        "uncommitted": false
+      }
+    }
   }
 ]
 ```
@@ -1365,4 +1401,495 @@ a change to a sample changes them by hand, in the same change.
     }
   }
 ]
+```
+
+## `folders`: [FolderState](types.md#folderstate)[]: in step with a conflict, a diverged branch and a scan problem; a first pass; paused; waiting for the download
+
+```json
+[
+  {
+    "machineId": "build-server",
+    "localFolder": "/home/user/Projects/site",
+    "serverFolder": "/home/agents-tray/projects/site-0a1b2c3d",
+    "activity": "inStep",
+    "conflicts": [
+      {
+        "path": "src/app.ts",
+        "kind": "bothChanged",
+        "local": {
+          "kind": "file",
+          "digest": "47be03a07b8950c3fc4ca93b481864c3d057feca",
+          "executable": false
+        },
+        "server": {
+          "kind": "file",
+          "digest": "4109cd55648a7c246d28a0bc9e174934726b924d",
+          "executable": false
+        }
+      },
+      {
+        "path": "assets",
+        "kind": "kindsDiffer",
+        "local": {
+          "kind": "directory",
+          "executable": false
+        },
+        "server": {
+          "kind": "file",
+          "digest": "3c4cda9c64ed835e37ef73d05b6be16d0d1582a9",
+          "executable": true
+        }
+      }
+    ],
+    "problems": [
+      {
+        "kind": "diverged",
+        "detail": "refs/heads/main moved on both sides",
+        "ref": "refs/heads/main",
+        "local": "8fc5375e3409002ab49ac79ce5493ab2c5eaa8d3",
+        "server": "03ee9c60bb070a3efcc0e9c3cb8b2e2f16edcdf9"
+      },
+      {
+        "kind": "scan",
+        "detail": "invalid symbolic link: target is absolute",
+        "path": "link-abs"
+      }
+    ],
+    "gitIgnores": [
+      "bin/",
+      "obj/",
+      "*.log",
+      ".env",
+      "node_modules/"
+    ],
+    "ignores": [
+      "!/.env.example"
+    ],
+    "lineEndings": "crlf",
+    "repository": true,
+    "exchangedAt": "2026-11-17T12:03:20+00:00"
+  },
+  {
+    "machineId": "build-server",
+    "localFolder": "/home/user/Projects/shop-api",
+    "serverFolder": "/home/agents-tray/projects/shop-api-9f8e7d6c",
+    "activity": "firstPass",
+    "progress": {
+      "files": 6000,
+      "bytes": 925575213,
+      "totalFiles": 30002,
+      "totalBytes": 1101000000
+    },
+    "conflicts": [],
+    "problems": [],
+    "gitIgnores": [
+      "bin/",
+      "obj/",
+      "*.log",
+      ".env",
+      "node_modules/"
+    ],
+    "ignores": [],
+    "lineEndings": "none",
+    "repository": true
+  },
+  {
+    "machineId": "build-server",
+    "localFolder": "/home/user/notes",
+    "serverFolder": "/home/agents-tray/projects/notes-12345678",
+    "activity": "paused",
+    "conflicts": [],
+    "problems": [
+      {
+        "kind": "connection",
+        "detail": "beta polling error: unable to receive poll response: unable to read message length: unexpected EOF"
+      }
+    ],
+    "gitIgnores": [],
+    "ignores": [
+      "node_modules/",
+      "bin/",
+      "obj/",
+      "target/",
+      "build/",
+      "dist/",
+      "out/",
+      ".gradle/",
+      ".next/",
+      ".cache/",
+      "__pycache__/",
+      "*.pyc",
+      ".venv/",
+      "venv/",
+      ".idea/",
+      ".vs/",
+      "*.swp",
+      ".DS_Store",
+      "Thumbs.db",
+      "desktop.ini",
+      ".env",
+      ".env.*"
+    ],
+    "lineEndings": "none",
+    "repository": false
+  },
+  {
+    "machineId": "build-server",
+    "localFolder": "/home/user/Projects/tools",
+    "serverFolder": "/home/agents-tray/projects/tools-a1b2c3d4",
+    "activity": "preparing",
+    "preparing": "download",
+    "progress": {
+      "files": 0,
+      "bytes": 41000000,
+      "totalBytes": 102386176
+    },
+    "conflicts": [],
+    "problems": [],
+    "gitIgnores": [],
+    "ignores": [],
+    "lineEndings": "none",
+    "repository": true
+  }
+]
+```
+
+## `foldersChange`: [FoldersChange](types.md#folderschange)
+
+```json
+{
+  "folders": [
+    {
+      "machineId": "build-server",
+      "localFolder": "/home/user/Projects/site",
+      "serverFolder": "/home/agents-tray/projects/site-0a1b2c3d",
+      "activity": "inStep",
+      "conflicts": [
+        {
+          "path": "src/app.ts",
+          "kind": "bothChanged",
+          "local": {
+            "kind": "file",
+            "digest": "47be03a07b8950c3fc4ca93b481864c3d057feca",
+            "executable": false
+          },
+          "server": {
+            "kind": "file",
+            "digest": "4109cd55648a7c246d28a0bc9e174934726b924d",
+            "executable": false
+          }
+        },
+        {
+          "path": "assets",
+          "kind": "kindsDiffer",
+          "local": {
+            "kind": "directory",
+            "executable": false
+          },
+          "server": {
+            "kind": "file",
+            "digest": "3c4cda9c64ed835e37ef73d05b6be16d0d1582a9",
+            "executable": true
+          }
+        }
+      ],
+      "problems": [
+        {
+          "kind": "diverged",
+          "detail": "refs/heads/main moved on both sides",
+          "ref": "refs/heads/main",
+          "local": "8fc5375e3409002ab49ac79ce5493ab2c5eaa8d3",
+          "server": "03ee9c60bb070a3efcc0e9c3cb8b2e2f16edcdf9"
+        },
+        {
+          "kind": "scan",
+          "detail": "invalid symbolic link: target is absolute",
+          "path": "link-abs"
+        }
+      ],
+      "gitIgnores": [
+        "bin/",
+        "obj/",
+        "*.log",
+        ".env",
+        "node_modules/"
+      ],
+      "ignores": [
+        "!/.env.example"
+      ],
+      "lineEndings": "crlf",
+      "repository": true,
+      "exchangedAt": "2026-11-17T12:03:20+00:00"
+    },
+    {
+      "machineId": "build-server",
+      "localFolder": "/home/user/Projects/shop-api",
+      "serverFolder": "/home/agents-tray/projects/shop-api-9f8e7d6c",
+      "activity": "firstPass",
+      "progress": {
+        "files": 6000,
+        "bytes": 925575213,
+        "totalFiles": 30002,
+        "totalBytes": 1101000000
+      },
+      "conflicts": [],
+      "problems": [],
+      "gitIgnores": [
+        "bin/",
+        "obj/",
+        "*.log",
+        ".env",
+        "node_modules/"
+      ],
+      "ignores": [],
+      "lineEndings": "none",
+      "repository": true
+    },
+    {
+      "machineId": "build-server",
+      "localFolder": "/home/user/notes",
+      "serverFolder": "/home/agents-tray/projects/notes-12345678",
+      "activity": "paused",
+      "conflicts": [],
+      "problems": [
+        {
+          "kind": "connection",
+          "detail": "beta polling error: unable to receive poll response: unable to read message length: unexpected EOF"
+        }
+      ],
+      "gitIgnores": [],
+      "ignores": [
+        "node_modules/",
+        "bin/",
+        "obj/",
+        "target/",
+        "build/",
+        "dist/",
+        "out/",
+        ".gradle/",
+        ".next/",
+        ".cache/",
+        "__pycache__/",
+        "*.pyc",
+        ".venv/",
+        "venv/",
+        ".idea/",
+        ".vs/",
+        "*.swp",
+        ".DS_Store",
+        "Thumbs.db",
+        "desktop.ini",
+        ".env",
+        ".env.*"
+      ],
+      "lineEndings": "none",
+      "repository": false
+    },
+    {
+      "machineId": "build-server",
+      "localFolder": "/home/user/Projects/tools",
+      "serverFolder": "/home/agents-tray/projects/tools-a1b2c3d4",
+      "activity": "preparing",
+      "preparing": "download",
+      "progress": {
+        "files": 0,
+        "bytes": 41000000,
+        "totalBytes": 102386176
+      },
+      "conflicts": [],
+      "problems": [],
+      "gitIgnores": [],
+      "ignores": [],
+      "lineEndings": "none",
+      "repository": true
+    }
+  ]
+}
+```
+
+## `folderReview`: [FolderReview](types.md#folderreview): a repository with git's rules and a CRLF working tree
+
+```json
+{
+  "machineId": "build-server",
+  "localFolder": "/home/user/Projects/site",
+  "repository": true,
+  "gitIgnores": [
+    "bin/",
+    "obj/",
+    "*.log",
+    ".env",
+    "node_modules/"
+  ],
+  "ignores": [],
+  "ignoredNow": [
+    ".env",
+    "bin/",
+    "debug.log",
+    "obj/",
+    "src/web/node_modules/"
+  ],
+  "crlf": {
+    "files": 4550,
+    "uncommitted": false
+  }
+}
+```
+
+## `folderMapOutcomes`: every case of [FolderMapOutcome](types.md#foldermapoutcome)
+
+```json
+[
+  {
+    "kind": "review",
+    "folder": {
+      "machineId": "build-server",
+      "localFolder": "/home/user/Projects/site",
+      "repository": true,
+      "gitIgnores": [
+        "bin/",
+        "obj/",
+        "*.log",
+        ".env",
+        "node_modules/"
+      ],
+      "ignores": [],
+      "ignoredNow": [
+        ".env",
+        "bin/",
+        "debug.log",
+        "obj/",
+        "src/web/node_modules/"
+      ],
+      "crlf": {
+        "files": 4550,
+        "uncommitted": false
+      }
+    }
+  },
+  {
+    "kind": "mapped",
+    "folder": {
+      "machineId": "build-server",
+      "localFolder": "/home/user/Projects/shop-api",
+      "serverFolder": "/home/agents-tray/projects/shop-api-9f8e7d6c",
+      "activity": "firstPass",
+      "progress": {
+        "files": 6000,
+        "bytes": 925575213,
+        "totalFiles": 30002,
+        "totalBytes": 1101000000
+      },
+      "conflicts": [],
+      "problems": [],
+      "gitIgnores": [
+        "bin/",
+        "obj/",
+        "*.log",
+        ".env",
+        "node_modules/"
+      ],
+      "ignores": [],
+      "lineEndings": "none",
+      "repository": true
+    }
+  },
+  {
+    "kind": "refused",
+    "reason": "uncommittedChanges",
+    "detail": " M README.md"
+  }
+]
+```
+
+## `folderAnswers`: [FolderAnswers](types.md#folderanswers)
+
+```json
+{
+  "ignores": [
+    "!/.env.example"
+  ],
+  "lineEndings": "crlf"
+}
+```
+
+## `folderResolutions`: [FolderResolution](types.md#folderresolution): a file kept as this computer's, a branch kept as the server's
+
+```json
+[
+  {
+    "keep": "local",
+    "path": "src/app.ts"
+  },
+  {
+    "keep": "server",
+    "ref": "refs/heads/main"
+  }
+]
+```
+
+## `copySetup`: [CopySetup](types.md#copysetup)
+
+```json
+{
+  "repository": true,
+  "lineEndings": "crlf",
+  "userName": "Test User",
+  "userEmail": "user@example.com"
+}
+```
+
+## `copyRefs`: [CopyRefs](types.md#copyrefs): HEAD on main, and a rebase open
+
+```json
+[
+  {
+    "refs": {
+      "HEAD": "ref:refs/heads/main",
+      "refs/heads/main": "03ee9c60bb070a3efcc0e9c3cb8b2e2f16edcdf9",
+      "refs/tags/v1": "6f810416d9e5fc4fd5e18431146f8b3c5a2056ba"
+    }
+  },
+  {
+    "refs": {
+      "HEAD": "8fc5375e3409002ab49ac79ce5493ab2c5eaa8d3"
+    },
+    "busy": "rebase-merge"
+  }
+]
+```
+
+## `refMoves`: [RefMove](types.md#refmove)[]: a branch moved, a tag deleted, HEAD switched
+
+```json
+[
+  {
+    "ref": "refs/heads/main",
+    "from": "03ee9c60bb070a3efcc0e9c3cb8b2e2f16edcdf9",
+    "to": "8fc5375e3409002ab49ac79ce5493ab2c5eaa8d3"
+  },
+  {
+    "ref": "refs/tags/v1",
+    "from": "6f810416d9e5fc4fd5e18431146f8b3c5a2056ba"
+  },
+  {
+    "ref": "HEAD",
+    "from": "ref:refs/heads/main",
+    "to": "ref:refs/heads/feature"
+  }
+]
+```
+
+## `refMovesOutcome`: [RefMovesOutcome](types.md#refmovesoutcome)
+
+```json
+{
+  "moved": [
+    "refs/heads/main",
+    "HEAD"
+  ],
+  "refused": [
+    "refs/tags/v1"
+  ]
+}
 ```

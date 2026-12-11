@@ -83,6 +83,7 @@ internal sealed class FakeServers : IServerConnector
         public ISettingsApi Settings => inner.Settings;
         public IInstallationsApi Installations => inner.Installations;
         public ILaunchApi Launch => inner.Launch;
+        public IFoldersApi Folders => inner.Folders;
 
         private sealed class Never(ISessionsApi inner) : ISessionsApi
         {

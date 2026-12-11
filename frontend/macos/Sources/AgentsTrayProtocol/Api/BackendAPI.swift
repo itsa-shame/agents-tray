@@ -11,6 +11,8 @@ public struct BackendAPI: Sendable {
     public let settings: SettingsAPI
     public let installations: InstallationsAPI
     public let launch: LaunchAPI
+    /// The folder mappings (FoldersAPI.swift).
+    public let folders: FoldersAPI
 
     public init(rpc: any RpcCalling) {
         connection = ConnectionAPI(rpc: rpc)
@@ -20,6 +22,7 @@ public struct BackendAPI: Sendable {
         settings = SettingsAPI(rpc: rpc)
         installations = InstallationsAPI(rpc: rpc)
         launch = LaunchAPI(rpc: rpc)
+        folders = FoldersAPI(rpc: rpc)
     }
 }
 
@@ -903,6 +906,7 @@ public enum BackendNotification: Sendable {
     case launchSettled(LaunchSettled)
     case machinesProgress(MachineProgress)
     case machinesChanged(MachinesChange)
+    case foldersChanged(FoldersChange)
 
     /// The notification a message is, read from its line; nil for a method this client does not know.
     public static func decode(method: String, line: Data, using decoder: JSONDecoder) throws -> Self? {
@@ -919,6 +923,8 @@ public enum BackendNotification: Sendable {
             return .machinesProgress(try decoder.decode(RpcParamsEnvelope<MachineProgress>.self, from: line).params)
         case BackendMethod.machinesChanged:
             return .machinesChanged(try decoder.decode(RpcParamsEnvelope<MachinesChange>.self, from: line).params)
+        case BackendMethod.foldersChanged:
+            return .foldersChanged(try decoder.decode(RpcParamsEnvelope<FoldersChange>.self, from: line).params)
         default:
             return nil
         }

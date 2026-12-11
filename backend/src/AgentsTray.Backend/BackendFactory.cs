@@ -1,5 +1,6 @@
 using AgentsTray.Backend.Api;
 using AgentsTray.Backend.Demo;
+using AgentsTray.Backend.Folders;
 using AgentsTray.Backend.Ide;
 using AgentsTray.Backend.Launch;
 using AgentsTray.Backend.Machines;
@@ -7,6 +8,8 @@ using AgentsTray.Backend.Runners;
 using AgentsTray.Backend.Sessions;
 using AgentsTray.Backend.State;
 using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.FolderSync.Copies;
+using AgentsTray.Core.Services.FolderSync.Git;
 using AgentsTray.Core.Services.Installations;
 using AgentsTray.Core.Services.Installations.Feeds;
 using AgentsTray.Core.Services.Installations.Models;
@@ -119,16 +122,17 @@ public static class BackendFactory
             ? null
             : new MachinesWatch(state, () => [ServerMachine.Local(localName), .. state.Config.Machines.Items]);
         var published = new MergedState(state, opened.Saved, links);
+        var folderSync = links is null ? null : FolderSync(options, state, router, links, remote, loggers);
         var serverLaunches = links is null
             ? null
-            : new ServerLaunches(router, links, state, launches, launchApps.Passes, launchWatch, new NoFolderSync(),
-                options.Os, loggers.CreateLogger<ServerLaunches>());
+            : new ServerLaunches(router, links, state, launches, launchApps.Passes, launchWatch, folderSync!,
+                loggers.CreateLogger<ServerLaunches>());
         var parts = new BackendParts(
             published,
             new MachinesApi(localName, () => state.Config.Machines, setup, watch, links),
             new SessionsApi(sessionSource, runners, runnerActions,
                 new SessionStopper(options.Os, runnerActions, loggers.CreateLogger<SessionStopper>()), router, links,
-                options.Time) { Servers = serverLaunches },
+                options.Time) { Servers = serverLaunches, Folders = folderSync },
             new SubscriptionsApi(subscriptions, router, () => published.Accounts),
             new SettingsApi(settings, router),
             new InstallationsApi(installations, router),
@@ -138,8 +142,31 @@ public static class BackendFactory
                     new ServerTerminals(router, remote, launches, loggers.CreateLogger<ServerTerminals>()), commands,
                     serverLaunches),
             state, opened.Saved, sessionSource, installations, runners, runnerActions, ideHelpers, launchWatch, remote,
-            options.Mode, sshConfig, links, agents, cli, setup);
+            options.Mode, sshConfig, links, agents, cli, setup,
+            server ? new ServerFoldersApi(ServerCopiesOf(state.Paths, loggers)) : new FoldersApi(folderSync), folderSync);
         return new LocalBackend(parts, loggers.CreateLogger<LocalBackend>());
+    }
+
+    /// <summary>
+    ///     The folder mappings of a desktop's backend (docs/remote-agents/PLAN.md, Folders): Mutagen in the data folder, its
+    ///     ssh through the tray's configuration (the CLI as the shim on Windows), the servers through the links.
+    /// </summary>
+    private static FolderSync FolderSync(BackendOptions options, AppState state, MachineRouter router, MachineLinks links,
+        IRemoteService remote, ILoggerFactory loggers)
+    {
+        var host = new MutagenHost(state.Paths.MutagenDir, remote.ConfigFile, options.CliPath, options.Os,
+            options.MutagenArchives, loggers);
+        return new FolderSync(new FolderContext(state, router, links, host, state.Paths, options.Os, options.Time,
+            loggers.CreateLogger<FolderSync>()));
+    }
+
+    /// <summary>A server's copies (its backend's side of the folder mappings): git there, no hooks, the copies' folder.</summary>
+    private static ServerCopies ServerCopiesOf(Core.Paths.AppPaths paths, ILoggerFactory loggers)
+    {
+        var git = new GitRunner(GitExecutable.Find() ?? "git", Path.Combine(paths.FoldersDir, "no-hooks"),
+            limit => new ProcessCommandRunner(limit), new Dictionary<string, string?>());
+        return new ServerCopies(new ServerProjects(Host.HomeDirectory()), git, Path.Combine(paths.FoldersDir, "aside"),
+            TimeProvider.System);
     }
 
     /// <summary>

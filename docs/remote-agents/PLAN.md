@@ -16,7 +16,10 @@ verified on Windows, Linux and macOS for the unit suites, against Debian contain
 flow), R5 done (agents started on a server in the tray's tmux from every launch method through the local runner,
 detached sessions and `sessions.attach`, Focus and Stop through the local runner, the server terminals in the launch
 methods, the backend kept while a setup runs; S3 measured; verified in Ubuntu 22.04 and 26.04 containers and on an
-Ubuntu 26.04 machine); see [State of the stages](#state-of-the-stages). R6 – R10 not started.
+Ubuntu 26.04 machine), R6 done (folders: Mutagen downloaded on first use and driven by the local backend, the history
+exchanged by git, the ignore list from git's rules, line endings, conflicts and diverged refs resolved, a launch waiting
+for its first pass; S4 and S5 measured; verified in Debian 12 and Ubuntu 26.04 containers and on an Ubuntu 26.04
+machine); see [State of the stages](#state-of-the-stages). R7 – R10 not started.
 This file is the hand-over: it holds every decision, what was measured, and the order of work. `AGENTS.md` holds the
 repository's conventions and applies to all of it.
 
@@ -59,7 +62,7 @@ sharing one server, other server OSes, a server that reaches the local machine.
 | 15 | Files: Mutagen, two-way-safe, between the local folder and a copy under the service user's home, over the same SSH access | Chosen over Unison after measuring both (below): 40 – 75 ms a change against 0.6 – 0.9 s, native watching on all three local OSes, its own agent on the server, sessions that reconnect. Chosen over a mount: both sides work at disk speed and the agent keeps working while the link is down |
 | 16 | Mutagen is downloaded on first use from its official release (version and SHA-256 pinned in the tray), kept in the tray's data folder with its own data directory (`MUTAGEN_DATA_DIRECTORY`); it is not shipped in the tray's packages | Its official builds include SSPL-licensed code: the tray redistributes nothing of it. A Mutagen the user runs themselves is not affected |
 | 17 | Version-control directories are not synchronized (`--ignore-vcs`). Each side has its own `.git`; branches, tags and `HEAD` are exchanged by git's own transport over SSH, three states per ref (confirm in S5) | An index is per machine; Mutagen advises against VCS directories, and its Windows side cannot delete git's read-only objects (an open report). Git's transport is atomic and sends only what is new |
-| 18 | What is specific to one OS is not synchronized: the ignore list of a mapping is what git ignores in that folder (`git ls-files --others --ignored --exclude-standard --directory`), shown before the first pass and editable; it is recomputed when a `.gitignore` changes. A folder without git gets a fixed default list | Builds and tests run on Linux there and on the local OS here; Mutagen does not read `.gitignore`. A git-ignored `.env` stays local unless the user lists it |
+| 18 | What is specific to one OS is not synchronized: the ignore list of a mapping is what git ignores in that folder, shown before the first pass and editable; it is recomputed when a `.gitignore` changes. A folder without git gets a fixed default list. As S5 and R6 left it: git's ignore rules translated to Mutagen's patterns, exceptions for the tracked files they match (a rule ignores only untracked files), then the mapping's own patterns (additions and `!` exceptions); the review also shows the paths git ignores now (`git ls-files --others --ignored --exclude-standard --directory`) | Builds and tests run on Linux there and on the local OS here; Mutagen does not read `.gitignore`. A git-ignored `.env` stays local unless the user lists it. The paths alone missed what git ignores later: a build folder and a `.env` made after the mapping were copied (S5) |
 | 19 | Line endings: a mapping of a repository whose working tree has CRLF asks once. Recommended: switch that repository to LF (`core.autocrlf=false`, `core.eol=lf` in its own config, files checked out again; refused while there are uncommitted changes). Otherwise: keep CRLF and give the server's repository `core.autocrlf=true` | Mutagen copies bytes. Measured: with a CRLF tree, git on the server listed 1,773 of 2,186 files as modified and a commit there stored CRLF. With LF on both sides nothing differs and scripts run on the server |
 | 20 | A server that already has a server part: Add machine offers to clean it, and to update it in place when it belongs to this tray install and is an older build | Two tray installs writing one server part would corrupt it; a new build of the tray needs the same build on the server |
 | 21 | Cleaning stops the sessions and removes the backend, the agents' CLIs, the helper, the `sudoers` rule and the packages the installer added (by its record). Data is listed with checkboxes, all ticked by default: sign-ins, transcripts, project copies. With all ticked, the service user is removed too | Nothing is left behind by default, and nothing the installer did not add is removed |
@@ -142,8 +145,9 @@ development and tests (`AGENTS_TRAY_SERVER_PACKAGES`), and sends it through ssh 
 ## Launching
 
 1. New agent on a server subscription's tile, in a local folder.
-2. The backend finds or creates the folder's mapping and waits for the first pass (the button shows it; a large
-   folder takes its time once).
+2. The backend finds the folder's mapping and waits for its first pass and first history exchange (the button shows
+   it; a large folder takes its time once). A folder without a mapping answers the launch with its review
+   (`folderNotMapped`): the client confirms it with `folders.map`, then launches again.
 3. It opens the launch method's terminal with `agents-tray-cli run --machine <id> --launch <id> …`.
 4. That runner starts `ssh -t <target> agents-tray-cli attach <launch id> …`; on the server `attach` creates or joins
    the tmux session of that launch, whose program is the server's `agents-tray-cli run --cwd <copy> --account …`.
@@ -166,7 +170,13 @@ A mapping is created at the first launch in a folder on a machine (or from Setti
    branches and `HEAD` to them and resets its index (`git reset --mixed`): the copy's `git status` then shows the
    same uncommitted work as the local one. A folder without git skips this step.
 2. Line endings (decision 19) and the ignore list (decision 18) are settled.
-3. `mutagen sync create --name <mapping> --sync-mode two-way-safe --ignore-vcs --ignore … <folder> <target>:<copy>`.
+3. `mutagen sync create --name <mapping> --mode two-way-safe --ignore-vcs --no-global-configuration
+   --configuration-file <the ignores> <folder> <target>:<copy>`.
+
+As built (R6): the copy is made and git set up in it first (the identity and line endings of the local repository,
+shallow pushes accepted), the session made, and the first history exchange run once the first pass is done; the server
+then gives git's 100755 files their executable bit (Mutagen's files from Windows have none). `.git` is ignored as a
+pattern too (a submodule's `.git` file broke git on the server).
 
 Afterwards:
 
@@ -175,8 +185,8 @@ Afterwards:
 | Files | Mutagen's daemon, started by the local backend and living as long as it. Its sessions persist and pick up after a restart or a lost connection |
 | An agent's turn ends on the server | the server backend tells the local one, which runs `mutagen sync flush`: Mutagen polls a Linux side every 10 s for files it is not yet watching, so the first change of a file there can otherwise take up to 10 s |
 | History | per ref (branch, tag, `HEAD`), three states: the value at the last exchange, here, there. Changed on one side: the other is moved to it (`git push` or `git fetch` for the objects, `update-ref` with the old value as a guard, `reset --mixed` when it is the checked-out branch). Changed on both: a conflict, shown, never resolved by the tray. Not while a rebase, merge or cherry-pick is open on either side |
-| When history is exchanged | a change under `.git` (`HEAD`, `refs/`, `packed-refs`) seen by a watcher on either side, the end of an agent's turn, and every 30 s |
-| Conflicts of files | Mutagen keeps both sides as they are and reports the path. The folder's state shows them; "keep local" / "keep the server's" removes the other one |
+| When history is exchanged | after a flush: every 30 s, at the end of an agent's turn (a server's session working, then not, in the scans), on demand (`folders.exchange`), and once after the first pass. A watcher on `.git` was not built: the 30 s round and the turn's end were enough in the runs |
+| Conflicts of files | Mutagen keeps both sides as they are and reports the path (both changed, both made, a file against a folder; an edit against a deletion is none: the edit wins). The folder's state shows them; "keep local" / "keep the server's" moves the other side's version aside on its own machine (never deleted) and a flush carries the kept one over |
 | State | first pass, in step, working, conflicts (paths), problems, disconnected: on the tile and in Settings › Machines › folders |
 
 Not exchanged: the index (what is staged), stashes, linked worktrees, submodules.
@@ -188,7 +198,7 @@ Not exchanged: the index (what is staged), stashes, linked worktrees, submodules
 | `machines.*` | `list`, `hostKey`, `trustHostKey`, `publicKeys`, `createKey`, `probe`, `setUp`, `update`, `clean`, `remove`, `cancel`, `endSession` (R3); notifications `machines.progress` (setup steps), `machines.changed` (the stored servers now; R4 adds connecting, connected, unreachable, needs update) |
 | Sessions | a machine id on a session; `sessions.stop` / `sessions.focus` take machine + pid; a detached mark; `sessions.attach` (R5: `ActiveSession.launch` and `detached`, `SessionFocusOutcome.localPid`, `sessions.attach`, `launch.prepareFolder` asked of a server's backend; added to protocol 4 without a version change) |
 | Subscriptions, installs, launch configurations, usage | a machine id on each list and on each call that changes one |
-| `folders.*` | `list`, `map`, `unmap`, `setIgnores`, `resolve`; notification `folders.changed` (state, conflicts) |
+| `folders.*` | `list`, `map`, `unmap`, `setIgnores`, `resolve`, `exchange`; notification `folders.changed` (state, conflicts, problems); `launch.launch`'s `folderNotMapped`; a server's backend only: `prepareCopy`, `copyRefs`, `moveCopyRefs`, `setAsideInCopy`, `removeCopy` (R6, protocol 4 without a version change) |
 | `relay`, `attach` | new CLI commands; `relay` carries the existing backend protocol unchanged |
 
 Persistence: schema 4 — `machines` (id, name, address, port, user, identity path, known build) and `folder_mappings`
@@ -219,6 +229,8 @@ Paths from a survey of the code on 2026-12-10; check each before relying on it.
 
 | Launch on a server, tmux, detached sessions (R5) | `backend/src/AgentsTray.Core/Services/ServerSessions/` (Tmux\ TrayTmux, TmuxConfiguration + `tmux.conf`, UserScope, AttachEnvironment; AttachCommands, ServerProjects), `Services/Launch/Models/ServerRun.cs`, `LaunchService.LaunchOnServer`, `OpenCommand` with a launch method, `Terminals/*` (`RunArguments` with a server run), `Remote/Ssh/SshCommandLine.cs` (Attach); `backend/src/AgentsTray.Cli/Commands/AttachCommand.cs`, `RunCommand.cs` (`--machine`, `--server-launch`), `Runner/Remote/` (ServerSessionRun, RemoteRunnerPlatform); `backend/src/AgentsTray.Backend/Machines/ServerLaunches.cs`, `IFolderSync.cs` + `NoFolderSync.cs` (R6's seam), `Runners/RunnerRegistry.cs` (FindRemote, ServerLaunchOf), `RunnerActions.cs` (FocusRemoteAsync, StopRemoteAsync), `Api/SessionsApi.cs` (launch names, detached marks, attach), `Api/ServerLaunchApi.cs` (`launch.prepareFolder`), `Rpc/BackendServer.cs` (DesktopIdle); `backend/src/AgentsTray.Domain/Config/Machines/ServerFolders.cs`; `backend/tests/AgentsTray.Remote.IntegrationTests/RemoteSessionsTests.cs`, `RealRemoteSessionsTests.cs`, `PseudoConsole.cs`, `SessionDriver.cs`; `docs/remote-agents/measurements/s3-tmux.md` |
 
+| Folders (R6) | `backend/src/AgentsTray.Core/Services/FolderSync/` (Mutagen\, Git\, History\, Copies\, Helpers\, Models\), `Processes/KillOnCloseJob.cs`, `Paths/AppPaths.cs` (MutagenDir, FoldersDir); `backend/src/AgentsTray.Domain/Folders/`; `common/AgentsTray.Protocol/Api/IFoldersApi.cs`, `common/AgentsTray.Client/Api/RemoteFoldersApi.cs`; `backend/src/AgentsTray.Backend/Folders/` (FolderSync, FolderWorker, FolderWork, HistoryExchange, MutagenHost, FolderReviews, TurnEnds), `Api/FoldersApi.cs`, `Api/ServerFoldersApi.cs`, `Machines/IFolderSync.cs`; `backend/src/AgentsTray.Cli/Shim/` + the project's `mutagen-ssh` hosts; the clients' folder models and marks (`frontend/windows/.../Card/Helpers/FolderMarks.cs`, `frontend/linux/src/agents_tray/protocol/models/folders.py` + `domain/folders.py`, `frontend/macos/Sources/AgentsTrayProtocol/Models/Folders.swift` + `FolderMapping.swift`, `AgentsTrayPresentation/Card/FolderMarks.swift`); `backend/tests/AgentsTray.Remote.IntegrationTests/FolderSyncTests.cs`, `RealFolderSyncTests.cs`; `docs/remote-agents/measurements/s4-s5-folders.md` |
+
 Every path above was checked on 2026-12-10 (R1, and R2's row after R2) and 2026-12-11 (R3's, R4's and R5's rows): each
 exists.
 
@@ -240,6 +252,8 @@ Windows 11 client, Ubuntu 26.04 server, local network.
 | S1b | [measurements/s1b-s6.md](measurements/s1b-s6.md), parts A and B. A password reaches `sudo` through `ssh` without a terminal on Debian 12 / 13 and Ubuntu 22.04 / 24.04 / 26.04, with classic sudo and with sudo-rs, when one ssh call carries the password line and the script on stdin and a fixed wrapper reads exactly one line and exactly N bytes, then feeds the line to `sudo -k -S -p ''` only: 42 of 42 runs right from the Windows client (password sudo, passwordless sudo, root login, not in sudoers, wrong password, a password with quotes, `$`, a backslash and Cyrillic, no sudo), the password in no process's arguments or environment. The plain form (`sudo -S sh -s` with password + script) is unsafe: with a passwordless rule the shell runs the password line as a command and prints it, and a wrong password eats script lines. A validated timestamp does not carry over to the next ssh call. Windows `ssh.exe` 9.5p2 delivered stdin whole up to 1 MB (110 of 110) and crashed at exit in 98 of those runs: the exit code stays in-band. Once a 20 s session from Windows ended early and stopped the remote script with it |
 | S6, the parts without a sign-in | the same file, parts C and D, on Ubuntu 26.04 with logind. tmux survives the last logout without linger while `KillUserProcesses=no` (the default); with `KillUserProcesses=yes` only linger plus `systemd-run --user --scope` survives. `/run/user/<uid>` goes when nothing of the user runs. The three vendors' installers run without a terminal as the service user (33 s, 10 s, 6 s; 1.1 GB in all; no node or unzip), each into `~/.local/bin`, which a plain ssh command does not have on its PATH. Codex's sandbox works there without a sign-in and uses the system `bwrap`. One name, `libssl3`, installs the right library on all five releases. The archive built on Windows had no executable bits |
 | S3, without macOS Terminal | [measurements/s3-tmux.md](measurements/s3-tmux.md); the tray's `tmux.conf` follows it. Windows Terminal 1.25 (OpenSSH for Windows 9.5p2) and Ptyxis 50.1 (VTE 0.84) over `ssh -t` into tmux 3.6 on Ubuntu 26.04, with Claude Code, Codex and Antigravity; tmux 3.2a, 3.3a, 3.4, 3.5a, 3.6 and 3.7c in a pty matrix, the final file also in the five real images. The file loads silently on all six; colours (truecolor via `RGB`), unicode (needs `-u` or a UTF-8 `LANG`, else `_`), titles, focus, bracketed paste, resize, detach and attach again with the same screen work. Shift+Enter is Enter in both terminals whatever tmux does: the agents' newline keys are Ctrl+J (all), `\` + Enter and Alt+Enter (Claude; Alt+Enter is WT's full screen), Ctrl+Enter in WT. Claude and agy ask for modifyOtherKeys and read tmux's xterm form (Ctrl+C, Shift+Tab measured); Codex asks for none. No tmux answers the kitty protocol. OSC 52 reaches the Windows clipboard (from the pane and from tmux's mouse copy), never a VTE terminal. The wheel scrolls tmux's history over Claude and goes to Codex. Right-click opened tmux's pane menu with Kill: unbound. A local `TERM` without terminfo on the server (Ghostty, kitty, Alacritty, foot, WezTerm) makes tmux refuse to start. Once WT's answer to tmux's DA1 query was typed into Claude's input (3.6, 1 of 15 clients, cause open); 3.4 and 3.5a type a split answer whenever its pieces are further apart than `escape-time`: 50 ms now |
+| S4 | [measurements/s4-s5-folders.md](measurements/s4-s5-folders.md). Mutagen 0.18.1 (still the latest): six archives' SHA-256 checked against its `SHA256SUMS`. `MUTAGEN_SSH_PATH` names the only folder searched for `ssh`/`scp`; what it passes and expects (exit 127 → install the agent; `uname`, `chmod`, the copy and `install` fail on any other code) measured through a shim. Its own `MUTAGEN_DATA_DIRECTORY` (a random pipe on Windows), `MUTAGEN_DISABLE_AUTOSTART=1` (else any command starts a daemon), `daemon run` as a child (0.6 s), a second daemon refused by the lock, a crash leaving nothing that blocks. `sync list` in JSON; `flush`; ignores change only by a new session (both sides keep what they had; what stops being ignored merges, a difference becomes a conflict). Files from Windows 0600 without the executable bit. A frozen server noticed in 12 s, back 12 s after; a network cut noticed in 20 s, back 5 s after; a restart back in 15 s; idle 0 CPU. 30,000 files and 1 GB in 178 s. Linux and macOS as the local side with two sh scripts as the shim (macOS: here → there 82 ms, there → here 41 ms, idle 0 CPU, 26 MB). Not measured: a laptop's sleep, an IDE on the tree |
+| S5 | The same file. Each side's own `.git`, refs by push/fetch through the shim: a commit each way, a branch made and switched each way, an amend, both at once (diverged, nothing moved), staged work becoming untracked after a move, tags, a rebase open (waited for), hooks never run, CRLF with `core.autocrlf=true` there (clean; LF stored), the switch to LF, a shallow clone of django (first push 1.35 s, `receive.shallowUpdate`), a submodule (with `.git` ignored as a file), a worktree, LFS (modified there), the identity copied. Git's ignored paths are not enough (decision 18 above); git's rules alone hide tracked files they match (found with django on the real machine in R6: exceptions follow the rules) |
 | S2 | Both Windows clients, started windowless from the interactive session: 200 round trips of a 200-byte JSON line through `ssh … cat` without a loss, 1.5 – 2.2 ms each, 0.2 – 0.35 s to connect; exit 0 at once when stdin closes, when the remote command ends with stdin open, and when the server ends first. Started from inside an SSH session of the same Windows machine (no desktop) the client hangs after the channel closes: the relay keeps a kill timeout, and tests on a Windows guest run through an interactive scheduled task |
 
 Mutagen 0.18.1 (`--ignore-vcs`, two-way-safe) and Unison 2.54.0 (`-batch -auto -repeat watch`), a repository of 2,186
@@ -265,8 +279,7 @@ arrive within 60 s (not seen again). Not tested: git on both sides at once, `git
 | Id | Question | Needed by |
 |---|---|---|
 | S3, what is left | macOS Terminal (and iTerm2) as the outer terminal of the same tmux session: keys (Option+Enter, Shift+Enter), colours, mouse and scrollback, OSC 52, the title, resize. Also open: IDE terminals (VS Code, JetBrains), a terminal that sends Shift+Enter apart (kitty, Ghostty, WezTerm), the agents' streaming and scrolling once signed in on the server (S6), the cause of the DA1 answer typed into Claude on tmux 3.6 | R7 – R9 (the macOS client) |
-| S4 | Mutagen driven by the tray: an `ssh` given through `MUTAGEN_SSH_PATH` that adds `-F <the tray's config>`; machine-readable state (`sync list` with a template); a lost and restored connection; a laptop's sleep; idle CPU with an IDE open on the folder; macOS and Linux as the local side | R6 |
-| S5 | The history exchange on a real repository: first push, a commit on each side, a branch switch on each side, a rebase, both sides at once; with LF and with CRLF | R6 |
+| S4, what is left | a laptop's sleep, idle CPU with an IDE open on the watched folder | R7 – R9 |
 | S6 | What is left of it, each needing a sign-in: Claude's sign-in in tmux over SSH, `codex login --device-auth`, agy's file token, the status line with the server CLI's path. Also not measured: Debian on a real logind system (a container has none) | R4, R5 |
 
 ## Stages
@@ -813,14 +826,22 @@ What was verified:
   the wrapper's exit line) and left the server part there; it was cleaned at once through the installed helper (account,
   group, home, linger, helper, rule, record, tmux and its library gone, checked), and the test now cleans in a `finally`.
 
+Verified afterwards by a person (the live check of R4 and R5, 2026-12-11), from a Windows machine against an Ubuntu
+26.04 machine, with the sandboxed Windows client of the stage's build: Codex's device sign-in on the server completed in
+a local Console window, the server subscription showed its limits after a prompt, an agent launched from the server's
+tile, its window closed and the session shown as detached, a click attached again, Stop ended it, and the server was
+cleaned. Still not verified by it: Windows Terminal for a sandboxed client (Console was used: Windows Terminal starts
+its tabs with the user's own environment), the IDE helpers, macOS and Linux as the local side with real windows,
+Claude's and Antigravity's sign-ins.
+
 What was not verified:
 
-- A sign-in completed and limits from a real session on a server: both need a person (and launching an agent there is
-  R5's); the live check below is for that. So the data kinds of a clean (which files are sign-ins) are still R3's guess.
-- A real terminal window: the integration runs record what the backend would open (wt here) and run its ssh part
-  with script(1) on the server; ending that ssh left the three CLIs waiting on the server (the clean stopped them),
-  where a real `ssh -t` closes the server's pty and its hangup ends them — not seen. macOS Terminal's and the Linux
-  terminals' command lines for it have unit tests only.
+- Claude's and Antigravity's sign-ins completed on a server (Codex's was, by the person's live check above). So the data
+  kinds of a clean (which files are sign-ins) are R3's guess for those two.
+- A real terminal window other than Console: the integration runs record what the backend would open (wt here) and run
+  its ssh part with script(1) on the server; ending that ssh left the three CLIs waiting on the server (the clean
+  stopped them), where a real `ssh -t` closes the server's pty and its hangup ends them — not seen. macOS Terminal's and
+  the Linux terminals' command lines for it have unit tests only.
 - The clients: no client was started against a backend with a server (no e2e run, no screenshot); their view models
   have unit tests (WinUI card rows and pins, the Swift `RemoteDataTests`, the Python card and actions tests).
 - macOS and Linux as the local side of a link or a server terminal (R2 checked the relay from them, not R4's code);
@@ -978,13 +999,21 @@ What was verified:
   moved selection); Stop from the sandboxed backend ended the session and the Windows Terminal window closed by itself
   (ssh exited 0). The server was cleaned and the Windows machine's files and task removed.
 
+Verified afterwards by a person (the live check of R4 and R5, 2026-12-11), from a Windows machine against an Ubuntu
+26.04 machine, with the sandboxed Windows client of the stage's build: Codex's device sign-in on the server completed in
+a local Console window, the server subscription showed its limits after a prompt, an agent launched from the server's
+tile, its window closed and the session shown as detached, a click attached again, Stop ended it, and the server was
+cleaned. Still not verified by it: Windows Terminal for a sandboxed client (Console was used: Windows Terminal starts
+its tabs with the user's own environment), the IDE helpers, macOS and Linux as the local side with real windows,
+Claude's and Antigravity's sign-ins.
+
 What was not verified:
 
 - macOS Terminal, iTerm2 and the other macOS and Linux terminal apps as the local side of a server's session, and the
   IDE helpers (VS Code, JetBrains, Neovim) with a server's launch (their command is unchanged: the tray's CLI with `run`);
   macOS and Linux as the local side at all (unit tests only: the Unix runner platform over ssh, `localPid`).
-- The clients against a backend with a server (no e2e run, no client started): their view models have unit tests. The
-  live check below is for that, with a sign-in and a prompt.
+- The clients against a backend with a server in an e2e run: the person's live check above started the Windows client
+  (Console windows); the macOS and Linux clients were not started against a server.
 - A signed-in agent's streaming and scrolling in the tray's tmux on a server (S3 ran one Codex prompt outside the tray's
   flow), `KillUserProcesses=yes`, Debian with logind, arm64, OpenSSH for Windows 10.x, a slow or lossy network (only the
   keep-alive's arithmetic: 5 s × 3).
@@ -1001,6 +1030,146 @@ Open for later stages:
   the crash code (a stop does not: the local runner ends as a stop). A `--status` check of the session after such an
   exit would tell an ended session from a lost connection.
 - `KillUserProcesses=yes`, Debian with logind, arm64 and macOS Terminal as the local terminal: not measured.
+
+### R6 — done 2026-12-11 (not committed)
+
+What is in place:
+
+- **Mutagen in the product** (`Core/Services/FolderSync/Mutagen`). Version 0.18.1 pinned with the SHA-256 of each of the
+  six archives (Windows, macOS, Linux; x64 and arm64), downloaded from Mutagen's GitHub release on the first mapping
+  (resumable with HTTP ranges, given up after a minute without bytes, progress in the folder's state), or taken from the
+  folder `AGENTS_TRAY_MUTAGEN_ARCHIVES` names (tests, machines without GitHub). Only the CLI and its agents bundle are
+  unpacked, into `<data>/mutagen/<version>` (a `.new` folder moved into place, then a marker). The daemon runs as the
+  backend's child (`daemon run`, a kill-on-close job on Windows) with its own `MUTAGEN_DATA_DIRECTORY`
+  (`<data>/mutagen/data`), `MUTAGEN_DISABLE_AUTOSTART=1`, `MUTAGEN_SSH_PATH` = the shim; a daemon left by a killed
+  backend is stopped at the next start; the daemon stops with the last mapping and with the backend. The deploy scripts
+  (install and uninstall) end a daemon of the tray's own that a killed backend left. Sessions: `--mode two-way-safe
+  --ignore-vcs --no-global-configuration`, the ignores in a configuration file, the name `at-` + 16 hex digits of the
+  machine and folder, labels with the machine and the copy.
+- **The ssh shim**: on macOS and Linux two sh scripts in `<data>/mutagen/ssh` (`exec ssh -F <the tray's config> -o
+  BatchMode=yes "$@"`, scp the same); on Windows the CLI itself under the names `ssh.exe` and `scp.exe` in its
+  `mutagen-ssh` folder (application hosts the CLI's build makes; the WinUI client copies them next to itself): the
+  remote command's exit code is carried in a marker on stderr, scp is `ssh … cat >` with a size check. Git's exchange
+  uses the same shim (`GIT_SSH`).
+- **The history exchange** (`Core/Services/FolderSync/{Git,History,Copies}`, `Backend/Folders/HistoryExchange`). Each
+  side keeps its own `.git` (Mutagen ignores `.git` always, also as a file). Three states per ref (the value at the last
+  exchange stored in the mapping, here, there): one side moved → the other follows (objects pushed into the copy's
+  `refs/agents-tray/in/<n>` or fetched into `refs/agents-tray/<machine>/…` here, then `update-ref` guarded by the old
+  value, `reset --mixed` when the checked-out branch moved); both moved → diverged, nothing moves, reported. Hooks never
+  run (`core.hooksPath` = an empty folder here, `/dev/null` there), an open rebase, merge, cherry-pick or revert waits.
+  Runs after a flush every 30 s, at the end of an agent's turn (a server session busy, then idle in the scans), after
+  the first pass, and on `folders.exchange`. The server's side (server backend only, over the link): `prepareCopy` (`git
+  init`, the identity and line endings of the local repository, `receive.shallowUpdate`), `copyRefs`, `moveCopyRefs`
+  (refs and values checked), `setAsideInCopy`, `removeCopy`; 100755 files get their executable bit there.
+- **Ignores**: git's rules translated to Mutagen's patterns (the user's excludes file, `info/exclude`, every
+  `.gitignore`), then exceptions for the tracked files a rule matches, then the mapping's own patterns; a folder without
+  git gets `FolderIgnores.Default`. A change of the rules recreates the session (Mutagen cannot change ignores in
+  place).
+- **Line endings** (decision 19): the review reports a CRLF working tree (`git ls-files --eol`); `crlf` keeps it and the
+  copy gets `core.autocrlf=true`; `lf` switches the local repository (`core.autocrlf=false`, `core.eol=lf`, `rm -r
+  --cached`, `reset --hard`), refused with uncommitted changes.
+- **The API** (`IFoldersApi`, protocol 4 without a version change): `folders.list`, `map` (without answers: the review —
+  git's rules, the paths git ignores now, CRLF facts — and nothing stored; with answers: the mapping, its first pass
+  started), `unmap` (the session ended; the copy kept or deleted), `setIgnores`, `resolve` (a file conflict: the losing
+  side's file moved aside on its own machine under `<data>/folders/aside/<copy>/<time>/`, then a flush; a diverged ref:
+  the losing value kept under `refs/agents-tray/kept/<time>/`, then the ref moved), `exchange`; notification
+  `folders.changed`. `FolderState`: activity (preparing / first pass / in step / syncing / paused / problem / stopped),
+  preparation step and progress, conflicts, problems (download, daemon, session, connection, scan, transition, halted,
+  git missing, history, diverged, history waits), last exchange.
+- **Launching**: `ServerLaunches` uses `IFolderSync.ReadyAsync`: a folder without a mapping answers `folderNotMapped`
+  with its review; a mapped one waits for the first pass and first exchange (up to 30 min; a problem that blocks fails
+  the launch). The clients (all three, the same small change): `folderNotMapped` → `folders.map` with the review's own
+  defaults (git's rules, CRLF kept) → the launch again once; a refusal fails the launch with its detail; the launching
+  tile looks busy meanwhile; a folder mark on the session row (preparing, first pass, paused, problem, conflicts,
+  stopped). No folder screens yet.
+- **Cleaning**: removing or cleaning a machine drops its mappings, so their sessions end and the local hidden refs go;
+  the daemon stops with the last mapping.
+
+Decisions taken here (nothing settled them before):
+
+- **The ignore list** deviates from decision 18 as S4/S5 measured (git's rules, not the paths git ignores now) and adds
+  the tracked files' exceptions (django on the real machine: a tracked `tests/.coveragerc` matched by
+  `tests/.coverage*`).
+- **A launch never maps by itself**: the review goes back to the client first, so what stays local is seen before the
+  first pass; the clients answer with the defaults until a folder screen exists (R7 – R9).
+- **The server's diverged branch is kept here** at `refs/agents-tray/<machine>/heads/<b>`, so a person can look at both
+  before resolving; nothing merges by itself.
+- **Mutagen's daemon belongs to the backend** (a child, never `~/.mutagen`); one daemon per data folder, so sandboxes
+  and tests never meet the user's.
+- **The Windows shim is the CLI**: Windows' ssh can lose the remote exit code at its exit, which Mutagen reads to decide
+  on installing its agent.
+
+What was verified:
+
+- **S4 and S5 first** ([measurements/s4-s5-folders.md](measurements/s4-s5-folders.md)): Windows, Linux (a container) and
+  macOS (a Mac) as the local side, a Debian 12 container as the server; what they changed is in "What contradicts the
+  plan" there and in the Measured rows above.
+- **Windows** (this host): every .NET suite (Domain 251, Core 1024, Persistence 98, Backend 132, Protocol 29, CLI 99,
+  WinUI 282, UI 255, TestEngine 29, Sandbox 101, the CLI's Docker tests 5); the WinUI client builds with 0 warnings and
+  carries the `mutagen-ssh` hosts. The Linux client's pytest (1237 passed, 3 skipped), pyright (strict, 0) and ruff
+  (check and format). The shim by hand: exit codes 0, 127 and 3 through it, stderr passed, a copy by `cat`.
+- **Linux**: the unit projects in a .NET 10 SDK container (Alpine, with git) as a non-root user on a copy of the tree,
+  filtered as CI does: Domain 247, Core 987, Persistence 96, Backend 131, Protocol 29, CLI 99.
+- **macOS** (a Mac, arm64, from copies in a temp folder, removed afterwards): `swift build` debug and release without
+  warnings, `swift test` protocol 55, presentation 65; Core 987 (`Paths!=Windows`, git's tests with the Mac's git), CLI
+  99; S4 with Mutagen's darwin build and the product's sh shim (numbers in the measurements).
+- **Docker** (`FolderSyncTests`, debian:12-slim and ubuntu:26.04 set up through the product, the real Mutagen from the
+  pinned archive, the local backend in-process with its own data folder): a made-up repository (300 files, a
+  `.gitignore`, build output, `.env`, a 100755 script, tracked files under an ignored folder and matched by a rule)
+  reviewed and mapped through the API; first pass and first exchange 6.2 – 6.5 s (agent install included); a new file
+  here → there 180 ms, there → here 7.7 – 8.0 s (Mutagen's 10 s poll on the Linux side for a new folder); ignored output
+  stayed on its side, a `.gitignore` change recreated the session; the executable bit; commits and branches each way
+  with clean statuses on both sides; both sides committing → diverged, resolved both ways (the losing value kept); file
+  conflicts of three shapes (the server's agent stopped with SIGSTOP) resolved both ways; the server frozen → paused, in
+  step 1.9 – 2.1 s after the thaw; a launch on the mapped folder waited for its pass, an agent stand-in's turn wrote a
+  file that arrived here 3.2 s after its line was typed (the turn's end flushes and exchanges); the backend restarted
+  with its mappings; CRLF kept (status clean, LF stored) and switched to LF; unmap keeping and deleting the copy; the
+  machine removed (Debian) or cleaned (Ubuntu) with its sessions ended and the daemon stopped. The rest of the remote
+  suite with R6 in place (R2's relay, R3's setup flows and recovery, R4's agents, R5's sessions, which now map their
+  folder before a launch): 25 passed (the real-machine ones skip without a server).
+- **A real machine** (`RealFolderSyncTests`, an Ubuntu 26.04 VM on the LAN, a throwaway sudo login made and removed by
+  the run, set up with the three agents): a shallow clone of django (7,138 files, a CRLF tree from Git for Windows'
+  `autocrlf=true`, 4,550 files) reviewed (18 rules: git's 17 and the tracked `tests/.coveragerc`'s exception) and
+  mapped; first pass and first exchange 33.5 s (7,109 files there, the agent installed); one new file here → there 217
+  ms, there → here 2.8 s; 300 files here → there 0.3 s, there → here 0.7 s; a commit here reached there in 1.6 s, one
+  there here in 2.0 s (flush and exchange), both statuses clean; port 22 dropped on the server for 45 s: paused 21.8 s
+  after the cut, in step 71 s after it (24 s after the drop ended: Mutagen's and the connection's retries), the file
+  made meanwhile carried; unmap with the copy deleted; full clean through the helper, the machine compared with its
+  snapshot: nothing of the tray's left. The first run of it found the tracked-file gap (` D tests/.coveragerc` on the
+  server), fixed above. Afterwards: no `agents-tray` account, no install record, no throwaway login, no nft table or
+  timer of the run.
+
+What was not verified:
+
+- The clients with folders in a running UI (no e2e run, no screenshot): their folder models, marks and the
+  launch-maps-first flow have unit tests (WinUI `FolderMarksTests`, the Python folder and launch tests, the Swift
+  `FolderTests`, `FolderMarkTests`, `ServerLaunchTests`). The live check below is for the Windows client.
+- macOS and Linux as the local side through the backend itself (the backend's Unix code ran in unit tests on both; S4
+  drove Mutagen with the product's shim script on both, outside the backend).
+- Mutagen downloaded by the product from GitHub in a full flow: every flow above took the archive from a folder
+  (`AGENTS_TRAY_MUTAGEN_ARCHIVES`). The installer alone ran against GitHub on this host: the first attempt stalled at 86
+  of 97 MiB and ended as a download problem after a minute without bytes; the next resumed with a range request and
+  finished in 1.4 s, the hash checked, the staging folder left empty.
+- A laptop's sleep; an IDE open on a watched tree; a slow or lossy network (only the LAN VM and loopback containers);
+  arm64 servers and clients; Windows on arm64.
+- Many tracked files under ignored folders (one pattern each), and very large trees through the product (S4's 30,000
+  files and 1 GB went through Mutagen alone, not the backend).
+- Submodules, LFS and worktrees through the product (S5's prototype only).
+- CI (no job runs the remote tests; R10).
+
+Open for later stages:
+
+- **R7 – R9**: folder screens in the clients (the review with its rules and paths, ignore editing, conflicts and
+  diverged refs with their resolve buttons, the first pass's progress, unmap with or without the copy); today the
+  clients map with the defaults and show a mark only. Settings › Machines: mappings of a machine.
+- **R10**: CI for the Docker folder tests (they need the Mutagen archive or GitHub); a documented way for a computer
+  that cannot reach GitHub (the override folder with an archive the user fetched themselves: decision 16 keeps Mutagen
+  out of the tray's packages); arm64.
+- One run of the Core unit tests in ten failed a single test right after a build on a busy machine (not caught again in
+  nine runs): look for a timing assumption in this stage's tests (the download's stall limit, the workers' waits).
+- A watcher on `.git` would shorten the 30 s exchange round; Mutagen's 10 s poll on the Linux side delays the first file
+  of a new folder there → here (a flush at the turn's end covers agents).
+- Many tracked files under ignored folders make many patterns (one per file): not measured at scale.
 
 ### For R2, from S7
 
@@ -1036,7 +1205,10 @@ always include the GTK client and its desktop entry; Antigravity's update freeze
 | Projects bound to the local OS | A Windows-only build cannot run on the server; the agent can still read and edit |
 | Executable bits | A file created on Windows arrives without one; Mutagen keeps the bit of a file that exists on the server |
 | Secrets in a folder | A file git does not ignore is copied to the server. The ignore list is shown before the first pass |
-| Staged changes | Moving a branch after a commit on the other side resets the index: what was staged becomes unstaged (nothing is lost) |
+| Staged changes | Moving a branch after a commit on the other side resets the index: what was staged becomes unstaged (nothing is lost; S5: a staged new file became untracked) |
+| Mutagen's download | 102 MB on first use (the CLI 14 MB, the agents of every platform 97 MB), kept in the data folder (111 MB unpacked). A machine without network to GitHub needs the archive put where `AGENTS_TRAY_MUTAGEN_ARCHIVES` names |
+| Submodules, LFS | A submodule's files are synchronized, its history is not; LFS files read as modified in the copy (no LFS filter there) |
+| Diverged history | Kept as each side has it until resolved: keeping one side moves the other's ref (its value kept under `refs/agents-tray/kept/`); the losing commit's files stay in the working tree, untracked, on both sides |
 | Windows OpenSSH | Seen spinning or crashing at exit when its stdin is closed early in some sessions: every `ssh` child gets a kill timeout. 9.5p2 crashed at exit in most measured runs though the remote command had finished: a remote command's exit code is read from its output, never from `ssh.exe` |
 | Package size | The two server archives (linux-x64 about 39.7 MB, linux-arm64 about 37.6 MB, already gzip-compressed) add about 77 MB to every package of the tray (decision 23). Measured 2026-12-11, the same tree with and without them (MB = 10^6 bytes): Windows zip 82.7 → 159.4, Linux tar.gz 40.2 → 117.0, macOS tar.gz 69.2 → 146.2; all without the JetBrains plugin (no JDK on the build machines), the Linux and macOS ones also without the VS Code extension. An install grows by the same 77 MB (Linux keeps it in the install in use only) |
 | `KillUserProcesses=yes` | An administrator's setting kills everything of a user at the last logout. Setup enables linger for the service user, and R5 starts tmux with `systemd-run --user --scope`: the one combination that survived (S6) |

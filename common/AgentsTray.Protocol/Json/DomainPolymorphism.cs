@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Sessions;
@@ -22,7 +23,8 @@ public static class DomainPolymorphism
     {
         [typeof(SwitchPlan)] = CasesOf(typeof(SwitchPlan)),
         [typeof(LaunchOutcome)] = CasesOf(typeof(LaunchOutcome)),
-        [typeof(SessionStopOutcome)] = CasesOf(typeof(SessionStopOutcome))
+        [typeof(SessionStopOutcome)] = CasesOf(typeof(SessionStopOutcome)),
+        [typeof(FolderMapOutcome)] = CasesOf(typeof(FolderMapOutcome))
     };
 
     public static void Apply(JsonTypeInfo info)

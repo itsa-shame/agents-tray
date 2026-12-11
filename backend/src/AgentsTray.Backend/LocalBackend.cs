@@ -37,6 +37,8 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
 
     public ILaunchApi Launch { get; }
 
+    public IFoldersApi Folders { get; }
+
     /// <summary>The runners attached to the backend's channel (<see cref="Rpc.BackendServer" /> keeps it).</summary>
     internal RunnerRegistry Runners { get; }
 
@@ -61,6 +63,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
     public DateTime? WorkIdleSince => _setup is { } setup ? setup.IdleSince : DateTime.MinValue;
 
     private readonly IAgentsService _agents;
+    private readonly Folders.FolderSync? _folderSync;
     private readonly TrayCli _cli;
     private readonly IInstallationService _installations;
     private readonly MachineLinks? _links;
@@ -80,6 +83,8 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         Settings = parts.Settings;
         Installations = parts.Installations;
         Launch = parts.Launch;
+        Folders = parts.Folders ?? new Api.FoldersApi(null);
+        _folderSync = parts.FolderSync;
         Runners = parts.Runners;
         RunnerActions = parts.RunnerActions;
         IdeHelpers = parts.IdeHelpers;
@@ -98,16 +103,21 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         _logger = logger;
     }
 
-    /// <summary>The links to the servers closed.</summary>
+    /// <summary>The folder mappings' daemon stopped, the links to the servers closed.</summary>
     public async ValueTask DisposeAsync()
     {
+        if (_folderSync is not null) await _folderSync.DisposeAsync().ConfigureAwait(false);
         if (_links is not null) await _links.DisposeAsync().ConfigureAwait(false);
     }
 
-    /// <summary>A client said hello: the stored servers are connected from now on (the first time).</summary>
+    /// <summary>
+    ///     A client said hello: the stored servers are connected from now on, and the folder mappings synchronized (the
+    ///     first time).
+    /// </summary>
     public void ClientAttached()
     {
         _links?.Start();
+        _folderSync?.Start();
     }
 
     /// <summary>

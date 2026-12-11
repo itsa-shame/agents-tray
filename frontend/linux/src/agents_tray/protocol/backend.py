@@ -20,6 +20,7 @@ from agents_tray.protocol.models import (
     AppConfig,
     BackendInfo,
     BackendWelcome,
+    FoldersChange,
     HelperSilence,
     LaunchSettled,
     MachineProgress,
@@ -80,6 +81,8 @@ class RemoteBackend:
         """A step of a server's setup, update or clean as it goes (IMachinesApi.Progress)."""
         self.machines_changed = Event[MachinesChange]()
         """The stored servers changed (IMachinesApi.Changed)."""
+        self.folders_changed = Event[FoldersChange]()
+        """A folder mapping's state changed: every mapping, as folders.list gives them (IFoldersApi.Changed)."""
         self.reconnected = Signal()
         """A backend that had gone was connected again: what the old one was doing (its launches) is gone with it."""
         self.machines = api.MachinesApi(self._call)
@@ -88,6 +91,7 @@ class RemoteBackend:
         self.settings = api.SettingsApi(self._call)
         self.installations = api.InstallationsApi(self._call)
         self.launch = api.LaunchApi(self._call)
+        self.folders = api.FoldersApi(self._call)
 
     @classmethod
     async def connect(cls, options: BackendClientOptions, connector: BackendConnector | None = None) -> RemoteBackend:
@@ -151,5 +155,7 @@ class RemoteBackend:
                 self.machines_progress.emit(from_json(obj(MachineProgress), params))
             elif method == api.MACHINES_CHANGED:
                 self.machines_changed.emit(from_json(obj(MachinesChange), params))
+            elif method == api.FOLDERS_CHANGED:
+                self.folders_changed.emit(from_json(obj(FoldersChange), params))
         except WireError:
             _log.exception("backend: a %s notification does not read", method)

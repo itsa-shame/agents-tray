@@ -197,6 +197,13 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts):
     go_to_window = Text("GoToWindow")
     open_folder = Text("OpenFolder")
     detached = Text("Detached")
+    # A server's session row: how the files of its folder's mapping stand (none while in step or syncing).
+    files_paused = Text("FilesPaused")
+    files_problem = Text("FilesProblem")
+    files_conflicts = Text("FilesConflicts")
+    files_preparing = Text("FilesPreparing")
+    files_first_pass = Text("FilesFirstPass")
+    files_stopped = Text("FilesStopped")
     stop_session = Text("StopSession")
     stop_title = Text("StopTitle")
     stop_text = Text("StopText")
@@ -207,6 +214,8 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts):
     window_not_found = Text("WindowNotFound")
     claude_not_found = Text("ClaudeNotFound")
     agent_not_found = Text("AgentNotFound")
+    # A launch on a server whose folder could not be mapped there: {0} is the refusal's raw detail.
+    folder_map_refused = Text("FolderMapRefused")
 
     # macOS: osascript could not open Terminal (the Automation permission was refused, or its question timed out).
     terminal_not_allowed = Text("TerminalNotAllowed")

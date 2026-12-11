@@ -23,7 +23,8 @@ internal sealed class ServerLike(IBackend inner, string launch) : IBackend
     public ISubscriptionsApi Subscriptions => inner.Subscriptions;
     public ISettingsApi Settings => inner.Settings;
     public IInstallationsApi Installations => inner.Installations;
-    public ILaunchApi Launch { get; } = new Folders(inner.Launch);
+    public ILaunchApi Launch { get; } = new Copies(inner.Launch);
+    public IFoldersApi Folders => inner.Folders;
 
     private sealed class Launched(ISessionsApi sessions, string launch) : ISessionsApi
     {
@@ -52,7 +53,7 @@ internal sealed class ServerLike(IBackend inner, string launch) : IBackend
         public Task<LaunchOutcome> AttachAsync(string? machineId, int pid) => sessions.AttachAsync(machineId, pid);
     }
 
-    private sealed class Folders(ILaunchApi launch) : ILaunchApi
+    private sealed class Copies(ILaunchApi launch) : ILaunchApi
     {
         public event EventHandler<ScriptFailure>? ScriptFailed
         {

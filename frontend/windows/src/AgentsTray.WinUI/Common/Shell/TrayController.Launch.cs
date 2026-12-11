@@ -17,6 +17,10 @@ internal sealed partial class TrayController
     {
         _backend.Launch.HelperSilent += (_, silence) => _actions.TellHelperSilent(silence, _viewModel.LaunchApps);
         _actions.LaunchStarted += OnLaunchStarted;
+        _actions.LaunchCallReturned += id =>
+            Dispatcher.TryEnqueue(() => _viewModel.LaunchSettled(id, DateTimeOffset.UtcNow));
+        _backend.Folders.Changed += (_, change) => Dispatcher.TryEnqueue(() => _viewModel.Folders = change.Folders);
+        _ = LoadFoldersAsync();
         _backend.Launch.LaunchSettled += (_, settled) =>
             Dispatcher.TryEnqueue(() => _viewModel.LaunchSettled(settled.Launch, DateTimeOffset.UtcNow));
         _actions.OpenMethodSettings = () => ShowSettingsPage(SettingsPageId.Method);
@@ -29,6 +33,20 @@ internal sealed partial class TrayController
         _viewModel.LaunchStarted(id, DateTimeOffset.UtcNow);
         await Task.Delay(PendingLaunches.MaxAge + TimeSpan.FromSeconds(1));
         _viewModel.ExpireLaunches(DateTimeOffset.UtcNow);
+    }
+
+    /// <summary>The folder mappings at start; <c>folders.changed</c> keeps them current.</summary>
+    private async Task LoadFoldersAsync()
+    {
+        try
+        {
+            var folders = await _backend.Folders.ListAsync();
+            Dispatcher.TryEnqueue(() => _viewModel.Folders = folders);
+        }
+        catch (BackendException error)
+        {
+            _logger.LogError(error, "folders: the mappings could not be read");
+        }
     }
 
     /// <summary>Asks the backend for the apps (a scan of a few seconds' age will do); the settings and the card follow.</summary>

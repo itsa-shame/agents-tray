@@ -17,8 +17,11 @@ final class AppActions: CardActions {
     var focusTerminal: ((Int) async -> Bool)?
     /// The launch methods the app knows (names in the messages).
     var launchApps: (() -> LaunchAppsSnapshot?)?
-    /// An agent's launch was answered as started, with its id: the card waits for `launch.settled`.
+    /// An agent's launch was answered as started, with its id: the card waits for `launch.settled`. A server's launch
+    /// call is marked so too while it is pending, under a placeholder id (ServerLaunch).
     var onLaunchStarted: ((String) -> Void)?
+    /// A server's launch call returned: its placeholder (the id `onLaunchStarted` had) is no longer waited on.
+    var onLaunchAnswered: ((String) -> Void)?
 
     init(backend: RemoteBackend) {
         self.backend = backend
@@ -267,15 +270,45 @@ final class AppActions: CardActions {
         }
     }
 
-    /// Every agent's launch (New agent, its folders, a tile's menu, the tray menu, Resume).
+    /// Every agent's launch (New agent, its folders, a tile's menu, the tray menu, Resume). A server's call may wait
+    /// for its folder's first pass: "New agent" looks busy meanwhile, through a placeholder launch.
     private func launch(_ request: LaunchRequest) {
-        startLaunch { [backend] in try await backend.api.launch.launch(request: request) }
+        let placeholder = ServerLaunch.waitsOnServer(request) ? ServerLaunch.placeholderId() : nil
+        if let placeholder { onLaunchStarted?(placeholder) }
+        let texts = texts
+        startLaunch(placeholder: placeholder) { [backend] in
+            try await Self.launchMappingTheFolder(request, backend: backend, texts: texts)
+        }
+    }
+
+    /// `launch.launch`; a folder without a copy on the server is mapped first with the review's defaults, unattended,
+    /// then launched again once (that call waits for the first pass).
+    private static func launchMappingTheFolder(_ request: LaunchRequest, backend: RemoteBackend, texts: Texts)
+        async throws -> LaunchOutcome
+    {
+        let first = try await backend.api.launch.launch(request: request)
+        guard let review = ServerLaunch.review(in: first) else { return first }
+
+        ClientLog.shared.information("launch: \(review.localFolder) has no copy on \(review.machineId): mapping it")
+        let mapped = try await backend.api.folders.map(machineId: review.machineId, folder: review.localFolder,
+                                                       answers: ServerLaunch.answers(to: review))
+        switch ServerLaunch.afterMap(mapped, review: review, texts: texts) {
+        case .launchAgain:
+            ClientLog.shared.information("launch: \(review.localFolder) mapped on \(review.machineId): launching again")
+            return try await backend.api.launch.launch(request: request)
+        case .tell(let outcome):
+            return outcome
+        }
     }
 
     /// A launch, or a terminal attached again to a server's session: one answered as started with an id is waited on
-    /// until its agent opens; what went wrong is told as a launch's.
-    private func startLaunch(_ request: @escaping @MainActor () async throws -> LaunchOutcome) {
+    /// until its agent opens; what went wrong is told as a launch's. A placeholder the call was marked under is settled
+    /// once it returns, after its own launch is marked.
+    private func startLaunch(placeholder: String? = nil,
+                             _ request: @escaping @MainActor () async throws -> LaunchOutcome)
+    {
         run(texts.launchError) { [weak self] in
+            defer { if let placeholder { self?.onLaunchAnswered?(placeholder) } }
             let outcome = try await request()
             if case .started(let started) = outcome, let id = started.launchId { self?.onLaunchStarted?(id) }
             return outcome
@@ -346,6 +379,7 @@ final class AppActions: CardActions {
         case .folderMissing(let missing): (errorTitle, missing.folder)
         case .cliMissing(let missing): (errorTitle, missing.path)
         case .failed(let failed): (errorTitle, failed.error)
+        case .folderNotMapped(let missing): (errorTitle, missing.review.localFolder)
         case .appMissing, .helperMissing: ("", "")
         }
         guard !title.isEmpty else { return }

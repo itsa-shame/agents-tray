@@ -323,6 +323,16 @@ wait_until_backend_stopped() {
   done
 }
 
+# Mutagen's daemon (folder mappings) goes with the backend; one a killed backend left is ended here. Only the tray's own:
+# its executable lives in the tray's data folder.
+stop_mutagen() {
+  local pid
+  for pid in $(pgrep -x mutagen 2>/dev/null || true); do
+    [[ "$(ps -o command= -p "$pid" 2>/dev/null)" == "$HOME/Library/Application Support/AgentsTray/mutagen/"* ]] &&
+      kill "$pid" 2>/dev/null || true
+  done
+}
+
 # Waits up to $1 seconds until the installed app runs.
 wait_until_running() {
   local tries=$(($1 * 5))
@@ -343,6 +353,7 @@ quit_running() {
         echo "Warning: the running copy has not quit within 10 seconds." >&2
       wait_until_backend_stopped "$app" 10 ||
         echo "Warning: the backend of the running copy has not quit within 10 seconds." >&2
+      stop_mutagen
       return 0
     fi
   done

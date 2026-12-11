@@ -15,8 +15,8 @@ namespace AgentsTray.Backend.Machines;
 
 /// <summary>
 ///     An agent started on a server, and a terminal attached again to one (docs/remote-agents/PLAN.md, Launching): the
-///     folder's copy there found or made (its <see cref="FolderMapping" />), its first pass waited for
-///     (<see cref="IFolderSync" />), a pass for the launch written, then the subscription's launch method here opened with
+///     folder's mapping found (none: the launch answers its review, <see cref="LaunchOutcome.FolderNotMapped" />) and its
+///     first pass and first history exchange waited for (<see cref="IFolderSync" />), a pass for the launch written, then the subscription's launch method here opened with
 ///     the local runner (<c>run --machine &lt;id&gt; --launch &lt;id&gt;</c>), which attaches to the launch's tmux
 ///     session there. The launch is watched like any other: it settles when its runner attaches.
 /// </summary>
@@ -28,7 +28,6 @@ internal sealed class ServerLaunches(
     IdeLaunchPasses passes,
     LaunchWatch watch,
     IFolderSync folders,
-    HostOs os,
     ILogger<ServerLaunches> logger)
 {
     /// <summary>A new agent (or a resume) of a server's subscription, in a folder of this computer.</summary>
@@ -39,15 +38,18 @@ internal sealed class ServerLaunches(
     public async Task<LaunchOutcome> LaunchAsync(LaunchRequest request)
     {
         var machine = request.MachineId!;
-        var link = router.Connected(machine);
+        router.Connected(machine);
         var folder = LocalFolder(request.Folder);
         if (!Directory.Exists(folder)) return new LaunchOutcome.FolderMissing(request.Folder);
 
         if (links.Find(machine)?.Data.Scan is { } scan && !scan.Installed.Contains(request.Agent))
             return new LaunchOutcome.AgentNotFound(request.Agent, AgentKinds.Code(request.Agent));
 
-        var mapping = await MappingAsync(link, machine, folder).ConfigureAwait(false);
-        await folders.WaitForFirstPassAsync(mapping, CancellationToken.None).ConfigureAwait(false);
+        var mapping = await folders.ReadyAsync(machine, folder, CancellationToken.None).ConfigureAwait(false);
+        if (mapping is null)
+            return new LaunchOutcome.FolderNotMapped(await folders.ReviewAsync(machine, folder, CancellationToken.None)
+                .ConfigureAwait(false));
+
         var configId = request.ConfigId ?? links.Find(machine)?.Data.Settings?.LaunchConfigs.For(request.Agent)
             .ForSubscription(request.AccountId)?.Id;
         var launch = request with { Folder = folder, ConfigId = configId };
@@ -106,36 +108,6 @@ internal sealed class ServerLaunches(
         }
 
         return new LaunchOutcome.Started(watch.Watch(request, server.LaunchId));
-    }
-
-    /// <summary>
-    ///     The folder's mapping to that server: the stored one, else a new one, saved; either way its copy there is made
-    ///     when missing (the server answers its full path).
-    /// </summary>
-    private async Task<FolderMapping> MappingAsync(ServerLink link, string machine, string folder)
-    {
-        var stored = state.Config.FolderMappings.Find(new FolderMappingKey(machine, folder));
-        var name = stored is not null && ServerFolders.IsName(Path.GetFileName(stored.ServerFolder))
-            ? Path.GetFileName(stored.ServerFolder)
-            : ServerFolders.NameFor(folder, os != HostOs.Linux);
-        var serverFolder = await MachineRouter.OnServerAsync(link,
-            (backend, _) => backend.Launch.PrepareFolderAsync(name), MachineRouter.CallTimeout).ConfigureAwait(false);
-        if (stored is not null && stored.ServerFolder == serverFolder) return stored;
-
-        var mapping = (stored ?? new FolderMapping(machine, folder, serverFolder)) with { ServerFolder = serverFolder };
-        try
-        {
-            var config = state.Config;
-            state.UpdateConfig(config with { FolderMappings = config.FolderMappings.With(mapping) });
-            logger.LogInformation("launch: {Folder} is {ServerFolder} on server {Machine}", folder, serverFolder, machine);
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // The agent still starts there; the next launch finds the same copy by its name.
-            logger.LogError(error, "launch: the mapping of {Folder} to server {Machine} was not saved", folder, machine);
-        }
-
-        return mapping;
     }
 
     /// <summary>A folder as mappings key it: a full path without a separator at its end.</summary>

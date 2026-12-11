@@ -28,6 +28,7 @@ from agents_tray.protocol.models import (
     AppConfig,
     BackendInfo,
     BackendWelcome,
+    FoldersChange,
     HelperSilence,
     Language,
     LaunchOutcomeStarted,
@@ -100,7 +101,8 @@ def returns(value: object) -> Answer:
 
 class ScriptedBackend(RemoteBackend):
     """RemoteBackend's areas over a caller that records each call and answers from `answers` (by method), else with
-    a default: a started launch (or attach), an accepted change of the subscriptions, nothing for a setting."""
+    a default: a started launch (or attach), an accepted change of the subscriptions, no folder mappings, nothing for a
+    setting."""
 
     def __init__(self, app_config: AppConfig | None = None, accounts_state: AccountsState | None = None) -> None:
         published = PublishedState(
@@ -114,6 +116,7 @@ class ScriptedBackend(RemoteBackend):
         self.launch_settled = Event[LaunchSettled]()
         self.machines_progress = Event[MachineProgress]()
         self.machines_changed = Event[MachinesChange]()
+        self.folders_changed = Event[FoldersChange]()
         self.reconnected = Signal()
         self.calls: list[tuple[str, Params]] = []
         self.answers: dict[str, Answer] = {}
@@ -122,6 +125,7 @@ class ScriptedBackend(RemoteBackend):
         self.settings = api.SettingsApi(self._call)
         self.installations = api.InstallationsApi(self._call)
         self.launch = api.LaunchApi(self._call)
+        self.folders = api.FoldersApi(self._call)
 
     def publish_accounts(self, state: AccountsState) -> None:
         """The backend's state.changed after a change of the subscriptions."""
@@ -152,6 +156,8 @@ class ScriptedBackend(RemoteBackend):
             return SessionStopOutcomeStopped(ended=1, started=1)
         if method == api.SESSIONS_FOCUS:
             return SessionFocusOutcome(handled=False)
+        if method == api.FOLDERS_LIST:
+            return ()
         return None
 
 

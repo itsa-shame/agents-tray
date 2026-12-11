@@ -5,6 +5,7 @@ using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Config.Machines;
+using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
@@ -34,6 +35,7 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(LaunchSettled))]
 [JsonSerializable(typeof(MachineProgress))]
 [JsonSerializable(typeof(MachinesChange))]
+[JsonSerializable(typeof(FoldersChange))]
 [JsonSerializable(typeof(JsonElement))]
 // The runner's connection (RunnerProtocol).
 [JsonSerializable(typeof(RunnerAttach))]
@@ -55,6 +57,11 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(PublicKeyFile))]
 [JsonSerializable(typeof(MachineProbe))]
 [JsonSerializable(typeof(MachineRunOutcome))]
+[JsonSerializable(typeof(IReadOnlyList<FolderState>))]
+[JsonSerializable(typeof(FolderState))]
+[JsonSerializable(typeof(FolderMapOutcome))]
+[JsonSerializable(typeof(CopyRefs))]
+[JsonSerializable(typeof(RefMovesOutcome))]
 [JsonSerializable(typeof(AccountsChange))]
 [JsonSerializable(typeof(AgentFeed))]
 [JsonSerializable(typeof(AgentInstalls))]
@@ -76,6 +83,11 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(SetupLogin))]
 [JsonSerializable(typeof(SetupRequest))]
 [JsonSerializable(typeof(CleanData))]
+[JsonSerializable(typeof(FolderAnswers))]
+[JsonSerializable(typeof(FolderResolution))]
+[JsonSerializable(typeof(CopySetup))]
+[JsonSerializable(typeof(List<RefMove>))]
+[JsonSerializable(typeof(IReadOnlyList<RefMove>))]
 [JsonSerializable(typeof(AgentKind))]
 [JsonSerializable(typeof(AgentVersionPref))]
 [JsonSerializable(typeof(HistoryFolders))]
@@ -118,6 +130,10 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(LaunchOutcome.AppMissing))]
 [JsonSerializable(typeof(LaunchOutcome.HelperMissing))]
 [JsonSerializable(typeof(LaunchOutcome.Failed), TypeInfoPropertyName = "LaunchFailed")]
+[JsonSerializable(typeof(LaunchOutcome.FolderNotMapped))]
+[JsonSerializable(typeof(FolderMapOutcome.Review))]
+[JsonSerializable(typeof(FolderMapOutcome.Mapped))]
+[JsonSerializable(typeof(FolderMapOutcome.Refused))]
 [JsonSerializable(typeof(SessionStopOutcome.NotRunning))]
 [JsonSerializable(typeof(SessionStopOutcome.Stopped))]
 [JsonSerializable(typeof(SessionStopOutcome.Failed), TypeInfoPropertyName = "StopFailed")]

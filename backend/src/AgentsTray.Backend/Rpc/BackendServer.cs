@@ -63,6 +63,7 @@ public sealed class BackendServer : IAsyncDisposable
         backend.Launch.LaunchSettled += (_, settled) => Broadcast(BackendProtocol.LaunchSettled, settled);
         backend.Machines.Progress += (_, progress) => Broadcast(BackendProtocol.MachinesProgress, progress);
         backend.Machines.Changed += (_, change) => Broadcast(BackendProtocol.MachinesChanged, change);
+        backend.Folders.Changed += (_, change) => Broadcast(BackendProtocol.FoldersChanged, change);
     }
 
     /// <summary>

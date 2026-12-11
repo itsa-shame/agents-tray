@@ -110,6 +110,11 @@
               DestinationFiles="@(AgentsTrayIdePlugins->'$(OutDir)plugins\%(RecursiveDir)%(Filename)%(Extension)')"
               SkipUnchangedFiles="true"/>
         <Copy SourceFiles="@(AgentsTrayHelperFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true"/>
+        <!-- The CLI as Mutagen's ssh and scp (its mutagen-ssh folder, beside the CLI as in a release). -->
+        <ItemGroup>
+            <AgentsTraySshShim Include="%(AgentsTrayHelperFolder.Identity)mutagen-ssh\*.exe"/>
+        </ItemGroup>
+        <Copy SourceFiles="@(AgentsTraySshShim)" DestinationFolder="$(OutDir)mutagen-ssh" SkipUnchangedFiles="true"/>
         <Copy SourceFiles="@(AgentsTrayHelperNatives)" DestinationFiles="@(AgentsTrayHelperNatives->'$(OutDir)runtimes\%(RecursiveDir)%(Filename)%(Extension)')"
               SkipUnchangedFiles="true"/>
     </Target>

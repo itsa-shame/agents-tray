@@ -3,7 +3,7 @@
 The apps the backend found, asked at start and whenever the card opens (the settings' Method page asks for itself),
 which the tiles' icons and "Launch in" menus show; what an IDE launch tells late (launch.helperSilent); and the
 launches "New agent" looks busy for, from their answer until launch.settled (or pending_launches.MAX_AGE at the
-latest; all of them when the backend was connected again).
+latest; all of them when the backend was connected again), a server's also while its call waits for the folder.
 """
 
 from __future__ import annotations
@@ -56,6 +56,7 @@ class LaunchMethodsLink:
         backend.launch_settled.connect(self._settled)
         backend.reconnected.connect(model.reset_launches)
         actions.launch_started.connect(self._started)
+        actions.launch_call_returned.connect(self._returned)
         actions.open_method_settings = lambda: show_settings_page(SettingsPageId.METHOD)
         settings.launch_apps_changed.connect(self._show)
 
@@ -87,3 +88,8 @@ class LaunchMethodsLink:
     def _settled(self, settled: LaunchSettled) -> None:
         _log.info("launch: %s %s", settled.launch, settled.settlement.value)
         self._model.launch_settled(settled.launch, _now())
+
+    def _returned(self, placeholder: str) -> None:
+        """A server's launch call returned: the client's own pending launch for it is settled (its started launch, if
+        any, is waited on by its own id)."""
+        self._model.launch_settled(placeholder, _now())

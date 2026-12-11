@@ -58,6 +58,15 @@ function Stop-App {
             $process.Kill()
         }
     }
+    # Mutagen's daemon (folder mappings) goes with the backend, a killed one too (a job ends it); one left over by an
+    # older build is ended here. Only the tray's own: its executable lives in the tray's data folder.
+    $mutagen = Join-Path $env:LOCALAPPDATA 'AgentsTray\mutagen\'
+    foreach ($process in Get-Process -Name 'mutagen' -ErrorAction SilentlyContinue) {
+        if ($process.Path -and $process.Path.StartsWith($mutagen, [StringComparison]::OrdinalIgnoreCase)) {
+            Write-Warning "Mutagen's daemon of the tray (pid $($process.Id)) is still running; stopping it."
+            $process.Kill()
+        }
+    }
 }
 
 # Every agent started from the tray keeps an agents-tray-cli process (and its DLLs) loaded. Loaded

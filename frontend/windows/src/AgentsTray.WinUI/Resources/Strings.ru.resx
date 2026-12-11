@@ -297,6 +297,27 @@
     <data name="Detached" xml:space="preserve">
     <value>отключена</value>
   </data>
+    <data name="FilesPaused" xml:space="preserve">
+    <value>файлы: пауза</value>
+  </data>
+    <data name="FilesProblem" xml:space="preserve">
+    <value>файлы: ошибка</value>
+  </data>
+    <data name="FilesConflicts" xml:space="preserve">
+    <value>файлы: конфликты</value>
+  </data>
+    <data name="FilesPreparing" xml:space="preserve">
+    <value>файлы: подготовка</value>
+  </data>
+    <data name="FilesFirstPass" xml:space="preserve">
+    <value>файлы: копирование</value>
+  </data>
+    <data name="FilesStopped" xml:space="preserve">
+    <value>файлы: остановлены</value>
+  </data>
+    <data name="FolderMapRefused" xml:space="preserve">
+    <value>Не удалось подготовить папку на сервере: {0}</value>
+  </data>
     <data name="StopSession" xml:space="preserve">
     <value>Остановить</value>
   </data>

@@ -63,6 +63,7 @@ internal sealed class TestBackend : IAsyncDisposable
     private readonly BackendServer _server;
     private readonly Task _serving;
     private readonly ConcurrentQueue<ProcessStartSpec> _terminals;
+    private bool _disposed;
 
     private TestBackend(RemoteBackend client, LocalBackend backend, BackendServer server, Task serving,
         string keyFolder, string dataDir, ConcurrentQueue<ProcessStartSpec> terminals, string home)
@@ -80,6 +81,9 @@ internal sealed class TestBackend : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        if (_disposed) return;
+
+        _disposed = true;
         await Client.DisposeAsync();
         await _server.DisposeAsync();
         await _serving;
@@ -88,12 +92,17 @@ internal sealed class TestBackend : IAsyncDisposable
 
     /// <param name="local">The test's scratch folder.</param>
     /// <param name="archives">The folder of the server archives (the backend's <c>server/</c>).</param>
-    public static async Task<TestBackend> StartAsync(TempDir local, string archives, ILoggerFactory loggers)
+    /// <param name="channel">
+    ///     The channel's folder in the data folder: a backend started again in this process takes another one (the
+    ///     first one's pipe may linger a while on Windows).
+    /// </param>
+    public static async Task<TestBackend> StartAsync(TempDir local, string archives, ILoggerFactory loggers,
+        string channel = "backend")
     {
         var home = local.Combine("home");
         // Where the tray's CLI started on this home looks: %LOCALAPPDATA%\AgentsTray, its backend channel in backend\.
         var dataDir = Path.Combine(home, "AppData", "Local", "AgentsTray");
-        var instance = Path.Combine(dataDir, "backend");
+        var instance = Path.Combine(dataDir, channel);
         Directory.CreateDirectory(Path.Combine(home, "AppData", "Local"));
         Directory.CreateDirectory(Path.Combine(home, ".ssh"));
         var user = new SshUserFiles(Path.Combine(home, ".ssh", "config"), Path.Combine(home, ".ssh", "known_hosts"));

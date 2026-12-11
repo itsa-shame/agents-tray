@@ -17,6 +17,9 @@ from agents_tray.protocol.models import (
     AccountUsage,
     AgentKind,
     AgentLaunchConfigs,
+    FolderActivity,
+    FolderPreparation,
+    FolderState,
     Language,
     LaunchConfig,
     ServerScan,
@@ -147,3 +150,25 @@ def test_a_server_s_session_names_the_server_s_subscription() -> None:
     assert "Work" in card_rows.session(remote, EN, state, False, NOW).details
     assert "Work" not in card_rows.session(local, EN, state, False, NOW).details
     assert not card_rows.session(remote, EN, state, False, NOW).is_local
+
+
+def test_the_folder_mappings_the_controller_sets_show_on_the_next_apply() -> None:
+    view_model, _, _ = card()
+    copy = "/home/agents-tray/projects/site-0a1b2c3d"
+    remote = dataclasses.replace(active_session(cwd=copy), machine_id=SERVER)
+    preparing = FolderState(
+        machine_id=SERVER,
+        local_folder="/home/user/projects/site",
+        server_folder=copy,
+        activity=FolderActivity.PREPARING,
+        preparing=FolderPreparation.CONNECTING,
+    )
+    view_model.apply(dataclasses.replace(scan(), sessions=(remote,)), published())
+    before = view_model.sessions[0].row.details
+
+    view_model.folder_mappings = (preparing,)
+    view_model.apply(dataclasses.replace(scan(), sessions=(remote,)), published())
+
+    assert EN.files_preparing not in before
+    assert view_model.folder_mappings == (preparing,)
+    assert view_model.sessions[0].row.details == before.replace("site-0a1b2c3d", "site-0a1b2c3d · files: preparing")

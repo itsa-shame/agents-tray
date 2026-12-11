@@ -53,7 +53,10 @@ simply does not call them). Added to 4 without a version change (agents on a ser
 [`sessions.attach`](methods.md#sessionsattach), `launch.prepareFolder` (asked of a server's backend only), the runner's
 `machine` and `serverLaunch` ([runner.md](runner.md#a-servers-session)); `launch.launch` of a server's subscription
 starts the agent there, and `sessions.focus` of a server's session goes to the terminal here that shows it (both were
-`unsupported`).
+`unsupported`). Added to 4 without a version change (folder mappings, stage R6): the `folders.*` methods and the
+notification `folders.changed` ([methods.md](methods.md#folders)), the [LaunchOutcome](types.md#launchoutcome) case
+`folderNotMapped` (a launch on a server in a folder without a mapping), and the server-only `folders.prepareCopy`,
+`copyRefs`, `moveCopyRefs`, `setAsideInCopy`, `removeCopy`.
 
 ## Machines
 
@@ -121,6 +124,10 @@ once, then with growing pauses (1 s up to 60 s) while the server cannot be reach
   here it is `detached` and [`sessions.attach`](methods.md#sessionsattach) opens one again; focus goes to the terminal
   here, Stop to the server and then to the terminal here. While the server is unreachable its sessions are left out as
   above; they come back (detached) when it is reached again.
+- **Folders.** An agent on a server works in the copy of a local folder ([methods.md](methods.md#folders)): the first
+  launch in a folder gets `folderNotMapped` with a review (what stays local, the line-ending question), the client answers
+  it with `folders.map`, and the next launch waits for the first pass. The files are kept in step by Mutagen, the history
+  by git, both by the local backend; `folders.changed` carries each mapping's state, conflicts and problems.
 
 ## The backend process
 
@@ -224,6 +231,7 @@ Messages without an `id`, from the backend to every client. `params` is the valu
 | `launch.settled` | [LaunchSettled](types.md#launchsettled) | A `launch.launch` answered `started` came out: its agent's runner attached (`opened`), its IDE launch was withdrawn (`dropped`, after or with `launch.helperSilent`), or no runner came in time (`timedOut`: 1 minute for a terminal, 3½ for an IDE). The clients show the launch as going on until then |
 | `machines.progress` | [MachineProgress](types.md#machineprogress) | A step of a setup, update or clean run as it goes (to every client): started, a line of its output, done, unavailable, failed |
 | `machines.changed` | [MachinesChange](types.md#machineschange) | The stored servers changed (a setup, a clean, a remove), or a server's connection did: the machines as `machines.list` gives them; they are not on `state.changed` |
+| `folders.changed` | [FoldersChange](types.md#folderschange) | A mapping's state changed: made, its preparation or pass went on (at most a few a second), in step, a conflict or problem came or went, paused with its server, removed; every mapping as `folders.list` gives them |
 
 The published subscriptions never carry their protected tokens (`protectedToken` is left out): only the backend and
 the CLI read them.

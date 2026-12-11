@@ -4,6 +4,7 @@ using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
+using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Machines;
@@ -40,6 +41,7 @@ public sealed class BackendMethods
         AddSettings();
         AddInstallations();
         AddLaunch();
+        AddFolders();
         AddAskpass();
     }
 
@@ -184,6 +186,30 @@ public sealed class BackendMethods
             using var answer = JsonDocument.Parse(LaunchWire.Encode(_backend.AnswerLaunch(query)));
             return Task.FromResult<JsonElement?>(answer.RootElement.Clone());
         };
+    }
+
+    private void AddFolders()
+    {
+        var folders = _backend.Folders;
+        Add(BackendProtocol.FoldersList, (_, c) => folders.ListAsync(c));
+        Add(BackendProtocol.FoldersMap, (p, c) => folders.MapAsync(p.Get<string>("machineId"), p.Get<string>("folder"),
+            p.Optional<FolderAnswers>("answers"), c));
+        AddVoid(BackendProtocol.FoldersUnmap, (p, c) => folders.UnmapAsync(p.Get<string>("machineId"),
+            p.Get<string>("folder"), p.Optional<bool>("deleteCopy"), c));
+        Add(BackendProtocol.FoldersSetIgnores, (p, c) => folders.SetIgnoresAsync(p.Get<string>("machineId"),
+            p.Get<string>("folder"), p.Optional<List<string>>("ignores") ?? [], c));
+        Add(BackendProtocol.FoldersResolve, (p, c) => folders.ResolveAsync(p.Get<string>("machineId"),
+            p.Get<string>("folder"), p.Get<FolderResolution>("resolution"), c));
+        Add(BackendProtocol.FoldersExchange,
+            (p, c) => folders.ExchangeAsync(p.Get<string>("machineId"), p.Get<string>("folder"), c));
+        Add(BackendProtocol.FoldersPrepareCopy,
+            (p, c) => folders.PrepareCopyAsync(p.Get<string>("name"), p.Get<CopySetup>("setup"), c));
+        Add(BackendProtocol.FoldersCopyRefs, (p, c) => folders.CopyRefsAsync(p.Get<string>("name"), c));
+        Add(BackendProtocol.FoldersMoveCopyRefs, (p, c) =>
+            folders.MoveCopyRefsAsync(p.Get<string>("name"), p.Optional<List<RefMove>>("moves") ?? [], c));
+        Add(BackendProtocol.FoldersSetAsideInCopy,
+            (p, c) => folders.SetAsideInCopyAsync(p.Get<string>("name"), p.Get<string>("path"), c));
+        AddVoid(BackendProtocol.FoldersRemoveCopy, (p, c) => folders.RemoveCopyAsync(p.Get<string>("name"), c));
     }
 
     /// <summary>ssh's askpass helper (the CLI) asks for a setup run's password; neither it nor the reference is logged.</summary>

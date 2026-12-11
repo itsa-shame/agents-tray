@@ -26,6 +26,9 @@ public final class RemoteBackend: RpcCalling {
     /// The stored servers changed (`machines.changed`): the machines as `machines.list` gives them now.
     public var onMachinesChanged: ((MachinesChange) -> Void)?
 
+    /// A folder mapping changed (`folders.changed`): every mapping as `folders.list` gives them now.
+    public var onFoldersChanged: ((FoldersChange) -> Void)?
+
     /// The connection was made again (a new backend, maybe): what was waited on before is not coming.
     public var onReconnected: (() -> Void)?
 
@@ -134,6 +137,8 @@ public final class RemoteBackend: RpcCalling {
                 onMachinesProgress?(progress)
             case .machinesChanged(let change):
                 onMachinesChanged?(change)
+            case .foldersChanged(let change):
+                onFoldersChanged?(change)
             case nil:
                 ClientLog.shared.debug("backend: a \(notification.method) notification this client does not know")
             }

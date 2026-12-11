@@ -310,6 +310,7 @@ extension SettingsModel {
         case .appMissing(let missing): missing.appId
         case .helperMissing(let missing): missing.name
         case .failed(let failed): failed.error
+        case .folderNotMapped(let missing): missing.review.localFolder
         }
         guard let detail else { return true }
         await actions?.alert(texts.launchError, detail)

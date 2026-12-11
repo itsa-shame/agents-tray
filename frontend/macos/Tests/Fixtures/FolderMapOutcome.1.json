@@ -1,0 +1,27 @@
+{
+  "kind": "review",
+  "folder": {
+    "machineId": "build-server",
+    "localFolder": "/home/user/Projects/site",
+    "repository": true,
+    "gitIgnores": [
+      "bin/",
+      "obj/",
+      "*.log",
+      ".env",
+      "node_modules/"
+    ],
+    "ignores": [],
+    "ignoredNow": [
+      ".env",
+      "bin/",
+      "debug.log",
+      "obj/",
+      "src/web/node_modules/"
+    ],
+    "crlf": {
+      "files": 4550,
+      "uncommitted": false
+    }
+  }
+}

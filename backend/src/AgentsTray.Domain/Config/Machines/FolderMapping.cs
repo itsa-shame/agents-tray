@@ -12,8 +12,10 @@ namespace AgentsTray.Domain.Config.Machines;
 public sealed partial record FolderMapping(string MachineId, string LocalFolder, string ServerFolder)
 {
     /// <summary>
-    ///     What is not synchronized (decision 18): Mutagen's ignore patterns as last confirmed, from what git ignores in
-    ///     the folder, or a fixed list for a folder without git.
+    ///     The mapping's own ignore patterns as last confirmed (decision 18, docs/remote-agents/measurements/s4-s5-folders.md):
+    ///     what comes after git's ignore rules, which are read from the folder each time (additions, and exceptions
+    ///     starting with <c>!</c>); for a folder without git the whole list, the default one at first
+    ///     (<see cref="Folders.FolderIgnores" />).
     /// </summary>
     public IReadOnlyList<string> Ignores { get; init; } = [];
 

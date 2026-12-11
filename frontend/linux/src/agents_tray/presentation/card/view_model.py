@@ -134,8 +134,11 @@ class CardViewModel(TilesMixin, PanelsMixin, LaunchingMixin):
         self, snapshot: SessionsSnapshot, texts: Texts, subscriptions: AccountsState, show_agent: bool
     ) -> None:
         """Active sessions, their count and the title strip's summary; the scan's error."""
+        mappings = self._folder_mappings
         items = tuple(
-            SessionItem(card_rows.session(active, texts, subscriptions, show_agent, snapshot.now), self._rows, texts)
+            SessionItem(
+                card_rows.session(active, texts, subscriptions, show_agent, snapshot.now, mappings), self._rows, texts
+            )
             for active in snapshot.sessions
         )
         if self._set("sessions", items):

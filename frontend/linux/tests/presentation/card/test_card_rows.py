@@ -11,12 +11,17 @@ import pytest
 from agents_tray.domain import accounts, sessions
 from agents_tray.presentation.card import card_rows
 from agents_tray.presentation.card.models import AccountRow, LimitLevel, LimitRow
-from agents_tray.presentation.texts import texts_for
+from agents_tray.presentation.texts import Texts, texts_for
 from agents_tray.protocol.models import (
     Account,
     AccountsState,
     AccountUsage,
+    ActiveSession,
     AgentKind,
+    FolderActivity,
+    FolderProblem,
+    FolderProblemKind,
+    FolderState,
     Language,
     LaunchRequest,
     LimitWindow,
@@ -431,6 +436,32 @@ def test_a_detached_server_session_says_so_after_its_folder() -> None:
     assert not attached.detached
     assert attached.details == "412k of 1M · working · site"
     assert not card_rows.session(active_session(), EN, accounts.initial(NOW)).detached
+
+
+def test_a_server_session_says_how_its_folder_s_files_stand_after_the_detached_mark() -> None:
+    copy = "/home/agents-tray/projects/site-0a1b2c3d"
+    server = dataclasses.replace(active_session(cwd=copy), machine_id="build-server", detached=True)
+    problem = FolderProblem(kind=FolderProblemKind.CONNECTION, detail="unexpected EOF")
+    mapped = FolderState(
+        machine_id="build-server", local_folder=PROJECTS + "/site", server_folder=copy, activity=FolderActivity.PAUSED
+    )
+    first_pass = dataclasses.replace(mapped, activity=FolderActivity.FIRST_PASS)
+    in_step = dataclasses.replace(mapped, activity=FolderActivity.IN_STEP)
+    failing = dataclasses.replace(in_step, problems=(problem,))
+    state = accounts.initial(NOW)
+
+    def details(mappings: tuple[FolderState, ...], texts: Texts = EN, active: ActiveSession = server) -> str:
+        return card_rows.session(active, texts, state, False, NOW, mappings).details
+
+    assert details((mapped,)) == "412k of 1M · working · site-0a1b2c3d · detached · files: paused"
+    assert details((mapped,), RU) == "412k из 1M · работает · site-0a1b2c3d · отключена · файлы: пауза"
+    assert details((first_pass,)).endswith("· detached · files: copying")
+    assert details((failing,), RU).endswith("· файлы: ошибка")
+    assert details((in_step,)) == "412k of 1M · working · site-0a1b2c3d · detached"
+    assert details(()) == details((in_step,))
+    assert details((mapped,), EN, dataclasses.replace(server, machine_id=None, detached=None)) == (
+        "412k of 1M · working · site-0a1b2c3d"
+    )
 
 
 def test_rows_keep_their_machine_and_send_it_back() -> None:

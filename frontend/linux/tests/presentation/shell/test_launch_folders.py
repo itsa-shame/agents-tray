@@ -1,0 +1,266 @@
+"""A launch on a server in a folder without a mapping there (R6): the review is answered with its defaults, unattended
+(folders.map), and the launch made once more; a refusal is told as a launch error. While a server's launch call waits,
+"New agent" looks busy: the client marks the call with an id of its own and settles it when the call returns."""
+
+from __future__ import annotations
+
+import asyncio
+import dataclasses
+from datetime import timedelta
+
+from agents_tray.domain import accounts
+from agents_tray.presentation.card import pending_launches
+from agents_tray.presentation.card.pending_launches import PendingLaunches
+from agents_tray.presentation.shell.agent_actions_core import PLACEHOLDER_PREFIX
+from agents_tray.presentation.texts import texts_for
+from agents_tray.protocol import api
+from agents_tray.protocol.models import (
+    Account,
+    AgentKind,
+    CrlfFacts,
+    FolderActivity,
+    FolderMapOutcomeMapped,
+    FolderMapOutcomeRefused,
+    FolderRefusal,
+    FolderReview,
+    FolderState,
+    Language,
+    LaunchOutcome,
+    LaunchOutcomeFolderNotMapped,
+    LaunchOutcomeStarted,
+)
+from agents_tray.protocol.rpc import BackendErrorCode
+from presentation.shell.fakes import (
+    NOW,
+    Params,
+    Shell,
+    make_accounts,
+    make_config,
+    make_shell,
+    raises,
+    returns,
+    settle,
+    tile,
+)
+
+EN = texts_for(Language.EN)
+RU = texts_for(Language.RU)
+SERVER = "build-server"
+SITE = "/home/user/Projects/site"
+LAUNCH = "0123456789abcdef0123456789abcdef"
+REVIEW = FolderReview(
+    machine_id=SERVER,
+    local_folder=SITE,
+    repository=True,
+    git_ignores=("bin/", "obj/"),
+    ignores=("!/.env.example",),
+    ignored_now=("bin/",),
+    crlf=CrlfFacts(files=4550, uncommitted=False),
+)
+MAPPED = FolderMapOutcomeMapped(
+    folder=FolderState(
+        machine_id=SERVER,
+        local_folder=SITE,
+        server_folder="/home/agents-tray/projects/site-0a1b2c3d",
+        activity=FolderActivity.FIRST_PASS,
+    )
+)
+NOT_MAPPED = LaunchOutcomeFolderNotMapped(review=REVIEW)
+STARTED = LaunchOutcomeStarted(launch_id=LAUNCH)
+
+
+class Watched:
+    """The launch ids the actions tell, and "New agent"'s busy look they make (as the controller feeds the card)."""
+
+    def __init__(self, shell: Shell) -> None:
+        self.started: list[str] = []
+        self.returned: list[str] = []
+        self.busy_at_calls: list[bool] = []
+        self.launches: PendingLaunches = pending_launches.NONE
+        shell.actions.launch_started.connect(self._started)
+        shell.actions.launch_call_returned.connect(self._returned)
+
+    def _started(self, launch_id: str) -> None:
+        self.started.append(launch_id)
+        self.launches = self.launches.started(launch_id, NOW)
+
+    def _returned(self, launch_id: str) -> None:
+        self.returned.append(launch_id)
+        self.launches = self.launches.settled(launch_id, NOW)
+
+
+def server_shell(language: Language = Language.EN) -> tuple[Shell, Watched]:
+    server_main = Account(
+        id=accounts.MAIN_ID, name="Main", is_main=True, created_at=NOW, agent=AgentKind.CLAUDE, machine_id=SERVER
+    )
+    state = make_accounts()
+    shell = make_shell(
+        app_config=make_config(language=language),
+        accounts_state=dataclasses.replace(state, accounts=(*state.accounts, server_main)),
+    )
+    return shell, Watched(shell)
+
+
+def launch_on_server(shell: Shell) -> None:
+    shell.actions.new_agent_on(dataclasses.replace(tile(accounts.MAIN_ID, name="Main"), machine_id=SERVER), SITE)
+
+
+def answer_in_turn(shell: Shell, *outcomes: LaunchOutcome, watched: Watched | None = None) -> None:
+    """launch.launch answered with `outcomes` in turn; `watched` notes whether "New agent" looked busy at each call."""
+    queue = iter(outcomes)
+
+    def answer(_: Params) -> object:
+        if watched is not None:
+            watched.busy_at_calls.append(watched.launches.is_busy)
+        return next(queue)
+
+    shell.backend.answers[api.LAUNCH_LAUNCH] = answer
+
+
+def test_a_folder_without_a_mapping_is_mapped_with_the_review_s_defaults_and_launched_again() -> None:
+    async def scenario() -> None:
+        shell, watched = server_shell()
+        answer_in_turn(shell, NOT_MAPPED, STARTED, watched=watched)
+        shell.backend.answers[api.FOLDERS_MAP] = returns(MAPPED)
+
+        launch_on_server(shell)
+        await settle()
+
+        assert shell.backend.methods() == [api.LAUNCH_LAUNCH, api.FOLDERS_MAP, api.LAUNCH_LAUNCH]
+        first, again = shell.backend.launched()
+        assert first == again
+        assert (again.machine_id, again.folder) == (SERVER, SITE)
+        assert shell.backend.params_of(api.FOLDERS_MAP) == [
+            {
+                "machineId": SERVER,
+                "folder": SITE,
+                "answers": {"ignores": ["!/.env.example"], "lineEndings": "crlf"},
+            }
+        ]
+        assert shell.dialogs.told() == []
+        assert watched.busy_at_calls == [True, True]
+        (placeholder, started) = watched.started
+        assert placeholder.startswith(PLACEHOLDER_PREFIX)
+        assert (started, watched.returned) == (LAUNCH, [placeholder])
+        assert watched.launches.is_busy  # until launch.settled names the started launch
+        assert not watched.launches.settled(LAUNCH, NOW).is_busy
+
+    asyncio.run(scenario())
+
+
+def test_a_tree_without_crlf_endings_is_answered_none() -> None:
+    async def scenario() -> None:
+        shell, _ = server_shell()
+        answer_in_turn(shell, LaunchOutcomeFolderNotMapped(review=dataclasses.replace(REVIEW, crlf=None)), STARTED)
+        shell.backend.answers[api.FOLDERS_MAP] = returns(MAPPED)
+
+        launch_on_server(shell)
+        await settle()
+
+        (params,) = shell.backend.params_of(api.FOLDERS_MAP)
+        assert params["answers"] == {"ignores": ["!/.env.example"], "lineEndings": "none"}
+
+    asyncio.run(scenario())
+
+
+def test_a_refused_mapping_is_told_as_a_launch_error_and_nothing_is_launched_again() -> None:
+    async def scenario() -> None:
+        for texts, language in ((EN, Language.EN), (RU, Language.RU)):
+            shell, watched = server_shell(language)
+            shell.backend.answers[api.LAUNCH_LAUNCH] = returns(NOT_MAPPED)
+            refusal = FolderMapOutcomeRefused(reason=FolderRefusal.GIT_FAILED, detail="fatal: bad object HEAD")
+            shell.backend.answers[api.FOLDERS_MAP] = returns(refusal)
+
+            launch_on_server(shell)
+            await settle()
+
+            assert shell.backend.methods() == [api.LAUNCH_LAUNCH, api.FOLDERS_MAP]
+            assert shell.dialogs.told() == [
+                (texts.launch_error, texts.format_with(texts.folder_map_refused, "fatal: bad object HEAD"))
+            ]
+            assert watched.returned == watched.started
+            assert not watched.launches.is_busy
+
+        assert EN.format_with(EN.folder_map_refused, "x") == "The folder could not be prepared on the server: x"
+        assert RU.format_with(RU.folder_map_refused, "x") == "Не удалось подготовить папку на сервере: x"
+
+    asyncio.run(scenario())
+
+
+def test_a_refusal_without_a_detail_names_its_reason() -> None:
+    async def scenario() -> None:
+        shell, _ = server_shell()
+        shell.backend.answers[api.LAUNCH_LAUNCH] = returns(NOT_MAPPED)
+        refusal = FolderMapOutcomeRefused(reason=FolderRefusal.FOLDER_MISSING, detail="")
+        shell.backend.answers[api.FOLDERS_MAP] = returns(refusal)
+
+        launch_on_server(shell)
+        await settle()
+
+        assert shell.dialogs.told() == [(EN.launch_error, EN.format_with(EN.folder_map_refused, "folderMissing"))]
+
+    asyncio.run(scenario())
+
+
+def test_a_mapping_the_backend_cannot_make_is_told_and_the_busy_look_ends() -> None:
+    async def scenario() -> None:
+        shell, watched = server_shell()
+        shell.backend.answers[api.LAUNCH_LAUNCH] = returns(NOT_MAPPED)
+        message = "build-server is not connected"
+        shell.backend.answers[api.FOLDERS_MAP] = raises(message, BackendErrorCode.MACHINE_UNAVAILABLE)
+
+        launch_on_server(shell)
+        await settle()
+
+        assert shell.dialogs.told() == [(EN.launch_error, message)]
+        assert len(watched.started) == 1
+        assert watched.returned == watched.started
+        assert not watched.launches.is_busy
+
+    asyncio.run(scenario())
+
+
+def test_a_folder_still_not_mapped_after_mapping_is_told_once_with_its_folder() -> None:
+    async def scenario() -> None:
+        shell, _ = server_shell()
+        shell.backend.answers[api.LAUNCH_LAUNCH] = returns(NOT_MAPPED)
+        shell.backend.answers[api.FOLDERS_MAP] = returns(MAPPED)
+
+        launch_on_server(shell)
+        await settle()
+
+        assert shell.backend.methods() == [api.LAUNCH_LAUNCH, api.FOLDERS_MAP, api.LAUNCH_LAUNCH]
+        assert shell.dialogs.told() == [(EN.launch_error, SITE)]
+
+    asyncio.run(scenario())
+
+
+def test_a_mapped_folder_launches_at_once_and_a_local_launch_is_not_marked() -> None:
+    async def scenario() -> None:
+        shell, watched = server_shell()
+        shell.backend.answers[api.LAUNCH_LAUNCH] = returns(STARTED)
+
+        launch_on_server(shell)
+        await settle()
+        server_marks = (list(watched.started), list(watched.returned))
+        shell.actions.new_agent(SITE)
+        await settle()
+
+        assert api.FOLDERS_MAP not in shell.backend.methods()
+        placeholder = server_marks[0][0]
+        assert server_marks == ([placeholder, LAUNCH], [placeholder])
+        assert watched.started[2:] == [LAUNCH]
+        assert watched.returned == [placeholder]
+
+    asyncio.run(scenario())
+
+
+def test_a_placeholder_settled_after_its_launch_s_own_id_keeps_the_card_busy() -> None:
+    placeholder = PLACEHOLDER_PREFIX + "1"
+    launches = pending_launches.NONE.started(placeholder, NOW)
+
+    launches = launches.started(LAUNCH, NOW).settled(placeholder, NOW)
+
+    assert launches.is_busy
+    assert not launches.settled(LAUNCH, NOW).is_busy
+    assert not pending_launches.NONE.started(placeholder, NOW).fresh(NOW + timedelta(minutes=5)).is_busy

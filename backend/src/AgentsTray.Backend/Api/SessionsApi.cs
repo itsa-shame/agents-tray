@@ -25,6 +25,9 @@ public sealed class SessionsApi(ISessionSource source, RunnerRegistry registry, 
 {
     internal ServerLaunches? Servers { get; init; }
 
+    /// <summary>The folder mappings, told of a server's agent ending its turn (a flush and an exchange follow).</summary>
+    internal Folders.FolderSync? Folders { get; init; }
+
     public async Task<SessionsSnapshot> ScanAsync(SessionsQuery query, CancellationToken cancel = default)
     {
         var since = time.GetUtcNow();
@@ -36,7 +39,9 @@ public sealed class SessionsApi(ISessionSource source, RunnerRegistry registry, 
         var parts = servers
             .Select(server => server.Data.ScanPart(server.Link is not null, query.Detailed, since))
             .OfType<ServerScanPart>();
-        return WithDetachedMarks(ScanMerge.Merge(local, parts, query));
+        var merged = WithDetachedMarks(ScanMerge.Merge(local, parts, query));
+        Folders?.ObserveSessions(merged.Sessions);
+        return merged;
     }
 
     public async Task<IReadOnlyList<RecentSession>> HistoryAsync(IReadOnlyCollection<string> excludeIds, int max,

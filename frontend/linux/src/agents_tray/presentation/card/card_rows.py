@@ -4,10 +4,12 @@
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Iterable
 from datetime import UTC, datetime
 
 from agents_tray.domain import accounts as account_rules
-from agents_tray.domain import agents, sessions
+from agents_tray.domain import agents, folders, sessions
+from agents_tray.domain.folders import FolderMark
 from agents_tray.presentation import formatting
 from agents_tray.presentation.card.models import AccountRow, LimitLevel, LimitRow, RecentRow, SessionRow
 from agents_tray.presentation.texts import Texts
@@ -18,6 +20,7 @@ from agents_tray.protocol.models import (
     AccountUsage,
     ActiveSession,
     AgentKind,
+    FolderState,
     LimitWindow,
     RecentSession,
     SessionStatus,
@@ -38,11 +41,13 @@ def session(
     accounts: AccountsState,
     show_agent: bool = False,
     now: datetime | None = None,
+    mappings: Iterable[FolderState] = (),
 ) -> SessionRow:
     """A running session's row.
 
     show_agent: whether to name the agent (more than one is installed).
     now: the moment the tooltip's "started … ago" counts from; None = now.
+    mappings: the folder mappings; a server's session in a mapping's copy says how its files stand.
     """
     parts: list[str] = []
     if show_agent:
@@ -52,6 +57,7 @@ def session(
     parts.append(sessions.folder_name(active))
     if sessions.is_detached(active):
         parts.append(texts.detached)
+    parts.append(_files_mark(active, mappings, texts))
     if agents.has_subscriptions(active.agent) and len(account_rules.of(accounts, active.agent)) > 1:
         account = account_rules.find(accounts, active.account_id, active.machine_id)
         if account is not None and account.agent == active.agent:
@@ -156,6 +162,27 @@ def recent(
         tip=tooltips.recent(finished, texts, now, accounts),
         machine_id=finished.machine_id,
     )
+
+
+def _files_mark(active: ActiveSession, mappings: Iterable[FolderState], texts: Texts) -> str:
+    """How the files of the session's folder mapping stand; empty without a mapping, in step or syncing."""
+    mapping = folders.mapping_of(mappings, active)
+    mark = folders.mark_of(mapping) if mapping is not None else None
+    match mark:
+        case FolderMark.PAUSED:
+            return texts.files_paused
+        case FolderMark.PROBLEM:
+            return texts.files_problem
+        case FolderMark.CONFLICTS:
+            return texts.files_conflicts
+        case FolderMark.PREPARING:
+            return texts.files_preparing
+        case FolderMark.FIRST_PASS:
+            return texts.files_first_pass
+        case FolderMark.STOPPED:
+            return texts.files_stopped
+        case None:
+            return ""
 
 
 def _limits(usage: AccountUsage | None, texts: Texts, now: datetime) -> tuple[LimitRow, ...]:

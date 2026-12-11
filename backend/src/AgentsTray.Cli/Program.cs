@@ -1,9 +1,13 @@
 using AgentsTray.Cli;
 using AgentsTray.Cli.Commands;
+using AgentsTray.Cli.Shim;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Services.Agents;
 using Microsoft.Extensions.Logging;
+
+// Windows: Mutagen and the folders' git run the CLI as their ssh and scp, from its mutagen-ssh folder.
+if (WindowsSshShim.ModeOf(Environment.ProcessPath) is { } shim) return ShimEntry.Run(shim, args);
 
 var paths = AppPaths.Default();
 var agents = AgentsService.Default();

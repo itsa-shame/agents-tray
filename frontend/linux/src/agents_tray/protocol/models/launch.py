@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from .._wire import BOOL, STR, Codec, Field, dict_of, enum_of, list_of, obj, opt, register, union_of
 from .enums import AgentKind, AutomationPermission, LaunchAppKind, LaunchHelperState, LaunchSettlement
+from .folders import FolderReview
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -114,6 +115,14 @@ class LaunchOutcomeFolderMissing:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class LaunchOutcomeFolderNotMapped:
+    """A launch on a server in a folder that has no copy there yet: nothing was started. The client answers the review
+    (folders.map with answers) and launches again."""
+
+    review: FolderReview
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class LaunchOutcomeHelperMissing:
     app_id: str
     name: str
@@ -164,6 +173,7 @@ type LaunchOutcome = (
     | LaunchOutcomeAppMissing
     | LaunchOutcomeHelperMissing
     | LaunchOutcomeFailed
+    | LaunchOutcomeFolderNotMapped
 )
 
 
@@ -177,6 +187,7 @@ LAUNCH_OUTCOME_CODEC: Codec[LaunchOutcome] = union_of(
         "appMissing": LaunchOutcomeAppMissing,
         "helperMissing": LaunchOutcomeHelperMissing,
         "failed": LaunchOutcomeFailed,
+        "folderNotMapped": LaunchOutcomeFolderNotMapped,
     }
 )
 
@@ -317,6 +328,12 @@ register(
 register(
     LaunchOutcomeFolderMissing,
     (Field("folder", "folder", STR),),
+)
+
+
+register(
+    LaunchOutcomeFolderNotMapped,
+    (Field("review", "review", obj(FolderReview)),),
 )
 
 

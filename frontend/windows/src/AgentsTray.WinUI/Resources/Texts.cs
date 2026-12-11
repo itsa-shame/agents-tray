@@ -167,6 +167,17 @@ public sealed partial class Texts
 
     /// <summary>A server's session no terminal here shows (a row's mark).</summary>
     public string Detached => Get();
+
+    /// <summary>The mark of a server's session whose folder's synchronization is not in step (docs/protocol/types.md, FolderState).</summary>
+    public string FilesPaused => Get();
+    public string FilesProblem => Get();
+    public string FilesConflicts => Get();
+    public string FilesPreparing => Get();
+    public string FilesFirstPass => Get();
+    public string FilesStopped => Get();
+
+    /// <summary>A launch's folder could not be mapped to the server: {0} is the refusal's detail.</summary>
+    public string FolderMapRefused => Get();
     public string Running => Get();
     public string TokensOf => Get();
     public string NoContext => Get();

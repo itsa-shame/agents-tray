@@ -63,6 +63,9 @@ if [[ -x "$current/agents-tray" ]]; then
     sleep 0.25
   done
 fi
+# Mutagen's daemon (folder mappings) goes with the backend; one a killed backend left is ended here. Only the tray's own:
+# its executable lives in the tray's data folder.
+pkill -u "$(id -u)" -f "^${XDG_DATA_HOME:-$HOME/.local/share}/AgentsTray/mutagen/[^ ]*/mutagen daemon run" 2>/dev/null || true
 
 # Each install goes into its own folder and "current" points at it: agents started from the tray
 # keep running from the folder they started in, and the status line always reaches current.

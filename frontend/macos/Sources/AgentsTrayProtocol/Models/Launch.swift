@@ -187,6 +187,7 @@ public enum LaunchOutcome: WireModel {
     case appMissing(AppMissing)
     case helperMissing(HelperMissing)
     case failed(Failed)
+    case folderNotMapped(FolderNotMapped)
 
     private enum KindKey: String, CodingKey {
         case kind = "kind"
@@ -204,6 +205,7 @@ public enum LaunchOutcome: WireModel {
         case "appMissing": self = .appMissing(try AppMissing(from: decoder))
         case "helperMissing": self = .helperMissing(try HelperMissing(from: decoder))
         case "failed": self = .failed(try Failed(from: decoder))
+        case "folderNotMapped": self = .folderNotMapped(try FolderNotMapped(from: decoder))
         default:
             throw DecodingError.dataCorruptedError(
                 forKey: .kind, in: container, debugDescription: "LaunchOutcome: unknown kind \(kind)")
@@ -236,6 +238,9 @@ public enum LaunchOutcome: WireModel {
             try value.encode(to: encoder)
         case .failed(let value):
             try container.encode("failed", forKey: .kind)
+            try value.encode(to: encoder)
+        case .folderNotMapped(let value):
+            try container.encode("folderNotMapped", forKey: .kind)
             try value.encode(to: encoder)
         }
     }
@@ -416,6 +421,30 @@ extension LaunchOutcome {
         public func encode(to encoder: any Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(error, forKey: .error)
+        }
+    }
+
+    /// A launch on a server in a folder that has no copy there yet: nothing was started. The client answers the review
+    /// (`folders.map` with answers) and launches again.
+    public struct FolderNotMapped: WireModel {
+        public let review: FolderReview
+
+        public init(review: FolderReview) {
+            self.review = review
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case review
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            review = try container.decode(FolderReview.self, forKey: .review)
+        }
+
+        public func encode(to encoder: any Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(review, forKey: .review)
         }
     }
 }

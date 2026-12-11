@@ -589,9 +589,11 @@ the system's terminal). A terminal opens with the CLI's `run`; an IDE opens the 
 terminal ([ide-helpers.md](ide-helpers.md)). A sign-in never opens an IDE: it takes the system's terminal. The request's `machineId` names the machine the
 agent runs on (the subscription's). On a server a sign-in (`signIn`) runs in a terminal here through `ssh -t`
 ([Terminals on a server](#terminals-on-a-server)). Any other launch on a server starts the agent there
-(`docs/remote-agents/PLAN.md`, Launching): the local folder's copy on the server is found or made (a folder mapping;
-`launch.prepareFolder` below; its files are synchronized from stage R6 on), the server's own launch configuration of the
-subscription is taken when the request names none, and the subscription's launch method here (by its key,
+(`docs/remote-agents/PLAN.md`, Launching): the local folder's mapping to that server is found ([Folders](#folders)); a
+folder without one is answered `folderNotMapped` with its review and nothing starts (the client answers the review with
+`folders.map`, then launches again); the call then waits for the mapping's first pass and its first history exchange
+(`folders.changed` carries the progress meanwhile; a large folder takes its time once), the server's own launch
+configuration of the subscription is taken when the request names none, and the subscription's launch method here (by its key,
 `<machineId>/<id>`) opens the local runner, `run --machine <id> --launch <launch id> --new --server-cwd <copy>`
 ([runner.md](runner.md#a-servers-session)), which attaches to the launch's new tmux session there. Answered `started`
 with the launch id (`launch.settled` follows); `folderMissing` for a local folder that is not there, `agentNotFound`
@@ -729,3 +731,104 @@ Also asked of a server's backend only, before an agent starts there:
 | Method | Parameters | Result |
 |---|---|---|
 | `launch.prepareFolder` | `name` string: a copy's name, `<the folder's own name as a slug>-<8 hex digits of its path>` | string: the copy's full path, `~/projects/<name>` of the service user, made (0700) when missing; `invalidArgument` for another name. A desktop's backend refuses it as `unsupported` |
+
+## Folders
+
+A folder mapping is a local folder and its copy on a server (`docs/remote-agents/PLAN.md`, Folders): Mutagen keeps the
+files in step (two-way-safe), git the history (each side has its own `.git`; branches, tags and `HEAD` go by `git push` /
+`git fetch` over the tray's ssh, three states per ref). Its state comes as `folders.changed`
+([FolderState](types.md#folderstate)). What is not synchronized: `.git` (folders and files), git's ignore rules as
+Mutagen's patterns (`gitIgnores`, which end with exceptions for the files git tracks although a rule matches them), then
+the mapping's own patterns (`ignores`). The copy is `~/projects/<name>` of the
+service user; a mapping lives as long as its machine or until `folders.unmap`. The history is exchanged after a pass
+settles, at an agent's turn end, every 30 s, and on demand; a ref changed on both sides is a `diverged` problem and never
+merged or moved by the tray. A folder that is not a repository is synchronized as plain files.
+
+### `folders.list`
+
+Every mapping, by machine, then local folder. Result: [FolderState](types.md#folderstate)[].
+
+### `folders.map`
+
+Without `answers`: the review of a new mapping ([FolderMapOutcome.Review](types.md#foldermapoutcomereview): git's rules, the
+proposed own patterns, the paths git ignores now, the CRLF question), nothing stored; for a folder that has a mapping, that
+mapping (`mapped`). With `answers`: the line endings settled (`lf`: the local repository switched to LF, refused as
+`uncommittedChanges` while its tree has uncommitted changes; `crlf`: the copy's repository gets `core.autocrlf=true`), the
+mapping stored, its copy made, and its preparation and first pass started in the background (`mapped`). A server that is
+not connected is `machineUnavailable`.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string: a stored server |
+| `folder` | string: a local folder, a full path |
+| `answers` | [FolderAnswers](types.md#folderanswers), optional |
+
+Result: [FolderMapOutcome](types.md#foldermapoutcome).
+
+### `folders.unmap`
+
+Ends a mapping: its session ends (after a last flush when the server is reachable), the mapping is forgotten here and the
+tray's refs under `refs/agents-tray/` of the local repository are removed. With `deleteCopy` the copy is deleted on the
+server (the server must be connected: `machineUnavailable` otherwise, and nothing changes); without, it stays there. The
+local folder is never touched. An unknown mapping is `invalidArgument`.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string |
+| `folder` | string |
+| `deleteCopy` | bool |
+
+Result: null.
+
+### `folders.setIgnores`
+
+The mapping's own patterns replaced (each checked: `invalidArgument` names a pattern Mutagen would not read). The session
+is flushed, then made again with the new list: what becomes ignored stays as it is on each side; what stops being
+ignored is merged (a file that differs on the two sides becomes a conflict).
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string |
+| `folder` | string |
+| `ignores` | string[] |
+
+Result: [FolderState](types.md#folderstate).
+
+### `folders.resolve`
+
+One conflict or diverged ref resolved ([FolderResolution](types.md#folderresolution)). A file conflict: the losing side's
+path is moved aside on its own machine (never deleted), and a flush carries the kept side over. A diverged ref: the losing
+side's ref is moved to the winner's value (its old value kept under `refs/agents-tray/kept/`), the checked-out branch's
+index reset; to merge instead, merge the server's branch here (the exchange fetched it to
+`refs/agents-tray/<machineId>/heads/<branch>`) and the next exchange moves the server forward. A path or ref the mapping
+does not report is `invalidArgument`; a server that is not connected is `machineUnavailable`.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string |
+| `folder` | string |
+| `resolution` | [FolderResolution](types.md#folderresolution) |
+
+Result: [FolderState](types.md#folderstate).
+
+### `folders.exchange`
+
+The files flushed and the history exchanged now rather than at the next round. Result: [FolderState](types.md#folderstate).
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string |
+| `folder` | string |
+
+### A server's copies
+
+Asked of a server's backend by the local one, never by clients; a desktop's backend refuses them as `unsupported`. `name`
+is a copy's name as `launch.prepareFolder` takes it.
+
+| Method | Parameters | Result |
+|---|---|---|
+| `folders.prepareCopy` | `name`, `setup` [CopySetup](types.md#copysetup) | string: the copy's full path, made (0700) when missing; with `repository` git there (`git init`, `receive.shallowUpdate=true`, the identity, `core.autocrlf=true` for `crlf`) |
+| `folders.copyRefs` | `name` | [CopyRefs](types.md#copyrefs) |
+| `folders.moveCopyRefs` | `name`, `moves` [RefMove](types.md#refmove)[] | [RefMovesOutcome](types.md#refmovesoutcome): each ref moved with its old value as a guard (`HEAD` with `symbolic-ref`), `reset --mixed` when the checked-out branch or `HEAD` moved, then the executable bit set on the files git records as executable (Mutagen copies Windows' files without it); every git there without hooks |
+| `folders.setAsideInCopy` | `name`, `path` string | string: where the path went, `~/.local/share/AgentsTray/folders/aside/<name>/<time>/<path>` |
+| `folders.removeCopy` | `name` | null: the copy deleted |

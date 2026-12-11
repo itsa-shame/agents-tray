@@ -43,6 +43,8 @@ public final class CardModel {
     public private(set) var hasAgents = true
     /// The launch methods found: each tile shows its own one's icon (set by the app; the next apply shows it).
     public var launchApps: LaunchAppsSnapshot?
+    /// The folder mappings: a server's session line marks its folder's copy (set by the app; the next apply shows it).
+    public var folders: [FolderState] = []
     /// The agents' launches whose agent has not opened yet: "New agent" looks busy while there is any.
     public private(set) var launches = PendingLaunches.none
 
@@ -102,7 +104,8 @@ public final class CardModel {
         show(shown)
 
         sessions = snapshot.sessions.map {
-            CardRows.session($0, texts: texts, accounts: accounts, showAgent: showAgent, now: snapshot.now)
+            CardRows.session($0, texts: texts, accounts: accounts, showAgent: showAgent, now: snapshot.now,
+                             folders: folders)
         }
         let working = snapshot.sessions.filter(\.working).count
         sessionSummary = texts.sessionSummary(working: working, idle: snapshot.sessions.count - working)

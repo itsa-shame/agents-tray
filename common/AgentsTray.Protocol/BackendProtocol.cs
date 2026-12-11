@@ -36,6 +36,7 @@ public static class BackendProtocol
     public const string LaunchSettled = "launch.settled";
     public const string MachinesProgress = "machines.progress";
     public const string MachinesChanged = "machines.changed";
+    public const string FoldersChanged = "folders.changed";
 
     // IMachinesApi.
     public const string MachinesList = "machines.list";
@@ -114,6 +115,19 @@ public static class BackendProtocol
     public const string LaunchSwitchCommand = "launch.switchCommand";
     public const string LaunchUninstallCommand = "launch.uninstallCommand";
     public const string LaunchPrepareFolder = "launch.prepareFolder";
+
+    // Folder mappings (docs/remote-agents/PLAN.md, Folders); the copy's methods are asked of a server's backend only.
+    public const string FoldersList = "folders.list";
+    public const string FoldersMap = "folders.map";
+    public const string FoldersUnmap = "folders.unmap";
+    public const string FoldersSetIgnores = "folders.setIgnores";
+    public const string FoldersResolve = "folders.resolve";
+    public const string FoldersExchange = "folders.exchange";
+    public const string FoldersPrepareCopy = "folders.prepareCopy";
+    public const string FoldersCopyRefs = "folders.copyRefs";
+    public const string FoldersMoveCopyRefs = "folders.moveCopyRefs";
+    public const string FoldersSetAsideInCopy = "folders.setAsideInCopy";
+    public const string FoldersRemoveCopy = "folders.removeCopy";
 
     /// <summary>
     ///     The CLI's question before <c>run</c>: <c>{agent, account, config}</c>, answered with what that launch reads

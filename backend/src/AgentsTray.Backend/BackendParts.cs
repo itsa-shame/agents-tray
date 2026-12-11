@@ -37,4 +37,6 @@ internal sealed record BackendParts(
     MachineLinks? Links,
     IAgentsService Agents,
     TrayCli Cli,
-    ServerSetupService? Setup = null);
+    ServerSetupService? Setup = null,
+    IFoldersApi? Folders = null,
+    Folders.FolderSync? FolderSync = null);

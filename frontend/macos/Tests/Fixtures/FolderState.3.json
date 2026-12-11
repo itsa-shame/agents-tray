@@ -1,0 +1,40 @@
+{
+  "machineId": "build-server",
+  "localFolder": "/home/user/notes",
+  "serverFolder": "/home/agents-tray/projects/notes-12345678",
+  "activity": "paused",
+  "conflicts": [],
+  "problems": [
+    {
+      "kind": "connection",
+      "detail": "beta polling error: unable to receive poll response: unable to read message length: unexpected EOF"
+    }
+  ],
+  "gitIgnores": [],
+  "ignores": [
+    "node_modules/",
+    "bin/",
+    "obj/",
+    "target/",
+    "build/",
+    "dist/",
+    "out/",
+    ".gradle/",
+    ".next/",
+    ".cache/",
+    "__pycache__/",
+    "*.pyc",
+    ".venv/",
+    "venv/",
+    ".idea/",
+    ".vs/",
+    "*.swp",
+    ".DS_Store",
+    "Thumbs.db",
+    "desktop.ini",
+    ".env",
+    ".env.*"
+  ],
+  "lineEndings": "none",
+  "repository": false
+}

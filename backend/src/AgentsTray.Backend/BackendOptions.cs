@@ -42,6 +42,15 @@ public sealed record BackendOptions(HostOs Os, string CliPath, bool Demo = false
     public string ServerArchives { get; init; } = Core.Services.ServerSetup.Archives.ServerArchives.DefaultFolder(AppContext.BaseDirectory);
 
     /// <summary>
+    ///     A folder holding Mutagen's pinned archive instead of the download (tests, offline use; the hash is checked all the
+    ///     same): <c>AGENTS_TRAY_MUTAGEN_ARCHIVES</c> by default; null: the download.
+    /// </summary>
+    public string? MutagenArchives { get; init; } =
+        Environment.GetEnvironmentVariable(Core.Services.FolderSync.Mutagen.MutagenVariables.ArchivesOverride) is { Length: > 0 } folder
+            ? folder
+            : null;
+
+    /// <summary>
     ///     Variables set for every ssh a setup runs, and so for the askpass CLI it starts (tests: a scratch home, so that CLI
     ///     logs there); empty in the product.
     /// </summary>

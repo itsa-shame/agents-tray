@@ -7,6 +7,9 @@ public sealed partial class CardViewModel
 {
     private PendingLaunches _launches = PendingLaunches.None;
 
+    /// <summary>The folder mappings as the backend last told them (a server's session row marks its folder's state).</summary>
+    public IReadOnlyList<Domain.Folders.FolderState> Folders { get; set; } = [];
+
     /// <summary>A launch from the card has not opened its agent yet (an IDE can take a while).</summary>
     public bool IsLaunching => _launches.IsBusy;
 

@@ -57,7 +57,7 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
         var router = new MachineRouter(() => _state.Config.Machines, _links);
         var runners = new RunnerActions(_registry, _launches, () => StopAction.CloseTab, NullLogger<RunnerActions>.Instance);
         _serverLaunches = new ServerLaunches(router, _links, _state, _launches, new IdeLaunchPasses(_paths), _watch,
-            new NoFolderSync(), Host.Current, NullLogger<ServerLaunches>.Instance);
+            new NoFolderSync(_state), NullLogger<ServerLaunches>.Instance);
         _sessions = new SessionsApi(new DemoData(Host.Current, DateTimeOffset.UtcNow), _registry, runners, null!, router,
             _links, TimeProvider.System) { Servers = _serverLaunches };
     }
@@ -110,19 +110,35 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
-    public async Task A_new_agent_on_a_server_makes_the_folder_s_copy_there_and_opens_the_local_runner_here()
+    public async Task A_folder_without_a_copy_there_is_answered_with_its_review_and_nothing_opens()
     {
         var folder = Directory.CreateDirectory(Path.Combine(_root, "My Site")).FullName;
+        var request = new LaunchRequest(folder, AccountsState.MainId, null) { MachineId = Build.Id };
+
+        var outcome = Assert.IsType<LaunchOutcome.FolderNotMapped>(await _serverLaunches.LaunchAsync(request));
+
+        Assert.Equal(folder, outcome.Review.LocalFolder);
+        Assert.Equal(Build.Id, outcome.Review.MachineId);
+        Assert.Empty(_launches.OnServer);
+        Assert.True(_state.Config.FolderMappings.IsEmpty);
+    }
+
+    [Fact]
+    public async Task A_new_agent_on_a_server_opens_the_local_runner_here_in_the_mapping_s_copy()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "My Site")).FullName;
+        var copy = ServerLike.Projects + ServerFolders.NameFor(folder, !OperatingSystem.IsLinux());
+        _state.UpdateConfig(_state.Config with
+        {
+            FolderMappings = _state.Config.FolderMappings.With(new FolderMapping(Build.Id, folder, copy))
+        });
         var request = new LaunchRequest(folder, AccountsState.MainId, null) { MachineId = Build.Id };
 
         var first = Assert.IsType<LaunchOutcome.Started>(await _serverLaunches.LaunchAsync(request));
         var second = Assert.IsType<LaunchOutcome.Started>(await _serverLaunches.LaunchAsync(request));
 
-        var mapping = Assert.Single(_state.Config.FolderMappings.Of(Build.Id));
-        Assert.Equal(folder, mapping.LocalFolder);
-        Assert.Equal(ServerLike.Projects + ServerFolders.NameFor(folder, !OperatingSystem.IsLinux()), mapping.ServerFolder);
         Assert.Equal(2, _launches.OnServer.Count);
-        Assert.All(_launches.OnServer, launch => Assert.Equal(mapping.ServerFolder, launch.Server.ServerFolder));
+        Assert.All(_launches.OnServer, launch => Assert.Equal(copy, launch.Server.ServerFolder));
         Assert.Equal(first.LaunchId, _launches.OnServer[0].Server.LaunchId);
         Assert.NotEqual(first.LaunchId, second.LaunchId);
         Assert.True(File.Exists(Path.Combine(_paths.IdeLaunchesDir, first.LaunchId!)));

@@ -6,6 +6,7 @@ from typing import Protocol
 
 from ._wire import BOOL, INT, NONE, STR, Codec, Params, encode_params, enum_of, list_of, obj, opt
 from .models import (
+    FOLDER_MAP_OUTCOME_CODEC,
     LAUNCH_OUTCOME_CODEC,
     SESSION_STOP_OUTCOME_CODEC,
     SWITCH_PLAN_CODEC,
@@ -16,6 +17,10 @@ from .models import (
     AgentKind,
     AgentVersionPref,
     CleanData,
+    FolderAnswers,
+    FolderMapOutcome,
+    FolderResolution,
+    FolderState,
     HelperInstallOutcome,
     HistoryFolders,
     HostKeyOffer,
@@ -59,6 +64,7 @@ HELPER_SILENT = "launch.helperSilent"
 LAUNCH_SETTLED = "launch.settled"
 MACHINES_PROGRESS = "machines.progress"
 MACHINES_CHANGED = "machines.changed"
+FOLDERS_CHANGED = "folders.changed"
 MACHINES_LIST = "machines.list"
 MACHINES_HOST_KEY = "machines.hostKey"
 MACHINES_TRUST_HOST_KEY = "machines.trustHostKey"
@@ -71,6 +77,14 @@ MACHINES_CLEAN = "machines.clean"
 MACHINES_REMOVE = "machines.remove"
 MACHINES_CANCEL = "machines.cancel"
 MACHINES_END_SESSION = "machines.endSession"
+# Folder mappings; the copies' methods (folders.prepareCopy, copyRefs, moveCopyRefs, setAsideInCopy, removeCopy) are
+# asked of a server's backend by the local one, never by clients.
+FOLDERS_LIST = "folders.list"
+FOLDERS_MAP = "folders.map"
+FOLDERS_UNMAP = "folders.unmap"
+FOLDERS_SET_IGNORES = "folders.setIgnores"
+FOLDERS_RESOLVE = "folders.resolve"
+FOLDERS_EXCHANGE = "folders.exchange"
 SESSIONS_SCAN = "sessions.scan"
 SESSIONS_HISTORY = "sessions.history"
 SESSIONS_RECENT_FOLDERS = "sessions.recentFolders"
@@ -334,6 +348,80 @@ _MACHINES_REMOVE_PARAMS: Params = (("machineId", STR),)
 _MACHINES_CANCEL_PARAMS: Params = (("run", STR),)
 _MACHINES_CANCEL_RESULT: Codec[bool] = BOOL
 _MACHINES_END_SESSION_PARAMS: Params = (("session", STR),)
+
+_FOLDERS_LIST_RESULT: Codec[tuple[FolderState, ...]] = list_of(obj(FolderState))
+_FOLDERS_MAP_PARAMS: Params = (
+    ("machineId", STR),
+    ("folder", STR),
+    ("answers", opt(obj(FolderAnswers))),
+)
+_FOLDERS_UNMAP_PARAMS: Params = (
+    ("machineId", STR),
+    ("folder", STR),
+    ("deleteCopy", BOOL),
+)
+_FOLDERS_SET_IGNORES_PARAMS: Params = (
+    ("machineId", STR),
+    ("folder", STR),
+    ("ignores", list_of(STR)),
+)
+_FOLDERS_RESOLVE_PARAMS: Params = (
+    ("machineId", STR),
+    ("folder", STR),
+    ("resolution", obj(FolderResolution)),
+)
+_FOLDERS_EXCHANGE_PARAMS: Params = (
+    ("machineId", STR),
+    ("folder", STR),
+)
+_FOLDER_STATE_RESULT: Codec[FolderState] = obj(FolderState)
+
+
+class FoldersApi:
+    """Folder mappings (IFoldersApi): a local folder and its copy on a server, the files kept in step by Mutagen and
+    the history by git; each mapping's state comes as folders.changed."""
+
+    def __init__(self, call: Caller) -> None:
+        self._call = call
+
+    async def list(self) -> tuple[FolderState, ...]:
+        """Every mapping, by machine, then local folder."""
+        return await self._call(FOLDERS_LIST, None, _FOLDERS_LIST_RESULT)
+
+    async def map(self, machine_id: str, folder: str, answers: FolderAnswers | None = None) -> FolderMapOutcome:
+        """Without `answers`: the review of a new mapping (or the mapping, when there is one). With them: the mapping
+        stored and its first pass started in the background."""
+        return await self._call(
+            FOLDERS_MAP, encode_params(_FOLDERS_MAP_PARAMS, machine_id, folder, answers), FOLDER_MAP_OUTCOME_CODEC
+        )
+
+    async def unmap(self, machine_id: str, folder: str, delete_copy: bool) -> None:
+        """Ends a mapping; the copy on the server is deleted with `delete_copy`, else kept. The local folder stays."""
+        return await self._call(
+            FOLDERS_UNMAP, encode_params(_FOLDERS_UNMAP_PARAMS, machine_id, folder, delete_copy), NONE
+        )
+
+    async def set_ignores(self, machine_id: str, folder: str, ignores: tuple[str, ...]) -> FolderState:
+        """The mapping's own patterns replaced; the synchronization takes them up."""
+        return await self._call(
+            FOLDERS_SET_IGNORES,
+            encode_params(_FOLDERS_SET_IGNORES_PARAMS, machine_id, folder, ignores),
+            _FOLDER_STATE_RESULT,
+        )
+
+    async def resolve(self, machine_id: str, folder: str, resolution: FolderResolution) -> FolderState:
+        """One conflict or diverged ref resolved: one side kept, the other's version moved aside."""
+        return await self._call(
+            FOLDERS_RESOLVE,
+            encode_params(_FOLDERS_RESOLVE_PARAMS, machine_id, folder, resolution),
+            _FOLDER_STATE_RESULT,
+        )
+
+    async def exchange(self, machine_id: str, folder: str) -> FolderState:
+        """The files flushed and the history exchanged now, rather than at the next round."""
+        return await self._call(
+            FOLDERS_EXCHANGE, encode_params(_FOLDERS_EXCHANGE_PARAMS, machine_id, folder), _FOLDER_STATE_RESULT
+        )
 
 
 class MachinesApi:

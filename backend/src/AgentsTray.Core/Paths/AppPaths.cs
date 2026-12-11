@@ -88,6 +88,19 @@ public sealed record AppPaths(string DataDir)
     /// </summary>
     public string InstallIdFile => Path.Combine(DataDir, "install-id");
 
+    /// <summary>
+    ///     Mutagen (docs/remote-agents/PLAN.md, decision 16), downloaded on first use: its pinned build in
+    ///     <c>&lt;version&gt;/</c>, its own data folder <c>data/</c> (<c>MUTAGEN_DATA_DIRECTORY</c>: its daemon and sessions),
+    ///     the download in <c>staging/</c>, and on macOS and Linux the ssh shim in <c>ssh/</c>.
+    /// </summary>
+    public string MutagenDir => Path.Combine(DataDir, "mutagen");
+
+    /// <summary>
+    ///     The folder mappings' own files: what a conflict's resolution moved aside (<c>aside/</c>), and an empty folder
+    ///     every git of the history exchange takes as its hooks folder (<c>no-hooks/</c>).
+    /// </summary>
+    public string FoldersDir => Path.Combine(DataDir, "folders");
+
     public const string FolderName = "AgentsTray";
 
     /// <summary>The Codex folder of a Codex subscription; the main one has none here (it is Codex's own folder).</summary>

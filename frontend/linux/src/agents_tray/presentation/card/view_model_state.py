@@ -19,7 +19,7 @@ from agents_tray.presentation.history.view_model import SessionSearchViewModel
 from agents_tray.presentation.platform import CardDirection
 from agents_tray.presentation.shell.actions import CardActions
 from agents_tray.presentation.texts import Texts
-from agents_tray.protocol.models import LaunchAppsSnapshot, RecentSession, TileLook, TileMode
+from agents_tray.protocol.models import FolderState, LaunchAppsSnapshot, RecentSession, TileLook, TileMode
 
 RECENT_SESSION_COUNT = 5
 """The recent finished sessions the card lists (pins included)."""
@@ -44,6 +44,7 @@ class CardState(Bindable):
     _default_folder: str = ""
     _direction: CardDirection = CardDirection.UPWARD
     _error: str | None = None
+    _folder_mappings: tuple[FolderState, ...] = ()
     _folder_pinned: bool = False
     _has_agents: bool = True
     _hidden_tile_count: int = 0
@@ -139,6 +140,16 @@ class CardState(Bindable):
     @launch_apps.setter
     def launch_apps(self, value: LaunchAppsSnapshot | None) -> None:
         self._launch_apps = value
+
+    @property
+    def folder_mappings(self) -> tuple[FolderState, ...]:
+        """The folder mappings: a server's session row says how the files of its folder stand (set by the controller;
+        the next apply() shows them)."""
+        return self._folder_mappings
+
+    @folder_mappings.setter
+    def folder_mappings(self, value: tuple[FolderState, ...]) -> None:
+        self._folder_mappings = value
 
     @property
     def search(self) -> SessionSearchViewModel:

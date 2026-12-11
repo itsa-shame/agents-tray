@@ -1,6 +1,7 @@
 using AgentsTray.Client.Api;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
+using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Machines;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Api;
@@ -32,11 +33,14 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
 
     public ILaunchApi Launch => _launch;
 
+    public IFoldersApi Folders => _folders;
+
     /// <summary>Ends when the current connection ends (the backend went, the channel closed, or this was disposed).</summary>
     public Task Completion => _connection.Completion;
 
     private readonly SemaphoreSlim _connecting = new(1, 1);
     private readonly IBackendConnector _connector;
+    private readonly RemoteFoldersApi _folders;
     private readonly RemoteLaunchApi _launch;
     private readonly RemoteMachinesApi _machines;
     private readonly ILogger _logger;
@@ -59,6 +63,7 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
         Settings = new RemoteSettingsApi(this);
         Installations = new RemoteInstallationsApi(this);
         _launch = new RemoteLaunchApi(this);
+        _folders = new RemoteFoldersApi(this);
     }
 
     public async ValueTask DisposeAsync()
@@ -175,6 +180,9 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
                     break;
                 case BackendProtocol.MachinesChanged:
                     _machines.OnChanged(parameters.As<MachinesChange>());
+                    break;
+                case BackendProtocol.FoldersChanged:
+                    _folders.OnChanged(parameters.As<FoldersChange>());
                     break;
             }
         }

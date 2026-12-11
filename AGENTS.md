@@ -82,6 +82,12 @@ backend\src\AgentsTray.Domain     net10.0, no references: the domain models, wit
                           MachineProgress (SetupStep, StepState), SetupFailure + SetupFailureReason (typed; the detail is
                           raw text), MachinesChange, RunIds; a server's link (R4): MachineConnection +
                           MachineConnectionState (connecting, connected, unreachable, needs update), ServerProblem
+  Folders\                folder mappings as the clients see them (docs/remote-agents/PLAN.md, R6): FolderState (activity:
+                          preparing, first pass, in step, syncing, paused, stopped; progress, conflicts with each side's
+                          facts, typed problems, git's rules and the own patterns, line endings), FoldersChange, FolderReview
+                          (+ CrlfFacts) and FolderAnswers, FolderMapOutcome (review | mapped | refused: FolderRefusal),
+                          FolderResolution + FolderKeep, FolderIgnores (.git always, the default list for a folder without
+                          git, what Mutagen reads); a server's copies: CopySetup, CopyRefs, RefMove, RefMovesOutcome
   Launch\                 LaunchConfig (+ arguments, variables), AgentLaunchConfigs (per agent, per subscription),
                           LaunchConfigs, the keys and items the repositories hand out, LaunchPresets, LaunchQuery +
                           LaunchSettings (what one launch reads, from the app's state or the database); LaunchRequest,
@@ -116,7 +122,9 @@ common\AgentsTray.Protocol  net10.0, references Domain: the backend as a client 
                           servers; adding, updating and cleaning a server: host key, public keys, probe, setUp, update,
                           clean, remove, cancel, endSession; Progress and Changed), ISessionsApi (scan, history, recent folders, focus, stop), ISubscriptionsApi,
                           ISettingsApi, IInstallationsApi (snapshot, scans, feeds, plans, freeze), ILaunchApi (the
-                          terminals, ScriptFailed; the `*Command` methods a server's backend answers); a call about what
+                          terminals, ScriptFailed; the `*Command` methods a server's backend answers); IFoldersApi (folder
+                          mappings: list, map, unmap, setIgnores, resolve, exchange, Changed; the copies' methods a server's
+                          backend answers); a call about what
                           belongs to a machine names it (a `machineId` parameter first, or the id the value it takes
                           carries; null = this computer); protocol 4: settings and a scan's usage name a subscription by
                           its key, IBackendState.Servers (each server's own settings: ServerSettings), BackendStateViews
@@ -167,10 +175,10 @@ backend\src\AgentsTray.Backend    net10.0: the Protocol's API over Core and Pers
                           (this computer's calls here, a stored server's to its backend with a time limit and its typed
                           errors, a server not connected or an unknown id machineUnavailable), ServerTerminals (a sign-in,
                           setup-token, a CLI's install, switch or uninstall on a server: its LaunchCommand through ssh -t in
-                          a local terminal, the subscription's or the default launch method's), ServerLaunches (R5: an
-                          agent on a server: the folder's mapping found or made with launch.prepareFolder there, the
-                          IFolderSync seam (NoFolderSync until R6), the launch's pass, the launch method running run
-                          --machine; sessions.attach of a detached session), IServerConnector, SshConfigSync (the tray's SSH configuration written at
+                          a local terminal, the subscription's or the default launch method's), ServerLaunches (R5, R6: an
+                          agent on a server: the folder's mapping (none: the launch answers folderNotMapped with its
+                          review), its first pass waited for through IFolderSync, the launch's pass, the launch method
+                          running run --machine; sessions.attach of a detached session), IServerConnector, SshConfigSync (the tray's SSH configuration written at
                           the start and when the stored servers change), ServerConnector + SshRelayConnector + ServerLink
                           (the local side of a server: `ssh … relay`, hello, protocol and build checked, RemoteBackend
                           over the ssh process; failures MachineUnavailable with a ServerConnectException + ServerProblem
@@ -178,6 +186,15 @@ backend\src\AgentsTray.Backend    net10.0: the Protocol's API over Core and Pers
                           setup saves a server, a clean or a remove forgets it with its folder mappings), MachinesWatch
                           (machines.changed when the stored servers change; MachinesApi also when a link's state does),
                           ServerVerifier (setup's check through ServerConnector: key login, relay, hello, build);
+                          Folders\ (R6, docs/protocol/methods.md Folders): FolderSync (one FolderWorker per stored mapping,
+                          made and ended with the settings; a loop reading the daemon's sessions every 1 – 2 s, ending
+                          sessions no mapping has, publishing folders.changed; the launch's wait; map, unmap, setIgnores,
+                          resolve, exchange), FolderWorker + FolderWork (a mapping: Mutagen ready, the copy prepared, the
+                          session made, the history exchanged after a flush every 30 s, at a turn's end and on demand,
+                          git's rules followed), HistoryExchange (one exchange: refs both sides, objects pushed and fetched,
+                          guarded moves, the base kept without publishing), MutagenHost (the download, the shim, the daemon),
+                          FolderReviews, FolderContext, TurnEnds (a server's agent ending its turn, from the scans);
+                          Api\FoldersApi (desktop) and ServerFoldersApi (a server's copies);
                           Sessions\: ISessionSource (LiveSessionSource: the sessions and history services;
                           the demo's), ScanMerge (this computer's scan and history with the servers' parts), SessionStopper (the session's runner, else the process tree, W4);
                           SessionsApi also names a server's session's launch from its runner (server mode) and marks a
@@ -299,6 +316,22 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
                           --scope; AttachEnvironment: no TMUX, a UTF-8 locale, a TERM the server describes),
                           AttachCommands (the local runner's ssh command, the server's run in the session),
                           ServerProjects (~/projects/<name> of the service user, 0700)
+    FolderSync\           folder mappings' parts (docs/remote-agents/PLAN.md, R6; measurements/s4-s5-folders.md): Mutagen\
+                          (MutagenRelease: 0.18.1, each system's archive and SHA-256; MutagenFiles: <data>/mutagen;
+                          MutagenDownload: resumable, the sandbox's URLs; MutagenInstaller: the override folder or the
+                          download, the hash, two files unpacked; MutagenDaemon: `daemon run` as the backend's child, a
+                          kill-on-close job on Windows, a left-over daemon stopped first; MutagenCli: never autostarting,
+                          never the user's global configuration, two-way-safe, ignores from a YAML file; MutagenJson:
+                          `sync list` in machine form; SshShim: the sh scripts on macOS and Linux, the CLI's mutagen-ssh
+                          on Windows; MutagenVariables; SessionNames), Git\ (GitRunner: no hooks, no prompt, C messages;
+                          GitRepository: refs, open operations, guarded moves, the index after a move; GitIgnores +
+                          GitIgnoreRules: git's rules as Mutagen's patterns; GitTrackedExceptions: the tracked files
+                          a rule matches brought back after the rules; GitLineEndings: CRLF facts, the switch to LF;
+                          GitTransport: push into the copy's refs/agents-tray/in/, fetch into refs/agents-tray/<machine>/;
+                          GitExecutable), History\ (RefExchange: three states per ref; ExchangePlan, DivergedRef),
+                          Copies\ (ServerCopies: a server backend's copies, git set up, refs moved, paths set aside, removed;
+                          ExecutableBits: git's 100755 files given their bit), Helpers\ (SessionStates: a Mutagen session
+                          as the clients' state; SetAside: a conflict's losing side moved aside), Models\
     ServerSetup\          IServerSetupService + ServerSetupService: setting a server up, updating and cleaning it
                           (docs/remote-agents/PLAN.md, R3); runs off the caller's thread, one per session, server and
                           address, each step reported (Progress), its outcome typed. Scripts\: the server-side POSIX sh
@@ -403,6 +436,11 @@ backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|an
                           session that is gone; errors on stderr only), AskpassCommand (ssh's SSH_ASKPASS: Program comes here whenever
                           AGENTS_TRAY_ASKPASS is set and no command is named; prints the backend's password for that
                           reference, nothing else)
+  Shim\                   Windows: the CLI as Mutagen's and git's ssh and scp, started from its mutagen-ssh\ folder
+                          (ssh.exe and scp.exe there are application hosts the project makes with the SDK's CreateAppHost
+                          task, running ..\agents-tray-cli.dll): WindowsSshShim (the system's ssh with -F and BatchMode,
+                          stdin and stdout handed on, the remote command's exit code from a marker line on stderr; scp as
+                          ssh … cat with the size checked), ShimArguments, ShimEntry (no log of its own)
   Relay\                  ByteRelay (stdin -> channel, channel -> stdout, each chunk flushed, until either side closes),
                           RelayEnd
   Runner\                 run as the session's runner (docs/protocol/runner.md): RunnerSession (attaches to the backend
@@ -592,13 +630,17 @@ backend\tests\AgentsTray.Backend.Tests   the backend's own parts: the made-up ba
                           it, the askpass question), the links to servers (Machines\MachineLinksTests over FakeServers,
                           made-up backends standing for the servers: connected from the first client, states, merged
                           state and scans, routing, a hanging server holding nothing back, two machines with `main`), the
-                          host's lifetime rule and switches (Lifetime)
+                          host's lifetime rule and switches (Lifetime), folder mappings' turn ends and their API's
+                          refusals (Folders)
 common\AgentsTray.Protocol.Tests   every model the protocol carries written and read back (Json)
 backend\tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return early elsewhere): the agents and their parts,
                           the services (subscriptions, settings, launch and run planning, sessions and history, status
                           lines, installations' feeds and plans, server setup: the scripts' composition and parameters,
                           the wrapper, ssh's and sudo's refusals by their measured texts, the probe, records, archives,
-                          keys, sessions, and the flows against a scripted server (FakeSsh): retries, cancel, scrubbing)
+                          keys, sessions, and the flows against a scripted server (FakeSsh): retries, cancel, scrubbing;
+                          folder sync: Mutagen's release, install (a made-up archive) and resumable download (a loopback
+                          server), its CLI's command lines and list, the sessions' states, git's rules as patterns, the
+                          three-state exchange, real git in scratch repositories: refs, guarded moves, CRLF, a copy)
                           on scratch folders, and everything under them;
                           Services\<Feature>\ mirrors Core's features, the other folders Core's top (Platform, Paths,
                           Processes, Instance, Logging)
@@ -648,6 +690,14 @@ backend\tests\AgentsTray.Remote.IntegrationTests   remote agents against a real 
                           session of the subscription, the server's backend killed under both, one ending by itself, one
                           stopped from here (process group, tmux session and local runner gone); a launch while the
                           server is unreachable starts nothing; a setup-token terminal closed leaves nothing there.
+                          FolderSyncTests (R6, debian:12-slim and ubuntu:26.04, the real Mutagen): a made-up repository
+                          mapped through the API (the review, the first pass), edits each way, ignored output staying on
+                          its side, a .gitignore change, the executable bit, commits and branches each way with clean
+                          statuses, diverged history reported and resolved, conflicts of three shapes resolved, the server
+                          frozen and back, a launch waiting for its first pass and an agent's turn's file arriving, the
+                          backend restarted, CRLF kept and switched, unmap keeping and deleting the copy, the machine
+                          removed or cleaned with its sessions; TestRepo, FolderDriver. RealFolderSyncTests (Needs=Server):
+                          a shallow clone of a public repository on a real machine, timings, a cut connection.
                           RealServerTests
                           (trait Needs=Server, does nothing unless AGENTS_TRAY_TEST_SERVER, _LOGIN, _PASSWORD and _KEY name
                           a real Debian/Ubuntu machine with systemd and a sudo login; _LOG mirrors its log to a file):
@@ -689,7 +739,9 @@ scripts\install.ps1 | install-macos.sh | install-linux.sh   build from this clon
 scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI + backend into one folder (Linux: the
                           package and source installers stage the client and publish the CLI and the backend beside it;
                           macOS: the CLI and the backend inside the bundle, Contents/Helpers, signed with it); the
-                          deploy scripts wait for the backend to go with the app before they replace it. Each also
+                          deploy scripts wait for the backend to go with the app before they replace it, and end a
+                          Mutagen daemon of the tray's own (its executable under <data>/mutagen/) that a killed backend
+                          left (on Windows a job ends it with the backend anyway). Each also
                           builds the server part of remote agents, x64 and arm64, with package-linux-server.sh from the
                           same checkout (decision 23 of docs/remote-agents/PLAN.md): server\ beside the backend
                           (Windows, Linux: app/server in the package, server/ in the source installer's folder), the
@@ -867,7 +919,10 @@ State outside the repository (never commit, never reset without asking). `<data>
 | `<data>/token.key` | a server-mode backend's subscription token key (64 hex digits, 0600), there instead of a key ring; a desktop has none |
 | `<data>/install-id` | this tray install's id (32 hex digits, written once): the owner every server's install record names; a server part of another id is another install's (clean only) |
 | `~/.ssh/id_ed25519_agents_tray` (`_2`, `_3`…) + `.pub` | a key pair `machines.createKey` made (ssh-keygen, no passphrase) under a name no file had; the tray writes nothing else in `~/.ssh` |
-| on a set-up server | the service user `agents-tray` (home: `.local/lib/agents-tray/<build>/` + `current`, `.local/share/AgentsTray/` (with `tmux/`: the tray's tmux socket `sessions` and `tmux.conf`, written by `attach`), `.local/bin/` the agents' CLIs, `projects/<name>-<id>/` the copies of local folders (empty until R6), `.local/lib/agents-tray/dotfiles` what the installers changed, `jobs/` its jobs), the agents' status lines (`~/.claude/settings.json`, Antigravity's settings when it is there) naming the server's CLI through `current`, written by the server's backend at its start, the root helper `/usr/local/lib/agents-tray-remote/agents-tray-remote`, its rule `/etc/sudoers.d/agents-tray-remote`, the install record `/var/lib/agents-tray-remote/install.json` (+ `packages-before`), root's jobs `/run/agents-tray-remote/jobs/` (until a clean or a reboot), linger for the service user. A full clean removes all of it and the packages the record names |
+| on a set-up server | the service user `agents-tray` (home: `.local/lib/agents-tray/<build>/` + `current`, `.local/share/AgentsTray/` (with `tmux/`: the tray's tmux socket `sessions` and `tmux.conf`, written by `attach`), `.local/bin/` the agents' CLIs, `projects/<name>-<id>/` the copies of local folders (each with its own `.git`; `~/.local/share/AgentsTray/folders/aside/` what a conflict's resolution moved aside there; `~/.mutagen/` Mutagen's agent, put there by Mutagen), `.local/lib/agents-tray/dotfiles` what the installers changed, `jobs/` its jobs), the agents' status lines (`~/.claude/settings.json`, Antigravity's settings when it is there) naming the server's CLI through `current`, written by the server's backend at its start, the root helper `/usr/local/lib/agents-tray-remote/agents-tray-remote`, its rule `/etc/sudoers.d/agents-tray-remote`, the install record `/var/lib/agents-tray-remote/install.json` (+ `packages-before`), root's jobs `/run/agents-tray-remote/jobs/` (until a clean or a reboot), linger for the service user. A full clean removes all of it and the packages the record names |
+| `<data>/mutagen/` | Mutagen (docs/remote-agents/PLAN.md, decision 16), downloaded on first use and checked against its pinned SHA-256: `0.18.1/` (`mutagen(.exe)`, `mutagen-agents.tar.gz`, `installed`), `data/` (its own `MUTAGEN_DATA_DIRECTORY`: the daemon's lock and channel, the sessions; never `~/.mutagen`), `staging/` (a download in progress, resumed), `configs/` (a new session's ignore file for a moment), `ssh/` (macOS, Linux: the ssh and scp scripts adding `-F <data>/ssh/config`). The daemon runs as the backend's child while a mapping exists |
+| `<data>/folders/` | `aside/<copy>/<time>/…` (a conflict's losing side here, moved aside, kept until removed by hand), `no-hooks/` (empty: every git of the exchange runs with it as its hooks folder) |
+| `refs/agents-tray/` in a mapped repository | `<machine>/heads/…` the server's value of a diverged branch (to merge from), `kept/<time>/…` a value a resolution replaced; removed for that machine on unmap. The copy has `in/` (the exchange's objects, emptied after each move) and `kept/` |
 | `<data>/ide/` | the IDE launches' one-time passes (docs/protocol/ide-helpers.md; the helpers talk JSON-RPC on the backend's channel): `launches/<id>` (one-time passes: `run --launch <id>` uses one up, so a terminal an IDE restores starts nothing) |
 | `~/.vscode/extensions/agentstray.agents-tray-launcher-<version>/` (and Insiders', VSCodium's, Cursor's folders) | the VS Code extension, installed from Settings › Launch › Method through the build's `--install-extension` |
 | `<IDE plugins folder>/agents-tray-launcher/lib/agents-tray-launcher.jar` | the JetBrains plugin, unpacked from its ZIP by Settings › Launch › Method (`%APPDATA%\JetBrains\<IDE><version>\plugins`, `~/Library/Application Support/JetBrains/<IDE><version>/plugins`, `~/.local/share/JetBrains/<IDE><version>`) |
@@ -1427,6 +1482,23 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   `CGWindowListCopyWindowInfo` (e.g. through `osascript -l JavaScript`) showed it. The card is `Stationary` ("unaffected
   by Exposé") instead.
 
+- **Mutagen starts a daemon from any command** when none answers, with that command's environment, unless
+  `MUTAGEN_DISABLE_AUTOSTART=1`; and every `sync create` reads `~/.mutagen.yml` unless `--no-global-configuration`. The
+  tray sets both, so its daemon is always the backend's child with the tray's variables.
+- **`--ignore-vcs` skips `.git` folders, not `.git` files**: a submodule's or a worktree's `.git` file was copied to the
+  server, and git there then failed on everything ("not a git repository"). The pattern `.git` is always first.
+- **Git's ignored paths are not git's rules**: `ls-files --ignored` names what is ignored now (and whole folders whose files
+  happen to be ignored); a build folder or a `.env` made later would be copied. The mappings give Mutagen git's rules,
+  translated (a subfolder's `.gitignore` anchored there), and show the paths only in the review.
+- **Mutagen copies Windows' files 0600 without the executable bit**; git on the server then lists every executable script
+  as changed. The server's copy gives git's 100755 files their bit after each exchange; Mutagen keeps a bit set there.
+- **Git for Windows checks out CRLF by default** (`core.autocrlf=true` in its system configuration): most Windows
+  repositories ask decision 19's question. The server's git with `core.autocrlf=true` reads them as clean.
+- **Git Bash converts arguments that start with `/`** (`--ignore /bin/` became `C:/Program Files/Git/usr/bin/`) when it runs
+  a Windows program: measuring Mutagen from Git Bash needs `MSYS_NO_PATHCONV=1`. The product passes its arguments directly.
+- **A named pipe lingers after its server in the same process**: a test that starts a backend again on the same instance
+  folder could not listen ("access denied"); the folder tests give the second backend another channel.
+
 ## Testing and verification
 
 ```powershell
@@ -1447,7 +1519,10 @@ dotnet test backend\tests\AgentsTray.Remote.IntegrationTests   # needs Docker wi
                                                              # relay on 4 images, setup on 5 + the cases, R4's flow
                                                              # (RemoteAgentsTests, ~6 min), R5's sessions on
                                                              # ubuntu:22.04 and 26.04 (RemoteSessionsTests, Windows
-                                                             # only: a pseudo console; ~2 min each), ~55 min;
+                                                             # only: a pseudo console; ~2 min each), R6's folders on
+                                                             # debian:12-slim and ubuntu:26.04 (FolderSyncTests, Windows
+                                                             # only; ~4 min each; Mutagen's archive from
+                                                             # AGENTS_TRAY_MUTAGEN_ARCHIVES, else downloaded), ~65 min;
                                                              # AGENTS_TRAY_TEST_AGENTS=1 adds the vendors' installers
                                                              # (1.1 GB of downloads, ~8 min more)
 cd e2e; pnpm install; pnpm test                             # end-to-end: builds the test build, runs the specs
@@ -1504,6 +1579,11 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   string must be the backend's: a Debug backend and the script both take the SDK's `<Version>+<commit>` of the same
   checkout; a macOS bundle's backend has build-app.sh's, so set `AGENTS_TRAY_BUILD` to the bundle's `AgentsTrayBuild`
   (Info.plist) for the script, or setup's check fails with `buildMismatch`.
+- Folder mappings from a Debug run or in tests: Mutagen is downloaded (102 MB) into `<data>/mutagen` on the first mapping;
+  `AGENTS_TRAY_MUTAGEN_ARCHIVES=<folder>` names a folder holding the pinned archive (`mutagen_<os>_<arch>_v0.18.1.tar.gz`,
+  the release's own file; its SHA-256 is checked all the same) instead. On Windows the CLI's build puts `mutagen-ssh\ssh.exe`
+  and `scp.exe` beside it (and so beside every project that references it): Mutagen's ssh. A backend's daemon runs only
+  while it has a mapping, under its own data folder; `mutagen` commands of a person's own never see it.
 - Changing the settings schema (an entity or its configuration): add a migration and raise
   `AppDatabase.SchemaVersion` to the number of migrations; tests fail on each step left out
   (`Every_model_change_has_a_migration`, `The_schema_version_counts_the_migrations_and_is_kept_in_the_file`).
