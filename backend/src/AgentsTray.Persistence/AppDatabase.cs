@@ -1,6 +1,9 @@
+using System.Diagnostics;
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AgentsTray.Persistence;
 
@@ -29,21 +32,34 @@ public sealed class AppDatabase(string file)
     private readonly string _connectionString = ConnectionString(file);
     private readonly DbContextOptions<AppDbContext> _options = Options(ConnectionString(file));
 
+    /// <summary><see cref="Migrate(ILogger)" /> without a log.</summary>
+    /// <exception cref="StorageException">The file cannot be opened, is not a database, or a migration failed.</exception>
+    public void Migrate()
+    {
+        Migrate(NullLogger.Instance);
+    }
+
     /// <summary>
     ///     Creates the folder and the database when they are missing, applies the migrations it lacks and switches it to
     ///     WAL. A file already at <see cref="SchemaVersion" /> (or newer: a later version wrote it) is left as it is
     ///     without starting EF Core: the CLI opens the database on every agent launch. The app and the CLI both call it
-    ///     before their first use; EF Core's migration lock lets one of them migrate at a time.
+    ///     before their first use; EF Core's migration lock lets one of them migrate at a time. A migration (or a new
+    ///     file) is logged with its schemas and how long it took, since an upgrade changes the user's settings file once
+    ///     and the log is where a problem after it is traced back; an up-to-date file logs nothing.
     /// </summary>
     /// <exception cref="StorageException">The file cannot be opened, is not a database, or a migration failed.</exception>
-    public void Migrate()
+    public void Migrate(ILogger logger)
     {
         if (Path.GetDirectoryName(FilePath) is { Length: > 0 } folder) Directory.CreateDirectory(folder);
 
         StorageGuard.Run(() =>
         {
-            if (Pragma("user_version") >= SchemaVersion) return;
+            // Read before the first connection, which makes an empty file where there was none.
+            var created = !File.Exists(FilePath) || new FileInfo(FilePath).Length == 0;
+            var from = Pragma("user_version");
+            if (from >= SchemaVersion) return;
 
+            var started = Stopwatch.GetTimestamp();
             using (var context = CreateContext())
             {
                 context.Database.Migrate();
@@ -51,6 +67,7 @@ public sealed class AppDatabase(string file)
 
             Pragma("journal_mode = wal");
             Pragma("user_version = " + SchemaVersion.ToString(CultureInfo.InvariantCulture));
+            LogMigrated(logger, created ? null : from, Stopwatch.GetElapsedTime(started));
         });
     }
 
@@ -78,6 +95,18 @@ public sealed class AppDatabase(string file)
     internal static DbContextOptions<AppDbContext> OptionsFor(string file)
     {
         return Options(ConnectionString(file));
+    }
+
+    /// <param name="from">The file's schema before; null: the file was made now.</param>
+    private static void LogMigrated(ILogger logger, long? from, TimeSpan took)
+    {
+        var milliseconds = (long)took.TotalMilliseconds;
+        if (from is { } before)
+            logger.LogInformation("settings database: migrated schema {From} -> {To} in {Milliseconds} ms", before,
+                SchemaVersion, milliseconds);
+        else
+            logger.LogInformation("settings database: created schema {To} in {Milliseconds} ms", SchemaVersion,
+                milliseconds);
     }
 
     /// <summary>Runs a pragma on a plain connection, past EF Core; its first value, as a number (0 when it has none).</summary>

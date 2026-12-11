@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Persistence.Tests;
 
@@ -22,6 +23,20 @@ public class AppDatabaseTests
         Assert.Equal(Tables, SqliteProbe.Strings(database.FilePath,
             "select name from sqlite_master where type = 'table' and name not like 'sqlite_%' " +
             "and name not like '\\_\\_EF%' escape '\\' order by name"));
+    }
+
+    [Fact]
+    public void A_new_file_logs_the_schema_it_was_created_with()
+    {
+        using var dir = new TempDir();
+        var database = new AppDatabase(dir.Combine("agents-tray.db"));
+        var logger = new ListLogger<AppDatabaseTests>();
+
+        database.Migrate(logger);
+
+        var line = Assert.Single(logger.Lines);
+        Assert.Equal(LogLevel.Information, line.Level);
+        Assert.Matches($@"^settings database: created schema {AppDatabase.SchemaVersion} in \d+ ms$", line.Text);
     }
 
     [Fact]

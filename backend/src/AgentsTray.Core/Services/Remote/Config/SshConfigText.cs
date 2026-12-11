@@ -11,8 +11,11 @@ namespace AgentsTray.Core.Services.Remote.Config;
 ///     The text of the tray's SSH configuration (docs/remote-agents/PLAN.md, decision 8): one <c>Host</c> entry per
 ///     server, named <c>agents-tray-&lt;id&gt;</c>, with its address, port, user, identity file (when one is stored),
 ///     the known hosts (the tray's file, then the user's), strict host key checking and keep-alive; then an
-///     <c>Include</c> of the user's own configuration. ssh takes the first value it reads for each keyword, so the
-///     tray's entries win for its own hosts and the user's file adds what they leave open (a jump host, an agent).
+///     <c>Include</c> of the user's own configuration under <c>Match all</c>. ssh takes the first value it reads for
+///     each keyword, so the tray's entries win for its own hosts and the user's file adds what they leave open (a jump
+///     host, an agent) for every host. Without the <c>Match all</c> the <c>Include</c> would belong to the last
+///     <c>Host</c> entry (OpenSSH reads an <c>Include</c> inside a block as part of it): the user's file would reach
+///     only that server, and neither the other servers nor a setup login of another address would see it.
 /// </summary>
 public static class SshConfigText
 {
@@ -30,8 +33,8 @@ public static class SshConfigText
     private static readonly string[] Header =
     [
         "# Agents tray's SSH configuration: one Host entry per server it reaches. The tray writes this file again",
-        "# whenever its servers change, so edits here are lost. Your own configuration is included at the end and",
-        "# never edited by the tray."
+        "# whenever its servers change, so edits here are lost. Your own configuration is included at the end, for",
+        "# every host, and never edited by the tray."
     ];
 
     /// <summary>A server's <c>Host</c> name.</summary>
@@ -61,6 +64,7 @@ public static class SshConfigText
         }
 
         lines.Add("");
+        lines.Add("Match all");
         lines.Add($"Include {include}");
         return string.Join('\n', lines) + "\n";
     }

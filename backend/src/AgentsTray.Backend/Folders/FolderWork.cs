@@ -1,4 +1,5 @@
 using AgentsTray.Backend.Machines;
+using AgentsTray.Core.IO;
 using AgentsTray.Core.Services.FolderSync.Git;
 using AgentsTray.Core.Services.FolderSync.Models;
 using AgentsTray.Core.Services.FolderSync.Mutagen;
@@ -83,8 +84,9 @@ internal sealed partial class FolderWorker
             rules = _gitRules;
         }
 
+        // Mutagen gets the folder's real path: a root reached through a link is not one it watches as a folder.
         var spec = new MutagenSessionSpec(SessionName, SessionNames.Labels(current.MachineId, CopyName),
-            current.LocalFolder, SshConfigText.HostOf(current.MachineId), current.ServerFolder,
+            RealPath.Of(current.LocalFolder), SshConfigText.HostOf(current.MachineId), current.ServerFolder,
             FolderIgnores.Effective(rules, current.Ignores));
         await Task.Run(() => context.Host.Cli!.Create(spec)).ConfigureAwait(false);
         lock (_gate)

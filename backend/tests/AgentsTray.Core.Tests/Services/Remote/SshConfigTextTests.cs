@@ -21,8 +21,8 @@ public sealed class SshConfigTextTests
         Assert.Equal(
             """
             # Agents tray's SSH configuration: one Host entry per server it reaches. The tray writes this file again
-            # whenever its servers change, so edits here are lost. Your own configuration is included at the end and
-            # never edited by the tray.
+            # whenever its servers change, so edits here are lost. Your own configuration is included at the end, for
+            # every host, and never edited by the tray.
 
             Host agents-tray-build
                 HostName 203.0.113.10
@@ -36,6 +36,7 @@ public sealed class SshConfigTextTests
                 ServerAliveCountMax 3
                 ConnectTimeout 10
 
+            Match all
             Include ~/.ssh/config
 
             """.ReplaceLineEndings("\n"), text);
@@ -86,7 +87,7 @@ public sealed class SshConfigTextTests
             SshUserFiles.Default, HostOs.Linux);
 
         Assert.DoesNotContain("\nHost ", text);
-        Assert.EndsWith("\nInclude ~/.ssh/config\n", text);
+        Assert.EndsWith("\nMatch all\nInclude ~/.ssh/config\n", text);
     }
 
     [Fact]
@@ -108,6 +109,19 @@ public sealed class SshConfigTextTests
         Assert.Throws<ArgumentException>(() =>
             SshConfigText.Of([Build], KnownHosts, new SshUserFiles("/home/user/${HOME}/config", "~/.ssh/known_hosts"),
                 HostOs.Linux));
+    }
+
+    [Fact]
+    public void The_user_s_configuration_is_included_for_every_host_after_the_last_entry()
+    {
+        var other = ServerMachine.Server("lab", "Lab", new SshEndpoint("203.0.113.11", 22, "agents-tray", null));
+
+        var text = SshConfigText.Of([Build, other], KnownHosts, SshUserFiles.Default, HostOs.Linux);
+
+        // An Include inside a Host block would belong to that block only: Match all closes the last entry first.
+        var lines = text.Split('\n');
+        Assert.Equal(["Match all", "Include ~/.ssh/config", ""], lines[^3..]);
+        Assert.True(Array.LastIndexOf(lines, "Host agents-tray-lab") < Array.IndexOf(lines, "Match all"));
     }
 
     [Fact]
