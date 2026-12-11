@@ -7,7 +7,8 @@
 
 .PARAMETER Source
   Folder with the published app and agents-tray-cli.exe (default: app\ beside this script, as in the
-  release archive).
+  release archive). Everything in it is copied, server\ (the server part of remote agents) included;
+  an update removes the old files first, so server\ holds this version's archives only.
 
 .PARAMETER Autostart
   Also put a shortcut into the user's Startup folder.
@@ -22,7 +23,8 @@
   Install somewhere else (default: %LOCALAPPDATA%\Programs\AgentsTray).
 
 .PARAMETER Uninstall
-  Remove the status lines, the Startup shortcut and the installed files. The data folder stays.
+  Remove the status lines, the Startup shortcut and the installed files (server\ with them). The data
+  folder stays.
 #>
 [CmdletBinding(DefaultParameterSetName = 'Install')]
 param(

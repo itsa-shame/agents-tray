@@ -9,7 +9,7 @@ public sealed record MachineProgress(string Run, SetupStep Step, StepState State
     /// <summary>The agent of an <see cref="SetupStep.Agent" /> step.</summary>
     public AgentKind? Agent { get; init; }
 
-    /// <summary>Lines the step printed since its last notification (raw, scrubbed of the password); null for none.</summary>
+    /// <summary>A line the step printed, one line a notification (raw, scrubbed of the password); null for none.</summary>
     public string? Output { get; init; }
 
     /// <summary>Why the step failed (<see cref="StepState.Failed" />).</summary>

@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
   Builds Agents tray for Windows from this clone and installs it into
-  %LOCALAPPDATA%\Programs\AgentsTray (publish-windows.ps1 + deploy.ps1): registers its status-line
-  helper in Claude Code's settings.json (and in the Antigravity CLI's, when that is installed) and
-  starts it. See README.md.
+  %LOCALAPPDATA%\Programs\AgentsTray (publish-windows.ps1 + deploy.ps1; the server part of remote
+  agents in server\, built through Git for Windows' bash): registers its status-line helper in Claude
+  Code's settings.json (and in the Antigravity CLI's, when that is installed) and starts it. See README.md.
 
 .PARAMETER Autostart
   Also put a shortcut into the user's Startup folder.

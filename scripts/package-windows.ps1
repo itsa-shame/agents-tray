@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
   Builds the Windows release archive of Agents tray: agents-tray-<version>-win-x64.zip holding the
-  published app and CLI in app\ (publish-windows.ps1) and the installer install.ps1 (deploy.ps1, which
+  published app, CLI and backend in app\, with the server part of remote agents in app\server\
+  (publish-windows.ps1; it needs Git for Windows' bash), and the installer install.ps1 (deploy.ps1, which
   installs from the app\ beside it). The version is <Version> from common/Directory.Build.props.
 
 .PARAMETER OutDir

@@ -254,7 +254,7 @@ Where a step of a run is.
 | `unavailable` |
 | `failed` |
 
-`running` (with `output`: what it printed since its last notification), `done`, `skipped` (nothing to do), `unavailable` (the server cannot have it: linger without systemd; the run goes on), `failed` (with `failure`; the run ends).
+`running` (with `output`: a line it printed, one line a notification), `done`, `skipped` (nothing to do), `unavailable` (the server cannot have it: linger without systemd; the run goes on), `failed` (with `failure`; the run ends).
 
 ### `StopAction`
 

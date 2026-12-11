@@ -4,7 +4,7 @@
   tag (win/X.Y.Z, linux/X.Y.Z or mac/X.Y.Z) in the version's single GitHub release, vX.Y.Z. The first OS to
   publish a version creates that release, which tags the run's commit vX.Y.Z; the others add their archives to
   it. An archive already there under the same name (a re-run, or a tag moved to a new build) is replaced. The
-  release's text is the version's section of CHANGELOG.md and a table of the archives, written again at
+  release's text is the version's section of CHANGELOG.md and a table of the three archives, written again at
   every publish. Each archive gets a <name>.sha256 beside it (sha256sum format). Authenticates with GITHUB_TOKEN
   (job permission contents: write).
 
@@ -41,7 +41,6 @@ function Get-Body([string]$Version) {
         "| Windows 10/11, x64 | ``agents-tray-$Version-win-x64.zip`` | unpack, run ``install.ps1`` (needs the .NET 10 Runtime) |"
         "| Linux, x64 | ``agents-tray-$Version-linux-x64.tar.gz`` | unpack, run ``install.sh`` |"
         "| macOS 14+, Apple silicon | ``agents-tray-$Version-macos-arm64.tar.gz`` | holds ``Agents Tray.app``: move it into Applications and open it |"
-        "| Server part for remote agents (Debian 12+, Ubuntu 22.04+), x64 / arm64 | ``agents-tray-server-$Version-linux-x64.tar.gz``, ``agents-tray-server-$Version-linux-arm64.tar.gz`` | the backend and the CLI a server runs; not installed by hand |"
         ''
         "Each archive's SHA-256 is in ``<archive>.sha256``; see Install in README.md. Each system is built from its own tag"
         "(``win/$Version``, ``linux/$Version``, ``mac/$Version``), and its archive appears here once that build is done."

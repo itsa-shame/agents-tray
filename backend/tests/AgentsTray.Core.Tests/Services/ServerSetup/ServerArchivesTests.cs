@@ -1,4 +1,6 @@
 using AgentsTray.Core.Services.ServerSetup.Archives;
+using AgentsTray.Core.Services.ServerSetup.Steps;
+using AgentsTray.Core.Tests.Services.ServerSetup.Fakes;
 using AgentsTray.Domain.Machines;
 
 namespace AgentsTray.Core.Tests.Services.ServerSetup;
@@ -39,6 +41,65 @@ public sealed class ServerArchivesTests : IDisposable
         if (Environment.GetEnvironmentVariable(ServerArchives.Variable) is { Length: > 0 }) return;
 
         Assert.Equal(Path.Combine("/opt/agents-tray", "server"), ServerArchives.DefaultFolder("/opt/agents-tray"));
+    }
+
+    [Fact]
+    public void A_folder_the_variable_names_is_taken_as_it_is()
+    {
+        Directory.CreateDirectory(_dir.Combine("app", "server"));
+
+        Assert.Equal(_dir.Combine("given"), ServerArchives.FolderFor(_dir.Combine("app"), _dir.Combine("given")));
+        Assert.Equal(_dir.Combine("app", "server"), ServerArchives.FolderFor(_dir.Combine("app"), ""));
+    }
+
+    [Fact]
+    public void In_the_macOS_bundle_the_archives_are_in_Resources_beside_the_helpers()
+    {
+        var helpers = _dir.Combine("Agents Tray.app", "Contents", "Helpers");
+        var resources = _dir.Combine("Agents Tray.app", "Contents", "Resources", "server");
+        Directory.CreateDirectory(helpers);
+        Directory.CreateDirectory(resources);
+        File.WriteAllBytes(Path.Combine(resources, "agents-tray-server-0.10.0-linux-x64.tar.gz"), [1, 2]);
+
+        // The backend's AppContext.BaseDirectory ends with a separator.
+        var folder = ServerArchives.FolderFor(helpers + Path.DirectorySeparatorChar, null);
+
+        Assert.Equal(resources, folder);
+        Assert.Equal(2, new ServerArchives(folder, "0.10.0").Find(ServerArchitecture.X64)?.Size);
+    }
+
+    [Fact]
+    public void Server_beside_the_backend_wins_and_without_either_folder_it_is_the_one_named()
+    {
+        var helpers = _dir.Combine("Agents Tray.app", "Contents", "Helpers");
+        Directory.CreateDirectory(helpers);
+
+        Assert.Equal(Path.Combine(helpers, "server"), ServerArchives.FolderFor(helpers, null));
+
+        Directory.CreateDirectory(_dir.Combine("Agents Tray.app", "Contents", "Resources", "server"));
+        Directory.CreateDirectory(Path.Combine(helpers, "server"));
+
+        Assert.Equal(Path.Combine(helpers, "server"), ServerArchives.FolderFor(helpers, null));
+    }
+
+    /// <summary>A Debug run from the IDE or a clone carries no server/: setup says so, typed, before anything runs.</summary>
+    [Fact]
+    public async Task A_setup_for_an_architecture_without_an_archive_fails_as_archiveMissing_before_any_step()
+    {
+        using var setup = new SetupFixture();
+        var aarch64 = SetupFixture.Facts().Select(line => line.Replace("machine=x86_64", "machine=aarch64")).ToArray();
+        setup.Ssh.Answer = call => call.Is(StepScripts.Probe) ? FakeSsh.Ok(aarch64) : setup.Healthy(call);
+        var session = await setup.OpenSessionAsync();
+        var calls = setup.Ssh.Calls.Count;
+
+        var outcome = await setup.Service.SetUpAsync("run-1", session, setup.Request());
+
+        var failure = Assert.IsType<SetupFailure>(outcome.Failure);
+        Assert.Equal(SetupFailureReason.ArchiveMissing, failure.Reason);
+        Assert.Equal(SetupStep.Upload, failure.Step);
+        Assert.EndsWith(Path.Combine("server", "agents-tray-server-*-linux-arm64.tar.gz"), failure.Detail);
+        Assert.Equal(calls, setup.Ssh.Calls.Count);
+        Assert.Empty(setup.Store.Servers.Items);
     }
 
     [Fact]

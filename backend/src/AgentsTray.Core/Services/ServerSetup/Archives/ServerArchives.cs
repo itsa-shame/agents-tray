@@ -5,9 +5,9 @@ namespace AgentsTray.Core.Services.ServerSetup.Archives;
 
 /// <summary>
 ///     The server part's archives this tray carries (docs/remote-agents/PLAN.md, decision 23): <c>server/</c> beside the
-///     backend, or the folder <see cref="Variable" /> names (development and the tests), each
-///     <c>agents-tray-server-&lt;version&gt;-linux-&lt;arch&gt;.tar.gz</c> as scripts/package-linux-server.sh writes it.
-///     Nothing is downloaded: a tray without the archive cannot set a server up.
+///     backend (in the macOS bundle <c>Contents/Resources/server</c>), or the folder <see cref="Variable" /> names
+///     (development and the tests), each <c>agents-tray-server-&lt;version&gt;-linux-&lt;arch&gt;.tar.gz</c> as
+///     scripts/package-linux-server.sh writes it. Nothing is downloaded: a tray without the archive cannot set a server up.
 /// </summary>
 /// <param name="folder">Where the archives are.</param>
 /// <param name="version">This tray's version (the part of its build before <c>+</c>).</param>
@@ -18,12 +18,26 @@ public sealed class ServerArchives(string folder, string version)
     /// <summary>A folder holding the archives instead of <c>server/</c> beside the backend; the product and the tests read it alike.</summary>
     public const string Variable = "AGENTS_TRAY_SERVER_PACKAGES";
 
-    /// <summary>The folder: <see cref="Variable" /> when set, else <c>server/</c> beside the backend.</summary>
+    /// <summary>The folder: <see cref="Variable" /> when set, else the package's (<see cref="FolderFor" />).</summary>
     public static string DefaultFolder(string backendFolder)
     {
-        return Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } given
-            ? given
-            : Path.Combine(backendFolder, "server");
+        return FolderFor(backendFolder, Environment.GetEnvironmentVariable(Variable));
+    }
+
+    /// <summary>
+    ///     The folder: <paramref name="given" /> when set; else <c>server/</c> beside the backend (the Windows and Linux
+    ///     packages); else, when only that exists, <c>Contents/Resources/server</c> of the macOS bundle, whose backend runs
+    ///     from <c>Contents/Helpers</c> (a data file among the helpers would carry its signature in extended attributes,
+    ///     which an archive may drop; Resources is sealed by the bundle's own). Neither: <c>server/</c> beside the backend,
+    ///     so a build without the archives (a Debug run) names that place when it fails.
+    /// </summary>
+    public static string FolderFor(string backendFolder, string? given)
+    {
+        if (given is { Length: > 0 }) return given;
+
+        var beside = Path.Combine(backendFolder, "server");
+        var bundled = Path.GetFullPath(Path.Combine(backendFolder, "..", "Resources", "server"));
+        return !Directory.Exists(beside) && Directory.Exists(bundled) ? bundled : beside;
     }
 
     /// <summary>The archive's folder inside it, and its name without <c>.tar.gz</c>.</summary>

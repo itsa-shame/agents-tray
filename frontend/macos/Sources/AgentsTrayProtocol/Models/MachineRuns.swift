@@ -55,7 +55,7 @@ public struct MachineProgress: WireModel {
     public let state: StepState
     /// The agent of an `agent` step.
     public let agent: AgentKind?
-    /// Lines the step printed since its last notification (raw, scrubbed of the password); nil for none.
+    /// A line the step printed (raw, scrubbed of the password; the backend sends one notification a line); nil for none.
     public let output: String?
     /// Why the step failed (`failed`).
     public let failure: SetupFailure?
