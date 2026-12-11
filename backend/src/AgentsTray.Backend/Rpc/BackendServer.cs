@@ -61,6 +61,8 @@ public sealed class BackendServer : IAsyncDisposable
         backend.Launch.ScriptFailed += (_, failure) => Broadcast(BackendProtocol.ScriptFailed, failure);
         backend.Launch.HelperSilent += (_, silence) => Broadcast(BackendProtocol.HelperSilent, silence);
         backend.Launch.LaunchSettled += (_, settled) => Broadcast(BackendProtocol.LaunchSettled, settled);
+        backend.Machines.Progress += (_, progress) => Broadcast(BackendProtocol.MachinesProgress, progress);
+        backend.Machines.Changed += (_, change) => Broadcast(BackendProtocol.MachinesChanged, change);
     }
 
     public async ValueTask DisposeAsync()

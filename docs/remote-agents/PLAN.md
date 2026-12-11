@@ -7,7 +7,9 @@ and keeps the project's files in step with a copy on the server. A server is set
 and can remove it again.
 
 State: R1 done (domain, schema 4, protocol 3), R2 done (the SSH layer, relay, the server mode, the server package;
-verified with Windows, macOS and Linux as the local side); see [State of the stages](#state-of-the-stages). R3 – R10 not started.
+verified with Windows, macOS and Linux as the local side), R3 done (setup, update and clean from the backend's API, the
+server-side scripts, the clients' protocol layers; verified against Debian and Ubuntu containers from Windows); see
+[State of the stages](#state-of-the-stages). R4 – R10 not started.
 This file is the hand-over: it holds every decision, what was measured, and the order of work. `AGENTS.md` holds the
 repository's conventions and applies to all of it.
 
@@ -55,6 +57,7 @@ sharing one server, other server OSes, a server that reaches the local machine.
 | 20 | A server that already has a server part: Add machine offers to clean it, and to update it in place when it belongs to this tray install and is an older build | Two tray installs writing one server part would corrupt it; a new build of the tray needs the same build on the server |
 | 21 | Cleaning stops the sessions and removes the backend, the agents' CLIs, the helper, the `sudoers` rule and the packages the installer added (by its record). Data is listed with checkboxes, all ticked by default: sign-ins, transcripts, project copies. With all ticked, the service user is removed too | Nothing is left behind by default, and nothing the installer did not add is removed |
 | 22 | The Add machine form carries a short note: the server is for the user's own agents, and the providers' terms (who may use the account, from where) apply to it as they do locally | The providers bind their terms to the person and their location, not to the server |
+| 23 | The server part's archives (x64 and arm64) ship inside each of the tray's packages, in `server/` beside the backend; setup sends the one for the server's architecture through ssh | Setup needs no network on the local side beyond the server itself, the product holds no address of the project, and the server part is always the tray's own build; the cost is about 80 MB a package |
 
 ## Shape
 
@@ -124,10 +127,9 @@ on a server without `sudo` is refused with that reason (`su -c` with root's pass
 A step that takes long (packages) must survive the loss of its ssh session: it runs detached on the server, with a log
 and a status the tray follows and can pick up again.
 
-The server part's archive comes from the local machine: the local backend takes the archive of the server's
-architecture from a folder beside it (`server/`), or from a folder named by an override for development and tests, and
-sends it through ssh with its hash. Whether the tray's packages ship those archives or the tray downloads them on first
-use is open (see Limits and risks).
+The server part's archive comes from the local machine (decision 23): the tray's packages ship both archives in a folder
+`server/` beside the backend; the local backend takes the one of the server's architecture from there, or from a folder
+named by an override for development and tests, and sends it through ssh with its hash.
 
 ## Launching
 
@@ -175,7 +177,7 @@ Not exchanged: the index (what is staged), stashes, linked worktrees, submodules
 
 | Area | Change |
 |---|---|
-| `machines.*` | `list`, `probe`, `setUp`, `update`, `clean`, `remove`; notifications `machines.progress` (setup steps), `machines.changed` (connecting, connected, unreachable, needs update) |
+| `machines.*` | `list`, `hostKey`, `trustHostKey`, `publicKeys`, `createKey`, `probe`, `setUp`, `update`, `clean`, `remove`, `cancel`, `endSession` (R3); notifications `machines.progress` (setup steps), `machines.changed` (the stored servers now; R4 adds connecting, connected, unreachable, needs update) |
 | Sessions | a machine id on a session; `sessions.stop` / `sessions.focus` take machine + pid; a detached mark; `sessions.attach` |
 | Subscriptions, installs, launch configurations, usage | a machine id on each list and on each call that changes one |
 | `folders.*` | `list`, `map`, `unmap`, `setIgnores`, `resolve`; notification `folders.changed` (state, conflicts) |
@@ -203,7 +205,9 @@ Paths from a survey of the code on 2026-12-10; check each before relying on it.
 
 | SSH layer, relay, server mode (R2) | `backend/src/AgentsTray.Core/Services/Remote/` (RemoteService: Config\ the tray's SSH configuration, Ssh\ the command lines, SshProcess, failures, HostKeys\, Askpass\, Models\ ServerLayout); `backend/src/AgentsTray.Backend/Machines/` (ServerConnector, SshRelayConnector, ServerLink, SshConfigSync), `Api/ServerLaunchApi.cs`, `BackendMode.cs`; `backend/src/AgentsTray.BackendHost/` (`--server`, StopSignals, BackendLifetime); `backend/src/AgentsTray.Cli/Commands/RelayCommand.cs`, `AskpassCommand.cs`, `Relay/`, `Runner/Unix/ProcTable.cs`; `common/AgentsTray.Client/` (IBackendConnector, BackendChannel, BackendHandshake); `scripts/package-linux-server.sh`; `docs/protocol/relay.md`; `backend/tests/AgentsTray.Remote.IntegrationTests/` |
 
-Every path above was checked on 2026-12-10 (R1, and R2's row after R2): each exists.
+| Setup, update, clean (R3) | `backend/src/AgentsTray.Core/Services/ServerSetup/` (ServerSetupService; Scripts\ the server-side sh, embedded; Steps\, Flows\, Probe\, Records\, Archives\, Keys\, Sessions\, Failures\, Abstractions\); `backend/src/AgentsTray.Domain/Machines/` (the API's types); `common/AgentsTray.Protocol/Api/IMachinesApi.cs`, `common/AgentsTray.Client/Api/RemoteMachinesApi.cs`; `backend/src/AgentsTray.Backend/Api/MachinesApi.cs`, `Machines/` (MachineStore, MachinesWatch, ServerVerifier); `frontend/linux/src/agents_tray/protocol/` (models, api, backend); `frontend/macos/Sources/AgentsTrayProtocol/Models/MachineSetup.swift`, `MachineRuns.swift`; `docs/protocol/methods.md` (Adding, updating and cleaning a server); `backend/tests/AgentsTray.Remote.IntegrationTests/` (Setup*Tests, TestBackend, SetupServer, ServerSnapshot) |
+
+Every path above was checked on 2026-12-10 (R1, and R2's row after R2) and 2026-12-11 (R3's row): each exists.
 
 What assumes one machine and must learn about machines: the folder checks (`Directory.Exists`), the search for an
 agent's executable, a session's identity (pid), the runner's search by parent processes, the installs' scans, the
@@ -403,6 +407,173 @@ Open for later stages:
 - The server layout above said `.local/share/agents-tray/`; the code (AppPaths) uses `.local/share/AgentsTray/`, as on
   a desktop, and the layout now says so.
 
+### R3 — done 2026-12-11 (not committed)
+
+What is in place:
+
+- **Server-side scripts** (`backend/src/AgentsTray.Core/Services/ServerSetup/Scripts/`, POSIX sh, LF, embedded in Core):
+
+| File | Runs as | What |
+|---|---|---|
+| `wrapper.sh` | the setup login | design (f) of the measurements, the one ssh command argument (`exec sh -c '<wrapper>' agents-tray-wrapper <N> <sha256> <root\|user>`); stdin = password line (empty without one) + the script's N bytes. Prints `agents-tray-elevation: root\|sudo-nopasswd\|sudo-password`; exits 90 mktemp, 91 no password line, 92 damaged, 93 no sudo, 94 sudo needs a password but the line was empty; `user` mode runs the script as the login; the EXIT trap prints `agents-tray-exit:N` |
+| `lib.sh` | — | after every script's preamble: marks (`agents-tray-<kind>: <text>`), the install record (one key a line, read back by sed: `version, owner, build, state (installing\|installed\|cleaned), packagesAdded, userCreated, lingerSet, updatedAt`; 0644 in `/var/lib/agents-tray-remote/`), packages (`at_missing_packages`: libssl3 counts when libssl3t64 is there; `at_ensure_packages`: `dpkg --configure -a`, the names into the record before apt, `apt-get update` and `install` tried again together up to 5 times with pauses of 10 – 40 s, then the set added = installed now − the list before **this job** (`packages-before`, taken once per job token); `at_purge_packages`: `dpkg --purge` passes with `SUDO_FORCE_REMOVE=yes`, a package something now needs kept and named `agents-tray-kept:`), the service user's processes from /proc, the ancestry, and jobs |
+| `probe.sh` | setup login, `user` mode | facts (`agents-tray-fact: name=value`: os-id, os-version, os-name, machine, glibc, free-kb of /home, systemd, sudo, service-user, missing, record yes\|no\|unreadable) and the record's lines |
+| `root-check.sh` | `root` mode | the probe's second call: `uid=0` once elevation worked |
+| `prepare.sh` | root | another install's record refused (`foreign`, 70), an account `agents-tray` with no record (`user-taken`, 71), a record that does not read (`broken`, 72); else the first record (state `installing`) |
+| `packages.sh` | root, job | `at_ensure_packages` (the plan's list + sudo when missing) |
+| `service-user.sh` | root | `useradd -m -s /bin/bash agents-tray` when missing (the record's `userCreated` first); the key appended to `authorized_keys` by the service user itself (`runuser`) |
+| `linger.sh` | root | `loginctl enable-linger` + record; without systemd `agents-tray-result: unavailable`, exit 0 |
+| `install-helper.sh` | root | the helper's text after `# ==== the helper follows ====`; installed 0755 root at `/usr/local/lib/agents-tray-remote/agents-tray-remote`, the rule `agents-tray ALL=(root) NOPASSWD: <helper>` (0440) in `/etc/sudoers.d/agents-tray-remote` after `visudo -cf` |
+| `agents-tray-remote.sh` | root (sudo by the service user, or a setup login) | **the helper**: `update <token>` (packages ensured, the build `current` names recorded, state `installed`) and `clean <token> [sign-ins] [transcripts] [projects]` (the service user's processes stopped but the caller's ancestry, its /tmp and /var/tmp entries removed, the user-clean part as the service user when not all three kinds, linger off, helper + rule removed, the record's packages purged; all three: the account expired first (no login can start a process between the stop and `userdel`), `userdel -r` tried up to 3 times, the group, `/etc/*-` backups refreshed, deferred until the service user's own spared processes have ended when that user's session asked (`user-removal-pending`), then the record directory; fewer: the record kept as `cleaned` with the owner and `userCreated`, so the account left stays this install's; 20 s after the status `/run/agents-tray-remote` goes). Placeholders `# @lib` and `# @args` (through a setup login: `[ "${1:-}" = --job ] \|\| set -- <words>`: the job, a copy of the script, keeps its own arguments) |
+| `agent.sh` | service user (key), job | the dotfiles saved once, `timeout 900 sh -c 'curl -fsSL "$url" \| "$runner"'` with `CODEX_NON_INTERACTIVE=1`, tried up to 3 times (a vendor's download was cut short once), `~/.local/bin/$command` checked, `agents-tray-version:` |
+| `upload.sh` | service user (key) | the ssh command argument (`… agents-tray-upload <N> <sha256> <build> <folder>`), stdin = the archive: N bytes, hash checked (`refused: damaged`, 92), unpacked into `~/.local/lib/agents-tray/<build>/`, 0755 on the executables, `current` switched atomically, backends of other builds sent SIGTERM, other build folders removed |
+
+  Jobs (long steps): `at_job <name> <token>` copies the script into the job folder (root `/run/agents-tray-remote/jobs/`,
+  0700; the service user `~/.local/lib/agents-tray/jobs/`), starts it detached with `--job` (root: `systemd-run
+  --collect` where systemd runs; user: `systemd-run --user`; else `setsid`) and follows `<name>.log` until
+  `<name>.status` says `done <code>`. The same token again follows a running job, reports a finished one, restarts a dead
+  one once; another token waits for a running job, then starts a new one. Followers never delete job files.
+  `at_job_run` accepts only `<job folder>/<plain name>` whose status is `starting`. shellcheck 0.9.0 (in a debian:12
+  container, on each composed script): no finding beyond the intended word splitting (SC2086, SC2046), the shared
+  preamble's unused names (SC2034) and `A && B || C` guards (SC2015).
+
+- **Core** (`Services/ServerSetup/`): `ServerSetupService` (runs off the caller's thread, one per session, stored server
+  and address, `Progress`, typed outcomes; a setUp ends its session whatever the result, a clean through a session ends
+  it when it failed); `Steps\` ScriptSource, StepScripts (composition), StepParameter (each value by its name's pattern:
+  owner, key, job_token, command, url, runner), RootWrapper, UploadCommand, StepOutput + StepMark, SshProcessRunner;
+  `Flows\` SetupRun (a step's ssh; a session lost before the exit line tried again up to 3 times after 5 s, never one ssh
+  refused; every text scrubbed; cancellation kills the step's ssh), SetupTarget (setup login: askpass or key/config;
+  service user before it is stored; stored server), StepLimits, ProbeFlow, SetUpFlow + SetUpPlan, UpdateFlow, CleanFlow,
+  SharedSteps, SetupContext; `Probe\` ProbeFacts, ServerSupport; `Records\` InstallRecord, ExistingInstalls, InstallId
+  (`<data>/install-id`); `Archives\` ServerArchives (`server/` beside the backend or `AGENTS_TRAY_SERVER_PACKAGES`) +
+  ServerArchive; `Keys\` PublicKeys, KeyMaker; `Sessions\` SetupSessions + SetupSession; `Failures\` StepFailures,
+  SecretScrubber, SetupFailedException; `Abstractions\` IServerVerifier, IMachineStore, ISshRunner. In `Remote\`:
+  `SshCommandLine.WithKey`, `PreferredAuthentications=password,keyboard-interactive` and keep-alive on the setup login,
+  `RemoteService.KeyCommand` / `ServerCommand` / `IsTrusted` (the tray's and the user's known hosts, hashed names too) /
+  `ForgetHostKey`, `SshProcess.RunStreamingAsync` + `SshRun`, scrubbed stderr, `HostKeyScan.ProblemKind`;
+  `AskpassPrompts` refuses one-time-code prompts.
+- **Domain** (`Machines/`): SetupLogin (password never printed), SetupAuth, HostKeyOffer, PublicKeyFile, MachineProbe,
+  RootAccess, ServerArchitecture, ExistingInstall + ExistingInstallKind, SetupRequest, CleanData, MachineRunOutcome,
+  MachineProgress, SetupStep, StepState, SetupFailure + SetupFailureReason, MachinesChange, RunIds.
+- **Protocol / Backend / clients**: the `machines.*` methods and the two notifications (below) in `BackendProtocol`,
+  `ProtocolJsonContext`, the enum converters, `IMachinesApi`, the C# client (`RemoteMachinesApi`, notifications in
+  `RemoteBackend`); `MachinesApi` (refused as `unsupported` in server mode and in a screenshot run), `MachineStore`,
+  `MachinesWatch`, `ServerVerifier`, `BackendServer`'s broadcasts, `BackendOptions` (`DataDir`, `SshUserFiles`,
+  `SshKeyFolder`, `ServerArchives`, `SetupEnvironment`: what the tests point at scratch places); the Python client
+  (models, api, `RemoteBackend.machines_progress` / `machines_changed`, fixtures, tests); the Swift client (models in
+  `MachineSetup.swift` and `MachineRuns.swift`, WireTypes, `BackendMethod`, `MachinesAPI`, `RemoteBackend`'s
+  `onMachinesProgress` / `onMachinesChanged`, 19 fixtures, `MachineSetupTests`); `docs/protocol` (README, methods,
+  types, samples, relay).
+- **Packaging**: `scripts/package-linux-server.sh` writes owner 0, the three executables 0755 and the rest 0644 whatever
+  OS builds it (GNU tar `--mode` per entry, listed by name; bsdtar after a chmod). Checked on Windows (Git Bash): 3 ×
+  0755, 232 × 0644, the folder 0755, all 0/0; that archive set servers up in the integration runs.
+
+The API as it ended up (protocol 3, added without a version change):
+
+| Method | Parameters → result |
+|---|---|
+| `machines.hostKey` | address, port → HostKeyOffer `{address, port, trusted, keyType?, fingerprint?, failure?}` |
+| `machines.trustHostKey` | address, port, fingerprint → HostKeyOffer (trusted only while the server still presents that key) |
+| `machines.publicKeys` | → PublicKeyFile[] `{path, type, fingerprint, comment?, identityFile?}` |
+| `machines.createKey` | → PublicKeyFile (`id_ed25519_agents_tray[_N]`, never overwriting) |
+| `machines.probe` | login: SetupLogin `{address, port, user, auth: password\|keyFile\|sshConfig, identityFile?, password?}` → MachineProbe `{session?, failure?, osId?, osVersion?, osName?, cpu?, architecture?, rootAccess?, freeMegabytes, glibc?, systemd, missingPackages[], existing?: {kind, build?, userCreated, packagesAdded[]}}` |
+| `machines.setUp` | run, session, request `{name, publicKey, agents[]}` → MachineRunOutcome `{machine?, failure?, keptPackages[]}` |
+| `machines.update` | run, machineId → MachineRunOutcome |
+| `machines.clean` | run, machineId?, session?, data `{signIns, transcripts, projects}` → MachineRunOutcome |
+| `machines.remove` | machineId → null |
+| `machines.cancel` | run → bool |
+| `machines.endSession` | session → null |
+| notifications | `machines.progress` MachineProgress `{run, step, state: running\|done\|skipped\|unavailable\|failed, agent?, output?, failure?}`; `machines.changed` MachinesChange `{machines}` |
+
+SetupFailure `{reason, detail, step?}`; reasons: sshMissing, hostKeyUnknown, hostKeyChanged, authenticationFailed,
+passwordExpired, unreachable, sudoMissing, sudoPasswordNeeded, wrongPassword, notAllowed, requireTty, unsupportedOs,
+unsupportedArchitecture, oldGlibc, lowSpace, serviceUserTaken, foreignInstall, newerInstall, brokenInstall, notInstalled,
+archiveMissing, archiveDamaged, stepFailed, buildMismatch, verifyFailed, helperRefused, sessionExpired, busy, cancelled,
+failed. Steps: probe, prepare, packages, serviceUser, linger, helper, upload, agent, record, verify, clean, confirm.
+
+Changes to the inherited design (each found while building or by a run):
+
+- The helper's `# @args` line sets its arguments only without `--job`: a job is a copy of the script and would otherwise
+  start itself again and follow itself.
+- `packages-before` is taken once per job token inside `at_ensure_packages`, no longer by `prepare.sh`: a later run that
+  installs again would otherwise count everything the administrator installed since the first setup as the tray's.
+- The deferred account removal waits only for the service user's own spared processes (the ancestry ends at root's sshd
+  listener, which never ends), and expires the account before it stops its processes: the sudo-rs run caught the confirm
+  step's login landing between the stop and `userdel`; the confirm step now takes a lost session for "not gone yet".
+- An agent's installer is tried up to 3 times (Claude's download was cut short once: `curl: (18)`), and apt's update and
+  install are retried together with growing pauses (a mirror in the middle of a sync served lists that did not fit
+  together for minutes: Ubuntu 26.04, an unsatisfiable dependency until the lists were fetched again).
+- A partial clean keeps the record as `cleaned` (owner, `userCreated`): without it the account left read as someone
+  else's (`serviceUserTaken`) and could be neither set up again nor cleaned fully. ExistingInstallKind gained
+  `incomplete` (no build recorded: a setup cut short or such a clean) and the reasons `newerInstall` and `busy`.
+- The probe's machine field is `cpu` (`machine` named something else everywhere in the protocol); HostKeyOffer carries
+  a typed `failure` instead of a sentence.
+- A probe that reaches root opens a session even when the server cannot be set up as it is (old OS, another install's
+  server part), so the client can offer a clean; setUp refuses with the same reason.
+
+Decisions taken here (besides the "R3 — in progress" ones, which stand): a run is not bound to the connection that asked
+(`machines.cancel` ends it); one run at a time per session, stored server and address (`busy`); setUp stores the server
+under the id of a stored one of the same address and port, else one from the name, with the private key beside the
+chosen `.pub` (none: the agent); a clean forgets the machine here (with a session also a stored one of the same address
+and port) but keeps the tray's host key line; `remove` forgets the host key unless another stored server shares the
+address and port; a setup whose check fails takes the pending entry out of the SSH configuration again; the server part's
+folder is named after this tray's build; setup needs 2 GiB free under /home; `machines.update` replaces the archive and
+records the build but not the helper (a setup with a setup login does: the update in place of decision 20).
+
+What was verified, on Windows (OpenSSH for Windows 9.5p2 as the local side): every .NET suite (Domain 211, Core 924, Persistence 96, Backend 104, Protocol 23, CLI 86, WinUI
+274, UI 255, TestEngine 29, Sandbox 101, the CLI's Docker tests 5); the WinUI client's build (0 warnings); the Linux
+client's pytest (1136 passed, 3 skipped), ruff and pyright (strict); shellcheck as above; the packaging script in Git
+Bash (modes and owners checked, and its archive is the one the integration runs set servers up with). The Unix check in
+a .NET 10 SDK container (Alpine, 10.0.403) as a non-root user on a copy of the tree: Domain 207, Core 892, Persistence
+94, Backend 103 (`Paths!=Windows`), Protocol 23, CLI 86.
+
+`AgentsTray.Remote.IntegrationTests` through the backend's API (a desktop backend of this build on scratch folders,
+served on a scratch channel, driven by the C# client; the CLI of this build as askpass helper), containers with sshd and
+no systemd, compared with a snapshot taken before setup (accounts and groups, packages by name and state, linger,
+processes by user, files under /etc /usr/local /var/lib /home /tmp /root with mode, owner and content hash; left out:
+/var/lib/dpkg and /var/lib/apt, /var/lib/sudo, the setup logins' homes, the shadow tools' `/etc/*-` backups (checked not
+to name the account), and versions of packages that were there before, which apt raised as dependencies — seen
+libssl3t64 on Ubuntu 24.04 and 26.04, openssl-provider-legacy and perl-base on 26.04; a clean does not downgrade):
+
+| Image | Scenario | Result |
+|---|---|---|
+| debian:12-slim, debian:13-slim, ubuntu:22.04, ubuntu:24.04, ubuntu:26.04 | password login with sudo: host key read and trusted, probe (sudoPassword, x64, missing packages), setUp (prepare … verify, linger `unavailable`), the machine stored with this build; probe again (`current`) and a second setUp in place; the server part made to look older (`0.9.0+old`), probe (`older`), `machines.update` with the key; a partial clean through the helper (transcripts and projects ticked) leaving exactly the account, its sign-ins and a `cleaned` record; probe (`incomplete`), full clean through the session; snapshot identical to the first | passed on all five against the final scripts (Debian 12 in four runs; Ubuntu 26.04's first try never got past the test image's own apt step, the mirror in the middle of a sync; Ubuntu 22.04 once failed in `packages`: archive.ubuntu.com served a damaged `.deb` through apt's tries, reported as `stepFailed` with apt's "Hash Sum mismatch", and passed when run again) |
+| debian:12-slim | wrong password (`authenticationFailed`), not in sudoers (`notAllowed`), NOPASSWD (`sudoNoPassword`), root (`root`), key file + sudo password (`sudoPassword`), key file alone (`sudoPasswordNeeded`), key file + wrong sudo password (`wrongPassword`), "as in my SSH configuration" (the scratch user configuration names the key), an OS that says Debian 11 (`unsupportedOs`, with a session; setUp refuses) | passed |
+| debian:12-slim without sudo | non-root login (`sudoMissing`); root: setUp adds sudo, the service user's rule works with it, full clean through the helper takes it again; snapshot identical | passed |
+| debian:13-slim | the setup login's sshd session killed (`kill -9`) while apt printed: the step tried again with the same token, followed the job (`packages.status` = `done 0`), setup done; full clean through the helper; snapshot identical | passed |
+| ubuntu:24.04 | setup, then the record's owner changed: probe `foreign` + `foreignInstall` + a session, `machines.update` refused `foreignInstall`, clean through the session; snapshot identical | passed |
+| ubuntu:26.04 with sudo-rs | probe `sudoPassword` through sudo-rs, setUp, update, full clean through the helper (sudo-rs runs the rule); snapshot identical | passed in round 2; round 1 met the account-removal race (the confirm step's login landed while the helper removed the account), fixed |
+| ubuntu:24.04 (`AGENTS_TRAY_TEST_AGENTS=1`) | setUp with Claude Code, Codex and Antigravity by their vendors' installers, the three in `~/.local/bin`, full clean; snapshot identical | passed in round 2 (about 7½ min); round 1: Claude's download was cut short (`curl: (18)`), reported as `stepFailed` with the installer's text; the installer is tried up to 3 times since |
+| debian:12-slim, ubuntu:22.04 / 24.04 / 26.04 | R2's relay checks, the part installed by hand from the script-built archive | passed; Debian 12 once missed its "backend gone 15 s after the last connection" check under the run's load and passed when run again (R2's path, untouched by R3) |
+
+Not verified: the real-system run on the Ubuntu 26.04 VM (App Sandbox's host was not running, so the VM was unreachable
+and was not started): so no setup on a systemd/logind host (linger actually set and unset, root jobs as transient units,
+`systemd-run --user` jobs, `loginctl terminate-user`), no real sudo-rs host beyond the container, and Debian on systemd
+still unmeasured; no server over a real network (containers on 127.0.0.1 only); macOS and Linux as the local side of a
+setup (R2 checked them for the relay only); arm64 (no arm64 archive built or set up); the Swift layer (written here,
+never compiled: the Mac build and `swift test` come first); keyboard-interactive-only servers, `requireTty`,
+`passwordExpired`, `hostKeyChanged` during a setup and Windows OpenSSH 10.x (unit tests and R2's measurements only); a
+setup password with quotes, `$` and non-ASCII through the whole flow (the runs used hex passwords; the wrapper's handling
+of such a password was measured in S1b); the backend quitting mid-run; CI (no job runs these tests: R10); no e2e run; no
+client UI (R7 – R9).
+
+Open for later stages:
+
+- **Packaging follow-up (decision 23)**: the tray's own packages and CI do not carry `server/` yet; until they do a
+  release cannot set a server up (`archiveMissing`). The CI's Linux job builds both archives with the fixed script.
+- **R4**: route through `ServerLink`s; a server's update status (`needs update` on `machines.changed`) and connection
+  states; the data kinds of a clean (which files are sign-ins and transcripts) are still R3's guess until a server signs
+  in; the Python client's `models.py` passed 1,600 lines (its README says 800): split the machines types out when R7–R9
+  touch it.
+- **R5**: the backend's lifetime does not count a setup run: a client that quits mid-run ends the backend 3 s later and
+  the run with it (server jobs go on; the next run follows them).
+- The helper is replaced only by a setup with a setup login; an update that needs a new helper must say so (no such
+  change yet).
+- "As in my SSH configuration" takes the address as a real host name: a `Host` alias of the user's configuration is not
+  resolved for the host key read or the stored machine.
+- `/run/agents-tray-remote/jobs` keeps finished jobs until a clean or a reboot; a clean through the helper whose ssh dies
+  after the rule is gone is confirmed only by a probe with a setup login.
+
 ### For R2, from S7
 
 The self-contained linux-x64 build of `master` was run in containers of Debian 12 and 13 and Ubuntu 22.04, 24.04 and
@@ -439,6 +610,6 @@ always include the GTK client and its desktop entry; Antigravity's update freeze
 | Secrets in a folder | A file git does not ignore is copied to the server. The ignore list is shown before the first pass |
 | Staged changes | Moving a branch after a commit on the other side resets the index: what was staged becomes unstaged (nothing is lost) |
 | Windows OpenSSH | Seen spinning or crashing at exit when its stdin is closed early in some sessions: every `ssh` child gets a kill timeout. 9.5p2 crashed at exit in most measured runs though the remote command had finished: a remote command's exit code is read from its output, never from `ssh.exe` |
-| Where the server part's archive comes from (open) | 40 MB an architecture. Shipping both in each of the tray's packages adds 80 MB to every download and needs no network and no address of the project in the product; downloading on first use keeps the packages small but ties setup to a release page and to a build of exactly the tray's commit. R3 reads it from a folder beside the backend, which serves either way |
+| Package size | The two server archives add about 80 MB to every package of the tray (decision 23) |
 | `KillUserProcesses=yes` | An administrator's setting kills everything of a user at the last logout. Setup enables linger for the service user, and R5 starts tmux with `systemd-run --user --scope`: the one combination that survived (S6) |
 | Sign-in prompts | A server whose PAM asks for a one-time code under a prompt containing "password" would get the account password as its answer (not measured); the setup login prefers the password method, whose prompt is the client's own |

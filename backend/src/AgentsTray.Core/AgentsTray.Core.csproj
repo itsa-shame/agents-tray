@@ -23,6 +23,11 @@
     </ItemGroup>
 
     <ItemGroup>
+        <!-- The server-side scripts of a setup, an update and a clean (Services\ServerSetup\Scripts): sent through ssh. -->
+        <EmbeddedResource Include="Services\ServerSetup\Scripts\*.sh" LogicalName="AgentsTray.ServerSetup.%(Filename)%(Extension)"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <InternalsVisibleTo Include="AgentsTray.Core.Tests"/>
     </ItemGroup>
 

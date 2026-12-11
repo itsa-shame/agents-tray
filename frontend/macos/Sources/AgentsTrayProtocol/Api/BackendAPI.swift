@@ -54,6 +54,61 @@ public struct MachinesAPI: Sendable {
     public func list() async throws -> [Machine] {
         try await rpc.call(BackendMethod.machinesList, params: nil)
     }
+
+    /// machines.hostKey
+    public func hostKey(address: String, port: Int) async throws -> HostKeyOffer {
+        try await rpc.call(BackendMethod.machinesHostKey, params: MachinesHostKeyParams(address: address, port: port))
+    }
+
+    /// machines.trustHostKey
+    public func trustHostKey(address: String, port: Int, fingerprint: String) async throws -> HostKeyOffer {
+        try await rpc.call(BackendMethod.machinesTrustHostKey, params: MachinesTrustHostKeyParams(address: address, port: port, fingerprint: fingerprint))
+    }
+
+    /// machines.publicKeys
+    public func publicKeys() async throws -> [PublicKeyFile] {
+        try await rpc.call(BackendMethod.machinesPublicKeys, params: nil)
+    }
+
+    /// machines.createKey
+    public func createKey() async throws -> PublicKeyFile {
+        try await rpc.call(BackendMethod.machinesCreateKey, params: nil)
+    }
+
+    /// machines.probe
+    public func probe(login: SetupLogin) async throws -> MachineProbe {
+        try await rpc.call(BackendMethod.machinesProbe, params: MachinesProbeParams(login: login))
+    }
+
+    /// machines.setUp
+    public func setUp(run: String, session: String, request: SetupRequest) async throws -> MachineRunOutcome {
+        try await rpc.call(BackendMethod.machinesSetUp, params: MachinesSetUpParams(run: run, session: session, request: request))
+    }
+
+    /// machines.update
+    public func update(run: String, machineId: String) async throws -> MachineRunOutcome {
+        try await rpc.call(BackendMethod.machinesUpdate, params: MachinesUpdateParams(run: run, machineId: machineId))
+    }
+
+    /// machines.clean
+    public func clean(run: String, machineId: String? = nil, session: String? = nil, data: CleanData) async throws -> MachineRunOutcome {
+        try await rpc.call(BackendMethod.machinesClean, params: MachinesCleanParams(run: run, machineId: machineId, session: session, data: data))
+    }
+
+    /// machines.remove
+    public func remove(machineId: String) async throws {
+        try await rpc.perform(BackendMethod.machinesRemove, params: MachinesRemoveParams(machineId: machineId))
+    }
+
+    /// machines.cancel
+    public func cancel(run: String) async throws -> Bool {
+        try await rpc.call(BackendMethod.machinesCancel, params: MachinesCancelParams(run: run))
+    }
+
+    /// machines.endSession
+    public func endSession(session: String) async throws {
+        try await rpc.perform(BackendMethod.machinesEndSession, params: MachinesEndSessionParams(session: session))
+    }
 }
 
 /// AgentsTray.Protocol.Api.ISessionsApi
@@ -332,6 +387,97 @@ private struct MachineParams: Encodable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case machineId
+    }
+}
+
+private struct MachinesHostKeyParams: Encodable, Sendable {
+    let address: String
+    let port: Int
+
+    enum CodingKeys: String, CodingKey {
+        case address
+        case port
+    }
+}
+
+private struct MachinesTrustHostKeyParams: Encodable, Sendable {
+    let address: String
+    let port: Int
+    let fingerprint: String
+
+    enum CodingKeys: String, CodingKey {
+        case address
+        case port
+        case fingerprint
+    }
+}
+
+private struct MachinesProbeParams: Encodable, Sendable {
+    let login: SetupLogin
+
+    enum CodingKeys: String, CodingKey {
+        case login
+    }
+}
+
+private struct MachinesSetUpParams: Encodable, Sendable {
+    let run: String
+    let session: String
+    let request: SetupRequest
+
+    enum CodingKeys: String, CodingKey {
+        case run
+        case session
+        case request
+    }
+}
+
+private struct MachinesUpdateParams: Encodable, Sendable {
+    let run: String
+    let machineId: String
+
+    enum CodingKeys: String, CodingKey {
+        case run
+        case machineId
+    }
+}
+
+/// A stored server's clean names the machine, a setup session's names the session; the other is left out.
+private struct MachinesCleanParams: Encodable, Sendable {
+    let run: String
+    let machineId: String?
+    let session: String?
+    let data: CleanData
+
+    enum CodingKeys: String, CodingKey {
+        case run
+        case machineId
+        case session
+        case data
+    }
+}
+
+private struct MachinesRemoveParams: Encodable, Sendable {
+    let machineId: String
+
+    enum CodingKeys: String, CodingKey {
+        case machineId
+    }
+}
+
+private struct MachinesCancelParams: Encodable, Sendable {
+    let run: String
+
+    enum CodingKeys: String, CodingKey {
+        case run
+    }
+}
+
+private struct MachinesEndSessionParams: Encodable, Sendable {
+    let session: String
+
+    enum CodingKeys: String, CodingKey {
+        case session
     }
 }
 
@@ -733,6 +879,8 @@ public enum BackendNotification: Sendable {
     case scriptFailed(ScriptFailure)
     case helperSilent(HelperSilence)
     case launchSettled(LaunchSettled)
+    case machinesProgress(MachineProgress)
+    case machinesChanged(MachinesChange)
 
     /// The notification a message is, read from its line; nil for a method this client does not know.
     public static func decode(method: String, line: Data, using decoder: JSONDecoder) throws -> Self? {
@@ -745,6 +893,10 @@ public enum BackendNotification: Sendable {
             return .helperSilent(try decoder.decode(RpcParamsEnvelope<HelperSilence>.self, from: line).params)
         case BackendMethod.launchSettled:
             return .launchSettled(try decoder.decode(RpcParamsEnvelope<LaunchSettled>.self, from: line).params)
+        case BackendMethod.machinesProgress:
+            return .machinesProgress(try decoder.decode(RpcParamsEnvelope<MachineProgress>.self, from: line).params)
+        case BackendMethod.machinesChanged:
+            return .machinesChanged(try decoder.decode(RpcParamsEnvelope<MachinesChange>.self, from: line).params)
         default:
             return nil
         }

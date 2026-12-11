@@ -70,6 +70,39 @@ struct RpcConnectionTests {
         #expect(feed == nil)
     }
 
+    @Test func aCleanThroughASessionLeavesTheMachineOut() async throws {
+        let server = try TestSocketServer()
+        let seen = Recorder()
+        server.serve { request in
+            seen.add(request)
+            return #"{"jsonrpc":"2.0","id":\#(request["id"]!),"result":{"keptPackages":["libssl3"]}}"#
+        }
+        let connection = try await connect(server)
+
+        let outcome = try await BackendAPI(rpc: connection).machines.clean(
+            run: "clean-1", session: "0123456789abcdef0123456789abcdef", data: .everything)
+
+        #expect(outcome.succeeded)
+        #expect(outcome.keptPackages == ["libssl3"])
+        let request = try #require(seen.all.first)
+        let params = try #require(request["params"] as? [String: Any])
+        #expect(request["method"] as? String == "machines.clean")
+        #expect(params["run"] as? String == "clean-1")
+        #expect(params["session"] as? String == "0123456789abcdef0123456789abcdef")
+        #expect(!params.keys.contains("machineId"))
+        #expect((params["data"] as? [String: Any])?["signIns"] as? Bool == true)
+    }
+
+    @Test func aCancelSaysWhetherTheRunWasThere() async throws {
+        let server = try TestSocketServer()
+        server.serve { request in #"{"jsonrpc":"2.0","id":\#(request["id"]!),"result":false}"# }
+        let connection = try await connect(server)
+
+        let cancelled = try await BackendAPI(rpc: connection).machines.cancel(run: "add-1")
+
+        #expect(!cancelled)
+    }
+
     @Test func aNotificationIsHandedOn() async throws {
         let server = try TestSocketServer()
         server.serve { _ in nil }

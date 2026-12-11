@@ -17,6 +17,157 @@ Parameters: none.
 
 Result: [Machine](types.md#machine)[].
 
+### Adding, updating and cleaning a server
+
+How a client sets a server up without any ssh of its own (`docs/remote-agents/PLAN.md`, Setting a machine up): read and
+confirm the host key (`machines.hostKey`, `machines.trustHostKey`), list the user's public keys or make one
+(`machines.publicKeys`, `machines.createKey`), probe with the setup login (`machines.probe`: the facts, the
+existing-install dialog's data, and a session that holds the password), then run `machines.setUp` with that session. A
+server part already there (`existing`) is updated in place when it is this install's and not newer, else cleaned first
+with `machines.clean` through the same session (the session stays open after a successful clean for the setUp that
+follows). A stored server is updated and cleaned with the key alone (`machines.update`, `machines.clean` with its id).
+
+A run (setUp, update, clean) is named by an id the client chooses (`run`: letters, digits, `_`, `-`, 1 to 64), answers
+when it has ended (minutes: packages and agents' installers take their time) and reports each step meanwhile as
+`machines.progress` ([MachineProgress](types.md#machineprogress), to every client). It does not end with the connection
+that asked; `machines.cancel` ends it (a job it started on the server runs on to its end and the next run follows it).
+Its outcome's `failure` says why, typed ([SetupFailureReason](types.md#setupfailurereason)); its texts are raw, scrubbed
+of the password. Only one run at a time works on a session, a stored server or an address (`busy`). The password lives
+in the backend's memory only: it is forgotten when setUp ends (whatever the result), a clean through the session fails,
+the run is cancelled, `machines.endSession` is called, or after 30 minutes. When the stored servers change the backend
+sends `machines.changed` ([MachinesChange](types.md#machineschange)).
+
+A server's backend and a screenshot run (`--demo`) set no server up: these methods fail with `unsupported`. A call
+whose values do not read (an address ssh would misread, a run id in use, a public key that is not one) fails with
+`invalidArgument`.
+
+### `machines.hostKey`
+
+The server's host key as it presents it now; nothing is trusted.
+
+| Parameter | Type |
+|---|---|
+| `address` | string |
+| `port` | integer |
+
+Result: [HostKeyOffer](types.md#hostkeyoffer).
+
+### `machines.trustHostKey`
+
+Reads the key again and trusts it (the tray's own known hosts) when it is still the one of `fingerprint`; else the offer
+of what the server presents now, untrusted.
+
+| Parameter | Type |
+|---|---|
+| `address` | string |
+| `port` | integer |
+| `fingerprint` | string: as `machines.hostKey` gave it |
+
+Result: [HostKeyOffer](types.md#hostkeyoffer).
+
+### `machines.publicKeys`
+
+The user's public keys (`~/.ssh/*.pub`), by file name.
+
+Parameters: none.
+
+Result: [PublicKeyFile](types.md#publickeyfile)[].
+
+### `machines.createKey`
+
+A new ed25519 key pair without a passphrase in `~/.ssh` (made 0700 when missing), named `id_ed25519_agents_tray`, then
+`_2`, `_3`…: no file is ever overwritten.
+
+Parameters: none.
+
+Result: [PublicKeyFile](types.md#publickeyfile).
+
+### `machines.probe`
+
+Logs in with the setup login: the server's facts without elevation, then a root step that proves the rights. A login
+that reaches root opens a session.
+
+| Parameter | Type |
+|---|---|
+| `login` | [SetupLogin](types.md#setuplogin) |
+
+Result: [MachineProbe](types.md#machineprobe).
+
+### `machines.setUp`
+
+Sets the session's server up: packages, the service user with the public key, linger, the root helper and its rule,
+this tray's server part, the agents chosen, the build recorded, the check (the service user's key, relay, hello with the
+build), then the machine stored (with the id of a stored server of the same address and port, else one made from the
+name). The session ends with it.
+
+| Parameter | Type |
+|---|---|
+| `run` | string: the run's id |
+| `session` | string: the probe's session |
+| `request` | [SetupRequest](types.md#setuprequest) |
+
+Result: [MachineRunOutcome](types.md#machinerunoutcome).
+
+### `machines.update`
+
+Updates a stored server to this tray's build with the key alone: the service user's look (the server part must be this
+install's), the archive, the root helper's update through the sudoers rule (packages, the build recorded), the check;
+the machine stored with its new build.
+
+| Parameter | Type |
+|---|---|
+| `run` | string: the run's id |
+| `machineId` | string: a stored server |
+
+Result: [MachineRunOutcome](types.md#machinerunoutcome).
+
+### `machines.clean`
+
+Cleans a server by the root helper: through a stored server's sudoers rule with the key (`machineId`), or through a
+setup session's login (`session`: another install's server part, a broken one, one whose helper is gone), then confirms
+it is gone and forgets the machine here (with `session`, also a stored server of the same address and port). Packages
+the install added that something else came to need are kept and named.
+
+| Parameter | Type |
+|---|---|
+| `run` | string: the run's id |
+| `machineId` | string (optional): a stored server |
+| `session` | string (optional): a setup session; when given, the clean runs through it |
+| `data` | [CleanData](types.md#cleandata) |
+
+Result: [MachineRunOutcome](types.md#machinerunoutcome).
+
+### `machines.remove`
+
+Forgets a stored server here (its folder mappings, its SSH configuration entry, and the tray's known-hosts lines of its
+address and port unless another stored server shares them); nothing on the server changes.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string |
+
+Result: `null`.
+
+### `machines.cancel`
+
+Cancels a run: the ssh of its step ends, the run answers `cancelled`.
+
+| Parameter | Type |
+|---|---|
+| `run` | string |
+
+Result: boolean: whether a run of that id was going on.
+
+### `machines.endSession`
+
+Ends a setup session and forgets its password (the client closed the Add form). An unknown session is no error.
+
+| Parameter | Type |
+|---|---|
+| `session` | string |
+
+Result: `null`.
+
 ## Sessions
 
 ### `sessions.scan`

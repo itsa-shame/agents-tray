@@ -144,25 +144,34 @@ tray's CLI for it:
   disposed, 30 minutes at most.
 - The ssh it starts (`RemoteService.PasswordCommand`) gets `SSH_ASKPASS=<the CLI itself>` (the Windows client starts no
   script), `SSH_ASKPASS_REQUIRE=force`, `AGENTS_TRAY_ASKPASS=<reference>` and `AGENTS_TRAY_INSTANCE=<the backend's
-  channel folder>`, and on the command line `-o BatchMode=no -o StrictHostKeyChecking=yes`, both known-hosts files,
-  `-o PubkeyAuthentication=no -o PreferredAuthentications=keyboard-interactive,password -o NumberOfPasswordPrompts=1`.
+  channel folder>`, and on the command line `-o StrictHostKeyChecking=yes`, both known-hosts files, keep-alive
+  (15 s × 3), `-o BatchMode=no -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive
+  -o NumberOfPasswordPrompts=1` (the password method first: its prompt is the client's own, the same on every server).
+  A setup login with a key file or "as in my SSH configuration" (`RemoteService.KeyCommand`) gets no askpass variables:
+  `-o BatchMode=yes`, the key with `-o IdentitiesOnly=yes` (or none: the user's configuration, which the tray's includes,
+  and agent decide), password methods off; so does the service user before its machine is stored.
 - ssh runs the CLI with the prompt as its only argument. With `AGENTS_TRAY_ASKPASS` set and no command of the CLI named,
   the CLI is the askpass helper (`askpass <prompt>`). It answers a login's password prompt only (`user@host's password:`,
-  keyboard-interactive's `Password:`), never a key's passphrase, a host key question or a new password.
+  keyboard-interactive's `Password:`), never a key's passphrase, a host key question, a new password or a one-time
+  code (a prompt with `one-time`, `verification` or the word `OTP`).
 - It connects to the backend's channel (the folder from `AGENTS_TRAY_INSTANCE`, else the data folder's), says hello and
   asks `askpass.password` with `{"reference": string, "prompt": string}`; the result is the password (a string), or an
   `invalidArgument` error for a reference the backend does not hold. 10 s for the answer.
 - It prints the password and a newline on stdout and exits 0; anything else (another prompt, no answer) prints nothing
   and exits 1, so ssh's login fails. Its log line names the prompt, never the password or the reference.
-- A setup command whose result matters is run as `RemoteCommand.Reporting` (`exec sh -c '<words>; echo
-  agents-tray-exit:$?'`) through `SshProcess.RunAsync`, which takes the exit code from that last line: the Windows client
-  (9.5) now and then crashes at its exit once the session ended (0xC0000005, 0xC0000374) and loses the code it would
-  have passed on.
+- A setup's root step is one ssh call whose command is a fixed wrapper (`Services/ServerSetup/Scripts/wrapper.sh`,
+  as one `sh -c` argument with the script's size, SHA-256 and mode) and whose stdin is the password line and then the
+  script (`RootWrapper`): the wrapper feeds the line to `sudo -k -S -p ''` only, the script's stdin is `/dev/null`, so
+  the password is in no command line, file or environment on either side. Every step's output ends with
+  `agents-tray-exit:<code>`, which `SshProcess.RunStreamingAsync` reads: the Windows client (9.5) now and then crashes at
+  its exit once the session ended (0xC0000005, 0xC0000374) and loses the code it would have passed on. A step without
+  that line lost its session; long steps run as jobs on the server, so the same step run again follows its job.
 
 ## Where the server part lives
 
 On the server, everything belongs to the service user (`agents-tray`), relative to its home: the backend and the CLI in
 `.local/lib/agents-tray/<build>/`, `current` linked to the one in use (what the relay's command runs); the data folder
 `.local/share/AgentsTray/` (or under `XDG_DATA_HOME`). The package is `agents-tray-server-<version>-linux-<x64|arm64>.tar.gz`
-(`scripts/package-linux-server.sh`): the self-contained backend and CLI, no client, no IDE plugins. Setup (R3) installs
-it; until then it is unpacked there by hand.
+(`scripts/package-linux-server.sh`: owner 0, the executables 0755, the rest 0644, whatever OS builds it): the
+self-contained backend and CLI, no client, no IDE plugins. Setup sends it through ssh's stdin with its SHA-256, unpacks
+it into `.local/lib/agents-tray/<build>/` (the tray's own build) and switches `current` (`upload.sh`).

@@ -25,7 +25,8 @@ namespace AgentsTray.Remote.IntegrationTests;
 ///     lifetime, SIGTERM), and a password login through the CLI as ssh's askpass helper.
 /// </summary>
 [Trait("Needs", "Docker")]
-public sealed class RelayTests(ServerPackage package, ITestOutputHelper output) : IClassFixture<ServerPackage>
+[Collection(ServerCollection.Name)]
+public sealed class RelayTests(ServerPackage package, ITestOutputHelper output)
 {
     private static readonly TimeSpan Ending = TimeSpan.FromSeconds(15);
 

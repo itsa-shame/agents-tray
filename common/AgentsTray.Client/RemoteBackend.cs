@@ -1,6 +1,7 @@
 using AgentsTray.Client.Api;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Api;
 using AgentsTray.Protocol.Models;
@@ -18,7 +19,7 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
 {
     public IBackendState State => _state;
 
-    public IMachinesApi Machines { get; }
+    public IMachinesApi Machines => _machines;
 
     public ISessionsApi Sessions { get; }
 
@@ -33,6 +34,7 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
     private readonly SemaphoreSlim _connecting = new(1, 1);
     private readonly IBackendConnector _connector;
     private readonly RemoteLaunchApi _launch;
+    private readonly RemoteMachinesApi _machines;
     private readonly ILogger _logger;
     private readonly RemoteState _state;
     private RpcConnection _connection;
@@ -44,7 +46,7 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
         _connection = connection;
         _logger = logger;
         _state = new RemoteState(welcome);
-        Machines = new RemoteMachinesApi(this);
+        _machines = new RemoteMachinesApi(this);
         Sessions = new RemoteSessionsApi(this);
         Subscriptions = new RemoteSubscriptionsApi(this);
         Settings = new RemoteSettingsApi(this);
@@ -154,6 +156,12 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
                     break;
                 case BackendProtocol.LaunchSettled:
                     _launch.OnLaunchSettled(parameters.As<LaunchSettled>());
+                    break;
+                case BackendProtocol.MachinesProgress:
+                    _machines.OnProgress(parameters.As<MachineProgress>());
+                    break;
+                case BackendProtocol.MachinesChanged:
+                    _machines.OnChanged(parameters.As<MachinesChange>());
                     break;
             }
         }

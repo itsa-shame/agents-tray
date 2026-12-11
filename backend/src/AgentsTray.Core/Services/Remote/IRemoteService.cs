@@ -48,4 +48,24 @@ public interface IRemoteService
     /// </summary>
     /// <exception cref="SshException">No ssh on this computer.</exception>
     ProcessStartSpec PasswordCommand(SshLogin login, RemoteCommand command, AskpassTicket ticket);
+
+    /// <summary>
+    ///     A command run as a login with a key and never a question: a setup login of a key file or of the user's own SSH
+    ///     configuration (<paramref name="identityFile" /> null), and the service user before its machine is stored;
+    ///     strict host keys from the tray's and the user's known hosts.
+    /// </summary>
+    /// <exception cref="SshException">No ssh on this computer.</exception>
+    ProcessStartSpec KeyCommand(SshLogin login, string? identityFile, RemoteCommand command);
+
+    /// <summary>A command run on a stored server as its service user, through the tray's configuration, never asking.</summary>
+    /// <exception cref="SshException">No ssh on this computer.</exception>
+    /// <exception cref="ArgumentException">The machine is this computer, or has no endpoint.</exception>
+    ProcessStartSpec ServerCommand(Machine server, RemoteCommand command);
+
+    /// <summary>Whether the tray's or the user's known hosts trust this key for this address and port.</summary>
+    bool IsTrusted(string address, int port, HostKey key);
+
+    /// <summary>The tray's known-hosts lines of this address and port removed (the user's file is never written).</summary>
+    /// <exception cref="IOException">The file cannot be written.</exception>
+    bool ForgetHostKey(string address, int port);
 }

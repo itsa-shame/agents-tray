@@ -15,8 +15,10 @@ from .models import (
     AgentInstalls,
     AgentKind,
     AgentVersionPref,
+    CleanData,
     HelperInstallOutcome,
     HistoryFolders,
+    HostKeyOffer,
     Hotkey,
     HotkeyAction,
     InstallMethod,
@@ -25,6 +27,9 @@ from .models import (
     LaunchOutcome,
     LaunchRequest,
     Machine,
+    MachineProbe,
+    MachineRunOutcome,
+    PublicKeyFile,
     RecentSession,
     SeedItem,
     SessionFocusOutcome,
@@ -33,6 +38,8 @@ from .models import (
     SessionStop,
     SessionStopOutcome,
     SettingsDraft,
+    SetupLogin,
+    SetupRequest,
     SwitchPlan,
     TerminalTarget,
     TileLook,
@@ -50,7 +57,20 @@ STATE_CHANGED = "state.changed"
 SCRIPT_FAILED = "launch.scriptFailed"
 HELPER_SILENT = "launch.helperSilent"
 LAUNCH_SETTLED = "launch.settled"
+MACHINES_PROGRESS = "machines.progress"
+MACHINES_CHANGED = "machines.changed"
 MACHINES_LIST = "machines.list"
+MACHINES_HOST_KEY = "machines.hostKey"
+MACHINES_TRUST_HOST_KEY = "machines.trustHostKey"
+MACHINES_PUBLIC_KEYS = "machines.publicKeys"
+MACHINES_CREATE_KEY = "machines.createKey"
+MACHINES_PROBE = "machines.probe"
+MACHINES_SET_UP = "machines.setUp"
+MACHINES_UPDATE = "machines.update"
+MACHINES_CLEAN = "machines.clean"
+MACHINES_REMOVE = "machines.remove"
+MACHINES_CANCEL = "machines.cancel"
+MACHINES_END_SESSION = "machines.endSession"
 SESSIONS_SCAN = "sessions.scan"
 SESSIONS_HISTORY = "sessions.history"
 SESSIONS_RECENT_FOLDERS = "sessions.recentFolders"
@@ -259,6 +279,43 @@ _LAUNCH_INSTALL_HELPER_PARAMS: Params = (("appId", STR),)
 _LAUNCH_INSTALL_HELPER_RESULT: Codec[HelperInstallOutcome] = obj(HelperInstallOutcome)
 
 _MACHINES_LIST_RESULT: Codec[tuple[Machine, ...]] = list_of(obj(Machine))
+_MACHINES_HOST_KEY_PARAMS: Params = (
+    ("address", STR),
+    ("port", INT),
+)
+_MACHINES_HOST_KEY_RESULT: Codec[HostKeyOffer] = obj(HostKeyOffer)
+_MACHINES_TRUST_HOST_KEY_PARAMS: Params = (
+    ("address", STR),
+    ("port", INT),
+    ("fingerprint", STR),
+)
+_MACHINES_TRUST_HOST_KEY_RESULT: Codec[HostKeyOffer] = obj(HostKeyOffer)
+_MACHINES_PUBLIC_KEYS_RESULT: Codec[tuple[PublicKeyFile, ...]] = list_of(obj(PublicKeyFile))
+_MACHINES_CREATE_KEY_RESULT: Codec[PublicKeyFile] = obj(PublicKeyFile)
+_MACHINES_PROBE_PARAMS: Params = (("login", obj(SetupLogin)),)
+_MACHINES_PROBE_RESULT: Codec[MachineProbe] = obj(MachineProbe)
+_MACHINES_SET_UP_PARAMS: Params = (
+    ("run", STR),
+    ("session", STR),
+    ("request", obj(SetupRequest)),
+)
+_MACHINES_SET_UP_RESULT: Codec[MachineRunOutcome] = obj(MachineRunOutcome)
+_MACHINES_UPDATE_PARAMS: Params = (
+    ("run", STR),
+    ("machineId", STR),
+)
+_MACHINES_UPDATE_RESULT: Codec[MachineRunOutcome] = obj(MachineRunOutcome)
+_MACHINES_CLEAN_PARAMS: Params = (
+    ("run", STR),
+    ("machineId", opt(STR)),
+    ("session", opt(STR)),
+    ("data", obj(CleanData)),
+)
+_MACHINES_CLEAN_RESULT: Codec[MachineRunOutcome] = obj(MachineRunOutcome)
+_MACHINES_REMOVE_PARAMS: Params = (("machineId", STR),)
+_MACHINES_CANCEL_PARAMS: Params = (("run", STR),)
+_MACHINES_CANCEL_RESULT: Codec[bool] = BOOL
+_MACHINES_END_SESSION_PARAMS: Params = (("session", STR),)
 
 
 class MachinesApi:
@@ -268,6 +325,66 @@ class MachinesApi:
     async def list(self) -> tuple[Machine, ...]:
         """This computer first, then the servers the settings store."""
         return await self._call(MACHINES_LIST, None, _MACHINES_LIST_RESULT)
+
+    async def host_key(self, address: str, port: int) -> HostKeyOffer:
+        """The server's host key as it presents it now, for the user to confirm; nothing is trusted."""
+        return await self._call(
+            MACHINES_HOST_KEY, encode_params(_MACHINES_HOST_KEY_PARAMS, address, port), _MACHINES_HOST_KEY_RESULT
+        )
+
+    async def trust_host_key(self, address: str, port: int, fingerprint: str) -> HostKeyOffer:
+        """The key trusted when the server still presents the one of `fingerprint`."""
+        return await self._call(
+            MACHINES_TRUST_HOST_KEY,
+            encode_params(_MACHINES_TRUST_HOST_KEY_PARAMS, address, port, fingerprint),
+            _MACHINES_TRUST_HOST_KEY_RESULT,
+        )
+
+    async def public_keys(self) -> tuple[PublicKeyFile, ...]:
+        """The user's public keys (~/.ssh/*.pub), one of which the service user gets."""
+        return await self._call(MACHINES_PUBLIC_KEYS, None, _MACHINES_PUBLIC_KEYS_RESULT)
+
+    async def create_key(self) -> PublicKeyFile:
+        """A new ed25519 key pair in ~/.ssh, under a name no file has."""
+        return await self._call(MACHINES_CREATE_KEY, None, _MACHINES_CREATE_KEY_RESULT)
+
+    async def probe(self, login: SetupLogin) -> MachineProbe:
+        """What the setup login finds on the server, and a setup session when it reaches root."""
+        return await self._call(MACHINES_PROBE, encode_params(_MACHINES_PROBE_PARAMS, login), _MACHINES_PROBE_RESULT)
+
+    async def set_up(self, run: str, session: str, request: SetupRequest) -> MachineRunOutcome:
+        """Sets the server of `session` up; the session ends with it, whatever the result. `run` is the client's id of
+        the run: its progress carries it, `cancel` names it."""
+        return await self._call(
+            MACHINES_SET_UP, encode_params(_MACHINES_SET_UP_PARAMS, run, session, request), _MACHINES_SET_UP_RESULT
+        )
+
+    async def update(self, run: str, machine_id: str) -> MachineRunOutcome:
+        """Updates a stored server to this tray's build with the key alone."""
+        return await self._call(
+            MACHINES_UPDATE, encode_params(_MACHINES_UPDATE_PARAMS, run, machine_id), _MACHINES_UPDATE_RESULT
+        )
+
+    async def clean(self, run: str, machine_id: str | None, session: str | None, data: CleanData) -> MachineRunOutcome:
+        """Cleans a server: a stored one through its root helper with the key (`machine_id`), or through a setup
+        session's login (`session`); the machine is forgotten here afterwards."""
+        return await self._call(
+            MACHINES_CLEAN,
+            encode_params(_MACHINES_CLEAN_PARAMS, run, machine_id, session, data),
+            _MACHINES_CLEAN_RESULT,
+        )
+
+    async def remove(self, machine_id: str) -> None:
+        """Forgets a stored server here; nothing on the server changes."""
+        return await self._call(MACHINES_REMOVE, encode_params(_MACHINES_REMOVE_PARAMS, machine_id), NONE)
+
+    async def cancel(self, run: str) -> bool:
+        """Cancels a run; False when none of that id runs."""
+        return await self._call(MACHINES_CANCEL, encode_params(_MACHINES_CANCEL_PARAMS, run), _MACHINES_CANCEL_RESULT)
+
+    async def end_session(self, session: str) -> None:
+        """Ends a setup session: its password is forgotten."""
+        return await self._call(MACHINES_END_SESSION, encode_params(_MACHINES_END_SESSION_PARAMS, session), NONE)
 
 
 class SessionsApi:

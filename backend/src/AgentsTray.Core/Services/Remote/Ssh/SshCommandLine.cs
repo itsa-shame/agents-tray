@@ -26,7 +26,8 @@ public static class SshCommandLine
     /// <summary>
     ///     A login with a password through the askpass helper (the setup login): the options that matter are given on
     ///     the command line, where they win over any configuration (strict host keys from the tray's and the user's known
-    ///     hosts, a password or keyboard-interactive prompt, once, no keys tried).
+    ///     hosts, the password method first, then keyboard-interactive, once, no keys tried). The password method comes
+    ///     first so the prompt is the client's own, the same on every server (S1b).
     /// </summary>
     /// <param name="knownHosts">The known-hosts files as configuration values (<see cref="SshConfigValue" />).</param>
     /// <param name="askpass">The askpass variables (<c>AskpassEnvironment.For</c>).</param>
@@ -35,17 +36,48 @@ public static class SshCommandLine
     {
         return new ProcessStartSpec(ssh,
         [
+            .. Common(configFile, login, knownHosts),
+            "-o", "BatchMode=no",
+            "-o", "PubkeyAuthentication=no",
+            "-o", "PreferredAuthentications=password,keyboard-interactive",
+            "-o", "NumberOfPasswordPrompts=1",
+            SshAddresses.Bare(login.Address), "--", command.Text
+        ], askpass, null);
+    }
+
+    /// <summary>
+    ///     A login with a key and never a question (<c>BatchMode</c>): the setup login of a key file or of the user's own
+    ///     SSH configuration, and the service user before its machine is stored. With <paramref name="identityFile" /> only
+    ///     that key is offered (<c>IdentitiesOnly</c>); without, whatever the user's configuration and agent offer.
+    /// </summary>
+    public static ProcessStartSpec WithKey(string ssh, string configFile, SshLogin login, string? identityFile,
+        IReadOnlyList<string> knownHosts, RemoteCommand command)
+    {
+        string[] identity = identityFile is null ? [] : ["-i", identityFile, "-o", "IdentitiesOnly=yes"];
+        return new ProcessStartSpec(ssh,
+        [
+            .. Common(configFile, login, knownHosts),
+            "-o", "BatchMode=yes",
+            .. identity,
+            "-o", "PasswordAuthentication=no",
+            "-o", "KbdInteractiveAuthentication=no",
+            SshAddresses.Bare(login.Address), "--", command.Text
+        ], ProcessStartSpec.NoEnvironment, null);
+    }
+
+    /// <summary>What every login of the tray's own gives on the command line: where, as whom, which host keys, how long.</summary>
+    private static IEnumerable<string> Common(string configFile, SshLogin login, IReadOnlyList<string> knownHosts)
+    {
+        return
+        [
             "-F", configFile, "-T",
             "-p", login.Port.ToString(CultureInfo.InvariantCulture),
             "-l", login.User,
-            "-o", "BatchMode=no",
             "-o", "StrictHostKeyChecking=yes",
             "-o", "UserKnownHostsFile=" + string.Join(' ', knownHosts),
-            "-o", "PubkeyAuthentication=no",
-            "-o", "PreferredAuthentications=keyboard-interactive,password",
-            "-o", "NumberOfPasswordPrompts=1",
             "-o", "ConnectTimeout=" + SshConfigText.ConnectTimeoutSeconds.ToString(CultureInfo.InvariantCulture),
-            SshAddresses.Bare(login.Address), "--", command.Text
-        ], askpass, null);
+            "-o", "ServerAliveInterval=" + SshConfigText.KeepAliveSeconds.ToString(CultureInfo.InvariantCulture),
+            "-o", "ServerAliveCountMax=" + SshConfigText.KeepAliveCount.ToString(CultureInfo.InvariantCulture)
+        ];
     }
 }

@@ -1,0 +1,101 @@
+using System.Collections.Concurrent;
+using AgentsTray.Backend;
+using AgentsTray.Backend.Rpc;
+using AgentsTray.Cli.Tests;
+using AgentsTray.Client;
+using AgentsTray.Core.Platform;
+using AgentsTray.Core.Services.Remote.Models;
+using AgentsTray.Domain.Machines;
+using AgentsTray.Protocol;
+using AgentsTray.Transport;
+using Microsoft.Extensions.Logging;
+
+namespace AgentsTray.Remote.IntegrationTests;
+
+/// <summary>
+///     A desktop backend of this build in this process, on a scratch data folder and channel, served as the tray app
+///     serves it, and a client of it (the C# client, as the Windows app talks to it): the tests drive setups through the
+///     backend's API, the CLI of this build answers ssh's askpass questions from that channel. Nothing touches the
+///     user's own data folder or SSH files: the user's SSH files and key folder are scratch ones, and the askpass CLI
+///     gets a scratch home.
+/// </summary>
+internal sealed class TestBackend : IAsyncDisposable
+{
+    public RemoteBackend Client { get; }
+
+    /// <summary>The key folder the backend lists (<c>machines.publicKeys</c>) and makes pairs in.</summary>
+    public string KeyFolder { get; }
+
+    public string DataDir { get; }
+
+    /// <summary>Every progress notification the client heard, in order.</summary>
+    public IReadOnlyList<MachineProgress> Progress => [.. _progress];
+
+    private static string Cli =>
+        Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "agents-tray-cli.exe" : "agents-tray-cli");
+
+    private readonly ConcurrentQueue<MachineProgress> _progress = new();
+    private readonly BackendServer _server;
+    private readonly Task _serving;
+
+    private TestBackend(RemoteBackend client, BackendServer server, Task serving, string keyFolder, string dataDir)
+    {
+        Client = client;
+        _server = server;
+        _serving = serving;
+        KeyFolder = keyFolder;
+        DataDir = dataDir;
+        client.Machines.Progress += (_, progress) => _progress.Enqueue(progress);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await Client.DisposeAsync();
+        await _server.DisposeAsync();
+        await _serving;
+    }
+
+    /// <param name="local">The test's scratch folder.</param>
+    /// <param name="archives">The folder of the server archives (the backend's <c>server/</c>).</param>
+    public static async Task<TestBackend> StartAsync(TempDir local, string archives, ILoggerFactory loggers)
+    {
+        var instance = local.Combine("instance");
+        var home = local.Combine("home");
+        Directory.CreateDirectory(Path.Combine(home, "AppData", "Local"));
+        Directory.CreateDirectory(Path.Combine(home, ".ssh"));
+        var user = new SshUserFiles(Path.Combine(home, ".ssh", "config"), Path.Combine(home, ".ssh", "known_hosts"));
+        await File.WriteAllTextAsync(user.Config, "");
+        var options = new BackendOptions(Host.Current, Cli)
+        {
+            DataDir = local.Combine("data"),
+            InstanceDir = instance,
+            SshUserFiles = user,
+            SshKeyFolder = local.Combine("keys"),
+            ServerArchives = archives,
+            SetupEnvironment = new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["USERPROFILE"] = home, ["HOME"] = home, ["XDG_DATA_HOME"] = Path.Combine(home, ".local", "share")
+            }
+        };
+        var backend = BackendFactory.Open(options, loggers);
+        var listener = LocalTransports.For(instance, BackendProtocol.SocketName).Listen();
+        var server = new BackendServer(backend, listener, loggers.CreateLogger<BackendServer>());
+        var serving = server.RunAsync();
+        var client = await RemoteBackend.ConnectAsync(new BackendClientOptions(instance, "integration tests"),
+            loggers.CreateLogger<TestBackend>());
+        return new TestBackend(client, server, serving, options.SshKeyFolder, options.DataDir);
+    }
+
+    /// <summary>The steps of a run, in the order they were reported, each once.</summary>
+    public IReadOnlyList<SetupStep> StepsOf(string run, StepState state)
+    {
+        return Progress.Where(item => item.Run == run && item.State == state).Select(item => item.Step).Distinct().ToList();
+    }
+
+    /// <summary>A run's output lines of one step.</summary>
+    public string OutputOf(string run, SetupStep step)
+    {
+        return string.Join("\n", Progress.Where(item => item.Run == run && item.Step == step && item.Output is not null)
+            .Select(item => item.Output));
+    }
+}

@@ -1,0 +1,8 @@
+{
+  "failure": {
+    "reason": "stepFailed",
+    "detail": "E: Unable to locate package tmux",
+    "step": "packages"
+  },
+  "keptPackages": []
+}

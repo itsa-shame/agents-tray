@@ -40,8 +40,11 @@ installs, launch configurations and usage and on every call about one of them, t
 methods: `launch.apps`, `launch.installHelper`, `settings.setSubscriptionLaunch`, `launch.helperSilent`, the
 `appMissing` and `helperMissing` launch outcomes). Added to 2 without a version change: `launch.settled` and
 `started`'s `launchId`, `helperSilence`'s `launch`, `launchApp`'s `restartPending`. Added to 3 without a version change:
-the `unsupported` error (a server-mode backend's refusal; an older client reads it as `failed`) and the CLI's
-`askpass.password` ([relay.md](relay.md)).
+the `unsupported` error (a server-mode backend's refusal; an older client reads it as `failed`), the CLI's
+`askpass.password` ([relay.md](relay.md)), and setting a server up: `machines.hostKey`, `trustHostKey`, `publicKeys`,
+`createKey`, `probe`, `setUp`, `update`, `clean`, `remove`, `cancel`, `endSession` and the notifications
+`machines.progress` and `machines.changed` ([methods.md](methods.md#adding-updating-and-cleaning-a-server); all new, so an older client
+simply does not call them).
 
 ## Machines
 
@@ -60,6 +63,9 @@ Agents run on a machine: this computer, or a server added in the settings and re
   the value it takes ([SessionStop](types.md#sessionstop), [LaunchRequest](types.md#launchrequest),
   [AgentInstall](types.md#agentinstall), [RecentSession](types.md#recentsession), the draft's launch configurations).
   Absent or null is this computer; `local` names it too. A client sends back the `machineId` the value came with.
+- A server is added, updated and cleaned through `machines.*` ([methods.md](methods.md#adding-updating-and-cleaning-a-server)):
+  the client asks, the backend runs ssh; the setup login's password is sent once, to `machines.probe`, and lives
+  in the backend's memory only.
 - A call naming a machine the backend cannot act on fails with `machineUnavailable` ([Errors](#errors)) and does
   nothing, there or here. In protocol 3 that is every machine but this computer: the backend has no connection to
   servers yet, and an id it does not know is refused the same way.
@@ -164,6 +170,8 @@ Messages without an `id`, from the backend to every client. `params` is the valu
 | `launch.scriptFailed` | [ScriptFailure](types.md#scriptfailure) | macOS: the terminal could not be opened (osascript) for a launch already answered as started |
 | `launch.helperSilent` | [HelperSilence](types.md#helpersilence) | An IDE launch no helper picked up within 3 minutes: the request was withdrawn, the agent did not start |
 | `launch.settled` | [LaunchSettled](types.md#launchsettled) | A `launch.launch` answered `started` came out: its agent's runner attached (`opened`), its IDE launch was withdrawn (`dropped`, after or with `launch.helperSilent`), or no runner came in time (`timedOut`: 1 minute for a terminal, 3½ for an IDE). The clients show the launch as going on until then |
+| `machines.progress` | [MachineProgress](types.md#machineprogress) | A step of a setup, update or clean run as it goes (to every client): started, a line of its output, done, unavailable, failed |
+| `machines.changed` | [MachinesChange](types.md#machineschange) | The stored servers changed (a setup, a clean, a remove): the machines as `machines.list` gives them; they are not on `state.changed` |
 
 The published subscriptions never carry their protected tokens (`protectedToken` is left out): only the backend and
 the CLI read them.

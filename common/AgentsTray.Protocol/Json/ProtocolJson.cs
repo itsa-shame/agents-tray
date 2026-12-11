@@ -8,6 +8,7 @@ using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Configurations;
 using AgentsTray.Domain.Launch.Methods;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Sessions;
 
 namespace AgentsTray.Protocol.Json;
@@ -55,11 +56,12 @@ public static class ProtocolJson
         return
         [
             Camel<AccountError>(), Camel<AgentKind>(), Camel<AutomationPermission>(), Camel<BackendErrorCode>(),
-            Camel<FlagKind>(), Camel<HistoryFolderKind>(), Camel<HotkeyAction>(), Camel<HotkeyModifiers>(),
-            Camel<HotkeyProblem>(), Camel<InstallMethod>(), Camel<Language>(), Camel<LaunchAppKind>(),
-            Camel<LaunchHelperState>(), Camel<LaunchProblemKind>(), Camel<LaunchSettlement>(),
-            Camel<LimitWindow>(), Camel<SessionStatus>(), Camel<StopAction>(), Camel<SwitchBlock>(),
-            Camel<TerminalTarget>(),
+            Camel<ExistingInstallKind>(), Camel<FlagKind>(), Camel<HistoryFolderKind>(), Camel<HotkeyAction>(),
+            Camel<HotkeyModifiers>(), Camel<HotkeyProblem>(), Camel<InstallMethod>(), Camel<Language>(),
+            Camel<LaunchAppKind>(), Camel<LaunchHelperState>(), Camel<LaunchProblemKind>(), Camel<LaunchSettlement>(),
+            Camel<LimitWindow>(), Camel<RootAccess>(), Camel<ServerArchitecture>(), Camel<SessionStatus>(),
+            Camel<SetupAuth>(), Camel<SetupFailureReason>(), Camel<SetupStep>(), Camel<StepState>(),
+            Camel<StopAction>(), Camel<SwitchBlock>(), Camel<TerminalTarget>(),
             Camel<TileColor>(), Camel<TileMode>(), Camel<TrayVariableWhen>(), Camel<UpdateOwner>()
         ];
     }

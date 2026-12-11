@@ -1,0 +1,7 @@
+{
+  "address": "203.0.113.10",
+  "port": 22,
+  "trusted": false,
+  "keyType": "ssh-ed25519",
+  "fingerprint": "SHA256:/DOAfOBSserLRdHechm4uAN+e4kxyOV8/6OD+UxRuwc"
+}

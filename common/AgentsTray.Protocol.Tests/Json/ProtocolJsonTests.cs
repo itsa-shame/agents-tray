@@ -6,6 +6,7 @@ using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol.Json;
 using AgentsTray.Protocol.Models;
@@ -255,6 +256,64 @@ public class ProtocolJsonTests
         Assert.Equal("machines.list", BackendProtocol.MachinesList);
         Assert.Equal("machineUnavailable",
             JsonNamingPolicy.CamelCase.ConvertName(nameof(BackendErrorCode.MachineUnavailable)));
+    }
+
+    [Fact]
+    public void The_setup_api_s_values_come_back_equal()
+    {
+        foreach (var offer in Samples.HostKeys) Assert.Equal(offer, RoundTrip(offer));
+        Assert.Equal(Samples.PublicKeys, RoundTrip(Samples.PublicKeys));
+        foreach (var login in Samples.Logins) Assert.Equal(login, RoundTrip(login));
+        Assert.Equal(Samples.Request.Agents, RoundTrip(Samples.Request).Agents);
+        Assert.Equal(Samples.Clean, RoundTrip(Samples.Clean));
+        foreach (var progress in Samples.Progress) Assert.Equal(progress, RoundTrip(progress));
+        Assert.Equal(Samples.Change.Machines, RoundTrip(Samples.Change).Machines);
+
+        var probe = RoundTrip(Samples.Probes[0]);
+        Assert.Equal(Samples.Probes[0] with { MissingPackages = probe.MissingPackages, Existing = probe.Existing }, probe);
+        Assert.Equal(Samples.Probes[0].MissingPackages, probe.MissingPackages);
+        Assert.Equal(Samples.Probes[0].Existing!.PackagesAdded, probe.Existing!.PackagesAdded);
+        Assert.Equal(Samples.Probes[1].Failure, RoundTrip(Samples.Probes[1]).Failure);
+        Assert.Equal(Samples.RunOutcomes[0].Machine, RoundTrip(Samples.RunOutcomes[0]).Machine);
+        Assert.Equal(["libssl3"], RoundTrip(Samples.RunOutcomes[1]).KeptPackages);
+        Assert.Equal(Samples.RunOutcomes[2].Failure, RoundTrip(Samples.RunOutcomes[2]).Failure);
+    }
+
+    [Fact]
+    public void The_setup_api_s_enums_are_camel_case_strings()
+    {
+        var probe = JsonSerializer.Serialize(Samples.Probes[0], ProtocolJson.Options);
+        var progress = JsonSerializer.Serialize(Samples.Progress[3], ProtocolJson.Options);
+
+        Assert.Contains("\"architecture\":\"x64\"", probe, StringComparison.Ordinal);
+        Assert.Contains("\"rootAccess\":\"sudoPassword\"", probe, StringComparison.Ordinal);
+        Assert.Contains("\"kind\":\"older\"", probe, StringComparison.Ordinal);
+        Assert.Contains("\"reason\":\"buildMismatch\"", progress, StringComparison.Ordinal);
+        Assert.Contains("\"step\":\"verify\"", progress, StringComparison.Ordinal);
+        Assert.Contains("\"state\":\"failed\"", progress, StringComparison.Ordinal);
+        Assert.Contains("\"auth\":\"keyFile\"", JsonSerializer.Serialize(Samples.Logins[1], ProtocolJson.Options),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("succeeded", JsonSerializer.Serialize(Samples.RunOutcomes[0], ProtocolJson.Options),
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void A_setup_login_never_prints_its_password()
+    {
+        var text = Samples.Logins[0].ToString();
+
+        Assert.DoesNotContain("correct horse", text, StringComparison.Ordinal);
+        Assert.Contains("(hidden)", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_setup_methods_and_notifications_are_named_by_the_api()
+    {
+        Assert.Equal("machines.probe", BackendProtocol.MachinesProbe);
+        Assert.Equal("machines.setUp", BackendProtocol.MachinesSetUp);
+        Assert.Equal("machines.endSession", BackendProtocol.MachinesEndSession);
+        Assert.Equal("machines.progress", BackendProtocol.MachinesProgress);
+        Assert.Equal("machines.changed", BackendProtocol.MachinesChanged);
     }
 
     /// <summary>Written, read back, written again: the same JSON, and the value read.</summary>

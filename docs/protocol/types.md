@@ -43,6 +43,21 @@ What macOS (TCC, "Automation") answers about the app sending Apple events to a t
 | `noAnswer` |
 | `failed` |
 
+### `ExistingInstallKind`
+
+What a server part found by a probe is to this tray (its install record): set up again in place when it is this install's, else only cleaned.
+
+| Value |
+|---|
+| `current` |
+| `older` |
+| `newer` |
+| `incomplete` |
+| `foreign` |
+| `broken` |
+
+`current`: this install's, of this build; `older`: this install's, of another build that is not newer (set up again = updated in place); `newer`: of a newer build than this tray (clean only); `incomplete`: this install's, no build recorded (a setup cut short, or a clean that kept data: set up again finishes it); `foreign`: another tray install's (clean only); `broken`: a record that does not read (clean only).
+
 ### `HotkeyAction`
 
 What a global shortcut does.
@@ -127,6 +142,25 @@ How a launch the clients wait on came out ([LaunchSettled](#launchsettled)).
 | `weekly` |
 | `monthly` |
 
+### `RootAccess`
+
+How the setup login reaches root on the server, as the probe found it.
+
+| Value |
+|---|
+| `root` |
+| `sudoNoPassword` |
+| `sudoPassword` |
+
+### `ServerArchitecture`
+
+The architectures the server part is built for (`uname -m` x86_64, aarch64).
+
+| Value |
+|---|
+| `x64` |
+| `arm64` |
+
 ### `SessionStatus`
 
 | Value |
@@ -135,6 +169,92 @@ How a launch the clients wait on came out ([LaunchSettled](#launchsettled)).
 | `busy` |
 | `idle` |
 | `waiting` |
+
+### `SetupAuth`
+
+How the setup login proves itself.
+
+| Value |
+|---|
+| `password` |
+| `keyFile` |
+| `sshConfig` |
+
+`password`: ssh asks the tray's CLI for it (askpass), sudo gets it on stdin; `keyFile`: a private key on this computer, with an optional sudo password; `sshConfig`: what the user's own SSH configuration and agent offer for that host, with an optional sudo password.
+
+### `SetupFailureReason`
+
+Why a host-key read, a probe or a run failed. The failure's `detail` is the raw text behind it (scrubbed of the password), never a sentence for the user: the client words the reason.
+
+| Value |
+|---|
+| `sshMissing` |
+| `hostKeyUnknown` |
+| `hostKeyChanged` |
+| `authenticationFailed` |
+| `passwordExpired` |
+| `unreachable` |
+| `sudoMissing` |
+| `sudoPasswordNeeded` |
+| `wrongPassword` |
+| `notAllowed` |
+| `requireTty` |
+| `unsupportedOs` |
+| `unsupportedArchitecture` |
+| `oldGlibc` |
+| `lowSpace` |
+| `serviceUserTaken` |
+| `foreignInstall` |
+| `newerInstall` |
+| `brokenInstall` |
+| `notInstalled` |
+| `archiveMissing` |
+| `archiveDamaged` |
+| `stepFailed` |
+| `buildMismatch` |
+| `verifyFailed` |
+| `helperRefused` |
+| `sessionExpired` |
+| `busy` |
+| `cancelled` |
+| `failed` |
+
+The ssh ones (`hostKeyUnknown`… `unreachable`) as for a relay ([relay.md](relay.md)); `passwordExpired`: change it in a terminal first; `sudoMissing`: not root and no sudo (use root); `sudoPasswordNeeded`: a key login gave no sudo password; `wrongPassword`, `notAllowed`, `requireTty`: sudo's refusals; `unsupportedOs` (Debian 12+, Ubuntu 22.04+), `unsupportedArchitecture`, `oldGlibc` (2.34+), `lowSpace` (2 GiB under /home); `serviceUserTaken`: an account `agents-tray` no record explains; `foreignInstall`, `newerInstall`, `brokenInstall`: only a clean helps; `notInstalled`: no server part of this tray (update, clean); `archiveMissing`: this tray carries no server archive for the architecture; `archiveDamaged`: its SHA-256 differed on arrival; `stepFailed`: a step's script failed (the detail is its output's end); `buildMismatch`, `verifyFailed`: the check after the install; `helperRefused`: the root helper did not run without a password (clean with a setup login); `sessionExpired`: probe again; `busy`: another run works on that session, server or address; `cancelled`: `machines.cancel` (a job already started on the server runs to its end).
+
+### `SetupStep`
+
+The steps of a setup, an update and a clean, in the order a setup runs them.
+
+| Value |
+|---|
+| `probe` |
+| `prepare` |
+| `packages` |
+| `serviceUser` |
+| `linger` |
+| `helper` |
+| `upload` |
+| `agent` |
+| `record` |
+| `verify` |
+| `clean` |
+| `confirm` |
+
+A setup: `prepare` (the install record), `packages`, `serviceUser` (and its key), `linger`, `helper` (and its sudoers rule), `upload` (the server part), `agent` (one per agent), `record` (the build), `verify`. An update: `probe` (the service user's look), `upload`, `record`, `verify`. A clean: `clean`, `confirm`.
+
+### `StepState`
+
+Where a step of a run is.
+
+| Value |
+|---|
+| `running` |
+| `done` |
+| `skipped` |
+| `unavailable` |
+| `failed` |
+
+`running` (with `output`: what it printed since its last notification), `done`, `skipped` (nothing to do), `unavailable` (the server cannot have it: linger without systemd; the run goes on), `failed` (with `failure`; the run ends).
 
 ### `StopAction`
 
@@ -407,6 +527,16 @@ The backend's answer to `BackendHello`: its protocol, its build (`BackendBuild`)
 | `state` | [PublishedState](#publishedstate) |  |  |
 | `build` | string | yes |  |
 
+### CleanData
+
+The data a clean removes besides the server part: the clean dialog's checkboxes, all ticked by default. With all three the service user and its home go too; with fewer the account stays with what was left unticked, and the install record stays as `cleaned`.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `signIns` | boolean |  | The agents' sign-ins and the server part's subscriptions and database. |
+| `transcripts` | boolean |  | The agents' sessions and transcripts, the status records. |
+| `projects` | boolean |  | The copies of local folders (`~/projects`). |
+
 ### DefaultChoice
 
 The default subscription or login: its tile's id and its agent.
@@ -424,6 +554,17 @@ An environment variable a configuration sets for the agent's process.
 |---|---|---|---|
 | `name` | string |  |  |
 | `value` | string |  |  |
+
+### ExistingInstall
+
+A server part a probe found, by its install record (the data of the existing-install dialog).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [ExistingInstallKind](#existinginstallkind) |  |  |
+| `build` | string | yes | The build it records; left out when none is recorded. |
+| `userCreated` | boolean |  | Its setup created the service user (a full clean removes it). |
+| `packagesAdded` | string[] |  | The packages its setup added, dependencies included. |
 
 ### FolderPin
 
@@ -470,6 +611,19 @@ Config `history` on the wire: project folders the session history treats apart. 
 |---|---|---|---|
 | `pinned` | string[] | yes |  |
 | `hidden` | string[] | yes |  |
+
+### HostKeyOffer
+
+A server's host key as it presents it now, for the user to confirm before the first login.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `address` | string |  |  |
+| `port` | integer |  |  |
+| `trusted` | boolean |  | The tray's or the user's known hosts trust it already. |
+| `keyType` | string | yes | `ssh-ed25519`, `ecdsa-sha2-nistp256`…; left out when no key came. |
+| `fingerprint` | string | yes | As ssh shows it: `SHA256:` and base64. |
+| `failure` | [SetupFailure](#setupfailure) | yes | Why no key came. |
 
 ### Hotkey
 
@@ -651,6 +805,57 @@ A machine agents run on: this computer (`id` `local`, always there, never stored
 | `endpoint` | [SshEndpoint](#sshendpoint) | yes | How the tray reaches the server; left out for this computer. |
 | `knownBuild` | string | yes | The build of the server part last found there (`<Version>+<commit>`); left out while none is known, and for this computer. |
 
+### MachineProbe
+
+What the setup login found on a server, and the setup session it opened (setUp and clean name it; the password is sent once). A login that did not get through or reach root has a `failure` and no `session`; a server the tray cannot set up as it is (an old OS, another install's server part) has both.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `session` | string | yes | The setup session (30 minutes at most). |
+| `failure` | [SetupFailure](#setupfailure) | yes | Why it cannot be set up as it is. |
+| `osId` | string | yes | `ID` of /etc/os-release. |
+| `osVersion` | string | yes | `VERSION_ID`. |
+| `osName` | string | yes | `PRETTY_NAME`. |
+| `cpu` | string | yes | `uname -m`. |
+| `architecture` | [ServerArchitecture](#serverarchitecture) | yes | Left out for one the server part is not built for. |
+| `rootAccess` | [RootAccess](#rootaccess) | yes | Left out when the login does not reach root. |
+| `freeMegabytes` | integer |  | Free space under /home, MiB. |
+| `glibc` | string | yes | `2.36`. |
+| `systemd` | boolean |  | systemd runs (linger is possible). |
+| `missingPackages` | string[] |  | What setup would add (sudo too when missing). |
+| `existing` | [ExistingInstall](#existinginstall) | yes | A server part already there. |
+
+### MachineProgress
+
+A step of a run as it goes (the notification `machines.progress`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `run` | string |  | The run's id, as the client chose it. |
+| `step` | [SetupStep](#setupstep) |  |  |
+| `state` | [StepState](#stepstate) |  |  |
+| `agent` | [AgentKind](#agentkind) | yes | The agent of an `agent` step. |
+| `output` | string | yes | A line the step printed (raw, scrubbed of the password). |
+| `failure` | [SetupFailure](#setupfailure) | yes | Why the step failed (`failed`). |
+
+### MachineRunOutcome
+
+How a setup, an update or a clean ended. Whether it succeeded is not written: it did when there is no `failure`.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `machine` | [Machine](#machine) | yes | The machine as stored now (setup, update); left out after a clean and on failure. |
+| `failure` | [SetupFailure](#setupfailure) | yes |  |
+| `keptPackages` | string[] |  | Packages the install added that a clean kept, because something else came to need them. |
+
+### MachinesChange
+
+The stored servers changed (the notification `machines.changed`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `machines` | [Machine](#machine)[] |  | As `machines.list` gives them now. |
+
 ### PinnedSession
 
 A finished session pinned to the top of Recent, with what showing and resuming it needs when it is no longer among the newest sessions: its agent, subscription (Codex, Antigravity), title, folder and last activity at pin time.
@@ -674,6 +879,18 @@ A process to start. Arguments are passed one by one (ProcessStartInfo.ArgumentLi
 | `arguments` | string[] |  |  |
 | `environment` | map&lt;string, string \| null&gt; |  |  |
 | `workingDirectory` | string | yes |  |
+
+### PublicKeyFile
+
+A public key of the user's (`~/.ssh/*.pub`), which setup authorizes for the service user.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `path` | string |  | The `.pub` file. |
+| `type` | string |  | `ssh-ed25519`… |
+| `fingerprint` | string |  | As ssh shows it. |
+| `comment` | string | yes | The key line's comment. |
+| `identityFile` | string | yes | The private key beside it, which the stored machine names; left out when there is none (an agent holds the key). |
 
 ### PublishedState
 
@@ -813,6 +1030,39 @@ Settings changed in the settings window and not saved yet, like an IDE's: Apply 
 | `terminalApp` | [TerminalAppChoice](#terminalappchoice) | yes |  |
 | `methods` | [LaunchMethods](#launchmethods) | yes |  |
 | `stop` | [StopAction](#stopaction) | yes |  |
+
+### SetupFailure
+
+Why a host-key read, a probe or a run failed.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `reason` | [SetupFailureReason](#setupfailurereason) |  |  |
+| `detail` | string |  | The raw text behind it (ssh's or the server's last lines), scrubbed of the password; never prose. |
+| `step` | [SetupStep](#setupstep) | yes | The step it failed in. |
+
+### SetupLogin
+
+The setup login of the Add machine form (root or a sudo user): used for one probe, held in memory for the session it opens, never stored. The backend never logs or prints its password.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `address` | string |  | A host name or an IP address. |
+| `port` | integer |  |  |
+| `user` | string |  |  |
+| `auth` | [SetupAuth](#setupauth) |  |  |
+| `identityFile` | string | yes | The private key's full path, for `keyFile`. |
+| `password` | string | yes | The login's password (`password`), or a key login's sudo password; one line. |
+
+### SetupRequest
+
+What the Add machine form asks of a setup beyond its session's login.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `name` | string |  | The machine's name (at most 40). |
+| `publicKey` | string |  | The `.pub` file to authorize (`machines.publicKeys`). |
+| `agents` | [AgentKind](#agentkind)[] |  | The agents' CLIs to install. |
 
 ### SshEndpoint
 

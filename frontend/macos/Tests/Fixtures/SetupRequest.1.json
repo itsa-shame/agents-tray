@@ -1,0 +1,9 @@
+{
+  "name": "Build server",
+  "publicKey": "/home/user/.ssh/id_ed25519.pub",
+  "agents": [
+    "claude",
+    "codex",
+    "antigravity"
+  ]
+}

@@ -82,16 +82,59 @@ public sealed class RemoteService(
 
     public ProcessStartSpec PasswordCommand(SshLogin login, RemoteCommand command, AskpassTicket ticket)
     {
-        string[] knownHosts =
+        var knownHosts = KnownHostsValues();
+        WriteConfig(servers());
+        return SshCommandLine.WithPassword(Ssh(), ConfigFile, login, knownHosts, command,
+            AskpassEnvironment.For(cli, ticket.Reference, instanceDir));
+    }
+
+    public ProcessStartSpec KeyCommand(SshLogin login, string? identityFile, RemoteCommand command)
+    {
+        var knownHosts = KnownHostsValues();
+        WriteConfig(servers());
+        return SshCommandLine.WithKey(Ssh(), ConfigFile, login, identityFile, knownHosts, command);
+    }
+
+    public ProcessStartSpec ServerCommand(ServerMachine server, RemoteCommand command)
+    {
+        var target = TargetOf(server);
+        WriteConfig(servers().With(server));
+        return SshCommandLine.Batch(Ssh(), target, command);
+    }
+
+    public bool IsTrusted(string address, int port, HostKey key)
+    {
+        return KnownHostsFile.Holds(paths.KnownHostsFile, address, port, key) ||
+               (UserKnownHostsFile() is { } user && KnownHostsFile.Holds(user, address, port, key));
+    }
+
+    public bool ForgetHostKey(string address, int port)
+    {
+        var forgotten = KnownHostsFile.Forget(paths.KnownHostsFile, address, port);
+        if (forgotten)
+            _logger.LogInformation("ssh: forgot the host key of {Address} port {Port}", address, port);
+        return forgotten;
+    }
+
+    /// <summary>The tray's and the user's known hosts, as ssh's option takes them.</summary>
+    private string[] KnownHostsValues()
+    {
+        return
         [
             SshConfigValue.Path(paths.KnownHostsFile, os, true) ??
             throw new ArgumentException($"This path cannot be given to ssh: {paths.KnownHostsFile}"),
             SshConfigValue.Path(userFiles.KnownHosts, os, true) ??
             throw new ArgumentException($"This path cannot be given to ssh: {userFiles.KnownHosts}")
         ];
-        WriteConfig(servers());
-        return SshCommandLine.WithPassword(Ssh(), ConfigFile, login, knownHosts, command,
-            AskpassEnvironment.For(cli, ticket.Reference, instanceDir));
+    }
+
+    /// <summary>The user's known hosts as a file this process can read (<c>~</c> as this account's home); null when unknown.</summary>
+    private string? UserKnownHostsFile()
+    {
+        var file = userFiles.KnownHosts;
+        if (file.StartsWith("~/", StringComparison.Ordinal))
+            file = Path.Combine(Host.HomeDirectory(), file[2..]);
+        return Path.IsPathFullyQualified(file) ? file : null;
     }
 
     private static string Ssh()

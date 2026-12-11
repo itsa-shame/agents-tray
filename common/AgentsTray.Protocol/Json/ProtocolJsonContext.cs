@@ -8,6 +8,7 @@ using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol.Models;
 
@@ -31,6 +32,8 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(ScriptFailure))]
 [JsonSerializable(typeof(HelperSilence))]
 [JsonSerializable(typeof(LaunchSettled))]
+[JsonSerializable(typeof(MachineProgress))]
+[JsonSerializable(typeof(MachinesChange))]
 [JsonSerializable(typeof(JsonElement))]
 // The runner's connection (RunnerProtocol).
 [JsonSerializable(typeof(RunnerAttach))]
@@ -47,6 +50,11 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(RunnerStopResult))]
 // Results.
 [JsonSerializable(typeof(IReadOnlyList<Machine>))]
+[JsonSerializable(typeof(HostKeyOffer))]
+[JsonSerializable(typeof(IReadOnlyList<PublicKeyFile>))]
+[JsonSerializable(typeof(PublicKeyFile))]
+[JsonSerializable(typeof(MachineProbe))]
+[JsonSerializable(typeof(MachineRunOutcome))]
 [JsonSerializable(typeof(AccountsChange))]
 [JsonSerializable(typeof(AgentFeed))]
 [JsonSerializable(typeof(AgentInstalls))]
@@ -64,6 +72,9 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(VersionsSnapshot))]
 // Parameters.
 [JsonSerializable(typeof(AgentInstall))]
+[JsonSerializable(typeof(SetupLogin))]
+[JsonSerializable(typeof(SetupRequest))]
+[JsonSerializable(typeof(CleanData))]
 [JsonSerializable(typeof(AgentKind))]
 [JsonSerializable(typeof(AgentVersionPref))]
 [JsonSerializable(typeof(HistoryFolders))]

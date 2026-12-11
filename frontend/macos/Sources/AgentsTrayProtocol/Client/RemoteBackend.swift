@@ -20,6 +20,12 @@ public final class RemoteBackend: RpcCalling {
     /// A launch answered as started has come out: its agent opened, its IDE launch was dropped, or its time is up.
     public var onLaunchSettled: ((LaunchSettled) -> Void)?
 
+    /// A step of a server's setup, update or clean as it goes (`machines.progress`).
+    public var onMachinesProgress: ((MachineProgress) -> Void)?
+
+    /// The stored servers changed (`machines.changed`): the machines as `machines.list` gives them now.
+    public var onMachinesChanged: ((MachinesChange) -> Void)?
+
     /// The connection was made again (a new backend, maybe): what was waited on before is not coming.
     public var onReconnected: (() -> Void)?
 
@@ -124,6 +130,10 @@ public final class RemoteBackend: RpcCalling {
                 onHelperSilent?(silence)
             case .launchSettled(let settled):
                 onLaunchSettled?(settled)
+            case .machinesProgress(let progress):
+                onMachinesProgress?(progress)
+            case .machinesChanged(let change):
+                onMachinesChanged?(change)
             case nil:
                 ClientLog.shared.debug("backend: a \(notification.method) notification this client does not know")
             }

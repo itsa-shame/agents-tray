@@ -116,5 +116,25 @@ public sealed class SshConfigSyncTests
         {
             throw new NotSupportedException();
         }
+
+        public ProcessStartSpec KeyCommand(SshLogin login, string? identityFile, RemoteCommand command)
+        {
+            throw new NotSupportedException();
+        }
+
+        public ProcessStartSpec ServerCommand(ServerMachine server, RemoteCommand command)
+        {
+            throw new NotSupportedException();
+        }
+
+        public bool IsTrusted(string address, int port, HostKey key)
+        {
+            throw new NotSupportedException();
+        }
+
+        public bool ForgetHostKey(string address, int port)
+        {
+            throw new NotSupportedException();
+        }
     }
 }

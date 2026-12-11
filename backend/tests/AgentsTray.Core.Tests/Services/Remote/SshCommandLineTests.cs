@@ -35,19 +35,55 @@ public sealed class SshCommandLineTests
         Assert.Equal(
         [
             "-F", Config, "-T", "-p", "2222", "-l", "root",
-            "-o", "BatchMode=no",
             "-o", "StrictHostKeyChecking=yes",
             "-o", "UserKnownHostsFile=/home/user/.local/share/AgentsTray/ssh/known_hosts ~/.ssh/known_hosts",
-            "-o", "PubkeyAuthentication=no",
-            "-o", "PreferredAuthentications=keyboard-interactive,password",
-            "-o", "NumberOfPasswordPrompts=1",
             "-o", "ConnectTimeout=10",
+            "-o", "ServerAliveInterval=15",
+            "-o", "ServerAliveCountMax=3",
+            "-o", "BatchMode=no",
+            "-o", "PubkeyAuthentication=no",
+            "-o", "PreferredAuthentications=password,keyboard-interactive",
+            "-o", "NumberOfPasswordPrompts=1",
             "203.0.113.10", "--", "exec 'id' '-un'"
         ], spec.Arguments);
         Assert.Equal("/opt/agents-tray/agents-tray-cli", spec.Environment["SSH_ASKPASS"]);
         Assert.Equal("force", spec.Environment["SSH_ASKPASS_REQUIRE"]);
         Assert.Equal("ab12", spec.Environment["AGENTS_TRAY_ASKPASS"]);
         Assert.Equal("/home/user/.local/share/AgentsTray/backend", spec.Environment["AGENTS_TRAY_INSTANCE"]);
+    }
+
+    [Fact]
+    public void A_key_login_offers_only_its_key_and_never_asks()
+    {
+        var spec = SshCommandLine.WithKey(Ssh, Config, new SshLogin("203.0.113.10", 22, "agents-tray"),
+            "/home/user/.ssh/id_ed25519", ["/kh"], RemoteCommand.Exec("true"));
+
+        Assert.Equal(
+        [
+            "-F", Config, "-T", "-p", "22", "-l", "agents-tray",
+            "-o", "StrictHostKeyChecking=yes",
+            "-o", "UserKnownHostsFile=/kh",
+            "-o", "ConnectTimeout=10",
+            "-o", "ServerAliveInterval=15",
+            "-o", "ServerAliveCountMax=3",
+            "-o", "BatchMode=yes",
+            "-i", "/home/user/.ssh/id_ed25519", "-o", "IdentitiesOnly=yes",
+            "-o", "PasswordAuthentication=no",
+            "-o", "KbdInteractiveAuthentication=no",
+            "203.0.113.10", "--", "exec 'true'"
+        ], spec.Arguments);
+        Assert.Empty(spec.Environment);
+    }
+
+    [Fact]
+    public void A_login_as_in_the_user_s_configuration_names_no_key()
+    {
+        var spec = SshCommandLine.WithKey(Ssh, Config, new SshLogin("203.0.113.10", 22, "admin"), null, ["/kh"],
+            RemoteCommand.Exec("true"));
+
+        Assert.DoesNotContain("-i", spec.Arguments);
+        Assert.DoesNotContain("IdentitiesOnly=yes", spec.Arguments);
+        Assert.Contains("BatchMode=yes", spec.Arguments);
     }
 
     [Fact]

@@ -82,6 +82,12 @@ public sealed record AppPaths(string DataDir)
     /// </summary>
     public string TokenKeyFile => Path.Combine(DataDir, "token.key");
 
+    /// <summary>
+    ///     This tray install's id (32 hex digits, written once): the owner every install record on a server names
+    ///     (docs/remote-agents/PLAN.md, decision 20).
+    /// </summary>
+    public string InstallIdFile => Path.Combine(DataDir, "install-id");
+
     public const string FolderName = "AgentsTray";
 
     /// <summary>The Codex folder of a Codex subscription; the main one has none here (it is Codex's own folder).</summary>

@@ -658,3 +658,238 @@ a change to a sample changes them by hand, in the same change.
   "stop": "closeWindow"
 }
 ```
+
+## `hostKeys`: [HostKeyOffer](types.md#hostkeyoffer): a key offered for confirmation, and one that could not be read
+
+```json
+[
+  {
+    "address": "203.0.113.10",
+    "port": 22,
+    "trusted": false,
+    "keyType": "ssh-ed25519",
+    "fingerprint": "SHA256:/DOAfOBSserLRdHechm4uAN+e4kxyOV8/6OD+UxRuwc"
+  },
+  {
+    "address": "203.0.113.11",
+    "port": 2222,
+    "trusted": false,
+    "failure": {
+      "reason": "unreachable",
+      "detail": "ssh: connect to host 203.0.113.11 port 2222: Connection refused"
+    }
+  }
+]
+```
+
+## `publicKeys`: [PublicKeyFile](types.md#publickeyfile)[]: one with its private key beside it, one an agent holds
+
+```json
+[
+  {
+    "path": "/home/user/.ssh/id_ed25519.pub",
+    "type": "ssh-ed25519",
+    "fingerprint": "SHA256:/DOAfOBSserLRdHechm4uAN+e4kxyOV8/6OD+UxRuwc",
+    "comment": "user@workstation",
+    "identityFile": "/home/user/.ssh/id_ed25519"
+  },
+  {
+    "path": "/home/user/.ssh/agent.pub",
+    "type": "ssh-ed25519",
+    "fingerprint": "SHA256:0123456789abcdefghijklmnopqrstuvwxyzABCDE"
+  }
+]
+```
+
+## `logins`: [SetupLogin](types.md#setuplogin): a password, a key file with the sudo password, the user's SSH configuration
+
+```json
+[
+  {
+    "address": "203.0.113.10",
+    "port": 22,
+    "user": "admin",
+    "auth": "password",
+    "password": "correct horse battery staple"
+  },
+  {
+    "address": "203.0.113.10",
+    "port": 22,
+    "user": "admin",
+    "auth": "keyFile",
+    "identityFile": "/home/user/.ssh/id_ed25519",
+    "password": "correct horse battery staple"
+  },
+  {
+    "address": "203.0.113.10",
+    "port": 22,
+    "user": "root",
+    "auth": "sshConfig"
+  }
+]
+```
+
+## `probes`: [MachineProbe](types.md#machineprobe): a session on a server this install set up before, and a login sudo refused
+
+```json
+[
+  {
+    "session": "0123456789abcdef0123456789abcdef",
+    "osId": "debian",
+    "osVersion": "12",
+    "osName": "Debian GNU/Linux 12 (bookworm)",
+    "cpu": "x86_64",
+    "architecture": "x64",
+    "rootAccess": "sudoPassword",
+    "freeMegabytes": 20480,
+    "glibc": "2.36",
+    "systemd": true,
+    "missingPackages": [
+      "tmux",
+      "bubblewrap"
+    ],
+    "existing": {
+      "kind": "older",
+      "build": "0.9.0+0123456789abcdef",
+      "userCreated": true,
+      "packagesAdded": [
+        "tmux",
+        "git",
+        "libevent-core-2.1-7"
+      ]
+    }
+  },
+  {
+    "failure": {
+      "reason": "notAllowed",
+      "detail": "admin is not in the sudoers file.",
+      "step": "probe"
+    },
+    "osId": "ubuntu",
+    "osVersion": "24.04",
+    "osName": "Ubuntu 24.04.3 LTS",
+    "cpu": "aarch64",
+    "architecture": "arm64",
+    "freeMegabytes": 51200,
+    "glibc": "2.39",
+    "systemd": false,
+    "missingPackages": []
+  }
+]
+```
+
+## `request`: [SetupRequest](types.md#setuprequest)
+
+```json
+{
+  "name": "Build server",
+  "publicKey": "/home/user/.ssh/id_ed25519.pub",
+  "agents": [
+    "claude",
+    "codex",
+    "antigravity"
+  ]
+}
+```
+
+## `clean`: [CleanData](types.md#cleandata): the sign-ins left unticked
+
+```json
+{
+  "signIns": false,
+  "transcripts": true,
+  "projects": true
+}
+```
+
+## `runOutcomes`: [MachineRunOutcome](types.md#machinerunoutcome): a setup that ended well, a clean that kept a package, a run that failed
+
+```json
+[
+  {
+    "machine": {
+      "id": "build-server",
+      "name": "Build server",
+      "endpoint": {
+        "address": "203.0.113.10",
+        "port": 22,
+        "user": "agents-tray",
+        "identityFile": "/home/user/.ssh/id_ed25519"
+      },
+      "knownBuild": "0.10.0+0123456789abcdef"
+    },
+    "keptPackages": []
+  },
+  {
+    "keptPackages": [
+      "libssl3"
+    ]
+  },
+  {
+    "failure": {
+      "reason": "stepFailed",
+      "detail": "E: Unable to locate package tmux",
+      "step": "packages"
+    },
+    "keptPackages": []
+  }
+]
+```
+
+## `progress`: [MachineProgress](types.md#machineprogress): a step's output, an agent's step done, linger unavailable, a failed check
+
+```json
+[
+  {
+    "run": "add-1",
+    "step": "packages",
+    "state": "running",
+    "output": "Setting up tmux (3.3a-3) ..."
+  },
+  {
+    "run": "add-1",
+    "step": "agent",
+    "state": "done",
+    "agent": "codex"
+  },
+  {
+    "run": "add-1",
+    "step": "linger",
+    "state": "unavailable"
+  },
+  {
+    "run": "add-1",
+    "step": "verify",
+    "state": "failed",
+    "failure": {
+      "reason": "buildMismatch",
+      "detail": "The server part is build 0.9.0+0123456789abcdef.",
+      "step": "verify"
+    }
+  }
+]
+```
+
+## `change`: [MachinesChange](types.md#machineschange)
+
+```json
+{
+  "machines": [
+    {
+      "id": "local",
+      "name": "workstation"
+    },
+    {
+      "id": "build-server",
+      "name": "Build server",
+      "endpoint": {
+        "address": "203.0.113.10",
+        "port": 22,
+        "user": "agents-tray",
+        "identityFile": "/home/user/.ssh/id_ed25519"
+      },
+      "knownBuild": "0.10.0+0123456789abcdef"
+    }
+  ]
+}
+```

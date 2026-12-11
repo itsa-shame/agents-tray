@@ -6,6 +6,7 @@ using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Json;
@@ -51,7 +52,24 @@ public sealed class BackendMethods
 
     private void AddMachines()
     {
-        Add(BackendProtocol.MachinesList, (_, c) => _backend.Machines.ListAsync(c));
+        var machines = _backend.Machines;
+        Add(BackendProtocol.MachinesList, (_, c) => machines.ListAsync(c));
+        Add(BackendProtocol.MachinesHostKey,
+            (p, c) => machines.HostKeyAsync(p.Get<string>("address"), p.Get<int>("port"), c));
+        Add(BackendProtocol.MachinesTrustHostKey, (p, c) =>
+            machines.TrustHostKeyAsync(p.Get<string>("address"), p.Get<int>("port"), p.Get<string>("fingerprint"), c));
+        Add(BackendProtocol.MachinesPublicKeys, (_, c) => machines.PublicKeysAsync(c));
+        Add(BackendProtocol.MachinesCreateKey, (_, c) => machines.CreateKeyAsync(c));
+        Add(BackendProtocol.MachinesProbe, (p, c) => machines.ProbeAsync(p.Get<SetupLogin>("login"), c));
+        Add(BackendProtocol.MachinesSetUp, (p, c) =>
+            machines.SetUpAsync(p.Get<string>("run"), p.Get<string>("session"), p.Get<SetupRequest>("request"), c));
+        Add(BackendProtocol.MachinesUpdate,
+            (p, c) => machines.UpdateAsync(p.Get<string>("run"), p.Get<string>("machineId"), c));
+        Add(BackendProtocol.MachinesClean, (p, c) => machines.CleanAsync(p.Get<string>("run"),
+            p.Optional<string>("machineId"), p.Optional<string>("session"), p.Get<CleanData>("data"), c));
+        AddVoid(BackendProtocol.MachinesRemove, (p, c) => machines.RemoveAsync(p.Get<string>("machineId"), c));
+        Add(BackendProtocol.MachinesCancel, (p, c) => machines.CancelAsync(p.Get<string>("run"), c));
+        AddVoid(BackendProtocol.MachinesEndSession, (p, c) => machines.EndSessionAsync(p.Get<string>("session"), c));
     }
 
     private void AddSessions()

@@ -5,6 +5,7 @@ import enum
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from typing import override
 
 from ._wire import (
     BOOL,
@@ -55,6 +56,17 @@ class AutomationPermission(enum.StrEnum):
     NOT_RUNNING = "notRunning"
     NO_ANSWER = "noAnswer"
     FAILED = "failed"
+
+
+class ExistingInstallKind(enum.StrEnum):
+    """AgentsTray.Domain.Machines.ExistingInstallKind: what a server part found on a server is to this tray."""
+
+    CURRENT = "current"
+    OLDER = "older"
+    NEWER = "newer"
+    INCOMPLETE = "incomplete"
+    FOREIGN = "foreign"
+    BROKEN = "broken"
 
 
 class HotkeyAction(enum.StrEnum):
@@ -115,11 +127,98 @@ class LimitWindow(enum.StrEnum):
     MONTHLY = "monthly"
 
 
+class RootAccess(enum.StrEnum):
+    """AgentsTray.Domain.Machines.RootAccess: how the setup login reaches root on the server, as the probe found it."""
+
+    ROOT = "root"
+    SUDO_NO_PASSWORD = "sudoNoPassword"
+    SUDO_PASSWORD = "sudoPassword"
+
+
+class ServerArchitecture(enum.StrEnum):
+    """AgentsTray.Domain.Machines.ServerArchitecture: the server architectures the server part is built for."""
+
+    X64 = "x64"
+    ARM64 = "arm64"
+
+
 class SessionStatus(enum.StrEnum):
     UNKNOWN = "unknown"
     BUSY = "busy"
     IDLE = "idle"
     WAITING = "waiting"
+
+
+class SetupAuth(enum.StrEnum):
+    """AgentsTray.Domain.Machines.SetupAuth: how the setup login of the Add machine form proves itself."""
+
+    PASSWORD = "password"
+    KEY_FILE = "keyFile"
+    SSH_CONFIG = "sshConfig"
+
+
+class SetupFailureReason(enum.StrEnum):
+    """AgentsTray.Domain.Machines.SetupFailureReason: why a host-key read, a probe or a run failed, for each client to
+    word in its own texts."""
+
+    SSH_MISSING = "sshMissing"
+    HOST_KEY_UNKNOWN = "hostKeyUnknown"
+    HOST_KEY_CHANGED = "hostKeyChanged"
+    AUTHENTICATION_FAILED = "authenticationFailed"
+    PASSWORD_EXPIRED = "passwordExpired"
+    UNREACHABLE = "unreachable"
+    SUDO_MISSING = "sudoMissing"
+    SUDO_PASSWORD_NEEDED = "sudoPasswordNeeded"
+    WRONG_PASSWORD = "wrongPassword"
+    NOT_ALLOWED = "notAllowed"
+    REQUIRE_TTY = "requireTty"
+    UNSUPPORTED_OS = "unsupportedOs"
+    UNSUPPORTED_ARCHITECTURE = "unsupportedArchitecture"
+    OLD_GLIBC = "oldGlibc"
+    LOW_SPACE = "lowSpace"
+    SERVICE_USER_TAKEN = "serviceUserTaken"
+    FOREIGN_INSTALL = "foreignInstall"
+    NEWER_INSTALL = "newerInstall"
+    BROKEN_INSTALL = "brokenInstall"
+    NOT_INSTALLED = "notInstalled"
+    ARCHIVE_MISSING = "archiveMissing"
+    ARCHIVE_DAMAGED = "archiveDamaged"
+    STEP_FAILED = "stepFailed"
+    BUILD_MISMATCH = "buildMismatch"
+    VERIFY_FAILED = "verifyFailed"
+    HELPER_REFUSED = "helperRefused"
+    SESSION_EXPIRED = "sessionExpired"
+    BUSY = "busy"
+    CANCELLED = "cancelled"
+    FAILED = "failed"
+
+
+class SetupStep(enum.StrEnum):
+    """AgentsTray.Domain.Machines.SetupStep: the steps of a setup, an update and a clean, as machines.progress names
+    them."""
+
+    PROBE = "probe"
+    PREPARE = "prepare"
+    PACKAGES = "packages"
+    SERVICE_USER = "serviceUser"
+    LINGER = "linger"
+    HELPER = "helper"
+    UPLOAD = "upload"
+    AGENT = "agent"
+    RECORD = "record"
+    VERIFY = "verify"
+    CLEAN = "clean"
+    CONFIRM = "confirm"
+
+
+class StepState(enum.StrEnum):
+    """AgentsTray.Domain.Machines.StepState: where a step of a run is."""
+
+    RUNNING = "running"
+    DONE = "done"
+    SKIPPED = "skipped"
+    UNAVAILABLE = "unavailable"
+    FAILED = "failed"
 
 
 class SwitchBlock(enum.StrEnum):
@@ -293,6 +392,25 @@ class BackendWelcome:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class CleanData:
+    """AgentsTray.Domain.Machines.CleanData: the data a clean removes besides the server part (the clean dialog's
+    checkboxes); with all three the service user and its home go too."""
+
+    sign_ins: bool
+    transcripts: bool
+    projects: bool
+
+    @property
+    def is_everything(self) -> bool:
+        """Not on the wire: all three, so the service user is removed too."""
+        return self.sign_ins and self.transcripts and self.projects
+
+
+CLEAN_EVERYTHING = CleanData(sign_ins=True, transcripts=True, projects=True)
+"""CleanData.Everything: the service user is removed too."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class DefaultChoice:
     id: str
     agent: AgentKind
@@ -302,6 +420,16 @@ class DefaultChoice:
 class EnvVariable:
     name: str
     value: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ExistingInstall:
+    """AgentsTray.Domain.Machines.ExistingInstall: a server part the probe found on a server, by its install record."""
+
+    kind: ExistingInstallKind
+    build: str | None = None
+    user_created: bool
+    packages_added: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -333,6 +461,19 @@ class HelperSilence:
 class HistoryFolders:
     pinned: tuple[str, ...] | None = None
     hidden: tuple[str, ...] | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HostKeyOffer:
+    """AgentsTray.Domain.Machines.HostKeyOffer: a server's host key as it presents it now, for the user to confirm
+    before the first login; no key type and fingerprint when no key came (the failure says why)."""
+
+    address: str
+    port: int
+    trusted: bool
+    key_type: str | None = None
+    fingerprint: str | None = None
+    failure: SetupFailure | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -478,6 +619,61 @@ class SshEndpoint:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class MachineProbe:
+    """AgentsTray.Domain.Machines.MachineProbe: what the setup login found on a server, and the setup session it opened
+    (no session when the login or root access failed; a failure and a session when only a clean is possible)."""
+
+    session: str | None = None
+    failure: SetupFailure | None = None
+    os_id: str | None = None
+    os_version: str | None = None
+    os_name: str | None = None
+    cpu: str | None = None
+    architecture: ServerArchitecture | None = None
+    root_access: RootAccess | None = None
+    free_megabytes: int
+    glibc: str | None = None
+    systemd: bool
+    missing_packages: tuple[str, ...]
+    existing: ExistingInstall | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MachineProgress:
+    """AgentsTray.Domain.Machines.MachineProgress: a step of a run as it goes (machines.progress); `run` is the id the
+    client chose."""
+
+    run: str
+    step: SetupStep
+    state: StepState
+    agent: AgentKind | None = None
+    output: str | None = None
+    failure: SetupFailure | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MachineRunOutcome:
+    """AgentsTray.Domain.Machines.MachineRunOutcome: how a setup, an update or a clean ended."""
+
+    machine: Machine | None = None
+    failure: SetupFailure | None = None
+    kept_packages: tuple[str, ...]
+
+    @property
+    def succeeded(self) -> bool:
+        """Not on the wire: the run ended well when it has no failure."""
+        return self.failure is None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MachinesChange:
+    """AgentsTray.Domain.Machines.MachinesChange: the stored servers changed (machines.changed); the machines as
+    machines.list gives them now."""
+
+    machines: tuple[Machine, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class PinnedSession:
     id: str
     agent: AgentKind
@@ -493,6 +689,18 @@ class ProcessStartSpec:
     arguments: tuple[str, ...]
     environment: Mapping[str, str | None]
     working_directory: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PublicKeyFile:
+    """AgentsTray.Domain.Machines.PublicKeyFile: a public key of the user's (one of ~/.ssh/*.pub), which setup
+    authorizes for the service user; `identity_file` is the private key beside it, None when the key is in an agent."""
+
+    path: str
+    type: str
+    fingerprint: str
+    comment: str | None = None
+    identity_file: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -598,6 +806,48 @@ class SettingsDraft:
     terminal_app: TerminalAppChoice | None = None
     methods: LaunchMethods | None = None
     stop: StopAction | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetupFailure:
+    """AgentsTray.Domain.Machines.SetupFailure: why a host-key read, a probe or a run failed; `detail` is the raw text
+    behind it (ssh's or the server's last lines, scrubbed of the password), never prose."""
+
+    reason: SetupFailureReason
+    detail: str
+    step: SetupStep | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetupLogin:
+    """AgentsTray.Domain.Machines.SetupLogin: the setup login of the Add machine form, root or a sudo user; kept in
+    memory for the setup session it opens, never stored. Its password is never printed (repr leaves it out)."""
+
+    address: str
+    port: int
+    user: str
+    auth: SetupAuth
+    identity_file: str | None = None
+    password: str | None = None
+
+    @override
+    def __repr__(self) -> str:
+        """Everything but the password, for logs and test output."""
+        password = "None" if self.password is None else "(hidden)"
+        return (
+            f"SetupLogin(address={self.address!r}, port={self.port!r}, user={self.user!r}, auth={self.auth!r}, "
+            f"identity_file={self.identity_file!r}, password={password})"
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SetupRequest:
+    """AgentsTray.Domain.Machines.SetupRequest: what the Add machine form asks of a setup, beyond the login its session
+    holds; `public_key` is the .pub file to authorize for the service user."""
+
+    name: str
+    public_key: str
+    agents: tuple[AgentKind, ...]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -869,6 +1119,14 @@ register(
     ),
 )
 register(
+    CleanData,
+    (
+        Field("sign_ins", "signIns", BOOL),
+        Field("transcripts", "transcripts", BOOL),
+        Field("projects", "projects", BOOL),
+    ),
+)
+register(
     DefaultChoice,
     (
         Field("id", "id", STR),
@@ -880,6 +1138,15 @@ register(
     (
         Field("name", "name", STR),
         Field("value", "value", STR),
+    ),
+)
+register(
+    ExistingInstall,
+    (
+        Field("kind", "kind", enum_of(ExistingInstallKind)),
+        Field("build", "build", opt(STR)),
+        Field("user_created", "userCreated", BOOL),
+        Field("packages_added", "packagesAdded", list_of(STR)),
     ),
 )
 register(
@@ -914,6 +1181,17 @@ register(
     (
         Field("pinned", "pinned", opt(list_of(STR))),
         Field("hidden", "hidden", opt(list_of(STR))),
+    ),
+)
+register(
+    HostKeyOffer,
+    (
+        Field("address", "address", STR),
+        Field("port", "port", INT),
+        Field("trusted", "trusted", BOOL),
+        Field("key_type", "keyType", opt(STR)),
+        Field("fingerprint", "fingerprint", opt(STR)),
+        Field("failure", "failure", opt(obj(SetupFailure))),
     ),
 )
 register(
@@ -1046,6 +1324,47 @@ register(
     ),
 )
 register(
+    MachineProbe,
+    (
+        Field("session", "session", opt(STR)),
+        Field("failure", "failure", opt(obj(SetupFailure))),
+        Field("os_id", "osId", opt(STR)),
+        Field("os_version", "osVersion", opt(STR)),
+        Field("os_name", "osName", opt(STR)),
+        Field("cpu", "cpu", opt(STR)),
+        Field("architecture", "architecture", opt(enum_of(ServerArchitecture))),
+        Field("root_access", "rootAccess", opt(enum_of(RootAccess))),
+        Field("free_megabytes", "freeMegabytes", INT),
+        Field("glibc", "glibc", opt(STR)),
+        Field("systemd", "systemd", BOOL),
+        Field("missing_packages", "missingPackages", list_of(STR)),
+        Field("existing", "existing", opt(obj(ExistingInstall))),
+    ),
+)
+register(
+    MachineProgress,
+    (
+        Field("run", "run", STR),
+        Field("step", "step", enum_of(SetupStep)),
+        Field("state", "state", enum_of(StepState)),
+        Field("agent", "agent", opt(enum_of(AgentKind))),
+        Field("output", "output", opt(STR)),
+        Field("failure", "failure", opt(obj(SetupFailure))),
+    ),
+)
+register(
+    MachineRunOutcome,
+    (
+        Field("machine", "machine", opt(obj(Machine))),
+        Field("failure", "failure", opt(obj(SetupFailure))),
+        Field("kept_packages", "keptPackages", list_of(STR)),
+    ),
+)
+register(
+    MachinesChange,
+    (Field("machines", "machines", list_of(obj(Machine))),),
+)
+register(
     PinnedSession,
     (
         Field("id", "id", STR),
@@ -1063,6 +1382,16 @@ register(
         Field("arguments", "arguments", list_of(STR)),
         Field("environment", "environment", dict_of(STR, opt(STR))),
         Field("working_directory", "workingDirectory", opt(STR)),
+    ),
+)
+register(
+    PublicKeyFile,
+    (
+        Field("path", "path", STR),
+        Field("type", "type", STR),
+        Field("fingerprint", "fingerprint", STR),
+        Field("comment", "comment", opt(STR)),
+        Field("identity_file", "identityFile", opt(STR)),
     ),
 )
 register(
@@ -1173,6 +1502,33 @@ register(
         Field("terminal_app", "terminalApp", opt(obj(TerminalAppChoice))),
         Field("methods", "methods", opt(obj(LaunchMethods))),
         Field("stop", "stop", opt(enum_of(StopAction))),
+    ),
+)
+register(
+    SetupFailure,
+    (
+        Field("reason", "reason", enum_of(SetupFailureReason)),
+        Field("detail", "detail", STR),
+        Field("step", "step", opt(enum_of(SetupStep))),
+    ),
+)
+register(
+    SetupLogin,
+    (
+        Field("address", "address", STR),
+        Field("port", "port", INT),
+        Field("user", "user", STR),
+        Field("auth", "auth", enum_of(SetupAuth)),
+        Field("identity_file", "identityFile", opt(STR)),
+        Field("password", "password", opt(STR)),
+    ),
+)
+register(
+    SetupRequest,
+    (
+        Field("name", "name", STR),
+        Field("public_key", "publicKey", STR),
+        Field("agents", "agents", list_of(enum_of(AgentKind))),
     ),
 )
 register(

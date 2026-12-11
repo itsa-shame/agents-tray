@@ -1,0 +1,10 @@
+{
+  "run": "add-1",
+  "step": "verify",
+  "state": "failed",
+  "failure": {
+    "reason": "buildMismatch",
+    "detail": "The server part is build 0.9.0+0123456789abcdef.",
+    "step": "verify"
+  }
+}

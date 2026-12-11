@@ -33,9 +33,22 @@ public static class BackendProtocol
     public const string ScriptFailed = "launch.scriptFailed";
     public const string HelperSilent = "launch.helperSilent";
     public const string LaunchSettled = "launch.settled";
+    public const string MachinesProgress = "machines.progress";
+    public const string MachinesChanged = "machines.changed";
 
     // IMachinesApi.
     public const string MachinesList = "machines.list";
+    public const string MachinesHostKey = "machines.hostKey";
+    public const string MachinesTrustHostKey = "machines.trustHostKey";
+    public const string MachinesPublicKeys = "machines.publicKeys";
+    public const string MachinesCreateKey = "machines.createKey";
+    public const string MachinesProbe = "machines.probe";
+    public const string MachinesSetUp = "machines.setUp";
+    public const string MachinesUpdate = "machines.update";
+    public const string MachinesClean = "machines.clean";
+    public const string MachinesRemove = "machines.remove";
+    public const string MachinesCancel = "machines.cancel";
+    public const string MachinesEndSession = "machines.endSession";
 
     // ISessionsApi.
     public const string SessionsScan = "sessions.scan";

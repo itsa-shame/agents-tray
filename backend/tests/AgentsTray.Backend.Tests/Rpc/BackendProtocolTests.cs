@@ -202,6 +202,17 @@ public sealed class BackendProtocolTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_screenshot_run_sets_no_server_up()
+    {
+        var refused = await Refused(() => _client.Machines.ProbeAsync(
+            new Domain.Machines.SetupLogin("203.0.113.10", 22, "admin", Domain.Machines.SetupAuth.Password) { Password = "pw" }));
+        var keys = await Refused(() => _client.Machines.PublicKeysAsync());
+
+        Assert.Equal(BackendErrorCode.Unsupported, refused.Code);
+        Assert.Equal(BackendErrorCode.Unsupported, keys.Code);
+    }
+
+    [Fact]
     public void Every_method_of_the_protocol_is_served()
     {
         var served = new BackendMethods(BackendFactory.Open(new BackendOptions(Host.Current, "cli", true),
@@ -209,7 +220,7 @@ public sealed class BackendProtocolTests : IAsyncLifetime
         var notifications = new[]
         {
             BackendProtocol.StateChanged, BackendProtocol.ScriptFailed, BackendProtocol.HelperSilent,
-            BackendProtocol.LaunchSettled
+            BackendProtocol.LaunchSettled, BackendProtocol.MachinesProgress, BackendProtocol.MachinesChanged
         };
         var methods = typeof(BackendProtocol).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(field => field is { IsLiteral: true } && field.FieldType == typeof(string))

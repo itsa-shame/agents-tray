@@ -50,14 +50,16 @@ public sealed class SshProcess : IAsyncDisposable
     private readonly string _label;
     private readonly ILogger _logger;
     private readonly Process _process;
+    private readonly Func<string, string> _scrub;
     private int _disposed;
 
-    private SshProcess(Process process, TimeSpan killAfter, string label, ILogger logger)
+    private SshProcess(Process process, TimeSpan killAfter, string label, ILogger logger, Func<string, string>? scrub)
     {
         _process = process;
         _killAfter = killAfter;
         _label = label;
         _logger = logger;
+        _scrub = scrub ?? (line => line);
         Id = process.Id;
         // Read and written as streams, they stay this object's to close: Process.Dispose leaves them open.
         Output = process.StandardOutput.BaseStream;
@@ -86,8 +88,10 @@ public sealed class SshProcess : IAsyncDisposable
 
     /// <summary>Starts ssh with redirected stdio and no window.</summary>
     /// <param name="label">What the log calls it (the machine's id).</param>
+    /// <param name="scrub">Applied to each stderr line before it is kept or logged (a setup run's password taken out).</param>
     /// <exception cref="SshException">ssh could not be started.</exception>
-    public static SshProcess Start(ProcessStartSpec spec, TimeSpan killAfter, string label, ILogger logger)
+    public static SshProcess Start(ProcessStartSpec spec, TimeSpan killAfter, string label, ILogger logger,
+        Func<string, string>? scrub = null)
     {
         var info = new ProcessStartInfo(spec.FileName)
         {
@@ -107,7 +111,7 @@ public sealed class SshProcess : IAsyncDisposable
             var process = Process.Start(info) ??
                           throw new SshException(new SshFailure(SshFailureKind.Failed, "ssh did not start."));
             logger.LogInformation("ssh {Label}: started pid {Pid}", label, process.Id);
-            return new SshProcess(process, killAfter, label, logger);
+            return new SshProcess(process, killAfter, label, logger, scrub);
         }
         catch (Exception error) when (error is Win32Exception or InvalidOperationException)
         {
@@ -145,6 +149,53 @@ public sealed class SshProcess : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    ///     A step's ssh run to its end (docs/remote-agents/PLAN.md, Setting a machine up): <paramref name="input" /> writes
+    ///     its stdin (the password line and the script, or an archive) while stdout is read line by line and handed to
+    ///     <paramref name="onLine" /> in order; stdin stays open until ssh exits. Killed after <paramref name="timeout" />
+    ///     or when <paramref name="cancel" /> fires. The exit code is the one the output's last line names
+    ///     (<see cref="RemoteCommand.ExitMarker" />), since the Windows client often crashes at exit.
+    /// </summary>
+    /// <exception cref="SshException">ssh could not be started.</exception>
+    public static async Task<SshRun> RunStreamingAsync(ProcessStartSpec spec, Func<Stream, CancellationToken, Task>? input,
+        Action<string> onLine, TimeSpan timeout, string label, ILogger logger, Func<string, string>? scrub,
+        CancellationToken cancel)
+    {
+        var process = Start(spec, RemoteKillAfter, label, logger, scrub);
+        await using (process.ConfigureAwait(false))
+        {
+            var lines = new List<string>();
+            var reading = ReadLinesAsync(process.Output, line =>
+            {
+                lock (lines)
+                {
+                    lines.Add(line);
+                }
+
+                onLine(line);
+            });
+            var writing = WriteInputAsync(process.Input, input, cancel);
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            limit.CancelAfter(timeout);
+            var ended = true;
+            try
+            {
+                await process.Exited.WaitAsync(limit.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                ended = false;
+                logger.LogWarning("ssh {Label}: pid {Pid} {Why}; killing it", label, process.Id,
+                    cancel.IsCancellationRequested ? "was cancelled" : $"did not finish within {timeout.TotalSeconds:0} s");
+                process.Kill();
+            }
+
+            await Task.WhenAny(Task.WhenAll(reading, writing), Task.Delay(RemoteKillAfter)).ConfigureAwait(false);
+            return SshRun.Of(ended ? await process.Exited.ConfigureAwait(false) : -1, Snapshot(lines), process.Errors,
+                !ended && !cancel.IsCancellationRequested, !ended && cancel.IsCancellationRequested);
+        }
+    }
+
     /// <summary>The channel as one stream: reads what the server sends, writes to it; disposing it ends ssh.</summary>
     public Stream AsStream()
     {
@@ -155,6 +206,43 @@ public sealed class SshProcess : IAsyncDisposable
     public SshFailure Failure(int exitCode)
     {
         return SshFailures.Classify(exitCode, Errors);
+    }
+
+    private static async Task ReadLinesAsync(Stream output, Action<string> onLine)
+    {
+        try
+        {
+            using var reader = new StreamReader(output, Encoding.UTF8, false, 4096, true);
+            while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line) onLine(line);
+        }
+        catch (Exception error) when (error is IOException or ObjectDisposedException)
+        {
+            // ssh was killed or went: what came is what there is.
+        }
+    }
+
+    private static async Task WriteInputAsync(Stream stdin, Func<Stream, CancellationToken, Task>? input,
+        CancellationToken cancel)
+    {
+        if (input is null) return;
+
+        try
+        {
+            await input(stdin, cancel).ConfigureAwait(false);
+            await stdin.FlushAsync(cancel).ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is IOException or ObjectDisposedException or OperationCanceledException)
+        {
+            // The server stopped reading (it refused the step, or ssh ended): its output says why.
+        }
+    }
+
+    private static IReadOnlyList<string> Snapshot(List<string> lines)
+    {
+        lock (lines)
+        {
+            return lines.ToList();
+        }
     }
 
     private async Task<int> ExitCodeAsync()
@@ -199,10 +287,11 @@ public sealed class SshProcess : IAsyncDisposable
         }
     }
 
-    private void OnError(string? line)
+    private void OnError(string? raw)
     {
-        if (string.IsNullOrWhiteSpace(line)) return;
+        if (string.IsNullOrWhiteSpace(raw)) return;
 
+        var line = _scrub(raw);
         lock (_gate)
         {
             _errors.Enqueue(line);

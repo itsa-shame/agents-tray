@@ -42,5 +42,8 @@ side.
 | JSON-RPC over `ssh` | State and commands. The server runs the same backend in a server mode; the local backend reaches it through `agents-tray-cli relay` and adds the server's sessions, subscriptions and installs to its own answers. The clients still talk to the local backend only |
 | Mutagen, git | Files both ways between the folder and its copy. Version-control directories are not copied: branches and commits travel by git's own transport |
 
-A server is set up from its address and a login: the tray installs the server part and the agents under a dedicated
-user, and can remove them again.
+A server is set up from its address and a login, over the same SSH: the local backend sends each step's script
+through `ssh` (the root steps elevated with the login's password, which never leaves its memory and the pipe to
+`sudo`), installs the server part it carries and the agents under a dedicated user, then checks the relay. Updates and
+cleaning go through a root helper the service user may run without a password; a clean removes everything the setup
+added. The clients only ask the local backend and show its steps ([methods](../protocol/methods.md#adding-updating-and-cleaning-a-server)).

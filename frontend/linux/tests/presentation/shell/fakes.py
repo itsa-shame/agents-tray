@@ -33,6 +33,8 @@ from agents_tray.protocol.models import (
     LaunchOutcomeStarted,
     LaunchRequest,
     LaunchSettled,
+    MachineProgress,
+    MachinesChange,
     PublishedState,
     ScriptFailure,
     SessionFocusOutcome,
@@ -110,6 +112,8 @@ class ScriptedBackend(RemoteBackend):
         self.script_failed = Event[ScriptFailure]()
         self.helper_silent = Event[HelperSilence]()
         self.launch_settled = Event[LaunchSettled]()
+        self.machines_progress = Event[MachineProgress]()
+        self.machines_changed = Event[MachinesChange]()
         self.reconnected = Signal()
         self.calls: list[tuple[str, Params]] = []
         self.answers: dict[str, Answer] = {}

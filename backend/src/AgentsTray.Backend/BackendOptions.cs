@@ -1,4 +1,6 @@
 using AgentsTray.Core.Platform;
+using AgentsTray.Core.Services.Remote.Models;
+using AgentsTray.Core.Services.ServerSetup.Archives;
 
 namespace AgentsTray.Backend;
 
@@ -25,6 +27,24 @@ public sealed record BackendOptions(HostOs Os, string CliPath, bool Demo = false
 
     /// <summary>The folder of the backend's lock and channel, where ssh's askpass helper asks; null = the data folder's.</summary>
     public string? InstanceDir { get; init; }
+
+    /// <summary>The data folder; null = the user's (AppPaths.Default). Tests give a scratch folder.</summary>
+    public string? DataDir { get; init; }
+
+    /// <summary>The user's own SSH files the tray's configuration includes and trusts (tests: scratch files).</summary>
+    public SshUserFiles SshUserFiles { get; init; } = SshUserFiles.Default;
+
+    /// <summary>The folder of the user's key pairs (<c>~/.ssh</c>); null = that folder in the user's home.</summary>
+    public string? SshKeyFolder { get; init; }
+
+    /// <summary>The server part's archives (ServerArchives: <c>server/</c> beside the backend, or the folder its variable names).</summary>
+    public string ServerArchives { get; init; } = Core.Services.ServerSetup.Archives.ServerArchives.DefaultFolder(AppContext.BaseDirectory);
+
+    /// <summary>
+    ///     Variables set for every ssh a setup runs, and so for the askpass CLI it starts (tests: a scratch home, so that CLI
+    ///     logs there); empty in the product.
+    /// </summary>
+    public IReadOnlyDictionary<string, string?> SetupEnvironment { get; init; } = new Dictionary<string, string?>();
 
     public static string DefaultIdePlugins(string backendFolder)
     {

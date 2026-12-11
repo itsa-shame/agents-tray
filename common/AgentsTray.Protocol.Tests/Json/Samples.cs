@@ -6,6 +6,7 @@ using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Processes;
 using AgentsTray.Domain.Sessions;
 
@@ -149,4 +150,80 @@ internal static class Samples
         LaunchConfigs.None, TerminalAppChoice.From("alacritty"),
         LaunchMethods.None.WithDefault("vscode").WithSubscription(AgentKind.Claude, "work", "foot"),
         StopAction.CloseWindow);
+
+    /// <summary>A server's host key offered for confirmation, and one that could not be read.</summary>
+    public static IReadOnlyList<HostKeyOffer> HostKeys { get; } =
+    [
+        new("203.0.113.10", 22, false) { KeyType = "ssh-ed25519", Fingerprint = "SHA256:/DOAfOBSserLRdHechm4uAN+e4kxyOV8/6OD+UxRuwc" },
+        new("203.0.113.11", 2222, false)
+        {
+            Failure = new SetupFailure(SetupFailureReason.Unreachable, "ssh: connect to host 203.0.113.11 port 2222: Connection refused")
+        }
+    ];
+
+    /// <summary>The user's public keys: one with its private key beside it, one an agent holds.</summary>
+    public static IReadOnlyList<PublicKeyFile> PublicKeys { get; } =
+    [
+        new("/home/user/.ssh/id_ed25519.pub", "ssh-ed25519", "SHA256:/DOAfOBSserLRdHechm4uAN+e4kxyOV8/6OD+UxRuwc")
+            { Comment = "user@workstation", IdentityFile = "/home/user/.ssh/id_ed25519" },
+        new("/home/user/.ssh/agent.pub", "ssh-ed25519", "SHA256:0123456789abcdefghijklmnopqrstuvwxyzABCDE")
+    ];
+
+    /// <summary>The setup logins: a password, a key file with the sudo password, the user's SSH configuration.</summary>
+    public static IReadOnlyList<SetupLogin> Logins { get; } =
+    [
+        new("203.0.113.10", 22, "admin", SetupAuth.Password) { Password = "correct horse battery staple" },
+        new("203.0.113.10", 22, "admin", SetupAuth.KeyFile)
+            { IdentityFile = "/home/user/.ssh/id_ed25519", Password = "correct horse battery staple" },
+        new("203.0.113.10", 22, "root", SetupAuth.SshConfig)
+    ];
+
+    /// <summary>A probe that opened a session on a server this install set up before, and one sudo refused.</summary>
+    public static IReadOnlyList<MachineProbe> Probes { get; } =
+    [
+        new()
+        {
+            Session = "0123456789abcdef0123456789abcdef", OsId = "debian", OsVersion = "12",
+            OsName = "Debian GNU/Linux 12 (bookworm)", Cpu = "x86_64", Architecture = ServerArchitecture.X64,
+            RootAccess = RootAccess.SudoPassword, FreeMegabytes = 20480, Glibc = "2.36", Systemd = true,
+            MissingPackages = ["tmux", "bubblewrap"],
+            Existing = new ExistingInstall(ExistingInstallKind.Older)
+                { Build = "0.9.0+0123456789abcdef", UserCreated = true, PackagesAdded = ["tmux", "git", "libevent-core-2.1-7"] }
+        },
+        new()
+        {
+            Failure = new SetupFailure(SetupFailureReason.NotAllowed, "admin is not in the sudoers file.") { Step = SetupStep.Probe },
+            OsId = "ubuntu", OsVersion = "24.04", OsName = "Ubuntu 24.04.3 LTS", Cpu = "aarch64",
+            Architecture = ServerArchitecture.Arm64, FreeMegabytes = 51200, Glibc = "2.39"
+        }
+    ];
+
+    public static SetupRequest Request { get; } =
+        new("Build server", "/home/user/.ssh/id_ed25519.pub", [AgentKind.Claude, AgentKind.Codex, AgentKind.Antigravity]);
+
+    public static CleanData Clean { get; } = new(false, true, true);
+
+    /// <summary>A setup that ended well, a clean that kept a package, a run that failed.</summary>
+    public static IReadOnlyList<MachineRunOutcome> RunOutcomes { get; } =
+    [
+        new() { Machine = Machines[1] },
+        new() { KeptPackages = ["libssl3"] },
+        MachineRunOutcome.Failed(new SetupFailure(SetupFailureReason.StepFailed, "E: Unable to locate package tmux")
+            { Step = SetupStep.Packages })
+    ];
+
+    /// <summary>A step under way with its output, an agent's step done, a step that failed.</summary>
+    public static IReadOnlyList<MachineProgress> Progress { get; } =
+    [
+        new("add-1", SetupStep.Packages, StepState.Running) { Output = "Setting up tmux (3.3a-3) ..." },
+        new("add-1", SetupStep.Agent, StepState.Done) { Agent = AgentKind.Codex },
+        new("add-1", SetupStep.Linger, StepState.Unavailable),
+        new("add-1", SetupStep.Verify, StepState.Failed)
+        {
+            Failure = new SetupFailure(SetupFailureReason.BuildMismatch, "The server part is build 0.9.0+0123456789abcdef.")
+                { Step = SetupStep.Verify }
+        }
+    ];
+
+    public static MachinesChange Change { get; } = new(Machines);
 }

@@ -22,6 +22,8 @@ from agents_tray.protocol.models import (
     BackendWelcome,
     HelperSilence,
     LaunchSettled,
+    MachineProgress,
+    MachinesChange,
     PublishedState,
     ScriptFailure,
 )
@@ -67,6 +69,10 @@ class RemoteBackend:
         self.script_failed = Event[ScriptFailure]()
         self.helper_silent = Event[HelperSilence]()
         self.launch_settled = Event[LaunchSettled]()
+        self.machines_progress = Event[MachineProgress]()
+        """A step of a server's setup, update or clean as it goes (IMachinesApi.Progress)."""
+        self.machines_changed = Event[MachinesChange]()
+        """The stored servers changed (IMachinesApi.Changed)."""
         self.reconnected = Signal()
         """A backend that had gone was connected again: what the old one was doing (its launches) is gone with it."""
         self.machines = api.MachinesApi(self._call)
@@ -134,5 +140,9 @@ class RemoteBackend:
                 self.helper_silent.emit(from_json(obj(HelperSilence), params))
             elif method == api.LAUNCH_SETTLED:
                 self.launch_settled.emit(from_json(obj(LaunchSettled), params))
+            elif method == api.MACHINES_PROGRESS:
+                self.machines_progress.emit(from_json(obj(MachineProgress), params))
+            elif method == api.MACHINES_CHANGED:
+                self.machines_changed.emit(from_json(obj(MachinesChange), params))
         except WireError:
             _log.exception("backend: a %s notification does not read", method)

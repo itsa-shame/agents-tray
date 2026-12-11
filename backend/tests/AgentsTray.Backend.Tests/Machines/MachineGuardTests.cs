@@ -68,7 +68,7 @@ public class MachineGuardTests
     [Fact]
     public async Task The_machines_are_this_computer_first_then_the_stored_servers()
     {
-        var machines = await new MachinesApi("workstation", () => Stored).ListAsync();
+        var machines = await new MachinesApi("workstation", () => Stored, null, null).ListAsync();
 
         Assert.Equal([Machine.Local("workstation"), Build], machines);
     }

@@ -29,7 +29,9 @@ public sealed class HostKeyScanner(ICommandRunner commands, Func<string?> ssh, s
     {
         if (!SshEndpoint.IsAddress(address)) throw new ArgumentException($"Not a host name or address: {address}", nameof(address));
         if (!SshEndpoint.IsPort(port)) throw new ArgumentException($"Not a port: {port}", nameof(port));
-        if (ssh() is not { } program) return new HostKeyScan([], "No ssh was found on this computer (OpenSSH's client).");
+        if (ssh() is not { } program)
+            return new HostKeyScan([], "No ssh was found on this computer (OpenSSH's client).")
+                { ProblemKind = SshFailureKind.SshMissing };
 
         PrivateFolder.Ensure(scratchFolder);
         var file = Path.Combine(scratchFolder, $"scan-{Guid.NewGuid():N}.known_hosts");
@@ -39,7 +41,7 @@ public sealed class HostKeyScanner(ICommandRunner commands, Func<string?> ssh, s
             var keys = File.Exists(file) ? HostKeyLines.Parse(SharedFile.ReadAllText(file)) : [];
             return keys.Count > 0
                 ? new HostKeyScan(keys, null)
-                : new HostKeyScan([], Problem(result, address, port));
+                : new HostKeyScan([], Problem(result, address, port)) { ProblemKind = ProblemKind(result) };
         }
         finally
         {
@@ -68,6 +70,12 @@ public sealed class HostKeyScanner(ICommandRunner commands, Func<string?> ssh, s
             "-o", "ConnectTimeout=" + SshConfigText.ConnectTimeoutSeconds.ToString(CultureInfo.InvariantCulture),
             "-o", "LogLevel=ERROR",
             SshAddresses.Bare(address), "--", "true");
+    }
+
+    /// <summary>Why no key came, as a kind: from ssh's words when it said any.</summary>
+    private static SshFailureKind ProblemKind(CommandResult result)
+    {
+        return result.Error.Trim().Length > 0 ? SshFailures.Classify(result.ExitCode, result.Error).Kind : SshFailureKind.Failed;
     }
 
     /// <summary>Why no key came: ssh's own last words (it says only errors here), else a sentence of the tray's.</summary>

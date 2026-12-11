@@ -1,0 +1,16 @@
+{
+  "failure": {
+    "reason": "notAllowed",
+    "detail": "admin is not in the sudoers file.",
+    "step": "probe"
+  },
+  "osId": "ubuntu",
+  "osVersion": "24.04",
+  "osName": "Ubuntu 24.04.3 LTS",
+  "cpu": "aarch64",
+  "architecture": "arm64",
+  "freeMegabytes": 51200,
+  "glibc": "2.39",
+  "systemd": false,
+  "missingPackages": []
+}

@@ -10,6 +10,9 @@ public sealed record HostKeyScan(IReadOnlyList<HostKey> Keys, string? Problem)
     /// <summary>The key to confirm and trust; null when none came.</summary>
     public HostKey? Preferred => Keys.OrderBy(key => Rank(key.Type)).FirstOrDefault();
 
+    /// <summary>Why no key came, as a kind (no ssh, unreachable…); null when keys came.</summary>
+    public SshFailureKind? ProblemKind { get; init; }
+
     /// <summary>The key types in the order the tray prefers them.</summary>
     private static readonly string[] PreferredTypes =
         ["ssh-ed25519", "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521", "ssh-rsa"];
