@@ -16,6 +16,8 @@ struct ChoiceSelect: View {
     let choose: @MainActor (String) -> Void
     var label = ""
     var enabled = true
+    /// As wide as its longest option; false: as wide as its place, a long option cut (Add machine's public keys).
+    var fitsOptions = true
 
     var body: some View {
         Picker(label, selection: Binding(get: { selected ?? "" }, set: { choose($0) })) {
@@ -23,7 +25,8 @@ struct ChoiceSelect: View {
             ForEach(options, id: \.value) { option in Text(option.text).tag(option.value) }
         }
         .labelsHidden()
-        .fixedSize()
+        .fixedSize(horizontal: fitsOptions, vertical: fitsOptions)
+        .frame(maxWidth: fitsOptions ? nil : .infinity, alignment: .leading)
         .disabled(!enabled)
         .control(id, text: options.first { $0.value == selected }?.text, enabled: enabled,
                  state: ["selectedValue": .of(selected)],
@@ -62,6 +65,8 @@ struct RadioChoice: View {
     let text: String
     var detail = ""
     let isChecked: Bool
+    var enabled = true
+    var detailLines: Int? = 1
     let choose: @MainActor () -> Void
 
     var body: some View {
@@ -71,13 +76,18 @@ struct RadioChoice: View {
                     .foregroundStyle(isChecked ? Color.accentColor : .secondary)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(text)
-                    if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
+                    if !detail.isEmpty {
+                        // A path keeps one line, cut in the middle; a sentence (detailLines nil) wraps.
+                        Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(detailLines)
+                            .truncationMode(.middle).fixedSize(horizontal: false, vertical: detailLines == nil)
+                    }
                 }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .control(id, text: text, state: ["isChecked": .bool(isChecked), "detail": .string(detail)],
+        .disabled(!enabled)
+        .control(id, text: text, enabled: enabled, state: ["isChecked": .bool(isChecked), "detail": .string(detail)],
                  actions: ControlActions(click: choose))
     }
 }

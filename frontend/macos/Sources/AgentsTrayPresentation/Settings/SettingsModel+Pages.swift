@@ -36,23 +36,23 @@ extension SettingsModel {
     public var tileRows: [TileSettingsRow] {
         let selected = selectedTileRowId
         return tiles.map { tile in
-            let look = shownLook(tile.id)
-            return TileSettingsRow(id: tile.id, name: tile.name, agent: tile.agent, isShown: !look.hidden,
-                                   color: look.color, isSelected: tile.id == selected,
-                                   isMatch: isHit(SettingsKey.tile(tile.id)))
+            let look = shownLook(tile.key)
+            return TileSettingsRow(id: tile.key, name: tile.listName, agent: tile.agent, isShown: !look.hidden,
+                                   color: look.color, isSelected: tile.key == selected,
+                                   isMatch: isHit(SettingsKey.tile(tile.key)))
         }
     }
 
     public var selectedTileRowId: String? {
-        if let id = selectedTileId, tiles.contains(where: { $0.id == id }) { return id }
-        return tiles.first?.id
+        if let id = selectedTileId, tiles.contains(where: { $0.key == id }) { return id }
+        return tiles.first?.key
     }
 
     public var selectedTileColor: TileColor { selectedTileRowId.map { shownLook($0).color } ?? .none }
 
     public var tileBackgroundLabel: String {
-        guard let id = selectedTileRowId, let tile = tiles.first(where: { $0.id == id }) else { return "" }
-        return Texts.format(texts.tileBackgroundField, tile.name)
+        guard let id = selectedTileRowId, let tile = tiles.first(where: { $0.key == id }) else { return "" }
+        return Texts.format(texts.tileBackgroundField, tile.listName)
     }
 
     public var canShowAllTiles: Bool { tileRows.contains { !$0.isShown } }
@@ -73,10 +73,10 @@ extension SettingsModel {
     }
 
     public func showAllTiles() {
-        let hidden = tiles.filter { shownLook($0.id).hidden }
+        let hidden = tiles.filter { shownLook($0.key).hidden }
         change { draft in
             var looks = draft.tiles ?? [:]
-            for tile in hidden { looks[tile.id] = TileLook(hidden: false, color: shownLook(tile.id).color) }
+            for tile in hidden { looks[tile.key] = TileLook(hidden: false, color: shownLook(tile.key).color) }
             return draft.with(tiles: looks)
         }
     }

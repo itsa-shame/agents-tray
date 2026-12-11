@@ -20,6 +20,8 @@ final class TrayController: NSObject {
     private(set) var snapshot: SessionsSnapshot?
     /// The folder mappings: `folders.list` at the start and after a reconnect, then each `folders.changed`.
     private var mappings = FolderMappings.none
+    /// This computer and the stored servers (`machines.list`, then `machines.changed`).
+    var machines: [Machine] = []
     private var scanning: Task<Void, Never>?
     private var wakeRequested = false
     private var showAfterScan = false
@@ -67,6 +69,7 @@ final class TrayController: NSObject {
         backend.onReconnected = { [weak self] in
             self?.model.forgetLaunches()
             self?.refreshFolders()
+            self?.refreshMachines()
         }
         backend.onFoldersChanged = { [weak self] change in
             guard let self else { return }
@@ -75,6 +78,7 @@ final class TrayController: NSObject {
         scanning = Task { [weak self] in await self?.scanLoop() }
         refreshLaunchApps()
         refreshFolders()
+        wireMachines()
     }
 
     /// The folder mappings as the backend has them (`folders.list`); a `folders.changed` that came meanwhile wins.
@@ -96,6 +100,7 @@ final class TrayController: NSObject {
         guard next != mappings else { return }
         mappings = next
         model.folders = next.folders
+        foldersShown(next.folders)
         applyLast()
     }
 
@@ -192,7 +197,7 @@ final class TrayController: NSObject {
         }
     }
 
-    private func applyLast() {
+    func applyLast() {
         guard let snapshot else { return }
         model.apply(snapshot, state: backend.state)
         windows.settings.knownFolders(model.recentFolders)

@@ -10,6 +10,10 @@ struct SubscriptionsPage: View {
         let texts = model.texts
         VStack(alignment: .leading, spacing: 10) {
             PageHeading(text: texts.subscriptions, isMatch: model.isHit(SettingsKey.subscriptions))
+            MachineSelect(id: "subscriptions-machine", noteId: "subscriptions-machine-note", model: model,
+                          selected: model.selectedSubscriptionsMachine, note: model.subscriptionsMachineNote) {
+                model.chooseSubscriptionsMachine($0)
+            }
             HStack {
                 Text(texts.agentField)
                 ChoiceSelect(id: "subscriptions-agent",

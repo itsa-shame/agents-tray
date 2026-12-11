@@ -7,6 +7,8 @@ import Foundation
 public final class RemoteBackend: RpcCalling {
     public private(set) var state: PublishedState
     public private(set) var info: BackendInfo
+    /// The backend's build as its welcome said it (`<Version>+<commit>`): the server part an update puts on a server.
+    public private(set) var build: String?
 
     /// After the state changed (both values are the new ones).
     public var onStateChanged: (() -> Void)?
@@ -45,6 +47,7 @@ public final class RemoteBackend: RpcCalling {
         self.connection = connection
         state = welcome.state
         info = welcome.info
+        build = welcome.build
         listen(to: connection)
     }
 
@@ -104,6 +107,7 @@ public final class RemoteBackend: RpcCalling {
 
     private func adopt(_ fresh: RpcConnection, welcome: BackendWelcome) {
         connection = fresh
+        build = welcome.build
         listen(to: fresh)
         onReconnected?()
         publish(welcome.state, info: welcome.info)

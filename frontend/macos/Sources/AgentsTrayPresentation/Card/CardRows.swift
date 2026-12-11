@@ -10,11 +10,16 @@ public enum CardRows {
 
     /// - Parameter showAgent: name the agent (more than one is installed).
     /// - Parameter folders: the folder mappings: a server's session says what its folder's copy is doing (FolderMark).
+    /// - Parameter machineName: a server's name: the row's first detail and its mark; "" for this computer.
     public static func session(_ session: ActiveSession, texts: Texts, accounts: AccountsState, showAgent: Bool,
-                               now: Date = Date(), folders: [FolderState] = [])
+                               now: Date = Date(), folders: [FolderState] = [], machineName: String = "")
         -> SessionRow
     {
+        let mapping = FolderMark.mapping(machineId: session.machineId, serverFolder: session.cwd, in: folders)
         var parts: [String] = []
+        if !machineName.isEmpty { parts.append(machineName) }
+        // Right after the server (U19): the details end in "…" on a narrow card, and this one asks for something.
+        if let mark = mapping.flatMap(FolderMark.of) { parts.append(texts.folderMark(mark)) }
         if showAgent { parts.append(session.agent.displayName) }
         if let used = session.usedTokens, let window = session.windowTokens {
             parts.append(Texts.format(texts.tokensOf, Formatting.tokens(used), Formatting.tokens(window)))
@@ -23,16 +28,14 @@ public enum CardRows {
         }
         parts.append(statusText(session, texts))
         parts.append(session.folderName)
-        if session.isDetached { parts.append(texts.detached) }
-        if let mark = FolderMark.of(machineId: session.machineId, cwd: session.cwd, in: folders) {
-            parts.append(texts.folderMark(mark))
-        }
         if accounts.of(session.agent).count > 1,
            let account = accounts.find(machineId: session.machineId, id: session.accountId),
            account.agent == session.agent
         {
             parts.append(texts.accountName(account))
         }
+        // "detached" stays last (U19), after the subscription's name too.
+        if session.isDetached { parts.append(texts.detached) }
 
         let percent = session.contextPercent
         var row = SessionRow(
@@ -45,20 +48,23 @@ public enum CardRows {
         row.machineId = session.machineId
         row.waiting = session.status == .waiting
         row.detached = session.isDetached
+        row.machineName = machineName
+        row.localFolder = mapping?.localFolder
+        row.hasConflicts = FolderMark.needsResolving(mapping)
         row.tip = SessionTips.active(session, texts: texts, accounts: accounts, now: now)
         return row
     }
 
     /// A subscription of any agent.
     /// - Parameter planLabel: Claude's main plan from its credentials, a Codex or Antigravity one as the agent reports it.
+    /// - Parameter machineName: a server's name, after the plan and in the tooltip; "" for this computer.
     public static func account(_ account: Account, planLabel: String?, usage: AccountUsage?, isDefault: Bool,
-                               texts: Texts, now: Date, showAgent: Bool) -> AccountRow
+                               texts: Texts, now: Date, showAgent: Bool, machineName: String = "") -> AccountRow
     {
         let plan = planLabel ?? (account.isMain || account.agent != .claude ? "" : texts.tokenBadge)
         let limits = limits(usage, texts: texts, now: now)
-        let shownPlan = showAgent
-            ? [account.agent.displayName, plan].filter { !$0.isEmpty }.joined(separator: separator)
-            : plan
+        let shownPlan = [showAgent ? account.agent.displayName : "", plan, machineName]
+            .filter { !$0.isEmpty }.joined(separator: separator)
         let noData: String? = limits.isEmpty ? (account.agent == .antigravity ? texts.noAgyDataYet : texts.noUsageYet) : nil
         var row = AccountRow(
             id: account.id, name: texts.accountName(account), plan: shownPlan, isDefault: isDefault,
@@ -67,16 +73,22 @@ public enum CardRows {
         row.agent = account.agent
         row.machineId = account.machineId
         row.planName = plan
+        row.machineName = machineName
+        row.machineTip = machineName.isEmpty ? "" : Texts.format(texts.machineTip, machineName)
         return row
     }
 
+    /// - Parameter places: a server's session: its server's name first, the local folder its copy is of (U20).
     public static func recent(_ recent: RecentSession, texts: Texts, now: Date, showAgent: Bool, pinned: Bool,
-                              accounts: AccountsState? = nil)
+                              accounts: AccountsState? = nil, places: RecentPlaces = .none)
         -> RecentRow
     {
+        let machineName = places.machineName(recent.machineId)
+        let mapping = places.mappingOf(recent)
         var parts: [String] = []
+        if !machineName.isEmpty { parts.append(machineName) }
         if showAgent { parts.append(recent.agent.displayName) }
-        parts.append(recent.folderName)
+        parts.append(mapping.map { folderName(of: $0.localFolder) } ?? recent.folderName)
         parts.append(Texts.format(texts.ago, Formatting.duration(from: recent.lastActivity, to: now, texts)))
         var row = RecentRow(sessionId: recent.sessionId, title: recent.title, details: parts.joined(separator: separator),
                             cwd: recent.cwd)
@@ -85,6 +97,7 @@ public enum CardRows {
         row.accountId = recent.accountId
         row.lastActivity = recent.lastActivity
         row.isPinned = pinned
+        row.localFolder = mapping?.localFolder
         row.tip = SessionTips.recent(recent, texts: texts, now: now, accounts: accounts)
         return row
     }

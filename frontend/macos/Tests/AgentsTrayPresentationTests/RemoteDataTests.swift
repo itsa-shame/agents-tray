@@ -147,6 +147,7 @@ final class RecordingActions: CardActions {
     var configs: [String] = []
     var looks: [String] = []
     var launches: [String] = []
+    var focused = 0
 
     func setTileLook(_ tile: AccountRow, _ look: TileLook) {
         looks.append("\(tile.machineId ?? "local")|\(tile.id)|\(look.hidden ? "hidden" : "shown")")
@@ -164,12 +165,12 @@ final class RecordingActions: CardActions {
     func newAgent(folder: String?, agent: AgentKind) {}
     func chooseFolderAndStart(_ tile: AccountRow?) {}
     func resume(_ recent: RecentRow) {}
-    func focus(_ session: SessionRow) {}
+    func focus(_ session: SessionRow) { focused += 1 }
     func stop(_ session: SessionRow) {}
     func openFolder(_ path: String) {}
     func openDataFolder() {}
-    func signIn(_ agent: AgentKind) {}
-    func openSetupToken() {}
+    func signIn(_ agent: AgentKind, machineId: String?) {}
+    func openSetupToken(machineId: String?) {}
     func setSubscriptionView(_ view: TileMode) {}
     func pinFolder(_ folder: String?) {}
     func choosePinnedFolder() {}
@@ -177,7 +178,7 @@ final class RecordingActions: CardActions {
     func showAllTiles() {}
     func setLanguage(_ language: Language) {}
     func setHistoryFolders(_ folders: HistoryFolders) {}
-    func addClaude(name: String, token: String) async -> String? { nil }
+    func addClaude(name: String, token: String, machineId: String?) async -> String? { nil }
     func alert(_ title: String, _ message: String) async {}
     func confirm(_ title: String, _ message: String, accept: String, cancel: String) async -> Bool { false }
     func choose(_ title: String, _ message: String, buttons: [String], cancel: String) async -> String? { nil }
@@ -186,6 +187,8 @@ final class RecordingActions: CardActions {
     func openMethods(agent: AgentKind, accountId: String) {}
     func openFolderForm(_ agent: AgentKind) {}
     func openHistory() {}
+    func showMachine(_ machineId: String) {}
+    func showFolder(machineId: String, localFolder: String) {}
     func showMenu(_ entries: [MenuEntry], window: String) {}
     func exit() {}
 }

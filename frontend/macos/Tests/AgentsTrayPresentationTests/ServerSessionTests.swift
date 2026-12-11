@@ -18,7 +18,7 @@ struct ServerSessionTests {
 
         #expect(row.detached)
         #expect(!row.isLocal)
-        #expect(row.details == "\(texts.noContext) · \(texts.working) · p · detached · Box")
+        #expect(row.details == "\(texts.noContext) · \(texts.working) · p · Box · detached")
     }
 
     @Test func theDetachedMarkIsTranslated() {
@@ -28,7 +28,7 @@ struct ServerSessionTests {
                                    accounts: accounts, showAgent: false)
 
         #expect(Texts.russian.detached == "отключена")
-        #expect(row.details.contains(" · p · отключена"))
+        #expect(row.details.hasSuffix(" · p · Box · отключена"))
         #expect(!row.details.contains("detached"))
     }
 

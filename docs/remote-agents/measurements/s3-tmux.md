@@ -13,6 +13,7 @@ Systems:
 | Server VM | Ubuntu 26.04.1 desktop (GNOME, Wayland), OpenSSH 10.2p1, address 192.0.2.3 here. A second `sshd` on a spare port with a throwaway key (no real `~/.ssh` used); tmux 3.6a run from its extracted package on a scratch socket with the candidate file as `-f`, started the R5 way: `tmux -u -S <socket> -f <conf> new-session -s <id> -c <folder> -- <program>`, later `attach-session -t =<id>` |
 | Windows client | Windows 11 26300 VM, Windows Terminal 1.25.3131.0 running OpenSSH for Windows 9.5p2 (`ssh -t`), sends `TERM=xterm-256color` and no `LANG` |
 | Linux client | the server VM's own desktop: Ptyxis 50.1 (VTE 0.84.0, the Ubuntu 26.04 default terminal) running `ssh -t … localhost`, `TERM=xterm-256color` |
+| macOS client | a Mac on macOS 26.6 (Apple silicon), Terminal.app 2.15 (`TERM_PROGRAM_VERSION` 470.2), its own defaults but "Use Option as Meta key" on in the profile; measured directly, without tmux or ssh, with the screen locked (part G) |
 | Agents | Claude Code 2.1.339 (its updater moved it to 2.1.345 during the run), Codex CLI 0.172.0 (the system-wide npm copy), Antigravity CLI 1.5.25. Only Codex was signed in for an SSH-started tmux: Claude said "Not logged in" outside tmux as well, agy said "not signed in" (its desktop sign-in is not seen from SSH); no sign-in was attempted |
 
 Each agent's own output was recorded with `pipe-pane` from its first byte (the pane's program waited on `wait-for`
@@ -166,6 +167,40 @@ the command line (errors would be printed there), the values shown, and a sessio
 | debian:13-slim | 3.5a | rc 0, no output | all as written (`extended-keys-format xterm`, the default) | 0 | the same | yes |
 | ubuntu:26.04 | 3.6 | rc 0, no output | all as written | 0 | the same | yes |
 
+## G. macOS Terminal (Terminal.app 2.15, measured 2026-12-11)
+
+There was no tmux on the Mac, and its screen was locked: a key press or a click would have gone to the lock screen. So
+what needs neither was measured in a Terminal window with a logger as its program (raw mode, every read logged with its
+time), driven by AppleScript; what passes through tmux is inferred from parts B – D.
+
+| What was run | Result |
+|---|---|
+| the shell's environment in a new window | `TERM=xterm-256color`, `TERM_PROGRAM=Apple_Terminal`, `COLORTERM=truecolor` (Terminal sets it), `LC_CTYPE=UTF-8` |
+| the tray's own `ssh -F <file>` | `ssh -G -F <file>` lists no `SendEnv`: macOS's `/etc/ssh/ssh_config` (`SendEnv LANG LC_*`) is not read, so no locale reaches the server, as from Windows, and `attach` sets `C.UTF-8` |
+| queries | DA1 `CSI ? 1;2 c`, DA2 `CSI > 1;95;0 c`, OSC 10 / 11 `rgb:…` (ended with BEL as asked), the cursor position. No answer to XTVERSION, DECRQM (2026, 1004, 2004), `CSI ? 996 n`, the kitty query `CSI ? u`, XTQMODKEYS |
+| tmux 3.6's queries to a new client in one write, 5 runs | the answers in two reads 0.1 – 0.2 ms apart every time (DA1, then DA2 + OSC 10 + OSC 11): far under `escape-time 50` |
+| truecolor and 256-colour SGR | drawn; a 24-bit gradient is smooth |
+| unicode (`é`, `✳`, `⏺`, `⎿`, CJK, emoji, a combining accent, box drawing) | drawn, wide characters in two cells |
+| `CSI 4 m`; `CSI 4;3 m`; `CSI 21 m` | underline; underline and italic; nothing |
+| tmux's styled underline `ESC[4::3m` (Smulx of the `usstyle` feature, what tmux sends for a pane's curly underline) | **a yellow background**, no underline: Terminal reads `4::3` as `43` |
+| tmux's underline colour `ESC[58::2::r::g::bm` | ignored: the underline stays, in the text's colour |
+| OSC 8 link | the sequences hidden, the text shown |
+| OSC 52, `52;c;` (tmux 3.4+) and `52;;` (3.2a, 3.3a) | **the clipboard did not change** (its change count stayed): Terminal has no OSC 52 |
+| OSC 0 / OSC 2 | the tab's title, shown in the window's title between the profile's own parts; OSC 1 adds a part of its own |
+| a resize by AppleScript (columns, then rows) | a `SIGWINCH` for each |
+
+Inferred for Terminal.app in front of the tray's tmux (not run):
+
+- Terminal answers neither the modifyOtherKeys nor the kitty query: it sends neither, so Shift+Enter and Ctrl+Enter are
+  Enter, as in WT and VTE (B1). With "Use Option as Meta key" on, Option+Enter sends `ESC \r`, which tmux 3.5a+ hands
+  Claude as Alt+Enter, a newline (B2); off (Terminal's default), Option+Enter is Enter.
+- Its answers come together (above): the leak of part D needs a gap longer than `escape-time`, which only the network
+  could add.
+- No clipboard through tmux: neither the agents' OSC 52 nor tmux's mouse copy reach the Mac. Terminal's own selection
+  works with its mouse reporting off (View › Allow Mouse Reporting, ⌘R).
+- A pane's curly underline would show as a yellow background (above); part A records no styled underline from the
+  three agents, but it was not looked for.
+
 ---
 
 ## For R5
@@ -185,10 +220,13 @@ the command line (errors would be printed there), the values shown, and a sessio
 - The first title is the server's host name until the agent sets one (agy sets none); R5 may set the pane's title
   itself (`select-pane -T`) when it creates the session.
 - The leak of a terminal answer into the agent's input (D) can still happen on 3.6 (once in 15 WT clients, cause open).
+- macOS Terminal (G): no OSC 52, so nothing reaches the Mac's clipboard through tmux; Option+Enter is a newline for
+  Claude only with "Use Option as Meta key" on. `usstyle` for every `TERM` turns a pane's curly underline into a yellow
+  background there; Terminal's `TERM` is `xterm-256color` like WT's, so the feature cannot be claimed for WT alone.
 
 ## Not measured
 
-macOS Terminal (the Mac's screen was not driven; left for the stage that builds the macOS screens); other Linux
+macOS Terminal's keys, mouse, focus and paste through tmux, and the agents' screens in it (G); iTerm2; other Linux
 emulators (GNOME Terminal and other VTE terminals inferred from Ptyxis; Konsole, xterm, kitty, Ghostty, WezTerm,
 Alacritty not run); IDE terminals (VS Code, JetBrains); a terminal that sends Shift+Enter apart (only simulated in the
 matrix); Claude Code's and Antigravity's answers streaming and their scrolling over a long history (not signed in for

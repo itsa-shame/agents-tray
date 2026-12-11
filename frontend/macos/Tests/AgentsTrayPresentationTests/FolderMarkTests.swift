@@ -31,14 +31,15 @@ struct FolderMarkTests {
         #expect(FolderMark.of(Self.folder(.firstPass, conflicts: [Self.conflict])) == .conflicts)
     }
 
-    @Test func aServersSessionInTheCopyShowsItsMarkAfterTheDetachedOne() {
+    /// U19: right after the server's name (here none), before what a narrow card cuts off.
+    @Test func aServersSessionInTheCopyShowsItsMarkFirst() {
         let texts = Texts.english
 
         let row = CardRows.session(Self.session(machineId: "build-server", detached: true), texts: texts,
                                    accounts: RemoteSamples.state().accounts, showAgent: false,
                                    folders: [Self.folder(.firstPass)])
 
-        #expect(row.details == "\(texts.noContext) · \(texts.working) · site-0a1b2c3d · detached · files: copying · Box")
+        #expect(row.details == "files: copying · \(texts.noContext) · \(texts.working) · site-0a1b2c3d · Box · detached")
     }
 
     @Test func onlyTheMappingOfTheSessionsMachineAndFolderCounts() {
@@ -68,7 +69,7 @@ struct FolderMarkTests {
         let row = CardRows.session(Self.session(machineId: "build-server", detached: nil), texts: .russian,
                                    accounts: RemoteSamples.state().accounts, showAgent: false,
                                    folders: [Self.folder(.inStep, conflicts: [Self.conflict])])
-        #expect(row.details.contains(" · site-0a1b2c3d · файлы: конфликты"))
+        #expect(row.details.hasPrefix("файлы: конфликты · "))
     }
 
     @Test func aListAskedBeforeAChangeIsOlderThanIt() {

@@ -55,7 +55,9 @@ public enum CardMenus {
                                   actions: any CardActions) -> [MenuEntry]
     {
         let choice = methods.choiceOf(agent, SubscriptionKeys.of(machineId, accountId))
-        let edit: @MainActor () -> Void = { actions.openMethods(agent: agent, accountId: accountId) }
+        let edit: @MainActor () -> Void = {
+            actions.openMethods(agent: agent, accountId: SubscriptionKeys.of(machineId, accountId))
+        }
         var entries: [MenuEntry] = [
             .command(texts.methodDefault(texts.appName(apps, apps.resolve(methods.defaultId))), id: "launch-default",
                      isChecked: choice == nil) {
@@ -112,7 +114,7 @@ public enum CardMenus {
                 switch agent {
                 case .claude: addClaude()
                 case _ where signedIn.contains(agent): actions.openFolderForm(agent)
-                default: actions.signIn(agent)
+                default: actions.signIn(agent, machineId: nil)
                 }
             }
         }

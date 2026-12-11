@@ -43,6 +43,7 @@ public final class HistoryModel {
     private var accounts: AccountsState?
     private var now = Date()
     private var showAgent = false
+    private var places = RecentPlaces.none
 
     public init(actions: any CardActions) {
         self.actions = actions
@@ -84,6 +85,13 @@ public final class HistoryModel {
         update()
     }
 
+    /// The servers and folder mappings changed: a server's rows name it and resume in the local folder (U20).
+    public func applyPlaces(_ places: RecentPlaces) {
+        guard places != self.places else { return }
+        self.places = places
+        update()
+    }
+
     public func selectTab(_ folder: String?) {
         self.folder = folder
         page = 0
@@ -122,7 +130,7 @@ public final class HistoryModel {
         tabs = isLoading ? [] : view.tabs
         results = view.results.map {
             CardRows.recent($0, texts: texts, now: now, showAgent: showAgent, pinned: pins.contains(machineId: $0.machineId, id: $0.sessionId),
-                            accounts: accounts)
+                            accounts: accounts, places: places)
         }
         pages = view.pageCount > 1 ? Pager.pages(current: view.page, count: view.pageCount) : []
         rangeText = view.total == 0 || isLoading

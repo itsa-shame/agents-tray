@@ -20,6 +20,8 @@ final class Engine: DialogAnswering {
     var lastTrayMenu: [MenuEntry]?
     var pendingQuestion: (question: Dialogs.Question, answer: CheckedContinuation<String, Never>)?
     var pendingPicker: (title: String, answer: CheckedContinuation<String?, Never>)?
+    /// What the pending picker picks: `folder` or `file`.
+    var pendingPickerKind = "folder"
     var queuedAnswer: String?
     var queuedFolder: (String?)?
     private var listener: UnixListener?
@@ -125,11 +127,21 @@ final class Engine: DialogAnswering {
     }
 
     func pickFolder(title: String) async -> String? {
-        journal.append(origin: "app", kind: "picker", action: "asked", args: ["title": title])
+        await pick(title: title, kind: "folder")
+    }
+
+    func pickFile(title: String) async -> String? {
+        await pick(title: title, kind: "file")
+    }
+
+    /// A folder or a file the client answers with `picker.answer` (a path, or null for cancelled).
+    private func pick(title: String, kind: String) async -> String? {
+        journal.append(origin: "app", kind: "picker", action: "asked", args: ["title": title, "kind": kind])
         if let queued = queuedFolder {
             queuedFolder = nil
             return queued
         }
+        pendingPickerKind = kind
         return await withCheckedContinuation { pendingPicker = (title, $0) }
     }
 

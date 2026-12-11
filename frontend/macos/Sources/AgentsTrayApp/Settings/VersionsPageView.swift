@@ -11,7 +11,12 @@ struct VersionsPageView: View {
         let texts = model.texts
         let page = model.versions
         VStack(alignment: .leading, spacing: 10) {
-            PageHeading(text: texts.installsField, isMatch: model.isHit(SettingsKey.installs))
+            PageHeading(text: model.installsFieldText, id: "versions-installs-field",
+                        isMatch: model.isHit(SettingsKey.installs))
+            MachineSelect(id: "versions-machine", noteId: "versions-machine-note", model: model,
+                          selected: model.selectedVersionMachine, note: model.versionsMachineNote) {
+                model.chooseVersionMachine($0)
+            }
             HStack {
                 Text(texts.agentField)
                 ChoiceSelect(id: "versions-agent",

@@ -73,6 +73,11 @@ extension SessionsSnapshot {
         MachineIds.isLocal(machineId) ? installed : server(machineId)?.installed ?? []
     }
 
+    /// The agents signed in on `machineId` (nil = this computer; none for a server not in the scan).
+    public func signedIn(on machineId: String?) -> [AgentKind] {
+        MachineIds.isLocal(machineId) ? signedIn : server(machineId)?.signedIn ?? []
+    }
+
     /// The subscription's limits, by its key.
     public func usage(of account: Account) -> AccountUsage? {
         usage[account.key]
@@ -89,6 +94,12 @@ extension PublishedState {
     public func launchConfigs(on machineId: String?, agent: AgentKind) -> AgentLaunchConfigs {
         if MachineIds.isLocal(machineId) { return config.launchConfigs.configs(for: agent) }
         return servers.first { $0.machineId == machineId }?.launchConfigs[agent] ?? AgentLaunchConfigs(machineId: machineId)
+    }
+
+    /// The version choices of `machineId` as saved: this computer's settings, else the server's own (decision 4).
+    public func versions(on machineId: String?) -> AgentVersionPrefs {
+        if MachineIds.isLocal(machineId) { return config.versions }
+        return servers.first { $0.machineId == machineId }?.versions ?? [:]
     }
 }
 
