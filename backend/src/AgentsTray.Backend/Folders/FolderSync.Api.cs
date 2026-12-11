@@ -1,4 +1,5 @@
 using AgentsTray.Backend.Machines;
+using AgentsTray.Core.IO;
 using AgentsTray.Core.Services.FolderSync.Git;
 using AgentsTray.Core.Services.FolderSync.Helpers;
 using AgentsTray.Core.Services.FolderSync.Models;
@@ -197,12 +198,22 @@ internal sealed partial class FolderSync
         }
     }
 
+    /// <summary>
+    ///     The mapping of the folder: by the path as stored, else by its real path, so another spelling of the same folder
+    ///     (through a link, another case where the file system ignores it) finds it rather than making a second mapping
+    ///     and a second copy of it.
+    /// </summary>
     private FolderWorker? Worker(FolderMappingKey key)
     {
+        List<FolderWorker> mine;
         lock (_gate)
         {
-            return _workers.GetValueOrDefault(key);
+            if (_workers.GetValueOrDefault(key) is { } exact) return exact;
+
+            mine = _workers.Values.Where(worker => worker.Key.MachineId == key.MachineId).ToList();
         }
+
+        return mine.FirstOrDefault(worker => RealPath.Same(worker.Key.LocalFolder, key.LocalFolder, _context.Os));
     }
 
     private static BackendException NoMapping(FolderMappingKey key)

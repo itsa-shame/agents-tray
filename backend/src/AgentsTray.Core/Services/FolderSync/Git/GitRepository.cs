@@ -1,3 +1,5 @@
+using AgentsTray.Core.IO;
+using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.FolderSync.Models;
 using AgentsTray.Domain.Folders;
 
@@ -19,15 +21,15 @@ public sealed class GitRepository(string folder, GitRunner git)
 
     private const string Zero = "0000000000000000000000000000000000000000";
 
-    /// <summary>The folder is the top of a repository or of a worktree (a folder inside one is not: it has no history of its own).</summary>
+    /// <summary>
+    ///     The folder is the top of a repository or of a worktree (a folder inside one is not: it has no history of its
+    ///     own). git reports the top by its real path, so the folder is compared by its real path too: one reached through
+    ///     a link (macOS's <c>/tmp</c> and <c>/var/folders</c>, a linked projects folder, a junction) is still the top.
+    /// </summary>
     public bool IsTopLevel()
     {
         var result = git.Run(Folder, GitRunner.ShortLimit, ["rev-parse", "--show-toplevel"]);
-        if (!result.Succeeded) return false;
-
-        var top = Path.TrimEndingDirectorySeparator(Path.GetFullPath(result.Output.Trim()));
-        var here = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Folder));
-        return string.Equals(top, here, OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+        return result.Succeeded && RealPath.Same(result.Output.Trim(), Folder, Host.Current);
     }
 
     /// <summary>The refs the exchange compares, and what is open.</summary>

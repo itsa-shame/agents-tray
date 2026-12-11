@@ -21,7 +21,8 @@ exchanged by git, the ignore list from git's rules, line endings, conflicts and 
 for its first pass; S4 and S5 measured; verified in Debian 12 and Ubuntu 26.04 containers and on an Ubuntu 26.04
 machine), R7 done (the Windows client's screens: Settings › Machines with the folders, Add machine, Clean, the folder
 review, the machine select, a server's tiles and sessions on the card; `machines.rename`; verified on a Windows 11 VM
-against an Ubuntu 26.04 VM); see [State of the stages](#state-of-the-stages). R8 – R10 not started.
+against an Ubuntu 26.04 VM), R10's first part done (the sandbox's remote stand-ins, a workflow for the integration
+tests); see [State of the stages](#state-of-the-stages). R8, R9 and R10's second part not started.
 This file is the hand-over: it holds every decision, what was measured, and the order of work. `AGENTS.md` holds the
 repository's conventions and applies to all of it.
 
@@ -220,7 +221,7 @@ Paths from a survey of the code on 2026-12-10; check each before relying on it.
 | Transport | `common/AgentsTray.Transport/`, `common/AgentsTray.Client/BackendConnector.cs`, `common/AgentsTray.Protocol/BackendProtocol.cs`; lifetime `backend/src/AgentsTray.BackendHost/BackendLifetime.cs` (exits 3 s after the last client; runners do not count) |
 | Persistence | `backend/src/AgentsTray.Persistence/` (`AppDatabase.SchemaVersion`, migrations) |
 | Settings pages | Windows `frontend/windows/src/AgentsTray.WinUI/Components/Settings/`, macOS `frontend/macos/Sources/AgentsTrayPresentation/Settings/`, Linux `frontend/linux/src/agents_tray/presentation/settings/` |
-| Stand-ins for tests | `e2e/sandbox/AgentsTray.Sandbox/Emulators/EmulatorRoles.cs` (no `ssh`, `tmux` or `mutagen` stand-in yet) |
+| Stand-ins for tests | `e2e/sandbox/AgentsTray.Sandbox/Emulators/EmulatorRoles.cs`; remote agents (R10): `Emulators/Tools/{Ssh,SshKeygen,Tmux,Mutagen}Emulator.cs`, `Storage/Servers/`, `Services/{Ssh,ServerSide,ServerSetup,ServerBackend,Tmux,Mutagen}/`; the harness's `e2e/services/remote/`, `e2e/services/backend/`, `e2e/fixtures/remote.ts`; docs/testing/harness/remote.md |
 | Machines (R1) | `backend/src/AgentsTray.Domain/Config/Machines/` (Machine, SshEndpoint, MachineIds, StoredMachines, FolderMapping(s)); `AppConfig.Machines` / `FolderMappings`; `Machines/` under `backend/src/AgentsTray.Persistence/` `Entities`, `Configurations` and `Repositories`, migration `AddMachines`; `common/AgentsTray.Protocol/Api/IMachinesApi.cs`, `Json/WireOmissions.cs`; `backend/src/AgentsTray.Backend/Api/MachinesApi.cs`, `Machines/MachineGuard.cs` (the one place that refused another machine; replaced by `MachineRouter` in R4) |
 
 | SSH layer, relay, server mode (R2) | `backend/src/AgentsTray.Core/Services/Remote/` (RemoteService: Config\ the tray's SSH configuration, Ssh\ the command lines, SshProcess, failures, HostKeys\, Askpass\, Models\ ServerLayout); `backend/src/AgentsTray.Backend/Machines/` (ServerConnector, SshRelayConnector, ServerLink, SshConfigSync), `Api/ServerLaunchApi.cs`, `BackendMode.cs`; `backend/src/AgentsTray.BackendHost/` (`--server`, StopSignals, BackendLifetime); `backend/src/AgentsTray.Cli/Commands/RelayCommand.cs`, `AskpassCommand.cs`, `Relay/`, `Runner/Unix/ProcTable.cs`; `common/AgentsTray.Client/` (IBackendConnector, BackendChannel, BackendHandshake); `scripts/package-linux-server.sh`; `docs/protocol/relay.md`; `backend/tests/AgentsTray.Remote.IntegrationTests/` |
@@ -303,7 +304,7 @@ Each stage ends with its unit tests green, `AGENTS.md` and `docs/protocol` in st
 
 ## State of the stages
 
-### R1 — done 2026-12-10 (not committed)
+### R1 — done 2026-12-10
 
 What is in place:
 
@@ -341,14 +342,14 @@ Open for later stages:
 - `FolderMapping.ExchangedRefs` lives in `AppConfig`, so saving it goes through `AppState.UpdateConfig`, which publishes
   `state.changed` to every client: R6 should write the refs of an exchange without that (a repository write of its own).
 
-### R2 — done 2026-12-10 (not committed)
+### R2 — done 2026-12-10
 
 What is in place (the details in `docs/protocol/relay.md`):
 
 - **The tray's SSH configuration** (decision 8): `<data>/ssh/config` (0600, folder 0700), one `Host agents-tray-<id>`
   per stored server (HostName, Port, User, IdentityFile + IdentitiesOnly when stored, UserKnownHostsFile = the tray's
   `<data>/ssh/known_hosts` then `~/.ssh/known_hosts`, StrictHostKeyChecking yes, ServerAlive 15 × 3, ConnectTimeout
-  10), then `Include ~/.ssh/config`; written by the desktop backend at its start and whenever a saved change alters the
+  10), then `Match all` and `Include ~/.ssh/config` (the user's file for every host; R10); written by the desktop backend at its start and whenever a saved change alters the
   stored servers (`SshConfigSync`; none while there never was a server), and before every relay. The user's SSH files
   are never written.
 - **Targets and command lines** (`Core/Services/Remote`): `SshTarget`, `RemoteCommand` (exec + POSIX-quoted words),
@@ -442,7 +443,7 @@ Open for later stages:
 - The server layout above said `.local/share/agents-tray/`; the code (AppPaths) uses `.local/share/AgentsTray/`, as on
   a desktop, and the layout now says so.
 
-### R3 — done 2026-12-11 (not committed)
+### R3 — done 2026-12-11
 
 What is in place:
 
@@ -690,7 +691,7 @@ Open for later stages:
 - `/run/agents-tray-remote/jobs` keeps finished jobs until a clean or a reboot; a clean through the helper whose ssh dies
   after the rule is gone is confirmed only by a probe with a setup login.
 
-### R4 — done 2026-12-11 (not committed)
+### R4 — done 2026-12-11
 
 What is in place:
 
@@ -869,7 +870,7 @@ Open for later stages:
 - `machines.changed` comes on every state change, including each failed try while a server is unreachable (at most one a
   second, then far fewer).
 
-### R5 — done 2026-12-11 (not committed)
+### R5 — done 2026-12-11
 
 What is in place:
 
@@ -1035,7 +1036,7 @@ Open for later stages:
   exit would tell an ended session from a lost connection.
 - `KillUserProcesses=yes`, Debian with logind, arm64 and macOS Terminal as the local terminal: not measured.
 
-### R6 — done 2026-12-11 (not committed)
+### R6 — done 2026-12-11
 
 What is in place:
 
@@ -1175,7 +1176,7 @@ Open for later stages:
   of a new folder there → here (a flush at the turn's end covers agents).
 - Many tracked files under ignored folders make many patterns (one per file): not measured at scale.
 
-### R7 — done 2026-12-11 (not committed)
+### R7 — done 2026-12-12
 
 The Windows client's screens; their decisions, data, element ids and texts are in [ui.md](ui.md) (U1–U21), the test plan
 is `docs/testing/windows/12-remote-agents.md` (REM-01 … REM-25). What is in place:
@@ -1266,6 +1267,132 @@ Open for later stages:
   `add-machine`, `clean-machine`, `folder-review`), with a server stand-in.
 - An older server part to update (REM-09, REM-21) needs another build's archive; a person's sign-in on a server (REM-12)
   and an agent's real replies there.
+
+### R10, first part — done 2026-12-12
+
+The first part of R10: what the end-to-end harness needs to test remote agents without a real server, the remote
+integration tests in CI, and two leftovers. The second part (the clients' specs, test plans, README, CHANGELOG, wiki,
+the full runs) follows the clients' screens (R7 – R9).
+
+What is in place:
+
+- **A server in the sandbox** (docs/testing/harness/remote.md, with a table per program of what is real and what is
+  played): a fake server is a folder of the test's sandbox (`<sandbox>/s/<n>/`: its scenario `server.json`, which the
+  stand-ins read on every call, `state.json`, `calls.jsonl`, the service user's home `h/`, its own sandbox file, its
+  tmux sessions). New roles of the sandbox emulator: **ssh** (mapped from the system's path the tray takes: OpenSSH's
+  command line and `-F` configuration, the fake server by address and port, reach, host keys with accept-new and strict
+  checking, key and askpass password logins with OpenSSH's refusals, an expired password, a cut session), **ssh-keygen**,
+  **tmux** (sessions in host processes started out of the caller's job or process group, screens, typed input, detach,
+  kill) and **mutagen** (installed where the tray's installer leaves the pinned build; its daemon the backend's child;
+  sessions created, listed in Mutagen 0.18's JSON, flushed, paused, terminated; a two-way-safe copy on this disk with
+  the ignore patterns, conflicts of each shape). On the server: the setup wrapper's protocol (password line, script by
+  size and hash, elevation for root, sudo with and without a password, no sudo, not in sudoers; classic sudo's and
+  sudo-rs's texts), every setup script told apart and played from the scenario (facts, an existing record of this or
+  another install, refusals, jobs that a cut session leaves running and a retry follows, a failing or slow step), the
+  upload (size, hash, layout, `current`), the root helper's update and clean, git's pack programs on the copy, a
+  server terminal's command, the server CLI's `attach` (played: the real one needs a pseudo terminal).
+- **The relay, one seam** (`IServerBackend`): on macOS and Linux the **real server-mode backend of this build** runs on
+  the fake home (the upload links the test build as `~/.local/lib/agents-tray/<build>`); on Windows it is **played**
+  with the protocol's own models and JSON (hello, scan with the tmux sessions and the scenario's usage, history, stop,
+  a copy's folder, the copies' methods with real git; the rest `unsupported`). The server-mode backend cannot serve on
+  Windows: the paths it reports are Windows paths, which the tray refuses where a server's path is due
+  (`FolderMapping.IsServerFolder`, `RemoteCommand.Of`), and `ServerLayout.PathWithBin` splits PATH on `:`.
+- **Scenario controls** (`server.json`, `e2e/services/remote/server-scenario.ts`): `connection` up / unreachable /
+  refused / cut, `logins` (password, access, sudo-rs, expired, keys), `os`, `missingPackages`, `existing`,
+  `serviceUserTaken`, `steps.<step>` (`failExit`, `failRefused`, `failError`, `cutTimes`, `delayMs`), `build` (another
+  build's hello), `backend`, `holdSync` (both sides edited into a conflict), `agents`, `usage` (played).
+- **Harness**: `test.use({ remote: true })` (the stand-ins mapped, Mutagen installed, the server part's archives,
+  git on PATH on Windows); fixtures `server` (a `FakeServer`: scenario, state, calls, sessions, screen, type, detach,
+  clients, server paths) and `backend` (the sandbox's backend alone as a JSON-RPC client, `BackendClient`); API helpers
+  (`addMachine`, `waitForConnection`, `mapFolder`, `waitForFolder`, `waitForServerSession`, `runServerCli`). The Linux
+  image has git.
+- **Smoke checks** (`e2e/specs/harness/remote-server.spec.ts`, `@harness`, no screen): a machine added (host key,
+  key, probe, setUp, connected); a launch on the server (folderNotMapped, the folder mapped, started, the agent in
+  tmux, the session in the scan), the server subscription's usage, detached when its terminal goes, attached again,
+  stopped; a folder mapped, in step both ways, a conflict made and resolved; a repository's commits exchanged both ways
+  (git over the ssh stand-in); a cut connection unreachable and back; a server of another build `needsUpdate`.
+- **CI**: `.github/workflows/remote.yml` (AGENTS.md has its line).
+- **Leftovers**: the Core test that failed once in ten runs was R2's `SshProcessTests.A_child_that_exits_when_its_input_closes_is_not_killed`
+  (a 1 s kill timeout around starting `cmd.exe /c more`): reproduced under load and made deterministic (30 s limit,
+  exit code checked; the kill test watches the child through its own handle); R6's tests have no real-time race. The
+  backend logs a settings-database migration (`migrated schema 3 -> 5 in 42 ms`) or creation (`AppDatabase.Migrate(ILogger)`).
+
+What was verified:
+
+- **Windows** (this host): every .NET suite (Sandbox 150, of them 49 new: ssh's logins, refusals and host keys driven by
+  Core's own command lines and readers, every setup script told apart, a whole setup with the upload and the helper,
+  cut and failed steps, the played backend over Protocol's connection, tmux sessions hosted by the emulator, the sync
+  cycle's conflicts read by Core's MutagenJson and SessionStates; Domain 251, Core 1024, Persistence 102, Backend 132,
+  Protocol 29, CLI 99, TestEngine 29); the WinUI test build; the six smoke checks with the played backend (1.3 min).
+- **Linux** (a container of the harness's image with git added, 4 CPUs, 8 GB; the real server-mode backend): the whole
+  e2e suite 51 passed, 3 skipped (the baseline's 46 and 3, and the five smoke checks of that moment), then the six
+  smoke checks again after the last fixes; Sandbox 150, Core 987 and Persistence 100 (`Paths!=Windows`).
+- **macOS** (a Mac, arm64, from a copy in a temp folder, removed afterwards; no app started): Sandbox 150; the six smoke
+  checks with the real server-mode backend of this build (1.4 min). The first run there found the stand-in splitting a
+  quoted `UserKnownHostsFile` path with a space (`Application Support`): fixed and covered by a unit test.
+- **CI**: `remote.yml` parsed and checked by actionlint with shellcheck; its matrix step and the prepare job's steps (the
+  server part, Mutagen's pinned download and hash) run in an Ubuntu 24.04 container. Not run: any test class in that
+  container (Docker Desktop stopped during the run) and the workflow on GitHub.
+- **The leftovers**: Core's flaky test reproduced under load (1 in 21 loaded runs, 10 of 30 runs of its class at the
+  busiest), then after the fix 30 sequential full runs and 4 loaded ones without a failure (the loaded series was
+  stopped early on request: no artificial load on this host); the migration log line by four Persistence tests.
+
+After the two fixes (`Match all`, `SshProcess.Exited`): Core on Windows 1029 (OpenSSH for Windows 9.5p2), in an Ubuntu
+24.04 SDK container as a non-root user 992 (OpenSSH 9.6p1), on the Mac 992 (OpenSSH 10.3p1), the `ssh -G` tests passing
+on all three; Sandbox 151; the six smoke checks on Windows again. On the Mac, Core's
+`GitRepositoryTests.A_repository_s_refs_with_head_on_its_branch_and_a_fresh_one_has_no_head_yet` failed with macOS's
+default temp folder (`/var/folders/…`, a link into `/private/var/…`): `GitRepository.IsTopLevel` compared git's real
+path with the folder as given, so a repository reached through a link (macOS's `/tmp`, a linked projects folder, a
+junction) would have been synchronized as plain files without its history. Fixed: `Core/IO/RealPath` (every link and
+junction on the way resolved; `Same` compares two paths by their real paths, case ignored where the file system ignores
+it); `IsTopLevel` compares real paths on both sides; a mapping is found by the real path of the folder asked for, so
+another spelling makes no second mapping and copy (`FolderSync.Worker`); Mutagen gets the folder's real path as its
+root; the launch watch compares a launch's and a runner's folders by real paths. The folder the user gave stays the
+mapping's path. Git's ignore rules and the exchange run git in the folder and read relative paths: unchanged. Tests: a
+linked folder, a link to a link, a relative link, the system's temp folder (`RealPathTests`); a repository through a
+link is its top, a linked subfolder is not. Core: Windows 1034 (junctions), Linux 997 (symbolic links, an Ubuntu 24.04
+container, non-root), the Mac 997 with its default temp folder; Backend 132.
+
+Not verified: the clients' screens against a fake server (no spec yet: the second part); the played backend's
+methods beyond those the smoke checks call; arm64; the CI workflow on GitHub; the Linux image's new git layer in CI's
+e2e workflow (it runs on hosted runners, which have git).
+
+Found on the way:
+
+- The tray's SSH configuration put `Include ~/.ssh/config` after its last `Host` entry, where OpenSSH reads it as part
+  of that entry only: with a stored server, the user's own configuration reached only that last server, and an "as in
+  my SSH configuration" setup login of another address did not read it. Fixed: `Match all` before the `Include`
+  (`SshConfigText.Of`); `SshConfigOpenSshTests` runs the system's `ssh -G` on a written file (a user's `Host *` option
+  reaches every tray host and the setup login's address, the tray's HostName, Port, User, IdentityFile,
+  StrictHostKeyChecking and UserKnownHostsFile stay first, a missing user file is silent).
+- `SshProcess.DisposeAsync` could leave `Exited` incomplete when a kill was reported after the process was disposed.
+  Fixed: `Exited` is completed by dispose with the code read then (or -1). The late report did not reproduce here, so
+  the test (`Exited_has_ended_when_dispose_returns_even_if_the_kill_is_reported_late`) guards the contract.
+- A `Host` alias of the user's configuration typed as the address of "as in my SSH configuration": the setup login
+  itself now gets the user's entry for it (above), but the host-key read uses `-F none` on purpose and the host key is
+  checked and stored under the typed name, while ssh checks it under the entry's `HostName`; and the stored server's
+  `HostName` would be the alias, which ssh does not resolve again. Supporting aliases means resolving the address with
+  `ssh -G` against the user's file before the host-key read (`HostName`, `Port`, `HostKeyAlias`) and deciding what is
+  stored: not a few lines, left open.
+
+What the second part needs to know:
+
+- The specs of the clients' screens use `test.use({ remote: true })`, the `server` fixture and the `app` fixture
+  together; `addMachine` stands in for the Add machine form where a spec is about something else.
+- On Windows the server's backend is played: no server subscriptions to add or remove, no launch configurations,
+  installs, sign-ins or CLI installs of a server (`unsupported`), usage from the scenario; a played session runs the
+  agent's stand-in directly (subscription and configuration not applied). A spec of those screens runs on macOS and
+  Linux, or the played backend learns the methods it needs.
+- A session's screen is plain text (no pseudo terminal): assert words, not layout.
+- Not played: Mutagen's agent install, scp, apt and systemd, keyboard-interactive-only servers, arm64 servers.
+
+Open for later:
+
+- CI runs RelayTests, SetupFlowTests, SetupLoginTests, SetupRecoveryTests and RemoteAgentsTests on Linux runners;
+  RemoteSessionsTests and FolderSyncTests drive the local runner in a Windows pseudo console and return at once
+  elsewhere: a Unix twin of `PseudoConsole` (openpty) behind the same interface for `SessionDriver` / `LocalTerminal`
+  would let them run there (two rows of remote.yml's `pick` table).
+- A user's `Host` alias as a setup login's address (above).
 
 ### For R2, from S7
 

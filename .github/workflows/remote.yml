@@ -1,0 +1,231 @@
+# Remote agents' integration tests (backend/tests/AgentsTray.Remote.IntegrationTests, docs/remote-agents/PLAN.md) on
+# GitHub-hosted Linux runners: a backend of this build in the test process sets up and drives Debian and Ubuntu
+# containers running sshd (Testcontainers; Windows runners cannot run Linux containers). Slow (tens of minutes: apt runs
+# inside every server) and leaning on the distributions' mirrors, so they stay out of ci.yml: run by hand (GitHub offers
+# a manual run once this file is on the default branch) and on linux/X.Y.Z tags, beside ci.yml's Linux chain (a failure
+# here does not stop the release).
+# - prepare: picks the test classes (the input classes, or all), builds the server part once with
+#   package-linux-server.sh (x64: what the tests set their servers up with, as setup sends it) into the run artifact
+#   remote-server-part, and makes sure Mutagen's pinned archive (version, file and SHA-256 read from MutagenRelease.cs)
+#   is in GitHub's cache.
+# - tests: one job per class (the matrix), each building the test project and running that class on this run's archive
+#   (AGENTS_TRAY_SERVER_PACKAGES) with the cached Mutagen archive (AGENTS_TRAY_MUTAGEN_ARCHIVES; the product checks its
+#   hash again). A class's cases run one after another (one xUnit collection: one server container at a time). On
+#   failure the job keeps the trx (each test's output, with the logs of the code under test), the hang report and the
+#   logs of scratch folders a killed run left, as remote-tests-<class>.
+# Not run here: RemoteSessionsTests and FolderSyncTests (the local runner in a Windows pseudo console: they return at
+# once on other systems), the Needs=Server tests (a real machine and its secrets) and the vendors' installers
+# (Needs=Internet, AGENTS_TRAY_TEST_AGENTS=1: 1.1 GB of downloads).
+# A subset by hand: classes "SetupFlowTests RelayTests", and filter, a dotnet test filter ANDed to each class's (for
+# example DisplayName~debian:12-slim).
+# Cache (GitHub's dependency cache): the .NET SDK under ci.yml's key (prepare installs and saves it on a miss, the tests
+# restore it) and Mutagen's archive, keyed by its version and SHA-256.
+name: remote
+
+on:
+  push:
+    tags: ['linux/*']
+  workflow_dispatch:
+    inputs:
+      classes:
+        description: 'Test classes (RelayTests SetupFlowTests SetupLoginTests SetupRecoveryTests RemoteAgentsTests), or all'
+        type: string
+        default: all
+      filter:
+        description: 'An extra dotnet test filter ANDed to each class''s (e.g. DisplayName~debian:12-slim); empty: every case'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.classes }}-${{ inputs.filter }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  # The SDK and the workload version of ci.yml's SDK cache (no workload here); change them together with ci.yml's.
+  DOTNET_SDK_VERSION: 10.0.404
+  DOTNET_WORKLOAD_VERSION: 10.0.404
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      # The matrix of the tests job: one entry per class, with its job's limit in minutes (the build, then the class's
+      # cases one after another; about twice their time in the Windows runs of docs/remote-agents/PLAN.md).
+      - id: pick
+        env:
+          CLASSES: ${{ inputs.classes }}
+          FILTER: ${{ inputs.filter }}
+        run: |
+          set -f
+          declare -A minutes=([RelayTests]=20 [SetupFlowTests]=45 [SetupLoginTests]=20 [SetupRecoveryTests]=45 [RemoteAgentsTests]=25)
+          order=(RelayTests SetupFlowTests SetupLoginTests SetupRecoveryTests RemoteAgentsTests)
+          windows=(RemoteSessionsTests FolderSyncTests)
+          requested="${CLASSES:-all}"
+          if [[ "$requested" == all ]]; then requested="${order[*]}"; fi
+          include=""; picked=" "
+          for class in ${requested//,/ }; do
+            if [[ " ${windows[*]} " == *" $class "* ]]; then
+              echo "::error::$class drives the local runner in a Windows pseudo console: it does not run on these runners"; exit 1
+            fi
+            if [[ ! "$class" =~ ^[A-Za-z]+$ || -z "${minutes[$class]:-}" ]]; then
+              echo "::error::Unknown test class '$class'; this workflow runs: ${order[*]}"; exit 1
+            fi
+            if [[ "$picked" == *" $class "* ]]; then continue; fi
+            picked="$picked$class "
+            include="$include${include:+,}{\"class\":\"$class\",\"minutes\":${minutes[$class]}}"
+          done
+          if [[ -z "$include" ]]; then echo "::error::No test class picked"; exit 1; fi
+          echo "matrix={\"include\":[$include]}" >> "$GITHUB_OUTPUT"
+          {
+            echo "Classes:$picked"
+            if [[ -n "$FILTER" ]]; then echo "Extra filter: $FILTER"; fi
+            echo "Not run here: ${windows[*]} (a Windows pseudo console), the Needs=Server tests (a real machine), the vendors' installers (Needs=Internet)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v7
+      # The SDK lives in its own folder under ci.yml's cache key, so both workflows share one copy.
+      - &restore-sdk
+        name: Restore the .NET SDK
+        id: dotnet-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/dotnet
+          key: dotnet-${{ runner.os }}-${{ runner.arch }}-sdk${{ env.DOTNET_SDK_VERSION }}-none${{ env.DOTNET_WORKLOAD_VERSION }}
+      - &setup-sdk
+        name: Set up the .NET SDK   # finds a restored SDK in place and only puts it on PATH
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
+      - name: Save the .NET SDK
+        if: steps.dotnet-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/dotnet
+          key: ${{ steps.dotnet-cache.outputs.cache-primary-key }}
+      # Once for the run, from this checkout: its build string is the tests' own (setup compares them through hello).
+      - name: Server part   # x64 only: the tests' servers are x64 containers
+        run: bash scripts/package-linux-server.sh "$RUNNER_TEMP/server" x64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: remote-server-part
+          path: ${{ runner.temp }}/server/*.tar.gz
+          if-no-files-found: error
+          retention-days: 1   # this run's tests only
+      # Mutagen's pin, from the one place the product keeps it (decision 16: the tray accepts no other build).
+      - &mutagen-pin
+        name: Mutagen's pin
+        id: mutagen-pin
+        run: |
+          release=backend/src/AgentsTray.Core/Services/FolderSync/Mutagen/MutagenRelease.cs
+          version="$(sed -n 's/.*const string Version = "\([^"]*\)";.*/\1/p' "$release")"
+          pin="$(grep -A1 'HostOs.Linux, Architecture.X64' "$release" | tr -d '\n')"
+          file="$(grep -oE 'mutagen_linux_amd64_v[0-9.]+\.tar\.gz' <<< "$pin" || true)"
+          sha256="$(grep -oE '[0-9a-f]{64}' <<< "$pin" || true)"
+          if [[ -z "$version" || "$file" != "mutagen_linux_amd64_v$version.tar.gz" || ${#sha256} -ne 64 ]]; then
+            echo "::error::Mutagen's linux-x64 pin was not found in $release"; exit 1
+          fi
+          {
+            echo "version=$version"; echo "file=$file"; echo "sha256=$sha256"
+            echo "key=mutagen-$version-linux-x64-$sha256"
+          } >> "$GITHUB_OUTPUT"
+          echo "Mutagen $version: $file $sha256"
+      - &mutagen-restore
+        name: Restore Mutagen's archive
+        id: mutagen-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/mutagen
+          key: ${{ steps.mutagen-pin.outputs.key }}
+      - &mutagen-fetch
+        name: Fetch Mutagen's archive and check its hash   # the download only on a cache miss; the hash every time
+        env:
+          MUTAGEN_VERSION: ${{ steps.mutagen-pin.outputs.version }}
+          MUTAGEN_FILE: ${{ steps.mutagen-pin.outputs.file }}
+          MUTAGEN_SHA256: ${{ steps.mutagen-pin.outputs.sha256 }}
+        run: |
+          dir="$RUNNER_TEMP/mutagen"; archive="$dir/$MUTAGEN_FILE"
+          mkdir -p "$dir"
+          if [[ ! -f "$archive" ]]; then
+            # A stalled transfer (seen from GitHub's release storage) is given up after a minute and tried again.
+            curl -fsSL --retry 5 --retry-all-errors --speed-limit 10240 --speed-time 60 -o "$archive.part" \
+              "https://github.com/mutagen-io/mutagen/releases/download/v$MUTAGEN_VERSION/$MUTAGEN_FILE"
+            mv "$archive.part" "$archive"
+          fi
+          if ! (cd "$dir" && echo "$MUTAGEN_SHA256  $MUTAGEN_FILE" | sha256sum -c -); then
+            rm -f "$archive"; echo "::error::$MUTAGEN_FILE does not have the pinned SHA-256"; exit 1
+          fi
+      - name: Save Mutagen's archive
+        if: steps.mutagen-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/mutagen
+          key: ${{ steps.mutagen-pin.outputs.key }}
+
+  tests:
+    name: tests (${{ matrix.class }})
+    needs: [prepare]
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    runs-on: ubuntu-24.04   # Docker with Linux containers, OpenSSH's client
+    timeout-minutes: ${{ matrix.minutes }}
+    steps:
+      - uses: actions/checkout@v7
+      - *restore-sdk
+      - *setup-sdk
+      - name: Download the server part
+        uses: actions/download-artifact@v8
+        with:
+          name: remote-server-part
+          path: ${{ runner.temp }}/server
+      - *mutagen-pin
+      - *mutagen-restore
+      - *mutagen-fetch
+      - name: Build
+        run: dotnet build backend/tests/AgentsTray.Remote.IntegrationTests -c Release
+      # The Docker tests of the class (the Needs=Server and Needs=Internet ones need a real machine or the variable
+      # that lets the vendors' installers run), with the input's filter. A test still running after 12 minutes is
+      # stopped and reported, so the trx is written before the job's limit.
+      - name: ${{ matrix.class }}
+        env:
+          CLASS: ${{ matrix.class }}
+          EXTRA_FILTER: ${{ inputs.filter }}
+        run: |
+          export AGENTS_TRAY_SERVER_PACKAGES="$RUNNER_TEMP/server"    # this run's archive, not a publish per job
+          export AGENTS_TRAY_MUTAGEN_ARCHIVES="$RUNNER_TEMP/mutagen"  # the pinned archive, not a download per test
+          ls -l "$AGENTS_TRAY_SERVER_PACKAGES"
+          results="$RUNNER_TEMP/results"
+          filter="Needs=Docker&Needs!=Server&Needs!=Internet&FullyQualifiedName~AgentsTray.Remote.IntegrationTests.$CLASS."
+          if [[ -n "$EXTRA_FILTER" ]]; then filter="$filter&($EXTRA_FILTER)"; fi
+          echo "Filter: $filter"
+          status=0
+          dotnet test backend/tests/AgentsTray.Remote.IntegrationTests -c Release --no-build --filter "$filter" \
+            --results-directory "$results" --logger "trx;LogFileName=$CLASS.trx" --logger "console;verbosity=normal" \
+            --blame-hang-timeout 12m --blame-hang-dump-type none \
+            -- xUnit.ParallelizeTestCollections=false || status=$?
+          if ! grep -qs 'total="[1-9]' "$results/$CLASS.trx"; then echo "::warning::No test of $CLASS ran with $filter"; fi
+          exit "$status"
+      - name: Gather what a failed run left
+        if: failure() || cancelled()
+        run: |
+          left="$RUNNER_TEMP/results/left"; mkdir -p "$left"
+          # A test killed mid-run keeps its scratch folder (/tmp/atc-*): the local backend's and the CLI's logs.
+          (cd /tmp && find atc-* -path '*/logs/*' -type f -print0 2>/dev/null | xargs -0r cp --parents -t "$left") || true
+          docker ps -a > "$left/docker-ps.txt" 2>&1 || true
+      - name: Keep the results
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: remote-tests-${{ matrix.class }}
+          path: ${{ runner.temp }}/results
+          if-no-files-found: ignore
+          retention-days: 14

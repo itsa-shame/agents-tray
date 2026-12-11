@@ -150,8 +150,8 @@ public sealed class SetUpTests : IDisposable
             return _setup.Healthy(call);
         };
 
+        // A run is registered before SetUpAsync returns, and the first one then waits at the gate: no pause needed.
         var first = _setup.Service.SetUpAsync("run-1", session, _setup.Request());
-        await Task.Delay(100);
         await Assert.ThrowsAsync<ArgumentException>(() => _setup.Service.SetUpAsync("run-1", session, _setup.Request()));
         var second = await _setup.Service.SetUpAsync("run-2", session, _setup.Request());
         gate.SetResult();

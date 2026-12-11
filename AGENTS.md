@@ -237,7 +237,8 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
                           ssh/config + ssh/known_hosts, a server's token.key)
   IO\                     SharedFile (a write replaces the file in one step, a read survives a concurrent replace),
                           PrivateFolder (0700, made or narrowed) + PrivateFile (0600 from its creation, replaced in one
-                          step, CreateNew; IsOwnerOnly), TailReader (the end of a file others append to), JsonRead
+                          step, CreateNew; IsOwnerOnly), RealPath (a path with every link and junction resolved; Same:
+                          two spellings of one folder), TailReader (the end of a file others append to), JsonRead
                           (lenient reading of other programs' JSON), JsonOptions (the app's own JSON)
   Processes\              ICommandRunner + ProcessCommandRunner (a helper command run to completion, secrets through
                           stdin; CommandResult), ProcessEnvironment
@@ -288,7 +289,8 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
     Remote\               IRemoteService + RemoteService: the SSH layer of remote agents (docs/remote-agents/PLAN.md,
                           docs/protocol/relay.md); every ssh it builds reads the tray's configuration (-F), the user's
                           own SSH files are never written. Config\: SshConfigText (one Host entry per server,
-                          agents-tray-<id>, then an Include of the user's ~/.ssh/config), SshConfigValue (quoting, %%,
+                          agents-tray-<id>, then Match all + an Include of the user's ~/.ssh/config: the user's file for
+                          every host, the tray's values first), SshConfigValue (quoting, %%,
                           forward slashes; null for what ssh cannot read back), SshConfigWriter (<data>/ssh/config, 0600,
                           written when its text would change); Ssh\: SshExecutable (System32\OpenSSH, /usr/bin, PATH),
                           SshCommandLine (Batch: the relay's ssh, never asking; WithPassword: the setup login through the
@@ -397,7 +399,8 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
                           are Domain's (Config\Draft\)
 backend\src\AgentsTray.Persistence  net10.0: the settings database <data>/agents-tray.db (SQLite, EF Core 10); references Core
                           (and through it Domain, whose models the repositories hand out); neither knows EF Core
-  AppDatabase             open, migrate unless user_version = SchemaVersion, WAL, move a damaged file aside
+  AppDatabase             open, migrate unless user_version = SchemaVersion (logged: from, to, duration), WAL, move a
+                          damaged file aside
   AppStorage              open + import + read the aggregates (AppConfig, AccountsState), for the app and the CLI
   DatabaseSettingsStore   Core's ISettingsStore over units of work (AppState saves through it)
   AppDbContext, StorageGuard, StorageException (an IOException), AppDbContextDesignFactory (dotnet ef)
@@ -537,7 +540,16 @@ e2e\sandbox\AgentsTray.Sandbox    sandbox-emulator (net10.0 exe, never in a rele
                           <sandbox>/logs/emulator-<role>-*.log (AppLogging's format, never a secret). Takes Domain and
                           Core's infrastructure (Logging, IO, Platform, the sandbox's user-environment file), never the
                           app's knowledge of the agents (Core\Services): it writes the agents' formats as the agents
-                          do (docs/testing/harness/agents.md); Sandbox.Tests' ArchitectureTests keeps it so
+                          do (docs/testing/harness/agents.md); Sandbox.Tests' ArchitectureTests keeps it so. Remote
+                          agents (docs/testing/harness/remote.md): Tools\ ssh, ssh-keygen, tmux, mutagen; Storage\Servers
+                          (a fake server: <sandbox>/s/<n>/ with its scenario server.json, state.json, calls.jsonl, the
+                          service user's home h/); Services\Ssh (command line, -F configuration, known hosts, askpass,
+                          logins), ServerSide (the server's shell: the commands the tray sends, played or run there),
+                          ServerSetup (the setup scripts' protocol played from the scenario), ServerBackend (the relay's
+                          one seam: the real server-mode backend of this build on macOS and Linux, answers played with
+                          the protocol's own models on Windows; references Protocol for it), Tmux (sessions in host
+                          processes out of the caller's job or group), Mutagen (a two-way-safe copy on this disk, its
+                          daemon and list)
 frontend\windows\src\AgentsTray.WinUI  the Windows client (agents-tray.exe; net10.0-windows10.0.19041.0, WinUI 3 without
                           MAUI, Windows App SDK carried, unpackaged, published with NativeAOT; root namespace AgentsTray.WinUI,
                           see Traps). Program.Main (the single instance before WinUI starts), App (logging, the backend,
@@ -677,7 +689,8 @@ backend\tests\AgentsTray.Cli.Tests    the CLI: Arguments, the Command base (fail
                           status line, run's settings from a backend or the database, relay to a FakeBackend, askpass)
 backend\tests\AgentsTray.Cli.IntegrationTests   switch's download of an Antigravity build (hash, archive, 404) from an nginx
                           container (Testcontainers): needs a Docker engine that runs Linux containers
-backend\tests\AgentsTray.Remote.IntegrationTests   remote agents against a real sshd (trait Needs=Docker; not in CI yet, R10):
+backend\tests\AgentsTray.Remote.IntegrationTests   remote agents against a real sshd (trait Needs=Docker; CI: remote.yml on
+                          Linux runners; RemoteSessionsTests and FolderSyncTests only on Windows, a pseudo console):
                           the server part published for linux-x64 once per run and packed as setup sends it (or the
                           archives in AGENTS_TRAY_SERVER_PACKAGES, the product's own variable); setup through the
                           backend's API (TestBackend: a desktop backend of this build on scratch folders, served on a
@@ -732,19 +745,27 @@ e2e\sandbox\AgentsTray.Sandbox.Tests   mirrors the Sandbox's folders: the roles,
                           terminal (TerminalCapture: the real loggers), the updater's switches, wt's and WinGet's command
                           lines, WinGet manifests and version lists, the user's Path, the version trailer, file
                           replacement; Logging (stdout / stderr / file, secrets, prompts); ArchitectureTests (no app
-                          service, no other layer)
+                          service, no other layer); Services\ the remote stand-ins driven by the tray's own Core code
+                          (SshCommandLine, HostKeyScanner, RootWrapper, StepScripts, the readers StepOutput, ProbeFacts,
+                          StepFailures, MutagenJson, SessionStates) and the protocol's RpcConnection: ssh's logins and
+                          refusals, every setup script told apart, a whole setup, cut and failed steps, the played
+                          backend, tmux sessions with the emulator as their host, the sync cycle and its conflicts
 frontend\maui\tests\AgentsTray.TestEngine.Tests  the test engine's plain parts, in its folders: switches, params, waits, model values,
                           journal, menus, pending answers, hovers
 e2e                 Playwright (TypeScript, pnpm, Node 24): the test build started in a sandbox per test and driven
                           through its engine (docs/testing/harness/README.md, Layout); specs\NN-<area>\ (the tests of
                           docs/testing/<os>/NN-<area>.md, tagged with their cases: @SES-09, @P1; specs\harness\ record
-                          mode), fixtures\ (hub, sandbox, app + the page objects), pages\ (card, history, settings and
+                          mode; remote-server.spec.ts the remote stand-ins through the backend's API), fixtures\ (hub,
+                          sandbox, app + the page objects; remote.ts: server, backend), pages\ (card, history, settings and
                           its Installations / Configurations / Subscriptions pages), services\ (engine: protocol 1's
                           client and locators; clients: the app under test per OS (windows, macos, linux: build, CLI,
                           data folder, stand-ins, launch, what differs) + TrayClient over the engine; hub: /control + /sink + /net, net\backends the agents' model
                           APIs, net\sources the install sources, replay, emulator builds per version; sandbox: folders,
                           environment, the real npm and WinGet's stand-in, terminal and key-store stand-ins, commands;
-                          agents: specs, installs by their own scripts, npm or WinGet, sessions by hand), helpers\
+                          agents: specs, installs by their own scripts, npm or WinGet, sessions by hand; remote: a fake
+                          server's scenario, state, calls and tmux sessions, the sandbox's ssh and Mutagen stand-ins and
+                          server archives, the API helpers (addMachine, mapFolder…); backend: the backend alone as a
+                          JSON-RPC client of its channel), helpers\
                           (db over node:sqlite, logs, records, net records, platform paths, waits, the plans' case
                           catalog), data\, reporters\cases-coverage.ts (pnpm cases), scripts\build-app.mjs
 scripts\install.ps1 | install-macos.sh | install-linux.sh   build from this clone, then deploy
@@ -802,7 +823,14 @@ scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest artif
                           three executables 0755, the rest 0644, owner 0; the folder from the smoke step as SERVER_DIR)
                           and Linux's that the package's x64 one answers hello through relay) on GitHub-hosted runners;
                           publish puts the three archives into the version's release vX.Y.Z (no separate server
-                          artifact: every package carries the server part)
+                          artifact: every package carries the server part); the remote integration tests: remote.yml
+.github\workflows\remote.yml  the remote integration tests on GitHub-hosted ubuntu-24.04 runners, by hand (inputs classes,
+                          filter) and on linux/X.Y.Z tags (gates nothing): prepare builds the x64 server part once
+                          (package-linux-server.sh, artifact remote-server-part) and caches Mutagen's pinned archive
+                          (version and SHA-256 from MutagenRelease.cs); one job per class (RelayTests, SetupFlowTests,
+                          SetupLoginTests, SetupRecoveryTests, RemoteAgentsTests), Needs=Docker&Needs!=Server&Needs!=Internet,
+                          AGENTS_TRAY_SERVER_PACKAGES / AGENTS_TRAY_MUTAGEN_ARCHIVES; on failure the trx and leftover logs
+                          as remote-tests-<class>
 docs\screenshots\         README images, made-up data: --screenshots of the Windows client, macos-* of the macOS
                           one's; linux-* the GNOME card captured on a backend started with --demo
 ```
@@ -927,7 +955,7 @@ State outside the repository (never commit, never reset without asking). `<data>
 | Path | Holds |
 |---|---|
 | `<data>/agents-tray.db` (+ `-wal`, `-shm`) | the settings and subscriptions (SQLite; `user_version` = the schema version). `general_settings` (one row: language, terminal, terminal_app (Linux), default_agent, pinned_folder, last_folder, subscription_view, launch_app, stop_action), `hotkeys`, `tile_looks`, `history_folders`, `pinned_sessions`, `agent_versions`, `launch_methods` (a subscription's own launch method; the default is `general_settings.launch_app`; these three and `default_accounts` carry a `machine_id`, `local` for this computer's rows, a server's id for the local user's choices about that server's subscriptions and sessions), `launch_agents` (an agent listed; not listed = the presets) + `launch_configs` + `launch_arguments` + `launch_variables` + `launch_choices`, `accounts` (this computer's; Claude tokens DPAPI-encrypted on Windows, `v1:` AES-GCM on macOS/Linux), `default_accounts` (no foreign key: a default may be a server's), `machines` (the servers: name, address, port, user, identity file path, known build; never a key or a password; this computer has no row) + `folder_mappings` (machine, local folder, server folder, ignores, line endings, exchanged refs; removed with their machine); `__EFMigrationsHistory`. A file that is not a database is moved to `agents-tray.db.corrupt-<time>` |
-| `<data>/ssh/` | the tray's own SSH files (docs/protocol/relay.md; 0700): `config` (0600: one Host entry per stored server, `agents-tray-<id>`, then an Include of `~/.ssh/config`; written by the backend at its start and when the servers change, none while there never was a server; read by every ssh the tray starts with `-F`), `known_hosts` (0600: host keys confirmed for the servers, read before the user's `~/.ssh/known_hosts`); a host-key read's throwaway file lives here for a moment. The user's own `~/.ssh` files are never written |
+| `<data>/ssh/` | the tray's own SSH files (docs/protocol/relay.md; 0700): `config` (0600: one Host entry per stored server, `agents-tray-<id>`, then `Match all` and an Include of `~/.ssh/config` (the user's file for every host); written by the backend at its start and when the servers change, none while there never was a server; read by every ssh the tray starts with `-F`), `known_hosts` (0600: host keys confirmed for the servers, read before the user's `~/.ssh/known_hosts`); a host-key read's throwaway file lives here for a moment. The user's own `~/.ssh` files are never written |
 | `<data>/token.key` | a server-mode backend's subscription token key (64 hex digits, 0600), there instead of a key ring; a desktop has none |
 | `<data>/install-id` | this tray install's id (32 hex digits, written once): the owner every server's install record names; a server part of another id is another install's (clean only) |
 | `~/.ssh/id_ed25519_agents_tray` (`_2`, `_3`…) + `.pub` | a key pair `machines.createKey` made (ssh-keygen, no passphrase) under a name no file had; the tray writes nothing else in `~/.ssh` |
@@ -1106,7 +1134,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Protocol 3: what belongs to a machine (sessions, subscriptions, installs, launch configurations, usage) carries a `machineId`, absent for this computer (whose id is `local`); a call about it names the machine, and one the backend cannot act on is refused with `machineUnavailable` before anything runs | Remote agents (`docs/remote-agents/PLAN.md`, decision 7): the clients talk to the local backend only, which answers for every machine. Leaving this computer's id out keeps every local value as it was on the wire. Refusing instead of falling back means a call meant for a server is never done here. The settings draft stays this computer's (its launch configurations are refused for another machine). |
 | Protocol 4: the local backend merges every stored server's subscriptions, own settings, usage, installs and sessions into its answers (stamped with the machine) and routes a call naming a server to that server's backend (`MachineRouter`); a setting or a map names a subscription by its key, the id here and `<machineId>/<id>` on a server | A subscription's id is unique within its machine only (every server has a `main`), so tile looks, launch-method choices, defaults and usage keyed by id collided; the key keeps this computer's values as they were (stored rows and the wire), and the meaning changed for an older client, hence the version. What lives in a server's database (subscriptions, launch-configuration and version choices, installs, freezes) is changed there; the local user's choices about a server (its tiles' looks, launch methods, the default, pins) are saved here and go when the server is forgotten. An answer about this computer never waits for a server: each scan starts the next read of every server and takes the server's part as it stands (`readAt`, `stale`); while a server is unreachable its subscriptions and last usage stay, its sessions do not (nothing can act on them). |
 | On a server a sign-in, `claude setup-token` and a CLI's install, switch or uninstall run in a terminal here through `ssh -t`, the command being the server backend's own (`launch.*Command`: absolute paths, its PATH with `~/.local/bin` first, the Antigravity freeze, Codex's `--device-auth`) | The server has no desktop and its CLIs need a person at a terminal (links to open, codes to paste, sudo or installer questions); the server knows its own paths and choices, so the local side only wraps them. An SSH login's PATH lacks `~/.local/bin` and may hold a machine's own copy of a CLI first (an npm Codex in `/usr/local/bin`); a freeze in `~/.config/environment.d` reaches no SSH login, so the commands carry what they need. The server's backend also writes the agents' status lines to its own CLI (no installer runs there), so a server's limits come as on a desktop. |
-| A server's backend is reached by the system's `ssh` running `agents-tray-cli relay` there, with the tray's own SSH configuration (`<data>/ssh/config`, `-F`): a Host entry per server, then an `Include` of the user's `~/.ssh/config`; the C# client talks to it over the ssh process (`ServerConnector`) | No port is opened anywhere, and the relay, the terminals and Mutagen share one description of a server (docs/remote-agents/PLAN.md, decisions 6 and 8). ssh takes the first value per keyword, so the tray's entries win for its hosts and the user's file adds a jump host or an agent; the user's files are never written. The relay's ssh never asks (`BatchMode`); the server's backend must be of this protocol and build, else the server part needs an update. Every ssh child gets a kill timeout, and a command whose result matters reports its exit code in its output (`RemoteCommand.Reporting`): the Windows client now and then crashes at exit and loses it (see Traps). |
+| A server's backend is reached by the system's `ssh` running `agents-tray-cli relay` there, with the tray's own SSH configuration (`<data>/ssh/config`, `-F`): a Host entry per server, then `Match all` and an `Include` of the user's `~/.ssh/config` (inside a `Host` block it would belong to that block only); the C# client talks to it over the ssh process (`ServerConnector`) | No port is opened anywhere, and the relay, the terminals and Mutagen share one description of a server (docs/remote-agents/PLAN.md, decisions 6 and 8). ssh takes the first value per keyword, so the tray's entries win for its hosts and the user's file adds a jump host or an agent; the user's files are never written. The relay's ssh never asks (`BatchMode`); the server's backend must be of this protocol and build, else the server part needs an update. Every ssh child gets a kill timeout, and a command whose result matters reports its exit code in its output (`RemoteCommand.Reporting`): the Windows client now and then crashes at exit and loses it (see Traps). |
 | Remote agents' screens (R7, Windows first; docs/remote-agents/ui.md): Settings › Machines as a top-level page (a table of machines, the selected server's details and folders), a server's subscriptions and CLIs on the existing Subscriptions and Installations pages through a Machine select, Add machine / Clean / a folder's review as windows of their own, the password only in the view's box | The settings are a fixed tree of pages with tables; one implementation of each table serves every machine. Flows with forms, long lists and minutes of output need a window, not a dialog over the card. The password is read at the probe's call and cleared after it and on close (decision 10), so no view model holds it. A server's version choices are drafted like this computer's and written by OK / Apply with calls naming the server (they live in its database). The only protocol change: `machines.rename`. |
 | The backend's server mode (`--server`, started by relay): no desktop parts (`launch.*` refused as `unsupported`), the token key in a 0600 file, alive while a client or a runner is attached, a clean stop on SIGTERM, the database opened before the channel, the data folder 0700, refused calls logged; OpenSSL checked at the start | One backend serves both machines (decision 5), and what a server lacks says so instead of failing with a stack trace or aborting (measured on Debian and Ubuntu, PLAN.md "For R2, from S7"). A runner keeps it because sessions on a server outlive every connection. The new error kind `unsupported` is read as `failed` by older clients, so protocol 3 stays. |
 | Setup passwords reach ssh through the CLI as `SSH_ASKPASS` (`SSH_ASKPASS_REQUIRE=force`), which asks the local backend by a random reference (`askpass.password`); the backend keeps the password in memory for the setup run only | The Windows client starts only an executable as its helper (S1), and ssh hands the helper nothing but the prompt; the reference in the environment keeps the password off command lines, disks and logs. The CLI answers only a login's password prompt, never a passphrase or a host key question. |
@@ -1546,6 +1574,7 @@ dotnet test backend\tests\AgentsTray.Remote.IntegrationTests   # needs Docker wi
                                                              # AGENTS_TRAY_TEST_AGENTS=1 adds the vendors' installers
                                                              # (1.1 GB of downloads, ~8 min more)
 cd e2e; pnpm install; pnpm test                             # end-to-end: builds the test build, runs the specs
+pnpm exec playwright test specs/harness/remote-server.spec.ts   # the remote stand-ins through the backend's API
 dotnet build frontend\windows\src\AgentsTray.WinUI -p:Platform=x64   # the Windows client (no workload)
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1 -Target <scratch> -NoStatusLine -NoStart
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Uninstall -Target <scratch>
@@ -1609,6 +1638,12 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   the release's own file; its SHA-256 is checked all the same) instead. On Windows the CLI's build puts `mutagen-ssh\ssh.exe`
   and `scp.exe` beside it (and so beside every project that references it): Mutagen's ssh. A backend's daemon runs only
   while it has a mapping, under its own data folder; `mutagen` commands of a person's own never see it.
+- Unit tests that run real processes give them generous limits (30 s), not tight upper bounds: a busy machine can take
+  seconds to start a process or report its exit; a test that needs a time window uses a fake TimeProvider.
+- Remote agents in the e2e harness (docs/testing/harness/remote.md): `test.use({ remote: true })` puts the ssh,
+  ssh-keygen and Mutagen stand-ins and the server part's archives into the sandbox; the `server` fixture is a fake server
+  (a scenario the stand-ins follow), `backend` the sandbox's backend alone as a JSON-RPC client. The server's backend is
+  the real server-mode backend of the test build on macOS and Linux and played on Windows.
 - Changing the settings schema (an entity or its configuration): add a migration and raise
   `AppDatabase.SchemaVersion` to the number of migrations; tests fail on each step left out
   (`Every_model_change_has_a_migration`, `The_schema_version_counts_the_migrations_and_is_kept_in_the_file`).

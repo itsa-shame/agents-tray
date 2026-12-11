@@ -7,6 +7,7 @@ using AgentsTray.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Persistence.Tests;
 
@@ -138,6 +139,54 @@ public class SchemaUpgradeTests
         Assert.True(loaded.PinnedSessions.Contains("build-server", pin.Id));
         Assert.True(loaded.PinnedSessions.Contains(pin.Id));
         Assert.Equal("build-server/work", AppStorage.ReadAccounts(store, Now).DefaultKeyOf(AgentKind.Claude));
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void A_migration_is_logged_with_its_schemas_and_how_long_it_took(int schema)
+    {
+        using var dir = new TempDir();
+        var file = dir.Combine("agents-tray.db");
+        WriteSchema(file, schema);
+        var logger = new ListLogger<SchemaUpgradeTests>();
+
+        new AppDatabase(file).Migrate(logger);
+
+        var line = Assert.Single(logger.Lines);
+        Assert.Equal(LogLevel.Information, line.Level);
+        Assert.Matches($@"^settings database: migrated schema {schema} -> {AppDatabase.SchemaVersion} in \d+ ms$",
+            line.Text);
+    }
+
+    [Fact]
+    public void An_up_to_date_database_logs_no_migration()
+    {
+        using var dir = new TempDir();
+        var file = dir.Combine("agents-tray.db");
+        WriteSchema4(file);
+        var database = new AppDatabase(file);
+        database.Migrate();
+        var logger = new ListLogger<SchemaUpgradeTests>();
+
+        database.Migrate(logger);
+
+        Assert.Empty(logger.Lines);
+    }
+
+    private static void WriteSchema(string file, int schema)
+    {
+        switch (schema)
+        {
+            case 3:
+                WriteSchema3(file);
+                break;
+            case 4:
+                WriteSchema4(file);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(schema), schema, "only schemas 3 and 4 have fixtures");
+        }
     }
 
     /// <summary>Schema 4 (R1–R3) with this computer's tile look, launch method, pin and default subscription.</summary>

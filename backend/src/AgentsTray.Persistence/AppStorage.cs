@@ -50,7 +50,7 @@ public static class AppStorage
     {
         try
         {
-            database.Migrate();
+            database.Migrate(logger);
         }
         catch (StorageException error) when (error.InnerException is SqliteException
                                              {
@@ -60,7 +60,7 @@ public static class AppStorage
             var aside = database.MoveAside();
             logger.LogWarning(error, "settings: the database was damaged, moved it to {File} and started over",
                 Path.GetFileName(aside));
-            database.Migrate();
+            database.Migrate(logger);
         }
     }
 }

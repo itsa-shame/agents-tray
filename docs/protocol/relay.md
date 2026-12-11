@@ -27,9 +27,11 @@ write none.
   `IdentitiesOnly yes` when a key file is stored (none: the SSH agent and the user's configuration choose),
   `UserKnownHostsFile` (the tray's `<data>/ssh/known_hosts`, then the user's `~/.ssh/known_hosts`),
   `StrictHostKeyChecking yes`, `ServerAliveInterval 15`, `ServerAliveCountMax 3`, `ConnectTimeout 10`.
-- Then `Include ~/.ssh/config`. ssh takes the first value it reads for a keyword, so the tray's entries win for its hosts
-  and the user's file adds what they leave open (a jump host, an agent socket). With `-F`, ssh reads no
-  `/etc/ssh/ssh_config`.
+- Then `Match all` and `Include ~/.ssh/config`. ssh takes the first value it reads for a keyword, so the tray's entries
+  win for its hosts and the user's file adds what they leave open (a jump host, an agent socket), for every host: the
+  tray's servers and a setup login's address alike. Without the `Match all`, OpenSSH reads an `Include` after a `Host`
+  line as part of that entry, and the user's file reached the last server only. A user's file that is not there is
+  skipped silently. With `-F`, ssh reads no `/etc/ssh/ssh_config`.
 - Values are written so that ssh's parser reads them back unchanged: double quotes around a space, `#`, `'` or `=`;
   `%` doubled where ssh expands its tokens (`HostName`, `IdentityFile`, `UserKnownHostsFile`); a Windows path with
   forward slashes; an IPv6 address without brackets. A server whose key path cannot be written so (a double quote, a
@@ -41,8 +43,8 @@ For a server with id `build` at `203.0.113.10`, the service user and a key, on L
 
 ```
 # Agents tray's SSH configuration: one Host entry per server it reaches. The tray writes this file again
-# whenever its servers change, so edits here are lost. Your own configuration is included at the end and
-# never edited by the tray.
+# whenever its servers change, so edits here are lost. Your own configuration is included at the end, for
+# every host, and never edited by the tray.
 
 Host agents-tray-build
     HostName 203.0.113.10
@@ -56,6 +58,7 @@ Host agents-tray-build
     ServerAliveCountMax 3
     ConnectTimeout 10
 
+Match all
 Include ~/.ssh/config
 ```
 

@@ -24,8 +24,11 @@ public sealed class SshProcess : IAsyncDisposable
     /// <summary>What goes to the server: ssh's stdin.</summary>
     public Stream Input { get; }
 
-    /// <summary>Ends with ssh's exit code (-1 when it could not be read).</summary>
-    public Task<int> Exited { get; }
+    /// <summary>
+    ///     Ends with ssh's exit code (-1 when it could not be read); always ended once <see cref="DisposeAsync" /> returns,
+    ///     even when the process reported its exit too late to be seen.
+    /// </summary>
+    public Task<int> Exited => _exit.Task;
 
     /// <summary>ssh's last lines on stderr.</summary>
     public string Errors
@@ -45,6 +48,7 @@ public sealed class SshProcess : IAsyncDisposable
     private static readonly TimeSpan RemoteKillAfter = TimeSpan.FromSeconds(3);
 
     private readonly Queue<string> _errors = new();
+    private readonly TaskCompletionSource<int> _exit = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Lock _gate = new();
     private readonly TimeSpan _killAfter;
     private readonly string _label;
@@ -66,7 +70,7 @@ public sealed class SshProcess : IAsyncDisposable
         Input = process.StandardInput.BaseStream;
         process.ErrorDataReceived += (_, e) => OnError(e.Data);
         process.BeginErrorReadLine();
-        Exited = ExitCodeAsync();
+        _ = WatchExitAsync();
     }
 
     public async ValueTask DisposeAsync()
@@ -82,6 +86,9 @@ public sealed class SshProcess : IAsyncDisposable
             await ExitedWithin(_killAfter).ConfigureAwait(false);
         }
 
+        // A kill reported late (a busy machine) would otherwise leave Exited waiting for ever: once the process is
+        // disposed, its exit is never reported. Its code is read now, or -1 while it is still being ended.
+        _exit.TrySetResult(ExitCodeNow());
         Close(Output);
         _process.Dispose();
     }
@@ -245,12 +252,25 @@ public sealed class SshProcess : IAsyncDisposable
         }
     }
 
-    private async Task<int> ExitCodeAsync()
+    private async Task WatchExitAsync()
     {
         try
         {
             await _process.WaitForExitAsync().ConfigureAwait(false);
-            return _process.ExitCode;
+            _exit.TrySetResult(_process.ExitCode);
+        }
+        catch (Exception error) when (error is InvalidOperationException or Win32Exception)
+        {
+            _exit.TrySetResult(-1);
+        }
+    }
+
+    /// <summary>The exit code when the process has ended; -1 when it has not, or it cannot be read.</summary>
+    private int ExitCodeNow()
+    {
+        try
+        {
+            return _process.HasExited ? _process.ExitCode : -1;
         }
         catch (Exception error) when (error is InvalidOperationException or Win32Exception)
         {

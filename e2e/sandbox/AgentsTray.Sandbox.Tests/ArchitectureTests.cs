@@ -15,7 +15,12 @@ public class ArchitectureTests
 
     private static readonly string[] Allowed = ["AgentsTray.Core.Services.Installations.Freeze.FileUserEnvironment"];
 
-    private static readonly string[] OtherLayers = ["AgentsTray.UI", "AgentsTray.Persistence", "AgentsTray.Cli", "AgentsTray.App"];
+    /// <summary>
+    ///     Layers the emulator never takes. The protocol is not one of them: a played server backend speaks it with the
+    ///     protocol's own models and JSON (docs/testing/harness/remote.md), never the backend or the C# client.
+    /// </summary>
+    private static readonly string[] OtherLayers =
+        ["AgentsTray.UI", "AgentsTray.Persistence", "AgentsTray.Cli", "AgentsTray.App", "AgentsTray.Backend", "AgentsTray.Client"];
 
     [Fact]
     public void The_emulator_uses_no_app_service_and_no_other_layer()

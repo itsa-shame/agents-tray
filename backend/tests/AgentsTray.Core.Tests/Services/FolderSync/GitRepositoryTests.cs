@@ -4,6 +4,7 @@ using AgentsTray.Core.Services.FolderSync.Git;
 using AgentsTray.Core.Services.ServerSessions;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Folders;
+using AgentsTray.Core.Tests.IO;
 
 namespace AgentsTray.Core.Tests.Services.FolderSync;
 
@@ -26,6 +27,7 @@ public sealed class GitRepositoryTests : IDisposable
 
     public void Dispose()
     {
+        FolderLinks.RemoveAll(_temp.Path);
         foreach (var file in Directory.EnumerateFiles(_temp.Path, "*", SearchOption.AllDirectories))
             File.SetAttributes(file, FileAttributes.Normal);
         _temp.Dispose();
@@ -70,6 +72,20 @@ public sealed class GitRepositoryTests : IDisposable
         Assert.True(repo.IsTopLevel());
         Directory.CreateDirectory(_temp.Combine("site", "web"));
         Assert.False(new GitRepository(_temp.Combine("site", "web"), _git).IsTopLevel());
+    }
+
+    [Fact]
+    public void A_repository_reached_through_a_link_is_still_its_top_and_a_linked_subfolder_is_not()
+    {
+        if (_git is null) return;
+
+        var repo = Repo("site");
+        FolderLinks.Make(_temp.Combine("links", "site"), repo.Folder);
+        FolderLinks.Make(_temp.Combine("links", "web"), Path.Combine(repo.Folder, "web"));
+
+        Assert.True(new GitRepository(_temp.Combine("links", "site"), _git).IsTopLevel());
+        Assert.False(new GitRepository(_temp.Combine("links", "web"), _git).IsTopLevel());
+        Assert.Equal(repo.Refs().Refs, new GitRepository(_temp.Combine("links", "site"), _git).Refs().Refs);
     }
 
     [Fact]
