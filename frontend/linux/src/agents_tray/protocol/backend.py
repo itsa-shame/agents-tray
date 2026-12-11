@@ -69,6 +69,7 @@ class RemoteBackend:
         self.launch_settled = Event[LaunchSettled]()
         self.reconnected = Signal()
         """A backend that had gone was connected again: what the old one was doing (its launches) is gone with it."""
+        self.machines = api.MachinesApi(self._call)
         self.sessions = api.SessionsApi(self._call)
         self.subscriptions = api.SubscriptionsApi(self._call)
         self.settings = api.SettingsApi(self._call)

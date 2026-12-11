@@ -16,11 +16,12 @@ public interface ISessionsApi
     Task<IReadOnlyList<string>> RecentFoldersAsync(int max, CancellationToken cancel = default);
 
     /// <summary>
-    ///     Asks the runner of the session whose process is <paramref name="pid" /> to select its terminal tab; a session
-    ///     started outside the tray has none (not handled: the client looks for its window itself).
+    ///     Asks the runner of the session whose process is <paramref name="pid" /> on <paramref name="machineId" /> (null =
+    ///     this computer) to select its terminal tab; a session started outside the tray has none (not handled: the client
+    ///     looks for its window itself).
     /// </summary>
-    Task<SessionFocusOutcome> FocusAsync(int pid, CancellationToken cancel = default);
+    Task<SessionFocusOutcome> FocusAsync(string? machineId, int pid, CancellationToken cancel = default);
 
-    /// <summary>Ends a session's process and every process it started.</summary>
+    /// <summary>Ends a session's process and every process it started, on the machine the stop names.</summary>
     Task<SessionStopOutcome> StopAsync(SessionStop stop);
 }

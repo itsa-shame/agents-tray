@@ -3,6 +3,7 @@ using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Sessions;
@@ -121,8 +122,10 @@ public class ProtocolJsonTests
         var request = new LaunchRequest("/home/user/Projects/site", "work", "11111111-2222-4333-8444-555555555561",
             AgentKind.Codex, true, "plan");
         Assert.Equal(request, RoundTrip(request));
+        Assert.Equal(request with { MachineId = Samples.Server }, RoundTrip(request with { MachineId = Samples.Server }));
         var stop = new SessionStop(41_001, 133_000_000_000, Samples.Now, "11111111-2222-4333-8444-555555555551");
         Assert.Equal(stop, RoundTrip(stop));
+        Assert.Equal(stop with { MachineId = Samples.Server }, RoundTrip(stop with { MachineId = Samples.Server }));
         Assert.Equal(new SessionsQuery(true, 5, 8), RoundTrip(new SessionsQuery(true, 5, 8)));
         Assert.Equal(new SeedItem("config", "config.toml", false), RoundTrip(new SeedItem("config", "config.toml", false)));
         Assert.Equal(new ScriptFailure(AutomationPermission.Denied, "not allowed"),
@@ -177,6 +180,81 @@ public class ProtocolJsonTests
         Assert.DoesNotContain("folderName", json, StringComparison.Ordinal);
         Assert.DoesNotContain("contextPercent", json, StringComparison.Ordinal);
         Assert.Contains("\"status\":\"waiting\"", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Machines_come_back_equal_and_this_computer_is_only_its_id_and_name()
+    {
+        var back = RoundTrip(Samples.Machines);
+
+        Assert.Equal(Samples.Machines, back);
+        Assert.True(back[0].IsLocal);
+        Assert.Equal("""{"id":"local","name":"workstation"}""",
+            JsonSerializer.Serialize(Samples.Machines[0], ProtocolJson.Options));
+        Assert.Contains("\"endpoint\":{\"address\":\"203.0.113.10\",\"port\":22,\"user\":\"agents-tray\"",
+            JsonSerializer.Serialize(Samples.Machines[1], ProtocolJson.Options), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_machine_id_is_written_only_for_another_machine()
+    {
+        var local = JsonSerializer.Serialize(Samples.Sessions.Sessions[0], ProtocolJson.Options);
+        var remote = JsonSerializer.Serialize(Samples.Sessions.Sessions[1], ProtocolJson.Options);
+        var back = RoundTrip(Samples.Accounts);
+
+        Assert.DoesNotContain("machineId", local, StringComparison.Ordinal);
+        Assert.Contains("\"machineId\":\"build-server\"", remote, StringComparison.Ordinal);
+        Assert.Null(back.Accounts[0].MachineId);
+        Assert.Equal(Samples.Server, back.Accounts[^1].MachineId);
+        Assert.Equal(Samples.Server, RoundTrip(Samples.Versions).Installs[0].Installs[0].MachineId);
+        var usage = new AccountUsage("main", [], Samples.Now) { MachineId = Samples.Server };
+        Assert.Equal(Samples.Server, RoundTrip(usage).MachineId);
+        var configs = AgentLaunchConfigs.None with { MachineId = Samples.Server };
+        Assert.Equal(configs, RoundTrip(Samples.Draft with { Launch = LaunchConfigs.None.With(AgentKind.Claude, configs) })
+            .Launch!.For(AgentKind.Claude));
+    }
+
+    [Fact]
+    public void The_settings_keep_their_servers_and_folder_mappings_off_the_wire()
+    {
+        var server = Samples.Machines[1];
+        var config = Samples.Config with
+        {
+            Machines = StoredMachines.None.With(server),
+            FolderMappings = FolderMappings.None.With(new FolderMapping(server.Id, "/home/user/Projects/site",
+                "/home/agents-tray/projects/site"))
+        };
+
+        var json = JsonSerializer.Serialize(config, ProtocolJson.Options);
+        var back = JsonSerializer.Deserialize<AppConfig>(json, ProtocolJson.Options)!;
+
+        Assert.Equal(JsonSerializer.Serialize(Samples.Config, ProtocolJson.Options), json);
+        Assert.True(back.Machines.IsEmpty);
+        Assert.True(back.FolderMappings.IsEmpty);
+        Assert.Equal(Samples.Config, back);
+    }
+
+    [Fact]
+    public void A_config_read_with_servers_in_it_keeps_none()
+    {
+        var json = JsonSerializer.Serialize(Samples.Config, ProtocolJson.Options).Replace("\"stopAction\"",
+            "\"machines\":[{\"id\":\"lab\",\"name\":\"Lab\"}],\"folderMappings\":[],\"stopAction\"",
+            StringComparison.Ordinal);
+
+        var back = JsonSerializer.Deserialize<AppConfig>(json, ProtocolJson.Options)!;
+
+        Assert.Contains("\"machines\"", json, StringComparison.Ordinal);
+        Assert.True(back.Machines.IsEmpty);
+        Assert.True(back.FolderMappings.IsEmpty);
+    }
+
+    [Fact]
+    public void Protocol_3_names_the_machines_and_their_refusal()
+    {
+        Assert.Equal(3, BackendProtocol.Version);
+        Assert.Equal("machines.list", BackendProtocol.MachinesList);
+        Assert.Equal("machineUnavailable",
+            JsonNamingPolicy.CamelCase.ConvertName(nameof(BackendErrorCode.MachineUnavailable)));
     }
 
     /// <summary>Written, read back, written again: the same JSON, and the value read.</summary>

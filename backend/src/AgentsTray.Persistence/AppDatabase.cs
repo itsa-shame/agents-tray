@@ -24,7 +24,7 @@ public sealed class AppDatabase(string file)
     ///     The schema this build writes: the number of its migrations, kept in the file's <c>user_version</c> once they
     ///     are applied. A test keeps it in step with Migrations.
     /// </summary>
-    public const int SchemaVersion = 3;
+    public const int SchemaVersion = 4;
 
     private readonly string _connectionString = ConnectionString(file);
     private readonly DbContextOptions<AppDbContext> _options = Options(ConnectionString(file));

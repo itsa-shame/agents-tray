@@ -2,6 +2,7 @@ using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
@@ -14,6 +15,18 @@ namespace AgentsTray.Protocol.Tests.Json;
 internal static class Samples
 {
     public static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_794_917_000);
+
+    /// <summary>The server the samples' remote parts belong to.</summary>
+    public const string Server = "build-server";
+
+    /// <summary>This computer, then a server (<c>machines.list</c>).</summary>
+    public static IReadOnlyList<Machine> Machines { get; } =
+    [
+        Machine.Local("workstation"),
+        Machine.Server(Server, "Build server",
+            new SshEndpoint("203.0.113.10", SshEndpoint.DefaultPort, "agents-tray", "/home/user/.ssh/id_ed25519"),
+            "0.10.0+0123456789abcdef")
+    ];
 
     public static AppConfig Config { get; } = AppConfig.Defaults("/home/user") with
     {
@@ -44,7 +57,7 @@ internal static class Samples
     public static AccountsState Accounts { get; } = new(
     [
         Account.Main(Now), new Account("work", "Work", false, null, Now), Account.CodexMain(Now),
-        new Account("codex-team", "Team", false, null, Now)
+        new Account("codex-team", "Team", false, null, Now), Account.Main(Now) with { MachineId = Server }
     ], "work");
 
     public static SessionsSnapshot Sessions { get; } = new(
@@ -54,7 +67,7 @@ internal static class Samples
                 133_000_000_000),
             new ActiveSession(41_004, "11111111-2222-4333-8444-555555555554", "Port the importer", SessionStatus.Waiting,
                 "/home/user/Projects/importer", "codex", null, null, null, null, Now.AddMinutes(-18), null)
-                { Agent = AgentKind.Codex }
+                { Agent = AgentKind.Codex, MachineId = Server }
         ],
         "one agent could not be read",
         new Dictionary<string, AccountUsage>
@@ -65,7 +78,10 @@ internal static class Samples
         "Max 5x",
         [
             new RecentSession("11111111-2222-4333-8444-555555555561", "Migrate the build", "/home/user/Projects/api",
-                Now.AddHours(-2)) { Agent = AgentKind.Codex, AccountId = "codex-team", PromptText = "net10", Model = "gpt" }
+                Now.AddHours(-2))
+            {
+                Agent = AgentKind.Codex, AccountId = "codex-team", PromptText = "net10", Model = "gpt", MachineId = Server
+            }
         ],
         ["/home/user/Projects/site"],
         true,
@@ -73,10 +89,13 @@ internal static class Samples
 
     public static AgentInstall Install { get; } =
         new(AgentKind.Claude, InstallMethod.Native, "/home/user/.local/bin/claude", "2.1.332")
-            { KeptVersions = ["2.1.332", "2.1.331"], PackageId = "claude-code" };
+            { KeptVersions = ["2.1.332", "2.1.331"], PackageId = "claude-code", MachineId = Server };
 
     public static VersionsSnapshot Versions { get; } = new(
-        [new AgentInstalls(AgentKind.Claude, [Install], Install.Executable) { DaemonVersion = "1.0.0" }],
+        [
+            new AgentInstalls(AgentKind.Claude, [Install], Install.Executable)
+                { DaemonVersion = "1.0.0", MachineId = Server }
+        ],
         new Dictionary<AgentKind, FreezeState> { [AgentKind.Claude] = new(true, ["/home/user/.claude/settings.json"]) });
 
     public static AgentFeed Feed { get; } =

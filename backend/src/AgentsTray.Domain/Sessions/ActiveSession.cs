@@ -19,6 +19,9 @@ public sealed record ActiveSession(
 {
     public AgentKind Agent { get; init; } = AgentKind.Claude;
 
+    /// <summary>The machine the session runs on; null = this computer. With <see cref="Pid" /> it names the session.</summary>
+    public string? MachineId { get; init; }
+
     public bool Working => Status == SessionStatus.Busy;
 
     public string FolderName => FolderNameOf(Cwd);

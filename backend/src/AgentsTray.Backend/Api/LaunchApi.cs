@@ -1,5 +1,6 @@
 using AgentsTray.Backend.Errors;
 using AgentsTray.Backend.Launch;
+using AgentsTray.Backend.Machines;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Launch;
 using AgentsTray.Core.Services.Launch.Helpers;
@@ -13,19 +14,22 @@ namespace AgentsTray.Backend.Api;
 
 /// <summary>
 ///     The launch API over the launch service: a terminal opens on the caller's thread, as before; osascript's late
-///     failures come with what macOS answers about the permission.
+///     failures come with what macOS answers about the permission. An agent's CLI runs on this computer only: a request
+///     or an install of another machine is refused (<see cref="MachineGuard" />).
 /// </summary>
 public sealed class LaunchApi : ILaunchApi
 {
     private readonly string _dataDir;
     private readonly ILaunchService _launches;
+    private readonly MachineGuard _machines;
     private readonly LaunchWatch _watch;
 
-    internal LaunchApi(ILaunchService launches, string dataDir, LaunchWatch watch)
+    internal LaunchApi(ILaunchService launches, string dataDir, LaunchWatch watch, MachineGuard machines)
     {
         _launches = launches;
         _dataDir = dataDir;
         _watch = watch;
+        _machines = machines;
         _launches.ScriptFailed += OnScriptFailed;
         _launches.HelperSilent += OnHelperSilent;
         _watch.Settled += settled => LaunchSettled?.Invoke(this, settled);
@@ -40,30 +44,32 @@ public sealed class LaunchApi : ILaunchApi
     /// <summary>A started launch comes with its id, and the watch tells when its agent opened.</summary>
     public async Task<LaunchOutcome> LaunchAsync(LaunchRequest request)
     {
+        if (_machines.Refusal(request.MachineId) is { } refused) throw refused;
+
         var outcome = await BackendErrors.Now(() => _launches.Launch(request)).ConfigureAwait(false);
         return outcome is LaunchOutcome.Started started
             ? started with { LaunchId = _watch.Watch(request, started.LaunchId) }
             : outcome;
     }
 
-    public Task<LaunchOutcome> SetupTokenAsync()
+    public Task<LaunchOutcome> SetupTokenAsync(string? machineId)
     {
-        return BackendErrors.Now(() => _launches.SetupToken());
+        return _machines.OnLocal(machineId, () => BackendErrors.Now(() => _launches.SetupToken()));
     }
 
-    public Task<LaunchOutcome> InstallAsync(AgentKind agent, InstallMethod method)
+    public Task<LaunchOutcome> InstallAsync(string? machineId, AgentKind agent, InstallMethod method)
     {
-        return BackendErrors.Now(() => _launches.Install(agent, method));
+        return _machines.OnLocal(machineId, () => BackendErrors.Now(() => _launches.Install(agent, method)));
     }
 
     public Task<LaunchOutcome> SwitchAsync(AgentInstall install, string version)
     {
-        return BackendErrors.Now(() => _launches.Switch(install, version));
+        return _machines.OnLocal(install.MachineId, () => BackendErrors.Now(() => _launches.Switch(install, version)));
     }
 
     public Task<LaunchOutcome> UninstallAsync(AgentInstall install)
     {
-        return BackendErrors.Now(() => _launches.Uninstall(install));
+        return _machines.OnLocal(install.MachineId, () => BackendErrors.Now(() => _launches.Uninstall(install)));
     }
 
     public Task<LaunchOutcome> OpenFolderAsync(string folder)

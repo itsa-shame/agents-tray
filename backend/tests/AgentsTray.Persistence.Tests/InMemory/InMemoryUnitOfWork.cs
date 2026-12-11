@@ -4,6 +4,7 @@ using AgentsTray.Persistence.Repositories;
 using AgentsTray.Persistence.Repositories.Accounts;
 using AgentsTray.Persistence.Repositories.History;
 using AgentsTray.Persistence.Repositories.Launch;
+using AgentsTray.Persistence.Repositories.Machines;
 using AgentsTray.Persistence.Repositories.Settings;
 using AgentsTray.Persistence.Repositories.Versions;
 
@@ -39,6 +40,10 @@ internal sealed class InMemoryUnitOfWork(InMemoryUnitOfWorkFactory factory) : IU
 
     public IDefaultAccountRepository DefaultAccounts => _defaultAccounts;
 
+    public IMachineRepository Machines => _machines;
+
+    public IFolderMappingRepository FolderMappings => _folderMappings;
+
     private readonly InMemoryGeneralSettingsRepository _generalSettings = new();
     private readonly InMemoryHotkeyRepository _hotkeys = new();
     private readonly InMemoryTileLookRepository _tileLooks = new();
@@ -51,6 +56,8 @@ internal sealed class InMemoryUnitOfWork(InMemoryUnitOfWorkFactory factory) : IU
     private readonly InMemoryLaunchMethodRepository _launchMethods = new();
     private readonly InMemoryAccountRepository _accounts = new();
     private readonly InMemoryDefaultAccountRepository _defaultAccounts = new();
+    private readonly InMemoryMachineRepository _machines = new();
+    private readonly InMemoryFolderMappingRepository _folderMappings = new();
 
     public void Dispose()
     {
@@ -76,5 +83,7 @@ internal sealed class InMemoryUnitOfWork(InMemoryUnitOfWorkFactory factory) : IU
         _launchMethods.CopyFrom(source._launchMethods);
         _accounts.CopyFrom(source._accounts);
         _defaultAccounts.CopyFrom(source._defaultAccounts);
+        _machines.CopyFrom(source._machines);
+        _folderMappings.CopyFrom(source._folderMappings);
     }
 }

@@ -72,6 +72,7 @@ def session(
         agent=active.agent,
         waiting=active.status == SessionStatus.WAITING,
         tip=tooltips.active(active, texts, accounts, now if now is not None else datetime.now(UTC)),
+        machine_id=active.machine_id,
     )
 
 
@@ -118,6 +119,7 @@ def account(
         updated_text=_updated_text(usage, texts, now),
         agent=subscription.agent,
         plan_name=plan,
+        machine_id=subscription.machine_id,
     )
 
 
@@ -149,6 +151,7 @@ def recent(
         last_activity=finished.last_activity,
         is_pinned=pinned,
         tip=tooltips.recent(finished, texts, now, accounts),
+        machine_id=finished.machine_id,
     )
 
 

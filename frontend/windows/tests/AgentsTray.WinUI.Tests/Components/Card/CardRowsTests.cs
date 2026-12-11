@@ -204,6 +204,22 @@ public class CardRowsTests
     }
 
     [Fact]
+    public void Rows_keep_their_machine_and_send_it_back()
+    {
+        var session = CardRows.Session(Session() with { MachineId = "build-server" }, En, AccountsState.Initial(Now));
+        var local = CardRows.Session(Session(), En, AccountsState.Initial(Now));
+        var tile = CardRows.Account(Account.Main(Now) with { MachineId = "build-server" }, null, null, false, En, Now);
+        var recent = CardRows.Recent(
+            new RecentSession("abc", "Release notes", "/home/user/site", Now.AddHours(-2)) { MachineId = "build-server" },
+            En, Now);
+
+        Assert.Equal("build-server", session.MachineId);
+        Assert.Null(local.MachineId);
+        Assert.Equal("build-server", tile.NewAgentRequest("/home/user").MachineId);
+        Assert.Equal("build-server", recent.ToSession().MachineId);
+    }
+
+    [Fact]
     public void Recent_codex_rows_keep_the_subscription_to_resume_on()
     {
         var recent = new RecentSession("t1", "Port importer", "/home/user/importer", Now.AddHours(-2))

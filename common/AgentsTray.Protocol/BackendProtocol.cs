@@ -10,7 +10,7 @@ namespace AgentsTray.Protocol;
 public static class BackendProtocol
 {
     /// <summary>Raised on any change of a method's name, parameters or result.</summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     /// <summary>The folder (in the data folder) of the backend's lock and channel.</summary>
     public const string InstanceFolder = "backend";
@@ -27,6 +27,9 @@ public static class BackendProtocol
     public const string ScriptFailed = "launch.scriptFailed";
     public const string HelperSilent = "launch.helperSilent";
     public const string LaunchSettled = "launch.settled";
+
+    // IMachinesApi.
+    public const string MachinesList = "machines.list";
 
     // ISessionsApi.
     public const string SessionsScan = "sessions.scan";

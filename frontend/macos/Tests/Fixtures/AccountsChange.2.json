@@ -28,6 +28,14 @@
         "isMain": false,
         "createdAt": "2026-11-17T12:03:20+00:00",
         "agent": "claude"
+      },
+      {
+        "id": "main",
+        "name": "Main",
+        "isMain": true,
+        "createdAt": "2026-11-17T12:03:20+00:00",
+        "agent": "claude",
+        "machineId": "build-server"
       }
     ],
     "defaultAccountId": "work",

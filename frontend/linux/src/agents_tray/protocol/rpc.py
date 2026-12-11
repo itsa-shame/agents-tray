@@ -33,6 +33,8 @@ class BackendErrorCode(enum.StrEnum):
     NETWORK = "network"
     INVALID_ARGUMENT = "invalidArgument"
     FAILED = "failed"
+    MACHINE_UNAVAILABLE = "machineUnavailable"
+    """The call named a machine the backend cannot act on (not this computer); nothing was done."""
     UNAVAILABLE = "unavailable"
 
 

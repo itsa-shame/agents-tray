@@ -57,6 +57,7 @@ public static class CardRows
             session.Cwd)
         {
             Agent = session.Agent,
+            MachineId = session.MachineId,
             Waiting = session.Status == SessionStatus.Waiting,
             Tip = SessionTooltips.Active(session, texts, accounts, now ?? DateTimeOffset.UtcNow)
         };
@@ -87,6 +88,7 @@ public static class CardRows
             UpdatedText(usage, texts, now))
         {
             Agent = account.Agent,
+            MachineId = account.MachineId,
             PlanName = plan
         };
     }
@@ -106,6 +108,7 @@ public static class CardRows
         return new RecentRow(recent.SessionId, recent.Title, string.Join(Separator, parts), recent.Cwd)
         {
             Agent = recent.Agent,
+            MachineId = recent.MachineId,
             AccountId = recent.AccountId,
             LastActivity = recent.LastActivity,
             IsPinned = pinned,

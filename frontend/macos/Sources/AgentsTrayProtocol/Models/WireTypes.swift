@@ -59,6 +59,8 @@ public enum WireTypes {
         "LaunchMethods": LaunchMethods.self,
         "HelperInstallOutcome": HelperInstallOutcome.self,
         "HelperSilence": HelperSilence.self,
+        "Machine": Machine.self,
+        "SshEndpoint": SshEndpoint.self,
         "ProcessStartSpec": ProcessStartSpec.self,
         "BackendHello": BackendHello.self,
         "BackendInfo": BackendInfo.self,

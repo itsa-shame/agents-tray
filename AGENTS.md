@@ -61,7 +61,14 @@ backend\src\AgentsTray.Domain     net10.0, no references: the domain models, wit
                           view) and the codes they are stored as; Draft\: SettingsDraft (OK / Apply: the drafted
                           changes, Against the saved config, ApplyTo it) and its choices (DefaultChoice, FolderPin,
                           ViewChoice, TerminalAppChoice, VersionChoices: installs and freezes), FolderChoices (folder
-                          menu lists)
+                          menu lists); Machines\ (docs/remote-agents/PLAN.md): Machine (this computer, MachineIds.Local
+                          `local`, never stored; or a server: SshEndpoint (address, port, user, identity file path, each
+                          checked as ssh would read it), known build), MachineIds (IsLocal: null or `local`; a server's
+                          id from its name), StoredMachines (config's servers, this computer left out), FolderMapping
+                          (+ FolderMappingKey: machine, local folder, server folder, ignores, LineEndingChoice, the refs
+                          of the last exchange) + FolderMappings. What belongs to a machine carries its MachineId (null =
+                          this computer): ActiveSession, RecentSession, Account, AccountUsage, AgentInstall(s),
+                          AgentLaunchConfigs, SessionStop, LaunchRequest
   Launch\                 LaunchConfig (+ arguments, variables), AgentLaunchConfigs (per agent, per subscription),
                           LaunchConfigs, the keys and items the repositories hand out, LaunchPresets, LaunchQuery +
                           LaunchSettings (what one launch reads, from the app's state or the database); LaunchRequest,
@@ -89,15 +96,19 @@ common\AgentsTray.Transport  net10.0, no references: local channels between proc
                           instance channel and the backend's channel are each one
 common\AgentsTray.Protocol  net10.0, references Domain: the backend as a client sees it (docs/native-clients/PLAN.md).
                           IBackend: IBackendState (the settings and subscriptions as last published, BackendInfo, Changed
-                          after the save) + one asynchronous API per area: ISessionsApi (scan, history, recent folders,
-                          stop), ISubscriptionsApi, ISettingsApi, IInstallationsApi (snapshot, scans, feeds, plans,
-                          freeze), ILaunchApi (the terminals, ScriptFailed); BackendException + BackendErrorCode (storage,
-                          token protection, network, invalid argument, failed, unavailable) in place of Core's
-                          exceptions. On the wire (BackendProtocol: the method names, the version, the backend's folder
-                          and socket): JSON-RPC 2.0, one message per line, named parameters; Json\: ProtocolJson
-                          (camelCase, enums as strings, nulls and computed properties left out), DomainWire (Domain's
-                          immutable collections), DomainPolymorphism (SwitchPlan, LaunchOutcome, SessionStopOutcome with
-                          a "kind"); Rpc\: RpcConnection (either end: requests handled on the reading thread in the order
+                          after the save) + one asynchronous API per area: IMachinesApi (this computer, then the stored
+                          servers), ISessionsApi (scan, history, recent folders, focus, stop), ISubscriptionsApi,
+                          ISettingsApi, IInstallationsApi (snapshot, scans, feeds, plans, freeze), ILaunchApi (the
+                          terminals, ScriptFailed); a call about what belongs to a machine names it (a `machineId`
+                          parameter first, or the id the value it takes carries; null = this computer, protocol 3);
+                          BackendException + BackendErrorCode (storage, token protection, network, invalid argument,
+                          failed, machine unavailable, unavailable) in place of Core's exceptions. On the wire
+                          (BackendProtocol: the method names, the version, the backend's folder and socket): JSON-RPC
+                          2.0, one message per line, named parameters; Json\: ProtocolJson (camelCase, enums as strings,
+                          nulls and computed properties left out), DomainWire (Domain's immutable collections),
+                          DomainPolymorphism (SwitchPlan, LaunchOutcome, SessionStopOutcome with a "kind"),
+                          WireOmissions (AppConfig's stored servers and folder mappings never written, ignored when
+                          read); Rpc\: RpcConnection (either end: requests handled on the reading thread in the order
                           they came, what a handler sends goes before its answer, waiting calls fail as unavailable when
                           the peer goes), LineReader, RpcParams, RpcErrorCodes; Models\: BackendHello / BackendWelcome
                           (protocol, build, the state), PublishedState (the subscriptions without their tokens),
@@ -106,14 +117,17 @@ common\AgentsTray.Client    net10.0, Protocol + Transport: RemoteBackend (IBacke
                           mirrored from the welcome and state.changed, a lost connection made again), BackendConnector
                           (the channel, else the backend started and waited for; hello; a backend of another protocol or
                           build told to exit and started again), BackendClientOptions, BackendExecutable; Api\: one proxy
-                          per API. The tray app and the CLI use it
+                          per API (RemoteMachinesApi included). The tray app and the CLI use it
 backend\src\AgentsTray.Backend    net10.0: the Protocol's API over Core and Persistence, served by the backend process
                           (BackendHost). BackendFactory.Open(BackendOptions: OS, CLI path, demo) opens the state
                           (State\OpenedState: the database, else the defaults in memory, unsaved) and wires Core's
                           services; LocalBackend: the APIs, Start (housekeeping, the installs logged, off the caller's
                           thread), AnswerLaunch (the CLI's `launch` question, from the saved state only); Api\: one class
                           per API (reads and scans on the thread pool; a change on the caller's thread, saved before it
-                          is published); Sessions\: ISessionSource (LiveSessionSource: the sessions and history services;
+                          is published; MachinesApi: this computer by its host name, then config's servers);
+                          Machines\MachineGuard (a call naming another machine than this computer fails with
+                          MachineUnavailable before anything runs: protocol 3 has no connection to servers yet);
+                          Sessions\: ISessionSource (LiveSessionSource: the sessions and history services;
                           the demo's), SessionStopper (the session's runner, else the process tree, W4); Ide\: IdeHelperHub (the attached IDE
                           helpers, the launches waiting for one, ide.open/focus/close); Runners\:
                           RunnerRegistry (the CLI runners attached on the channel; a session's runner is the one whose
@@ -230,7 +244,8 @@ backend\src\AgentsTray.Persistence  net10.0: the settings database <data>/agents
   AppStorage              open + import + read the aggregates (AppConfig, AccountsState), for the app and the CLI
   DatabaseSettingsStore   Core's ISettingsStore over units of work (AppState saves through it)
   AppDbContext, StorageGuard, StorageException (an IOException), AppDbContextDesignFactory (dotnet ef)
-  Entities\<Feature>\     one entity per table (Settings, History, Versions, Launch, Accounts); each converts itself:
+  Entities\<Feature>\     one entity per table (Settings, History, Versions, Launch, Accounts, Machines: machines,
+                          folder_mappings with its ignores and exchanged refs as JSON columns); each converts itself:
                           To<Model>() reads it into the domain item and checks each value (ValueChecks; a value that is
                           not valid falls back or drops the item, as config.json reading did), static From(<model>)
                           writes one
@@ -244,7 +259,7 @@ backend\src\AgentsTray.Persistence  net10.0: the settings database <data>/agents
                           LaunchSettingsMapper (what one launch reads)
   Legacy\                 config.json / accounts.json of 0.8.0 and before: the old readers and JsonImport (once, then
                           renamed *.imported)
-  Migrations\             EF Core migrations (InitialCreate)
+  Migrations\             EF Core migrations (InitialCreate, AddLaunchMethods, AddStopAction, AddMachines: schema 4)
 backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|antigravity] | run [--agent …] [--sign-in]
                           [--config <id>] [--launch <id>] | switch --agent … --install <path> --to <version> | install --agent …
                           --method … | uninstall --agent … --install <path> | versions | install-statusline |
@@ -420,10 +435,13 @@ assets\appicon.svg        the app icon of every client (the macOS bundle's AppIc
                           assets\appicon.ico the same drawing at 16 to 256 px, the Windows client's ApplicationIcon
 backend\tests\AgentsTray.Domain.Tests   the domain models on their own: agent codes, subscriptions (AccountsState's changes), shortcuts,
                           version prefs, semantic versions, the settings draft and its choices, history pins, recent
-                          sessions, the versions snapshot
+                          sessions, the versions snapshot, machines (ids, SSH endpoints, stored servers, folder
+                          mappings) and the machine ids on sessions and launch configurations
 backend\tests\AgentsTray.Backend.Tests   the backend's own parts: the made-up backend of screenshots (Demo), Core's failures as
-                          BackendException (Errors), the protocol end to end (Rpc: the client and the server over a real
-                          channel, the made-up backend behind it; every method served)
+                          BackendException (Errors), the machine guard and machines.list (Machines), the protocol end to
+                          end (Rpc: the client and the server over a real channel, the made-up backend behind it; every
+                          method served; a call without a machine id is this computer's, one naming another machine is
+                          refused and changes nothing)
 common\AgentsTray.Protocol.Tests   every model the protocol carries written and read back (Json)
 backend\tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return early elsewhere): the agents and their parts,
                           the services (subscriptions, settings, launch and run planning, sessions and history, status
@@ -431,8 +449,8 @@ backend\tests\AgentsTray.Core.Tests   xUnit (net10.0; Windows-only checks return
                           Services\<Feature>\ mirrors Core's features, the other folders Core's top (Platform, Paths,
                           Processes, Instance, Logging)
 backend\tests\AgentsTray.Persistence.Tests   the database on temp files: schema, constraints, entities and
-                          repositories, mapping and its round trips, the import, the 0.8.0 readers; InMemory\ the
-                          repositories over lists (ItemSync's tests)
+                          repositories, mapping and its round trips, the import, the 0.8.0 readers, a schema 3 database
+                          migrated to 4 (SchemaUpgradeTests); InMemory\ the repositories over lists (ItemSync's tests)
 frontend\windows\tests\AgentsTray.WinUI.Tests  the Windows client's copy of the UI tests (the logic it copied:
                           design, the components' builders, texts, menus) and its ArchitectureTests; starts no XAML
 frontend\maui\tests\AgentsTray.UI.Tests  mirrors the UI's folders: Design (palette, marks, rings, row widths, SVG paths, tile tints,
@@ -621,7 +639,7 @@ State outside the repository (never commit, never reset without asking). `<data>
 
 | Path | Holds |
 |---|---|
-| `<data>/agents-tray.db` (+ `-wal`, `-shm`) | the settings and subscriptions (SQLite; `user_version` = the schema version). `general_settings` (one row: language, terminal, terminal_app (Linux), default_agent, pinned_folder, last_folder, subscription_view, launch_app, stop_action), `hotkeys`, `tile_looks`, `history_folders`, `pinned_sessions`, `agent_versions`, `launch_methods` (a subscription's own launch method; the default is `general_settings.launch_app`), `launch_agents` (an agent listed; not listed = the presets) + `launch_configs` + `launch_arguments` + `launch_variables` + `launch_choices`, `accounts` (Claude tokens DPAPI-encrypted on Windows, `v1:` AES-GCM on macOS/Linux), `default_accounts`; `__EFMigrationsHistory`. A file that is not a database is moved to `agents-tray.db.corrupt-<time>` |
+| `<data>/agents-tray.db` (+ `-wal`, `-shm`) | the settings and subscriptions (SQLite; `user_version` = the schema version). `general_settings` (one row: language, terminal, terminal_app (Linux), default_agent, pinned_folder, last_folder, subscription_view, launch_app, stop_action), `hotkeys`, `tile_looks`, `history_folders`, `pinned_sessions`, `agent_versions`, `launch_methods` (a subscription's own launch method; the default is `general_settings.launch_app`), `launch_agents` (an agent listed; not listed = the presets) + `launch_configs` + `launch_arguments` + `launch_variables` + `launch_choices`, `accounts` (Claude tokens DPAPI-encrypted on Windows, `v1:` AES-GCM on macOS/Linux), `default_accounts`, `machines` (the servers: name, address, port, user, identity file path, known build; never a key or a password; this computer has no row) + `folder_mappings` (machine, local folder, server folder, ignores, line endings, exchanged refs; removed with their machine); `__EFMigrationsHistory`. A file that is not a database is moved to `agents-tray.db.corrupt-<time>` |
 | `<data>/ide/` | the IDE launches' one-time passes (docs/protocol/ide-helpers.md; the helpers talk JSON-RPC on the backend's channel): `launches/<id>` (one-time passes: `run --launch <id>` uses one up, so a terminal an IDE restores starts nothing) |
 | `~/.vscode/extensions/agentstray.agents-tray-launcher-<version>/` (and Insiders', VSCodium's, Cursor's folders) | the VS Code extension, installed from Settings › Launch › Method through the build's `--install-extension` |
 | `<IDE plugins folder>/agents-tray-launcher/lib/agents-tray-launcher.jar` | the JetBrains plugin, unpacked from its ZIP by Settings › Launch › Method (`%APPDATA%\JetBrains\<IDE><version>\plugins`, `~/Library/Application Support/JetBrains/<IDE><version>/plugins`, `~/.local/share/JetBrains/<IDE><version>`) |
@@ -789,6 +807,8 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Linux: a native client in Python on GTK 4 + libadwaita through PyGObject (`frontend/linux`), a client of the same backend over the same JSON-RPC | GTK is the desktop's own toolkit, garbage-collected Python keeps the code close to the C# it ports, `Gio.DBus` in the same library serves the tray, and PyGObject 3.50+ runs asyncio on GLib's main loop. Qt (PySide6), Tk, wxPython (GTK 3), Toga, Kivy, web views and the like were ruled out: no tray, no placed borderless panel, a drawing engine of their own, or a heavy runtime. Each module is a port of a named C# file with its numbers and test cases, so behaviour stays the MAUI client's. Cost: a second implementation of the UI logic to keep in step; the protocol models and the texts are generated, the rest is ported by hand. |
 | Linux client: distribution packages only at run time (Python ≥ 3.12, PyGObject ≥ 3.50, GTK 4, libadwaita, pycairo); no pip, no venv | Nothing to download or build at install, updates come with the system, no PyPI supply chain at run time. `deploy-linux.sh` checks them with one `python3` import and prints the apt / dnf / pacman command; the launcher runs `python3 -E -s`, so the user's `PYTHON*` variables and user site-packages stay out. Cost: a distribution with PyGObject 3.50 (Ubuntu 26.04 and later; 24.04's 3.48 is too old). The backend and the CLI stay self-contained .NET in the archive. |
 | The protocol is described in `docs/protocol` and each client implements it by hand; nothing is generated (the texts, marks and launch rules the Swift and Python clients carry are kept in step by hand too) | The contracts are settled (protocol 1), and the two generators (C# tools walking `ProtocolJson`'s metadata, one per client) cost more than the code they wrote: they needed the .NET SDK beside Python and Swift, bound each client's sources to C#'s reflection (the Linux one broke when the protocol's JSON moved to compile-time metadata), and a reader still had to learn the wire from generated code. The document names every method, type, field and JSON rule; a protocol change updates the C# side, the document and each client in one change (`docs/protocol/README.md`). Nothing compares a client with C# automatically any more: the samples' JSON (C#'s tests pin it, the clients' fixtures are copies of it) and the e2e suite, which drives each client against the real backend, show a mismatch. |
+| Protocol 3: what belongs to a machine (sessions, subscriptions, installs, launch configurations, usage) carries a `machineId`, absent for this computer (whose id is `local`); a call about it names the machine, and one the backend cannot act on is refused with `machineUnavailable` before anything runs (`MachineGuard`) | Remote agents (`docs/remote-agents/PLAN.md`, decision 7): the clients talk to the local backend only, which answers for every machine. Leaving this computer's id out keeps every local value as it was on the wire. Refusing instead of falling back means a call meant for a server is never done here. Until the backend has connections to servers (stages R2–R4) every machine but this computer is refused, a stored one and an unknown id alike. The settings draft stays this computer's (its launch configurations are refused for another machine); pins keep no machine, so only this computer's sessions are pinned. |
+| The servers and folder mappings are stored with the settings (`AppConfig.Machines`, `FolderMappings`; tables `machines`, `folder_mappings`, schema 4) but kept off the wire (`WireOmissions`) | They save through the same unit of work and migrations as every other setting. `machines.list` gives the clients the machines with this computer first, which is never stored; the folder mappings, with the refs each exchange records, are the backend's business, so `state.changed` does not carry them. |
 | Linux client: GTK's cairo renderer unless `GSK_RENDERER` is set; the client's value is not passed to the backend | A tray card needs no GPU, and the GL / Vulkan renderers' driver memory nearly doubled the client's: measured with the card open (PSS) 172 MB with the GPU renderer, 91 MB with cairo (the MAUI GTK head: 287 MB); the backend, about 100–120 MB, either way. The backend starts the agents' terminals, which would inherit the variable (`connector.keep_from_backend`). |
 | Linux client: a subscription's tile and list line show their tooltip in the card's tip layer, not GTK's | GTK 4 places the tooltip of a widget taller than 48 px at the pointer (`gtk_tooltip_position`; the tip area does not move it), so over a 76 px tile it lay on the tile's own name, which libadwaita's see-through tooltip let show through. The tip layer puts a plain text card (`TextTipView`) under the tile, above it without room, after the same 0.5 s; the text stays the widget's `tooltip-text` with GTK's tooltip off, as the test engine reads it. Small buttons keep GTK's tooltip: GTK places theirs under them. |
 | Linux client: the card's dialogs are `Adw.AlertDialog`s inside the card window | The card keeps the focus while it asks, so it does not hide, and no second toplevel needs a place from the compositor; the settings window gets its dialogs the same way while it is active. |
@@ -1036,6 +1056,12 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **New tray icons start in the overflow** (`^`) on Windows; the app does not promote its own icon.
 - PowerShell 5.1 `Start-Process -Wait` can hang on a GUI app; use `-PassThru` and `WaitForExit(timeout)`.
 - C# raw interpolated strings: n `$` allow at most n-1 consecutive literal braces.
+- **System.Text.Json source generation and records.** The generated constructor delegate of a positional record also
+  sets every init-only property, so one the JSON leaves out arrives as null, not as its initializer's value
+  (`AppConfig.Machines` / `FolderMappings` coalesce null in their `init`). Removing a property from a record's
+  `JsonTypeInfo` in a modifier unbinds the constructor ("Each parameter in the deserialization constructor … must
+  bind"), and a property without a setter is still read through that delegate: `WireOmissions` switches the property
+  off instead (`ShouldSerialize` false, a converter that skips the value).
 - `TreatWarningsAsErrors` is on for every project; MAUI XAML uses the SourceGen inflator.
 - **Core, Persistence and UI tests on Linux and macOS:** tests whose data uses Windows paths such as
   `D:\Projects\site` fail there (session files, transcripts, recent sessions, card rows, session search, the 0.8.0

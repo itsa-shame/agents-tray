@@ -8,6 +8,8 @@ namespace AgentsTray.Protocol.Api;
 /// <summary>
 ///     The settings: each change is saved, then published through <see cref="IBackendState" />; one that cannot be saved
 ///     leaves the state as it was and throws <see cref="BackendException" /> (<see cref="BackendErrorCode.Storage" />).
+///     A setting of a subscription or an install names its machine (<c>machineId</c>, null = this computer); the draft and
+///     a pin carry it in their values (launch configurations, the session).
 /// </summary>
 public interface ISettingsApi
 {
@@ -20,7 +22,8 @@ public interface ISettingsApi
 
     Task SetHotkeyAsync(HotkeyAction action, Hotkey? hotkey);
 
-    Task SetTileLookAsync(string id, TileLook look);
+    /// <summary>A subscription's tile on the card: hidden or shown, its background.</summary>
+    Task SetTileLookAsync(string? machineId, string id, TileLook look);
 
     Task ShowAllTilesAsync();
 
@@ -35,10 +38,11 @@ public interface ISettingsApi
 
     Task TogglePinnedSessionAsync(RecentSession session);
 
-    Task SetSubscriptionConfigAsync(AgentKind agent, string accountId, string? choice);
+    Task SetSubscriptionConfigAsync(string? machineId, AgentKind agent, string accountId, string? choice);
 
-    Task SetVersionPrefAsync(AgentKind agent, AgentVersionPref pref);
+    /// <summary>The install the tray runs for the agent on the machine, and the version its updates were frozen at.</summary>
+    Task SetVersionPrefAsync(string? machineId, AgentKind agent, AgentVersionPref pref);
 
     /// <summary>The subscription's own launch method (an app's code), or null to follow the default.</summary>
-    Task SetSubscriptionLaunchAsync(AgentKind agent, string accountId, string? appId);
+    Task SetSubscriptionLaunchAsync(string? machineId, AgentKind agent, string accountId, string? appId);
 }

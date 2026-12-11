@@ -81,14 +81,19 @@ class AgentActions(VersionActions):
             account_id = accounts.default(self._state.accounts).id
         self._launch(
             LaunchRequest(
-                folder=row.cwd, account_id=account_id, resume_session_id=row.session_id, agent=row.agent, sign_in=False
+                folder=row.cwd,
+                account_id=account_id,
+                resume_session_id=row.session_id,
+                agent=row.agent,
+                sign_in=False,
+                machine_id=row.machine_id,
             )
         )
 
     async def focus(self, row: SessionRow) -> None:
         """The session's runner first (it brings its own terminal forward where it can); else the window is looked for
         here (AgentActions.FocusAsync)."""
-        handled = await self._ask_runner(row.pid)
+        handled = await self._ask_runner(row.machine_id, row.pid)
         try:
             focused = handled or await self._platform.focus_session(row.pid)
         except (OSError, RuntimeError):
@@ -104,9 +109,9 @@ class AgentActions(VersionActions):
         if not focused:
             await self.info(self._texts.window_not_found, row.title)
 
-    async def _ask_runner(self, pid: int) -> bool:
+    async def _ask_runner(self, machine_id: str | None, pid: int) -> bool:
         try:
-            outcome = await self._backend.sessions.focus(pid)
+            outcome = await self._backend.sessions.focus(machine_id, pid)
         except BackendError as error:
             _log.warning("focus: the runner of pid %s could not be asked: %s", pid, error)
             return False
@@ -127,7 +132,11 @@ class AgentActions(VersionActions):
         try:
             outcome = await self._backend.sessions.stop(
                 SessionStop(
-                    pid=row.pid, proc_start=row.proc_start, started_at=row.started_at, session_id=row.session_id
+                    pid=row.pid,
+                    proc_start=row.proc_start,
+                    started_at=row.started_at,
+                    session_id=row.session_id,
+                    machine_id=row.machine_id,
                 )
             )
             match outcome:
@@ -140,12 +149,13 @@ class AgentActions(VersionActions):
             await self.info(self._texts.action_error, error.message)
 
     def open_setup_token(self) -> None:
-        spawn(self._tell(self._backend.launch.setup_token(), self._texts.launch_error), _log, "setup token")
+        spawn(self._tell(self._backend.launch.setup_token(None), self._texts.launch_error), _log, "setup token")
 
     async def rename_account(self, account_id: str, name: str) -> str | None:
-        """Renames a subscription (the settings); the error text, or None when it was renamed and saved."""
+        """Renames one of this computer's subscriptions (the settings list them, machine None); the error text, or None
+        when it was renamed and saved."""
         try:
-            result = await self._backend.subscriptions.rename(account_id, name)
+            result = await self._backend.subscriptions.rename(None, account_id, name)
             return None if result.error is None else self._texts.error_text(result.error)
         except BackendError as error:
             _log.exception("accounts: could not save")
@@ -162,12 +172,12 @@ class AgentActions(VersionActions):
         if await self._confirm(
             texts.remove_title, texts.format_with(texts.remove_text, row.name), texts.remove_account
         ):
-            await self._apply(lambda: self._backend.subscriptions.remove(row.id))
+            await self._apply(lambda: self._backend.subscriptions.remove(row.machine_id, row.id))
 
     async def seed_choices(self, agent: AgentKind) -> tuple[SeedItem, ...]:
         """What the agent's main folder has to copy into a new subscription's folder (Codex, Antigravity)."""
         try:
-            return await self._backend.subscriptions.seed_choices(agent)
+            return await self._backend.subscriptions.seed_choices(None, agent)
         except BackendError:
             _log.exception("accounts: could not read the %s folder", agents.code(agent))
             return ()
@@ -177,7 +187,7 @@ class AgentActions(VersionActions):
         (for Antigravity also the status line), saves it, then opens its sign-in there (`codex login`; `agy`, which
         asks on start). Returns the error text, or None when it was added."""
         try:
-            result = await self._backend.subscriptions.add_with_folder(agent, name, tuple(items))
+            result = await self._backend.subscriptions.add_with_folder(None, agent, name, tuple(items))
         except BackendError as error:
             _log.exception("accounts: could not set up the %s folder", agents.code(agent))
             return f"{self._texts.action_error}: {error.message}"
@@ -201,7 +211,7 @@ class AgentActions(VersionActions):
 
     async def add_account(self, name: str, token: str) -> str | None:
         try:
-            result = await self._backend.subscriptions.add_with_token(name, token)
+            result = await self._backend.subscriptions.add_with_token(None, name, token)
         except BackendError as error:
             _log.exception(
                 "accounts: could not protect the token"
@@ -212,9 +222,9 @@ class AgentActions(VersionActions):
 
         return None if result.error is None else self._texts.error_text(result.error)
 
-    def set_tile_look(self, account_id: str, look: TileLook) -> None:
+    def set_tile_look(self, machine_id: str | None, account_id: str, look: TileLook) -> None:
         """A tile's menu: hides the tile or sets its background (tile_looks)."""
-        self._change(lambda: self._backend.settings.set_tile_look(account_id, look))
+        self._change(lambda: self._backend.settings.set_tile_look(machine_id, account_id, look))
 
     def toggle_pinned_session(self, row: RecentRow) -> None:
         """A recent session's pin (pinned_sessions): to the top of Recent, or off it."""
@@ -288,7 +298,11 @@ class AgentActions(VersionActions):
         default one."""
         self._select_agent(row.agent)
         if agents.has_subscriptions(row.agent) and accounts.default_for(self._state.accounts, row.agent).id != row.id:
-            spawn(self._apply(lambda: self._backend.subscriptions.set_default(row.id)), _log, "accounts: set default")
+            spawn(
+                self._apply(lambda: self._backend.subscriptions.set_default(row.machine_id, row.id)),
+                _log,
+                "accounts: set default",
+            )
 
     def set_language(self, language: Language) -> None:
         self._change(lambda: self._backend.settings.set_language(language))
@@ -327,7 +341,7 @@ class AgentActions(VersionActions):
 
     def set_subscription_launch(self, agent: AgentKind, account_id: str, app_id: str | None) -> None:
         """A tile's "Launch in": its own method (an app's code), or None to follow the default; saved at once."""
-        self._change(lambda: self._backend.settings.set_subscription_launch(agent, account_id, app_id))
+        self._change(lambda: self._backend.settings.set_subscription_launch(None, agent, account_id, app_id))
 
     def tell_helper_silent(self, silence: HelperSilence, apps: LaunchAppsSnapshot | None) -> None:
         """An IDE launch no plugin took (the backend's launch.helperSilent notification)."""
@@ -349,7 +363,7 @@ class AgentActions(VersionActions):
             and agents.has_subscriptions(choice.agent)
             and accounts.default_for(self._state.accounts, choice.agent).id != choice.id
         ):
-            await self._apply(lambda: self._backend.subscriptions.set_default(choice.id))
+            await self._apply(lambda: self._backend.subscriptions.set_default(None, choice.id))
 
     async def _remove_folder_account(self, row: AccountRow) -> None:
         """Remove and keep the folder, remove and delete it, or cancel; a folder that cannot go is reported, the
@@ -369,12 +383,12 @@ class AgentActions(VersionActions):
         if not delete_folder and choice != keep:
             return
 
-        await self._apply(lambda: self._backend.subscriptions.remove(row.id))
+        await self._apply(lambda: self._backend.subscriptions.remove(row.machine_id, row.id))
         if not delete_folder or accounts.find(self._state.accounts, row.id) is not None:
             return
 
         try:
-            await self._backend.subscriptions.delete_folder(row.agent, row.id)
+            await self._backend.subscriptions.delete_folder(row.machine_id, row.agent, row.id)
         except BackendError as error:
             _log.exception("accounts: could not delete the subscription folder")
             await self.info(

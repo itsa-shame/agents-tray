@@ -20,6 +20,12 @@ namespace AgentsTray.Backend.Rpc;
 /// </summary>
 public sealed class BackendMethods
 {
+    /// <summary>The methods served, for the protocol's tests.</summary>
+    public IReadOnlyCollection<string> Names => _methods.Keys;
+
+    /// <summary>The parameter that names a call's machine.</summary>
+    private const string MachineIdParameter = "machineId";
+
     private readonly LocalBackend _backend;
     private readonly Dictionary<string, Func<RpcParams, CancellationToken, Task<JsonElement?>>> _methods =
         new(StringComparer.Ordinal);
@@ -27,6 +33,7 @@ public sealed class BackendMethods
     public BackendMethods(LocalBackend backend)
     {
         _backend = backend;
+        AddMachines();
         AddSessions();
         AddSubscriptions();
         AddSettings();
@@ -34,14 +41,16 @@ public sealed class BackendMethods
         AddLaunch();
     }
 
-    /// <summary>The methods served, for the protocol's tests.</summary>
-    public IReadOnlyCollection<string> Names => _methods.Keys;
-
     public Task<JsonElement?> HandleAsync(string method, RpcParams parameters, CancellationToken cancel)
     {
         return _methods.TryGetValue(method, out var call)
             ? call(parameters, cancel)
             : throw RpcException.UnknownMethod(method);
+    }
+
+    private void AddMachines()
+    {
+        Add(BackendProtocol.MachinesList, (_, c) => _backend.Machines.ListAsync(c));
     }
 
     private void AddSessions()
@@ -51,7 +60,7 @@ public sealed class BackendMethods
         Add(BackendProtocol.SessionsHistory,
             (p, c) => sessions.HistoryAsync(p.Optional<List<string>>("excludeIds") ?? [], p.Get<int>("max"), c));
         Add(BackendProtocol.SessionsRecentFolders, (p, c) => sessions.RecentFoldersAsync(p.Get<int>("max"), c));
-        Add(BackendProtocol.SessionsFocus, (p, c) => sessions.FocusAsync(p.Get<int>("pid"), c));
+        Add(BackendProtocol.SessionsFocus, (p, c) => sessions.FocusAsync(MachineOf(p), p.Get<int>("pid"), c));
         Add(BackendProtocol.SessionsStop, (p, _) => sessions.StopAsync(p.Get<SessionStop>("stop")));
     }
 
@@ -59,17 +68,18 @@ public sealed class BackendMethods
     {
         var subscriptions = _backend.Subscriptions;
         Add(BackendProtocol.SubscriptionsRename,
-            (p, _) => subscriptions.RenameAsync(p.Get<string>("id"), p.Get<string>("name")));
-        Add(BackendProtocol.SubscriptionsSetDefault, (p, _) => subscriptions.SetDefaultAsync(p.Get<string>("id")));
-        Add(BackendProtocol.SubscriptionsRemove, (p, _) => subscriptions.RemoveAsync(p.Get<string>("id")));
-        AddVoid(BackendProtocol.SubscriptionsDeleteFolder,
-            (p, _) => subscriptions.DeleteFolderAsync(p.Get<AgentKind>("agent"), p.Get<string>("id")));
+            (p, _) => subscriptions.RenameAsync(MachineOf(p), p.Get<string>("id"), p.Get<string>("name")));
+        Add(BackendProtocol.SubscriptionsSetDefault,
+            (p, _) => subscriptions.SetDefaultAsync(MachineOf(p), p.Get<string>("id")));
+        Add(BackendProtocol.SubscriptionsRemove, (p, _) => subscriptions.RemoveAsync(MachineOf(p), p.Get<string>("id")));
+        AddVoid(BackendProtocol.SubscriptionsDeleteFolder, (p, _) =>
+            subscriptions.DeleteFolderAsync(MachineOf(p), p.Get<AgentKind>("agent"), p.Get<string>("id")));
         Add(BackendProtocol.SubscriptionsSeedChoices,
-            (p, _) => subscriptions.SeedChoicesAsync(p.Get<AgentKind>("agent")));
-        Add(BackendProtocol.SubscriptionsAddWithFolder, (p, _) => subscriptions.AddWithFolderAsync(
+            (p, _) => subscriptions.SeedChoicesAsync(MachineOf(p), p.Get<AgentKind>("agent")));
+        Add(BackendProtocol.SubscriptionsAddWithFolder, (p, _) => subscriptions.AddWithFolderAsync(MachineOf(p),
             p.Get<AgentKind>("agent"), p.Get<string>("name"), p.Get<List<SeedItem>>("items")));
-        Add(BackendProtocol.SubscriptionsAddWithToken,
-            (p, _) => subscriptions.AddWithTokenAsync(p.Get<string>("name"), p.Get<string>("token")));
+        Add(BackendProtocol.SubscriptionsAddWithToken, (p, _) =>
+            subscriptions.AddWithTokenAsync(MachineOf(p), p.Get<string>("name"), p.Get<string>("token")));
     }
 
     private void AddSettings()
@@ -82,7 +92,7 @@ public sealed class BackendMethods
         AddVoid(BackendProtocol.SettingsSetHotkey,
             (p, _) => settings.SetHotkeyAsync(p.Get<HotkeyAction>("action"), p.Optional<Hotkey>("hotkey")));
         AddVoid(BackendProtocol.SettingsSetTileLook,
-            (p, _) => settings.SetTileLookAsync(p.Get<string>("id"), p.Get<TileLook>("look")));
+            (p, _) => settings.SetTileLookAsync(MachineOf(p), p.Get<string>("id"), p.Get<TileLook>("look")));
         AddVoid(BackendProtocol.SettingsShowAllTiles, (_, _) => settings.ShowAllTilesAsync());
         AddVoid(BackendProtocol.SettingsSetSubscriptionView,
             (p, _) => settings.SetSubscriptionViewAsync(p.Get<TileMode>("view")));
@@ -94,41 +104,42 @@ public sealed class BackendMethods
         AddVoid(BackendProtocol.SettingsTogglePinnedSession,
             (p, _) => settings.TogglePinnedSessionAsync(p.Get<RecentSession>("session")));
         AddVoid(BackendProtocol.SettingsSetSubscriptionConfig, (p, _) => settings.SetSubscriptionConfigAsync(
-            p.Get<AgentKind>("agent"), p.Get<string>("accountId"), p.Optional<string>("choice")));
-        AddVoid(BackendProtocol.SettingsSetVersionPref,
-            (p, _) => settings.SetVersionPrefAsync(p.Get<AgentKind>("agent"), p.Get<AgentVersionPref>("pref")));
+            MachineOf(p), p.Get<AgentKind>("agent"), p.Get<string>("accountId"), p.Optional<string>("choice")));
+        AddVoid(BackendProtocol.SettingsSetVersionPref, (p, _) =>
+            settings.SetVersionPrefAsync(MachineOf(p), p.Get<AgentKind>("agent"), p.Get<AgentVersionPref>("pref")));
         AddVoid(BackendProtocol.SettingsSetSubscriptionLaunch, (p, _) => settings.SetSubscriptionLaunchAsync(
-            p.Get<AgentKind>("agent"), p.Get<string>("accountId"), p.Optional<string>("appId")));
+            MachineOf(p), p.Get<AgentKind>("agent"), p.Get<string>("accountId"), p.Optional<string>("appId")));
     }
 
     private void AddInstallations()
     {
         var installations = _backend.Installations;
-        Add(BackendProtocol.InstallationsSnapshot, (_, c) => installations.SnapshotAsync(c));
-        Add(BackendProtocol.InstallationsScan, (p, c) => installations.ScanAsync(p.Get<AgentKind>("agent"), c));
+        Add(BackendProtocol.InstallationsSnapshot, (p, c) => installations.SnapshotAsync(MachineOf(p), c));
+        Add(BackendProtocol.InstallationsScan,
+            (p, c) => installations.ScanAsync(MachineOf(p), p.Get<AgentKind>("agent"), c));
         Add(BackendProtocol.InstallationsCachedFeed,
             (p, _) => installations.CachedFeedAsync(p.Get<AgentKind>("agent")));
         Add(BackendProtocol.InstallationsFeed,
             (p, c) => installations.FeedAsync(p.Get<AgentKind>("agent"), p.Get<bool>("refresh"), c));
         Add(BackendProtocol.InstallationsInstallMethods,
-            (p, _) => installations.InstallMethodsAsync(p.Get<AgentKind>("agent")));
+            (p, _) => installations.InstallMethodsAsync(MachineOf(p), p.Get<AgentKind>("agent")));
         Add(BackendProtocol.InstallationsPlanInstall, (p, _) =>
-            installations.PlanInstallAsync(p.Get<AgentKind>("agent"), p.Get<InstallMethod>("method")));
+            installations.PlanInstallAsync(MachineOf(p), p.Get<AgentKind>("agent"), p.Get<InstallMethod>("method")));
         Add(BackendProtocol.InstallationsPlanSwitch, (p, _) =>
             installations.PlanSwitchAsync(p.Get<AgentInstall>("install"), p.Get<string>("version")));
         Add(BackendProtocol.InstallationsPlanUninstall,
             (p, _) => installations.PlanUninstallAsync(p.Get<AgentInstall>("install")));
         Add(BackendProtocol.InstallationsSetFreeze,
-            (p, _) => installations.SetFreezeAsync(p.Get<AgentKind>("agent"), p.Get<bool>("frozen")));
+            (p, _) => installations.SetFreezeAsync(MachineOf(p), p.Get<AgentKind>("agent"), p.Get<bool>("frozen")));
     }
 
     private void AddLaunch()
     {
         var launch = _backend.Launch;
         Add(BackendProtocol.LaunchLaunch, (p, _) => launch.LaunchAsync(p.Get<LaunchRequest>("request")));
-        Add(BackendProtocol.LaunchSetupToken, (_, _) => launch.SetupTokenAsync());
+        Add(BackendProtocol.LaunchSetupToken, (p, _) => launch.SetupTokenAsync(MachineOf(p)));
         Add(BackendProtocol.LaunchInstall,
-            (p, _) => launch.InstallAsync(p.Get<AgentKind>("agent"), p.Get<InstallMethod>("method")));
+            (p, _) => launch.InstallAsync(MachineOf(p), p.Get<AgentKind>("agent"), p.Get<InstallMethod>("method")));
         Add(BackendProtocol.LaunchSwitch,
             (p, _) => launch.SwitchAsync(p.Get<AgentInstall>("install"), p.Get<string>("version")));
         Add(BackendProtocol.LaunchUninstall, (p, _) => launch.UninstallAsync(p.Get<AgentInstall>("install")));
@@ -143,6 +154,12 @@ public sealed class BackendMethods
             using var answer = JsonDocument.Parse(LaunchWire.Encode(_backend.AnswerLaunch(query)));
             return Task.FromResult<JsonElement?>(answer.RootElement.Clone());
         };
+    }
+
+    /// <summary>The machine a call names: its optional <c>machineId</c>; absent or null = this computer.</summary>
+    private static string? MachineOf(RpcParams parameters)
+    {
+        return parameters.Optional<string>(MachineIdParameter);
     }
 
     /// <summary>A method with a result, written as its declared type (a hierarchy with its kind).</summary>

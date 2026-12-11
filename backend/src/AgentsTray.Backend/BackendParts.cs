@@ -12,6 +12,7 @@ namespace AgentsTray.Backend;
 /// <summary>What <see cref="BackendFactory" /> wires for a <see cref="LocalBackend" />: the APIs and what they run on.</summary>
 internal sealed record BackendParts(
     IBackendState State,
+    IMachinesApi Machines,
     ISessionsApi Sessions,
     ISubscriptionsApi Subscriptions,
     ISettingsApi Settings,

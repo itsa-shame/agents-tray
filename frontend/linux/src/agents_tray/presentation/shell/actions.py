@@ -155,7 +155,7 @@ class CardActions(SettingsActions, Protocol):
         """A tile's "Launch in": its own launch method, or None to follow the default (saved at once)."""
         ...
 
-    def set_tile_look(self, account_id: str, look: TileLook) -> None:
+    def set_tile_look(self, machine_id: str | None, account_id: str, look: TileLook) -> None:
         """A tile's menu: hides the tile or changes its background (saved at once)."""
         ...
 

@@ -63,7 +63,11 @@ def folder_name_of(path: str) -> str:
 def session_stop_of(session: ActiveSession) -> SessionStop:
     """SessionStop.Of: the running session to stop, checked to be the same process the card showed."""
     return SessionStop(
-        pid=session.pid, proc_start=session.proc_start, started_at=session.started_at, session_id=session.session_id
+        pid=session.pid,
+        proc_start=session.proc_start,
+        started_at=session.started_at,
+        session_id=session.session_id,
+        machine_id=session.machine_id,
     )
 
 

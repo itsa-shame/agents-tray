@@ -72,8 +72,8 @@ class FakeActions:
     def set_subscription_view(self, view: TileMode) -> None:
         self.calls.append(("set_subscription_view", view))
 
-    def set_tile_look(self, account_id: str, look: TileLook) -> None:
-        self.calls.append(("set_tile_look", (account_id, look)))
+    def set_tile_look(self, machine_id: str | None, account_id: str, look: TileLook) -> None:
+        self.calls.append(("set_tile_look", (machine_id, account_id, look)))
 
     def show_all_tiles(self) -> None:
         self.calls.append(("show_all_tiles", None))

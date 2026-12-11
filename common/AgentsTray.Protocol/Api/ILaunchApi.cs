@@ -5,7 +5,11 @@ using AgentsTray.Domain.Launch.Methods;
 
 namespace AgentsTray.Protocol.Api;
 
-/// <summary>The terminals the backend opens: an agent, a sign-in, an install, a switch, an uninstall, a folder.</summary>
+/// <summary>
+///     The terminals the backend opens: an agent, a sign-in, an install, a switch, an uninstall, a folder. What runs an
+///     agent's CLI names the machine it runs on (the request's or the install's machine, <c>machineId</c>; null = this
+///     computer); a folder and the launch methods are this computer's.
+/// </summary>
 public interface ILaunchApi
 {
     /// <summary>macOS: osascript failed after a launch had been reported as started (raised off the UI thread).</summary>
@@ -20,9 +24,9 @@ public interface ILaunchApi
     Task<LaunchOutcome> LaunchAsync(LaunchRequest request);
 
     /// <summary>A terminal running <c>claude setup-token</c>, for a new Claude subscription.</summary>
-    Task<LaunchOutcome> SetupTokenAsync();
+    Task<LaunchOutcome> SetupTokenAsync(string? machineId);
 
-    Task<LaunchOutcome> InstallAsync(AgentKind agent, InstallMethod method);
+    Task<LaunchOutcome> InstallAsync(string? machineId, AgentKind agent, InstallMethod method);
 
     Task<LaunchOutcome> SwitchAsync(AgentInstall install, string version);
 

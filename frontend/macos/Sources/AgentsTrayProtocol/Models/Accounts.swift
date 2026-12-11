@@ -11,14 +11,16 @@ public struct Account: WireModel {
     public let protectedToken: String?
     public let createdAt: Date
     public let agent: AgentKind
+    public let machineId: String?
 
-    public init(id: String, name: String, isMain: Bool, protectedToken: String? = nil, createdAt: Date, agent: AgentKind) {
+    public init(id: String, name: String, isMain: Bool, protectedToken: String? = nil, createdAt: Date, agent: AgentKind, machineId: String? = nil) {
         self.id = id
         self.name = name
         self.isMain = isMain
         self.protectedToken = protectedToken
         self.createdAt = createdAt
         self.agent = agent
+        self.machineId = machineId
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -28,6 +30,7 @@ public struct Account: WireModel {
         case protectedToken
         case createdAt
         case agent
+        case machineId
     }
 
     public init(from decoder: any Decoder) throws {
@@ -38,6 +41,7 @@ public struct Account: WireModel {
         protectedToken = try container.decodeIfPresent(String.self, forKey: .protectedToken)
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         agent = try container.decode(AgentKind.self, forKey: .agent)
+        machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -48,6 +52,7 @@ public struct Account: WireModel {
         try container.encodeIfPresent(protectedToken, forKey: .protectedToken)
         try container.encode(createdAt, forKey: .createdAt)
         try container.encode(agent, forKey: .agent)
+        try container.encodeIfPresent(machineId, forKey: .machineId)
     }
 }
 

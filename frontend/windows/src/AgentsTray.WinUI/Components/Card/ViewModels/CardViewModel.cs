@@ -570,13 +570,19 @@ public sealed partial class CardViewModel : ObservableObject
     /// <summary>A tile's menu: hides the tile at once (the next refresh drops it from the card).</summary>
     public void HideTile(string id)
     {
-        _actions?.SetTileLook(id, LookOf(id) with { Hidden = true });
+        _actions?.SetTileLook(MachineOf(id), id, LookOf(id) with { Hidden = true });
     }
 
     /// <summary>A tile's menu: its background.</summary>
     public void SetTileColor(string id, TileColor color)
     {
-        _actions?.SetTileLook(id, LookOf(id) with { Color = color });
+        _actions?.SetTileLook(MachineOf(id), id, LookOf(id) with { Color = color });
+    }
+
+    /// <summary>The machine of the tile's subscription; null = this computer.</summary>
+    private string? MachineOf(string id)
+    {
+        return Accounts.FirstOrDefault(item => item.Row.Id == id)?.Row.MachineId;
     }
 
     /// <summary>The view menu: every hidden tile back.</summary>

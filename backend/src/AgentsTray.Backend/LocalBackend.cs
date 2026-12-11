@@ -19,6 +19,8 @@ public sealed class LocalBackend : IBackend
 {
     public IBackendState State { get; }
 
+    public IMachinesApi Machines { get; }
+
     public ISessionsApi Sessions { get; }
 
     public ISubscriptionsApi Subscriptions { get; }
@@ -49,6 +51,7 @@ public sealed class LocalBackend : IBackend
     internal LocalBackend(BackendParts parts, ILogger<LocalBackend> logger)
     {
         State = parts.State;
+        Machines = parts.Machines;
         Sessions = parts.Sessions;
         Subscriptions = parts.Subscriptions;
         Settings = parts.Settings;

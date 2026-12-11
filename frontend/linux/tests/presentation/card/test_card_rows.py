@@ -413,3 +413,18 @@ def test_a_limit_past_one_hundred_percent_is_clamped_but_says_so() -> None:
     assert row.five_hour.percent == 100
     assert row.five_hour.percent_text == "100%"
     assert row.five_hour.level is LimitLevel.CRITICAL
+
+
+def test_rows_keep_their_machine_and_send_it_back() -> None:
+    session = card_rows.session(
+        dataclasses.replace(active_session(), machine_id="build-server"), EN, accounts.initial(NOW)
+    )
+    tile = card_rows.account(
+        dataclasses.replace(accounts.main_account(NOW), machine_id="build-server"), None, None, False, EN, NOW
+    )
+    recent = card_rows.recent(dataclasses.replace(recent_session("abc"), machine_id="build-server"), EN, NOW)
+
+    assert session.machine_id == "build-server"
+    assert card_rows.session(active_session(), EN, accounts.initial(NOW)).machine_id is None
+    assert tile.new_agent_request(PROJECTS).machine_id == "build-server"
+    assert recent.to_session().machine_id == "build-server"

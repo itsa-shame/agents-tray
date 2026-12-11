@@ -8,17 +8,20 @@ public struct AgentLaunchConfigs: WireModel {
     public let items: [LaunchConfig]
     public let defaultId: String?
     public let subscriptions: [String: String]
+    public let machineId: String?
 
-    public init(items: [LaunchConfig] = [], defaultId: String? = nil, subscriptions: [String: String] = [:]) {
+    public init(items: [LaunchConfig] = [], defaultId: String? = nil, subscriptions: [String: String] = [:], machineId: String? = nil) {
         self.items = items
         self.defaultId = defaultId
         self.subscriptions = subscriptions
+        self.machineId = machineId
     }
 
     private enum CodingKeys: String, CodingKey {
         case items
         case defaultId
         case subscriptions
+        case machineId
     }
 
     public init(from decoder: any Decoder) throws {
@@ -26,6 +29,7 @@ public struct AgentLaunchConfigs: WireModel {
         items = try container.decodeIfPresent([LaunchConfig].self, forKey: .items) ?? []
         defaultId = try container.decodeIfPresent(String.self, forKey: .defaultId)
         subscriptions = try container.decodeIfPresent([String: String].self, forKey: .subscriptions) ?? [:]
+        machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -33,6 +37,7 @@ public struct AgentLaunchConfigs: WireModel {
         try container.encode(items, forKey: .items)
         try container.encodeIfPresent(defaultId, forKey: .defaultId)
         try container.encode(subscriptions, forKey: .subscriptions)
+        try container.encodeIfPresent(machineId, forKey: .machineId)
     }
 }
 
@@ -394,14 +399,16 @@ public struct LaunchRequest: WireModel {
     public let agent: AgentKind
     public let signIn: Bool
     public let configId: String?
+    public let machineId: String?
 
-    public init(folder: String, accountId: String, resumeSessionId: String? = nil, agent: AgentKind = .claude, signIn: Bool = false, configId: String? = nil) {
+    public init(folder: String, accountId: String, resumeSessionId: String? = nil, agent: AgentKind = .claude, signIn: Bool = false, configId: String? = nil, machineId: String? = nil) {
         self.folder = folder
         self.accountId = accountId
         self.resumeSessionId = resumeSessionId
         self.agent = agent
         self.signIn = signIn
         self.configId = configId
+        self.machineId = machineId
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -411,6 +418,7 @@ public struct LaunchRequest: WireModel {
         case agent
         case signIn
         case configId
+        case machineId
     }
 
     public init(from decoder: any Decoder) throws {
@@ -421,6 +429,7 @@ public struct LaunchRequest: WireModel {
         agent = try container.decode(AgentKind.self, forKey: .agent)
         signIn = try container.decode(Bool.self, forKey: .signIn)
         configId = try container.decodeIfPresent(String.self, forKey: .configId)
+        machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -431,6 +440,7 @@ public struct LaunchRequest: WireModel {
         try container.encode(agent, forKey: .agent)
         try container.encode(signIn, forKey: .signIn)
         try container.encodeIfPresent(configId, forKey: .configId)
+        try container.encodeIfPresent(machineId, forKey: .machineId)
     }
 }
 

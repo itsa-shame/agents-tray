@@ -8,6 +8,9 @@ public sealed record RecentSession(string SessionId, string Title, string Cwd, D
 {
     public AgentKind Agent { get; init; } = AgentKind.Claude;
 
+    /// <summary>The machine the session ran on (resuming runs there); null = this computer.</summary>
+    public string? MachineId { get; init; }
+
     /// <summary>
     ///     The subscription whose Codex folder holds the thread (Codex: resuming needs that folder); null for other
     ///     agents.

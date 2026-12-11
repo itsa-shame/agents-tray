@@ -2,7 +2,7 @@
 
 /// The protocol's version, the backend's folder in the data folder and its socket there.
 public enum BackendProtocol {
-    public static let version = 2
+    public static let version = 3
     public static let instanceFolder = "backend"
     public static let socketName = "backend.sock"
 }
@@ -15,6 +15,7 @@ public enum BackendMethod {
     public static let scriptFailed = "launch.scriptFailed"
     public static let helperSilent = "launch.helperSilent"
     public static let launchSettled = "launch.settled"
+    public static let machinesList = "machines.list"
     public static let sessionsScan = "sessions.scan"
     public static let sessionsHistory = "sessions.history"
     public static let sessionsRecentFolders = "sessions.recentFolders"

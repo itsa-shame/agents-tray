@@ -13,6 +13,12 @@ public sealed record Account(string Id, string Name, bool IsMain, string? Protec
 {
     public AgentKind Agent { get; init; } = AgentKind.Claude;
 
+    /// <summary>
+    ///     The machine the subscription belongs to (a server has subscriptions of its own); null = this computer, whose
+    ///     subscriptions are the stored ones.
+    /// </summary>
+    public string? MachineId { get; init; }
+
     public const string DefaultMainName = "Main";
 
     /// <summary>The longest name a subscription may have (the card's tiles and menus show it whole).</summary>

@@ -20,6 +20,9 @@ public sealed record SessionRow(
 {
     public AgentKind Agent { get; init; } = AgentKind.Claude;
 
+    /// <summary>The machine the session runs on; null = this computer. Calls about it name it.</summary>
+    public string? MachineId { get; init; }
+
     /// <summary>The agent waits for a tool call to be approved.</summary>
     public bool Waiting { get; init; }
 

@@ -28,6 +28,9 @@ public sealed record AccountRow(
 
     public AgentKind Agent { get; init; } = AgentKind.Claude;
 
+    /// <summary>The machine of the subscription; null = this computer. Calls about it name it.</summary>
+    public string? MachineId { get; init; }
+
     /// <summary>The plan alone ("Max 5x", "token", "Plus"), without the agent <see cref="Plan" /> may carry.</summary>
     public string PlanName { get; init; } = "";
 
@@ -111,7 +114,7 @@ public sealed record AccountRow(
     /// <summary>"New agent" with this tile selected: its agent, on this subscription.</summary>
     public LaunchRequest NewAgentRequest(string folder)
     {
-        return new LaunchRequest(folder, Id, null, Agent);
+        return new LaunchRequest(folder, Id, null, Agent) { MachineId = MachineId };
     }
 
     private LimitRow? Busiest(LimitWindow window)

@@ -34,6 +34,13 @@ public sealed class RpcArgs
         return new RpcArgs((name1, value1, typeof(T1)), (name2, value2, typeof(T2)), (name3, value3, typeof(T3)));
     }
 
+    public static RpcArgs Of<T1, T2, T3, T4>(string name1, T1 value1, string name2, T2 value2, string name3, T3 value3,
+        string name4, T4 value4)
+    {
+        return new RpcArgs((name1, value1, typeof(T1)), (name2, value2, typeof(T2)), (name3, value3, typeof(T3)),
+            (name4, value4, typeof(T4)));
+    }
+
     internal void Write(Utf8JsonWriter writer)
     {
         writer.WriteStartObject();

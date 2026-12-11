@@ -23,6 +23,9 @@ public sealed class DemoData(HostOs os, DateTimeOffset now) : ISessionSource
         _ => "/home/user"
     };
 
+    /// <summary>This computer's name in <c>machines.list</c>, in place of the real host name.</summary>
+    public const string MachineName = "workstation";
+
     public SessionsSnapshot Scan(SessionsQuery query)
     {
         var detailed = query.Detailed;

@@ -10,6 +10,9 @@ public sealed record AgentInstalls(AgentKind Agent, IReadOnlyList<AgentInstall> 
     /// <summary>The Codex app-server daemon package's version (it updates itself); null for other agents or without one.</summary>
     public string? DaemonVersion { get; init; }
 
+    /// <summary>The machine the installs were found on; null = this computer.</summary>
+    public string? MachineId { get; init; }
+
     public bool IsEmpty => Installs.Count == 0;
 
     /// <summary>

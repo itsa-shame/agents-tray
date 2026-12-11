@@ -196,15 +196,23 @@ class TilesMixin(CardState):
 
     def hide_tile(self, account_id: str) -> None:
         """A tile's menu: hides the tile at once (the next refresh drops it from the card)."""
-        self._actions.set_tile_look(account_id, dataclasses.replace(self.look_of(account_id), hidden=True))
+        self._actions.set_tile_look(
+            self._machine_of(account_id), account_id, dataclasses.replace(self.look_of(account_id), hidden=True)
+        )
 
     def set_tile_color(self, account_id: str, color: TileColor) -> None:
         """A tile's menu: its background."""
-        self._actions.set_tile_look(account_id, dataclasses.replace(self.look_of(account_id), color=color))
+        self._actions.set_tile_look(
+            self._machine_of(account_id), account_id, dataclasses.replace(self.look_of(account_id), color=color)
+        )
 
     def show_all_tiles(self) -> None:
         """The view menu: every hidden tile back."""
         self._actions.show_all_tiles()
+
+    def _machine_of(self, account_id: str) -> str | None:
+        """The machine of the tile's subscription; None = this computer."""
+        return next((item.row.machine_id for item in self._accounts if item.row.id == account_id), None)
 
     def _select_account(self, account_id: str) -> None:
         self._selected_account_id = account_id

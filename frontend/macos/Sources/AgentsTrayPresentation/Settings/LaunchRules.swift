@@ -118,27 +118,28 @@ public enum LaunchRules {
 
 extension AgentLaunchConfigs {
     public func adding(_ config: LaunchConfig) -> AgentLaunchConfigs {
-        AgentLaunchConfigs(items: items + [config], defaultId: defaultId, subscriptions: subscriptions)
+        AgentLaunchConfigs(items: items + [config], defaultId: defaultId, subscriptions: subscriptions,
+                           machineId: machineId)
     }
 
     public func replacing(_ config: LaunchConfig) -> AgentLaunchConfigs {
         AgentLaunchConfigs(items: items.map { $0.id == config.id ? config : $0 }, defaultId: defaultId,
-                           subscriptions: subscriptions)
+                           subscriptions: subscriptions, machineId: machineId)
     }
 
     public func removing(_ id: String) -> AgentLaunchConfigs {
         AgentLaunchConfigs(items: items.filter { $0.id != id }, defaultId: defaultId == id ? nil : defaultId,
-                           subscriptions: subscriptions.filter { $0.value != id })
+                           subscriptions: subscriptions.filter { $0.value != id }, machineId: machineId)
     }
 
     public func withDefault(_ id: String?) -> AgentLaunchConfigs {
-        AgentLaunchConfigs(items: items, defaultId: find(id)?.id, subscriptions: subscriptions)
+        AgentLaunchConfigs(items: items, defaultId: find(id)?.id, subscriptions: subscriptions, machineId: machineId)
     }
 
     public func withSubscription(_ accountId: String, choice: String?) -> AgentLaunchConfigs {
         var chosen = subscriptions.filter { $0.key != accountId }
         if let choice, choice == Self.noneChoice || find(choice) != nil { chosen[accountId] = choice }
-        return AgentLaunchConfigs(items: items, defaultId: defaultId, subscriptions: chosen)
+        return AgentLaunchConfigs(items: items, defaultId: defaultId, subscriptions: chosen, machineId: machineId)
     }
 
     /// A new configuration's id from its name: a lowercase slug, numbered when taken.

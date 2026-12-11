@@ -37,6 +37,8 @@ public struct AccountRow: Sendable, Hashable, Identifiable {
     public let noDataText: String?
     public let updatedText: String
     public var agent: AgentKind = .claude
+    /// The machine of the subscription; nil = this computer. Calls about it name it.
+    public var machineId: String?
     /// The plan alone ("Max 5x", "token", "Plus").
     public var planName = ""
     /// The launch configuration a launch on this subscription uses ("" = none).
@@ -88,7 +90,7 @@ public struct AccountRow: Sendable, Hashable, Identifiable {
 
     /// "New agent" with this tile selected: its agent, on this subscription.
     public func newAgentRequest(folder: String) -> LaunchRequest {
-        LaunchRequest(folder: folder, accountId: id, agent: agent)
+        LaunchRequest(folder: folder, accountId: id, agent: agent, machineId: machineId)
     }
 
     private func busiest(_ window: LimitWindow) -> LimitRow? {
@@ -111,6 +113,8 @@ public struct SessionRow: Sendable, Hashable, Identifiable {
     public let warn: Bool
     public let cwd: String
     public var agent: AgentKind = .claude
+    /// The machine the session runs on; nil = this computer. With the pid it names the session.
+    public var machineId: String?
     /// The agent waits for a tool call to be approved.
     public var waiting = false
     /// The hover tip (SessionTips).
@@ -118,8 +122,10 @@ public struct SessionRow: Sendable, Hashable, Identifiable {
 
     public var id: String { "\(pid)/\(sessionId)" }
 
-    /// What stopping it names: the process, its start (so a reused pid is not hit) and the session.
-    public var stop: SessionStop { SessionStop(pid: pid, procStart: procStart, startedAt: startedAt, sessionId: sessionId) }
+    /// What stopping it names: the machine, the process, its start (so a reused pid is not hit) and the session.
+    public var stop: SessionStop {
+        SessionStop(pid: pid, procStart: procStart, startedAt: startedAt, sessionId: sessionId, machineId: machineId)
+    }
 }
 
 /// A finished session's line in Recent.
@@ -129,6 +135,8 @@ public struct RecentRow: Sendable, Hashable, Identifiable {
     public let details: String
     public let cwd: String
     public var agent: AgentKind = .claude
+    /// The machine the session ran on (resuming runs there); nil = this computer.
+    public var machineId: String?
     /// The Codex or Antigravity subscription whose folder holds the thread; resuming runs there.
     public var accountId: String?
     public var lastActivity = Date.distantPast
@@ -142,6 +150,6 @@ public struct RecentRow: Sendable, Hashable, Identifiable {
     /// The session back from the row, for a pin.
     public var session: RecentSession {
         RecentSession(sessionId: sessionId, title: title, cwd: cwd, lastActivity: lastActivity, agent: agent,
-                      accountId: accountId, promptText: "")
+                      accountId: accountId, promptText: "", machineId: machineId)
     }
 }

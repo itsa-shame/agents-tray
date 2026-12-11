@@ -12,11 +12,13 @@
             "2.1.332",
             "2.1.331"
           ],
-          "packageId": "claude-code"
+          "packageId": "claude-code",
+          "machineId": "build-server"
         }
       ],
       "onPath": "/home/user/.local/bin/claude",
-      "daemonVersion": "1.0.0"
+      "daemonVersion": "1.0.0",
+      "machineId": "build-server"
     }
   ],
   "freezes": {

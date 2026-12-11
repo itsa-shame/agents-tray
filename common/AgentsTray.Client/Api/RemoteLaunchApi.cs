@@ -24,14 +24,15 @@ internal sealed class RemoteLaunchApi(RemoteBackend backend) : ILaunchApi
         return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchLaunch, RpcArgs.Of("request", request));
     }
 
-    public Task<LaunchOutcome> SetupTokenAsync()
+    public Task<LaunchOutcome> SetupTokenAsync(string? machineId)
     {
-        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchSetupToken, null);
+        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchSetupToken, RpcArgs.Of("machineId", machineId));
     }
 
-    public Task<LaunchOutcome> InstallAsync(AgentKind agent, InstallMethod method)
+    public Task<LaunchOutcome> InstallAsync(string? machineId, AgentKind agent, InstallMethod method)
     {
-        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchInstall, RpcArgs.Of("agent", agent, "method", method));
+        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchInstall,
+            RpcArgs.Of("machineId", machineId, "agent", agent, "method", method));
     }
 
     public Task<LaunchOutcome> SwitchAsync(AgentInstall install, string version)

@@ -1,4 +1,5 @@
 using AgentsTray.Backend.Errors;
+using AgentsTray.Backend.Machines;
 using AgentsTray.Core.Services.Subscriptions;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
@@ -8,42 +9,46 @@ namespace AgentsTray.Backend.Api;
 
 /// <summary>
 ///     The subscriptions API over the subscriptions service. A change is made on the caller's thread, as the state's
-///     changes were before (the client's handlers of Changed see it there); copying folders runs off it.
+///     changes were before (the client's handlers of Changed see it there); copying folders runs off it. This computer's
+///     subscriptions only: another machine's are refused (<see cref="MachineGuard" />).
 /// </summary>
-public sealed class SubscriptionsApi(ISubscriptionsService subscriptions) : ISubscriptionsApi
+public sealed class SubscriptionsApi(ISubscriptionsService subscriptions, MachineGuard machines) : ISubscriptionsApi
 {
-    public Task<AccountsChange> RenameAsync(string id, string name)
+    public Task<AccountsChange> RenameAsync(string? machineId, string id, string name)
     {
-        return BackendErrors.Now(() => subscriptions.Rename(id, name));
+        return machines.OnLocal(machineId, () => BackendErrors.Now(() => subscriptions.Rename(id, name)));
     }
 
-    public Task<AccountsChange> SetDefaultAsync(string id)
+    public Task<AccountsChange> SetDefaultAsync(string? machineId, string id)
     {
-        return BackendErrors.Now(() => subscriptions.SetDefault(id));
+        return machines.OnLocal(machineId, () => BackendErrors.Now(() => subscriptions.SetDefault(id)));
     }
 
-    public Task<AccountsChange> RemoveAsync(string id)
+    public Task<AccountsChange> RemoveAsync(string? machineId, string id)
     {
-        return BackendErrors.Now(() => subscriptions.Remove(id));
+        return machines.OnLocal(machineId, () => BackendErrors.Now(() => subscriptions.Remove(id)));
     }
 
-    public Task DeleteFolderAsync(AgentKind agent, string id)
+    public Task DeleteFolderAsync(string? machineId, AgentKind agent, string id)
     {
-        return BackendErrors.RunAsync(() => subscriptions.DeleteFolderAsync(agent, id));
+        return machines.OnLocal(machineId, () => BackendErrors.RunAsync(() => subscriptions.DeleteFolderAsync(agent, id)));
     }
 
-    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent)
+    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent)
     {
-        return BackendErrors.OffThread(() => subscriptions.SeedChoices(agent));
+        return machines.OnLocal(machineId, () => BackendErrors.OffThread(() => subscriptions.SeedChoices(agent)));
     }
 
-    public Task<AccountsChange> AddWithFolderAsync(AgentKind agent, string name, IReadOnlyCollection<SeedItem> items)
+    public Task<AccountsChange> AddWithFolderAsync(string? machineId, AgentKind agent, string name,
+        IReadOnlyCollection<SeedItem> items)
     {
-        return BackendErrors.RunAsync(() => subscriptions.AddWithFolderAsync(agent, name, items));
+        return machines.OnLocal(machineId,
+            () => BackendErrors.RunAsync(() => subscriptions.AddWithFolderAsync(agent, name, items)));
     }
 
-    public Task<AccountsChange> AddWithTokenAsync(string name, string token)
+    public Task<AccountsChange> AddWithTokenAsync(string? machineId, string name, string token)
     {
-        return BackendErrors.RunAsync(() => subscriptions.AddWithTokenAsync(name, token));
+        return machines.OnLocal(machineId,
+            () => BackendErrors.RunAsync(() => subscriptions.AddWithTokenAsync(name, token)));
     }
 }

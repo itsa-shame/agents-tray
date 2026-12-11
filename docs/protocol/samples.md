@@ -4,6 +4,28 @@ The protocol's samples as the backend writes them: `Samples` in `common/AgentsTr
 The clients' tests read the same JSON (`frontend/linux/tests/fixtures/protocol.json`, `frontend/macos/Tests/Fixtures/`);
 a change to a sample changes them by hand, in the same change.
 
+## `machines`: [Machine](types.md#machine)[]
+
+```json
+[
+  {
+    "id": "local",
+    "name": "workstation"
+  },
+  {
+    "id": "build-server",
+    "name": "Build server",
+    "endpoint": {
+      "address": "203.0.113.10",
+      "port": 22,
+      "user": "agents-tray",
+      "identityFile": "/home/user/.ssh/id_ed25519"
+    },
+    "knownBuild": "0.10.0+0123456789abcdef"
+  }
+]
+```
+
 ## `config`: [AppConfig](types.md#appconfig)
 
 ```json
@@ -290,6 +312,14 @@ a change to a sample changes them by hand, in the same change.
       "isMain": false,
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "claude"
+    },
+    {
+      "id": "main",
+      "name": "Main",
+      "isMain": true,
+      "createdAt": "2026-11-17T12:03:20+00:00",
+      "agent": "claude",
+      "machineId": "build-server"
     }
   ],
   "defaultAccountId": "work",
@@ -326,7 +356,8 @@ a change to a sample changes them by hand, in the same change.
       "cwd": "/home/user/Projects/importer",
       "accountId": "codex",
       "startedAt": "2026-11-17T11:45:20+00:00",
-      "agent": "codex"
+      "agent": "codex",
+      "machineId": "build-server"
     }
   ],
   "error": "one agent could not be read",
@@ -362,6 +393,7 @@ a change to a sample changes them by hand, in the same change.
       "cwd": "/home/user/Projects/api",
       "lastActivity": "2026-11-17T10:03:20+00:00",
       "agent": "codex",
+      "machineId": "build-server",
       "accountId": "codex-team",
       "promptText": "net10",
       "model": "gpt"
@@ -394,7 +426,8 @@ a change to a sample changes them by hand, in the same change.
     "2.1.332",
     "2.1.331"
   ],
-  "packageId": "claude-code"
+  "packageId": "claude-code",
+  "machineId": "build-server"
 }
 ```
 
@@ -415,11 +448,13 @@ a change to a sample changes them by hand, in the same change.
             "2.1.332",
             "2.1.331"
           ],
-          "packageId": "claude-code"
+          "packageId": "claude-code",
+          "machineId": "build-server"
         }
       ],
       "onPath": "/home/user/.local/bin/claude",
-      "daemonVersion": "1.0.0"
+      "daemonVersion": "1.0.0",
+      "machineId": "build-server"
     }
   ],
   "freezes": {

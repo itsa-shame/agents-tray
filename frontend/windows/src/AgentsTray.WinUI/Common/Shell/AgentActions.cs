@@ -5,6 +5,7 @@ using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol;
@@ -84,7 +85,7 @@ public sealed partial class AgentActions(
             AgentKinds.HasFolders(row.Agent)
                 ? row.AccountId ?? AccountsState.MainIdOf(row.Agent)
                 : State.Accounts.Default.Id,
-            row.SessionId, row.Agent));
+            row.SessionId, row.Agent) { MachineId = row.MachineId });
     }
 
     /// <summary>
@@ -95,7 +96,7 @@ public sealed partial class AgentActions(
     public async Task FocusAsync(SessionRow row)
     {
         var watch = Stopwatch.StartNew();
-        var outcome = await AskRunnerAsync(row.Pid);
+        var outcome = await AskRunnerAsync(row.MachineId, row.Pid);
         bool focused;
         try
         {
@@ -116,11 +117,11 @@ public sealed partial class AgentActions(
         if (!focused) await InfoAsync(T.WindowNotFound, row.Title);
     }
 
-    private async Task<SessionFocusOutcome> AskRunnerAsync(int pid)
+    private async Task<SessionFocusOutcome> AskRunnerAsync(string? machineId, int pid)
     {
         try
         {
-            return await backend.Sessions.FocusAsync(pid);
+            return await backend.Sessions.FocusAsync(machineId, pid);
         }
         catch (BackendException error)
         {
@@ -147,7 +148,7 @@ public sealed partial class AgentActions(
         try
         {
             var outcome = await backend.Sessions.StopAsync(
-                new SessionStop(row.Pid, row.ProcStart, row.StartedAt, row.SessionId));
+                new SessionStop(row.Pid, row.ProcStart, row.StartedAt, row.SessionId) { MachineId = row.MachineId });
             if (outcome is SessionStopOutcome.Failed failed) await InfoAsync(T.ActionError, failed.Error);
         }
         catch (BackendException error)
@@ -159,15 +160,18 @@ public sealed partial class AgentActions(
 
     public void OpenSetupToken()
     {
-        _ = TellAsync(backend.Launch.SetupTokenAsync(), T.LaunchError);
+        _ = TellAsync(backend.Launch.SetupTokenAsync(MachineIds.Local), T.LaunchError);
     }
 
-    /// <summary>Renames a subscription (the settings); the error text, or null when it was renamed and saved.</summary>
+    /// <summary>
+    ///     Renames one of this computer's subscriptions (the settings list them); the error text, or null when it was
+    ///     renamed and saved.
+    /// </summary>
     public async Task<string?> RenameAccountAsync(string id, string name)
     {
         try
         {
-            var result = await backend.Subscriptions.RenameAsync(id, name);
+            var result = await backend.Subscriptions.RenameAsync(MachineIds.Local, id, name);
             return result.IsOk ? null : T.ErrorText(result.Error!.Value);
         }
         catch (BackendException error)
@@ -190,7 +194,7 @@ public sealed partial class AgentActions(
         }
 
         if (await ConfirmAsync(T.RemoveTitle, string.Format(T.RemoveText, row.Name), T.RemoveAccount))
-            await ApplyAsync(() => backend.Subscriptions.RemoveAsync(row.Id));
+            await ApplyAsync(() => backend.Subscriptions.RemoveAsync(row.MachineId, row.Id));
     }
 
     /// <summary>What the agent's main folder has to copy into a new subscription's folder (Codex, Antigravity).</summary>
@@ -198,7 +202,7 @@ public sealed partial class AgentActions(
     {
         try
         {
-            return await backend.Subscriptions.SeedChoicesAsync(agent);
+            return await backend.Subscriptions.SeedChoicesAsync(MachineIds.Local, agent);
         }
         catch (BackendException error)
         {
@@ -217,7 +221,7 @@ public sealed partial class AgentActions(
         AccountsChange result;
         try
         {
-            result = await backend.Subscriptions.AddWithFolderAsync(agent, name, items);
+            result = await backend.Subscriptions.AddWithFolderAsync(MachineIds.Local, agent, name, items);
         }
         catch (BackendException error)
         {
@@ -236,7 +240,7 @@ public sealed partial class AgentActions(
         AccountsChange result;
         try
         {
-            result = await backend.Subscriptions.AddWithTokenAsync(name, token);
+            result = await backend.Subscriptions.AddWithTokenAsync(MachineIds.Local, name, token);
         }
         catch (BackendException error)
         {
@@ -250,9 +254,9 @@ public sealed partial class AgentActions(
     }
 
     /// <summary>A tile's menu: hides the tile or sets its background (tile_looks).</summary>
-    public void SetTileLook(string id, TileLook look)
+    public void SetTileLook(string? machineId, string id, TileLook look)
     {
-        Change(() => backend.Settings.SetTileLookAsync(id, look));
+        Change(() => backend.Settings.SetTileLookAsync(machineId, id, look));
     }
 
     /// <summary>A recent session's pin (pinned_sessions): to the top of Recent, or off it.</summary>
@@ -346,7 +350,7 @@ public sealed partial class AgentActions(
     {
         SelectAgent(row.Agent);
         if (AgentKinds.HasSubscriptions(row.Agent) && State.Accounts.DefaultFor(row.Agent).Id != row.Id)
-            _ = ApplyAsync(() => backend.Subscriptions.SetDefaultAsync(row.Id));
+            _ = ApplyAsync(() => backend.Subscriptions.SetDefaultAsync(row.MachineId, row.Id));
     }
 
     public void SetLanguage(Language language)
@@ -401,7 +405,7 @@ public sealed partial class AgentActions(
 
         if (draft.Default is { } choice && AgentKinds.HasSubscriptions(choice.Agent) &&
             State.Accounts.DefaultFor(choice.Agent).Id != choice.Id)
-            await ApplyAsync(() => backend.Subscriptions.SetDefaultAsync(choice.Id));
+            await ApplyAsync(() => backend.Subscriptions.SetDefaultAsync(MachineIds.Local, choice.Id));
     }
 
     /// <summary>The subscription a request for the agent carries: its default one.</summary>
@@ -427,12 +431,12 @@ public sealed partial class AgentActions(
         var deleteFolder = choice == T.FolderDelete;
         if (!deleteFolder && choice != keep) return;
 
-        await ApplyAsync(() => backend.Subscriptions.RemoveAsync(row.Id));
+        await ApplyAsync(() => backend.Subscriptions.RemoveAsync(row.MachineId, row.Id));
         if (!deleteFolder || State.Accounts.Find(row.Id) is not null) return;
 
         try
         {
-            await backend.Subscriptions.DeleteFolderAsync(row.Agent, row.Id);
+            await backend.Subscriptions.DeleteFolderAsync(row.MachineId, row.Agent, row.Id);
         }
         catch (BackendException error)
         {

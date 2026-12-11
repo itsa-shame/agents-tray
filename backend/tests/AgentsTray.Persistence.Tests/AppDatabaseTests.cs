@@ -6,9 +6,9 @@ public class AppDatabaseTests
 {
     private static readonly string[] Tables =
     [
-        "accounts", "agent_versions", "default_accounts", "general_settings", "history_folders", "hotkeys",
-        "launch_agents", "launch_arguments", "launch_choices", "launch_configs", "launch_methods", "launch_variables",
-        "pinned_sessions", "tile_looks"
+        "accounts", "agent_versions", "default_accounts", "folder_mappings", "general_settings", "history_folders",
+        "hotkeys", "launch_agents", "launch_arguments", "launch_choices", "launch_configs", "launch_methods",
+        "launch_variables", "machines", "pinned_sessions", "tile_looks"
     ];
 
     [Fact]
@@ -101,5 +101,11 @@ public class AppDatabaseTests
         Assert.Equal(["id", "position", "flag", "value", "agent", "config_id"],
             SqliteProbe.Strings(database.FilePath,
                 "select name from pragma_table_info('launch_arguments') order by cid"));
+        Assert.Equal(["machine_id", "position", "name", "address", "port", "user", "identity_file", "known_build"],
+            SqliteProbe.Strings(database.FilePath, "select name from pragma_table_info('machines') order by cid"));
+        Assert.Equal(
+            ["machine_id", "local_folder", "server_folder", "ignores", "line_endings", "exchanged_refs"],
+            SqliteProbe.Strings(database.FilePath,
+                "select name from pragma_table_info('folder_mappings') order by cid"));
     }
 }

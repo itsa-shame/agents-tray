@@ -55,14 +55,14 @@ final class AppActions: CardActions {
             ? recent.accountId ?? AppActions.mainId(recent.agent)
             : accounts.defaultFor(.claude)?.id ?? AppActions.mainId(.claude)
         launch(LaunchRequest(folder: recent.cwd, accountId: account, resumeSessionId: recent.sessionId,
-                             agent: recent.agent))
+                             agent: recent.agent, machineId: recent.machineId))
     }
 
     /// The session's runner first (`sessions.focus`: it brings its own terminal forward where it can), else the tab is
     /// looked for here (AgentActions.FocusAsync).
     func focus(_ session: SessionRow) {
         Task {
-            let handled = await runnerFocused(session.pid)
+            let handled = await runnerFocused(session.machineId, session.pid)
             var focused = handled
             if !focused { focused = await focusSession?(session) ?? false }
             ClientLog.shared.information("focus: pid \(session.pid) \(focused ? "brought forward" : "not found") "
@@ -71,9 +71,9 @@ final class AppActions: CardActions {
         }
     }
 
-    private func runnerFocused(_ pid: Int) async -> Bool {
+    private func runnerFocused(_ machineId: String?, _ pid: Int) async -> Bool {
         do {
-            return try await backend.api.sessions.focus(pid: pid).handled
+            return try await backend.api.sessions.focus(machineId: machineId, pid: pid).handled
         } catch {
             ClientLog.shared.warning("focus: the runner of pid \(pid) could not be asked: \(error.localizedDescription)")
             return false
@@ -135,7 +135,8 @@ final class AppActions: CardActions {
     }
 
     func setTileLook(_ id: String, _ look: TileLook) {
-        change { [backend] in try await backend.api.settings.setTileLook(id: id, look: look) }
+        let machineId = machineOf(id)
+        change { [backend] in try await backend.api.settings.setTileLook(machineId: machineId, id: id, look: look) }
     }
 
     func showAllTiles() {
@@ -143,14 +144,18 @@ final class AppActions: CardActions {
     }
 
     func setTileConfig(agent: AgentKind, accountId: String, choice: String?) {
+        let machineId = machineOf(accountId)
         change { [backend] in
-            try await backend.api.settings.setSubscriptionConfig(agent: agent, accountId: accountId, choice: choice)
+            try await backend.api.settings.setSubscriptionConfig(machineId: machineId, agent: agent,
+                                                                 accountId: accountId, choice: choice)
         }
     }
 
     func setTileLaunch(agent: AgentKind, accountId: String, appId: String?) {
+        let machineId = machineOf(accountId)
         change { [backend] in
-            try await backend.api.settings.setSubscriptionLaunch(agent: agent, accountId: accountId, appId: appId)
+            try await backend.api.settings.setSubscriptionLaunch(machineId: machineId, agent: agent,
+                                                                 accountId: accountId, appId: appId)
         }
     }
 
@@ -221,6 +226,11 @@ final class AppActions: CardActions {
     }
 
     // MARK: Helpers
+
+    /// The machine of a tile's subscription, which the card's menus name by its id; nil = this computer.
+    private func machineOf(_ accountId: String) -> String? {
+        backend.state.accounts.find(accountId)?.machineId
+    }
 
     /// The id of an agent's main subscription.
     static func mainId(_ agent: AgentKind) -> String {

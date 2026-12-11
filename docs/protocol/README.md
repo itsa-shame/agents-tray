@@ -31,9 +31,32 @@ samples (`Samples.cs`) and the clients' copies of them (`frontend/linux/tests/fi
 `frontend/macos/Tests/Fixtures/`). A field added with a null default is read by older clients as left out; they keep
 working without a version change.
 
-Version now: **2** (2: launch methods: `launch.apps`, `launch.installHelper`, `settings.setSubscriptionLaunch`,
-`launch.helperSilent`, the `appMissing` and `helperMissing` launch outcomes). Added since without a version change:
-`launch.settled` and `started`'s `launchId`, `helperSilence`'s `launch`, `launchApp`'s `restartPending`.
+Version now: **3** (3: machines, [below](#machines): `machines.list`, a `machineId` on sessions, subscriptions,
+installs, launch configurations and usage and on every call about one of them, the `machineUnavailable` error; 2: launch
+methods: `launch.apps`, `launch.installHelper`, `settings.setSubscriptionLaunch`, `launch.helperSilent`, the
+`appMissing` and `helperMissing` launch outcomes). Added to 2 without a version change: `launch.settled` and
+`started`'s `launchId`, `helperSilence`'s `launch`, `launchApp`'s `restartPending`.
+
+## Machines
+
+Agents run on a machine: this computer, or a server added in the settings and reached over SSH
+(`docs/remote-agents/PLAN.md`). A client talks to its local backend only; that backend answers for every machine.
+
+- This computer's id is `local`. It always exists and is never stored; [`machines.list`](methods.md#machineslist) gives it
+  first, then the servers.
+- What belongs to a machine carries its id as `machineId`: [ActiveSession](types.md#activesession),
+  [RecentSession](types.md#recentsession), [Account](types.md#account), [AccountUsage](types.md#accountusage),
+  [AgentInstall](types.md#agentinstall), [AgentInstalls](types.md#agentinstalls),
+  [AgentLaunchConfigs](types.md#agentlaunchconfigs). An absent (or null) `machineId` is this computer; the backend
+  leaves this computer's out. A session is named by its machine and its `pid`; a subscription's id is unique within its
+  machine, so a client keys what it shows by machine and id.
+- A call about one of them names the machine: a `machineId` parameter ([methods.md](methods.md)), or the `machineId` of
+  the value it takes ([SessionStop](types.md#sessionstop), [LaunchRequest](types.md#launchrequest),
+  [AgentInstall](types.md#agentinstall), [RecentSession](types.md#recentsession), the draft's launch configurations).
+  Absent or null is this computer; `local` names it too. A client sends back the `machineId` the value came with.
+- A call naming a machine the backend cannot act on fails with `machineUnavailable` ([Errors](#errors)) and does
+  nothing, there or here. In protocol 3 that is every machine but this computer: the backend has no connection to
+  servers yet, and an id it does not know is refused the same way.
 
 ## The backend process
 
@@ -65,7 +88,7 @@ backend's own) and tries the channel every 100 ms for up to 20 s.
 The first message on a connection is `hello`, with the [BackendHello](types.md#backendhello) itself as `params`:
 
 ```json
-{"jsonrpc":"2.0","id":1,"method":"hello","params":{"protocol":1,"client":"agents-tray (macOS)","build":"0.8.0+<commit>"}}
+{"jsonrpc":"2.0","id":1,"method":"hello","params":{"protocol":3,"client":"agents-tray (macOS)","build":"0.8.0+<commit>"}}
 ```
 
 The answer is a [BackendWelcome](types.md#backendwelcome): the backend's protocol and build, its data folder and
@@ -118,6 +141,7 @@ JSON-RPC 2.0 over the channel:
 | `network` | A download (a version list) failed or was cut off |
 | `invalidArgument` | The call named something the backend does not know (an install it no longer finds) |
 | `failed` | Anything else; the message says what |
+| `machineUnavailable` | The call named a machine the backend cannot act on (not this computer, not a server it is connected to, or an id it does not know); nothing was done ([Machines](#machines)) |
 
 Clients add `unavailable` of their own: no backend could be reached, or the connection ended before the answer.
 
@@ -164,3 +188,5 @@ The backend writes and reads every type the same way (`ProtocolJson.Options`):
 - **Domain's collections** have wire shapes of their own, which [types.md](types.md) shows in their place: tile looks a
   map from the account id, history folders `{pinned, hidden}`, pinned sessions an array, version preferences and launch
   configurations maps from the agent, version choices `{installs, freezes}`.
+- **Left out:** the settings' stored servers and folder mappings stay in the backend (`WireOmissions`): a published
+  [AppConfig](types.md#appconfig) never has them, and the backend ignores them in one it reads.

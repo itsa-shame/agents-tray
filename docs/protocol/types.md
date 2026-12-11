@@ -243,6 +243,7 @@ A subscription of Claude, Codex or Antigravity. Claude's main one is Claude Code
 | `protectedToken` | string | yes |  |
 | `createdAt` | date-time |  |  |
 | `agent` | [AgentKind](#agentkind) |  |  |
+| `machineId` | string | yes | The machine the subscription belongs to; left out for this computer. Ids are unique within a machine. |
 
 ### AccountUsage
 
@@ -254,6 +255,7 @@ The known limits of a subscription or agent login, newest values first observed 
 | `windows` | [UsageWindow](#usagewindow)[] |  |  |
 | `observedAt` | date-time |  |  |
 | `plan` | string | yes | The plan the source reported (Codex, Antigravity); Claude's comes from its credentials. |
+| `machineId` | string | yes | The machine of the subscription; left out for this computer. |
 
 ### AccountsChange
 
@@ -294,6 +296,7 @@ A running agent session as the card shows it.
 | `startedAt` | date-time |  |  |
 | `procStart` | integer | yes |  |
 | `agent` | [AgentKind](#agentkind) |  |  |
+| `machineId` | string | yes | The machine the session runs on; left out for this computer. With `pid` it names the session. |
 
 ### AgentFeed
 
@@ -317,6 +320,7 @@ One install of an agent: how it was installed, the file the tray would run, its 
 | `version` | string | yes |  |
 | `keptVersions` | string[] |  |  |
 | `packageId` | string | yes |  |
+| `machineId` | string | yes | The machine the install is on; left out for this computer. |
 
 ### AgentInstalls
 
@@ -328,6 +332,7 @@ Every install of one agent found on the machine, in the order they were found.
 | `installs` | [AgentInstall](#agentinstall)[] |  |  |
 | `onPath` | string | yes | What a terminal runs for the agent's command: the first match on PATH, or null. |
 | `daemonVersion` | string | yes |  |
+| `machineId` | string | yes | The machine the installs were found on; left out for this computer. |
 
 ### AgentLaunchConfigs
 
@@ -338,6 +343,7 @@ One agent's configurations in their order, the agent's default (null = none: a p
 | `items` | [LaunchConfig](#launchconfig)[] |  |  |
 | `defaultId` | string | yes |  |
 | `subscriptions` | map&lt;string, string&gt; |  |  |
+| `machineId` | string | yes | The machine whose agent these configurations launch; left out for this computer. |
 
 ### AgentVersionPref
 
@@ -350,7 +356,7 @@ One agent's choices on the versions page: the install the tray runs (its executa
 
 ### AppConfig
 
-The app's settings, stored in the settings database (AgentsTray.Persistence): the plain values in general_settings, each collection in a table of its own.
+The app's settings, stored in the settings database (AgentsTray.Persistence): the plain values in general_settings, each collection in a table of its own. The stored servers and folder mappings are not on the wire ([README](README.md#json)): `machines.list` gives the machines.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
@@ -632,6 +638,18 @@ Start an agent in `Folder`, optionally resuming a session. The subscription (`Ac
 | `agent` | [AgentKind](#agentkind) |  |  |
 | `signIn` | boolean |  | Run the agent's sign-in instead (Codex: `codex login`; Antigravity: `agy`, which asks itself). |
 | `configId` | string | yes | The agent's launch configuration (flags, variables) the CLI looks up in the settings; null = none. |
+| `machineId` | string | yes | The machine the agent runs on (the subscription's); left out for this computer. |
+
+### Machine
+
+A machine agents run on: this computer (`id` `local`, always there, never stored), or a Debian or Ubuntu server added in the settings and reached over SSH ([README](README.md#machines)). Whether it is this computer is not written: a client compares the id with `local`.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  | `local`, or a server's id: lower-case letters, digits and dashes, at most 40. |
+| `name` | string |  | This computer's host name, a server's name as it was given. |
+| `endpoint` | [SshEndpoint](#sshendpoint) | yes | How the tray reaches the server; left out for this computer. |
+| `knownBuild` | string | yes | The build of the server part last found there (`<Version>+<commit>`); left out while none is known, and for this computer. |
 
 ### PinnedSession
 
@@ -677,6 +695,7 @@ A finished session that can be resumed.
 | `cwd` | string |  |  |
 | `lastActivity` | date-time |  |  |
 | `agent` | [AgentKind](#agentkind) |  |  |
+| `machineId` | string | yes | The machine the session ran on (resuming runs there); left out for this computer. |
 | `accountId` | string | yes |  |
 | `promptText` | string |  |  |
 | `contextPercent` | integer | yes |  |
@@ -723,6 +742,7 @@ A running session to stop: its process, checked to be the same one the card show
 | `procStart` | integer | yes |  |
 | `startedAt` | date-time |  |  |
 | `sessionId` | string | yes |  |
+| `machineId` | string | yes | The session's machine; left out for this computer. |
 
 ### SessionStopOutcome.Failed
 
@@ -793,6 +813,17 @@ Settings changed in the settings window and not saved yet, like an IDE's: Apply 
 | `terminalApp` | [TerminalAppChoice](#terminalappchoice) | yes |  |
 | `methods` | [LaunchMethods](#launchmethods) | yes |  |
 | `stop` | [StopAction](#stopaction) | yes |  |
+
+### SshEndpoint
+
+How the tray reaches a server over SSH once it is set up: never a key's content or a password.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `address` | string |  | A host name or an IP address. |
+| `port` | integer |  | 22 unless set. |
+| `user` | string |  | The user it logs in as (the service user, `agents-tray`). |
+| `identityFile` | string | yes | The private key's full path on this computer; left out = the SSH agent or the user's SSH configuration. |
 
 ### SwitchPlan.RemoveFiles
 

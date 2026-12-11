@@ -15,7 +15,8 @@ namespace AgentsTray.Protocol.Json;
 /// <summary>
 ///     How the protocol writes Domain's models: camelCase names, enums as camelCase strings (also as dictionary keys),
 ///     nulls left out, computed properties (no setter) not written, Domain's collections through
-///     <see cref="DomainWire" />, its closed hierarchies with a <c>"kind"</c> (<see cref="DomainPolymorphism" />). The
+///     <see cref="DomainWire" />, its closed hierarchies with a <c>"kind"</c> (<see cref="DomainPolymorphism" />), what
+///     stays in the backend left out (<see cref="WireOmissions" />). The
 ///     metadata comes from <see cref="ProtocolJsonContext" /> only, never from reflection, so a NativeAOT client and the
 ///     backend agree byte for byte.
 /// </summary>
@@ -35,7 +36,9 @@ public static class ProtocolJson
         {
             IgnoreReadOnlyProperties = true,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-            TypeInfoResolver = ProtocolJsonContext.Default.WithAddedModifier(DomainPolymorphism.Apply)
+            TypeInfoResolver = ProtocolJsonContext.Default
+                .WithAddedModifier(DomainPolymorphism.Apply)
+                .WithAddedModifier(WireOmissions.Apply)
         };
         foreach (var converter in EnumConverters()) options.Converters.Add(converter);
         foreach (var converter in DomainWire.Converters) options.Converters.Add(converter);

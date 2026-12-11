@@ -30,9 +30,10 @@ internal sealed class RemoteSettingsApi(RemoteBackend backend) : ISettingsApi
         return backend.CallAsync(BackendProtocol.SettingsSetHotkey, RpcArgs.Of("action", action, "hotkey", hotkey));
     }
 
-    public Task SetTileLookAsync(string id, TileLook look)
+    public Task SetTileLookAsync(string? machineId, string id, TileLook look)
     {
-        return backend.CallAsync(BackendProtocol.SettingsSetTileLook, RpcArgs.Of("id", id, "look", look));
+        return backend.CallAsync(BackendProtocol.SettingsSetTileLook,
+            RpcArgs.Of("machineId", machineId, "id", id, "look", look));
     }
 
     public Task ShowAllTilesAsync()
@@ -65,19 +66,21 @@ internal sealed class RemoteSettingsApi(RemoteBackend backend) : ISettingsApi
         return backend.CallAsync(BackendProtocol.SettingsTogglePinnedSession, RpcArgs.Of("session", session));
     }
 
-    public Task SetSubscriptionConfigAsync(AgentKind agent, string accountId, string? choice)
+    public Task SetSubscriptionConfigAsync(string? machineId, AgentKind agent, string accountId, string? choice)
     {
-        return backend.CallAsync(BackendProtocol.SettingsSetSubscriptionConfig, RpcArgs.Of("agent", agent, "accountId", accountId, "choice", choice));
+        return backend.CallAsync(BackendProtocol.SettingsSetSubscriptionConfig,
+            RpcArgs.Of("machineId", machineId, "agent", agent, "accountId", accountId, "choice", choice));
     }
 
-    public Task SetVersionPrefAsync(AgentKind agent, AgentVersionPref pref)
+    public Task SetVersionPrefAsync(string? machineId, AgentKind agent, AgentVersionPref pref)
     {
-        return backend.CallAsync(BackendProtocol.SettingsSetVersionPref, RpcArgs.Of("agent", agent, "pref", pref));
+        return backend.CallAsync(BackendProtocol.SettingsSetVersionPref,
+            RpcArgs.Of("machineId", machineId, "agent", agent, "pref", pref));
     }
 
-    public Task SetSubscriptionLaunchAsync(AgentKind agent, string accountId, string? appId)
+    public Task SetSubscriptionLaunchAsync(string? machineId, AgentKind agent, string accountId, string? appId)
     {
         return backend.CallAsync(BackendProtocol.SettingsSetSubscriptionLaunch,
-            RpcArgs.Of("agent", agent, "accountId", accountId, "appId", appId));
+            RpcArgs.Of("machineId", machineId, "agent", agent, "accountId", accountId, "appId", appId));
     }
 }

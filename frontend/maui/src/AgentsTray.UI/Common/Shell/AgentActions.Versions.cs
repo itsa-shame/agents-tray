@@ -1,6 +1,7 @@
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Versions;
 using AgentsTray.Protocol;
@@ -16,7 +17,7 @@ public sealed partial class AgentActions
 {
     public Task<VersionsSnapshot> ScanVersionsAsync()
     {
-        return backend.Installations.SnapshotAsync();
+        return backend.Installations.SnapshotAsync(MachineIds.Local);
     }
 
     public Task<AgentFeed> VersionFeedAsync(AgentKind agent, bool refresh)
@@ -36,18 +37,18 @@ public sealed partial class AgentActions
 
     public Task<IReadOnlyList<InstallMethod>> InstallMethodsAsync(AgentKind agent)
     {
-        return backend.Installations.InstallMethodsAsync(agent);
+        return backend.Installations.InstallMethodsAsync(MachineIds.Local, agent);
     }
 
     public Task<SwitchPlan> PlanInstallAsync(AgentKind agent, InstallMethod method)
     {
-        return backend.Installations.PlanInstallAsync(agent, method);
+        return backend.Installations.PlanInstallAsync(MachineIds.Local, agent, method);
     }
 
     /// <summary>A terminal installing the agent by the method: the CLI plans the command again and runs it.</summary>
     public void InstallAgent(AgentKind agent, InstallMethod method)
     {
-        _ = TellAsync(backend.Launch.InstallAsync(agent, method), T.LaunchError);
+        _ = TellAsync(backend.Launch.InstallAsync(MachineIds.Local, agent, method), T.LaunchError);
     }
 
     public Task<SwitchPlan> PlanUninstallAsync(AgentInstall install)
@@ -86,7 +87,7 @@ public sealed partial class AgentActions
         foreach (var (agent, frozen) in choices.Freezes)
             try
             {
-                var installs = await backend.Installations.SetFreezeAsync(agent, frozen);
+                var installs = await backend.Installations.SetFreezeAsync(MachineIds.Local, agent, frozen);
                 var tray = installs.Chosen(State.Config);
                 SaveVersionPref(agent,
                     State.Config.Versions.For(agent) with { Pinned = frozen ? tray?.Version : null });
@@ -104,7 +105,7 @@ public sealed partial class AgentActions
     /// <summary>A tile's "Configuration": its own choice of its agent's launch configurations.</summary>
     public void SetSubscriptionConfig(AgentKind agent, string accountId, string? choice)
     {
-        Change(() => backend.Settings.SetSubscriptionConfigAsync(agent, accountId, choice));
+        Change(() => backend.Settings.SetSubscriptionConfigAsync(MachineIds.Local, agent, accountId, choice));
     }
 
     private async Task SwitchVersionAsync(AgentInstall install, string version)
@@ -116,6 +117,6 @@ public sealed partial class AgentActions
 
     private void SaveVersionPref(AgentKind agent, AgentVersionPref pref)
     {
-        Change(() => backend.Settings.SetVersionPrefAsync(agent, pref));
+        Change(() => backend.Settings.SetVersionPrefAsync(MachineIds.Local, agent, pref));
     }
 }

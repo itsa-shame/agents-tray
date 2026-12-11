@@ -24,6 +24,14 @@ from ._wire import (
     union_of,
 )
 
+LOCAL_MACHINE_ID = "local"
+"""This computer's machine id (MachineIds.Local): what an absent machineId means."""
+
+
+def is_local_machine(machine_id: str | None) -> bool:
+    """MachineIds.IsLocal: no machine id, or this computer's."""
+    return machine_id is None or machine_id == LOCAL_MACHINE_ID
+
 
 class AccountError(enum.StrEnum):
     NAME_REQUIRED = "nameRequired"
@@ -158,6 +166,7 @@ class Account:
     protected_token: str | None = None
     created_at: datetime
     agent: AgentKind
+    machine_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -166,6 +175,7 @@ class AccountUsage:
     windows: tuple[UsageWindow, ...]
     observed_at: datetime
     plan: str | None = None
+    machine_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -197,6 +207,7 @@ class ActiveSession:
     started_at: datetime
     proc_start: int | None = None
     agent: AgentKind
+    machine_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -214,6 +225,7 @@ class AgentInstall:
     version: str | None = None
     kept_versions: tuple[str, ...]
     package_id: str | None = None
+    machine_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -222,6 +234,7 @@ class AgentInstalls:
     installs: tuple[AgentInstall, ...]
     on_path: str | None = None
     daemon_version: str | None = None
+    machine_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -229,6 +242,7 @@ class AgentLaunchConfigs:
     items: tuple[LaunchConfig, ...]
     default_id: str | None = None
     subscriptions: Mapping[str, str]
+    machine_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -435,6 +449,32 @@ class LaunchRequest:
     agent: AgentKind
     sign_in: bool
     config_id: str | None = None
+    machine_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Machine:
+    """AgentsTray.Domain.Config.Machines.Machine: this computer (id "local") or a server reached over SSH."""
+
+    id: str
+    name: str
+    endpoint: SshEndpoint | None = None
+    known_build: str | None = None
+
+    @property
+    def is_local(self) -> bool:
+        """Not on the wire: this computer is the machine whose id is "local"."""
+        return self.id == LOCAL_MACHINE_ID
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SshEndpoint:
+    """AgentsTray.Domain.Config.Machines.SshEndpoint: how the tray reaches a server; never a key or a password."""
+
+    address: str
+    port: int
+    user: str
+    identity_file: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -474,6 +514,7 @@ class RecentSession:
     used_tokens: int | None = None
     window_tokens: int | None = None
     model: str | None = None
+    machine_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -502,6 +543,7 @@ class SessionStop:
     proc_start: int | None = None
     started_at: datetime
     session_id: str | None = None
+    machine_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -687,6 +729,7 @@ register(
         Field("protected_token", "protectedToken", opt(STR)),
         Field("created_at", "createdAt", DATETIME),
         Field("agent", "agent", enum_of(AgentKind)),
+        Field("machine_id", "machineId", opt(STR)),
     ),
 )
 register(
@@ -696,6 +739,7 @@ register(
         Field("windows", "windows", list_of(obj(UsageWindow))),
         Field("observed_at", "observedAt", DATETIME),
         Field("plan", "plan", opt(STR)),
+        Field("machine_id", "machineId", opt(STR)),
     ),
 )
 register(
@@ -730,6 +774,7 @@ register(
         Field("started_at", "startedAt", DATETIME),
         Field("proc_start", "procStart", opt(INT)),
         Field("agent", "agent", enum_of(AgentKind)),
+        Field("machine_id", "machineId", opt(STR)),
     ),
 )
 register(
@@ -749,6 +794,7 @@ register(
         Field("version", "version", opt(STR)),
         Field("kept_versions", "keptVersions", list_of(STR)),
         Field("package_id", "packageId", opt(STR)),
+        Field("machine_id", "machineId", opt(STR)),
     ),
 )
 register(
@@ -758,6 +804,7 @@ register(
         Field("installs", "installs", list_of(obj(AgentInstall))),
         Field("on_path", "onPath", opt(STR)),
         Field("daemon_version", "daemonVersion", opt(STR)),
+        Field("machine_id", "machineId", opt(STR)),
     ),
 )
 register(
@@ -766,6 +813,7 @@ register(
         Field("items", "items", list_of(obj(LaunchConfig))),
         Field("default_id", "defaultId", opt(STR)),
         Field("subscriptions", "subscriptions", dict_of(STR, STR)),
+        Field("machine_id", "machineId", opt(STR)),
     ),
 )
 register(
@@ -985,6 +1033,16 @@ register(
         Field("agent", "agent", enum_of(AgentKind)),
         Field("sign_in", "signIn", BOOL),
         Field("config_id", "configId", opt(STR)),
+        Field("machine_id", "machineId", opt(STR)),
+    ),
+)
+register(
+    Machine,
+    (
+        Field("id", "id", STR),
+        Field("name", "name", STR),
+        Field("endpoint", "endpoint", opt(obj(SshEndpoint))),
+        Field("known_build", "knownBuild", opt(STR)),
     ),
 )
 register(
@@ -1028,6 +1086,7 @@ register(
         Field("used_tokens", "usedTokens", opt(INT)),
         Field("window_tokens", "windowTokens", opt(INT)),
         Field("model", "model", opt(STR)),
+        Field("machine_id", "machineId", opt(STR)),
     ),
 )
 register(
@@ -1060,6 +1119,7 @@ register(
         Field("proc_start", "procStart", opt(INT)),
         Field("started_at", "startedAt", DATETIME),
         Field("session_id", "sessionId", opt(STR)),
+        Field("machine_id", "machineId", opt(STR)),
     ),
 )
 register(
@@ -1113,6 +1173,15 @@ register(
         Field("terminal_app", "terminalApp", opt(obj(TerminalAppChoice))),
         Field("methods", "methods", opt(obj(LaunchMethods))),
         Field("stop", "stop", opt(enum_of(StopAction))),
+    ),
+)
+register(
+    SshEndpoint,
+    (
+        Field("address", "address", STR),
+        Field("port", "port", INT),
+        Field("user", "user", STR),
+        Field("identity_file", "identityFile", opt(STR)),
     ),
 )
 register(

@@ -20,4 +20,8 @@ public sealed record LaunchRequest(
     string? ResumeSessionId,
     AgentKind Agent = AgentKind.Claude,
     bool SignIn = false,
-    string? ConfigId = null);
+    string? ConfigId = null)
+{
+    /// <summary>The machine the agent runs on (the subscription's); null = this computer.</summary>
+    public string? MachineId { get; init; }
+}

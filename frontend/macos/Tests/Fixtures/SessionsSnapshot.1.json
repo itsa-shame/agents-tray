@@ -23,7 +23,8 @@
       "cwd": "/home/user/Projects/importer",
       "accountId": "codex",
       "startedAt": "2026-11-17T11:45:20+00:00",
-      "agent": "codex"
+      "agent": "codex",
+      "machineId": "build-server"
     }
   ],
   "error": "one agent could not be read",
@@ -59,6 +60,7 @@
       "cwd": "/home/user/Projects/api",
       "lastActivity": "2026-11-17T10:03:20+00:00",
       "agent": "codex",
+      "machineId": "build-server",
       "accountId": "codex-team",
       "promptText": "net10",
       "model": "gpt"

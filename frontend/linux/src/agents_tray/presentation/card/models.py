@@ -68,6 +68,7 @@ class AccountRow:
     launch_app: the app a launch on this subscription opens (its own method, else the default, else the system's
     terminal): the tile's corner shows its icon; None until the apps are known, or when the chosen app is gone.
     launch_tip: the tooltip's line naming the launch method ("Starts in: Rider 2026.3"); "" while it is not known.
+    machine_id: the machine of the subscription; None = this computer. Calls about it name it.
     """
 
     id: str
@@ -84,6 +85,7 @@ class AccountRow:
     config_tip: str = ""
     launch_app: LaunchApp | None = None
     launch_tip: str = ""
+    machine_id: str | None = None
 
     @property
     def has_config(self) -> bool:
@@ -166,7 +168,9 @@ class AccountRow:
 
     def new_agent_request(self, folder: str) -> LaunchRequest:
         """ "New agent" with this tile selected: its agent, on this subscription."""
-        return LaunchRequest(folder=folder, account_id=self.id, agent=self.agent, sign_in=False)
+        return LaunchRequest(
+            folder=folder, account_id=self.id, agent=self.agent, sign_in=False, machine_id=self.machine_id
+        )
 
     def _busiest(self, window: LimitWindow) -> LimitRow | None:
         """The window's row with the highest percent; the first of equals, as LINQ's MaxBy."""
@@ -192,6 +196,7 @@ class RecentRow:
     account_id: the Codex subscription whose folder holds the thread; resuming runs there.
     last_activity: when the session was last active: a pin remembers it.
     is_pinned: pinned to the top of Recent (config pinned_sessions): a pin replaces the history glyph.
+    machine_id: the machine the session ran on (resuming runs there); None = this computer.
     """
 
     session_id: str
@@ -203,6 +208,7 @@ class RecentRow:
     last_activity: datetime = field(default_factory=lambda: datetime.min.replace(tzinfo=UTC))
     tip: SessionTip = EMPTY_TIP
     is_pinned: bool = False
+    machine_id: str | None = None
 
     @property
     def is_not_pinned(self) -> bool:
@@ -218,12 +224,16 @@ class RecentRow:
             agent=self.agent,
             account_id=self.account_id,
             prompt_text="",
+            machine_id=self.machine_id,
         )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SessionRow:
-    """A running session. waiting: the agent waits for a tool call to be approved."""
+    """A running session. waiting: the agent waits for a tool call to be approved.
+
+    machine_id: the machine the session runs on; None = this computer. With pid it names the session.
+    """
 
     pid: int
     proc_start: int | None
@@ -240,3 +250,4 @@ class SessionRow:
     agent: AgentKind = AgentKind.CLAUDE
     waiting: bool = False
     tip: SessionTip = EMPTY_TIP
+    machine_id: str | None = None

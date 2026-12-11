@@ -1,4 +1,5 @@
 using AgentsTray.Backend.Errors;
+using AgentsTray.Backend.Machines;
 using AgentsTray.Core.Services.Installations;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
@@ -8,18 +9,19 @@ namespace AgentsTray.Backend.Api;
 
 /// <summary>
 ///     The installations API over the installation service: scans, plans (which look for the package managers' tools)
-///     and the freeze on a thread-pool thread.
+///     and the freeze on a thread-pool thread. This computer's installs only: another machine's are refused
+///     (<see cref="MachineGuard" />); the version lists are the same for every machine.
 /// </summary>
-public sealed class InstallationsApi(IInstallationService installations) : IInstallationsApi
+public sealed class InstallationsApi(IInstallationService installations, MachineGuard machines) : IInstallationsApi
 {
-    public Task<VersionsSnapshot> SnapshotAsync(CancellationToken cancel = default)
+    public Task<VersionsSnapshot> SnapshotAsync(string? machineId, CancellationToken cancel = default)
     {
-        return BackendErrors.OffThread(installations.Snapshot, cancel);
+        return machines.OnLocal(machineId, () => BackendErrors.OffThread(installations.Snapshot, cancel));
     }
 
-    public Task<AgentInstalls> ScanAsync(AgentKind agent, CancellationToken cancel = default)
+    public Task<AgentInstalls> ScanAsync(string? machineId, AgentKind agent, CancellationToken cancel = default)
     {
-        return BackendErrors.OffThread(() => installations.Scan(agent), cancel);
+        return machines.OnLocal(machineId, () => BackendErrors.OffThread(() => installations.Scan(agent), cancel));
     }
 
     public Task<AgentFeed?> CachedFeedAsync(AgentKind agent)
@@ -32,32 +34,35 @@ public sealed class InstallationsApi(IInstallationService installations) : IInst
         return BackendErrors.RunAsync(() => Task.Run(() => installations.FeedAsync(agent, refresh, cancel), cancel));
     }
 
-    public Task<IReadOnlyList<InstallMethod>> InstallMethodsAsync(AgentKind agent)
+    public Task<IReadOnlyList<InstallMethod>> InstallMethodsAsync(string? machineId, AgentKind agent)
     {
-        return BackendErrors.OffThread(() => installations.InstallMethods(agent));
+        return machines.OnLocal(machineId, () => BackendErrors.OffThread(() => installations.InstallMethods(agent)));
     }
 
-    public Task<SwitchPlan> PlanInstallAsync(AgentKind agent, InstallMethod method)
+    public Task<SwitchPlan> PlanInstallAsync(string? machineId, AgentKind agent, InstallMethod method)
     {
-        return BackendErrors.OffThread(() => installations.PlanInstall(agent, method));
+        return machines.OnLocal(machineId,
+            () => BackendErrors.OffThread(() => installations.PlanInstall(agent, method)));
     }
 
     public Task<SwitchPlan> PlanSwitchAsync(AgentInstall install, string version)
     {
-        return BackendErrors.OffThread(() => installations.PlanSwitch(install, version));
+        return machines.OnLocal(install.MachineId,
+            () => BackendErrors.OffThread(() => installations.PlanSwitch(install, version)));
     }
 
     public Task<SwitchPlan> PlanUninstallAsync(AgentInstall install)
     {
-        return BackendErrors.OffThread(() => installations.PlanUninstall(install));
+        return machines.OnLocal(install.MachineId,
+            () => BackendErrors.OffThread(() => installations.PlanUninstall(install)));
     }
 
-    public Task<AgentInstalls> SetFreezeAsync(AgentKind agent, bool frozen)
+    public Task<AgentInstalls> SetFreezeAsync(string? machineId, AgentKind agent, bool frozen)
     {
-        return BackendErrors.OffThread(() =>
+        return machines.OnLocal(machineId, () => BackendErrors.OffThread(() =>
         {
             installations.SetFreeze(agent, frozen);
             return installations.Scan(agent);
-        });
+        }));
     }
 }

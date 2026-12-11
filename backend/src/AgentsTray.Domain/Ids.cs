@@ -23,9 +23,19 @@ public static partial class Ids
     /// </summary>
     public static string AccountIdFor(string name, IEnumerable<string> takenIds)
     {
+        return UniqueSlug(name, "account", MaxAccountSlugLength, takenIds);
+    }
+
+    /// <summary>
+    ///     A slug of <paramref name="name" /> (lower-case letters, digits and dashes, at most
+    ///     <paramref name="maxLength" />; <paramref name="fallback" /> when nothing is left), with "-2", "-3"… when it is
+    ///     among <paramref name="takenIds" />.
+    /// </summary>
+    internal static string UniqueSlug(string name, string fallback, int maxLength, IEnumerable<string> takenIds)
+    {
         var slug = NotSlugChars().Replace(name.ToLowerInvariant(), "-").Trim('-');
-        slug = slug.Length > MaxAccountSlugLength ? slug[..MaxAccountSlugLength].Trim('-') : slug;
-        slug = slug.Length == 0 ? "account" : slug;
+        slug = slug.Length > maxLength ? slug[..maxLength].Trim('-') : slug;
+        slug = slug.Length == 0 ? fallback : slug;
         var taken = takenIds.ToHashSet(StringComparer.Ordinal);
         if (!taken.Contains(slug)) return slug;
 

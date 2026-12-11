@@ -29,7 +29,7 @@ _log = logging.getLogger(__name__)
 
 class VersionActions(AgentActionsCore):
     async def scan_versions(self) -> VersionsSnapshot:
-        return await self._backend.installations.snapshot()
+        return await self._backend.installations.snapshot(None)
 
     async def version_feed(self, agent: AgentKind, refresh: bool) -> AgentFeed:
         return await self._backend.installations.feed(agent, refresh)
@@ -41,15 +41,15 @@ class VersionActions(AgentActionsCore):
         return await self._backend.installations.plan_switch(install, version)
 
     async def install_methods(self, agent: AgentKind) -> tuple[InstallMethod, ...]:
-        return await self._backend.installations.install_methods(agent)
+        return await self._backend.installations.install_methods(None, agent)
 
     async def plan_install(self, agent: AgentKind, method: InstallMethod) -> SwitchPlan:
-        return await self._backend.installations.plan_install(agent, method)
+        return await self._backend.installations.plan_install(None, agent, method)
 
     def install_agent(self, agent: AgentKind, method: InstallMethod) -> None:
         """A terminal installing the agent by the method: the CLI plans the command again and runs it."""
         spawn(
-            self._tell(self._backend.launch.install(agent, method), self._texts.launch_error),
+            self._tell(self._backend.launch.install(None, agent, method), self._texts.launch_error),
             _log,
             "versions: install",
         )
@@ -85,7 +85,7 @@ class VersionActions(AgentActionsCore):
         or lets it go (a thaw)."""
         for agent, frozen in version_choices.freezes_of(choices).items():
             try:
-                installs = await self._backend.installations.set_freeze(agent, frozen)
+                installs = await self._backend.installations.set_freeze(None, agent, frozen)
                 tray = installations.chosen(installs, self._state.config)
                 tray_version = tray.version if tray is not None else None
                 self._save_version_pref(
@@ -100,7 +100,7 @@ class VersionActions(AgentActionsCore):
     def set_subscription_config(self, agent: AgentKind, account_id: str, choice: str | None) -> None:
         """A tile's "Configuration": its own choice of its agent's launch configurations (None follows the agent's
         default, domain.launch.NONE_CHOICE is none, else a configuration's id)."""
-        self._change(lambda: self._backend.settings.set_subscription_config(agent, account_id, choice))
+        self._change(lambda: self._backend.settings.set_subscription_config(None, agent, account_id, choice))
 
     async def _switch_version(self, install: AgentInstall, version: str) -> None:
         if (
@@ -113,4 +113,4 @@ class VersionActions(AgentActionsCore):
         return version_prefs.pref_for(self._state.config.versions, agent)
 
     def _save_version_pref(self, agent: AgentKind, pref: AgentVersionPref) -> None:
-        self._change(lambda: self._backend.settings.set_version_pref(agent, pref))
+        self._change(lambda: self._backend.settings.set_version_pref(None, agent, pref))

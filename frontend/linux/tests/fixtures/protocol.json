@@ -282,6 +282,14 @@
           "isMain": false,
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude"
+        },
+        {
+          "id": "main",
+          "name": "Main",
+          "isMain": true,
+          "createdAt": "2026-11-17T12:03:20+00:00",
+          "agent": "claude",
+          "machineId": "build-server"
         }
       ],
       "defaultAccountId": "work",
@@ -316,7 +324,8 @@
           "cwd": "/home/user/Projects/importer",
           "accountId": "codex",
           "startedAt": "2026-11-17T11:45:20+00:00",
-          "agent": "codex"
+          "agent": "codex",
+          "machineId": "build-server"
         }
       ],
       "error": "one agent could not be read",
@@ -352,6 +361,7 @@
           "cwd": "/home/user/Projects/api",
           "lastActivity": "2026-11-17T10:03:20+00:00",
           "agent": "codex",
+          "machineId": "build-server",
           "accountId": "codex-team",
           "promptText": "net10",
           "model": "gpt"
@@ -382,7 +392,8 @@
         "2.1.332",
         "2.1.331"
       ],
-      "packageId": "claude-code"
+      "packageId": "claude-code",
+      "machineId": "build-server"
     }
   },
   "versions": {
@@ -401,11 +412,13 @@
                 "2.1.332",
                 "2.1.331"
               ],
-              "packageId": "claude-code"
+              "packageId": "claude-code",
+              "machineId": "build-server"
             }
           ],
           "onPath": "/home/user/.local/bin/claude",
-          "daemonVersion": "1.0.0"
+          "daemonVersion": "1.0.0",
+          "machineId": "build-server"
         }
       ],
       "freezes": {
@@ -649,5 +662,25 @@
       "launch": "0123456789abcdef0123456789abcdef",
       "settlement": "opened"
     }
+  },
+  "machines": {
+    "codec": "list_of(obj(Machine))",
+    "value": [
+      {
+        "id": "local",
+        "name": "workstation"
+      },
+      {
+        "id": "build-server",
+        "name": "Build server",
+        "endpoint": {
+          "address": "203.0.113.10",
+          "port": 22,
+          "user": "agents-tray",
+          "identityFile": "/home/user/.ssh/id_ed25519"
+        },
+        "knownBuild": "0.10.0+0123456789abcdef"
+      }
+    ]
   }
 }

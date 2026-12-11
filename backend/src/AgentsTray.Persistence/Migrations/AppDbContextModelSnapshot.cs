@@ -221,6 +221,85 @@ namespace AgentsTray.Persistence.Migrations
                     b.ToTable("launch_methods", (string)null);
                 });
 
+            modelBuilder.Entity("AgentsTray.Persistence.Entities.Machines.FolderMappingEntity", b =>
+                {
+                    b.Property<string>("MachineId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("machine_id");
+
+                    b.Property<string>("LocalFolder")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("local_folder");
+
+                    b.Property<string>("ExchangedRefs")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("exchanged_refs");
+
+                    b.Property<string>("Ignores")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("ignores");
+
+                    b.Property<string>("LineEndings")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("line_endings");
+
+                    b.Property<string>("ServerFolder")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("server_folder");
+
+                    b.HasKey("MachineId", "LocalFolder")
+                        .HasName("pk_folder_mappings");
+
+                    b.ToTable("folder_mappings", (string)null);
+                });
+
+            modelBuilder.Entity("AgentsTray.Persistence.Entities.Machines.MachineEntity", b =>
+                {
+                    b.Property<string>("MachineId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("machine_id");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("address");
+
+                    b.Property<string>("IdentityFile")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("identity_file");
+
+                    b.Property<string>("KnownBuild")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("known_build");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Port")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("port");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("position");
+
+                    b.Property<string>("User")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("user");
+
+                    b.HasKey("MachineId")
+                        .HasName("pk_machines");
+
+                    b.ToTable("machines", (string)null);
+                });
+
             modelBuilder.Entity("AgentsTray.Persistence.Entities.Settings.GeneralSettingsEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -451,6 +530,16 @@ namespace AgentsTray.Persistence.Migrations
                     b.Navigation("Arguments");
 
                     b.Navigation("Variables");
+                });
+
+            modelBuilder.Entity("AgentsTray.Persistence.Entities.Machines.FolderMappingEntity", b =>
+                {
+                    b.HasOne("AgentsTray.Persistence.Entities.Machines.MachineEntity", null)
+                        .WithMany()
+                        .HasForeignKey("MachineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_folder_mappings_machines_machine_id");
                 });
 #pragma warning restore 612, 618
         }

@@ -11,6 +11,9 @@ public sealed record AccountUsage(
     DateTimeOffset ObservedAt,
     string? Plan = null)
 {
+    /// <summary>The machine of the subscription; null = this computer.</summary>
+    public string? MachineId { get; init; }
+
     public WindowState? FiveHour => Find(LimitWindow.FiveHour);
 
     public WindowState? SevenDay => Find(LimitWindow.Weekly);

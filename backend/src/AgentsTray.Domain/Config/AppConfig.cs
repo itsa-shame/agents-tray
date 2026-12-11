@@ -1,4 +1,5 @@
 using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
 
@@ -67,6 +68,29 @@ public sealed record AppConfig(
 
     /// <summary>What Stop closes besides ending the agent (general_settings.stop_action).</summary>
     public StopAction StopAction { get; init; } = StopAction.CloseTab;
+
+    /// <summary>
+    ///     The servers agents can run on (machines); this computer is not among them, it always exists. Not on the wire:
+    ///     <c>machines.list</c> carries the machines, and a config read without them (null) has none.
+    /// </summary>
+    public StoredMachines Machines
+    {
+        get => _machines;
+        init => _machines = value ?? StoredMachines.None;
+    }
+
+    /// <summary>
+    ///     The local folders kept in step with a copy on a server (folder_mappings). Not on the wire; a config read without
+    ///     them (null) has none.
+    /// </summary>
+    public FolderMappings FolderMappings
+    {
+        get => _folderMappings;
+        init => _folderMappings = value ?? FolderMappings.None;
+    }
+
+    private readonly StoredMachines _machines = StoredMachines.None;
+    private readonly FolderMappings _folderMappings = FolderMappings.None;
 
     /// <summary>English, the user's home folder, a new terminal window, Claude, no folder pinned, the launch presets.</summary>
     public static AppConfig Defaults(string userHome)

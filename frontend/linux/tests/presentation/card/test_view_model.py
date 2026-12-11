@@ -176,8 +176,8 @@ def test_hidden_tiles_leave_the_card_but_not_the_settings() -> None:
     assert [tile.id for tile in settings.tiles] == ["main", "w1"]
     assert view_model.look_of("w1").hidden
     assert actions.calls == [
-        ("set_tile_look", ("main", TileLook(hidden=True, color=TileColor.NONE))),
-        ("set_tile_look", ("main", TileLook(hidden=False, color=TileColor.TEAL))),
+        ("set_tile_look", (None, "main", TileLook(hidden=True, color=TileColor.NONE))),
+        ("set_tile_look", (None, "main", TileLook(hidden=False, color=TileColor.TEAL))),
         ("show_all_tiles", None),
     ]
 

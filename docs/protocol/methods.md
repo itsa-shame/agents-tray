@@ -1,9 +1,21 @@
 # Methods
 
 The backend's methods, by area: `area.method`, the C# API's method name without `Async`, in camelCase. Parameters are
-named (`params` is an object of them, see [README](README.md#messages)); types link to [types.md](types.md). The
+named (`params` is an object of them, see [README](README.md#messages)); types link to [types.md](types.md). A call
+about what belongs to a machine names the machine ([README](README.md#machines)). The
 connection's own methods (`hello`, `backend.exit`), the CLI's `launch.settings` and the notifications are in the
 [README](README.md).
+
+## Machines
+
+### `machines.list`
+
+The machines agents run on: this computer first (id `local`, its host name), then the servers added in the settings, in
+the order they were added ([README](README.md#machines)).
+
+Parameters: none.
+
+Result: [Machine](types.md#machine)[].
 
 ## Sessions
 
@@ -40,13 +52,14 @@ Result: string[].
 
 ### `sessions.focus`
 
-Asks the runner of the session whose process is `pid` (the CLI that started it from the tray, see
+Asks the runner of the session whose process is `pid` on the machine `machineId` (the CLI that started it from the tray, see
 [runner.md](runner.md)) to select its terminal tab. A session started outside the tray has none: not handled, and the
 client looks for the session's window itself. A handled outcome with a `window` leaves bringing that window to the front
 to the client (on Windows only the process with the user's last input may).
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `pid` | integer |
 
 Result: [SessionFocusOutcome](types.md#sessionfocusoutcome).
@@ -54,7 +67,7 @@ Result: [SessionFocusOutcome](types.md#sessionfocusoutcome).
 ### `sessions.stop`
 
 Ends a session's process and every process it started: through the session's runner when it has one (its terminal then
-closes), else the process tree from one snapshot.
+closes), else the process tree from one snapshot. The stop's `machineId` names the session's machine.
 
 | Parameter | Type |
 |---|---|
@@ -68,6 +81,7 @@ Result: [SessionStopOutcome](types.md#sessionstopoutcome).
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `id` | string |
 | `name` | string |
 
@@ -77,6 +91,7 @@ Result: [AccountsChange](types.md#accountschange).
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `id` | string |
 
 Result: [AccountsChange](types.md#accountschange).
@@ -85,6 +100,7 @@ Result: [AccountsChange](types.md#accountschange).
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `id` | string |
 
 Result: [AccountsChange](types.md#accountschange).
@@ -95,6 +111,7 @@ Deletes a removed Codex or Antigravity subscription's folder.
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `id` | string |
 
@@ -106,6 +123,7 @@ What the agent's main folder can copy into a new subscription's folder.
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 
 Result: [SeedItem](types.md#seeditem)[].
@@ -116,6 +134,7 @@ A Codex or Antigravity subscription in a folder of its own, with the chosen item
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `name` | string |
 | `items` | [SeedItem](types.md#seeditem)[] |
@@ -128,6 +147,7 @@ A Claude subscription with its setup token (kept protected).
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `name` | string |
 | `token` | string |
 
@@ -137,7 +157,8 @@ Result: [AccountsChange](types.md#accountschange).
 
 ### `settings.apply`
 
-OK / Apply in the settings: every drafted change in one save.
+OK / Apply in the settings: every drafted change in one save. The draft holds this computer's settings: a
+drafted launch configuration of another machine (its `machineId`) refuses the whole draft.
 
 | Parameter | Type |
 |---|---|
@@ -174,6 +195,7 @@ Result: `null`.
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `id` | string |
 | `look` | [TileLook](types.md#tilelook) |
 
@@ -223,7 +245,7 @@ Result: `null`.
 
 | Parameter | Type |
 |---|---|
-| `session` | [RecentSession](types.md#recentsession) |
+| `session` | [RecentSession](types.md#recentsession): a pin keeps no machine, so only this computer's sessions are pinned |
 
 Result: `null`.
 
@@ -231,6 +253,7 @@ Result: `null`.
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `accountId` | string |
 | `choice` | string \| null |
@@ -241,6 +264,7 @@ Result: `null`.
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `pref` | [AgentVersionPref](types.md#agentversionpref) |
 
@@ -253,6 +277,7 @@ The subscription's own launch method (a [LaunchApp](types.md#launchapp)'s `id`),
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `accountId` | string |
 | `appId` | string \| null |
@@ -265,7 +290,9 @@ Result: `null`.
 
 Every agent's installs and freeze.
 
-Parameters: none.
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 
 Result: [VersionsSnapshot](types.md#versionssnapshot).
 
@@ -273,6 +300,7 @@ Result: [VersionsSnapshot](types.md#versionssnapshot).
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 
 Result: [AgentInstalls](types.md#agentinstalls).
@@ -304,6 +332,7 @@ The ways the agent can be installed on this system.
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 
 Result: [InstallMethod](types.md#installmethod)[].
@@ -312,6 +341,7 @@ Result: [InstallMethod](types.md#installmethod)[].
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `method` | [InstallMethod](types.md#installmethod) |
 
@@ -323,6 +353,8 @@ Result: [SwitchPlan](types.md#switchplan).
 |---|---|
 | `install` | [AgentInstall](types.md#agentinstall) |
 | `version` | string |
+
+The install's `machineId` names its machine.
 
 Result: [SwitchPlan](types.md#switchplan).
 
@@ -340,6 +372,7 @@ Freezes or thaws the agent's own updates; the agent's installs as scanned after 
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `frozen` | boolean |
 
@@ -351,7 +384,8 @@ Result: [AgentInstalls](types.md#agentinstalls).
 
 The agent in the subscription's launch method ([LaunchMethods](types.md#launchmethods): its own, else the default, else
 the system's terminal). A terminal opens with the CLI's `run`; an IDE opens the folder and its helper starts `run` in its
-terminal ([ide-helpers.md](ide-helpers.md)). A sign-in never opens an IDE: it takes the system's terminal.
+terminal ([ide-helpers.md](ide-helpers.md)). A sign-in never opens an IDE: it takes the system's terminal. The request's `machineId` names the machine the
+agent runs on (the subscription's).
 
 | Parameter | Type |
 |---|---|
@@ -364,7 +398,9 @@ IDE lacks the tray's helper.
 
 A terminal running `claude setup-token`, for a new Claude subscription.
 
-Parameters: none.
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 
 Result: [LaunchOutcome](types.md#launchoutcome).
 
@@ -372,6 +408,7 @@ Result: [LaunchOutcome](types.md#launchoutcome).
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `method` | [InstallMethod](types.md#installmethod) |
 

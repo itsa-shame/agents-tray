@@ -36,6 +36,7 @@ public enum CardRows {
             percentText: percent.map { Formatting.percent(Double($0)) } ?? "—",
             warn: (percent ?? 0) >= contextWarnPercent, cwd: session.cwd)
         row.agent = session.agent
+        row.machineId = session.machineId
         row.waiting = session.status == .waiting
         row.tip = SessionTips.active(session, texts: texts, accounts: accounts, now: now)
         return row
@@ -57,6 +58,7 @@ public enum CardRows {
             canRemove: !account.isMain, limits: limits, noDataText: noData,
             updatedText: usage.map { Texts.format(texts.updatedAgo, Formatting.duration(from: $0.observedAt, to: now, texts)) } ?? "")
         row.agent = account.agent
+        row.machineId = account.machineId
         row.planName = plan
         return row
     }
@@ -72,6 +74,7 @@ public enum CardRows {
         var row = RecentRow(sessionId: recent.sessionId, title: recent.title, details: parts.joined(separator: separator),
                             cwd: recent.cwd)
         row.agent = recent.agent
+        row.machineId = recent.machineId
         row.accountId = recent.accountId
         row.lastActivity = recent.lastActivity
         row.isPinned = pinned

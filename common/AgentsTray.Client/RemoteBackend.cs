@@ -17,6 +17,8 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
 {
     public IBackendState State => _state;
 
+    public IMachinesApi Machines { get; }
+
     public ISessionsApi Sessions { get; }
 
     public ISubscriptionsApi Subscriptions { get; }
@@ -41,6 +43,7 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
         _connection = connection;
         _logger = logger;
         _state = new RemoteState(welcome);
+        Machines = new RemoteMachinesApi(this);
         Sessions = new RemoteSessionsApi(this);
         Subscriptions = new RemoteSubscriptionsApi(this);
         Settings = new RemoteSettingsApi(this);

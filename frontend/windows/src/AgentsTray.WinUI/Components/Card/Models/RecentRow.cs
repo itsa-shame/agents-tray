@@ -9,6 +9,9 @@ public sealed record RecentRow(string SessionId, string Title, string Details, s
 {
     public AgentKind Agent { get; init; } = AgentKind.Claude;
 
+    /// <summary>The machine the session ran on (resuming runs there); null = this computer. Calls about it name it.</summary>
+    public string? MachineId { get; init; }
+
     /// <summary>The Codex subscription whose folder holds the thread; resuming runs there.</summary>
     public string? AccountId { get; init; }
 
@@ -29,6 +32,7 @@ public sealed record RecentRow(string SessionId, string Title, string Details, s
     /// <summary>The session back from the row, for a pin.</summary>
     public RecentSession ToSession()
     {
-        return new RecentSession(SessionId, Title, Cwd, LastActivity) { Agent = Agent, AccountId = AccountId };
+        return new RecentSession(SessionId, Title, Cwd, LastActivity)
+            { Agent = Agent, AccountId = AccountId, MachineId = MachineId };
     }
 }

@@ -4,6 +4,7 @@ using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
@@ -45,6 +46,7 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(RunnerFocusResult))]
 [JsonSerializable(typeof(RunnerStopResult))]
 // Results.
+[JsonSerializable(typeof(IReadOnlyList<Machine>))]
 [JsonSerializable(typeof(AccountsChange))]
 [JsonSerializable(typeof(AgentFeed))]
 [JsonSerializable(typeof(AgentInstalls))]
