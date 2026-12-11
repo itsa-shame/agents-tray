@@ -39,6 +39,8 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\backend\src\AgentsTray.Domain\AgentsTray.Domain.csproj"/>
         <ProjectReference Include="..\..\..\backend\src\AgentsTray.Core\AgentsTray.Core.csproj"/>
+        <!-- The wire of a played server backend (docs/testing/harness/remote.md): the protocol's own models and JSON. -->
+        <ProjectReference Include="..\..\..\common\AgentsTray.Protocol\AgentsTray.Protocol.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

@@ -7,7 +7,8 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0-resolute
 ARG NODE_VERSION=24.22.1
 ARG PNPM_VERSION=12.18.0
 
-# HTTPS mirrors, no proxy caching and retries: plain-HTTP index files can arrive stale ("Hash Sum mismatch").
+# HTTPS mirrors, no proxy caching and retries: plain-HTTP index files can arrive stale ("Hash Sum mismatch"). git: the
+# folder mappings of remote agents run it, here and on the sandbox's fake servers (docs/testing/harness/remote.md).
 RUN sed -i 's|http://\(archive\|security\)\.ubuntu\.com|https://\1.ubuntu.com|g' /etc/apt/sources.list.d/ubuntu.sources \
     && printf 'Acquire::Retries "5";\nAcquire::http::No-Cache "true";\nAcquire::https::No-Cache "true";\n' \
         > /etc/apt/apt.conf.d/80-e2e \
@@ -15,7 +16,7 @@ RUN sed -i 's|http://\(archive\|security\)\.ubuntu\.com|https://\1.ubuntu.com|g'
     && apt-get install -y --no-install-recommends \
         python3 python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 libgl1-mesa-dri libegl1 \
         xvfb xauth dbus dbus-x11 \
-        fonts-dejavu-core ca-certificates curl xz-utils procps \
+        fonts-dejavu-core ca-certificates curl xz-utils procps git \
     && rm -rf /var/lib/apt/lists/*
 
 RUN arch="$(dpkg --print-architecture | sed 's/amd64/x64/')" \
