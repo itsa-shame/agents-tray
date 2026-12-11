@@ -61,6 +61,9 @@ public func folderName(of path: String) -> String {
 extension ActiveSession {
     public var working: Bool { status == .busy }
 
+    /// A server's session in the tray's tmux that waits for a terminal here to attach again (`detached`).
+    public var isDetached: Bool { detached == true }
+
     public var folderName: String { AgentsTrayPresentation.folderName(of: cwd) }
 }
 

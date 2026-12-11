@@ -55,7 +55,7 @@ public sealed class RemoteAgentsTests(ServerPackage package, ITestOutputHelper o
         await CliControlManagesTheServersClaudeAsync(backend, machine);
         await SetupTokenAndSignInRunThereAsync(backend, server, machine);
         await UsageAndSessionsComeThroughAsync(backend, server, machine);
-        await WhatCannotWorkYetIsRefusedAsync(backend, machine);
+        await AFocusWithNoTerminalAndAnUnknownMachineAsync(backend, machine);
         await KilledGoneAndFrozenServersHoldNothingBackAsync(backend, server, machine);
         await AnotherBuildNeedsAnUpdateAsync(backend, server, driver, machine);
         await RemovingTheMachineDropsItsDataAsync(backend, machine);
@@ -172,18 +172,18 @@ public sealed class RemoteAgentsTests(ServerPackage package, ITestOutputHelper o
         await UntilScanAsync(backend, s => s.Sessions.All(x => x.MachineId != machine.Id));
     }
 
-    /// <summary>Starting an agent and a session's focus on a server are a later stage's: refused, nothing started here.</summary>
-    private static async Task WhatCannotWorkYetIsRefusedAsync(TestBackend backend, ServerMachine machine)
+    /// <summary>
+    ///     (R5 starts agents there and focuses their terminals: RemoteSessionsTests.) A server's session no terminal here
+    ///     shows is not handled and opens nothing; a machine nobody set up is refused before anything runs.
+    /// </summary>
+    private static async Task AFocusWithNoTerminalAndAnUnknownMachineAsync(TestBackend backend, ServerMachine machine)
     {
         var terminals = backend.Terminals.Count;
-        var launch = await Assert.ThrowsAsync<BackendException>(() => backend.Client.Launch.LaunchAsync(
-            new LaunchRequest(Home, AccountsState.MainId, null) { MachineId = machine.Id }));
-        var focus = await Assert.ThrowsAsync<BackendException>(() => backend.Client.Sessions.FocusAsync(machine.Id, 1));
+        var focus = await backend.Client.Sessions.FocusAsync(machine.Id, 1);
         var unknown = await Assert.ThrowsAsync<BackendException>(() =>
             backend.Client.Installations.SnapshotAsync("nowhere"));
 
-        Assert.Equal(BackendErrorCode.Unsupported, launch.Code);
-        Assert.Equal(BackendErrorCode.Unsupported, focus.Code);
+        Assert.Equal(SessionFocusOutcome.NotHandled, focus);
         Assert.Equal(BackendErrorCode.MachineUnavailable, unknown.Code);
         Assert.Equal(terminals, backend.Terminals.Count);
     }

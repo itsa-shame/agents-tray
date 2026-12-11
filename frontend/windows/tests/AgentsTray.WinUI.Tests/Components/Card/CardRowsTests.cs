@@ -74,6 +74,22 @@ public class CardRowsTests
     }
 
     [Fact]
+    public void A_server_s_session_no_terminal_here_shows_is_marked_detached_after_its_folder()
+    {
+        var server = Session() with { MachineId = "build", Launch = "0123456789abcdef0123456789abcdef" };
+
+        var detached = CardRows.Session(server with { Detached = true }, En, AccountsState.Initial(Now));
+        var russian = CardRows.Session(server with { Detached = true }, Ru, AccountsState.Initial(Now));
+        var attached = CardRows.Session(server, En, AccountsState.Initial(Now));
+
+        Assert.True(detached.Detached);
+        Assert.EndsWith("· site · detached", detached.Details, StringComparison.Ordinal);
+        Assert.EndsWith("· отключена", russian.Details, StringComparison.Ordinal);
+        Assert.False(attached.Detached);
+        Assert.DoesNotContain("detached", attached.Details, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_server_s_tile_is_keyed_by_its_machine_and_starts_on_it()
     {
         var local = CardRows.Account(Account.Main(Now), null, null, true, En, Now);

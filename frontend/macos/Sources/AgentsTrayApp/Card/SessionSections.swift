@@ -47,7 +47,7 @@ struct SessionLine: View {
             }
             Spacer(minLength: CardStyle.gap)
             if hovered {
-                // A server's session has no window here yet and its folder is the server's: Stop only.
+                // A server's session: its folder is the server's, a click on the line reaches its terminal: Stop only.
                 if row.isLocal {
                     RowButton(id: "focus", symbol: "macwindow", help: model.texts.goToWindow) { model.focus(row) }
                     RowButton(id: "open-folder", symbol: "folder", help: model.texts.openFolder) { model.openFolder(row.cwd) }
@@ -81,7 +81,8 @@ struct SessionLine: View {
                  model: [
                      "Row.Title": .string(row.title), "Row.Working": .bool(row.working),
                      "Row.PercentText": .string(row.percentText), "Row.Details": .string(row.details),
-                     "Row.Waiting": .bool(row.waiting), "Row.Pid": .of(row.pid), "Row.Cwd": .string(row.cwd),
+                     "Row.Waiting": .bool(row.waiting), "Row.Detached": .bool(row.detached),
+                     "Row.Pid": .of(row.pid), "Row.Cwd": .string(row.cwd),
                      "Row.SessionId": .string(row.sessionId), "Row.HasPercent": .bool(row.hasPercent),
                      "Row.Percent": .of(row.percent), "Row.Warn": .bool(row.warn), "Row.Agent": .string(wireName(row.agent.rawValue))
                  ],

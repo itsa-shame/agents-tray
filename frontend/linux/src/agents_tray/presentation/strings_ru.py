@@ -87,6 +87,7 @@ STRINGS: Mapping[str, str] = MappingProxyType(
         "DataFolderHelp": "Настройки, подписки, записи строки состояния и логи.",
         "DefaultBadge": "По умолчанию",
         "DefaultFolderMenu": "Папка по умолчанию",
+        "Detached": "отключена",
         "DurationDays": "{0} д",
         "DurationHours": "{0} ч",
         "DurationMinutes": "{0} мин",

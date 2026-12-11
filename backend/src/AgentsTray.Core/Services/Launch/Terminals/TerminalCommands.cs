@@ -1,6 +1,8 @@
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Installations.Plans;
+using AgentsTray.Core.Services.Launch.Ide;
 using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Core.Services.ServerSessions;
 using AgentsTray.Domain;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
@@ -34,9 +36,21 @@ public static class TerminalCommands
 
     /// <summary>
     ///     The CLI arguments that start an agent, after the CLI path: Claude's subscription, or the agent and a
-    ///     subscription besides its main one.
+    ///     subscription besides its main one; for an agent on a server, the server, the launch and, for a new session,
+    ///     the server's folder (<see cref="ServerRun" />).
     /// </summary>
-    internal static List<string> RunArguments(HostOs os, LaunchRequest request)
+    internal static List<string> RunArguments(HostOs os, LaunchRequest request, ServerRun? server = null)
+    {
+        var arguments = AgentArguments(os, request);
+        if (server is null) return arguments;
+
+        arguments.AddRange([AttachCommands.MachineOption, server.MachineId, IdeRequest.LaunchOption, server.LaunchId]);
+        if (server.ServerFolder is { } folder)
+            arguments.AddRange([AttachCommands.NewFlag, AttachCommands.ServerFolderOption, folder]);
+        return arguments;
+    }
+
+    private static List<string> AgentArguments(HostOs os, LaunchRequest request)
     {
         Validate(os, request);
         List<string> arguments = request.Agent == AgentKind.Claude

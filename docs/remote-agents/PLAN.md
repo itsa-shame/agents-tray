@@ -13,7 +13,10 @@ against an Ubuntu 26.04 machine with systemd; the tray's packages carry the serv
 backend keeps a link to every server and merges its subscriptions, settings, installs, usage and sessions into its
 answers, routes calls about them there, runs a server's sign-ins and CLI installs in a local terminal through `ssh -t`;
 verified on Windows, Linux and macOS for the unit suites, against Debian containers and an Ubuntu 26.04 machine for the
-flow); see [State of the stages](#state-of-the-stages). R5 – R10 not started.
+flow), R5 done (agents started on a server in the tray's tmux from every launch method through the local runner,
+detached sessions and `sessions.attach`, Focus and Stop through the local runner, the server terminals in the launch
+methods, the backend kept while a setup runs; S3 measured; verified in Ubuntu 22.04 and 26.04 containers and on an
+Ubuntu 26.04 machine); see [State of the stages](#state-of-the-stages). R6 – R10 not started.
 This file is the hand-over: it holds every decision, what was measured, and the order of work. `AGENTS.md` holds the
 repository's conventions and applies to all of it.
 
@@ -183,7 +186,7 @@ Not exchanged: the index (what is staged), stashes, linked worktrees, submodules
 | Area | Change |
 |---|---|
 | `machines.*` | `list`, `hostKey`, `trustHostKey`, `publicKeys`, `createKey`, `probe`, `setUp`, `update`, `clean`, `remove`, `cancel`, `endSession` (R3); notifications `machines.progress` (setup steps), `machines.changed` (the stored servers now; R4 adds connecting, connected, unreachable, needs update) |
-| Sessions | a machine id on a session; `sessions.stop` / `sessions.focus` take machine + pid; a detached mark; `sessions.attach` |
+| Sessions | a machine id on a session; `sessions.stop` / `sessions.focus` take machine + pid; a detached mark; `sessions.attach` (R5: `ActiveSession.launch` and `detached`, `SessionFocusOutcome.localPid`, `sessions.attach`, `launch.prepareFolder` asked of a server's backend; added to protocol 4 without a version change) |
 | Subscriptions, installs, launch configurations, usage | a machine id on each list and on each call that changes one |
 | `folders.*` | `list`, `map`, `unmap`, `setIgnores`, `resolve`; notification `folders.changed` (state, conflicts) |
 | `relay`, `attach` | new CLI commands; `relay` carries the existing backend protocol unchanged |
@@ -214,13 +217,18 @@ Paths from a survey of the code on 2026-12-10; check each before relying on it.
 
 | Links, merging, routing (R4) | `backend/src/AgentsTray.Backend/Machines/` (MachineLinks, ServerConnection, ServerData, ServerStamps, ServerScanPart, MachineRouter, ServerTerminals, IServerConnector), `Api/MergedState.cs`, `Sessions/ScanMerge.cs`; `backend/src/AgentsTray.Domain/Accounts/SubscriptionKeys.cs`, `Machines/MachineConnection.cs`, `Sessions/ServerScan.cs`, `Launch/LaunchCommand.cs`; `common/AgentsTray.Protocol/Models/ServerSettings.cs`, `BackendStateViews.cs`; `backend/src/AgentsTray.Core/Services/Launch/Commands/MachineCommands.cs`, `Remote/Models/RemoteCommand.cs` (Of), `Remote/Ssh/SshCommandLine.cs` (Terminal); migration `AddMachineKeys`; `backend/tests/AgentsTray.Remote.IntegrationTests/RemoteAgentsTests.cs`, `RealRemoteAgentsTests.cs` |
 
-Every path above was checked on 2026-12-10 (R1, and R2's row after R2) and 2026-12-11 (R3's and R4's rows): each exists.
+| Launch on a server, tmux, detached sessions (R5) | `backend/src/AgentsTray.Core/Services/ServerSessions/` (Tmux\ TrayTmux, TmuxConfiguration + `tmux.conf`, UserScope, AttachEnvironment; AttachCommands, ServerProjects), `Services/Launch/Models/ServerRun.cs`, `LaunchService.LaunchOnServer`, `OpenCommand` with a launch method, `Terminals/*` (`RunArguments` with a server run), `Remote/Ssh/SshCommandLine.cs` (Attach); `backend/src/AgentsTray.Cli/Commands/AttachCommand.cs`, `RunCommand.cs` (`--machine`, `--server-launch`), `Runner/Remote/` (ServerSessionRun, RemoteRunnerPlatform); `backend/src/AgentsTray.Backend/Machines/ServerLaunches.cs`, `IFolderSync.cs` + `NoFolderSync.cs` (R6's seam), `Runners/RunnerRegistry.cs` (FindRemote, ServerLaunchOf), `RunnerActions.cs` (FocusRemoteAsync, StopRemoteAsync), `Api/SessionsApi.cs` (launch names, detached marks, attach), `Api/ServerLaunchApi.cs` (`launch.prepareFolder`), `Rpc/BackendServer.cs` (DesktopIdle); `backend/src/AgentsTray.Domain/Config/Machines/ServerFolders.cs`; `backend/tests/AgentsTray.Remote.IntegrationTests/RemoteSessionsTests.cs`, `RealRemoteSessionsTests.cs`, `PseudoConsole.cs`, `SessionDriver.cs`; `docs/remote-agents/measurements/s3-tmux.md` |
+
+Every path above was checked on 2026-12-10 (R1, and R2's row after R2) and 2026-12-11 (R3's, R4's and R5's rows): each
+exists.
 
 What assumes one machine and must learn about machines: the folder checks (`Directory.Exists`), the search for an
 agent's executable, a session's identity (pid), the runner's search by parent processes, the installs' scans, the
 launch watch's folder comparison, the backend's lifetime. Since R4 a session's identity is machine + pid on the wire and
 in the clients, the installs' scans and the searches run on the server's own backend, and settings name a subscription
-by machine and id; the folder checks, the runner, the launch watch and the lifetime are R5's and R6's.
+by machine and id. Since R5 a launch on a server checks the local folder here and the agent in the server's scan, the
+local runner wraps the server's ssh, the launch watch settles a server launch by its id, and a running setup keeps the
+backend; the folders' synchronization is R6's.
 
 ## Measured
 
@@ -231,6 +239,7 @@ Windows 11 client, Ubuntu 26.04 server, local network.
 | S1 | OpenSSH for Windows 9.5p2 and 10.0p2: with `SSH_ASKPASS_REQUIRE=force` the client asks an `.exe` helper for the password and logs in, with or without `DISPLAY`. A `.cmd` helper is never started. macOS (OpenSSH 10.3p1) and Linux (9.2p1, 9.6p1): the same with a script or the CLI as the helper, also from a path with a space; the prompts are `<user>@<host>'s password: ` and, for keyboard-interactive, `(<user>@<host>) Password: `. |
 | S1b | [measurements/s1b-s6.md](measurements/s1b-s6.md), parts A and B. A password reaches `sudo` through `ssh` without a terminal on Debian 12 / 13 and Ubuntu 22.04 / 24.04 / 26.04, with classic sudo and with sudo-rs, when one ssh call carries the password line and the script on stdin and a fixed wrapper reads exactly one line and exactly N bytes, then feeds the line to `sudo -k -S -p ''` only: 42 of 42 runs right from the Windows client (password sudo, passwordless sudo, root login, not in sudoers, wrong password, a password with quotes, `$`, a backslash and Cyrillic, no sudo), the password in no process's arguments or environment. The plain form (`sudo -S sh -s` with password + script) is unsafe: with a passwordless rule the shell runs the password line as a command and prints it, and a wrong password eats script lines. A validated timestamp does not carry over to the next ssh call. Windows `ssh.exe` 9.5p2 delivered stdin whole up to 1 MB (110 of 110) and crashed at exit in 98 of those runs: the exit code stays in-band. Once a 20 s session from Windows ended early and stopped the remote script with it |
 | S6, the parts without a sign-in | the same file, parts C and D, on Ubuntu 26.04 with logind. tmux survives the last logout without linger while `KillUserProcesses=no` (the default); with `KillUserProcesses=yes` only linger plus `systemd-run --user --scope` survives. `/run/user/<uid>` goes when nothing of the user runs. The three vendors' installers run without a terminal as the service user (33 s, 10 s, 6 s; 1.1 GB in all; no node or unzip), each into `~/.local/bin`, which a plain ssh command does not have on its PATH. Codex's sandbox works there without a sign-in and uses the system `bwrap`. One name, `libssl3`, installs the right library on all five releases. The archive built on Windows had no executable bits |
+| S3, without macOS Terminal | [measurements/s3-tmux.md](measurements/s3-tmux.md); the tray's `tmux.conf` follows it. Windows Terminal 1.25 (OpenSSH for Windows 9.5p2) and Ptyxis 50.1 (VTE 0.84) over `ssh -t` into tmux 3.6 on Ubuntu 26.04, with Claude Code, Codex and Antigravity; tmux 3.2a, 3.3a, 3.4, 3.5a, 3.6 and 3.7c in a pty matrix, the final file also in the five real images. The file loads silently on all six; colours (truecolor via `RGB`), unicode (needs `-u` or a UTF-8 `LANG`, else `_`), titles, focus, bracketed paste, resize, detach and attach again with the same screen work. Shift+Enter is Enter in both terminals whatever tmux does: the agents' newline keys are Ctrl+J (all), `\` + Enter and Alt+Enter (Claude; Alt+Enter is WT's full screen), Ctrl+Enter in WT. Claude and agy ask for modifyOtherKeys and read tmux's xterm form (Ctrl+C, Shift+Tab measured); Codex asks for none. No tmux answers the kitty protocol. OSC 52 reaches the Windows clipboard (from the pane and from tmux's mouse copy), never a VTE terminal. The wheel scrolls tmux's history over Claude and goes to Codex. Right-click opened tmux's pane menu with Kill: unbound. A local `TERM` without terminfo on the server (Ghostty, kitty, Alacritty, foot, WezTerm) makes tmux refuse to start. Once WT's answer to tmux's DA1 query was typed into Claude's input (3.6, 1 of 15 clients, cause open); 3.4 and 3.5a type a split answer whenever its pieces are further apart than `escape-time`: 50 ms now |
 | S2 | Both Windows clients, started windowless from the interactive session: 200 round trips of a 200-byte JSON line through `ssh … cat` without a loss, 1.5 – 2.2 ms each, 0.2 – 0.35 s to connect; exit 0 at once when stdin closes, when the remote command ends with stdin open, and when the server ends first. Started from inside an SSH session of the same Windows machine (no desktop) the client hangs after the channel closes: the relay keeps a kill timeout, and tests on a Windows guest run through an interactive scheduled task |
 
 Mutagen 0.18.1 (`--ignore-vcs`, two-way-safe) and Unison 2.54.0 (`-batch -auto -repeat watch`), a repository of 2,186
@@ -255,7 +264,7 @@ arrive within 60 s (not seen again). Not tested: git on both sides at once, `git
 
 | Id | Question | Needed by |
 |---|---|---|
-| S3 | Each agent's TUI inside tmux through Windows Terminal, macOS Terminal and a Linux emulator: keys (Shift+Enter, Esc), colours, mouse and scrollback, clipboard (OSC 52), resize | R5 |
+| S3, what is left | macOS Terminal (and iTerm2) as the outer terminal of the same tmux session: keys (Option+Enter, Shift+Enter), colours, mouse and scrollback, OSC 52, the title, resize. Also open: IDE terminals (VS Code, JetBrains), a terminal that sends Shift+Enter apart (kitty, Ghostty, WezTerm), the agents' streaming and scrolling once signed in on the server (S6), the cause of the DA1 answer typed into Claude on tmux 3.6 | R7 – R9 (the macOS client) |
 | S4 | Mutagen driven by the tray: an `ssh` given through `MUTAGEN_SSH_PATH` that adds `-F <the tray's config>`; machine-readable state (`sync list` with a template); a lost and restored connection; a laptop's sleep; idle CPU with an IDE open on the folder; macOS and Linux as the local side | R6 |
 | S5 | The history exchange on a real repository: first push, a commit on each side, a branch switch on each side, a rebase, both sides at once; with LF and with CRLF | R6 |
 | S6 | What is left of it, each needing a sign-in: Claude's sign-in in tmux over SSH, `codex login --device-auth`, agy's file token, the status line with the server CLI's path. Also not measured: Debian on a real logind system (a container has none) | R4, R5 |
@@ -834,6 +843,164 @@ Open for later stages:
 - The links reconnect after 1 – 60 s; a laptop waking from sleep waits for the next try (at most 60 s).
 - `machines.changed` comes on every state change, including each failed try while a server is unreachable (at most one a
   second, then far fewer).
+
+### R5 — done 2026-12-11 (not committed)
+
+What is in place:
+
+- **The server's side.** The tray's own tmux (`Core/Services/ServerSessions/Tmux`): socket `<data>/tmux/sessions` and
+  configuration `<data>/tmux/tmux.conf` in a 0700 folder of the server part's data folder; the configuration is embedded
+  in the CLI (`tmux.conf`, version on its first line, every option newer than tmux 3.2a set with `-q`; the reasons line by
+  line in [measurements/s3-tmux.md](measurements/s3-tmux.md)), written when its text differs and read again by a running
+  server. The CLI's **`attach <launch> [--new --cwd <folder>] <agent words>`** (run through `ssh -t`): refuses without a
+  terminal (`TERM=dumb`, redirected stdio: S6), joins the launch's session (`tmux -u … attach-session -t =<id>`), or with
+  `--new` creates it attached to this terminal (its first screen has the terminal's size) running the server's **`run
+  --cwd <folder> … --server-launch <id>`**; the first session starts the tmux server through `systemd-run --user --scope
+  --collect` when a trial scope runs (else plainly); the client gets no `TMUX`, `LANG=C.UTF-8` where the login has no
+  UTF-8 locale, `xterm-256color` for a `TERM` the server has no terminfo for; a session that does not run without `--new`
+  is exit 4 with a line on stderr. A session ends with its `run`; the tmux server with its last session. The server's
+  `run` protects tokens with `TokenProtectors.ForServer` after `OpenSsl.IsAvailable` (a `RefusingTokenProtector`
+  otherwise), puts `~/.local/bin` first on PATH, and attaches with `serverLaunch`; the server's backend names that launch
+  on the session it scans (`ActiveSession.launch`, from the runner above the session's process). `launch.prepareFolder`
+  (`ServerLaunchApi` over `ServerProjects`): `~/projects/<name>` of the service user, 0700, the name
+  `ServerFolders.NameFor` (the folder's own name as a slug, `-`, FNV-1a of its full path in 8 hex digits, lower-cased
+  first where the file system ignores case).
+- **The local side.** `launch.launch` of a server's subscription (not a sign-in) goes to `ServerLaunches`: the server
+  connected or `machineUnavailable` before anything; the local folder must be here (`folderMissing`); the agent must be in
+  the server's last scan (`agentNotFound`); the folder's `FolderMapping` found or made (the server answers the copy's full
+  path; stored through `AppState.UpdateConfig`); **R6's seam** `IFolderSync.WaitForFirstPassAsync` (`NoFolderSync` now:
+  the copy stays empty); the server's own launch configuration of the subscription when the request names none; a
+  one-time pass for the launch (also for terminals); then `LaunchService.LaunchOnServer` opens the subscription's launch
+  method by its key (`<machine>/<id>`) exactly as for a local launch — a terminal of any OS, VS Code, JetBrains or
+  Neovim through the helpers, unchanged (the IDE launch's id is the server launch's) — with the local runner `run
+  --machine <id> --launch <id> --new --server-cwd <copy> <agent words>`; the launch watch settles it by its id.
+  **`ServerSessionRun`** (`Cli/Runner/Remote`): uses the pass up (a restored terminal starts nothing), runs `ssh -F <the
+  tray's config> -t -o ServerAliveInterval=5 -o ServerAliveCountMax=3 agents-tray-<id> -- "exec
+  '.local/lib/agents-tray/current/agents-tray-cli' 'attach' …"` in the Windows job / Unix process group the system's
+  platform prepares (`RemoteRunnerPlatform` over it), attaches to the local backend with `machine` and `launch`, and ends
+  with 0 on ssh's 0 or a stop, with ssh's code after a lost connection (a line says the agent goes on there; no "Press
+  Enter": the runner never waits on a dead terminal), or as a failure that keeps its window when the session was gone
+  (exit 4).
+- **Sessions.** A server's session is named by machine + pid (R4); the local runner ↔ server session link is the launch.
+  `SessionsApi` marks a server's session with a launch that no local runner shows as `detached` (one scan after the
+  terminal went: 2.2 s in the runs); **`sessions.attach`** opens the launch method's terminal or IDE with the same launch
+  and no `--new` (joins; never starts a second agent), in the mapping's local folder (else home). **Focus** of a server's
+  session goes to its local runner (`RunnerActions.FocusRemoteAsync`: Windows selects the tab and names the window; where
+  the runner cannot, `SessionFocusOutcome.localPid` names the runner for the client's own focus, macOS and Linux);
+  **Stop** goes to the server (its runner ends the agent's process group, the tmux session ends, `attach` and ssh exit 0),
+  then `runner.stop` to the local runner, which ends what is left and ends as a stop (the tab closes even when Windows'
+  ssh crashed on its way out; it waits up to 2 s for that stop after a failed ssh). After this computer restarts, the
+  server's sessions come back in its first scan, detached; no terminal opens by itself.
+- **Server terminals** (sign-in, setup-token, CLI install/switch/uninstall): opened in a launch method — a sign-in the
+  subscription's (by key), the others the default — a terminal app only (an IDE or a method not here: the system's
+  terminal, as local sign-ins); `AppTerminals.ForCommand`. A closed terminal ends the command on the server (sshd's
+  hang-up), verified with a real pseudo terminal.
+- **The local backend's lifetime**: a desktop backend stays while a setup, update or clean runs, whatever the clients
+  (`ServerSetupService.IdleSince`, `BackendServer.DesktopIdle`), then ends 3 s after the later of its last client and
+  its last run.
+- **Clients** (all three, minimal): a server tile's New agent launches there (they already sent the machine); a click on
+  a server's session attaches a detached one (`sessions.attach`, handled as a launch) or focuses it (macOS, Linux: by
+  `localPid` as a local session); Stop as before; `detached` in the row model and a plain mark in the details line
+  ("detached" / "отключена", key `Detached`).
+- **Protocol** (4, added without a version change): `ActiveSession.launch` and `detached`, `SessionFocusOutcome.localPid`,
+  `sessions.attach`, `launch.prepareFolder` (a server's backend only), the runner's `machine` and `serverLaunch`; the
+  samples and the clients' fixtures; `docs/protocol` (README, methods, types, runner "A server's session", relay
+  "agents-tray-cli attach", ide-helpers, samples).
+
+Decisions taken here (nothing settled them before):
+
+- **One id for a launch on a server**: it names the tmux session, the local runner's one-time pass and, in an IDE, the
+  helper's launch. `--new` (with the copy's folder) is what allows creating a session; an attach never does, so a
+  terminal restored or a click on a session that just ended starts no second agent. Every launch on a server writes a
+  pass, terminals too.
+- **The server's CLI by its path relative to the home** in the local runner's ssh command, as the relay's (ssh starts
+  the command in the service user's home; no PATH lookup); the server's `run` in the session by its full path through
+  `current`, the agents by theirs.
+- **`attach` waits for tmux as a child** (.NET has no exec); it is the session leader of the server's pseudo terminal, so
+  sshd's hang-up ends it and its tmux client together.
+- **A lost connection ends the run with ssh's code** (Windows Terminal keeps the tab with ssh's message; other terminals
+  close); the keep-alive of that ssh is 5 s × 3 instead of the configuration's 15 s × 3.
+- **Stop goes to the server first**, then to the local runner; a stop the server refuses leaves the terminal as it is.
+- **A server that cannot be reached shows no sessions** (R4's rule kept): nothing can attach to them then; they come back,
+  detached, once it is reached.
+- **macOS and Linux focus** a server's session through `localPid` (the runner's process here), the way they focus a local
+  session; no new runner capability.
+- **The copy's name** is made here (slug + FNV-1a of the path, no cryptography library), and the server only checks and
+  makes it; a mapping is stored with the settings (`state.changed` follows, as R1 noted for the refs).
+- **The launch watch** gives a launch on a server the IDE's time (3½ min), as any launch that carries an id.
+- **Windows Terminal starts its tabs with the user's own environment**, not the launching process's: a sandboxed or
+  test client's terminals there look for the real data folder. The live check therefore uses Console (conhost) as the
+  server's subscriptions' method; the product, with one data folder, is not affected.
+
+What was verified:
+
+- **Windows** (this host, OpenSSH for Windows 9.5p2): every .NET suite (Domain 237, Core 970, Persistence 98,
+  Backend 127, Protocol 26, CLI 95, WinUI 278, UI 255, TestEngine 29, Sandbox 101, the CLI's Docker tests 5); the WinUI
+  client builds with 0 warnings. The Linux client's pytest (1185 passed, 3 skipped), pyright (strict, 0) and ruff (check
+  and format) in a scratch environment.
+- **Linux**: the unit projects in a .NET 10 SDK container (Alpine, 10.0.403) as a non-root user on a copy of the tree,
+  filtered as CI does: Domain 233, Core 933, Persistence 96, Backend 126, Protocol 26, CLI 95.
+- **macOS** (a Mac, arm64, Swift 6.4.2, .NET SDK 10.0.404, from copies in a temp folder, removed afterwards): `swift
+  build` debug and release without warnings, `swift test` protocol 45, presentation 51 (the fixture round trip over 65
+  fixtures); Core 933 (`Paths!=Windows`), CLI 95.
+- **Docker** (`RemoteSessionsTests`, ubuntu:22.04 with tmux 3.2a and ubuntu:26.04 with tmux 3.6, no systemd: the
+  plain start; the server set up through R3's API; everything through the local backend's API, the local runner the
+  real CLI in a Windows pseudo console (ConPTY, no window) running OpenSSH for Windows with `ssh -t`; about 1 min each):
+  a launch there answered `started` with its id, the copy `~/projects/site-<8 hex>` made, the stand-in agent's prompt on
+  the screen and its session in the scan with its launch, attached, 0.7 – 1.2 s after the call; a line typed here read
+  back from tmux's screen; the local ssh killed: the local runner ended, the session detached 2.2 s later, the agent and
+  its tmux session alive; `sessions.attach` opened a terminal on the same launch and it showed the same screen (the
+  typed line); focus answered with the runner's process (no window to select in a pseudo console); a second session of
+  the subscription in the same folder; the server's backend killed: both sessions back with their launches in 6.5 –
+  6.8 s; one agent ending by itself (`exit`): its local runner exited 0, its tmux session and scan row gone; the other
+  stopped from here: `stopped`, the local runner exited 0 within 0.16 s, the agent, its tmux session and every server
+  `run` gone; a launch while the server's part was moved away: `machineUnavailable`, no terminal; a `claude
+  setup-token` terminal closed: nothing of it left on the server; at the end no tmux server left. R4's
+  `RemoteAgentsTests` (its refusal step replaced: focus of a session no terminal shows is not handled) and R2's relay
+  on four images passed again.
+- **A real system** (`RealRemoteSessionsTests`, the Ubuntu 26.04 machine of R3 and R4 with logind, systemd 259, linger
+  set by the setup; a throwaway sudo login made for the run and removed after it): set up with the three agents by their
+  vendors' installers (46 s); each agent, not signed in, started there through the local backend's API and the local
+  runner in a pseudo console: Claude Code's theme picker, Codex's and Antigravity's sign-in screens drawn in the tray's
+  tmux; Codex's and Antigravity's sessions in the scan with their launch (Claude writes no session file before a sign-in,
+  so it was attached by its launch); the local ssh killed; every login session of the service user ended
+  (`loginctl terminate-session`, the relay's included): the tmux session lived on, the tmux server in
+  `user@<uid>.service/app.slice/run-….scope` (`systemd-run --user --scope`), the link back and the session in the scan
+  detached; attached again (`sessions.attach`, else by its launch): the same first screen; stopped (from here for Codex
+  and Antigravity; through tmux for Claude): the local runner ended with 0, the tmux session gone. The full clean
+  afterwards: 3 differences against the snapshot, none the tray's (a desktop JVM's file, a udev worker).
+- **Windows Terminal on a Windows 11 machine as the local side** (the runner only: this checkout's CLI, self-contained,
+  with an isolated home and the tray's SSH files copied there; no backend on that machine; the server set up by a
+  sandboxed backend on this host with a throwaway key, Codex only): a real Windows Terminal window (an interactive
+  scheduled task) ran `run --machine … --launch … --new` and showed Codex's sign-in screen from the server's tmux, the
+  tab titled with the server's host name; an arrow key moved its selection; closing the window left no ssh or CLI on the
+  Windows machine and the session running there; a new window without `--new` attached and showed the same screen (the
+  moved selection); Stop from the sandboxed backend ended the session and the Windows Terminal window closed by itself
+  (ssh exited 0). The server was cleaned and the Windows machine's files and task removed.
+
+What was not verified:
+
+- macOS Terminal, iTerm2 and the other macOS and Linux terminal apps as the local side of a server's session, and the
+  IDE helpers (VS Code, JetBrains, Neovim) with a server's launch (their command is unchanged: the tray's CLI with `run`);
+  macOS and Linux as the local side at all (unit tests only: the Unix runner platform over ssh, `localPid`).
+- The clients against a backend with a server (no e2e run, no client started): their view models have unit tests. The
+  live check below is for that, with a sign-in and a prompt.
+- A signed-in agent's streaming and scrolling in the tray's tmux on a server (S3 ran one Codex prompt outside the tray's
+  flow), `KillUserProcesses=yes`, Debian with logind, arm64, OpenSSH for Windows 10.x, a slow or lossy network (only the
+  keep-alive's arithmetic: 5 s × 3).
+- CI (no job runs the remote tests; R10).
+
+Open for later stages:
+
+- **R6**: `IFolderSync` gets Mutagen's first pass (the launch waits there; the button shows it); the copy is empty until
+  then, so an agent on a server sees an empty folder; mappings are made by the first launch (`ServerLaunches.MappingAsync`)
+  and never removed but with their machine; `launch.prepareFolder` makes the folder only (no `git init`).
+- **R7 – R9**: the detached mark as a visual mark, the machine mark on session rows, a busy state while an attach opens;
+  the Settings › Machines pages; the clients' session menus for a server's session (Attach as an item).
+- Windows' ssh sometimes crashes at its exit: a session that ended by itself then leaves Windows Terminal's tab open with
+  the crash code (a stop does not: the local runner ends as a stop). A `--status` check of the session after such an
+  exit would tell an ended session from a lost connection.
+- `KillUserProcesses=yes`, Debian with logind, arm64 and macOS Terminal as the local terminal: not measured.
 
 ### For R2, from S7
 

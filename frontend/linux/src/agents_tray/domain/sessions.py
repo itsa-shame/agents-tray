@@ -52,6 +52,11 @@ def working(session: ActiveSession) -> bool:
     return session.status == SessionStatus.BUSY
 
 
+def is_detached(session: ActiveSession) -> bool:
+    """ActiveSession.IsDetached: a server's session waits on its server for a terminal to attach (detached)."""
+    return session.detached is True
+
+
 def folder_name(session: ActiveSession | RecentSession) -> str:
     """ActiveSession.FolderName / RecentSession.FolderName: the name of the session's folder."""
     return folder_name_of(session.cwd)

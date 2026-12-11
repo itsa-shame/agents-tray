@@ -4,7 +4,8 @@ import Testing
 @testable import AgentsTrayProtocol
 
 /// Protocol 4's samples (Tests/Fixtures, docs/protocol/samples.md) read with their values: a server's connection, its
-/// part of a scan, its own settings, its subscriptions by key, its pins, the commands its terminals would run.
+/// part of a scan, its own settings, its subscriptions by key, its pins, the commands its terminals would run, its
+/// sessions in the tray's tmux and their focus.
 struct RemoteDataTests {
     @Test func theProtocolIsFour() throws {
         #expect(BackendProtocol.version == 4)
@@ -60,6 +61,33 @@ struct RemoteDataTests {
         #expect(try read(ServerSettings.self, "ServerSettings.1.json") == server)
         #expect(try read(BackendWelcome.self, "BackendWelcome.1.json").state == state)
         #expect(!String(decoding: try WireJSON.encoder().encode(state), as: UTF8.self).contains("protectedToken"))
+    }
+
+    @Test func aServersSessionInTheTraysTmuxNamesItsLaunchAndSaysWhenItIsDetached() throws {
+        let snapshot = try read(SessionsSnapshot.self, "SessionsSnapshot.1.json")
+        let local = snapshot.sessions[0]
+        let server = snapshot.sessions[1]
+
+        #expect(server.machineId == "build-server")
+        #expect(server.launch == "0123456789abcdef0123456789abcdef")
+        #expect(server.detached == true)
+        #expect(local.launch == nil)
+        #expect(local.detached == nil)
+        let written = String(decoding: try WireJSON.encoder().encode(local), as: UTF8.self)
+        #expect(!written.contains("launch"))
+        #expect(!written.contains("detached"))
+    }
+
+    @Test func aFocusOfAServersSessionNamesTheLocalProcessWhoseTerminalShowsIt() throws {
+        let handled = try read(SessionFocusOutcome.self, "SessionFocusOutcome.1.json")
+        let shownHere = try read(SessionFocusOutcome.self, "SessionFocusOutcome.3.json")
+
+        #expect(shownHere == SessionFocusOutcome(handled: false, localPid: 52010))
+        #expect(handled.localPid == nil)
+        #expect(handled.window == 2_753_736)
+        #expect(!String(decoding: try WireJSON.encoder().encode(handled), as: UTF8.self).contains("localPid"))
+        #expect(BackendMethod.sessionsAttach == "sessions.attach")
+        #expect(BackendMethod.launchPrepareFolder == "launch.prepareFolder")
     }
 
     @Test func aLaunchCommandIsACommandOrARefusal() throws {

@@ -13,7 +13,8 @@ final class AppActions: CardActions {
     /// Opens the settings on the Method page of a subscription.
     var showMethods: ((AgentKind, String) -> Void)?
     var showHistory: (() -> Void)?
-    var focusSession: ((SessionRow) async -> Bool)?
+    /// Brings the terminal of a process here forward (its tty's tab); true when one was.
+    var focusTerminal: ((Int) async -> Bool)?
     /// The launch methods the app knows (names in the messages).
     var launchApps: (() -> LaunchAppsSnapshot?)?
     /// An agent's launch was answered as started, with its id: the card waits for `launch.settled`.
@@ -33,7 +34,7 @@ final class AppActions: CardActions {
         launch(tile.newAgentRequest(folder: folder ?? config.defaultFolder))
     }
 
-    /// The agent on its default subscription, on that subscription's machine (a server's is refused there for now).
+    /// The agent on its default subscription, on that subscription's machine.
     func newAgent(folder: String?, agent: AgentKind) {
         let account = backend.state.accounts.defaultFor(agent)
         launch(LaunchRequest(folder: folder ?? config.defaultFolder, accountId: account?.id ?? AppActions.mainId(agent),
@@ -63,28 +64,52 @@ final class AppActions: CardActions {
                              agent: recent.agent, machineId: recent.machineId))
     }
 
-    /// The session's runner first (`sessions.focus`: it brings its own terminal forward where it can), else the tab is
-    /// looked for here (AgentActions.FocusAsync).
+    /// A click on a session's line (SessionFocusPlan): a server's detached session gets a terminal attached again;
+    /// otherwise the backend is asked first (`sessions.focus`: the session's runner brings its terminal forward where it
+    /// can), then the tab of this computer's session, or of the local runner showing a server's, is looked for here.
     func focus(_ session: SessionRow) {
-        // A server's session has no window here yet: nothing to look for (a pid here would be another process).
-        guard session.isLocal else { return }
-        Task {
-            let handled = await runnerFocused(session.machineId, session.pid)
-            var focused = handled
-            if !focused { focused = await focusSession?(session) ?? false }
-            ClientLog.shared.information("focus: pid \(session.pid) \(focused ? "brought forward" : "not found") "
-                + "through \(handled ? "its runner" : "a window search")")
+        switch SessionFocusPlan.first(session) {
+        case .attach:
+            ClientLog.shared.information("focus: \(Self.name(session)) is detached: attaching a terminal")
+            startLaunch { [backend] in
+                try await backend.api.sessions.attach(machineId: session.machineId, pid: session.pid)
+            }
+        case .askBackend:
+            Task {
+                let outcome = await askBackend(session)
+                await follow(SessionFocusPlan.after(outcome, row: session), session)
+            }
+        }
+    }
+
+    private func askBackend(_ session: SessionRow) async -> SessionFocusOutcome? {
+        do {
+            return try await backend.api.sessions.focus(machineId: session.machineId, pid: session.pid)
+        } catch {
+            ClientLog.shared.warning("focus: the runner of \(Self.name(session)) could not be asked: "
+                + error.localizedDescription)
+            return nil
+        }
+    }
+
+    private func follow(_ next: SessionFocusPlan.FollowUp, _ session: SessionRow) async {
+        switch next {
+        case .done:
+            ClientLog.shared.information("focus: \(Self.name(session)) brought forward through its runner")
+        case .nothing:
+            ClientLog.shared.information("focus: \(Self.name(session)) is shown by no terminal here")
+        case .findTerminal(let pid):
+            let focused = await focusTerminal?(pid) ?? false
+            let through = pid == session.pid ? "a window search" : "a window search for local pid \(pid)"
+            ClientLog.shared.information("focus: \(Self.name(session)) \(focused ? "brought forward" : "not found") "
+                + "through \(through)")
             if !focused { await Dialogs.shared.alert(texts.windowNotFound, session.title) }
         }
     }
 
-    private func runnerFocused(_ machineId: String?, _ pid: Int) async -> Bool {
-        do {
-            return try await backend.api.sessions.focus(machineId: machineId, pid: pid).handled
-        } catch {
-            ClientLog.shared.warning("focus: the runner of pid \(pid) could not be asked: \(error.localizedDescription)")
-            return false
-        }
+    /// A session as the log names it: its pid, after its server.
+    private static func name(_ session: SessionRow) -> String {
+        session.isLocal ? "pid \(session.pid)" : "server \(session.machineId ?? "") pid \(session.pid)"
     }
 
     func stop(_ session: SessionRow) {
@@ -242,11 +267,16 @@ final class AppActions: CardActions {
         }
     }
 
-    /// Every agent's launch (New agent, its folders, a tile's menu, the tray menu, Resume): one answered as started
-    /// with an id is waited on until its agent opens.
+    /// Every agent's launch (New agent, its folders, a tile's menu, the tray menu, Resume).
     private func launch(_ request: LaunchRequest) {
-        run(texts.launchError) { [backend, weak self] in
-            let outcome = try await backend.api.launch.launch(request: request)
+        startLaunch { [backend] in try await backend.api.launch.launch(request: request) }
+    }
+
+    /// A launch, or a terminal attached again to a server's session: one answered as started with an id is waited on
+    /// until its agent opens; what went wrong is told as a launch's.
+    private func startLaunch(_ request: @escaping @MainActor () async throws -> LaunchOutcome) {
+        run(texts.launchError) { [weak self] in
+            let outcome = try await request()
             if case .started(let started) = outcome, let id = started.launchId { self?.onLaunchStarted?(id) }
             return outcome
         }

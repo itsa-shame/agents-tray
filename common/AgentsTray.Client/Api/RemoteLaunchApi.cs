@@ -98,6 +98,11 @@ internal sealed class RemoteLaunchApi(RemoteBackend backend) : ILaunchApi
         return backend.CallAsync<LaunchCommand>(BackendProtocol.LaunchUninstallCommand, RpcArgs.Of("install", install));
     }
 
+    public Task<string> PrepareFolderAsync(string name)
+    {
+        return backend.CallAsync<string>(BackendProtocol.LaunchPrepareFolder, RpcArgs.Of("name", name));
+    }
+
     internal void OnScriptFailed(ScriptFailure failure)
     {
         ScriptFailed?.Invoke(this, failure);

@@ -212,9 +212,12 @@ Result: string[].
 Asks the runner of the session whose process is `pid` on this computer (the CLI that started it from the tray, see
 [runner.md](runner.md)) to select its terminal tab. A session started outside the tray has none: not handled, and the
 client looks for the session's window itself. A handled outcome with a `window` leaves bringing that window to the front
-to the client (on Windows only the process with the user's last input may). A server's session has no terminal here
-yet (its local runner comes with a later stage): `unsupported`, and the client looks for no window (a pid here is
-another process).
+to the client (on Windows only the process with the user's last input may). A server's session in the tray's tmux
+is shown by a terminal here, its local runner ([runner.md](runner.md#a-servers-session)): the backend asks that runner
+(Windows: its tab selected, its window named); where the runner cannot select it (macOS, Linux) the outcome is not
+handled and names the runner's process here (`localPid`), whose terminal the client brings forward as it does for a
+session of this computer. A server's session no terminal here shows is not handled and has no `localPid` (a detached
+one is attached instead: [`sessions.attach`](#sessionsattach)); the client never looks for a server's pid here.
 
 | Parameter | Type |
 |---|---|
@@ -227,13 +230,34 @@ Result: [SessionFocusOutcome](types.md#sessionfocusoutcome).
 
 Ends a session's process and every process it started: through the session's runner when it has one (its terminal then
 closes), else the process tree from one snapshot. The stop's `machineId` names the session's machine: a server's stop
-goes to that server's backend.
+goes to that server's backend, whose runner ends the agent's process group, so its tmux session ends and the local
+terminal's ssh with it; once stopped (or no longer running) there, the local runner that showed it is told to end as a
+success too (its tab closes, a stuck ssh is ended).
 
 | Parameter | Type |
 |---|---|
 | `stop` | [SessionStop](types.md#sessionstop) |
 
 Result: [SessionStopOutcome](types.md#sessionstopoutcome).
+
+### `sessions.attach`
+
+A terminal here that attaches again to a server's session in the tray's tmux which no terminal shows
+([ActiveSession](types.md#activesession) `detached`: closed, its connection lost, this computer restarted): the
+subscription's launch method opens the local runner as for a launch ([`launch.launch`](#launchlaunch)) with the
+session's launch and no folder's copy, so it joins the running session and starts nothing new; its folder here is the
+local folder mapped to the session's folder there, else the home folder. Answered `started` with the session's launch
+id; `launch.settled` follows when its runner attaches. A session that ended meanwhile: the terminal says so and keeps its
+window until Enter.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string: the server ([README](README.md#machines)) |
+| `pid` | integer: the session's process there |
+
+Result: [LaunchOutcome](types.md#launchoutcome). Errors: `invalidArgument` for this computer's session, a pid the
+server's last scan did not show, or a session the tray did not start (no `launch`); `machineUnavailable` when the
+server is not connected.
 
 ## Subscriptions
 
@@ -563,8 +587,16 @@ Result: [AgentInstalls](types.md#agentinstalls).
 The agent in the subscription's launch method ([LaunchMethods](types.md#launchmethods): its own, else the default, else
 the system's terminal). A terminal opens with the CLI's `run`; an IDE opens the folder and its helper starts `run` in its
 terminal ([ide-helpers.md](ide-helpers.md)). A sign-in never opens an IDE: it takes the system's terminal. The request's `machineId` names the machine the
-agent runs on (the subscription's). On a server a sign-in (`signIn`) runs in the system's terminal here through `ssh -t`
-([Terminals on a server](#terminals-on-a-server)); starting an agent there is refused as `unsupported` (a later stage).
+agent runs on (the subscription's). On a server a sign-in (`signIn`) runs in a terminal here through `ssh -t`
+([Terminals on a server](#terminals-on-a-server)). Any other launch on a server starts the agent there
+(`docs/remote-agents/PLAN.md`, Launching): the local folder's copy on the server is found or made (a folder mapping;
+`launch.prepareFolder` below; its files are synchronized from stage R6 on), the server's own launch configuration of the
+subscription is taken when the request names none, and the subscription's launch method here (by its key,
+`<machineId>/<id>`) opens the local runner, `run --machine <id> --launch <launch id> --new --server-cwd <copy>`
+([runner.md](runner.md#a-servers-session)), which attaches to the launch's new tmux session there. Answered `started`
+with the launch id (`launch.settled` follows); `folderMissing` for a local folder that is not there, `agentNotFound`
+when the server's last scan does not have the agent installed; a server that is not connected is `machineUnavailable`
+and nothing opens here.
 
 | Parameter | Type |
 |---|---|
@@ -668,7 +700,8 @@ Result: [HelperInstallOutcome](types.md#helperinstalloutcome).
 
 A sign-in, `claude setup-token` and a CLI's install, switch or uninstall on a server run in a terminal on this computer
 (`docs/remote-agents/PLAN.md`, Launching): the local backend asks the server's backend what it would run (one of the
-methods below, which clients do not call), then opens the system's terminal (as for this computer's installs) running
+methods below, which clients do not call), then opens a terminal (a sign-in: the subscription's launch method, by its
+key; the others: the default method; an IDE or a method that is not here: the system's terminal) running
 `ssh -F <the tray's SSH configuration> -t agents-tray-<id> -- <the command>`, the command POSIX-quoted: `cd` into the
 service user's home, `env` with the command's variables, then the program by its absolute path (never the login shell's
 PATH). The command's PATH puts the tray's `~/.local/bin` first, the Antigravity CLI's commands carry its freeze, and
@@ -687,3 +720,12 @@ this computer.
 | `launch.installCommand` | `agent`, `method` [InstallMethod](types.md#installmethod) | `<cli> install --agent <agent> --method <method>` |
 | `launch.switchCommand` | `install` [AgentInstall](types.md#agentinstall), `version` string | `<cli> switch --agent <agent> --install <path> --to <version>` |
 | `launch.uninstallCommand` | `install` [AgentInstall](types.md#agentinstall) | `<cli> uninstall --agent <agent> --install <path>` |
+
+Closing such a terminal (or losing its connection) ends the command on the server too: sshd closes the command's pseudo
+terminal and the hang-up ends it and what it started.
+
+Also asked of a server's backend only, before an agent starts there:
+
+| Method | Parameters | Result |
+|---|---|---|
+| `launch.prepareFolder` | `name` string: a copy's name, `<the folder's own name as a slug>-<8 hex digits of its path>` | string: the copy's full path, `~/projects/<name>` of the service user, made (0700) when missing; `invalidArgument` for another name. A desktop's backend refuses it as `unsupported` |

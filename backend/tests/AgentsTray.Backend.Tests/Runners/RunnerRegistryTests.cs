@@ -64,6 +64,37 @@ public sealed class RunnerRegistryTests
         Assert.Null(looping.Find(7, RunnerProtocol.CanFocus));
     }
 
+    [Fact]
+    public void A_server_s_session_belongs_to_the_local_runner_of_its_machine_and_launch_the_newest_first()
+    {
+        const string launch = "0123456789abcdef0123456789abcdef";
+        _registry.Attach(Connection(), Runner(300, 301) with { Launch = launch, Machine = "build" });
+        _registry.Attach(Connection(),
+            Runner(400, 401, RunnerProtocol.CanStop) with
+            {
+                Launch = launch, Machine = "build", StartedAt = DateTimeOffset.UnixEpoch.AddMinutes(1)
+            });
+
+        Assert.Equal(400, _registry.FindRemote("build", launch, null)?.Info.Pid);
+        Assert.Equal(300, _registry.FindRemote("build", launch, RunnerProtocol.CanFocus)?.Info.Pid);
+        Assert.True(_registry.Shows("build", launch));
+        Assert.False(_registry.Shows("lab", launch));
+        Assert.Null(_registry.FindRemote("build", "fedcba9876543210fedcba9876543210", null));
+    }
+
+    [Fact]
+    public void A_server_s_runner_names_the_launch_of_its_session_and_nothing_else_does()
+    {
+        const string launch = "0123456789abcdef0123456789abcdef";
+        Assert.Null(_registry.ServerLaunchOf(102));
+
+        Attach(200, 201);
+        _registry.Attach(Connection(), Runner(100, 101) with { ServerLaunch = launch });
+
+        Assert.Equal(launch, _registry.ServerLaunchOf(102));
+        Assert.Null(_registry.ServerLaunchOf(201));
+    }
+
     private RpcConnection Attach(int pid, int agentPid, params string[] can)
     {
         var connection = Connection();

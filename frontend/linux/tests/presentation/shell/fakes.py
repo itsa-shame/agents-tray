@@ -100,7 +100,7 @@ def returns(value: object) -> Answer:
 
 class ScriptedBackend(RemoteBackend):
     """RemoteBackend's areas over a caller that records each call and answers from `answers` (by method), else with
-    a default: a started launch, an accepted change of the subscriptions, nothing for a setting."""
+    a default: a started launch (or attach), an accepted change of the subscriptions, nothing for a setting."""
 
     def __init__(self, app_config: AppConfig | None = None, accounts_state: AccountsState | None = None) -> None:
         published = PublishedState(
@@ -144,7 +144,7 @@ class ScriptedBackend(RemoteBackend):
         return cast(T, answer(sent) if answer is not None else self._default(method))
 
     def _default(self, method: str) -> object:
-        if method.startswith("launch.") and method != api.LAUNCH_AUTOMATIC_TERMINAL:
+        if method == api.SESSIONS_ATTACH or (method.startswith("launch.") and method != api.LAUNCH_AUTOMATIC_TERMINAL):
             return LaunchOutcomeStarted()
         if method.startswith("subscriptions.") and method != api.SUBSCRIPTIONS_DELETE_FOLDER:
             return AccountsChange(value=self.state.accounts)

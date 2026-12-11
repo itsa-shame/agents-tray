@@ -294,6 +294,9 @@
     <data name="OpenFolder" xml:space="preserve">
     <value>Open folder</value>
   </data>
+    <data name="Detached" xml:space="preserve">
+    <value>detached</value>
+  </data>
     <data name="StopSession" xml:space="preserve">
     <value>Stop</value>
   </data>

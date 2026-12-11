@@ -94,12 +94,16 @@ public sealed partial class AgentActions(
     /// <summary>
     ///     Brings a session's terminal forward: the session's runner (a session the tray started) selects its tab and names
     ///     the window, which this process, having the user's click, brings to the front; for any other session the window
-    ///     is looked for here.
+    ///     is looked for here. A server's session is shown by a terminal here (its local runner): that one is brought
+    ///     forward, and a detached one (no terminal shows it) gets a terminal attached again.
     /// </summary>
     public async Task FocusAsync(SessionRow row)
     {
-        // A server's session has no window here yet: nothing to look for (and a pid here would be another process).
-        if (!row.IsLocal) return;
+        if (!row.IsLocal)
+        {
+            await FocusServerSessionAsync(row);
+            return;
+        }
 
         var watch = Stopwatch.StartNew();
         var outcome = await AskRunnerAsync(row.MachineId, row.Pid);
@@ -121,6 +125,36 @@ public sealed partial class AgentActions(
             focused ? "brought forward" : "not found", outcome.Handled ? "its runner" : "a window search",
             watch.ElapsedMilliseconds);
         if (!focused) await InfoAsync(T.WindowNotFound, row.Title);
+    }
+
+    /// <summary>
+    ///     A server's session: attached again when detached; else its local runner selects its tab (a pid here would be
+    ///     another process, so no window is looked for).
+    /// </summary>
+    private async Task FocusServerSessionAsync(SessionRow row)
+    {
+        if (row.Detached)
+        {
+            var attach = backend.Sessions.AttachAsync(row.MachineId, row.Pid);
+            if (await TellAsync(attach, T.LaunchError) && attach.Result is LaunchOutcome.Started { LaunchId: { } id })
+                LaunchStarted?.Invoke(id);
+            return;
+        }
+
+        var outcome = await AskRunnerAsync(row.MachineId, row.Pid);
+        var focused = false;
+        try
+        {
+            focused = outcome is { Handled: true, Window: { } window } && await Task.Run(() => shell.ActivateWindow(window));
+        }
+        catch (Exception error) when (error is InvalidOperationException or Win32Exception or IOException
+                                          or COMException)
+        {
+            _logger.LogError(error, "focus: server {Machine} pid {Pid}", row.MachineId, row.Pid);
+        }
+
+        _logger.LogInformation("focus: server {Machine} pid {Pid} {Result}", row.MachineId, row.Pid,
+            focused || outcome.Handled ? "brought forward" : "shown by no terminal here");
     }
 
     private async Task<SessionFocusOutcome> AskRunnerAsync(string? machineId, int pid)

@@ -390,7 +390,9 @@ a change to a sample changes them by hand, in the same change.
       "accountId": "codex",
       "startedAt": "2026-11-17T11:45:20+00:00",
       "agent": "codex",
-      "machineId": "build-server"
+      "machineId": "build-server",
+      "launch": "0123456789abcdef0123456789abcdef",
+      "detached": true
     }
   ],
   "error": "one agent could not be read",
@@ -664,7 +666,7 @@ a change to a sample changes them by hand, in the same change.
 ]
 ```
 
-## `focusOutcomes`: [SessionFocusOutcome](types.md#sessionfocusoutcome), handled and not
+## `focusOutcomes`: [SessionFocusOutcome](types.md#sessionfocusoutcome), handled, not, and a server's session shown by a terminal here
 
 ```json
 [
@@ -674,6 +676,10 @@ a change to a sample changes them by hand, in the same change.
   },
   {
     "handled": false
+  },
+  {
+    "handled": false,
+    "localPid": 52010
   }
 ]
 ```

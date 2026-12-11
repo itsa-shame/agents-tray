@@ -34,6 +34,20 @@ public static class SshCommandLine
     }
 
     /// <summary>
+    ///     The local runner's ssh into a server's session (<c>attach</c>, docs/remote-agents/PLAN.md, Launching): as
+    ///     <see cref="Terminal" />, with a keep-alive of 5 s × 3, so a lost connection ends the run within about 15 s
+    ///     (the session goes on in tmux and can be attached again) rather than the configuration's 45 s.
+    /// </summary>
+    public static ProcessStartSpec Attach(string ssh, SshTarget target, RemoteCommand command)
+    {
+        return new ProcessStartSpec(ssh,
+        [
+            "-F", target.ConfigFile, "-t", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=3", target.Host, "--",
+            command.Text
+        ], ProcessStartSpec.NoEnvironment, null);
+    }
+
+    /// <summary>
     ///     A login with a password through the askpass helper (the setup login): the options that matter are given on
     ///     the command line, where they win over any configuration (strict host keys from the tray's and the user's known
     ///     hosts, the password method first, then keyboard-interactive, once, no keys tried). The password method comes

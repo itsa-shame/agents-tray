@@ -22,7 +22,22 @@ public sealed record ActiveSession(
     /// <summary>The machine the session runs on; null = this computer. With <see cref="Pid" /> it names the session.</summary>
     public string? MachineId { get; init; }
 
+    /// <summary>
+    ///     A server's session that runs in the tray's tmux (docs/remote-agents/PLAN.md, Launching): the launch that started
+    ///     it, which names its tmux session and the local terminal that shows it. Null for every other session.
+    /// </summary>
+    public string? Launch { get; init; }
+
+    /// <summary>
+    ///     True for a server's session in the tray's tmux that no local terminal shows now (it was closed, the connection
+    ///     was lost, this computer restarted): <c>sessions.attach</c> opens one again. Null otherwise, never false.
+    /// </summary>
+    public bool? Detached { get; init; }
+
     public bool Working => Status == SessionStatus.Busy;
+
+    /// <summary>Whether the session waits on its server for a terminal to attach (<see cref="Detached" />).</summary>
+    public bool IsDetached => Detached == true;
 
     public string FolderName => FolderNameOf(Cwd);
 

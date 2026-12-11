@@ -1,5 +1,7 @@
 using AgentsTray.Backend.Errors;
 using AgentsTray.Core.Services.Launch.Commands;
+using AgentsTray.Core.Services.ServerSessions;
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
@@ -16,7 +18,8 @@ namespace AgentsTray.Backend.Api;
 ///     through <c>ssh -t</c> (docs/remote-agents/PLAN.md, Launching). On a server the agents start through ssh and tmux
 ///     (the local backend's job), not through this API.
 /// </summary>
-public sealed class ServerLaunchApi(MachineCommands commands) : ILaunchApi
+/// <param name="projects">The copies of local folders here (<c>launch.prepareFolder</c>).</param>
+public sealed class ServerLaunchApi(MachineCommands commands, ServerProjects projects) : ILaunchApi
 {
     private const string NoDesktop = "A server has no desktop: ";
 
@@ -111,6 +114,16 @@ public sealed class ServerLaunchApi(MachineCommands commands) : ILaunchApi
     public Task<LaunchCommand> UninstallCommandAsync(AgentInstall install)
     {
         return BackendErrors.OffThread(() => commands.Uninstall(install));
+    }
+
+    /// <summary>The copy's folder in <c>~/projects</c>, made when missing (empty: R6 synchronizes it).</summary>
+    public Task<string> PrepareFolderAsync(string name)
+    {
+        if (!ServerFolders.IsName(name))
+            return Task.FromException<string>(new BackendException(BackendErrorCode.InvalidArgument,
+                $"Not the name of a folder's copy: {name}"));
+
+        return BackendErrors.OffThread(() => projects.Prepare(name));
     }
 
     private static Task<T> Refused<T>(string why)

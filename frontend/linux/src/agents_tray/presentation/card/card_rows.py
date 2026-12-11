@@ -50,6 +50,8 @@ def session(
     parts.append(tooltips.tokens_text(active.used_tokens, active.window_tokens, texts) or texts.no_context)
     parts.append(tooltips.state_word(active.status, active.agent, texts))
     parts.append(sessions.folder_name(active))
+    if sessions.is_detached(active):
+        parts.append(texts.detached)
     if agents.has_subscriptions(active.agent) and len(account_rules.of(accounts, active.agent)) > 1:
         account = account_rules.find(accounts, active.account_id, active.machine_id)
         if account is not None and account.agent == active.agent:
@@ -73,6 +75,7 @@ def session(
         waiting=active.status == SessionStatus.WAITING,
         tip=tooltips.active(active, texts, accounts, now if now is not None else datetime.now(UTC)),
         machine_id=active.machine_id,
+        detached=sessions.is_detached(active),
     )
 
 

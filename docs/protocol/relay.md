@@ -96,6 +96,9 @@ ssh -F <data>/ssh/config -T -o BatchMode=yes agents-tray-<id> -- "exec '.local/l
   Windows client has been seen hanging there).
 - The local backend keeps one such link per stored server from its first client's hello on, merges the server's data into
   its answers and routes calls about it there ([README](README.md#a-servers-data)).
+- An agent on the server runs in a terminal here whose program is the local runner; its ssh is
+  `ssh -F <config> -t -o ServerAliveInterval=5 -o ServerAliveCountMax=3 agents-tray-<id> -- "exec '.local/lib/agents-tray/current/agents-tray-cli' 'attach' …"`
+  ([`attach`](#agents-tray-cli-attach), [runner.md](runner.md#a-servers-session)).
 - A terminal for a server (a sign-in, `claude setup-token`, a CLI's install, switch or uninstall) is a second ssh of the
   same configuration: `ssh -F <config> -t agents-tray-<id> -- "cd <home> && exec env <variables> <program> <args>"`, the
   command being what the server's backend answered to `launch.*Command`
@@ -115,6 +118,36 @@ agents-tray-cli relay
 - Its stdout carries the protocol and nothing else; its own lines go to `cli-*.log`. A failure (no backend could be
   started) is also one line on stderr, which ssh hands to the local side, and the exit code 1; else 0.
 - The data folder is made 0700 before anything is written there, the log included.
+
+## `agents-tray-cli attach`
+
+```
+agents-tray-cli attach <launch id> [--new --cwd <folder>] [--agent claude|codex|antigravity] [--account <id>]
+    [--config <id>] [--resume <id>]
+```
+
+- Run on the server through `ssh -t` by the local runner of a server's session ([runner.md](runner.md#a-servers-session));
+  needs a terminal (`TERM` set and not `dumb`, stdin and stdout a terminal): an `ssh -T` session attaches nothing, so it
+  is refused at once (exit 1).
+- The tray's own tmux: the socket `<data>/tmux/sessions` and the configuration `<data>/tmux/tmux.conf`, in a 0700 folder
+  of the data folder (never the user's tmux, never `/run/user` or `/tmp`); the configuration (embedded in the CLI,
+  `Services/ServerSessions/Tmux/tmux.conf`, its version on the first line, the reasons in
+  `docs/remote-agents/measurements/s3-tmux.md`) is written when its text differs, and a running tmux server reads it
+  again.
+- One tmux session per launch, named by the launch id. Running: this terminal attaches to it
+  (`tmux -u -S … attach-session -t =<id>`). Not running, with `--new`: a new session in `--cwd` whose program is the
+  server's `run --cwd <folder> --agent … --account … [--config …] [--resume …] --server-launch <id>`, attached to this
+  terminal (`tmux -u -S … -f … new-session -s <id> -c <folder> -- …`), so its first screen has the terminal's size. The
+  first session starts the tmux server, through `systemd-run --user --scope` where the service user's manager answers
+  (with the linger setup enables, the one start that outlives the last logout even with `KillUserProcesses=yes`),
+  plainly otherwise. Not running, without `--new`: `The session <id> is not running on this server any more.` on stderr
+  and exit 4.
+- The tmux client runs without `TMUX` and, where the login has no UTF-8 locale, with `LANG=C.UTF-8` (a server tmux
+  starts takes its environment from this client); a `TERM` the server has no terminfo description of becomes
+  `xterm-256color`.
+- Exit 0 when tmux returns (the session ended, or this terminal was detached), 1 for tmux's own failure. Only errors are
+  printed (stderr); its log is `cli-*.log`. A session ends when its `run` ends; the tmux server ends with its last
+  session.
 
 ## The server mode
 

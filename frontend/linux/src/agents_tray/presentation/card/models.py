@@ -255,6 +255,7 @@ class SessionRow:
     """A running session. waiting: the agent waits for a tool call to be approved.
 
     machine_id: the machine the session runs on; None = this computer. With pid it names the session.
+    detached: a server's session in the tray's tmux that no terminal here shows now: a click attaches one again.
     """
 
     pid: int
@@ -273,9 +274,11 @@ class SessionRow:
     waiting: bool = False
     tip: SessionTip = EMPTY_TIP
     machine_id: str | None = None
+    detached: bool = False
 
     @property
     def is_local(self) -> bool:
-        """A session of this computer: its window and its folder are here. A server's session has neither yet (its
-        terminal comes with a later stage, its folder is the server's): the row offers only Stop."""
+        """A session of this computer: its window and its folder are here. A server's session is shown by a local
+        runner's terminal, if any, and its folder is the server's: the row offers only Stop, a click on it attaches a
+        terminal again or brings that one forward."""
         return is_local_machine(self.machine_id)

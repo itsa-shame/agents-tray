@@ -22,6 +22,7 @@ using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Remote;
 using AgentsTray.Core.Services.Remote.Models;
 using AgentsTray.Core.Services.Remote.Ssh;
+using AgentsTray.Core.Services.ServerSessions;
 using AgentsTray.Core.Services.ServerSetup;
 using AgentsTray.Core.Services.ServerSetup.Archives;
 using AgentsTray.Core.Services.ServerSetup.Flows;
@@ -118,21 +119,26 @@ public static class BackendFactory
             ? null
             : new MachinesWatch(state, () => [ServerMachine.Local(localName), .. state.Config.Machines.Items]);
         var published = new MergedState(state, opened.Saved, links);
+        var serverLaunches = links is null
+            ? null
+            : new ServerLaunches(router, links, state, launches, launchApps.Passes, launchWatch, new NoFolderSync(),
+                options.Os, loggers.CreateLogger<ServerLaunches>());
         var parts = new BackendParts(
             published,
             new MachinesApi(localName, () => state.Config.Machines, setup, watch, links),
-            new SessionsApi(sessionSource, runnerActions,
+            new SessionsApi(sessionSource, runners, runnerActions,
                 new SessionStopper(options.Os, runnerActions, loggers.CreateLogger<SessionStopper>()), router, links,
-                options.Time),
+                options.Time) { Servers = serverLaunches },
             new SubscriptionsApi(subscriptions, router, () => published.Accounts),
             new SettingsApi(settings, router),
             new InstallationsApi(installations, router),
             server
-                ? new ServerLaunchApi(commands)
+                ? new ServerLaunchApi(commands, new ServerProjects(Host.HomeDirectory()))
                 : new LaunchApi(launches, state.Paths.DataDir, launchWatch, router,
-                    new ServerTerminals(router, remote, launches, loggers.CreateLogger<ServerTerminals>()), commands),
+                    new ServerTerminals(router, remote, launches, loggers.CreateLogger<ServerTerminals>()), commands,
+                    serverLaunches),
             state, opened.Saved, sessionSource, installations, runners, runnerActions, ideHelpers, launchWatch, remote,
-            options.Mode, sshConfig, links, agents, cli);
+            options.Mode, sshConfig, links, agents, cli, setup);
         return new LocalBackend(parts, loggers.CreateLogger<LocalBackend>());
     }
 

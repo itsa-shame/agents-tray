@@ -12,6 +12,7 @@ using AgentsTray.Core.Services.Launch.Ide;
 using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Launch.Terminals;
 using AgentsTray.Core.Services.Settings;
+using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
@@ -68,13 +69,31 @@ public sealed class LaunchService(
                                                   settings.Config.Versions.For(request.Agent)) is null)
             return new LaunchOutcome.AgentNotFound(request.Agent, agent.CommandName);
 
-        var outcome = StartWithMethod(request)
+        var outcome = StartWithMethod(request, request.AccountId)
                       ?? Start("launch", AgentKinds.Code(request.Agent),
                           () => Terminals().ForAgent(request, cli.Path, settings.Config.Terminal));
         if (outcome is LaunchOutcome.Started && request.ResumeSessionId is null && !request.SignIn)
             RememberFolder(request.Folder);
 
         return outcome;
+    }
+
+    public LaunchOutcome LaunchOnServer(LaunchRequest request, ServerRun server)
+    {
+        if (!Directory.Exists(request.Folder)) return new LaunchOutcome.FolderMissing(request.Folder);
+
+        if (MissingCli("launch") is { } missing) return missing;
+
+        // The server's subscription has its own launch method, by its key; the agent is looked for on the server.
+        var outcome = StartWithMethod(request, SubscriptionKeys.Of(request.MachineId, request.AccountId), server)
+                      ?? Start("launch", AgentKinds.Code(request.Agent),
+                          () => Terminals().ForAgent(request, cli.Path, settings.Config.Terminal, server));
+        if (outcome is not LaunchOutcome.Started) return outcome;
+
+        if (server.IsNew && request.ResumeSessionId is null) RememberFolder(request.Folder);
+        logger.LogInformation("launch: {Agent} on server {Machine}, launch {Launch} ({What})",
+            AgentKinds.Code(request.Agent), server.MachineId, server.LaunchId, server.IsNew ? "new" : "attach");
+        return new LaunchOutcome.Started(server.LaunchId);
     }
 
     public LaunchOutcome SetupToken()
@@ -124,11 +143,24 @@ public sealed class LaunchService(
         return outcome;
     }
 
-    public LaunchOutcome OpenCommand(string what, string agent, ProcessStartSpec command, bool keepWindow)
+    public LaunchOutcome OpenCommand(string what, AgentKind agent, ProcessStartSpec command, bool keepWindow,
+        string? subscriptionKey = null)
     {
-        var outcome = Start(what, agent,
-            () => Terminals().ForCommand(command.FileName, command.Arguments, Host.HomeDirectory(), keepWindow));
-        if (outcome is LaunchOutcome.Started) logger.LogInformation("{What}: {Agent} in a terminal", what, agent);
+        var code = AgentKinds.Code(agent);
+        var appId = subscriptionKey is null
+            ? settings.Config.LaunchMethods.DefaultId
+            : settings.Config.LaunchMethods.ForSubscription(agent, subscriptionKey);
+        // A terminal of the launch methods takes it; an IDE never does (as for sign-ins here), nor a missing app.
+        var app = apps is null || appId is null || appId == TerminalApps.SystemId(cli.Os) ? null : apps.Find(appId);
+        var folder = Host.HomeDirectory();
+        var outcome = app is { App.IsIde: false }
+            ? Start(what, code, () => cli.Os == HostOs.Linux
+                ? new LinuxTerminalCommands(app.App.Path).ForCommand(command.FileName, command.Arguments, folder, keepWindow)
+                : AppTerminals.ForCommand(cli.Os, app.App, command.FileName, command.Arguments, folder, LoginShell()))
+            : Start(what, code,
+                () => Terminals().ForCommand(command.FileName, command.Arguments, folder, keepWindow));
+        if (outcome is LaunchOutcome.Started)
+            logger.LogInformation("{What}: {Agent} in {Terminal}", what, code, app?.App.Id ?? "the system's terminal");
 
         return outcome;
     }
@@ -236,9 +268,11 @@ public sealed class LaunchService(
     ///     The launch in the subscription's method (its own, else the default) when that is not the system's terminal; null
     ///     = the system's terminal takes it (no method chosen, or a sign-in, which never opens an IDE).
     /// </summary>
-    private LaunchOutcome? StartWithMethod(LaunchRequest request)
+    /// <param name="key">The subscription's key (its id here; <c>&lt;machine&gt;/&lt;id&gt;</c> for a server's).</param>
+    /// <param name="server">An agent on a server: the runner here attaches to its session there.</param>
+    private LaunchOutcome? StartWithMethod(LaunchRequest request, string key, ServerRun? server = null)
     {
-        var appId = settings.Config.LaunchMethods.ForSubscription(request.Agent, request.AccountId);
+        var appId = settings.Config.LaunchMethods.ForSubscription(request.Agent, key);
         if (apps is null || appId is null || appId == TerminalApps.SystemId(cli.Os)) return null;
 
         if (apps.Find(appId) is not { } found)
@@ -247,19 +281,19 @@ public sealed class LaunchService(
             return new LaunchOutcome.AppMissing(appId);
         }
 
-        if (found.App.IsIde) return request.SignIn ? null : StartInIde(found, request);
+        if (found.App.IsIde) return request.SignIn ? null : StartInIde(found, request, server);
 
         return Start("launch", AgentKinds.Code(request.Agent), () => cli.Os == HostOs.Linux
-            ? new LinuxTerminalCommands(found.App.Path).ForAgent(request, cli.Path, settings.Config.Terminal)
-            : AppTerminals.ForAgent(cli.Os, found.App, request, cli.Path, LoginShell()));
+            ? new LinuxTerminalCommands(found.App.Path).ForAgent(request, cli.Path, settings.Config.Terminal, server)
+            : AppTerminals.ForAgent(cli.Os, found.App, request, cli.Path, LoginShell(), server));
     }
 
     /// <summary>
     ///     A launch for the IDE's helpers (it waits until one of that IDE with the folder open opens it), its pass, then the
     ///     folder opened in the IDE; a launch no helper opened within <see cref="IdeLaunchPasses.PickUpTime" /> is dropped and
-    ///     <see cref="HelperSilent" /> tells.
+    ///     <see cref="HelperSilent" /> tells. A server's agent goes by its launch's id, which its run already names.
     /// </summary>
-    private LaunchOutcome StartInIde(FoundApp found, LaunchRequest request)
+    private LaunchOutcome StartInIde(FoundApp found, LaunchRequest request, ServerRun? server)
     {
         if (found.App.Helper == LaunchHelperState.Missing)
             return new LaunchOutcome.HelperMissing(found.App.Id, found.App.Name);
@@ -267,12 +301,12 @@ public sealed class LaunchService(
 
         WatchIde();
         var passes = apps!.Passes;
-        var id = IdeLaunchPasses.NewId();
+        var id = server?.LaunchId ?? IdeLaunchPasses.NewId();
         IdeRequest launch;
         try
         {
-            var run = TerminalCommands.RunArguments(cli.Os, request);
-            run.InsertRange(1, ["--cwd", request.Folder, IdeRequest.LaunchOption, id]);
+            var run = TerminalCommands.RunArguments(cli.Os, request, server);
+            run.InsertRange(1, server is null ? ["--cwd", request.Folder, IdeRequest.LaunchOption, id] : ["--cwd", request.Folder]);
             var now = DateTimeOffset.UtcNow;
             passes.WritePass(id, now);
             launch = new IdeRequest(id, found.App.Id, request.Folder, AgentKinds.DisplayName(request.Agent),

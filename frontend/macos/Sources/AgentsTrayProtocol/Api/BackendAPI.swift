@@ -143,6 +143,12 @@ public struct SessionsAPI: Sendable {
     public func stop(stop: SessionStop) async throws -> SessionStopOutcome {
         try await rpc.call(BackendMethod.sessionsStop, params: SessionsStopParams(stop: stop))
     }
+
+    /// sessions.attach: a terminal here attached again to a server's detached session, answered as a launch (a started
+    /// one names its launch, then `launch.settled` comes for it)
+    public func attach(machineId: String?, pid: Int) async throws -> LaunchOutcome {
+        try await rpc.call(BackendMethod.sessionsAttach, params: SessionsAttachParams(machineId: machineId, pid: pid))
+    }
 }
 
 /// AgentsTray.Protocol.Api.ISubscriptionsApi
@@ -524,6 +530,16 @@ private struct SessionsStopParams: Encodable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case stop
+    }
+}
+
+private struct SessionsAttachParams: Encodable, Sendable {
+    let machineId: String?
+    let pid: Int
+
+    enum CodingKeys: String, CodingKey {
+        case machineId
+        case pid
     }
 }
 

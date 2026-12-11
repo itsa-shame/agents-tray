@@ -30,7 +30,7 @@ public sealed class BackendServer : IAsyncDisposable
         {
             lock (_gate)
             {
-                if (_backend.Mode != BackendMode.Server) return _connections.IsEmpty ? _idleSince : null;
+                if (_backend.Mode != BackendMode.Server) return DesktopIdleSince();
 
                 return _connections.IsEmpty && _backend.Runners.Count == 0 ? _companyIdleSince : null;
             }
@@ -63,6 +63,25 @@ public sealed class BackendServer : IAsyncDisposable
         backend.Launch.LaunchSettled += (_, settled) => Broadcast(BackendProtocol.LaunchSettled, settled);
         backend.Machines.Progress += (_, progress) => Broadcast(BackendProtocol.MachinesProgress, progress);
         backend.Machines.Changed += (_, change) => Broadcast(BackendProtocol.MachinesChanged, change);
+    }
+
+    /// <summary>
+    ///     A desktop's: no client, and no setup, update or clean going on (docs/remote-agents/PLAN.md, R3: a client that
+    ///     quits mid-run must not end the run); then since the later of the two ended. Call under the gate.
+    /// </summary>
+    private DateTime? DesktopIdleSince()
+    {
+        return DesktopIdle(!_connections.IsEmpty, _idleSince, _backend.WorkIdleSince);
+    }
+
+    /// <param name=connected>Whether a client is connected.</param>
+    /// <param name=clientsGone>When the last client went.</param>
+    /// <param name=workIdle>When the last setup, update or clean ended; null while one goes on.</param>
+    internal static DateTime? DesktopIdle(bool connected, DateTime clientsGone, DateTime? workIdle)
+    {
+        if (connected || workIdle is not { } work) return null;
+
+        return work > clientsGone ? work : clientsGone;
     }
 
     public async ValueTask DisposeAsync()
@@ -197,9 +216,11 @@ public sealed class BackendServer : IAsyncDisposable
         _backend.LaunchWatch.RunnerAttached(runner);
 
         _logger.LogInformation(
-            "backend: runner pid {Pid} attached ({Agent} pid {AgentPid} in {Folder}, can {Can}, build {Build})",
+            "backend: runner pid {Pid} attached ({Agent} pid {AgentPid} in {Folder}, can {Can}, build {Build}{Session})",
             runner.Pid, runner.Agent, runner.AgentPid, runner.Folder,
-            runner.Can.Count == 0 ? "nothing more" : string.Join(",", runner.Can), runner.Build ?? "?");
+            runner.Can.Count == 0 ? "nothing more" : string.Join(",", runner.Can), runner.Build ?? "?",
+            runner.Machine is { } machine ? $", server {machine}'s session {runner.Launch}"
+            : runner.ServerLaunch is { } session ? $", tmux session {session}" : "");
         return JsonSerializer.SerializeToElement(new RunnerWelcome(RunnerProtocol.Version, Environment.ProcessId),
             ProtocolJson.Info<RunnerWelcome>());
     }

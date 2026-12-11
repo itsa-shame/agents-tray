@@ -99,10 +99,10 @@ public sealed class MacTerminalCommands : ITerminalCommands
         "end run"
     ];
 
-    public ProcessStartSpec ForAgent(LaunchRequest request, string cliPath, TerminalTarget target)
+    public ProcessStartSpec ForAgent(LaunchRequest request, string cliPath, TerminalTarget target, ServerRun? server = null)
     {
         TerminalCommands.RequireFullPath(HostOs.MacOS, cliPath, nameof(cliPath));
-        var run = TerminalCommands.RunArguments(HostOs.MacOS, request);
+        var run = TerminalCommands.RunArguments(HostOs.MacOS, request, server);
         var command =
             $"{ClearScreen} && cd {ShellQuote.Posix(request.Folder)} && exec {ShellQuote.Posix(cliPath)} {ShellQuote.Join(run)}";
         return Osa(command);

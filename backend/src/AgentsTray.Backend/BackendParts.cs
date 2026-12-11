@@ -7,6 +7,7 @@ using AgentsTray.Core.Services.Agents;
 using AgentsTray.Core.Services.Installations;
 using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Remote;
+using AgentsTray.Core.Services.ServerSetup;
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Api;
@@ -35,4 +36,5 @@ internal sealed record BackendParts(
     SshConfigSync? SshConfig,
     MachineLinks? Links,
     IAgentsService Agents,
-    TrayCli Cli);
+    TrayCli Cli,
+    ServerSetupService? Setup = null);

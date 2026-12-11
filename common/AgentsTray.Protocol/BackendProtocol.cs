@@ -57,6 +57,7 @@ public static class BackendProtocol
     public const string SessionsRecentFolders = "sessions.recentFolders";
     public const string SessionsFocus = "sessions.focus";
     public const string SessionsStop = "sessions.stop";
+    public const string SessionsAttach = "sessions.attach";
 
     // ISubscriptionsApi.
     public const string SubscriptionsRename = "subscriptions.rename";
@@ -112,6 +113,7 @@ public static class BackendProtocol
     public const string LaunchInstallCommand = "launch.installCommand";
     public const string LaunchSwitchCommand = "launch.switchCommand";
     public const string LaunchUninstallCommand = "launch.uninstallCommand";
+    public const string LaunchPrepareFolder = "launch.prepareFolder";
 
     /// <summary>
     ///     The CLI's question before <c>run</c>: <c>{agent, account, config}</c>, answered with what that launch reads

@@ -164,6 +164,9 @@ public sealed partial class Texts
     public string Working => Get();
     public string Idle => Get();
     public string Waiting => Get();
+
+    /// <summary>A server's session no terminal here shows (a row's mark).</summary>
+    public string Detached => Get();
     public string Running => Get();
     public string TokensOf => Get();
     public string NoContext => Get();

@@ -209,6 +209,9 @@ public struct Texts: Sendable {
 
     public var openFolder: String { text("OpenFolder") }
 
+    /// A server's session line: no terminal here shows it now.
+    public var detached: String { text("Detached") }
+
     public var stopSession: String { text("StopSession") }
 
     public var stopTitle: String { text("StopTitle") }
@@ -942,6 +945,7 @@ private let englishTexts: [String: String] = [
     "Ago": "{0} ago",
     "GoToWindow": "Go to window",
     "OpenFolder": "Open folder",
+    "Detached": "detached",
     "StopSession": "Stop",
     "StopTitle": "Stop session?",
     "StopText": "“{0}” will be terminated together with its tools. Unsaved work in it is lost.",
@@ -1392,6 +1396,7 @@ private let russianTexts: [String: String] = [
     "Ago": "{0} назад",
     "GoToWindow": "Перейти к окну",
     "OpenFolder": "Открыть папку",
+    "Detached": "отключена",
     "StopSession": "Остановить",
     "StopTitle": "Остановить сессию?",
     "StopText": "Сессия «{0}» будет завершена вместе с её инструментами. Несохранённая работа пропадёт.",

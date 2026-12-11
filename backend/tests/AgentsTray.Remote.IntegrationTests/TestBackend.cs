@@ -38,7 +38,24 @@ internal sealed class TestBackend : IAsyncDisposable
     /// <summary>The tray's SSH configuration in the scratch data folder.</summary>
     public string SshConfig => Path.Combine(DataDir, "ssh", "config");
 
-    private static string Cli =>
+    /// <summary>The scratch home every process of the tray here runs on (its data folder under it, as on Windows).</summary>
+    public string Home { get; }
+
+    /// <summary>The local backend's runners (the local runners of servers' sessions among them).</summary>
+    internal AgentsTray.Backend.Runners.RunnerRegistry Runners => _backend.Runners;
+
+    /// <summary>
+    ///     What the tray's CLI needs to find this backend's data folder and channel: the scratch home as the user's
+    ///     profile, so <c>%LOCALAPPDATA%\AgentsTray</c> is <see cref="DataDir" />.
+    /// </summary>
+    public IReadOnlyDictionary<string, string?> CliEnvironment => new Dictionary<string, string?>(StringComparer.Ordinal)
+    {
+        ["USERPROFILE"] = Home, ["HOME"] = Home, ["LOCALAPPDATA"] = Path.Combine(Home, "AppData", "Local"),
+        ["XDG_DATA_HOME"] = Path.Combine(Home, ".local", "share"), ["TERM"] = "xterm-256color",
+        ["AGENTS_TRAY_ASKPASS"] = null, ["AGENTS_TRAY_ACCOUNT"] = null
+    };
+
+    public static string Cli =>
         Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "agents-tray-cli.exe" : "agents-tray-cli");
 
     private readonly LocalBackend _backend;
@@ -48,8 +65,9 @@ internal sealed class TestBackend : IAsyncDisposable
     private readonly ConcurrentQueue<ProcessStartSpec> _terminals;
 
     private TestBackend(RemoteBackend client, LocalBackend backend, BackendServer server, Task serving,
-        string keyFolder, string dataDir, ConcurrentQueue<ProcessStartSpec> terminals)
+        string keyFolder, string dataDir, ConcurrentQueue<ProcessStartSpec> terminals, string home)
     {
+        Home = home;
         Client = client;
         _backend = backend;
         _server = server;
@@ -72,8 +90,10 @@ internal sealed class TestBackend : IAsyncDisposable
     /// <param name="archives">The folder of the server archives (the backend's <c>server/</c>).</param>
     public static async Task<TestBackend> StartAsync(TempDir local, string archives, ILoggerFactory loggers)
     {
-        var instance = local.Combine("instance");
         var home = local.Combine("home");
+        // Where the tray's CLI started on this home looks: %LOCALAPPDATA%\AgentsTray, its backend channel in backend\.
+        var dataDir = Path.Combine(home, "AppData", "Local", "AgentsTray");
+        var instance = Path.Combine(dataDir, "backend");
         Directory.CreateDirectory(Path.Combine(home, "AppData", "Local"));
         Directory.CreateDirectory(Path.Combine(home, ".ssh"));
         var user = new SshUserFiles(Path.Combine(home, ".ssh", "config"), Path.Combine(home, ".ssh", "known_hosts"));
@@ -86,7 +106,7 @@ internal sealed class TestBackend : IAsyncDisposable
                 terminals.Enqueue(spec);
                 return null;
             },
-            DataDir = local.Combine("data"),
+            DataDir = dataDir,
             InstanceDir = instance,
             SshUserFiles = user,
             SshKeyFolder = local.Combine("keys"),
@@ -102,7 +122,7 @@ internal sealed class TestBackend : IAsyncDisposable
         var serving = server.RunAsync();
         var client = await RemoteBackend.ConnectAsync(new BackendClientOptions(instance, "integration tests"),
             loggers.CreateLogger<TestBackend>());
-        return new TestBackend(client, backend, server, serving, options.SshKeyFolder, options.DataDir, terminals);
+        return new TestBackend(client, backend, server, serving, options.SshKeyFolder, options.DataDir, terminals, home);
     }
 
     /// <summary>The steps of a run, in the order they were reported, each once.</summary>

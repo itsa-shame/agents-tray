@@ -5,6 +5,7 @@ using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Launch;
 using AgentsTray.Core.Services.Launch.Commands;
 using AgentsTray.Core.Services.Launch.Helpers;
+using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
@@ -18,7 +19,7 @@ namespace AgentsTray.Backend.Api;
 ///     The launch API over the launch service: a terminal opens on the caller's thread, as before; osascript's late
 ///     failures come with what macOS answers about the permission. On a server a sign-in, <c>claude setup-token</c> and a
 ///     CLI's install, switch or uninstall run in a terminal here through <c>ssh -t</c> (<see cref="ServerTerminals" />);
-///     starting an agent there comes with a later stage and is refused as <see cref="BackendErrorCode.Unsupported" />.
+///     an agent there starts in the launch method here, attached to its tmux session there (<see cref="ServerLaunches" />).
 /// </summary>
 public sealed class LaunchApi : ILaunchApi
 {
@@ -27,11 +28,13 @@ public sealed class LaunchApi : ILaunchApi
     private readonly ILaunchService _launches;
     private readonly MachineRouter _router;
     private readonly ServerTerminals _servers;
+    private readonly ServerLaunches? _serverLaunches;
     private readonly LaunchWatch _watch;
 
     internal LaunchApi(ILaunchService launches, string dataDir, LaunchWatch watch, MachineRouter router,
-        ServerTerminals servers, MachineCommands commands)
+        ServerTerminals servers, MachineCommands commands, ServerLaunches? serverLaunches)
     {
+        _serverLaunches = serverLaunches;
         _launches = launches;
         _dataDir = dataDir;
         _watch = watch;
@@ -66,14 +69,15 @@ public sealed class LaunchApi : ILaunchApi
         return MachineRouter.IsLocal(machineId)
             ? BackendErrors.Now(() => _launches.SetupToken())
             : _servers.OpenAsync(machineId!, "setup-token", AgentKind.Claude, api => api.SetupTokenCommandAsync(),
-                true);
+                true, null);
     }
 
     public Task<LaunchOutcome> InstallAsync(string? machineId, AgentKind agent, InstallMethod method)
     {
         return MachineRouter.IsLocal(machineId)
             ? BackendErrors.Now(() => _launches.Install(agent, method))
-            : _servers.OpenAsync(machineId!, "install", agent, api => api.InstallCommandAsync(agent, method), false);
+            : _servers.OpenAsync(machineId!, "install", agent, api => api.InstallCommandAsync(agent, method), false,
+                null);
     }
 
     public Task<LaunchOutcome> SwitchAsync(AgentInstall install, string version)
@@ -81,7 +85,7 @@ public sealed class LaunchApi : ILaunchApi
         return MachineRouter.IsLocal(install.MachineId)
             ? BackendErrors.Now(() => _launches.Switch(install, version))
             : _servers.OpenAsync(install.MachineId!, "switch", install.Agent,
-                api => api.SwitchCommandAsync(ServerStamps.Unstamp(install), version), false);
+                api => api.SwitchCommandAsync(ServerStamps.Unstamp(install), version), false, null);
     }
 
     public Task<LaunchOutcome> UninstallAsync(AgentInstall install)
@@ -89,7 +93,7 @@ public sealed class LaunchApi : ILaunchApi
         return MachineRouter.IsLocal(install.MachineId)
             ? BackendErrors.Now(() => _launches.Uninstall(install))
             : _servers.OpenAsync(install.MachineId!, "uninstall", install.Agent,
-                api => api.UninstallCommandAsync(ServerStamps.Unstamp(install)), false);
+                api => api.UninstallCommandAsync(ServerStamps.Unstamp(install)), false, null);
     }
 
     public Task<LaunchOutcome> OpenFolderAsync(string folder)
@@ -153,17 +157,30 @@ public sealed class LaunchApi : ILaunchApi
         return BackendErrors.OffThread(() => _commands.Uninstall(install));
     }
 
-    /// <summary>A server's sign-in runs in a terminal here through ssh; starting an agent there is a later stage's.</summary>
+    /// <summary>Only a server's backend makes the copies of local folders.</summary>
+    public Task<string> PrepareFolderAsync(string name)
+    {
+        return Task.FromException<string>(new BackendException(BackendErrorCode.Unsupported,
+            "Only a server's backend makes the copies of folders."));
+    }
+
+    /// <summary>
+    ///     A server's sign-in runs in a terminal here through ssh, in the subscription's launch method; an agent there
+    ///     starts in that method too, attached to its tmux session there.
+    /// </summary>
     private async Task<LaunchOutcome> OnServerAsync(LaunchRequest request)
     {
         if (_router.Unknown(request.MachineId) is { } unknown) throw unknown;
 
-        if (!request.SignIn)
-            throw new BackendException(BackendErrorCode.Unsupported,
-                "Starting an agent on a server is not available in this version.");
+        if (request.SignIn)
+            return await _servers.OpenAsync(request.MachineId!, "sign-in", request.Agent,
+                api => api.SignInCommandAsync(request.Agent, request.AccountId), false,
+                SubscriptionKeys.Of(request.MachineId, request.AccountId)).ConfigureAwait(false);
 
-        return await _servers.OpenAsync(request.MachineId!, "sign-in", request.Agent,
-            api => api.SignInCommandAsync(request.Agent, request.AccountId), false).ConfigureAwait(false);
+        if (_serverLaunches is null)
+            throw new BackendException(BackendErrorCode.Unsupported, "This backend starts no agents on servers.");
+
+        return await _serverLaunches.LaunchAsync(request).ConfigureAwait(false);
     }
 
     private void OnHelperSilent(HelperSilence silence)

@@ -36,6 +36,7 @@ public static class CardRows
             _ => texts.Idle
         });
         parts.Add(session.FolderName);
+        if (session.IsDetached) parts.Add(texts.Detached);
         if (AgentKinds.HasSubscriptions(session.Agent) && accounts.Of(session.Agent).Count > 1
                                                        && accounts.Find(session.MachineId, session.AccountId) is
                                                            { } account &&
@@ -60,6 +61,7 @@ public static class CardRows
             Agent = session.Agent,
             MachineId = session.MachineId,
             Waiting = session.Status == SessionStatus.Waiting,
+            Detached = session.IsDetached,
             Tip = SessionTooltips.Active(session, texts, accounts, now ?? DateTimeOffset.UtcNow)
         };
     }

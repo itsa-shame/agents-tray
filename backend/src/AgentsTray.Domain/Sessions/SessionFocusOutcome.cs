@@ -10,5 +10,12 @@ namespace AgentsTray.Domain.Sessions;
 /// </param>
 public sealed record SessionFocusOutcome(bool Handled, long? Window)
 {
+    /// <summary>
+    ///     A server's session that a terminal here shows, not selected by the backend (macOS, Linux: the clients bring
+    ///     terminals forward themselves): the process here, the local runner, whose terminal the client brings forward as
+    ///     it does for a session of this computer. Null otherwise.
+    /// </summary>
+    public int? LocalPid { get; init; }
+
     public static SessionFocusOutcome NotHandled { get; } = new(false, null);
 }

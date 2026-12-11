@@ -37,6 +37,19 @@ public sealed class SshCommandLineTests
     }
 
     [Fact]
+    public void The_local_runner_s_ssh_has_a_terminal_and_notices_a_lost_connection_within_about_15_seconds()
+    {
+        var spec = SshCommandLine.Attach(Ssh, new SshTarget(Config, "agents-tray-build"),
+            new RemoteCommand("exec '.local/lib/agents-tray/current/agents-tray-cli' 'attach' 'x'"));
+
+        Assert.Equal(
+            ["-F", Config, "-t", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=3", "agents-tray-build", "--",
+                "exec '.local/lib/agents-tray/current/agents-tray-cli' 'attach' 'x'"],
+            spec.Arguments);
+        Assert.DoesNotContain("BatchMode=yes", spec.Arguments);
+    }
+
+    [Fact]
     public void A_password_login_asks_the_tray_s_cli_with_strict_host_keys_and_no_key_tried()
     {
         var askpass = AskpassEnvironment.For("/opt/agents-tray/agents-tray-cli", "ab12", "/home/user/.local/share/AgentsTray/backend");

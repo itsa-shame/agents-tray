@@ -22,12 +22,13 @@ public sealed class ServerTerminals(MachineRouter router, IRemoteService remote,
     /// <param name="what">The log's prefix (sign-in, install…).</param>
     /// <param name="ask">The server's command, asked of its launch API.</param>
     /// <param name="keepWindow">The window stays after the command ended (setup-token's token is read from it).</param>
+    /// <param name="subscriptionKey">The subscription whose launch method opens it (a sign-in); null = the default method.</param>
     /// <exception cref="BackendException">
     ///     <see cref="BackendErrorCode.MachineUnavailable" />: the server is not connected (or does not answer), or the
     ///     server's own refusal.
     /// </exception>
     public async Task<LaunchOutcome> OpenAsync(string machineId, string what, AgentKind agent,
-        Func<ILaunchApi, Task<LaunchCommand>> ask, bool keepWindow)
+        Func<ILaunchApi, Task<LaunchCommand>> ask, bool keepWindow, string? subscriptionKey)
     {
         var link = router.Connected(machineId);
         var command = await MachineRouter.OnServerAsync(link, (backend, _) => ask(backend.Launch),
@@ -53,6 +54,6 @@ public sealed class ServerTerminals(MachineRouter router, IRemoteService remote,
         }
 
         logger.LogInformation("{What}: {Agent} on server {Id} through ssh -t", what, AgentKinds.Code(agent), machineId);
-        return launches.OpenCommand(what, AgentKinds.Code(agent), ssh, keepWindow);
+        return launches.OpenCommand(what, agent, ssh, keepWindow, subscriptionKey);
     }
 }

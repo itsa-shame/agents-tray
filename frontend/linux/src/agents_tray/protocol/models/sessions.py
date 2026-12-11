@@ -13,6 +13,10 @@ from .enums import AgentKind, SessionStatus
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ActiveSession:
+    """A running session. launch: a server's session in the tray's tmux: the launch that started it (None for every
+    other session). detached: True for such a session that no terminal here shows now (closed, the connection lost,
+    this computer restarted): sessions.attach opens one again; None otherwise, never False."""
+
     pid: int
     session_id: str
     title: str
@@ -27,6 +31,8 @@ class ActiveSession:
     proc_start: int | None = None
     agent: AgentKind
     machine_id: str | None = None
+    launch: str | None = None
+    detached: bool | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -47,8 +53,13 @@ class RecentSession:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SessionFocusOutcome:
+    """handled: the runner selected its terminal (window: the window it named, Windows). local_pid: a server's session
+    shown by a terminal here that the backend did not select itself (macOS, Linux): the local runner's process, whose
+    terminal the client brings forward as it does for a session of this computer."""
+
     handled: bool
     window: int | None = None
+    local_pid: int | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -144,6 +155,8 @@ register(
         Field("proc_start", "procStart", opt(INT)),
         Field("agent", "agent", enum_of(AgentKind)),
         Field("machine_id", "machineId", opt(STR)),
+        Field("launch", "launch", opt(STR)),
+        Field("detached", "detached", opt(BOOL)),
     ),
 )
 
@@ -172,6 +185,7 @@ register(
     (
         Field("handled", "handled", BOOL),
         Field("window", "window", opt(INT)),
+        Field("local_pid", "localPid", opt(INT)),
     ),
 )
 

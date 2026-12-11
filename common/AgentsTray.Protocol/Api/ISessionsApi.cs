@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Sessions;
 
 namespace AgentsTray.Protocol.Api;
@@ -24,4 +25,11 @@ public interface ISessionsApi
 
     /// <summary>Ends a session's process and every process it started, on the machine the stop names.</summary>
     Task<SessionStopOutcome> StopAsync(SessionStop stop);
+
+    /// <summary>
+    ///     A terminal here (the subscription's launch method) that attaches again to the server's session whose process is
+    ///     <paramref name="pid" /> on <paramref name="machineId" />: a session in the tray's tmux that no terminal shows
+    ///     (<c>ActiveSession.Detached</c>). Started with a launch id, then <c>launch.settled</c> as for a launch.
+    /// </summary>
+    Task<LaunchOutcome> AttachAsync(string? machineId, int pid);
 }

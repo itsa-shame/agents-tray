@@ -448,6 +448,8 @@ A running agent session as the card shows it.
 | `procStart` | integer | yes |  |
 | `agent` | [AgentKind](#agentkind) |  |  |
 | `machineId` | string | yes | The machine the session runs on; left out for this computer. With `pid` it names the session. |
+| `launch` | string | yes | A server's session that runs in the tray's tmux: the launch that started it (32 hex digits), which names its tmux session and the local terminal that shows it (a server's backend sets it from the session's runner, [runner.md](runner.md#a-servers-session)) |
+| `detached` | boolean | yes | `true` for a server's session in the tray's tmux that no terminal here shows (closed, its connection lost, this computer restarted): a click attaches one again ([`sessions.attach`](methods.md#sessionsattach)); left out otherwise, never `false` |
 
 ### AgentFeed
 
@@ -1028,6 +1030,7 @@ The backend's part of bringing a session forward.
 |---|---|---|---|
 | `handled` | boolean |  | the session's runner selected its terminal tab; false when it has none or could not (the client then looks for the session's window itself) |
 | `window` | integer | yes | the window the client brings to the front (Windows: its handle); null when nothing is left to bring |
+| `localPid` | integer | yes | a server's session that a terminal here shows, not selected by the backend (macOS, Linux): the process here (its local runner) whose terminal the client brings forward as for a session of this computer |
 
 ### SessionStop
 

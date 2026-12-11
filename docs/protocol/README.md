@@ -48,7 +48,12 @@ the `unsupported` error (a server-mode backend's refusal; an older client reads 
 `askpass.password` ([relay.md](relay.md)), and setting a server up: `machines.hostKey`, `trustHostKey`, `publicKeys`,
 `createKey`, `probe`, `setUp`, `update`, `clean`, `remove`, `cancel`, `endSession` and the notifications
 `machines.progress` and `machines.changed` ([methods.md](methods.md#adding-updating-and-cleaning-a-server); all new, so an older client
-simply does not call them).
+simply does not call them). Added to 4 without a version change (agents on a server): [ActiveSession](types.md#activesession)
+`launch` and `detached`, [SessionFocusOutcome](types.md#sessionfocusoutcome) `localPid`,
+[`sessions.attach`](methods.md#sessionsattach), `launch.prepareFolder` (asked of a server's backend only), the runner's
+`machine` and `serverLaunch` ([runner.md](runner.md#a-servers-session)); `launch.launch` of a server's subscription
+starts the agent there, and `sessions.focus` of a server's session goes to the terminal here that shows it (both were
+`unsupported`).
 
 ## Machines
 
@@ -109,8 +114,13 @@ once, then with growing pauses (1 s up to 60 s) while the server cannot be reach
   reached in this run has nothing in the answers. A server forgotten (`machines.remove`, a clean) goes with all of it,
   and so do the local choices about it.
 - **Terminals.** A sign-in, `claude setup-token` and a CLI's install, switch or uninstall on a server open a terminal
-  here running the server's command through `ssh -t` ([methods.md](methods.md#terminals-on-a-server)). Starting an
-  agent on a server and its sessions' focus are a later stage's: `unsupported`.
+  here running the server's command through `ssh -t` ([methods.md](methods.md#terminals-on-a-server)).
+- **Agents.** An agent of a server's subscription starts there, in the tray's tmux, shown by a terminal here (the
+  subscription's launch method) whose program is the local runner ([`launch.launch`](methods.md#launchlaunch),
+  [runner.md](runner.md#a-servers-session)). The session outlives that terminal and its connection: with no terminal
+  here it is `detached` and [`sessions.attach`](methods.md#sessionsattach) opens one again; focus goes to the terminal
+  here, Stop to the server and then to the terminal here. While the server is unreachable its sessions are left out as
+  above; they come back (detached) when it is reached again.
 
 ## The backend process
 

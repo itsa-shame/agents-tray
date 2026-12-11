@@ -31,6 +31,7 @@ from agents_tray.protocol.models import (
     LaunchRequest,
     ScriptFailure,
     SeedItem,
+    SessionFocusOutcome,
     SessionStop,
     SessionStopOutcomeFailed,
     SettingsDraft,
@@ -41,6 +42,9 @@ from agents_tray.protocol.models import (
 from agents_tray.protocol.rpc import BackendError, BackendErrorCode
 
 _log = logging.getLogger(__name__)
+
+_NOT_HANDLED = SessionFocusOutcome(handled=False)
+"""SessionFocusOutcome.NotHandled: a runner that could not be asked."""
 
 
 class AgentActions(VersionActions):
@@ -76,7 +80,7 @@ class AgentActions(VersionActions):
     def resume(self, row: RecentRow) -> None:
         """A Claude session resumes on the default subscription while it is on the session's machine (else that
         machine's main one); a Codex or Antigravity one in the folder of the subscription that holds it. A server's
-        session is refused by the backend until its launches come (a later stage)."""
+        session resumes on that server."""
         if agents.has_folders(row.agent):
             account_id = row.account_id if row.account_id is not None else accounts.main_id_of(row.agent)
         else:
@@ -95,33 +99,54 @@ class AgentActions(VersionActions):
 
     async def focus(self, row: SessionRow) -> None:
         """The session's runner first (it brings its own terminal forward where it can); else the window is looked for
-        here (AgentActions.FocusAsync). A server's session has no window here yet: nothing is looked for (a pid here
-        would be another process)."""
+        here (AgentActions.FocusAsync). A server's session goes its own way (_focus_server_session)."""
         if not row.is_local:
+            await self._focus_server_session(row)
             return
-        handled = await self._ask_runner(row.machine_id, row.pid)
+        outcome = await self._ask_runner(row.machine_id, row.pid)
+        await self._bring_forward(row, row.pid, outcome.handled)
+
+    async def _focus_server_session(self, row: SessionRow) -> None:
+        """A server's session: attached again when detached (a launch: its failure told, "New agent" busy until it
+        settles); else its local runner selects its terminal, or names its own process here (local_pid), whose window
+        is looked for as a session's of this computer. The server's pid is never looked for here (another process)."""
+        if row.detached:
+            await self._watch_launch(self._backend.sessions.attach(row.machine_id, row.pid))
+            return
+        outcome = await self._ask_runner(row.machine_id, row.pid)
+        if outcome.handled or outcome.local_pid is None:
+            _log.info(
+                "focus: server %s pid %s %s",
+                row.machine_id,
+                row.pid,
+                "brought forward" if outcome.handled else "shown by no terminal here",
+            )
+            return
+        await self._bring_forward(row, outcome.local_pid, False)
+
+    async def _bring_forward(self, row: SessionRow, pid: int, handled: bool) -> None:
+        """The window of `pid` looked for here unless its runner already brought it forward; told when not found."""
         try:
-            focused = handled or await self._platform.focus_session(row.pid)
+            focused = handled or await self._platform.focus_session(pid)
         except (OSError, RuntimeError):
-            _log.exception("focus: pid %s", row.pid)
+            _log.exception("focus: pid %s", pid)
             focused = False
 
         _log.info(
             "focus: pid %s %s through %s",
-            row.pid,
+            pid,
             "brought forward" if focused else "not found",
             "its runner" if handled else "a window search",
         )
         if not focused:
             await self.info(self._texts.window_not_found, row.title)
 
-    async def _ask_runner(self, machine_id: str | None, pid: int) -> bool:
+    async def _ask_runner(self, machine_id: str | None, pid: int) -> SessionFocusOutcome:
         try:
-            outcome = await self._backend.sessions.focus(machine_id, pid)
+            return await self._backend.sessions.focus(machine_id, pid)
         except BackendError as error:
             _log.warning("focus: the runner of pid %s could not be asked: %s", pid, error)
-            return False
-        return outcome.handled
+            return _NOT_HANDLED
 
     def open_folder(self, folder: str | None) -> None:
         if not folder:
@@ -263,7 +288,7 @@ class AgentActions(VersionActions):
         self.new_agent_with(folder, agents.launch_default(self._state.config.default_agent, self._installed_agents()))
 
     def new_agent_with(self, folder: str | None, agent: AgentKind) -> None:
-        """The agent on its default subscription, on that subscription's machine (a server's is refused there)."""
+        """The agent on its default subscription, on that subscription's machine (a server's starts there)."""
         account = self._default_account(agent)
         self._launch(
             LaunchRequest(

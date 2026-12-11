@@ -415,6 +415,24 @@ def test_a_limit_past_one_hundred_percent_is_clamped_but_says_so() -> None:
     assert row.five_hour.level is LimitLevel.CRITICAL
 
 
+def test_a_detached_server_session_says_so_after_its_folder() -> None:
+    detached = dataclasses.replace(
+        active_session(), machine_id="build-server", launch="0123456789abcdef0123456789abcdef", detached=True
+    )
+    shown = dataclasses.replace(detached, detached=None)
+
+    row = card_rows.session(detached, EN, accounts.initial(NOW))
+    ru = card_rows.session(detached, RU, accounts.initial(NOW))
+    attached = card_rows.session(shown, EN, accounts.initial(NOW))
+
+    assert row.detached
+    assert row.details == "412k of 1M · working · site · detached"
+    assert ru.details == "412k из 1M · работает · site · отключена"
+    assert not attached.detached
+    assert attached.details == "412k of 1M · working · site"
+    assert not card_rows.session(active_session(), EN, accounts.initial(NOW)).detached
+
+
 def test_rows_keep_their_machine_and_send_it_back() -> None:
     session = card_rows.session(
         dataclasses.replace(active_session(), machine_id="build-server"), EN, accounts.initial(NOW)

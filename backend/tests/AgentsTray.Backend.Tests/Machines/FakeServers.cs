@@ -23,6 +23,12 @@ internal sealed class FakeServers : IServerConnector
     /// <summary>A server's scans never answer while set.</summary>
     public HashSet<string> Hanging { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>
+    ///     A server that answers as a server's backend (<see cref="ServerLike" />): its Codex session runs in the tray's tmux
+    ///     under this launch, and it prepares folders' copies.
+    /// </summary>
+    public Dictionary<string, string> SessionLaunches { get; } = new(StringComparer.Ordinal);
+
     private readonly List<string> _attempts = [];
     private readonly Dictionary<string, TaskCompletionSource> _open = new(StringComparer.Ordinal);
     private readonly Lock _gate = new();
@@ -42,7 +48,9 @@ internal sealed class FakeServers : IServerConnector
 
             var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             _open[server.Id] = closed;
-            IBackend backend = Hanging.Contains(server.Id) ? new HangingScans(Demo()) : Demo();
+            IBackend backend = Hanging.Contains(server.Id) ? new HangingScans(Demo())
+                : SessionLaunches.TryGetValue(server.Id, out var launch) ? new ServerLike(Demo(), launch)
+                : Demo();
             return Task.FromResult(new ServerLink(server, backend, closed.Task, new Closer(closed)));
         }
     }
@@ -100,6 +108,9 @@ internal sealed class FakeServers : IServerConnector
 
             public Task<Domain.Sessions.SessionStopOutcome> StopAsync(Domain.Sessions.SessionStop stop) =>
                 inner.StopAsync(stop);
+
+            public Task<Domain.Launch.LaunchOutcome> AttachAsync(string? machineId, int pid) =>
+                inner.AttachAsync(machineId, pid);
         }
     }
 }

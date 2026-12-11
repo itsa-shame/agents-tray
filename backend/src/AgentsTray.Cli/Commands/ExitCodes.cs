@@ -16,4 +16,10 @@ internal static class ExitCodes
 
     /// <summary>install-statusline: the settings file already has another status line, left unchanged.</summary>
     public const int Conflict = 3;
+
+    /// <summary>
+    ///     attach on a server: the launch's tmux session is not running there (it ended), and the command was not asked to
+    ///     make a new one. The local runner tells the user so.
+    /// </summary>
+    public const int SessionGone = 4;
 }

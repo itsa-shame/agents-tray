@@ -3,6 +3,7 @@ using AgentsTray.Backend.Launch;
 using AgentsTray.Backend.Machines;
 using AgentsTray.Backend.Runners;
 using AgentsTray.Backend.Sessions;
+using AgentsTray.Core.Services.ServerSetup;
 using AgentsTray.Core.Services.Agents;
 using AgentsTray.Core.Services.Installations;
 using AgentsTray.Core.Services.Launch.Models;
@@ -53,6 +54,12 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
     /// <summary>A desktop's backend or a server's.</summary>
     public BackendMode Mode { get; }
 
+    /// <summary>
+    ///     When the last setup, update or clean ended (<see cref="DateTime.MinValue" /> before any, and where none can run);
+    ///     null while one goes on.
+    /// </summary>
+    public DateTime? WorkIdleSince => _setup is { } setup ? setup.IdleSince : DateTime.MinValue;
+
     private readonly IAgentsService _agents;
     private readonly TrayCli _cli;
     private readonly IInstallationService _installations;
@@ -60,6 +67,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
     private readonly ILogger<LocalBackend> _logger;
     private readonly bool _saved;
     private readonly ISessionSource _sessions;
+    private readonly ServerSetupService? _setup;
     private readonly SshConfigSync? _sshConfig;
     private readonly AppState _state;
 
@@ -83,6 +91,7 @@ public sealed class LocalBackend : IBackend, IAsyncDisposable
         _sessions = parts.SessionSource;
         _installations = parts.InstallationService;
         _sshConfig = parts.SshConfig;
+        _setup = parts.Setup;
         _links = parts.Links;
         _agents = parts.Agents;
         _cli = parts.Cli;

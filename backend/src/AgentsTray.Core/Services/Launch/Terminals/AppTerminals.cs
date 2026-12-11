@@ -1,5 +1,6 @@
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Launch.Apps;
+using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Processes;
@@ -30,17 +31,37 @@ public static class AppTerminals
     /// <param name="loginShell">macOS: the user's shell ($SHELL).</param>
     /// <exception cref="ArgumentException">A path that is not a full one, or a terminal this class does not start.</exception>
     public static ProcessStartSpec ForAgent(HostOs os, LaunchApp app, LaunchRequest request, string cliPath,
-        string loginShell)
+        string loginShell, ServerRun? server = null)
     {
         TerminalCommands.RequireFullPath(os, cliPath, nameof(cliPath));
         TerminalCommands.RequireFullPath(os, app.Path, nameof(app));
-        var run = TerminalCommands.RunArguments(os, request);
+        var run = TerminalCommands.RunArguments(os, request, server);
         run.InsertRange(1, ["--cwd", request.Folder]);
         return os switch
         {
             HostOs.Windows => Windows(app, request.Folder, [cliPath, .. run]),
             HostOs.MacOS => Mac(app, request.Folder,
                 $"{MacTerminalCommands.ClearScreen} && cd {ShellQuote.Posix(request.Folder)} && exec {ShellQuote.Posix(cliPath)} {ShellQuote.Join(run)}",
+                loginShell),
+            _ => throw new ArgumentException($"Not a terminal of this OS: {app.Id}", nameof(app))
+        };
+    }
+
+    /// <summary>
+    ///     A program in the terminal, in <paramref name="folder" />: a server's sign-in or CLI command through
+    ///     <c>ssh -t</c>. The terminal keeps or closes its window as it does for any program.
+    /// </summary>
+    /// <exception cref="ArgumentException">A path that is not a full one, or a terminal this class does not start.</exception>
+    public static ProcessStartSpec ForCommand(HostOs os, LaunchApp app, string program, IReadOnlyList<string> arguments,
+        string folder, string loginShell)
+    {
+        TerminalCommands.RequireFullPath(os, program, nameof(program));
+        TerminalCommands.RequireFullPath(os, app.Path, nameof(app));
+        return os switch
+        {
+            HostOs.Windows => Windows(app, folder, [program, .. arguments]),
+            HostOs.MacOS => Mac(app, folder,
+                $"{MacTerminalCommands.ClearScreen} && cd {ShellQuote.Posix(folder)} && exec {ShellQuote.Posix(program)} {ShellQuote.Join(arguments)}",
                 loginShell),
             _ => throw new ArgumentException($"Not a terminal of this OS: {app.Id}", nameof(app))
         };

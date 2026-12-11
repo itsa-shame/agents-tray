@@ -14,14 +14,14 @@ public sealed class WindowsTerminalCommands : ITerminalCommands
     // wt.exe splits its command line into commands at ';' and has its own quoting.
     private static readonly char[] UnsafeChars = [';', '"'];
 
-    public ProcessStartSpec ForAgent(LaunchRequest request, string cliPath, TerminalTarget target)
+    public ProcessStartSpec ForAgent(LaunchRequest request, string cliPath, TerminalTarget target, ServerRun? server = null)
     {
         RequireSafePath(request.Folder, nameof(request));
         RequireSafePath(cliPath, nameof(cliPath));
         List<string> arguments =
         [
             .. WindowArguments(target), "new-tab", "-d", request.Folder, cliPath,
-            .. TerminalCommands.RunArguments(HostOs.Windows, request)
+            .. TerminalCommands.RunArguments(HostOs.Windows, request, server)
         ];
         return new ProcessStartSpec(Terminal, arguments, ProcessStartSpec.NoEnvironment, null);
     }

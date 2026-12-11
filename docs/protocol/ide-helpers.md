@@ -139,6 +139,11 @@ without it, or with one older than the pick-up time and a minute, the CLI says t
 earlier launch and ends with 0, so an IDE that restores an old tab and runs its command again starts no second agent,
 and the tab closes. Writing a pass sweeps the stale ones.
 
+An agent on a server comes the same way, with nothing new for the helpers: the command is still the tray's CLI with
+`run`, its launch id is the server session's (`run --cwd <folder> --launch <id> --machine <server> [--new --server-cwd
+<folder>]`, [runner.md](runner.md#a-servers-session)), and the runner in the IDE's terminal attaches to that session
+through ssh. Focus and Stop work as for an agent of this computer.
+
 `sessions.focus` of a session whose runner came from an IDE launch sends `ide.focus` to the helper that runs it; the
 backend also runs the IDE's launcher on the folder and asks the runner for the window (its nearest ancestor's window
 titled with the folder), which `sessions.focus` returns: the client, which has the user's click, brings it forward

@@ -22,6 +22,7 @@ public enum CardRows {
         }
         parts.append(statusText(session, texts))
         parts.append(session.folderName)
+        if session.isDetached { parts.append(texts.detached) }
         if accounts.of(session.agent).count > 1,
            let account = accounts.find(machineId: session.machineId, id: session.accountId),
            account.agent == session.agent
@@ -39,6 +40,7 @@ public enum CardRows {
         row.agent = session.agent
         row.machineId = session.machineId
         row.waiting = session.status == .waiting
+        row.detached = session.isDetached
         row.tip = SessionTips.active(session, texts: texts, accounts: accounts, now: now)
         return row
     }

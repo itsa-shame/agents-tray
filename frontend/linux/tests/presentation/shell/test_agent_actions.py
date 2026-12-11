@@ -480,17 +480,12 @@ def test_adding_a_token_subscription_returns_none_the_refusal_or_the_failure() -
     asyncio.run(scenario())
 
 
-def test_a_server_session_is_stopped_by_its_machine_and_pid_and_never_looked_for_here() -> None:
+def test_a_server_session_is_stopped_by_its_machine_and_pid() -> None:
     async def scenario() -> None:
         shell = make_shell()
         row = dataclasses.replace(session_row(), machine_id="build-server")
-        await shell.actions.focus(row)
         await shell.actions.stop(row)
 
-        # A server's session has no window here yet: nothing is asked, no local window is looked for (a pid here would
-        # be another process).
-        assert shell.backend.params_of(api.SESSIONS_FOCUS) == []
-        assert shell.platform.focused == []
         stop = from_json(obj(SessionStop), shell.backend.params_of(api.SESSIONS_STOP)[0]["stop"])
         assert stop.machine_id == "build-server"
         assert stop.pid == 4242

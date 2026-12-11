@@ -81,6 +81,7 @@ public sealed class BackendMethods
         Add(BackendProtocol.SessionsRecentFolders, (p, c) => sessions.RecentFoldersAsync(p.Get<int>("max"), c));
         Add(BackendProtocol.SessionsFocus, (p, c) => sessions.FocusAsync(MachineOf(p), p.Get<int>("pid"), c));
         Add(BackendProtocol.SessionsStop, (p, _) => sessions.StopAsync(p.Get<SessionStop>("stop")));
+        Add(BackendProtocol.SessionsAttach, (p, _) => sessions.AttachAsync(MachineOf(p), p.Get<int>("pid")));
     }
 
     private void AddSubscriptions()
@@ -176,6 +177,7 @@ public sealed class BackendMethods
             (p, _) => launch.SwitchCommandAsync(p.Get<AgentInstall>("install"), p.Get<string>("version")));
         Add(BackendProtocol.LaunchUninstallCommand,
             (p, _) => launch.UninstallCommandAsync(p.Get<AgentInstall>("install")));
+        Add(BackendProtocol.LaunchPrepareFolder, (p, _) => launch.PrepareFolderAsync(p.Get<string>("name")));
         _methods[BackendProtocol.LaunchSettings] = (p, _) =>
         {
             var query = new LaunchQuery(p.Get<AgentKind>("agent"), p.Get<string>("account"), p.Optional<string>("config"));

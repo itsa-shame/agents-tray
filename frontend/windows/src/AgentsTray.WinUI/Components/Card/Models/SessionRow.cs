@@ -32,6 +32,9 @@ public sealed record SessionRow(
     /// <summary>The agent waits for a tool call to be approved.</summary>
     public bool Waiting { get; init; }
 
+    /// <summary>A server's session that no terminal here shows: a click attaches one again.</summary>
+    public bool Detached { get; init; }
+
     /// <summary>
     ///     The hover tip: full title, agent · subscription · state, context, model, start, folder (
     ///     <see cref="SessionTooltips" />).

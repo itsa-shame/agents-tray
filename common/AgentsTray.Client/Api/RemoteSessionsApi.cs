@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Api;
@@ -33,5 +34,11 @@ internal sealed class RemoteSessionsApi(RemoteBackend backend) : ISessionsApi
     public Task<SessionStopOutcome> StopAsync(SessionStop stop)
     {
         return backend.CallAsync<SessionStopOutcome>(BackendProtocol.SessionsStop, RpcArgs.Of("stop", stop));
+    }
+
+    public Task<LaunchOutcome> AttachAsync(string? machineId, int pid)
+    {
+        return backend.CallAsync<LaunchOutcome>(BackendProtocol.SessionsAttach,
+            RpcArgs.Of("machineId", machineId, "pid", pid));
     }
 }

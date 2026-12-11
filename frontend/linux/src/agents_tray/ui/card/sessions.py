@@ -79,7 +79,8 @@ def session_row(theme: Theme, item: SessionItem, tips: TipRegistry | None) -> Gt
     actions = hbox(0)
     actions.set_halign(Gtk.Align.END)
     actions.set_valign(Gtk.Align.CENTER)
-    # A server's session has no window here yet and its folder is the server's: the row offers only Stop.
+    # A server's session: its folder is the server's, its terminal here (if any) a local runner's: the row offers only
+    # Stop, and a click on its text attaches a terminal again or brings that one forward.
     if row.is_local:
         actions.append(
             CardButton(ButtonKind.ICON, icon=icons.WINDOW, name="focus", tooltip=t.go_to_window,

@@ -62,8 +62,14 @@ public struct ActiveSession: WireModel {
     public let procStart: Int?
     public let agent: AgentKind
     public let machineId: String?
+    /// A server's session in the tray's tmux: the launch that started it (its tmux session, the local terminal showing
+    /// it); nil for every other session.
+    public let launch: String?
+    /// True for a server's session in the tray's tmux that no local terminal shows now (`sessions.attach` opens one
+    /// again); nil otherwise, never false.
+    public let detached: Bool?
 
-    public init(pid: Int, sessionId: String, title: String, status: SessionStatus, cwd: String, accountId: String, contextPercent: Int? = nil, usedTokens: Int? = nil, windowTokens: Int? = nil, model: String? = nil, startedAt: Date, procStart: Int? = nil, agent: AgentKind, machineId: String? = nil) {
+    public init(pid: Int, sessionId: String, title: String, status: SessionStatus, cwd: String, accountId: String, contextPercent: Int? = nil, usedTokens: Int? = nil, windowTokens: Int? = nil, model: String? = nil, startedAt: Date, procStart: Int? = nil, agent: AgentKind, machineId: String? = nil, launch: String? = nil, detached: Bool? = nil) {
         self.pid = pid
         self.sessionId = sessionId
         self.title = title
@@ -78,6 +84,8 @@ public struct ActiveSession: WireModel {
         self.procStart = procStart
         self.agent = agent
         self.machineId = machineId
+        self.launch = launch
+        self.detached = detached
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -95,6 +103,8 @@ public struct ActiveSession: WireModel {
         case procStart
         case agent
         case machineId
+        case launch
+        case detached
     }
 
     public init(from decoder: any Decoder) throws {
@@ -113,6 +123,8 @@ public struct ActiveSession: WireModel {
         procStart = try container.decodeIfPresent(Int.self, forKey: .procStart)
         agent = try container.decode(AgentKind.self, forKey: .agent)
         machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
+        launch = try container.decodeIfPresent(String.self, forKey: .launch)
+        detached = try container.decodeIfPresent(Bool.self, forKey: .detached)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -131,6 +143,8 @@ public struct ActiveSession: WireModel {
         try container.encodeIfPresent(procStart, forKey: .procStart)
         try container.encode(agent, forKey: .agent)
         try container.encodeIfPresent(machineId, forKey: .machineId)
+        try container.encodeIfPresent(launch, forKey: .launch)
+        try container.encodeIfPresent(detached, forKey: .detached)
     }
 }
 
@@ -231,27 +245,34 @@ public enum SessionStatus: String, WireEnum {
 public struct SessionFocusOutcome: WireModel {
     public let handled: Bool
     public let window: Int?
+    /// A server's session that a terminal here shows, not selected by the backend: the process here (the local runner)
+    /// whose terminal the client brings forward as for a session of this computer; nil otherwise.
+    public let localPid: Int?
 
-    public init(handled: Bool, window: Int? = nil) {
+    public init(handled: Bool, window: Int? = nil, localPid: Int? = nil) {
         self.handled = handled
         self.window = window
+        self.localPid = localPid
     }
 
     private enum CodingKeys: String, CodingKey {
         case handled
         case window
+        case localPid
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         handled = try container.decode(Bool.self, forKey: .handled)
         window = try container.decodeIfPresent(Int.self, forKey: .window)
+        localPid = try container.decodeIfPresent(Int.self, forKey: .localPid)
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(handled, forKey: .handled)
         try container.encodeIfPresent(window, forKey: .window)
+        try container.encodeIfPresent(localPid, forKey: .localPid)
     }
 }
 

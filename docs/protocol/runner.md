@@ -79,6 +79,35 @@ Result: [RunnerStopResult](#runnerstopresult).
 | Windows | `focus`, `stop` | The runner puts itself in a job object before it starts the agent, so the agent and everything it starts are in it from their first instruction (a process that asks to break away may). Stop ends the job's processes, in rounds while new ones appear. Focus: the runner's console window is the pseudo console Windows Terminal owns; its owner is the terminal window. The tab is the one titled like the runner's console (UI Automation, a tab-item condition the terminal evaluates); when none or several are, the console takes a unique title for a moment and the tab that shows it is selected. The window's handle goes back for the client to activate. When the job cannot be made, `can` is empty. |
 | macOS, Linux | `stop` | The runner's process group is the session's: a Linux terminal runs the runner as the leader of a session of its own; on macOS it replaces the shell of a Terminal tab, whose `login` leads the group; a shell with job control gives it a group of its own. The agent and what it starts stay in that group, orphans too. Stop ends the group, but the runner and its ancestors (`login`), and every process below one of its members (a tool that started a session of its own), in rounds, with SIGKILL (from `ps -A -o pid=,ppid=,pgid=,comm=`). A runner whose group holds other commands of the shell that ran it (a script) offers no `stop`. No `focus`: the clients bring the session forward themselves (they have the user's click; macOS Terminal by its tab's tty, Hyprland by `hyprctl`). `tty` names the runner's terminal for `runner.end`. |
 
+## A server's session
+
+An agent on a server (`docs/remote-agents/PLAN.md`, Launching) has two runners, one on each machine, both of this
+protocol:
+
+- **The local runner**, `run --machine <id> --launch <launch id> [--new --server-cwd <folder>]`, in the launch method's
+  terminal or IDE here. Its program is not an agent but `ssh -F <the tray's SSH configuration> -t -o
+  ServerAliveInterval=5 -o ServerAliveCountMax=3 agents-tray-<id> -- exec .local/lib/agents-tray/current/agents-tray-cli
+  attach <launch id> [--new --cwd <folder>] --agent … --account … [--config …] [--resume …]` ([relay.md](relay.md#agents-tray-cli-attach)),
+  wrapped as an agent is: the Windows job holds ssh, the Unix process group is the runner's, it attaches to the local
+  backend with `machine` and `launch` set and `agentPid` = ssh's process. Like an IDE's terminal it first uses up the
+  launch's one-time pass (`<data>/ide/launches/<id>`, written by the backend for every launch on a server): a terminal
+  restored and run again starts nothing. The backend asks it `runner.focus` / `runner.stop` with ssh's pid.
+- **The server's runner**, `run --cwd <folder> … --server-launch <launch id>`, the program of the launch's tmux session
+  on the server. It attaches to the server's backend with `serverLaunch` set; that backend names the launch on the
+  session it scans (`ActiveSession.launch`), which is how the local backend knows which terminal here shows which session
+  there (machine + launch), and marks a session no local runner shows as detached. On a server `run` protects tokens with
+  the data folder's key file after checking for OpenSSL, as the server's backend does, and puts `~/.local/bin` first on
+  PATH.
+
+| What happens | Then |
+|---|---|
+| Stop from the card | the local backend asks the server's backend `sessions.stop`; its runner ends the agent's process group, its `run` ends, the tmux session ends, `attach` and ssh exit 0; the local backend then sends the local runner `runner.stop` (pid = ssh's): it ends ssh if it is still there and ends as a stop (0), so the tab closes even where ssh crashed on its way out |
+| The agent ends by itself | as above without the stop: ssh exits 0 and the local runner with it |
+| The terminal is closed, the connection drops | ssh ends (a lost connection within about 15 s), the local runner ends with ssh's code and says the agent goes on there; the session is detached on the card |
+| `sessions.attach` | a new local runner with the same launch and no `--new`: `attach` joins the running session (tmux redraws its screen); a session gone meanwhile ends `attach` with code 4 and the local runner says so and keeps its window until Enter |
+| The server's backend restarts | the server's runner attaches to the new one within 2 s; the local backend's link reconnects |
+| A ssh that ended with an error while a stop was coming | the local runner waits up to 2 s for `runner.stop` before it ends with ssh's code |
+
 ## Types
 
 ### RunnerAttach
@@ -95,7 +124,9 @@ Result: [RunnerStopResult](#runnerstopresult).
 | `startedAt` | date-time |  | when it started the agent |
 | `build` | string | yes | the build it was made from (`<Version>+<commit>`) |
 | `tty` | string | yes | its terminal device on macOS and Linux (`/dev/ttys003`, `/dev/pts/2`); null on Windows |
-| `launch` | string | yes | the IDE launch request it came from (`run --launch <id>`, [ide-helpers.md](ide-helpers.md)): the backend asks that IDE's helper to show its tab; null in a terminal |
+| `launch` | string | yes | the IDE launch request it came from (`run --launch <id>`, [ide-helpers.md](ide-helpers.md)): the backend asks that IDE's helper to show its tab; null in a terminal. The local runner of a server's session names that session's launch here, in a terminal too |
+| `machine` | string | yes | the local runner of a server's session (`run --machine`): the server; null for an agent of this computer |
+| `serverLaunch` | string | yes | on a server, the launch of the tray's tmux session the run serves (`run --server-launch`, started by `attach`); null elsewhere |
 
 ### RunnerWelcome
 

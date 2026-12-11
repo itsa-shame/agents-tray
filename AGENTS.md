@@ -167,7 +167,10 @@ backend\src\AgentsTray.Backend    net10.0: the Protocol's API over Core and Pers
                           (this computer's calls here, a stored server's to its backend with a time limit and its typed
                           errors, a server not connected or an unknown id machineUnavailable), ServerTerminals (a sign-in,
                           setup-token, a CLI's install, switch or uninstall on a server: its LaunchCommand through ssh -t in
-                          a local terminal), IServerConnector, SshConfigSync (the tray's SSH configuration written at
+                          a local terminal, the subscription's or the default launch method's), ServerLaunches (R5: an
+                          agent on a server: the folder's mapping found or made with launch.prepareFolder there, the
+                          IFolderSync seam (NoFolderSync until R6), the launch's pass, the launch method running run
+                          --machine; sessions.attach of a detached session), IServerConnector, SshConfigSync (the tray's SSH configuration written at
                           the start and when the stored servers change), ServerConnector + SshRelayConnector + ServerLink
                           (the local side of a server: `ssh … relay`, hello, protocol and build checked, RemoteBackend
                           over the ssh process; failures MachineUnavailable with a ServerConnectException + ServerProblem
@@ -176,7 +179,9 @@ backend\src\AgentsTray.Backend    net10.0: the Protocol's API over Core and Pers
                           (machines.changed when the stored servers change; MachinesApi also when a link's state does),
                           ServerVerifier (setup's check through ServerConnector: key login, relay, hello, build);
                           Sessions\: ISessionSource (LiveSessionSource: the sessions and history services;
-                          the demo's), ScanMerge (this computer's scan and history with the servers' parts), SessionStopper (the session's runner, else the process tree, W4); Ide\: IdeHelperHub (the attached IDE
+                          the demo's), ScanMerge (this computer's scan and history with the servers' parts), SessionStopper (the session's runner, else the process tree, W4);
+                          SessionsApi also names a server's session's launch from its runner (server mode) and marks a
+                          server's session in tmux that no local runner shows as detached (desktop); Ide\: IdeHelperHub (the attached IDE
                           helpers, the launches waiting for one, ide.open/focus/close); Runners\:
                           RunnerRegistry (the CLI runners attached on the channel; a session's runner is the one whose
                           process is above the session's), AttachedRunner (runner.focus / runner.stop with their
@@ -288,6 +293,12 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
                           user, .local/lib/agents-tray/current/agents-tray-cli, .local/bin first on PATH), HostKey,
                           HostKeyScan, SshFailure,
                           SshException, AskpassTicket; Helpers\: SshAddresses
+    ServerSessions\       a server's sessions in the tray's tmux (docs/protocol/relay.md, attach): Tmux\ (TrayTmux:
+                          the socket and configuration under the data folder and tmux's command lines; TmuxConfiguration:
+                          the embedded tmux.conf, versioned, written when it differs; UserScope: systemd-run --user
+                          --scope; AttachEnvironment: no TMUX, a UTF-8 locale, a TERM the server describes),
+                          AttachCommands (the local runner's ssh command, the server's run in the session),
+                          ServerProjects (~/projects/<name> of the service user, 0700)
     ServerSetup\          IServerSetupService + ServerSetupService: setting a server up, updating and cleaning it
                           (docs/remote-agents/PLAN.md, R3); runs off the caller's thread, one per session, server and
                           address, each step reported (Progress), its outcome typed. Scripts\: the server-side POSIX sh
@@ -376,15 +387,20 @@ backend\src\AgentsTray.Persistence  net10.0: the settings database <data>/agents
                           pinned_sessions and in default_accounts, which lost its foreign key; earlier rows are this
                           computer's)
 backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|antigravity] | run [--agent …] [--sign-in [--device-auth]]
-                          [--config <id>] [--launch <id>] | switch --agent … --install <path> --to <version> | install --agent …
+                          [--config <id>] [--launch <id>] [--machine <id> [--new --server-cwd <folder>]] [--server-launch <id>]
+                          | switch --agent … --install <path> --to <version> | install --agent …
                           --method … | uninstall --agent … --install <path> | versions | install-statusline |
-                          uninstall-statusline (both with [--agent claude|antigravity]) | relay | askpass <prompt> | --help
+                          uninstall-statusline (both with [--agent claude|antigravity]) | relay | attach <launch id> [--new
+                          --cwd <folder>] [agent words] | askpass <prompt> | --help
   Commands\               Command (base: name, usage lines, CommandWindow, options, flags and positionals,
                           PrivateDataFolder; reads the Arguments, reports a CommandFailure with its ExitCodes, ignores
                           Ctrl+C and waits for Enter where the window asks; RunVisibly for an install method's command),
                           one class per command; RelayCommand (on a server, through ssh: the backend's channel, starting
                           agents-tray-backend --server when none listens, bytes both ways, nothing else on stdout;
-                          docs/protocol/relay.md), AskpassCommand (ssh's SSH_ASKPASS: Program comes here whenever
+                          docs/protocol/relay.md), AttachCommand (on a server, through ssh -t: joins or, with --new,
+                          creates the launch's session in the tray's tmux, whose program is the server's run
+                          --server-launch; the tmux server in a systemd-run --user --scope where it can; exit 4 for a
+                          session that is gone; errors on stderr only), AskpassCommand (ssh's SSH_ASKPASS: Program comes here whenever
                           AGENTS_TRAY_ASKPASS is set and no command is named; prints the backend's password for that
                           reference, nothing else)
   Relay\                  ByteRelay (stdin -> channel, channel -> stdout, each chunk flushed, until either side closes),
@@ -396,7 +412,10 @@ backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|an
                           stop through the runner's process group, ProcessTable (Linux: /proc through ProcTable, no ps
                           needed; macOS: ps); PortableRunnerPlatform when
                           neither can be set up: attach only), SessionProcesses (what a stop ends), RunnerLog (its lines
-                          to cli-*.log only, never the agent's terminal)
+                          to cli-*.log only, never the agent's terminal); Remote\: ServerSessionRun (run --machine: the
+                          local runner of a server's session wrapping ssh -t … attach, docs/protocol/runner.md "A
+                          server's session"), RemoteRunnerPlatform (the system's platform over ssh; a stop after ssh
+                          ended still counts)
   PlainConsole            the printing commands' stdout / stderr on the raw descriptors on macOS and Linux (no terminfo
                           keypad_xmit ahead of the text); run and switch keep System.Console
   LoggingConfiguration    every line to cli-*.log and, except for the status line, to the terminal as plain text
@@ -621,13 +640,25 @@ backend\tests\AgentsTray.Remote.IntegrationTests   remote agents against a real 
                           never shown: TestBackend.Terminals) run here by ServerTerminal (its ssh with -tt); AgentStandIns
                           (POSIX stand-ins for claude, codex and curl on the server); the server's backend killed, its part
                           missing, the container frozen, another build (OlderBuild) → machines.update; this computer's scans
-                          under 2 s throughout; the machine removed. RealServerTests
+                          under 2 s throughout; the machine removed. RemoteSessionsTests (R5, ubuntu:22.04 and 26.04:
+                          tmux 3.2a and 3.6): through the local backend's API and the real local runner in a Windows
+                          pseudo console (PseudoConsole: ConPTY, no window; SessionDriver, LocalTerminal), an agent (an
+                          interactive claude stand-in) started there, typed into and read back through tmux, its ssh
+                          killed (detached, the agent alive), attached again (the same screen), focused, a second
+                          session of the subscription, the server's backend killed under both, one ending by itself, one
+                          stopped from here (process group, tmux session and local runner gone); a launch while the
+                          server is unreachable starts nothing; a setup-token terminal closed leaves nothing there.
+                          RealServerTests
                           (trait Needs=Server, does nothing unless AGENTS_TRAY_TEST_SERVER, _LOGIN, _PASSWORD and _KEY name
                           a real Debian/Ubuntu machine with systemd and a sudo login; _LOG mirrors its log to a file):
                           the same API flow on that machine through RealServer (root looks through the setup wrapper,
                           host keys in a scratch file), JobWatch (jobs, units, linger as they happen), cuts (logind's
                           terminate-user, this process's ssh killed), and a snapshot compare that fails only on the
-                          tray's traces (RealServerChecks). R2's: a
+                          tray's traces (RealServerChecks); RealRemoteAgentsTests (R4) and RealRemoteSessionsTests (R5: each
+                          real agent, not signed in, in the tray's tmux there through the local runner in a pseudo
+                          console: its ssh killed, every login of the service user ended, the tmux server in a
+                          `systemd-run --user --scope`, attached again with the same screen, stopped) on the same
+                          variables. R2's: a
                           Debian 12 / Ubuntu 22.04 / 24.04 / 26.04 image with openssh-server, the service user with a
                           throwaway key and the part hand-installed, a password user; from this computer through the
                           system's ssh: an untrusted host key refused, the key read and trusted, hello and sessions.scan
@@ -736,6 +767,10 @@ tray "New agent" -> terminal running: agents-tray-cli run [--cwd <folder>] (--ac
    macOS:   osascript (Terminal.app "do script" with argv) "printf '<clear>' && cd '<folder>' && exec '<cli>' 'run' …"
             (screen and scrollback cleared first: login's "Last login" and the command the window shows twice)
    Linux:   <terminal> [-e|--|…] <cli> run --cwd <folder> …   (no shell in between)
+   a server's subscription (docs/protocol/runner.md, A server's session): the folder's copy on the server
+            (launch.prepareFolder, a folder mapping), then the method below runs agents-tray-cli run --machine <id>
+            --launch <id> --new --server-cwd <copy> …, which wraps ssh -t … agents-tray-cli attach <launch> --new …
+            there; attach runs the server's run --server-launch <launch> in the tray's tmux session of that launch
    another launch method (the subscription's own, else the default; LaunchService.StartWithMethod): a terminal of
             AppTerminals (conhost / WezTerm / Alacritty; iTerm2, Ghostty, kitty, WezTerm, Alacritty) or a Linux emulator
             by its program; an IDE: the launch (run --cwd <folder> --launch <id>) waits in the backend's IdeHelperHub,
@@ -832,7 +867,7 @@ State outside the repository (never commit, never reset without asking). `<data>
 | `<data>/token.key` | a server-mode backend's subscription token key (64 hex digits, 0600), there instead of a key ring; a desktop has none |
 | `<data>/install-id` | this tray install's id (32 hex digits, written once): the owner every server's install record names; a server part of another id is another install's (clean only) |
 | `~/.ssh/id_ed25519_agents_tray` (`_2`, `_3`…) + `.pub` | a key pair `machines.createKey` made (ssh-keygen, no passphrase) under a name no file had; the tray writes nothing else in `~/.ssh` |
-| on a set-up server | the service user `agents-tray` (home: `.local/lib/agents-tray/<build>/` + `current`, `.local/share/AgentsTray/`, `.local/bin/` the agents' CLIs, `.local/lib/agents-tray/dotfiles` what the installers changed, `jobs/` its jobs), the agents' status lines (`~/.claude/settings.json`, Antigravity's settings when it is there) naming the server's CLI through `current`, written by the server's backend at its start, the root helper `/usr/local/lib/agents-tray-remote/agents-tray-remote`, its rule `/etc/sudoers.d/agents-tray-remote`, the install record `/var/lib/agents-tray-remote/install.json` (+ `packages-before`), root's jobs `/run/agents-tray-remote/jobs/` (until a clean or a reboot), linger for the service user. A full clean removes all of it and the packages the record names |
+| on a set-up server | the service user `agents-tray` (home: `.local/lib/agents-tray/<build>/` + `current`, `.local/share/AgentsTray/` (with `tmux/`: the tray's tmux socket `sessions` and `tmux.conf`, written by `attach`), `.local/bin/` the agents' CLIs, `projects/<name>-<id>/` the copies of local folders (empty until R6), `.local/lib/agents-tray/dotfiles` what the installers changed, `jobs/` its jobs), the agents' status lines (`~/.claude/settings.json`, Antigravity's settings when it is there) naming the server's CLI through `current`, written by the server's backend at its start, the root helper `/usr/local/lib/agents-tray-remote/agents-tray-remote`, its rule `/etc/sudoers.d/agents-tray-remote`, the install record `/var/lib/agents-tray-remote/install.json` (+ `packages-before`), root's jobs `/run/agents-tray-remote/jobs/` (until a clean or a reboot), linger for the service user. A full clean removes all of it and the packages the record names |
 | `<data>/ide/` | the IDE launches' one-time passes (docs/protocol/ide-helpers.md; the helpers talk JSON-RPC on the backend's channel): `launches/<id>` (one-time passes: `run --launch <id>` uses one up, so a terminal an IDE restores starts nothing) |
 | `~/.vscode/extensions/agentstray.agents-tray-launcher-<version>/` (and Insiders', VSCodium's, Cursor's folders) | the VS Code extension, installed from Settings › Launch › Method through the build's `--install-extension` |
 | `<IDE plugins folder>/agents-tray-launcher/lib/agents-tray-launcher.jar` | the JetBrains plugin, unpacked from its ZIP by Settings › Launch › Method (`%APPDATA%\JetBrains\<IDE><version>\plugins`, `~/Library/Application Support/JetBrains/<IDE><version>/plugins`, `~/.local/share/JetBrains/<IDE><version>`) |
@@ -1410,7 +1445,9 @@ dotnet test backend\tests\AgentsTray.Remote.IntegrationTests   # needs Docker wi
                                                              # publishes and packs the linux-x64 server part once (or
                                                              # AGENTS_TRAY_SERVER_PACKAGES=<folder of the archives>);
                                                              # relay on 4 images, setup on 5 + the cases, R4's flow
-                                                             # (RemoteAgentsTests, ~6 min), ~50 min;
+                                                             # (RemoteAgentsTests, ~6 min), R5's sessions on
+                                                             # ubuntu:22.04 and 26.04 (RemoteSessionsTests, Windows
+                                                             # only: a pseudo console; ~2 min each), ~55 min;
                                                              # AGENTS_TRAY_TEST_AGENTS=1 adds the vendors' installers
                                                              # (1.1 GB of downloads, ~8 min more)
 cd e2e; pnpm install; pnpm test                             # end-to-end: builds the test build, runs the specs

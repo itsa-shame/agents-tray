@@ -163,8 +163,12 @@ class AgentActionsCore:
         spawn(self._launch_watched(request), _log, "launch")
 
     async def _launch_watched(self, request: LaunchRequest) -> None:
-        """An agent's launch; one that started is told by its id ("New agent" looks busy until it settles)."""
-        outcome = await _outcome_of(self._backend.launch.launch(request))
+        await self._watch_launch(self._backend.launch.launch(request))
+
+    async def _watch_launch(self, launch: Awaitable[LaunchOutcome]) -> None:
+        """An agent's launch (launch.launch, sessions.attach); one that started is told by its id ("New agent" looks
+        busy until it settles), one that did not is told why."""
+        outcome = await _outcome_of(launch)
         if isinstance(outcome, LaunchOutcomeStarted) and outcome.launch_id is not None:
             self.launch_started.emit(outcome.launch_id)
         await self._tell_outcome(outcome, self._texts.launch_error)

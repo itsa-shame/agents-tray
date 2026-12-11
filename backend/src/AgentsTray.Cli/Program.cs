@@ -19,6 +19,7 @@ Command[] commands =
     new StatusLineSettingsCommand(true, paths, agents),
     new StatusLineSettingsCommand(false, paths, agents),
     new RelayCommand(paths),
+    new AttachCommand(paths),
     askpass
 ];
 

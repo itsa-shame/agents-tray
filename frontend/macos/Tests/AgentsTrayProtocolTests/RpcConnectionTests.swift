@@ -113,6 +113,25 @@ struct RpcConnectionTests {
         #expect(params[1]["agent"] as? String == "codex")
     }
 
+    @Test func anAttachNamesTheServersSessionAndIsAnsweredAsALaunch() async throws {
+        let server = try TestSocketServer()
+        let seen = Recorder()
+        server.serve { request in
+            seen.add(request)
+            return #"{"jsonrpc":"2.0","id":\#(request["id"]!),"result":{"kind":"started","launchId":"ab12"}}"#
+        }
+        let connection = try await connect(server)
+
+        let outcome = try await BackendAPI(rpc: connection).sessions.attach(machineId: "build-server", pid: 41004)
+
+        #expect(outcome == .started(LaunchOutcome.Started(launchId: "ab12")))
+        let request = try #require(seen.all.first)
+        let params = try #require(request["params"] as? [String: Any])
+        #expect(request["method"] as? String == "sessions.attach")
+        #expect(params["machineId"] as? String == "build-server")
+        #expect(params["pid"] as? Int == 41004)
+    }
+
     @Test func aCancelSaysWhetherTheRunWasThere() async throws {
         let server = try TestSocketServer()
         server.serve { request in #"{"jsonrpc":"2.0","id":\#(request["id"]!),"result":false}"# }

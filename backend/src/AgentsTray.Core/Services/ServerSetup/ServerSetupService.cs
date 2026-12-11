@@ -19,6 +19,21 @@ public sealed class ServerSetupService : IServerSetupService
 {
     public event EventHandler<MachineProgress>? Progress;
 
+    /// <summary>
+    ///     When the last run ended (<see cref="DateTime.MinValue" /> before any); null while a setup, update or clean goes on:
+    ///     the backend stays meanwhile, whether or not a client is connected (a client that quits does not end a run).
+    /// </summary>
+    public DateTime? IdleSince
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _runs.Count > 0 ? null : _idleSince;
+            }
+        }
+    }
+
     private readonly CleanFlow _clean;
     private readonly SetupContext _context;
     private readonly Lock _gate = new();
@@ -28,6 +43,7 @@ public sealed class ServerSetupService : IServerSetupService
     private readonly ProbeFlow _probe;
     private readonly TimeSpan? _retryPause;
     private readonly Dictionary<string, SetupRun> _runs = new(StringComparer.Ordinal);
+    private DateTime _idleSince = DateTime.MinValue;
     private readonly SetUpFlow _setUp;
     private readonly UpdateFlow _update;
 
@@ -162,6 +178,7 @@ public sealed class ServerSetupService : IServerSetupService
         lock (_gate)
         {
             _runs.Remove(runId);
+            if (_runs.Count == 0) _idleSince = DateTime.UtcNow;
             _busy.ExceptWith(keys);
         }
 

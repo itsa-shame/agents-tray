@@ -35,6 +35,7 @@ public enum BackendMethod {
     public static let sessionsRecentFolders = "sessions.recentFolders"
     public static let sessionsFocus = "sessions.focus"
     public static let sessionsStop = "sessions.stop"
+    public static let sessionsAttach = "sessions.attach"
     public static let subscriptionsRename = "subscriptions.rename"
     public static let subscriptionsSetDefault = "subscriptions.setDefault"
     public static let subscriptionsRemove = "subscriptions.remove"
@@ -75,11 +76,13 @@ public enum BackendMethod {
     public static let launchAutomaticTerminal = "launch.automaticTerminal"
     public static let launchApps = "launch.apps"
     public static let launchInstallHelper = "launch.installHelper"
-    // What a server's backend would run in a terminal: the local backend asks, clients do not.
+    // What a server's backend would run in a terminal, and a launch's folder there: the local backend asks, clients do
+    // not.
     public static let launchSetupTokenCommand = "launch.setupTokenCommand"
     public static let launchSignInCommand = "launch.signInCommand"
     public static let launchInstallCommand = "launch.installCommand"
     public static let launchSwitchCommand = "launch.switchCommand"
     public static let launchUninstallCommand = "launch.uninstallCommand"
+    public static let launchPrepareFolder = "launch.prepareFolder"
     public static let launchSettings = "launch.settings"
 }

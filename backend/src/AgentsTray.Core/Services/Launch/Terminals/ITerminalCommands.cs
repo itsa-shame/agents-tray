@@ -9,7 +9,7 @@ namespace AgentsTray.Core.Services.Launch.Terminals;
 public interface ITerminalCommands
 {
     /// <summary>A terminal running <c>agents-tray-cli run</c> in the request's folder.</summary>
-    ProcessStartSpec ForAgent(LaunchRequest request, string cliPath, TerminalTarget target);
+    ProcessStartSpec ForAgent(LaunchRequest request, string cliPath, TerminalTarget target, ServerRun? server = null);
 
     /// <summary>A new terminal window running <paramref name="program" /> (Neovim) in <paramref name="folder" />.</summary>
     ProcessStartSpec ForProgram(string program, string folder);

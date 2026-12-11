@@ -255,7 +255,7 @@ public sealed class MachineLinksTests : IAsyncLifetime
 
     private SessionsApi Sessions(DemoData local)
     {
-        return new SessionsApi(local, null!, null!, _router, _links, TimeProvider.System);
+        return new SessionsApi(local, new AgentsTray.Backend.Runners.RunnerRegistry(_ => null), null!, null!, _router, _links, TimeProvider.System);
     }
 
     private void Store(ServerMachine server)

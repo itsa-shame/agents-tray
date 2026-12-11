@@ -76,6 +76,7 @@ SESSIONS_HISTORY = "sessions.history"
 SESSIONS_RECENT_FOLDERS = "sessions.recentFolders"
 SESSIONS_FOCUS = "sessions.focus"
 SESSIONS_STOP = "sessions.stop"
+SESSIONS_ATTACH = "sessions.attach"
 SUBSCRIPTIONS_RENAME = "subscriptions.rename"
 SUBSCRIPTIONS_SET_DEFAULT = "subscriptions.setDefault"
 SUBSCRIPTIONS_REMOVE = "subscriptions.remove"
@@ -117,12 +118,14 @@ LAUNCH_AUTOMATIC_TERMINAL = "launch.automaticTerminal"
 LAUNCH_APPS = "launch.apps"
 LAUNCH_INSTALL_HELPER = "launch.installHelper"
 LAUNCH_SETTINGS = "launch.settings"
-# What a server's backend would run in a terminal (launch.*Command): the local backend asks, clients do not.
+# What a server's backend would run in a terminal (launch.*Command) and its place for a local folder's copy
+# (launch.prepareFolder): the local backend asks, clients do not.
 LAUNCH_SETUP_TOKEN_COMMAND = "launch.setupTokenCommand"
 LAUNCH_SIGN_IN_COMMAND = "launch.signInCommand"
 LAUNCH_INSTALL_COMMAND = "launch.installCommand"
 LAUNCH_SWITCH_COMMAND = "launch.switchCommand"
 LAUNCH_UNINSTALL_COMMAND = "launch.uninstallCommand"
+LAUNCH_PREPARE_FOLDER = "launch.prepareFolder"
 
 
 class Caller(Protocol):
@@ -147,6 +150,11 @@ _SESSIONS_FOCUS_PARAMS: Params = (
 _SESSIONS_FOCUS_RESULT: Codec[SessionFocusOutcome] = obj(SessionFocusOutcome)
 _SESSIONS_STOP_PARAMS: Params = (("stop", obj(SessionStop)),)
 _SESSIONS_STOP_RESULT: Codec[SessionStopOutcome] = SESSION_STOP_OUTCOME_CODEC
+_SESSIONS_ATTACH_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("pid", INT),
+)
+_SESSIONS_ATTACH_RESULT: Codec[LaunchOutcome] = LAUNCH_OUTCOME_CODEC
 _SUBSCRIPTIONS_RENAME_PARAMS: Params = (
     ("machineId", opt(STR)),
     ("id", STR),
@@ -423,6 +431,14 @@ class SessionsApi:
 
     async def stop(self, stop: SessionStop) -> SessionStopOutcome:
         return await self._call(SESSIONS_STOP, encode_params(_SESSIONS_STOP_PARAMS, stop), _SESSIONS_STOP_RESULT)
+
+    async def attach(self, machine_id: str | None, pid: int) -> LaunchOutcome:
+        """A terminal here (the subscription's launch method) that attaches again to the server's session whose process
+        is `pid` on `machine_id`: one in the tray's tmux that no terminal shows (ActiveSession.detached). Started with a
+        launch id, then launch.settled as for a launch."""
+        return await self._call(
+            SESSIONS_ATTACH, encode_params(_SESSIONS_ATTACH_PARAMS, machine_id, pid), _SESSIONS_ATTACH_RESULT
+        )
 
 
 class SubscriptionsApi:

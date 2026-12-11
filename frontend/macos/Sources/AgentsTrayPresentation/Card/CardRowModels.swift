@@ -121,13 +121,15 @@ public struct SessionRow: Sendable, Hashable, Identifiable {
     public var machineId: String?
     /// The agent waits for a tool call to be approved.
     public var waiting = false
+    /// A server's session that no terminal here shows now: a click attaches one again (`sessions.attach`).
+    public var detached = false
     /// The hover tip (SessionTips).
     public var tip = ""
 
     public var id: String { "\(machineId.map { $0 + "/" } ?? "")\(pid)/\(sessionId)" }
 
-    /// A session of this computer: its window and folder are here. A server's has neither yet (its terminal comes with
-    /// a later stage, its folder is the server's): the row offers only Stop.
+    /// A session of this computer: its window and folder are here. A server's folder is the server's and its terminal
+    /// is found through the backend (SessionFocusPlan): the row offers only Stop.
     public var isLocal: Bool { MachineIds.isLocal(machineId) }
 
     /// What stopping it names: the machine, the process, its start (so a reused pid is not hit) and the session.

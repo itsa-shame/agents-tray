@@ -1,4 +1,5 @@
 using AgentsTray.Core.Processes;
+using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
@@ -29,6 +30,13 @@ public interface ILaunchService
     LaunchOutcome Launch(LaunchRequest request);
 
     /// <summary><c>claude setup-token</c> in a terminal: the token a new Claude subscription is added with.</summary>
+    /// <summary>
+    ///     An agent on a server (docs/remote-agents/PLAN.md, Launching): the subscription's launch method here (its key's)
+    ///     runs the local runner, which attaches to the launch's session there; started with the launch's id. The folder
+    ///     is this computer's; the agent and its configuration are the server's business.
+    /// </summary>
+    LaunchOutcome LaunchOnServer(LaunchRequest request, ServerRun server);
+
     LaunchOutcome SetupToken();
 
     LaunchOutcome Install(AgentKind agent, InstallMethod method);
@@ -43,7 +51,12 @@ public interface ILaunchService
     ///     stays after it ended (setup-token's token is read from it).
     /// </summary>
     /// <param name="what">The log's prefix; <paramref name="agent" /> is the agent's code.</param>
-    LaunchOutcome OpenCommand(string what, string agent, ProcessStartSpec command, bool keepWindow);
+    /// <param name="subscriptionKey">
+    ///     The subscription whose launch method opens it (a sign-in); null = the default method. An IDE as the method
+    ///     means the system's terminal, as for sign-ins here.
+    /// </param>
+    LaunchOutcome OpenCommand(string what, AgentKind agent, ProcessStartSpec command, bool keepWindow,
+        string? subscriptionKey = null);
 
     /// <summary>The folder in the system's file manager.</summary>
     LaunchOutcome OpenFolder(string folder);

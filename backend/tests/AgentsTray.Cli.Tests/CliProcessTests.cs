@@ -31,7 +31,7 @@ public sealed class CliProcessTests : IDisposable
     private const string SessionId = "11111111-2222-4333-8444-555555555555";
     private const string ClaudeInput = $$$"""{"session_id":"{{{SessionId}}}","model":{"id":"claude-test-model"}}""";
 
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan Timeout = BuiltCli.Timeout;
 
     private static readonly LaunchConfig Plan = new("plan", "Plan", [new LaunchArgument("--model", "gpt-5")], []);
 
@@ -287,53 +287,14 @@ public sealed class CliProcessTests : IDisposable
         return RunAsync(input, null, args);
     }
 
-    private async Task<CliResult> RunAsync(string? input, IReadOnlyDictionary<string, string>? environment,
+    private Task<CliResult> RunAsync(string? input, IReadOnlyDictionary<string, string>? environment,
         params string[] args)
     {
-        using var process = Start(environment, args);
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
-        if (input is not null) await process.StandardInput.WriteAsync(input);
-        process.StandardInput.Close();
-
-        using var timeout = new CancellationTokenSource(Timeout);
-        try
-        {
-            await process.WaitForExitAsync(timeout.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            process.Kill(true);
-            throw new TimeoutException($"agents-tray-cli {string.Join(' ', args)} did not end within {Timeout}.");
-        }
-
-        return new CliResult(process.ExitCode, await output, await error);
+        return new BuiltCli(_home).RunAsync(input, environment, args);
     }
 
-    /// <summary>The built CLI started on the scratch home, its standard streams redirected.</summary>
     private Process Start(IReadOnlyDictionary<string, string>? environment, params string[] args)
     {
-        var info = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
-        {
-            UseShellExecute = false,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardInputEncoding = new UTF8Encoding(false)
-        };
-        info.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "agents-tray-cli.dll"));
-        foreach (var argument in args) info.ArgumentList.Add(argument);
-
-        info.Environment["USERPROFILE"] = _home.Path;
-        info.Environment["HOME"] = _home.Path;
-        info.Environment["XDG_DATA_HOME"] = _home.Combine("share");
-        // A session started by the tray carries its subscription; the test's records belong to none.
-        info.Environment.Remove(ClaudeCommand.AccountVariable);
-        info.Environment.Remove("AGENTS_TRAY_ASKPASS");
-        foreach (var (name, value) in environment ?? new Dictionary<string, string>()) info.Environment[name] = value;
-
-        return Process.Start(info) ?? throw new InvalidOperationException("The CLI did not start.");
+        return new BuiltCli(_home).Start(environment, args);
     }
-
-    private sealed record CliResult(int Code, string Output, string Error);
 }

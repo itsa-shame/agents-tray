@@ -294,6 +294,9 @@
     <data name="OpenFolder" xml:space="preserve">
     <value>Открыть папку</value>
   </data>
+    <data name="Detached" xml:space="preserve">
+    <value>отключена</value>
+  </data>
     <data name="StopSession" xml:space="preserve">
     <value>Остановить</value>
   </data>

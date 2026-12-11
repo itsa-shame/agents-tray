@@ -140,7 +140,8 @@ public class ProtocolJsonTests
     public void A_focus_outcome_keeps_its_window()
     {
         Assert.All(Samples.FocusOutcomes, outcome => Assert.Equal(outcome, RoundTrip(outcome)));
-        Assert.Equal(["""{"handled":true,"window":2753736}""", """{"handled":false}"""],
+        Assert.Equal(["""{"handled":true,"window":2753736}""", """{"handled":false}""",
+                """{"handled":false,"localPid":52010}"""],
             Samples.FocusOutcomes.Select(outcome => JsonSerializer.Serialize(outcome, ProtocolJson.Options)));
     }
 

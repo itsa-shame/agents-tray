@@ -196,6 +196,7 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts):
     ago = Text("Ago")
     go_to_window = Text("GoToWindow")
     open_folder = Text("OpenFolder")
+    detached = Text("Detached")
     stop_session = Text("StopSession")
     stop_title = Text("StopTitle")
     stop_text = Text("StopText")

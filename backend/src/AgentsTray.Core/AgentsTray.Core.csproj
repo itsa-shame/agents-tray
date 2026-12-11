@@ -25,6 +25,8 @@
     <ItemGroup>
         <!-- The server-side scripts of a setup, an update and a clean (Services\ServerSetup\Scripts): sent through ssh. -->
         <EmbeddedResource Include="Services\ServerSetup\Scripts\*.sh" LogicalName="AgentsTray.ServerSetup.%(Filename)%(Extension)"/>
+        <!-- The tray's tmux configuration on a server (Services\ServerSessions\Tmux): written there by attach. -->
+        <EmbeddedResource Include="Services\ServerSessions\Tmux\tmux.conf" LogicalName="AgentsTray.ServerSessions.tmux.conf"/>
     </ItemGroup>
 
     <ItemGroup>

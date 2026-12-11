@@ -39,6 +39,20 @@ internal static class AgentStandIns
             read code
             echo
             echo "sk-ant-oat01-$(printf %s "$code" | tr -cd 'A-Za-z0-9')-0123456789abcdef0123456789" ;;
+          "")
+            # A session (R5): the session file the server's scan reads, then a prompt that answers each line typed.
+            file="$HOME/.claude/sessions/$$.json"
+            mkdir -p "$HOME/.claude/sessions"
+            printf '{"pid":%s,"sessionId":"%s","cwd":"%s","startedAt":%s,"status":"idle"}' "$$" \
+              "$(cat /proc/sys/kernel/random/uuid)" "$PWD" "$(date +%s%3N)" > "$file"
+            trap 'rm -f "$file"' EXIT
+            trap 'exit 129' HUP
+            trap 'exit 143' TERM
+            echo "stand-in claude in $PWD"
+            while printf '> ' && read -r line; do
+              [ "$line" = exit ] && break
+              echo "you said: $line"
+            done ;;
           *) echo "stand-in claude: $*" ;;
         esac
         """;

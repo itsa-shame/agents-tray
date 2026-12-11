@@ -86,7 +86,7 @@ internal static class Samples
                 133_000_000_000),
             new ActiveSession(41_004, "11111111-2222-4333-8444-555555555554", "Port the importer", SessionStatus.Waiting,
                 "/home/user/Projects/importer", "codex", null, null, null, null, Now.AddMinutes(-18), null)
-                { Agent = AgentKind.Codex, MachineId = Server }
+                { Agent = AgentKind.Codex, MachineId = Server, Launch = "0123456789abcdef0123456789abcdef", Detached = true }
         ],
         "one agent could not be read",
         new Dictionary<string, AccountUsage>
@@ -170,7 +170,10 @@ internal static class Samples
         [new SessionStopOutcome.NotRunning(), new SessionStopOutcome.Stopped(2, 3), new SessionStopOutcome.Failed("denied")];
 
     public static IReadOnlyList<SessionFocusOutcome> FocusOutcomes { get; } =
-        [new SessionFocusOutcome(true, 2_753_736), SessionFocusOutcome.NotHandled];
+    [
+        new SessionFocusOutcome(true, 2_753_736), SessionFocusOutcome.NotHandled,
+        SessionFocusOutcome.NotHandled with { LocalPid = 52_010 }
+    ];
 
     public static SettingsDraft Draft { get; } = new(
         Language.En, new DefaultChoice("work", AgentKind.Claude), new FolderPin(null), TerminalTarget.NewWindow,

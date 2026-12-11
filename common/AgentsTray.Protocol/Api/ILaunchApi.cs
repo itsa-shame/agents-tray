@@ -68,4 +68,11 @@ public interface ILaunchApi
 
     /// <summary>The CLI's <c>uninstall</c> of one install.</summary>
     Task<LaunchCommand> UninstallCommandAsync(AgentInstall install);
+
+    /// <summary>
+    ///     A server's place for a local folder's copy (<c>~/projects/&lt;name&gt;</c>, <c>ServerFolders.NameFor</c>), made
+    ///     when missing: its full path there. Only a server's backend answers; the local backend asks it before it starts an
+    ///     agent there.
+    /// </summary>
+    Task<string> PrepareFolderAsync(string name);
 }
