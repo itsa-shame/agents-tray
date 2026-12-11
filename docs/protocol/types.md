@@ -142,6 +142,19 @@ How a launch the clients wait on came out ([LaunchSettled](#launchsettled)).
 | `weekly` |
 | `monthly` |
 
+### `MachineConnectionState`
+
+How the local backend's link to a server stands ([MachineConnection](#machineconnection)).
+
+| Value |
+|---|
+| `connecting` |
+| `connected` |
+| `unreachable` |
+| `needsUpdate` |
+
+`connecting` (`ssh … relay` and the hello, the first time or again after a loss), `connected` (its data is in the answers), `unreachable` (it could not be reached or refused the login: `problem` says why, `retryAt` when it is tried again), `needsUpdate` (its server part is of another build or protocol: `machines.update`, after which it connects again).
+
 ### `RootAccess`
 
 How the setup login reaches root on the server, as the probe found it.
@@ -160,6 +173,24 @@ The architectures the server part is built for (`uname -m` x86_64, aarch64).
 |---|
 | `x64` |
 | `arm64` |
+
+### `ServerProblem`
+
+Why a server's backend could not be reached through `ssh … relay`.
+
+| Value |
+|---|
+| `sshMissing` |
+| `hostKeyUnknown` |
+| `hostKeyChanged` |
+| `authenticationFailed` |
+| `unreachable` |
+| `notInstalled` |
+| `otherProtocol` |
+| `otherBuild` |
+| `failed` |
+
+`sshMissing` (this computer has no ssh), `hostKeyUnknown`, `hostKeyChanged`, `authenticationFailed` (the key was refused), `unreachable`, `notInstalled` (the login worked, there is no server part), `otherProtocol` and `otherBuild` (the server part needs an update: `needsUpdate`), `failed` (anything else; `detail` says what).
 
 ### `SessionStatus`
 
@@ -367,7 +398,7 @@ A subscription of Claude, Codex or Antigravity. Claude's main one is Claude Code
 
 ### AccountUsage
 
-The known limits of a subscription or agent login, newest values first observed at `ObservedAt`.
+The known limits of a subscription or agent login, newest values first observed at `ObservedAt`. A scan's `usage` keys it by its subscription's key ([README](README.md#machines)).
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
@@ -392,10 +423,10 @@ Every subscription, with the default one of each agent: `DefaultAccountId` for C
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
-| `accounts` | [Account](#account)[] |  |  |
-| `defaultAccountId` | string |  |  |
-| `defaultCodexAccountId` | string |  |  |
-| `defaultAntigravityAccountId` | string |  |  |
+| `accounts` | [Account](#account)[] |  | This computer's, then every server's the backend has ([README](README.md#a-servers-data)), each with its `machineId`. |
+| `defaultAccountId` | string |  | The default Claude subscription: the subscription's key: its id, `<machineId>/<id>` for a server's ([README](README.md#machines)). One not listed (a server's while it is not) means this computer's main one. |
+| `defaultCodexAccountId` | string |  | The same for Codex. |
+| `defaultAntigravityAccountId` | string |  | The same for Antigravity. |
 
 ### ActiveSession
 
@@ -489,7 +520,7 @@ The app's settings, stored in the settings database (AgentsTray.Persistence): th
 | `lastFolder` | string | yes | The folder a new agent was last started in from the app. |
 | `hotkeys` | [Hotkeys](#hotkeys) |  |  |
 | `subscriptionView` | [TileMode](#tilemode) | yes |  |
-| `tiles` | map&lt;string, [TileLook](#tilelook)&gt; |  |  |
+| `tiles` | map&lt;string, [TileLook](#tilelook)&gt; |  | By the subscription's key: its id, `<machineId>/<id>` for a server's ([README](README.md#machines)). |
 | `history` | [HistoryFolders](#historyfolders) |  |  |
 | `pinnedSessions` | [PinnedSession](#pinnedsession)[] |  |  |
 | `versions` | map&lt;[AgentKind](#agentkind), [AgentVersionPref](#agentversionpref)&gt; |  |  |
@@ -543,7 +574,7 @@ The default subscription or login: its tile's id and its agent.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
-| `id` | string |  |  |
+| `id` | string |  | The subscription's key: its id, `<machineId>/<id>` for a server's ([README](README.md#machines)). |
 | `agent` | [AgentKind](#agentkind) |  |  |
 
 ### EnvVariable
@@ -677,6 +708,15 @@ A flag a configuration passes to the agent: `--model opus`, or a switch without 
 | `flag` | string |  |  |
 | `value` | string | yes |  |
 
+### LaunchCommand
+
+What a backend would run in a terminal for a sign-in, `claude setup-token` or a CLI's install, switch or uninstall, without opening one (`launch.*Command`, [methods.md](methods.md#terminals-on-a-server)): the command, or why there is none. One of the two is there.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `spec` | [ProcessStartSpec](#processstartspec) | yes | The program by its absolute path, its arguments, the variables it needs, its folder (the home folder). |
+| `refusal` | [LaunchOutcome](#launchoutcome) | yes | Why there is no command (`claudeNotFound`, `cliMissing`, `agentNotFound`, `failed`). |
+
 ### LaunchConfig
 
 A named launch configuration of one agent, like an IDE's run configuration: its flags in order and its environment variables. Compared by value.
@@ -695,7 +735,7 @@ A subscription's own launch method instead of the default.
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
 | `agent` | [AgentKind](#agentkind) |  |  |
-| `accountId` | string |  |  |
+| `accountId` | string |  | The subscription's key: its id, `<machineId>/<id>` for a server's ([README](README.md#machines)). |
 | `appId` | string |  | A [LaunchApp](#launchapp) `id`. |
 
 ### LaunchMethods
@@ -804,6 +844,20 @@ A machine agents run on: this computer (`id` `local`, always there, never stored
 | `name` | string |  | This computer's host name, a server's name as it was given. |
 | `endpoint` | [SshEndpoint](#sshendpoint) | yes | How the tray reaches the server; left out for this computer. |
 | `knownBuild` | string | yes | The build of the server part last found there (`<Version>+<commit>`); left out while none is known, and for this computer. |
+| `connection` | [MachineConnection](#machineconnection) | yes | How the local backend's link to the server stands now; left out for this computer, before the backend's first client, and never stored. |
+
+### MachineConnection
+
+How the local backend's link to a server stands now (`machines.list`, `machines.changed`; [README](README.md#a-servers-data)). While it is not `connected` the server's subscriptions and their last usage stay in the answers and its sessions do not.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `state` | [MachineConnectionState](#machineconnectionstate) |  |  |
+| `since` | date-time |  | When the link came into this state. |
+| `problem` | [ServerProblem](#serverproblem) | yes | Why it is `unreachable` or `needsUpdate`. |
+| `detail` | string | yes | The raw text behind the problem (ssh's message, the builds); never prose, never a secret. |
+| `build` | string | yes | The server part's build when it is not this tray's (`needsUpdate`). |
+| `retryAt` | date-time | yes | When the backend tries again (`unreachable`, `needsUpdate`). |
 
 ### MachineProbe
 
@@ -868,6 +922,7 @@ A finished session pinned to the top of Recent, with what showing and resuming i
 | `title` | string |  |  |
 | `cwd` | string |  |  |
 | `lastActivity` | date-time |  |  |
+| `machineId` | string | yes | The machine the session ran on; left out for this computer. With `id` it names the pin. |
 
 ### ProcessStartSpec
 
@@ -898,8 +953,9 @@ The settings and subscriptions as the backend publishes them (`state.changed`, t
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
-| `config` | [AppConfig](#appconfig) |  |  |
-| `accounts` | [AccountsState](#accountsstate) |  |  |
+| `config` | [AppConfig](#appconfig) |  | This computer's settings. |
+| `accounts` | [AccountsState](#accountsstate) |  | This computer's subscriptions, then every server's the backend has. |
+| `servers` | [ServerSettings](#serversettings)[] |  | The own settings of each server whose subscriptions are listed. |
 
 ### RecentSession
 
@@ -939,6 +995,30 @@ Something a new subscription's folder can start with, copied from the agent's ow
 | `relativePath` | string |  |  |
 | `isFolder` | boolean |  |  |
 | `skipChild` | string | yes |  |
+
+### ServerScan
+
+A server's part of a scan ([SessionsSnapshot](#sessionssnapshot) `servers`): what it has installed and signed in, its Claude plan, its error, when it was read. Its sessions, usage and recent sessions are in the snapshot's own lists, stamped with the machine.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `machineId` | string |  |  |
+| `readAt` | date-time |  | When the server's part was read (this computer's clock). |
+| `installed` | [AgentKind](#agentkind)[] |  | The agents installed on the server. |
+| `signedIn` | [AgentKind](#agentkind)[] |  |  |
+| `mainPlan` | string | yes | The server's main Claude subscription's plan, from its credentials there. |
+| `error` | string | yes | Why the server's sessions could not be read. |
+| `stale` | boolean |  | The part is an earlier read: the server did not answer by the time this computer's part was ready, or it is not connected now (then the snapshot holds none of its sessions). |
+
+### ServerSettings
+
+A server's own settings as the local backend publishes them ([PublishedState](#publishedstate) `servers`): what lives in the server's database and a client needs for that server's subscriptions and installs.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `machineId` | string |  |  |
+| `launchConfigs` | map&lt;[AgentKind](#agentkind), [AgentLaunchConfigs](#agentlaunchconfigs)&gt; |  | The server's launch configurations, each with its `machineId`; their `subscriptions` by the server's subscription ids. |
+| `versions` | map&lt;[AgentKind](#agentkind), [AgentVersionPref](#agentversionpref)&gt; |  | The server's version choices. |
 
 ### SessionFocusOutcome
 
@@ -1002,14 +1082,15 @@ One scan of every agent as a client shows it: the running sessions (or why they 
 |---|---|---|---|
 | `sessions` | [ActiveSession](#activesession)[] |  |  |
 | `error` | string | yes |  |
-| `usage` | map&lt;string, [AccountUsage](#accountusage)&gt; |  |  |
-| `mainPlan` | string | yes |  |
+| `usage` | map&lt;string, [AccountUsage](#accountusage)&gt; |  | Every listed machine's, by the subscription's key: its id, `<machineId>/<id>` for a server's ([README](README.md#machines)). |
+| `mainPlan` | string | yes | This computer's main Claude subscription's plan. |
 | `recent` | [RecentSession](#recentsession)[] |  |  |
 | `recentFolders` | string[] |  |  |
 | `detailed` | boolean |  |  |
 | `now` | date-time |  |  |
-| `installed` | [AgentKind](#agentkind)[] |  |  |
-| `signedIn` | [AgentKind](#agentkind)[] |  |  |
+| `installed` | [AgentKind](#agentkind)[] |  | This computer's. |
+| `signedIn` | [AgentKind](#agentkind)[] |  | This computer's. |
+| `servers` | [ServerScan](#serverscan)[] |  | Each server's part, in the order the servers were added ([README](README.md#a-servers-data)). |
 
 ### SettingsDraft
 
@@ -1023,7 +1104,7 @@ Settings changed in the settings window and not saved yet, like an IDE's: Apply 
 | `terminal` | [TerminalTarget](#terminaltarget) | yes |  |
 | `hotkeys` | [Hotkeys](#hotkeys) | yes |  |
 | `view` | [ViewChoice](#viewchoice) | yes |  |
-| `tiles` | map&lt;string, [TileLook](#tilelook)&gt; | yes |  |
+| `tiles` | map&lt;string, [TileLook](#tilelook)&gt; | yes | By the subscription's key: its id, `<machineId>/<id>` for a server's ([README](README.md#machines)). |
 | `history` | [HistoryFolders](#historyfolders) | yes |  |
 | `versions` | [VersionChoices](#versionchoices) | yes |  |
 | `launch` | map&lt;[AgentKind](#agentkind), [AgentLaunchConfigs](#agentlaunchconfigs)&gt; | yes |  |

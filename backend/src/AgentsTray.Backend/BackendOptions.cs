@@ -1,6 +1,7 @@
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Remote.Models;
 using AgentsTray.Core.Services.ServerSetup.Archives;
+using AgentsTray.Domain.Processes;
 
 namespace AgentsTray.Backend;
 
@@ -45,6 +46,15 @@ public sealed record BackendOptions(HostOs Os, string CliPath, bool Demo = false
     ///     logs there); empty in the product.
     /// </summary>
     public IReadOnlyDictionary<string, string?> SetupEnvironment { get; init; } = new Dictionary<string, string?>();
+
+    /// <summary>
+    ///     What starts the terminals the backend opens (their error, or null when started); null = the system. Tests record
+    ///     the command instead of opening a window.
+    /// </summary>
+    public Func<ProcessStartSpec, string?>? StartProcess { get; init; }
+
+    /// <summary>The clock of the links to servers (their pauses); tests move it themselves.</summary>
+    public TimeProvider Time { get; init; } = TimeProvider.System;
 
     public static string DefaultIdePlugins(string backendFolder)
     {

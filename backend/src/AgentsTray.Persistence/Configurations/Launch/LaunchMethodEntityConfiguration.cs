@@ -9,6 +9,7 @@ internal sealed class LaunchMethodEntityConfiguration : IEntityTypeConfiguration
     public void Configure(EntityTypeBuilder<LaunchMethodEntity> builder)
     {
         builder.ToTable("launch_methods");
-        builder.HasKey(row => new { row.Agent, row.AccountId });
+        builder.HasKey(row => new { row.Agent, row.MachineId, row.AccountId });
+        builder.Property(row => row.MachineId).HasDefaultValue(Domain.Config.Machines.MachineIds.Local);
     }
 }

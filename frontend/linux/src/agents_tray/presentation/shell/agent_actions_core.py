@@ -17,6 +17,7 @@ from agents_tray.presentation.tasks import spawn
 from agents_tray.presentation.texts import Texts, state_texts
 from agents_tray.protocol.backend import BackendState, RemoteBackend
 from agents_tray.protocol.models import (
+    Account,
     AccountsChange,
     AgentKind,
     LaunchAppsSnapshot,
@@ -168,7 +169,7 @@ class AgentActionsCore:
             self.launch_started.emit(outcome.launch_id)
         await self._tell_outcome(outcome, self._texts.launch_error)
 
-    def _default_account_id(self, agent: AgentKind) -> str:
-        """The subscription a request for the agent carries: its default one."""
+    def _default_account(self, agent: AgentKind) -> Account:
+        """The subscription a request for the agent carries: its default one (a server's, maybe)."""
         state = self._state.accounts
-        return accounts.default_for(state, agent).id if agents.has_subscriptions(agent) else accounts.default(state).id
+        return accounts.default_for(state, agent) if agents.has_subscriptions(agent) else accounts.default(state)

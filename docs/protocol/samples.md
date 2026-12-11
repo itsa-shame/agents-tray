@@ -21,7 +21,14 @@ a change to a sample changes them by hand, in the same change.
       "user": "agents-tray",
       "identityFile": "/home/user/.ssh/id_ed25519"
     },
-    "knownBuild": "0.10.0+0123456789abcdef"
+    "knownBuild": "0.10.0+0123456789abcdef",
+    "connection": {
+      "state": "unreachable",
+      "since": "2026-11-17T12:00:20+00:00",
+      "problem": "unreachable",
+      "detail": "ssh: connect to host 203.0.113.10 port 22: Connection timed out",
+      "retryAt": "2026-11-17T12:03:50+00:00"
+    }
   }
 ]
 ```
@@ -45,6 +52,10 @@ a change to a sample changes them by hand, in the same change.
   },
   "subscriptionView": "twoRows",
   "tiles": {
+    "build-server/main": {
+      "hidden": false,
+      "color": "blue"
+    },
     "main": {
       "hidden": true,
       "color": "none"
@@ -69,6 +80,15 @@ a change to a sample changes them by hand, in the same change.
       "title": "Release notes",
       "cwd": "/home/user/Projects/docs",
       "lastActivity": "2026-11-17T12:03:20+00:00"
+    },
+    {
+      "id": "11111111-2222-4333-8444-555555555569",
+      "agent": "codex",
+      "accountId": "codex",
+      "title": "Port the importer",
+      "cwd": "/home/agents-tray/projects/importer",
+      "lastActivity": "2026-11-17T11:03:20+00:00",
+      "machineId": "build-server"
     }
   ],
   "versions": {
@@ -266,6 +286,11 @@ a change to a sample changes them by hand, in the same change.
     "subscriptions": [
       {
         "agent": "claude",
+        "accountId": "build-server/main",
+        "appId": "foot"
+      },
+      {
+        "agent": "claude",
         "accountId": "work",
         "appId": "vscode"
       },
@@ -320,10 +345,18 @@ a change to a sample changes them by hand, in the same change.
       "createdAt": "2026-11-17T12:03:20+00:00",
       "agent": "claude",
       "machineId": "build-server"
+    },
+    {
+      "id": "codex",
+      "name": "Main",
+      "isMain": true,
+      "createdAt": "2026-11-17T12:03:20+00:00",
+      "agent": "codex",
+      "machineId": "build-server"
     }
   ],
   "defaultAccountId": "work",
-  "defaultCodexAccountId": "codex",
+  "defaultCodexAccountId": "build-server/codex",
   "defaultAntigravityAccountId": "antigravity"
 }
 ```
@@ -383,6 +416,30 @@ a change to a sample changes them by hand, in the same change.
       ],
       "observedAt": "2026-11-17T12:02:20+00:00",
       "plan": "Max 5x"
+    },
+    "build-server/codex": {
+      "accountId": "codex",
+      "windows": [
+        {
+          "window": "fiveHour",
+          "state": {
+            "percent": 12,
+            "resetsAt": "2026-11-17T16:03:20+00:00",
+            "isReset": false
+          }
+        },
+        {
+          "window": "weekly",
+          "state": {
+            "percent": 30,
+            "resetsAt": "2026-11-22T12:03:20+00:00",
+            "isReset": false
+          }
+        }
+      ],
+      "observedAt": "2026-11-17T11:59:20+00:00",
+      "plan": "Plus",
+      "machineId": "build-server"
     }
   },
   "mainPlan": "Max 5x",
@@ -410,6 +467,21 @@ a change to a sample changes them by hand, in the same change.
   ],
   "signedIn": [
     "claude"
+  ],
+  "servers": [
+    {
+      "machineId": "build-server",
+      "readAt": "2026-11-17T12:03:15+00:00",
+      "installed": [
+        "claude",
+        "codex"
+      ],
+      "signedIn": [
+        "codex"
+      ],
+      "mainPlan": "Pro",
+      "stale": true
+    }
   ]
 }
 ```
@@ -622,6 +694,10 @@ a change to a sample changes them by hand, in the same change.
     "mode": "twoRows"
   },
   "tiles": {
+    "build-server/main": {
+      "hidden": false,
+      "color": "green"
+    },
     "work": {
       "hidden": true,
       "color": "none"
@@ -888,8 +964,399 @@ a change to a sample changes them by hand, in the same change.
         "user": "agents-tray",
         "identityFile": "/home/user/.ssh/id_ed25519"
       },
-      "knownBuild": "0.10.0+0123456789abcdef"
+      "knownBuild": "0.10.0+0123456789abcdef",
+      "connection": {
+        "state": "unreachable",
+        "since": "2026-11-17T12:00:20+00:00",
+        "problem": "unreachable",
+        "detail": "ssh: connect to host 203.0.113.10 port 22: Connection timed out",
+        "retryAt": "2026-11-17T12:03:50+00:00"
+      }
     }
   ]
 }
+```
+
+## `published`: [PublishedState](types.md#publishedstate) with a server's subscriptions and own settings
+
+```json
+{
+  "config": {
+    "language": "ru",
+    "home": "/home/user",
+    "terminal": "newWindow",
+    "terminalApp": "kitty",
+    "defaultAgent": "codex",
+    "pinnedFolder": "/home/user/Projects/site",
+    "lastFolder": "/home/user/Projects/shop-api",
+    "hotkeys": {
+      "toggleCard": {
+        "modifiers": "win, alt",
+        "key": "A"
+      }
+    },
+    "subscriptionView": "twoRows",
+    "tiles": {
+      "build-server/main": {
+        "hidden": false,
+        "color": "blue"
+      },
+      "main": {
+        "hidden": true,
+        "color": "none"
+      },
+      "work": {
+        "hidden": false,
+        "color": "teal"
+      }
+    },
+    "history": {
+      "pinned": [
+        "/home/user/Projects/site"
+      ],
+      "hidden": [
+        "/tmp/scratch"
+      ]
+    },
+    "pinnedSessions": [
+      {
+        "id": "11111111-2222-4333-8444-555555555568",
+        "agent": "claude",
+        "title": "Release notes",
+        "cwd": "/home/user/Projects/docs",
+        "lastActivity": "2026-11-17T12:03:20+00:00"
+      },
+      {
+        "id": "11111111-2222-4333-8444-555555555569",
+        "agent": "codex",
+        "accountId": "codex",
+        "title": "Port the importer",
+        "cwd": "/home/agents-tray/projects/importer",
+        "lastActivity": "2026-11-17T11:03:20+00:00",
+        "machineId": "build-server"
+      }
+    ],
+    "versions": {
+      "claude": {
+        "install": "/home/user/.local/bin/claude",
+        "pinned": "2.1.330"
+      }
+    },
+    "launchConfigs": {
+      "claude": {
+        "items": [
+          {
+            "id": "plan",
+            "name": "Plan",
+            "arguments": [
+              {
+                "flag": "--permission-mode",
+                "value": "plan"
+              }
+            ],
+            "environment": [
+              {
+                "name": "MAX_THINKING_TOKENS",
+                "value": "16000"
+              }
+            ]
+          }
+        ],
+        "defaultId": "plan",
+        "subscriptions": {
+          "work": "plan"
+        }
+      },
+      "codex": {
+        "items": [
+          {
+            "id": "read-only",
+            "name": "Read-only",
+            "arguments": [
+              {
+                "flag": "--sandbox",
+                "value": "read-only"
+              },
+              {
+                "flag": "--ask-for-approval",
+                "value": "on-request"
+              }
+            ],
+            "environment": []
+          },
+          {
+            "id": "workspace-write",
+            "name": "Workspace write",
+            "arguments": [
+              {
+                "flag": "--sandbox",
+                "value": "workspace-write"
+              },
+              {
+                "flag": "--ask-for-approval",
+                "value": "on-request"
+              }
+            ],
+            "environment": []
+          },
+          {
+            "id": "auto-review",
+            "name": "Auto review",
+            "arguments": [
+              {
+                "flag": "--sandbox",
+                "value": "workspace-write"
+              },
+              {
+                "flag": "--approve-for-me"
+              }
+            ],
+            "environment": []
+          },
+          {
+            "id": "web-search",
+            "name": "Web search",
+            "arguments": [
+              {
+                "flag": "--search"
+              }
+            ],
+            "environment": []
+          },
+          {
+            "id": "keep-scrollback",
+            "name": "Keep scrollback",
+            "arguments": [
+              {
+                "flag": "--no-alt-screen"
+              }
+            ],
+            "environment": []
+          },
+          {
+            "id": "full-access",
+            "name": "Full access (sandboxed machine)",
+            "arguments": [
+              {
+                "flag": "--dangerously-bypass-approvals-and-sandbox"
+              }
+            ],
+            "environment": []
+          }
+        ],
+        "subscriptions": {}
+      },
+      "antigravity": {
+        "items": [
+          {
+            "id": "plan",
+            "name": "Plan",
+            "arguments": [
+              {
+                "flag": "--mode",
+                "value": "plan"
+              }
+            ],
+            "environment": []
+          },
+          {
+            "id": "accept-edits",
+            "name": "Accept edits",
+            "arguments": [
+              {
+                "flag": "--mode",
+                "value": "accept-edits"
+              }
+            ],
+            "environment": []
+          },
+          {
+            "id": "auto",
+            "name": "Auto",
+            "arguments": [
+              {
+                "flag": "--mode",
+                "value": "auto"
+              }
+            ],
+            "environment": []
+          },
+          {
+            "id": "sandbox",
+            "name": "Sandbox",
+            "arguments": [
+              {
+                "flag": "--sandbox"
+              }
+            ],
+            "environment": []
+          },
+          {
+            "id": "remote-control",
+            "name": "Remote Control",
+            "arguments": [
+              {
+                "flag": "--remote-control"
+              }
+            ],
+            "environment": []
+          },
+          {
+            "id": "max-effort",
+            "name": "Max effort",
+            "arguments": [
+              {
+                "flag": "--effort",
+                "value": "max"
+              }
+            ],
+            "environment": []
+          },
+          {
+            "id": "skip-permissions",
+            "name": "Skip permissions",
+            "arguments": [
+              {
+                "flag": "--dangerously-skip-permissions"
+              }
+            ],
+            "environment": []
+          }
+        ],
+        "subscriptions": {}
+      }
+    },
+    "launchMethods": {
+      "defaultId": "kitty",
+      "subscriptions": [
+        {
+          "agent": "claude",
+          "accountId": "build-server/main",
+          "appId": "foot"
+        },
+        {
+          "agent": "claude",
+          "accountId": "work",
+          "appId": "vscode"
+        },
+        {
+          "agent": "codex",
+          "accountId": "codex-team",
+          "appId": "rider"
+        }
+      ]
+    },
+    "stopAction": "closeWindow"
+  },
+  "accounts": {
+    "accounts": [
+      {
+        "id": "main",
+        "name": "Main",
+        "isMain": true,
+        "createdAt": "2026-11-17T12:03:20+00:00",
+        "agent": "claude"
+      },
+      {
+        "id": "work",
+        "name": "Work",
+        "isMain": false,
+        "createdAt": "2026-11-17T12:03:20+00:00",
+        "agent": "claude"
+      },
+      {
+        "id": "codex",
+        "name": "Main",
+        "isMain": true,
+        "createdAt": "2026-11-17T12:03:20+00:00",
+        "agent": "codex"
+      },
+      {
+        "id": "codex-team",
+        "name": "Team",
+        "isMain": false,
+        "createdAt": "2026-11-17T12:03:20+00:00",
+        "agent": "claude"
+      },
+      {
+        "id": "main",
+        "name": "Main",
+        "isMain": true,
+        "createdAt": "2026-11-17T12:03:20+00:00",
+        "agent": "claude",
+        "machineId": "build-server"
+      },
+      {
+        "id": "codex",
+        "name": "Main",
+        "isMain": true,
+        "createdAt": "2026-11-17T12:03:20+00:00",
+        "agent": "codex",
+        "machineId": "build-server"
+      }
+    ],
+    "defaultAccountId": "work",
+    "defaultCodexAccountId": "build-server/codex",
+    "defaultAntigravityAccountId": "antigravity"
+  },
+  "servers": [
+    {
+      "machineId": "build-server",
+      "launchConfigs": {
+        "codex": {
+          "items": [
+            {
+              "id": "fast",
+              "name": "Fast",
+              "arguments": [
+                {
+                  "flag": "--model",
+                  "value": "gpt-5-mini"
+                }
+              ],
+              "environment": []
+            }
+          ],
+          "subscriptions": {
+            "codex": "fast"
+          },
+          "machineId": "build-server"
+        }
+      },
+      "versions": {
+        "codex": {
+          "pinned": "0.172.0"
+        }
+      }
+    }
+  ]
+}
+```
+
+## `commands`: [LaunchCommand](types.md#launchcommand): a server's sign-in command, and a refusal
+
+```json
+[
+  {
+    "spec": {
+      "fileName": "/home/agents-tray/.local/lib/agents-tray/current/agents-tray-cli",
+      "arguments": [
+        "run",
+        "--agent",
+        "codex",
+        "--sign-in",
+        "--device-auth"
+      ],
+      "environment": {
+        "PATH": "/home/agents-tray/.local/bin:/usr/local/bin:/usr/bin:/bin"
+      },
+      "workingDirectory": "/home/agents-tray"
+    }
+  },
+  {
+    "refusal": {
+      "kind": "claudeNotFound"
+    }
+  }
+]
 ```

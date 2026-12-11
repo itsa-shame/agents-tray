@@ -1,0 +1,29 @@
+{
+  "machineId": "build-server",
+  "launchConfigs": {
+    "codex": {
+      "items": [
+        {
+          "id": "fast",
+          "name": "Fast",
+          "arguments": [
+            {
+              "flag": "--model",
+              "value": "gpt-5-mini"
+            }
+          ],
+          "environment": []
+        }
+      ],
+      "subscriptions": {
+        "codex": "fast"
+      },
+      "machineId": "build-server"
+    }
+  },
+  "versions": {
+    "codex": {
+      "pinned": "0.172.0"
+    }
+  }
+}

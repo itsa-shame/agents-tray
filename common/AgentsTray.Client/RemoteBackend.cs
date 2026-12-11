@@ -12,8 +12,9 @@ namespace AgentsTray.Client;
 
 /// <summary>
 ///     The backend in another process, as <see cref="IBackend" />. A call to a backend that has gone connects again
-///     first through its connector (starting it, when the options name an executable; another <c>ssh … relay</c> for a
-///     server's backend), and the state it then publishes replaces the mirror.
+///     first through its connector (starting it, when the options name an executable), and the state it then publishes
+///     replaces the mirror; a connection made without reconnecting (a server's backend, whose link the local backend
+///     watches and makes again itself) fails such a call as <see cref="BackendErrorCode.Unavailable" /> instead.
 /// </summary>
 public sealed class RemoteBackend : IBackend, IAsyncDisposable
 {
@@ -31,20 +32,26 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
 
     public ILaunchApi Launch => _launch;
 
+    /// <summary>Ends when the current connection ends (the backend went, the channel closed, or this was disposed).</summary>
+    public Task Completion => _connection.Completion;
+
     private readonly SemaphoreSlim _connecting = new(1, 1);
     private readonly IBackendConnector _connector;
     private readonly RemoteLaunchApi _launch;
     private readonly RemoteMachinesApi _machines;
     private readonly ILogger _logger;
+    private readonly bool _reconnect;
     private readonly RemoteState _state;
     private RpcConnection _connection;
     private bool _disposed;
 
-    private RemoteBackend(IBackendConnector connector, RpcConnection connection, BackendWelcome welcome, ILogger logger)
+    private RemoteBackend(IBackendConnector connector, RpcConnection connection, BackendWelcome welcome, ILogger logger,
+        bool reconnect)
     {
         _connector = connector;
         _connection = connection;
         _logger = logger;
+        _reconnect = reconnect;
         _state = new RemoteState(welcome);
         _machines = new RemoteMachinesApi(this);
         Sessions = new RemoteSessionsApi(this);
@@ -68,15 +75,18 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
         return ConnectAsync(new BackendConnector(options, logger), logger, cancel);
     }
 
-    /// <summary>Connects through <paramref name="connector" /> (now, and again whenever the connection is lost) and mirrors the state.</summary>
+    /// <summary>
+    ///     Connects through <paramref name="connector" /> (now, and again whenever the connection is lost unless
+    ///     <paramref name="reconnect" /> is false) and mirrors the state.
+    /// </summary>
     /// <exception cref="BackendException">The connector's failure: no backend could be reached, or not one to talk to.</exception>
     public static async Task<RemoteBackend> ConnectAsync(IBackendConnector connector, ILogger logger,
-        CancellationToken cancel = default)
+        CancellationToken cancel = default, bool reconnect = true)
     {
         RemoteBackend? backend = null;
         var handlers = new RpcHandlers { Notification = (method, parameters) => backend?.OnNotification(method, parameters) };
         var (connection, welcome) = await connector.ConnectAsync(handlers, cancel).ConfigureAwait(false);
-        backend = new RemoteBackend(connector, connection, welcome, logger);
+        backend = new RemoteBackend(connector, connection, welcome, logger, reconnect);
         return backend;
     }
 
@@ -121,6 +131,9 @@ public sealed class RemoteBackend : IBackend, IAsyncDisposable
         if (!_connection.Completion.IsCompleted) return _connection;
 
         ObjectDisposedException.ThrowIf(_disposed, this);
+        if (!_reconnect)
+            throw new BackendException(BackendErrorCode.Unavailable, "The connection to the backend was lost.");
+
         await _connecting.WaitAsync(cancel).ConfigureAwait(false);
         try
         {

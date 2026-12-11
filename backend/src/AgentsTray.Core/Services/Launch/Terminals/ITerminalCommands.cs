@@ -25,4 +25,11 @@ public interface ITerminalCommands
 
     /// <summary>A terminal running <c>agents-tray-cli uninstall</c>: one install of an agent removed.</summary>
     ProcessStartSpec ForUninstall(UninstallRequest request, string cliPath);
+
+    /// <summary>
+    ///     A terminal running <paramref name="program" /> with its arguments in <paramref name="folder" />: <c>ssh -t</c>
+    ///     to a server for a sign-in or a CLI's install there. <paramref name="keepWindow" />: the window stays after the
+    ///     program ended (setup-token's token is read from it); else it may close once nothing runs in it.
+    /// </summary>
+    ProcessStartSpec ForCommand(string program, IReadOnlyList<string> arguments, string folder, bool keepWindow);
 }

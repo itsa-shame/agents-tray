@@ -11,7 +11,9 @@ connection's own methods (`hello`, `backend.exit`), the CLI's `launch.settings` 
 ### `machines.list`
 
 The machines agents run on: this computer first (id `local`, its host name), then the servers added in the settings, in
-the order they were added ([README](README.md#machines)).
+the order they were added ([README](README.md#machines)), each server with its `connection`
+([MachineConnection](types.md#machineconnection): connecting, connected, unreachable with the reason, needs update; left
+out before the backend's first client said hello).
 
 Parameters: none.
 
@@ -34,8 +36,8 @@ that asked; `machines.cancel` ends it (a job it started on the server runs on to
 Its outcome's `failure` says why, typed ([SetupFailureReason](types.md#setupfailurereason)); its texts are raw, scrubbed
 of the password. Only one run at a time works on a session, a stored server or an address (`busy`). The password lives
 in the backend's memory only: it is forgotten when setUp ends (whatever the result), a clean through the session fails,
-the run is cancelled, `machines.endSession` is called, or after 30 minutes. When the stored servers change the backend
-sends `machines.changed` ([MachinesChange](types.md#machineschange)).
+the run is cancelled, `machines.endSession` is called, or after 30 minutes. When the stored servers change, and when a
+server's connection changes, the backend sends `machines.changed` ([MachinesChange](types.md#machineschange)).
 
 A server's backend and a screenshot run (`--demo`) set no server up: these methods fail with `unsupported`. A call
 whose values do not read (an address ssh would misread, a run id in use, a public key that is not one) fails with
@@ -172,7 +174,10 @@ Result: `null`.
 
 ### `sessions.scan`
 
-Reads every agent now (the client decides how often: the card asks more often while it is open).
+Reads every agent now (the client decides how often: the card asks more often while it is open). The local backend's
+answer holds every server's part too ([README](README.md#a-servers-data)): this computer's part is never held back for a
+server, so a server's part is the one it had when this computer's was ready (`servers[].readAt`, `stale`), and each scan
+starts the next read of every connected server.
 
 | Parameter | Type |
 |---|---|
@@ -182,7 +187,8 @@ Result: [SessionsSnapshot](types.md#sessionssnapshot).
 
 ### `sessions.history`
 
-Up to `max` finished sessions per agent, newest first, without `excludeIds`.
+Up to `max` finished sessions per agent, newest first, without `excludeIds`; with every connected server's (stamped
+with its machine) as far as they came while this computer's were read, all newest first.
 
 | Parameter | Type |
 |---|---|
@@ -203,10 +209,12 @@ Result: string[].
 
 ### `sessions.focus`
 
-Asks the runner of the session whose process is `pid` on the machine `machineId` (the CLI that started it from the tray, see
+Asks the runner of the session whose process is `pid` on this computer (the CLI that started it from the tray, see
 [runner.md](runner.md)) to select its terminal tab. A session started outside the tray has none: not handled, and the
 client looks for the session's window itself. A handled outcome with a `window` leaves bringing that window to the front
-to the client (on Windows only the process with the user's last input may).
+to the client (on Windows only the process with the user's last input may). A server's session has no terminal here
+yet (its local runner comes with a later stage): `unsupported`, and the client looks for no window (a pid here is
+another process).
 
 | Parameter | Type |
 |---|---|
@@ -218,7 +226,8 @@ Result: [SessionFocusOutcome](types.md#sessionfocusoutcome).
 ### `sessions.stop`
 
 Ends a session's process and every process it started: through the session's runner when it has one (its terminal then
-closes), else the process tree from one snapshot. The stop's `machineId` names the session's machine.
+closes), else the process tree from one snapshot. The stop's `machineId` names the session's machine: a server's stop
+goes to that server's backend.
 
 | Parameter | Type |
 |---|---|
@@ -227,6 +236,11 @@ closes), else the process tree from one snapshot. The stop's `machineId` names t
 Result: [SessionStopOutcome](types.md#sessionstopoutcome).
 
 ## Subscriptions
+
+A server's subscriptions live in its own database: these calls go to its backend, and the answer's state (`value`) is
+that server's, stamped. The default subscription is the local user's choice: `subscriptions.setDefault` with a server's
+`machineId` saves it here (the server must be connected and list the subscription; else `notFound`), and the published
+`default*AccountId` holds its key ([README](README.md#machines)).
 
 ### `subscriptions.rename`
 
@@ -294,7 +308,7 @@ Result: [AccountsChange](types.md#accountschange).
 
 ### `subscriptions.addWithToken`
 
-A Claude subscription with its setup token (kept protected).
+A Claude subscription with its setup token (kept protected; a server's backend protects it with its own key file).
 
 | Parameter | Type |
 |---|---|
@@ -343,6 +357,8 @@ Result: `null`.
 Result: `null`.
 
 ### `settings.setTileLook`
+
+Saved here, also for a server's tile (the machine must be stored; its key names it in `tiles`).
 
 | Parameter | Type |
 |---|---|
@@ -396,11 +412,14 @@ Result: `null`.
 
 | Parameter | Type |
 |---|---|
-| `session` | [RecentSession](types.md#recentsession): a pin keeps no machine, so only this computer's sessions are pinned |
+| `session` | [RecentSession](types.md#recentsession): the pin keeps its `machineId` (a stored server's session can be pinned) |
 
 Result: `null`.
 
 ### `settings.setSubscriptionConfig`
+
+A server's subscription chooses among the server's launch configurations ([ServerSettings](types.md#serversettings)):
+saved there, by its backend.
 
 | Parameter | Type |
 |---|---|
@@ -413,6 +432,8 @@ Result: `null`.
 
 ### `settings.setVersionPref`
 
+A server's version choices are saved there, by its backend.
+
 | Parameter | Type |
 |---|---|
 | `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
@@ -424,7 +445,8 @@ Result: `null`.
 ### `settings.setSubscriptionLaunch`
 
 The subscription's own launch method (a [LaunchApp](types.md#launchapp)'s `id`), or `null` so it follows the default
-([LaunchMethods](types.md#launchmethods)). A code that is not one clears it too.
+([LaunchMethods](types.md#launchmethods)). A code that is not one clears it too. Saved here, also for a server's
+subscription (the local terminal its sessions will open in), by its key.
 
 | Parameter | Type |
 |---|---|
@@ -436,6 +458,9 @@ The subscription's own launch method (a [LaunchApp](types.md#launchapp)'s `id`),
 Result: `null`.
 
 ## Installations
+
+A server's installs, version lists, plans and freezes are its backend's: the call goes there, and installs come back
+stamped with the machine. Its freeze is written on the server, where its runner and its terminals read it.
 
 ### `installations.snapshot`
 
@@ -462,6 +487,7 @@ The version list as last downloaded (kept on disk), without a download.
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine whose backend downloads it; absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 
 Result: [AgentFeed](types.md#agentfeed) \| null.
@@ -472,6 +498,7 @@ The version list, downloaded when the cached one is old or `refresh` asks.
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine whose backend downloads it; absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `refresh` | boolean |
 
@@ -536,7 +563,8 @@ Result: [AgentInstalls](types.md#agentinstalls).
 The agent in the subscription's launch method ([LaunchMethods](types.md#launchmethods): its own, else the default, else
 the system's terminal). A terminal opens with the CLI's `run`; an IDE opens the folder and its helper starts `run` in its
 terminal ([ide-helpers.md](ide-helpers.md)). A sign-in never opens an IDE: it takes the system's terminal. The request's `machineId` names the machine the
-agent runs on (the subscription's).
+agent runs on (the subscription's). On a server a sign-in (`signIn`) runs in the system's terminal here through `ssh -t`
+([Terminals on a server](#terminals-on-a-server)); starting an agent there is refused as `unsupported` (a later stage).
 
 | Parameter | Type |
 |---|---|
@@ -547,7 +575,9 @@ IDE lacks the tray's helper.
 
 ### `launch.setupToken`
 
-A terminal running `claude setup-token`, for a new Claude subscription.
+A terminal running `claude setup-token`, for a new Claude subscription; on a server, the server's claude through
+`ssh -t` (the window stays: the token is read from it, then added with `subscriptions.addWithToken` and that
+`machineId`).
 
 | Parameter | Type |
 |---|---|
@@ -556,6 +586,8 @@ A terminal running `claude setup-token`, for a new Claude subscription.
 Result: [LaunchOutcome](types.md#launchoutcome).
 
 ### `launch.install`
+
+On a server, the server's CLI through `ssh -t`, as `launch.switch` and `launch.uninstall` (the install's `machineId`).
 
 | Parameter | Type |
 |---|---|
@@ -631,3 +663,27 @@ a jar the running IDE holds open on Windows fails until the IDE is closed). Take
 | `appId` | string: an IDE's [LaunchApp](types.md#launchapp) `id` |
 
 Result: [HelperInstallOutcome](types.md#helperinstalloutcome).
+
+### Terminals on a server
+
+A sign-in, `claude setup-token` and a CLI's install, switch or uninstall on a server run in a terminal on this computer
+(`docs/remote-agents/PLAN.md`, Launching): the local backend asks the server's backend what it would run (one of the
+methods below, which clients do not call), then opens the system's terminal (as for this computer's installs) running
+`ssh -F <the tray's SSH configuration> -t agents-tray-<id> -- <the command>`, the command POSIX-quoted: `cd` into the
+service user's home, `env` with the command's variables, then the program by its absolute path (never the login shell's
+PATH). The command's PATH puts the tray's `~/.local/bin` first, the Antigravity CLI's commands carry its freeze, and
+Codex signs in through its remote flow (`run --sign-in --device-auth`). The server's next scan shows the result. A
+refusal of the server (no claude, no CLI, the agent not found, a bad request) is the launch's outcome; a server that is
+not connected or does not answer is `machineUnavailable`.
+
+Each answers a [LaunchCommand](types.md#launchcommand): `spec` (the program, its arguments, its variables, its folder) or
+`refusal` (a [LaunchOutcome](types.md#launchoutcome) other than `started`). A desktop's backend answers them too, for
+this computer.
+
+| Method | Parameters | The command |
+|---|---|---|
+| `launch.setupTokenCommand` | none | `<claude> setup-token` (the chosen install, else the agent's search; `claudeNotFound` without one) |
+| `launch.signInCommand` | `agent` [AgentKind](types.md#agentkind), `accountId` string | `<cli> run --agent <agent> [--account <id>] --sign-in [--device-auth]` (Codex and Antigravity; `agentNotFound` without the agent) |
+| `launch.installCommand` | `agent`, `method` [InstallMethod](types.md#installmethod) | `<cli> install --agent <agent> --method <method>` |
+| `launch.switchCommand` | `install` [AgentInstall](types.md#agentinstall), `version` string | `<cli> switch --agent <agent> --install <path> --to <version>` |
+| `launch.uninstallCommand` | `install` [AgentInstall](types.md#agentinstall) | `<cli> uninstall --agent <agent> --install <path>` |

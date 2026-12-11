@@ -57,10 +57,11 @@ public static class AppConfigMapper
             config.Hotkeys.Assigned().Select(assigned => new HotkeyBinding(assigned.Action, assigned.Hotkey)),
             binding => binding.Action);
         ItemSync.Apply(work.TileLooks,
-            config.Tiles.Normalized().Entries.Select(entry => new AccountTileLook(entry.Key, entry.Value)),
-            look => look.AccountId);
+            config.Tiles.Normalized().Entries.Select(entry => AccountTileLook.Of(entry.Key, entry.Value))
+                .OfType<AccountTileLook>(),
+            look => look.Key);
         ItemSync.Apply(work.HistoryFolders, HistoryOf(config.History), folder => folder.Folder);
-        ItemSync.Apply(work.PinnedSessions, config.PinnedSessions.Items, pin => pin.Id);
+        ItemSync.Apply(work.PinnedSessions, config.PinnedSessions.Items, pin => pin.Key);
         ItemSync.Apply(work.AgentVersions,
             config.Versions.Entries.OrderBy(entry => entry.Key)
                 .Select(entry => new AgentVersionSetting(entry.Key, entry.Value)),
@@ -99,7 +100,7 @@ public static class AppConfigMapper
     {
         return looks.Take(TileLooks.MaxEntries)
             .Where(look => !look.Look.IsDefault)
-            .Aggregate(TileLooks.None, (tiles, look) => tiles.With(look.AccountId, look.Look));
+            .Aggregate(TileLooks.None, (tiles, look) => tiles.With(look.Key, look.Look));
     }
 
     private static HistoryFolders ReadHistory(IReadOnlyList<HistoryFolder> folders)

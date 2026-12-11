@@ -34,6 +34,11 @@ public sealed class SubscriptionsService(
         return Save(state.Accounts.SetDefault(id), "changed a default subscription");
     }
 
+    public AccountsChange SetDefaultTo(Account account)
+    {
+        return Save(state.Accounts.SetDefaultTo(account), "changed a default subscription to a server's");
+    }
+
     public AccountsChange Remove(string id)
     {
         return Save(state.Accounts.Remove(id), "removed a subscription");

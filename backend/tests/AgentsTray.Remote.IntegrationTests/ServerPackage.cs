@@ -116,7 +116,7 @@ public sealed class ServerPackage : IAsyncLifetime
     }
 
     /// <summary>The checkout this test was built from: the folder above it that holds common/Directory.Build.props.</summary>
-    private static string Repository()
+    internal static string Repository()
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
             if (File.Exists(Path.Combine(folder.FullName, "common", "Directory.Build.props")))

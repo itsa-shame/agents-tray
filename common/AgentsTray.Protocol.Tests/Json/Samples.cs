@@ -9,6 +9,7 @@ using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Processes;
 using AgentsTray.Domain.Sessions;
+using AgentsTray.Protocol.Models;
 
 namespace AgentsTray.Protocol.Tests.Json;
 
@@ -20,13 +21,24 @@ internal static class Samples
     /// <summary>The server the samples' remote parts belong to.</summary>
     public const string Server = "build-server";
 
-    /// <summary>This computer, then a server (<c>machines.list</c>).</summary>
+    /// <summary>The server as the settings store it.</summary>
+    public static Machine StoredServer { get; } = Machine.Server(Server, "Build server",
+        new SshEndpoint("203.0.113.10", SshEndpoint.DefaultPort, "agents-tray", "/home/user/.ssh/id_ed25519"),
+        "0.10.0+0123456789abcdef");
+
+    /// <summary>This computer, then a server that cannot be reached now (<c>machines.list</c>).</summary>
     public static IReadOnlyList<Machine> Machines { get; } =
     [
         Machine.Local("workstation"),
-        Machine.Server(Server, "Build server",
-            new SshEndpoint("203.0.113.10", SshEndpoint.DefaultPort, "agents-tray", "/home/user/.ssh/id_ed25519"),
-            "0.10.0+0123456789abcdef")
+        StoredServer with
+        {
+            Connection = new MachineConnection(MachineConnectionState.Unreachable, Now.AddMinutes(-3))
+            {
+                Problem = ServerProblem.Unreachable,
+                Detail = "ssh: connect to host 203.0.113.10 port 22: Connection timed out",
+                RetryAt = Now.AddSeconds(30)
+            }
+        }
     ];
 
     public static AppConfig Config { get; } = AppConfig.Defaults("/home/user") with
@@ -38,10 +50,14 @@ internal static class Samples
         LastFolder = "/home/user/Projects/shop-api",
         SubscriptionView = TileMode.TwoRows,
         Hotkeys = Hotkeys.None.With(HotkeyAction.ToggleCard, new Hotkey(HotkeyModifiers.Win | HotkeyModifiers.Alt, "A")),
-        Tiles = TileLooks.None.With("work", new TileLook(Color: TileColor.Teal)).With("main", new TileLook(Hidden: true)),
+        Tiles = TileLooks.None.With("work", new TileLook(Color: TileColor.Teal)).With("main", new TileLook(Hidden: true))
+            .With(Server + "/main", new TileLook(Color: TileColor.Blue)),
         History = HistoryFolders.None.Pin("/home/user/Projects/site").Hide("/tmp/scratch"),
-        PinnedSessions = PinnedSessions.None.Pin(new PinnedSession("11111111-2222-4333-8444-555555555568",
-            AgentKind.Claude, null, "Release notes", "/home/user/Projects/docs", Now)),
+        PinnedSessions = PinnedSessions.None
+            .Pin(new PinnedSession("11111111-2222-4333-8444-555555555569", AgentKind.Codex, "codex", "Port the importer",
+                "/home/agents-tray/projects/importer", Now.AddHours(-1)) { MachineId = Server })
+            .Pin(new PinnedSession("11111111-2222-4333-8444-555555555568", AgentKind.Claude, null, "Release notes",
+                "/home/user/Projects/docs", Now)),
         Versions = AgentVersionPrefs.None.With(AgentKind.Claude, new AgentVersionPref("/home/user/.local/bin/claude",
             "2.1.330")),
         LaunchConfigs = LaunchPresets.All.With(AgentKind.Claude, AgentLaunchConfigs.None
@@ -51,15 +67,17 @@ internal static class Samples
             .WithSubscription("work", "plan")),
         LaunchMethods = LaunchMethods.None.WithDefault("kitty")
             .WithSubscription(AgentKind.Claude, "work", "vscode")
-            .WithSubscription(AgentKind.Codex, "codex-team", "rider"),
+            .WithSubscription(AgentKind.Codex, "codex-team", "rider")
+            .WithSubscription(AgentKind.Claude, Server + "/main", "foot"),
         StopAction = StopAction.CloseWindow
     };
 
     public static AccountsState Accounts { get; } = new(
     [
         Account.Main(Now), new Account("work", "Work", false, null, Now), Account.CodexMain(Now),
-        new Account("codex-team", "Team", false, null, Now), Account.Main(Now) with { MachineId = Server }
-    ], "work");
+        new Account("codex-team", "Team", false, null, Now), Account.Main(Now) with { MachineId = Server },
+        Account.CodexMain(Now) with { MachineId = Server }
+    ], "work") { DefaultCodexAccountId = Server + "/codex" };
 
     public static SessionsSnapshot Sessions { get; } = new(
         [
@@ -74,7 +92,10 @@ internal static class Samples
         new Dictionary<string, AccountUsage>
         {
             ["main"] = new("main", AccountUsage.Pair(null, new WindowState(34, Now.AddHours(2), false),
-                new WindowState(61, null, true)), Now.AddMinutes(-1), "Max 5x")
+                new WindowState(61, null, true)), Now.AddMinutes(-1), "Max 5x"),
+            [Server + "/codex"] = new AccountUsage("codex", AccountUsage.Pair(null,
+                new WindowState(12, Now.AddHours(4), false), new WindowState(30, Now.AddDays(5), false)),
+                Now.AddMinutes(-4), "Plus") { MachineId = Server }
         },
         "Max 5x",
         [
@@ -86,7 +107,15 @@ internal static class Samples
         ],
         ["/home/user/Projects/site"],
         true,
-        Now) { Installed = [AgentKind.Claude, AgentKind.Codex], SignedIn = [AgentKind.Claude] };
+        Now)
+    {
+        Installed = [AgentKind.Claude, AgentKind.Codex], SignedIn = [AgentKind.Claude],
+        Servers =
+        [
+            new ServerScan(Server, Now.AddSeconds(-5))
+                { Installed = [AgentKind.Claude, AgentKind.Codex], SignedIn = [AgentKind.Codex], MainPlan = "Pro", Stale = true }
+        ]
+    };
 
     public static AgentInstall Install { get; } =
         new(AgentKind.Claude, InstallMethod.Native, "/home/user/.local/bin/claude", "2.1.332")
@@ -145,7 +174,8 @@ internal static class Samples
 
     public static SettingsDraft Draft { get; } = new(
         Language.En, new DefaultChoice("work", AgentKind.Claude), new FolderPin(null), TerminalTarget.NewWindow,
-        Hotkeys.None, new ViewChoice(TileMode.TwoRows), TileLooks.None.With("work", new TileLook(true)),
+        Hotkeys.None, new ViewChoice(TileMode.TwoRows),
+        TileLooks.None.With("work", new TileLook(true)).With(Server + "/main", new TileLook(Color: TileColor.Green)),
         HistoryFolders.None.Pin("/x"), VersionChoices.None.WithInstall(AgentKind.Claude, "/c").WithFreeze(AgentKind.Codex, true),
         LaunchConfigs.None, TerminalAppChoice.From("alacritty"),
         LaunchMethods.None.WithDefault("vscode").WithSubscription(AgentKind.Claude, "work", "foot"),
@@ -206,7 +236,7 @@ internal static class Samples
     /// <summary>A setup that ended well, a clean that kept a package, a run that failed.</summary>
     public static IReadOnlyList<MachineRunOutcome> RunOutcomes { get; } =
     [
-        new() { Machine = Machines[1] },
+        new() { Machine = StoredServer },
         new() { KeptPackages = ["libssl3"] },
         MachineRunOutcome.Failed(new SetupFailure(SetupFailureReason.StepFailed, "E: Unable to locate package tmux")
             { Step = SetupStep.Packages })
@@ -226,4 +256,24 @@ internal static class Samples
     ];
 
     public static MachinesChange Change { get; } = new(Machines);
+
+    /// <summary>The published state with a server's subscriptions and own settings (<c>state.changed</c>, the welcome).</summary>
+    public static PublishedState Published { get; } = PublishedState.Of(Config, Accounts,
+    [
+        new ServerSettings(Server,
+            LaunchConfigs.None.With(AgentKind.Codex, AgentLaunchConfigs.None
+                .Add(new LaunchConfig("fast", "Fast", [new LaunchArgument("--model", "gpt-5-mini")], []))
+                .WithSubscription("codex", "fast") with { MachineId = Server }),
+            AgentVersionPrefs.None.With(AgentKind.Codex, new AgentVersionPref(null, "0.172.0")))
+    ]);
+
+    /// <summary>What a server's terminal would run (<c>launch.*Command</c>): a command, and a refusal.</summary>
+    public static IReadOnlyList<LaunchCommand> Commands { get; } =
+    [
+        LaunchCommand.Of(new ProcessStartSpec("/home/agents-tray/.local/lib/agents-tray/current/agents-tray-cli",
+            ["run", "--agent", "codex", "--sign-in", "--device-auth"],
+            new Dictionary<string, string?> { ["PATH"] = "/home/agents-tray/.local/bin:/usr/local/bin:/usr/bin:/bin" },
+            "/home/agents-tray")),
+        LaunchCommand.Refused(new LaunchOutcome.ClaudeNotFound())
+    ];
 }

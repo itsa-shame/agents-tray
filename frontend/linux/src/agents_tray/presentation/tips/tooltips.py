@@ -32,7 +32,7 @@ def active(
     session: ActiveSession, texts: Texts, accounts: AccountsState, now: datetime, zone: tzinfo | None = None
 ) -> SessionTip:
     """A running session's tip; `zone` None shows the start in the local time zone."""
-    who = _who(session.agent, session.account_id, accounts, texts)
+    who = _who(session.agent, session.machine_id, session.account_id, accounts, texts)
     who.append(state_word(session.status, session.agent, texts))
     return _tip(
         texts,
@@ -59,7 +59,7 @@ def recent(
     return _tip(
         texts,
         session.title,
-        _who(session.agent, session.account_id, accounts, texts),
+        _who(session.agent, session.machine_id, session.account_id, accounts, texts),
         session.context_percent,
         session.used_tokens,
         session.window_tokens,
@@ -123,11 +123,14 @@ def _tip(
     )
 
 
-def _who(agent: AgentKind, account_id: str | None, accounts: AccountsState | None, texts: Texts) -> list[str]:
-    """The agent, and the subscription's name when the agent has subscriptions and the session's is known."""
+def _who(
+    agent: AgentKind, machine_id: str | None, account_id: str | None, accounts: AccountsState | None, texts: Texts
+) -> list[str]:
+    """The agent, and the subscription's name (of the session's machine) when the agent has subscriptions and the
+    session's is known."""
     who = [agents.display_name(agent)]
     if agents.has_subscriptions(agent) and account_id is not None and accounts is not None:
-        account = account_rules.find(accounts, account_id)
+        account = account_rules.find(accounts, account_id, machine_id)
         if account is not None and account.agent == agent:
             who.append(texts.account_name(account))
     return who

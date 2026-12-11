@@ -20,14 +20,16 @@ internal sealed class RemoteInstallationsApi(RemoteBackend backend) : IInstallat
             RpcArgs.Of("machineId", machineId, "agent", agent), cancel);
     }
 
-    public Task<AgentFeed?> CachedFeedAsync(AgentKind agent)
+    public Task<AgentFeed?> CachedFeedAsync(string? machineId, AgentKind agent)
     {
-        return backend.CallOptionalAsync<AgentFeed>(BackendProtocol.InstallationsCachedFeed, RpcArgs.Of("agent", agent));
+        return backend.CallOptionalAsync<AgentFeed>(BackendProtocol.InstallationsCachedFeed,
+            RpcArgs.Of("machineId", machineId, "agent", agent));
     }
 
-    public Task<AgentFeed> FeedAsync(AgentKind agent, bool refresh, CancellationToken cancel = default)
+    public Task<AgentFeed> FeedAsync(string? machineId, AgentKind agent, bool refresh, CancellationToken cancel = default)
     {
-        return backend.CallAsync<AgentFeed>(BackendProtocol.InstallationsFeed, RpcArgs.Of("agent", agent, "refresh", refresh), cancel);
+        return backend.CallAsync<AgentFeed>(BackendProtocol.InstallationsFeed,
+            RpcArgs.Of("machineId", machineId, "agent", agent, "refresh", refresh), cancel);
     }
 
     public Task<IReadOnlyList<InstallMethod>> InstallMethodsAsync(string? machineId, AgentKind agent)

@@ -119,7 +119,8 @@ public final class SettingsModel {
         texts = Texts.for(state.config.language)
         dataFolder = info.dataDir
         if let snapshot {
-            tiles = CardTiles.rows(snapshot, state: state, texts: texts, showAgent: false)
+            // This computer's subscriptions: a server's have their place in the machines' pages (a later stage).
+            tiles = CardTiles.rows(snapshot, state: state, texts: texts, showAgent: false).filter(\.isLocal)
             installed = snapshot.installed
             signedIn = snapshot.signedIn
         }

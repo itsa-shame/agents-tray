@@ -93,6 +93,26 @@ struct RpcConnectionTests {
         #expect((params["data"] as? [String: Any])?["signIns"] as? Bool == true)
     }
 
+    @Test func aVersionListNamesAServerAndLeavesThisComputerOut() async throws {
+        let server = try TestSocketServer()
+        let seen = Recorder()
+        server.serve { request in
+            seen.add(request)
+            return #"{"jsonrpc":"2.0","id":\#(request["id"]!),"result":null}"#
+        }
+        let connection = try await connect(server)
+        let api = BackendAPI(rpc: connection)
+
+        _ = try await api.installations.cachedFeed(agent: .codex)
+        _ = try await api.installations.cachedFeed(machineId: "build-server", agent: .codex)
+
+        let params = seen.all.compactMap { $0["params"] as? [String: Any] }
+        #expect(params.count == 2)
+        #expect(!params[0].keys.contains("machineId"))
+        #expect(params[1]["machineId"] as? String == "build-server")
+        #expect(params[1]["agent"] as? String == "codex")
+    }
+
     @Test func aCancelSaysWhetherTheRunWasThere() async throws {
         let server = try TestSocketServer()
         server.serve { request in #"{"jsonrpc":"2.0","id":\#(request["id"]!),"result":false}"# }

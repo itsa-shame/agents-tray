@@ -6,8 +6,8 @@ namespace AgentsTray.Protocol.Api;
 /// <summary>
 ///     The agents' installs on a machine (the Installations page; <c>machineId</c>, null = this computer, or the machine
 ///     the install carries): scans, version lists, what a switch, install or uninstall would run, the update freeze.
-///     Planning names an install the backend must still find, else <see cref="BackendErrorCode.InvalidArgument" />. The
-///     version lists are the public feeds', the same for every machine.
+///     Planning names an install the backend must still find, else <see cref="BackendErrorCode.InvalidArgument" />. A
+///     server's version lists are the ones its backend downloads (a switch there plans with them).
 /// </summary>
 public interface IInstallationsApi
 {
@@ -17,10 +17,10 @@ public interface IInstallationsApi
     Task<AgentInstalls> ScanAsync(string? machineId, AgentKind agent, CancellationToken cancel = default);
 
     /// <summary>The version list as last downloaded (kept on disk), without a download.</summary>
-    Task<AgentFeed?> CachedFeedAsync(AgentKind agent);
+    Task<AgentFeed?> CachedFeedAsync(string? machineId, AgentKind agent);
 
     /// <summary>The version list, downloaded when the cached one is old or <paramref name="refresh" /> asks.</summary>
-    Task<AgentFeed> FeedAsync(AgentKind agent, bool refresh, CancellationToken cancel = default);
+    Task<AgentFeed> FeedAsync(string? machineId, AgentKind agent, bool refresh, CancellationToken cancel = default);
 
     /// <summary>The ways the agent can be installed on the machine's system.</summary>
     Task<IReadOnlyList<InstallMethod>> InstallMethodsAsync(string? machineId, AgentKind agent);

@@ -28,6 +28,7 @@ from agents_tray.protocol.models import (
     LaunchHelperState,
     RecentSession,
     SeedItem,
+    ServerSettings,
     SessionsSnapshot,
     SessionStatus,
     SettingsDraft,
@@ -123,7 +124,9 @@ class FakeActions:
     async def install_helper(self, app_id: str) -> HelperInstallOutcome:
         return HelperInstallOutcome(state=LaunchHelperState.INSTALLED, restart_needed=False)
 
-    def set_subscription_launch(self, agent: AgentKind, account_id: str, app_id: str | None) -> None:
+    def set_subscription_launch(
+        self, agent: AgentKind, account_id: str, app_id: str | None, machine_id: str | None = None
+    ) -> None:
         self.calls.append(("set_subscription_launch", (agent, account_id, app_id)))
 
     async def automatic_terminal(self) -> str:
@@ -215,6 +218,7 @@ class FakeState:
     info: BackendInfo = field(
         default_factory=lambda: BackendInfo(data_dir="/home/user/.local/share", saves_changes=True)
     )
+    servers: tuple[ServerSettings, ...] = ()
 
 
 class RecordingRows:

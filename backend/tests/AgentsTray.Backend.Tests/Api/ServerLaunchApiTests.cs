@@ -30,7 +30,7 @@ public sealed class ServerLaunchApiTests
     public async Task Every_desktop_part_is_refused_as_unsupported_before_anything_runs(string what,
         Func<ServerLaunchApi, Task> call)
     {
-        var error = await Assert.ThrowsAsync<BackendException>(() => call(new ServerLaunchApi()));
+        var error = await Assert.ThrowsAsync<BackendException>(() => call(new ServerLaunchApi(TestCommands.For("/home/user"))));
 
         Assert.Equal(BackendErrorCode.Unsupported, error.Code);
         Assert.StartsWith("A server has no desktop: ", error.Message, StringComparison.Ordinal);

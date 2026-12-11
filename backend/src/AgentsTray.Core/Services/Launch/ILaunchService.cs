@@ -3,6 +3,7 @@ using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
+using AgentsTray.Domain.Processes;
 
 namespace AgentsTray.Core.Services.Launch;
 
@@ -35,6 +36,14 @@ public interface ILaunchService
     LaunchOutcome Switch(AgentInstall install, string version);
 
     LaunchOutcome Uninstall(AgentInstall install);
+
+    /// <summary>
+    ///     The system's terminal (as setup-token and the installs use it) running <paramref name="command" /> in the home
+    ///     folder: <c>ssh -t</c> to a server for a sign-in or a CLI's install there. <paramref name="keepWindow" />: the window
+    ///     stays after it ended (setup-token's token is read from it).
+    /// </summary>
+    /// <param name="what">The log's prefix; <paramref name="agent" /> is the agent's code.</param>
+    LaunchOutcome OpenCommand(string what, string agent, ProcessStartSpec command, bool keepWindow);
 
     /// <summary>The folder in the system's file manager.</summary>
     LaunchOutcome OpenFolder(string folder);

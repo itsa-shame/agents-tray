@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Machines;
 using AgentsTray.Protocol;
 
 namespace AgentsTray.Backend.Machines;
@@ -7,14 +8,24 @@ namespace AgentsTray.Backend.Machines;
 ///     <see cref="BackendErrorCode.MachineUnavailable" /> failure the connection reports (the API's failures stay
 ///     <see cref="BackendException" />s; the problem is for the machine's state).
 /// </summary>
-public sealed class ServerConnectException(ServerProblem problem, string message) : Exception(message)
+public sealed class ServerConnectException(ServerProblem problem, string message, string? build = null)
+    : Exception(message)
 {
     public ServerProblem Problem { get; } = problem;
+
+    /// <summary>The server part's build when it is not this tray's (<see cref="ServerProblem.OtherBuild" />).</summary>
+    public string? Build { get; } = build;
 
     /// <summary>The problem behind a failed call or connection; null when it was not a connection's.</summary>
     public static ServerProblem? Of(Exception error)
     {
-        return (error as ServerConnectException ?? error.InnerException as ServerConnectException)?.Problem;
+        return Inside(error)?.Problem;
+    }
+
+    /// <summary>The connection's failure itself, or the one inside a call's failure; null when it was not a connection's.</summary>
+    public static ServerConnectException? Inside(Exception error)
+    {
+        return error as ServerConnectException ?? error.InnerException as ServerConnectException;
     }
 
     /// <summary>The failure as the API reports it, this as its inner exception.</summary>

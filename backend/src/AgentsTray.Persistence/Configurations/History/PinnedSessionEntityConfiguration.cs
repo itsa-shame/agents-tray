@@ -9,6 +9,7 @@ internal sealed class PinnedSessionEntityConfiguration : IEntityTypeConfiguratio
     public void Configure(EntityTypeBuilder<PinnedSessionEntity> builder)
     {
         builder.ToTable("pinned_sessions");
-        builder.HasKey(row => row.SessionId);
+        builder.HasKey(row => new { row.MachineId, row.SessionId });
+        builder.Property(row => row.MachineId).HasDefaultValue(Domain.Config.Machines.MachineIds.Local);
     }
 }

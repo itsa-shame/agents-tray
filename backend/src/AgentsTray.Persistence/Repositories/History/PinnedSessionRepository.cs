@@ -1,20 +1,22 @@
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Persistence.Entities.History;
 
 namespace AgentsTray.Persistence.Repositories.History;
 
-/// <summary>pinned_sessions, by session id, the latest pin first.</summary>
+/// <summary>pinned_sessions, by <see cref="PinnedSession.Key" /> (machine and session), the latest pin first.</summary>
 internal sealed class PinnedSessionRepository(AppDbContext context)
     : OrderedEntityRepository<PinnedSession, string, PinnedSessionEntity>(context), IPinnedSessionRepository
 {
     protected override object[] KeyValues(string key)
     {
-        return [key];
+        var separator = key.IndexOf('/');
+        return separator < 0 ? [MachineIds.Local, key] : [key[..separator], key[(separator + 1)..]];
     }
 
     protected override string KeyOf(PinnedSession item)
     {
-        return item.Id;
+        return item.Key;
     }
 
     protected override PinnedSession? ToItem(PinnedSessionEntity entity)

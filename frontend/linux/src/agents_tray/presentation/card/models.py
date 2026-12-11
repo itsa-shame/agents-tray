@@ -9,7 +9,15 @@ from datetime import UTC, datetime
 
 from agents_tray.domain import agents
 from agents_tray.presentation.tips.models import EMPTY_TIP, SessionTip
-from agents_tray.protocol.models import AgentKind, LaunchApp, LaunchRequest, LimitWindow, RecentSession
+from agents_tray.protocol.models import (
+    AgentKind,
+    LaunchApp,
+    LaunchRequest,
+    LimitWindow,
+    RecentSession,
+    is_local_machine,
+    subscription_key,
+)
 
 _SEPARATOR = " · "
 
@@ -86,6 +94,16 @@ class AccountRow:
     launch_app: LaunchApp | None = None
     launch_tip: str = ""
     machine_id: str | None = None
+
+    @property
+    def key(self) -> str:
+        """The subscription across machines (its id on this computer): what the card keys the tile, its look, its
+        selection and its launch method by."""
+        return subscription_key(self.machine_id, self.id)
+
+    @property
+    def is_local(self) -> bool:
+        return is_local_machine(self.machine_id)
 
     @property
     def has_config(self) -> bool:
@@ -214,6 +232,10 @@ class RecentRow:
     def is_not_pinned(self) -> bool:
         return not self.is_pinned
 
+    @property
+    def is_local(self) -> bool:
+        return is_local_machine(self.machine_id)
+
     def to_session(self) -> RecentSession:
         """The session back from the row, for a pin."""
         return RecentSession(
@@ -251,3 +273,9 @@ class SessionRow:
     waiting: bool = False
     tip: SessionTip = EMPTY_TIP
     machine_id: str | None = None
+
+    @property
+    def is_local(self) -> bool:
+        """A session of this computer: its window and its folder are here. A server's session has neither yet (its
+        terminal comes with a later stage, its folder is the server's): the row offers only Stop."""
+        return is_local_machine(self.machine_id)

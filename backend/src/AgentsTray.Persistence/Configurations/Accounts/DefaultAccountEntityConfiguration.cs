@@ -10,9 +10,6 @@ internal sealed class DefaultAccountEntityConfiguration : IEntityTypeConfigurati
     {
         builder.ToTable("default_accounts");
         builder.HasKey(row => row.Agent);
-        builder.HasOne<AccountEntity>()
-            .WithMany()
-            .HasForeignKey(row => row.AccountId)
-            .OnDelete(DeleteBehavior.Cascade);
+        builder.Property(row => row.MachineId).HasDefaultValue(Domain.Config.Machines.MachineIds.Local);
     }
 }

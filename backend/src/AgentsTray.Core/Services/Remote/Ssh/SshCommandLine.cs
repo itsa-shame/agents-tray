@@ -24,6 +24,16 @@ public static class SshCommandLine
     }
 
     /// <summary>
+    ///     To a stored server in a terminal the user sees (<c>-t</c>: a terminal on the server too): a sign-in or a CLI's
+    ///     install, which asks its questions there. Nothing is switched off for the login: a key's passphrase can be typed.
+    /// </summary>
+    public static ProcessStartSpec Terminal(string ssh, SshTarget target, RemoteCommand command)
+    {
+        return new ProcessStartSpec(ssh, ["-F", target.ConfigFile, "-t", target.Host, "--", command.Text],
+            ProcessStartSpec.NoEnvironment, null);
+    }
+
+    /// <summary>
     ///     A login with a password through the askpass helper (the setup login): the options that matter are given on
     ///     the command line, where they win over any configuration (strict host keys from the tray's and the user's known
     ///     hosts, the password method first, then keyboard-interactive, once, no keys tried). The password method comes

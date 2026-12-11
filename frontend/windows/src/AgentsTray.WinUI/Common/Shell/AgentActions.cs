@@ -81,10 +81,13 @@ public sealed partial class AgentActions(
     /// </summary>
     public void Resume(RecentRow row)
     {
+        var claude = State.Accounts.Default;
         Launch(new LaunchRequest(row.Cwd,
             AgentKinds.HasFolders(row.Agent)
                 ? row.AccountId ?? AccountsState.MainIdOf(row.Agent)
-                : State.Accounts.Default.Id,
+                : (claude.IsLocal ? row.IsLocal : claude.MachineId == row.MachineId)
+                    ? claude.Id
+                    : AccountsState.MainId,
             row.SessionId, row.Agent) { MachineId = row.MachineId });
     }
 
@@ -95,6 +98,9 @@ public sealed partial class AgentActions(
     /// </summary>
     public async Task FocusAsync(SessionRow row)
     {
+        // A server's session has no window here yet: nothing to look for (and a pid here would be another process).
+        if (!row.IsLocal) return;
+
         var watch = Stopwatch.StartNew();
         var outcome = await AskRunnerAsync(row.MachineId, row.Pid);
         bool focused;
@@ -305,9 +311,12 @@ public sealed partial class AgentActions(
     }
 
     /// <summary>The agent on its default subscription.</summary>
+    /// <summary>The agent on its default subscription, on that subscription's machine (a server's is refused there).</summary>
     public void NewAgent(string? folder, AgentKind agent)
     {
-        Launch(new LaunchRequest(folder ?? State.Config.DefaultFolder, DefaultAccountId(agent), null, agent));
+        var account = AgentKinds.HasSubscriptions(agent) ? State.Accounts.DefaultFor(agent) : State.Accounts.Default;
+        Launch(new LaunchRequest(folder ?? State.Config.DefaultFolder, account.Id, null, agent)
+            { MachineId = account.MachineId });
     }
 
     /// <summary>The tray menu's "Choose folder…": the default agent there.</summary>
@@ -349,7 +358,7 @@ public sealed partial class AgentActions(
     public void UseAccount(AccountRow row)
     {
         SelectAgent(row.Agent);
-        if (AgentKinds.HasSubscriptions(row.Agent) && State.Accounts.DefaultFor(row.Agent).Id != row.Id)
+        if (AgentKinds.HasSubscriptions(row.Agent) && State.Accounts.DefaultFor(row.Agent).Key != row.Key)
             _ = ApplyAsync(() => backend.Subscriptions.SetDefaultAsync(row.MachineId, row.Id));
     }
 
@@ -403,16 +412,12 @@ public sealed partial class AgentActions(
     {
         if (!await ChangeAsync(() => backend.Settings.ApplyAsync(draft))) return;
 
+        // The settings list this computer's subscriptions: a drafted default is one of them (its key is its id).
         if (draft.Default is { } choice && AgentKinds.HasSubscriptions(choice.Agent) &&
-            State.Accounts.DefaultFor(choice.Agent).Id != choice.Id)
+            State.Accounts.DefaultFor(choice.Agent).Key != choice.Id)
             await ApplyAsync(() => backend.Subscriptions.SetDefaultAsync(MachineIds.Local, choice.Id));
     }
 
-    /// <summary>The subscription a request for the agent carries: its default one.</summary>
-    private string DefaultAccountId(AgentKind agent)
-    {
-        return AgentKinds.HasSubscriptions(agent) ? State.Accounts.DefaultFor(agent).Id : State.Accounts.Default.Id;
-    }
 
     /// <summary>
     ///     Remove and keep the folder, remove and delete it, or cancel; a folder that cannot go is reported, the
@@ -432,7 +437,7 @@ public sealed partial class AgentActions(
         if (!deleteFolder && choice != keep) return;
 
         await ApplyAsync(() => backend.Subscriptions.RemoveAsync(row.MachineId, row.Id));
-        if (!deleteFolder || State.Accounts.Find(row.Id) is not null) return;
+        if (!deleteFolder || State.Accounts.Find(row.MachineId, row.Id) is not null) return;
 
         try
         {

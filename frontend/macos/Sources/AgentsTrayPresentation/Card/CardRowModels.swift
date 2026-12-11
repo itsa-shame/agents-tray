@@ -39,6 +39,10 @@ public struct AccountRow: Sendable, Hashable, Identifiable {
     public var agent: AgentKind = .claude
     /// The machine of the subscription; nil = this computer. Calls about it name it.
     public var machineId: String?
+    /// The subscription across machines (its id on this computer): what the card keys the tile, its look, its selection
+    /// and its launch method by.
+    public var key: String { SubscriptionKeys.of(machineId, id) }
+    public var isLocal: Bool { MachineIds.isLocal(machineId) }
     /// The plan alone ("Max 5x", "token", "Plus").
     public var planName = ""
     /// The launch configuration a launch on this subscription uses ("" = none).
@@ -120,7 +124,11 @@ public struct SessionRow: Sendable, Hashable, Identifiable {
     /// The hover tip (SessionTips).
     public var tip = ""
 
-    public var id: String { "\(pid)/\(sessionId)" }
+    public var id: String { "\(machineId.map { $0 + "/" } ?? "")\(pid)/\(sessionId)" }
+
+    /// A session of this computer: its window and folder are here. A server's has neither yet (its terminal comes with
+    /// a later stage, its folder is the server's): the row offers only Stop.
+    public var isLocal: Bool { MachineIds.isLocal(machineId) }
 
     /// What stopping it names: the machine, the process, its start (so a reused pid is not hit) and the session.
     public var stop: SessionStop {
@@ -145,7 +153,9 @@ public struct RecentRow: Sendable, Hashable, Identifiable {
     /// The hover tip (SessionTips).
     public var tip = ""
 
-    public var id: String { sessionId }
+    public var id: String { SubscriptionKeys.of(machineId, sessionId) }
+
+    public var isLocal: Bool { MachineIds.isLocal(machineId) }
 
     /// The session back from the row, for a pin.
     public var session: RecentSession {

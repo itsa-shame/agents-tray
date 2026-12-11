@@ -21,4 +21,18 @@ public static class ServerLayout
 
     /// <summary>The CLI's command that carries the backend's protocol over ssh's stdin and stdout.</summary>
     public const string RelayCommand = "relay";
+
+    /// <summary>Where the vendors' installers put the agents' CLIs (S6): first on PATH for everything the server part starts.</summary>
+    public const string Bin = ".local/bin";
+
+    /// <summary>
+    ///     <paramref name="path" /> with the service user's <see cref="Bin" /> first (once): a machine's own copy of an
+    ///     agent elsewhere on PATH (an npm one in <c>/usr/local/bin</c>) must not win over the one the tray installed.
+    /// </summary>
+    public static string PathWithBin(string home, string? path)
+    {
+        var bin = home.TrimEnd('/') + "/" + Bin;
+        var rest = (path ?? "").Split(':', StringSplitOptions.RemoveEmptyEntries).Where(entry => entry != bin);
+        return string.Join(':', [bin, .. rest]);
+    }
 }

@@ -32,6 +32,7 @@ from agents_tray.protocol.models import (
     LaunchAppsSnapshot,
     LaunchHelperState,
     SeedItem,
+    ServerSettings,
     SettingsDraft,
     SwitchBlock,
     SwitchPlan,
@@ -70,6 +71,7 @@ class State:
     config: AppConfig
     accounts: AccountsState = ACCOUNTS
     info: BackendInfo = INFO
+    servers: tuple[ServerSettings, ...] = ()
 
 
 def saved_config(**changes: object) -> AppConfig:

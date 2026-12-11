@@ -150,6 +150,15 @@ public sealed class MacTerminalCommands : ITerminalCommands
             ScriptClosingWhenDone);
     }
 
+    public ProcessStartSpec ForCommand(string program, IReadOnlyList<string> arguments, string folder, bool keepWindow)
+    {
+        TerminalCommands.RequireFullPath(HostOs.MacOS, program, nameof(program));
+        TerminalCommands.RequireFullPath(HostOs.MacOS, folder, nameof(folder));
+        var command =
+            $"{ClearScreen} && cd {ShellQuote.Posix(folder)} && exec {ShellQuote.Posix(program)} {ShellQuote.Join(arguments)}";
+        return keepWindow ? Osa(command) : Osa(command, ScriptClosingWhenDone);
+    }
+
     /// <summary>The window of the tab on <paramref name="tty" />, closed once its run has ended (<see cref="CloseTtyWhenDone" />).</summary>
     /// <exception cref="ArgumentException">Not a terminal device.</exception>
     public static ProcessStartSpec CloseWhenDone(string tty)

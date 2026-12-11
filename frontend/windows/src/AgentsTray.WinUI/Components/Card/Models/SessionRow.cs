@@ -23,6 +23,12 @@ public sealed record SessionRow(
     /// <summary>The machine the session runs on; null = this computer. Calls about it name it.</summary>
     public string? MachineId { get; init; }
 
+    /// <summary>
+    ///     A session of this computer: its window and its folder are here. A server's session has neither yet (its
+    ///     terminal comes with a later stage, its folder is the server's): the row offers only Stop.
+    /// </summary>
+    public bool IsLocal => Domain.Config.Machines.MachineIds.IsLocal(MachineId);
+
     /// <summary>The agent waits for a tool call to be approved.</summary>
     public bool Waiting { get; init; }
 

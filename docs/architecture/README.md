@@ -38,8 +38,8 @@ side.
 
 | Channel | What moves |
 |---|---|
-| `ssh -t` | The session's screen and input. The local runner wraps this `ssh`, so the tab is focused and closed as a local one is. The agent runs inside tmux on the server and outlives the connection |
-| JSON-RPC over `ssh` | State and commands. The server runs the same backend in a server mode; the local backend reaches it through `agents-tray-cli relay` and adds the server's sessions, subscriptions and installs to its own answers. The clients still talk to the local backend only |
+| `ssh -t` | The session's screen and input. The local runner wraps this `ssh`, so the tab is focused and closed as a local one is. The agent runs inside tmux on the server and outlives the connection. A sign-in, `claude setup-token` and a CLI's install, switch or uninstall on the server take the same way: a terminal here running the command the server's backend names |
+| JSON-RPC over `ssh` | State and commands. The server runs the same backend in a server mode; the local backend reaches it through `agents-tray-cli relay`, one connection per server kept up while the tray runs, and adds the server's sessions, subscriptions, usage and installs to its own answers without ever waiting for them; a call about the server's data goes to the server's backend. The clients still talk to the local backend only |
 | Mutagen, git | Files both ways between the folder and its copy. Version-control directories are not copied: branches and commits travel by git's own transport |
 
 A server is set up from its address and a login, over the same SSH: the local backend sends each step's script

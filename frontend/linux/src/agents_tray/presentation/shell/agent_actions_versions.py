@@ -97,10 +97,13 @@ class VersionActions(AgentActionsCore):
                 _log.exception("versions: could not %s %s", "freeze" if frozen else "thaw", agents.code(agent))
                 spawn(self.info(self._texts.action_error, error.message), _log, "versions: tell a failed freeze")
 
-    def set_subscription_config(self, agent: AgentKind, account_id: str, choice: str | None) -> None:
+    def set_subscription_config(
+        self, agent: AgentKind, account_id: str, choice: str | None, machine_id: str | None = None
+    ) -> None:
         """A tile's "Configuration": its own choice of its agent's launch configurations (None follows the agent's
-        default, domain.launch.NONE_CHOICE is none, else a configuration's id)."""
-        self._change(lambda: self._backend.settings.set_subscription_config(None, agent, account_id, choice))
+        default, domain.launch.NONE_CHOICE is none, else a configuration's id); a server's subscription chooses among
+        the server's, saved there."""
+        self._change(lambda: self._backend.settings.set_subscription_config(machine_id, agent, account_id, choice))
 
     async def _switch_version(self, install: AgentInstall, version: str) -> None:
         if (

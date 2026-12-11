@@ -20,12 +20,16 @@ public struct Machine: WireModel {
     public let name: String
     public let endpoint: SshEndpoint?
     public let knownBuild: String?
+    /// How the local backend's link to the server stands now; nil for this computer (and never stored).
+    public let connection: MachineConnection?
 
-    public init(id: String, name: String, endpoint: SshEndpoint? = nil, knownBuild: String? = nil) {
+    public init(id: String, name: String, endpoint: SshEndpoint? = nil, knownBuild: String? = nil,
+                connection: MachineConnection? = nil) {
         self.id = id
         self.name = name
         self.endpoint = endpoint
         self.knownBuild = knownBuild
+        self.connection = connection
     }
 
     /// Whether it is this computer (not written: the id says it).
@@ -36,6 +40,7 @@ public struct Machine: WireModel {
         case name
         case endpoint
         case knownBuild
+        case connection
     }
 
     public init(from decoder: any Decoder) throws {
@@ -44,6 +49,7 @@ public struct Machine: WireModel {
         name = try container.decode(String.self, forKey: .name)
         endpoint = try container.decodeIfPresent(SshEndpoint.self, forKey: .endpoint)
         knownBuild = try container.decodeIfPresent(String.self, forKey: .knownBuild)
+        connection = try container.decodeIfPresent(MachineConnection.self, forKey: .connection)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -52,6 +58,80 @@ public struct Machine: WireModel {
         try container.encode(name, forKey: .name)
         try container.encodeIfPresent(endpoint, forKey: .endpoint)
         try container.encodeIfPresent(knownBuild, forKey: .knownBuild)
+        try container.encodeIfPresent(connection, forKey: .connection)
+    }
+}
+
+/// AgentsTray.Domain.Machines.MachineConnectionState
+public enum MachineConnectionState: String, WireEnum {
+    case connecting
+    case connected
+    case unreachable
+    case needsUpdate
+}
+
+/// AgentsTray.Domain.Machines.ServerProblem
+public enum ServerProblem: String, WireEnum {
+    case sshMissing
+    case hostKeyUnknown
+    case hostKeyChanged
+    case authenticationFailed
+    case unreachable
+    case notInstalled
+    case otherProtocol
+    case otherBuild
+    case failed
+}
+
+/// AgentsTray.Domain.Machines.MachineConnection
+public struct MachineConnection: WireModel {
+    public let state: MachineConnectionState
+    public let since: Date
+    public let problem: ServerProblem?
+    public let detail: String?
+    public let build: String?
+    public let retryAt: Date?
+
+    public init(state: MachineConnectionState, since: Date, problem: ServerProblem? = nil, detail: String? = nil,
+                build: String? = nil, retryAt: Date? = nil) {
+        self.state = state
+        self.since = since
+        self.problem = problem
+        self.detail = detail
+        self.build = build
+        self.retryAt = retryAt
+    }
+
+    /// Whether the server's data in the answers is current (not written: the state says it).
+    public var isConnected: Bool { state == .connected }
+
+    private enum CodingKeys: String, CodingKey {
+        case state
+        case since
+        case problem
+        case detail
+        case build
+        case retryAt
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        state = try container.decode(MachineConnectionState.self, forKey: .state)
+        since = try container.decode(Date.self, forKey: .since)
+        problem = try container.decodeIfPresent(ServerProblem.self, forKey: .problem)
+        detail = try container.decodeIfPresent(String.self, forKey: .detail)
+        build = try container.decodeIfPresent(String.self, forKey: .build)
+        retryAt = try container.decodeIfPresent(Date.self, forKey: .retryAt)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(state, forKey: .state)
+        try container.encode(since, forKey: .since)
+        try container.encodeIfPresent(problem, forKey: .problem)
+        try container.encodeIfPresent(detail, forKey: .detail)
+        try container.encodeIfPresent(build, forKey: .build)
+        try container.encodeIfPresent(retryAt, forKey: .retryAt)
     }
 }
 

@@ -123,6 +123,23 @@ internal sealed class SetupServer : ITestServer, IAsyncDisposable
         return TestServers.JobsEndedAsync(this);
     }
 
+    /// <summary>The container frozen (every process stopped where it is, the network still up): a server that hangs.</summary>
+    public Task PauseAsync()
+    {
+        return _container.PauseAsync();
+    }
+
+    public Task UnpauseAsync()
+    {
+        return _container.UnpauseAsync();
+    }
+
+    /// <summary>A file of this computer copied into the container (root's, mode 0644).</summary>
+    public async Task CopyAsync(string localFile, string path)
+    {
+        await _container.CopyAsync(await File.ReadAllBytesAsync(localFile), path);
+    }
+
     /// <summary>Whether a shell test succeeds in the container.</summary>
     public async Task<bool> HoldsAsync(string test)
     {

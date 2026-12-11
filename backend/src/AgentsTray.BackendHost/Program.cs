@@ -5,6 +5,7 @@ using AgentsTray.Core.IO;
 using AgentsTray.Core.Logging;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
+using AgentsTray.Core.Services.Remote.Models;
 using AgentsTray.Protocol;
 using AgentsTray.Transport;
 using Microsoft.Extensions.Logging;
@@ -49,7 +50,12 @@ if (instance is null)
 var hasOpenSsl = mode == BackendMode.Desktop || OpenSsl.IsAvailable(Host.Current);
 if (!hasOpenSsl) logger.LogError("backend: {Problem}", OpenSsl.MissingMessage);
 
-var cli = options.CliPath ?? Path.Combine(AppContext.BaseDirectory,
+// A server's agents are the ones the tray installed into ~/.local/bin: first on PATH for every scan and process here.
+if (mode == BackendMode.Server)
+    Environment.SetEnvironmentVariable("PATH",
+        ServerLayout.PathWithBin(Host.HomeDirectory(), Environment.GetEnvironmentVariable("PATH")));
+
+var cli = options.CliPath ?? ServerCli(mode) ?? Path.Combine(AppContext.BaseDirectory,
     Host.Current == HostOs.Windows ? "agents-tray-cli.exe" : "agents-tray-cli");
 var backendOptions = new BackendOptions(Host.Current, cli, options.Demo)
     { Mode = mode, HasOpenSsl = hasOpenSsl, InstanceDir = folder };
@@ -79,4 +85,12 @@ var reason = await BackendLifetime.WaitAsync(server, signals?.Token ?? Cancellat
 logger.LogInformation("backend: exiting ({Reason})", reason);
 await server.DisposeAsync();
 await serving;
+await backend.DisposeAsync();
 return 0;
+
+// A server's CLI by the path that survives an update (current), which its status lines and terminals name.
+static string? ServerCli(BackendMode mode)
+{
+    var current = Path.Combine(Host.HomeDirectory(), ServerLayout.Cli);
+    return mode == BackendMode.Server && File.Exists(current) ? current : null;
+}

@@ -9,8 +9,11 @@ and can remove it again.
 State: R1 done (domain, schema 4, protocol 3), R2 done (the SSH layer, relay, the server mode, the server package;
 verified with Windows, macOS and Linux as the local side), R3 done (setup, update and clean from the backend's API, the
 server-side scripts, the clients' protocol layers; verified from Windows against Debian and Ubuntu containers and
-against an Ubuntu 26.04 machine with systemd; the tray's packages carry the server part); see
-[State of the stages](#state-of-the-stages). R4 – R10 not started.
+against an Ubuntu 26.04 machine with systemd; the tray's packages carry the server part), R4 done (protocol 4: the local
+backend keeps a link to every server and merges its subscriptions, settings, installs, usage and sessions into its
+answers, routes calls about them there, runs a server's sign-ins and CLI installs in a local terminal through `ssh -t`;
+verified on Windows, Linux and macOS for the unit suites, against Debian containers and an Ubuntu 26.04 machine for the
+flow); see [State of the stages](#state-of-the-stages). R5 – R10 not started.
 This file is the hand-over: it holds every decision, what was measured, and the order of work. `AGENTS.md` holds the
 repository's conventions and applies to all of it.
 
@@ -203,17 +206,21 @@ Paths from a survey of the code on 2026-12-10; check each before relying on it.
 | Persistence | `backend/src/AgentsTray.Persistence/` (`AppDatabase.SchemaVersion`, migrations) |
 | Settings pages | Windows `frontend/windows/src/AgentsTray.WinUI/Components/Settings/`, macOS `frontend/macos/Sources/AgentsTrayPresentation/Settings/`, Linux `frontend/linux/src/agents_tray/presentation/settings/` |
 | Stand-ins for tests | `e2e/sandbox/AgentsTray.Sandbox/Emulators/EmulatorRoles.cs` (no `ssh`, `tmux` or `mutagen` stand-in yet) |
-| Machines (R1) | `backend/src/AgentsTray.Domain/Config/Machines/` (Machine, SshEndpoint, MachineIds, StoredMachines, FolderMapping(s)); `AppConfig.Machines` / `FolderMappings`; `Machines/` under `backend/src/AgentsTray.Persistence/` `Entities`, `Configurations` and `Repositories`, migration `AddMachines`; `common/AgentsTray.Protocol/Api/IMachinesApi.cs`, `Json/WireOmissions.cs`; `backend/src/AgentsTray.Backend/Api/MachinesApi.cs`, `Machines/MachineGuard.cs` (the one place that refuses another machine) |
+| Machines (R1) | `backend/src/AgentsTray.Domain/Config/Machines/` (Machine, SshEndpoint, MachineIds, StoredMachines, FolderMapping(s)); `AppConfig.Machines` / `FolderMappings`; `Machines/` under `backend/src/AgentsTray.Persistence/` `Entities`, `Configurations` and `Repositories`, migration `AddMachines`; `common/AgentsTray.Protocol/Api/IMachinesApi.cs`, `Json/WireOmissions.cs`; `backend/src/AgentsTray.Backend/Api/MachinesApi.cs`, `Machines/MachineGuard.cs` (the one place that refused another machine; replaced by `MachineRouter` in R4) |
 
 | SSH layer, relay, server mode (R2) | `backend/src/AgentsTray.Core/Services/Remote/` (RemoteService: Config\ the tray's SSH configuration, Ssh\ the command lines, SshProcess, failures, HostKeys\, Askpass\, Models\ ServerLayout); `backend/src/AgentsTray.Backend/Machines/` (ServerConnector, SshRelayConnector, ServerLink, SshConfigSync), `Api/ServerLaunchApi.cs`, `BackendMode.cs`; `backend/src/AgentsTray.BackendHost/` (`--server`, StopSignals, BackendLifetime); `backend/src/AgentsTray.Cli/Commands/RelayCommand.cs`, `AskpassCommand.cs`, `Relay/`, `Runner/Unix/ProcTable.cs`; `common/AgentsTray.Client/` (IBackendConnector, BackendChannel, BackendHandshake); `scripts/package-linux-server.sh`; `docs/protocol/relay.md`; `backend/tests/AgentsTray.Remote.IntegrationTests/` |
 
 | Setup, update, clean (R3) | `backend/src/AgentsTray.Core/Services/ServerSetup/` (ServerSetupService; Scripts\ the server-side sh, embedded; Steps\, Flows\, Probe\, Records\, Archives\, Keys\, Sessions\, Failures\, Abstractions\); `backend/src/AgentsTray.Domain/Machines/` (the API's types); `common/AgentsTray.Protocol/Api/IMachinesApi.cs`, `common/AgentsTray.Client/Api/RemoteMachinesApi.cs`; `backend/src/AgentsTray.Backend/Api/MachinesApi.cs`, `Machines/` (MachineStore, MachinesWatch, ServerVerifier); `frontend/linux/src/agents_tray/protocol/` (models, api, backend); `frontend/macos/Sources/AgentsTrayProtocol/Models/MachineSetup.swift`, `MachineRuns.swift`; `docs/protocol/methods.md` (Adding, updating and cleaning a server); `backend/tests/AgentsTray.Remote.IntegrationTests/` (Setup*Tests, TestBackend, SetupServer, ServerSnapshot) |
 
-Every path above was checked on 2026-12-10 (R1, and R2's row after R2) and 2026-12-11 (R3's row): each exists.
+| Links, merging, routing (R4) | `backend/src/AgentsTray.Backend/Machines/` (MachineLinks, ServerConnection, ServerData, ServerStamps, ServerScanPart, MachineRouter, ServerTerminals, IServerConnector), `Api/MergedState.cs`, `Sessions/ScanMerge.cs`; `backend/src/AgentsTray.Domain/Accounts/SubscriptionKeys.cs`, `Machines/MachineConnection.cs`, `Sessions/ServerScan.cs`, `Launch/LaunchCommand.cs`; `common/AgentsTray.Protocol/Models/ServerSettings.cs`, `BackendStateViews.cs`; `backend/src/AgentsTray.Core/Services/Launch/Commands/MachineCommands.cs`, `Remote/Models/RemoteCommand.cs` (Of), `Remote/Ssh/SshCommandLine.cs` (Terminal); migration `AddMachineKeys`; `backend/tests/AgentsTray.Remote.IntegrationTests/RemoteAgentsTests.cs`, `RealRemoteAgentsTests.cs` |
+
+Every path above was checked on 2026-12-10 (R1, and R2's row after R2) and 2026-12-11 (R3's and R4's rows): each exists.
 
 What assumes one machine and must learn about machines: the folder checks (`Directory.Exists`), the search for an
 agent's executable, a session's identity (pid), the runner's search by parent processes, the installs' scans, the
-launch watch's folder comparison, the backend's lifetime.
+launch watch's folder comparison, the backend's lifetime. Since R4 a session's identity is machine + pid on the wire and
+in the clients, the installs' scans and the searches run on the server's own backend, and settings name a subscription
+by machine and id; the folder checks, the runner, the launch watch and the lifetime are R5's and R6's.
 
 ## Measured
 
@@ -656,6 +663,177 @@ Open for later stages:
   resolved for the host key read or the stored machine.
 - `/run/agents-tray-remote/jobs` keeps finished jobs until a clean or a reboot; a clean through the helper whose ssh dies
   after the rule is gone is confirmed only by a probe with a setup login.
+
+### R4 — done 2026-12-11 (not committed)
+
+What is in place:
+
+- **Protocol 4** (`docs/protocol/README.md`, "Machines" and "A server's data"; methods.md "Terminals on a server").
+  A subscription's id is unique within its machine only, so wherever a setting or a map names a subscription it now
+  uses its key: the id for this computer's, `<machineId>/<id>` for a server's (both ids are slugs, so the slash is
+  unambiguous): the keys of `tiles` (config and draft), `LaunchMethodChoice.accountId`, `AccountsState.default*AccountId`,
+  `DefaultChoice.id` and `SessionsSnapshot.usage`. This computer's keys are its ids, so stored rows and the wire keep
+  their meaning; the version was raised because an older client would misread a server's (an installed older client
+  meets the existing "other protocol" path: it retires this backend and starts its own). New: `PinnedSession.machineId`,
+  `PublishedState.servers` ([ServerSettings]: a server's launch configurations, stamped, and version choices),
+  `SessionsSnapshot.servers` ([ServerScan]: installed, signed in, Claude plan, error, `readAt`, `stale`),
+  `Machine.connection` ([MachineConnection]: `connecting | connected | unreachable | needsUpdate`, `problem`
+  ([ServerProblem], moved from Backend to Domain), `detail`, `build`, `since`, `retryAt`) on `machines.list` and
+  `machines.changed` (sent also when a link's state changes), `machineId` on `installations.cachedFeed` / `feed` (a
+  server's backend downloads its own lists), and `launch.setupTokenCommand`, `signInCommand`, `installCommand`,
+  `switchCommand`, `uninstallCommand` → [LaunchCommand] (`spec` or `refusal`), which the local backend asks a server's
+  backend and clients never call.
+- **Domain**: `SubscriptionKeys` + `SubscriptionKey`, `Account.Key`; `AccountsState` defaults by key (`DefaultFor` falls
+  back to this computer's main while a server's subscription is not listed), `Find(machine, id)`, `FindKey`,
+  `WithServer`, `SetDefaultTo`, `WithoutDefaultsOn`, its changes touching this computer's subscriptions only;
+  `AccountTileLook`/`DefaultAccount` with a machine; `LaunchMethods.WithoutMachine`; pins by machine and session
+  (`PinnedSession.Key`, `Contains/Unpin(machine, id)`, `WithoutMachine`); `MachineConnection`, `MachineConnectionState`,
+  `ServerProblem`, `ServerScan`, `LaunchCommand`; `SessionsSnapshot.Servers`, `InstalledOn/SignedInOn/UsageOf/MainPlanOf`.
+- **Persistence**: schema 5, migration `AddMachineKeys`: `machine_id` (NOT NULL, default `local`) in the keys of
+  `tile_looks`, `launch_methods`, `pinned_sessions` and in `default_accounts`, which lost its foreign key to `accounts`
+  (a default may be a server's; one naming a removed subscription of this computer reads as the main one). A schema 4
+  database keeps every row as this computer's (`SchemaUpgradeTests`).
+- **Backend** (`Machines/`): `MachineLinks` (one `ServerConnection` per stored server from the first client's hello on;
+  a setup's stored server joins at once; a removed one closes with its data; a changed endpoint or build reconnects),
+  `ServerConnection` (the state machine; made again at once after a loss, then after 1, 2, 5, 10, 30, 60 s while
+  unreachable, every 5 min while it needs an update, woken by `machines.update`; a link alive under 10 s counts as a
+  failure; `ServerData`: what the server published, its last scan, recent sessions and history, the sessions dropped when
+  the link goes), `ServerStamps`, `ServerScanPart`, `MachineRouter` (replaces `MachineGuard`: this computer's calls here,
+  a stored server's to its backend with a 60 s limit and its own typed errors, a lost link or no answer
+  `machineUnavailable`, an unknown id or a server not connected `machineUnavailable` before anything runs),
+  `ServerTerminals` (asks the server's `launch.*Command`, wraps the answer as `ssh -F <config> -t agents-tray-<id> --
+  "cd <home> && exec env <vars> <program> <args>"` and opens the system's terminal with it), `IServerConnector`
+  (`ServerConnector`; `RemoteBackend` connects without reconnecting by itself for a link). `Api/MergedState` (published
+  state: this computer's, then each server's subscriptions and settings as last published in this run),
+  `Sessions/ScanMerge`. The APIs: subscriptions, installations, launch-configuration and version choices, stops routed;
+  tile looks, launch methods, pins and the default saved here by key (`subscriptions.setDefault` of a server's needs it
+  listed); `launch.launch` of a server's sign-in through `ServerTerminals`, any other launch there `unsupported`;
+  `sessions.focus` of a server's session `unsupported` (the local runner is R5's). `MachineStore.Remove` also drops the
+  local choices about the server.
+- **Server side**: the backend host puts `~/.local/bin` first on its PATH (so `onPath` and every process it starts see the
+  tray's CLIs before a machine's own copy) and names its CLI through `current`; at its start it sets the agents' status
+  lines to that CLI (Claude always, Antigravity when it is there), as a desktop's installer does, so a server's limits
+  come as on a desktop. `MachineCommands` (Core) builds the commands: absolute paths, the server's PATH, the Antigravity
+  CLI's freeze (`LaunchChoice.WithFreeze`: the freeze lives in `~/.config/environment.d`, which an SSH login does not
+  read; the server-side `run` reads the same file through `UserEnvironments`), the home folder; Codex signs in with
+  `run --sign-in --device-auth` (new switch → `codex login --device-auth`, its remote flow).
+- **Clients**: the three clients key tiles, selections, looks, launch methods, usage and defaults by the subscription key,
+  show a server's tiles when its agent is installed there, take a server tile's plan and configurations from the
+  server's part and settings, send the machine with every action; a server's session row offers Stop only (no Go to
+  window, no Open folder, a click looks for no window); Resume uses the default only on its own machine; the settings
+  pages list this computer's subscriptions only. WinUI (C#), Swift (models, fixtures, `RemoteDataTests`), Python
+  (models split by area, fixtures, tests). The MAUI UI library got only the compile fix (feeds); its view models still
+  key by id (it has no head).
+
+The done-when, as far as no person is needed: a server's subscriptions, their limits and its sessions come through the
+local backend's answers, and its CLIs are listed, switched, installed and removed from there (through the API: the
+clients have no page for a server's CLIs yet, R7 – R9), each verified in containers and, for the installs, the version
+lists and a real switch, on a real machine; a sign-in runs on the server in a local terminal up to the person's part
+(stand-ins completed it in the containers, a person completes it in the live check that came with the stage).
+
+Decisions taken here (nothing settled them before):
+
+- **Protocol 4, not an addition to 3**: the keys of tile looks, launch-method choices, defaults and usage change meaning for
+  a server's subscription, and a protocol-3 client keyed tiles by id alone (two `main`s), so the version moved; this
+  computer's values stay byte for byte. The key is a string (`<machineId>/<id>`) rather than a pair of fields, so the
+  maps stay maps and every stored row and local value keeps its form.
+- **A server's data is never waited for**: each scan and history read starts the next read of every connected server and
+  takes the server's part as it stands when this computer's part is ready (`readAt`, `stale`); so a server's new session
+  shows at the next scan (the card asks every 2 – 10 s). Calls naming a server wait for that server only, at most 60 s.
+- **While a server is unreachable** its subscriptions, own settings and last usage stay (as last seen in this backend's
+  run, not stored), its part of a scan is `stale`, its active and recent sessions are left out (nothing can act on them;
+  they may have ended); the client tells by the machine's `connection`. A server never reached in this run has nothing.
+- **Links start with the first client's hello**, not at the backend's start (the CLI's `launch.settings` question and a
+  runner must not open ssh connections), and a setup's newly stored server connects at once.
+- **Where each setting lives**: a server's subscriptions, launch configurations and their choices, version choices,
+  installs and freezes in its own database (calls go there); how its tiles look, their launch methods, the default
+  subscription and pins of its sessions here (by key), dropped with the machine.
+- **Terminals**: the system's terminal (as for this computer's installs and setup-token), the subscription's launch
+  method not yet (sign-ins never opened an IDE; R5's runner will carry the launch methods); `claude setup-token`'s window
+  stays, the others close as on this computer. Sign-out has no action in the product (removing a Codex or Antigravity
+  subscription with its folder is the way, routed); none was added.
+- **Focus of a server's session** is refused (`unsupported`) and the clients look for no window: a pid here is another
+  process. Stop is routed and works (the server's stopper ends the process tree; with R5's runner, its group).
+- **The integration tests' stand-ins** are POSIX scripts (`AgentStandIns`), not the e2e sandbox's emulators, which need
+  the e2e hub for their network calls (token exchanges, model calls); the scripts play the terminal side (links, codes,
+  versions, the installer through a `curl` stand-in). The pty a terminal gives is given on the server by script(1):
+  Windows' ssh cannot force one while its input is a pipe.
+
+What was verified:
+
+- **Windows** (this host, OpenSSH for Windows 9.5p2): every .NET suite (Domain 227, Core 941, Persistence 98, Backend 114,
+  Protocol 26, CLI 86, WinUI 277, UI 255, TestEngine 29, Sandbox 101, the CLI's Docker tests 5); the WinUI client builds
+  with 0 warnings (Debug and the test build). The Linux client's pytest (1173 passed, 3 skipped), pyright (strict, 0)
+  and ruff (check and format) in a scratch environment.
+- **Linux**: the unit projects in a .NET 10 SDK container (Alpine, 10.0.403) as a non-root user on a copy of the tree,
+  filtered as CI does: Domain 223, Core 909, Persistence 96, Backend 113, Protocol 26, CLI 86.
+- **macOS** (a Mac, Swift 6.4.2, arm64, from a copy in a temp folder, removed afterwards): `swift build` debug and release
+  without warnings, `swift test` protocol 42, presentation 45.
+- **Docker** (`RemoteAgentsTests`, debian:12-slim with sshd, the server part of this build set up through R3's API, then
+  everything through the local backend's API; 3 min): the link up 0.5 s after the setup; the server's subscriptions
+  merged after this computer's and `main` on both kept apart (tile look of `build/main` hidden, `main`'s not); a Codex
+  folder subscription `team` on both machines, removed here only; the server's status line naming its CLI; its installs
+  listed and stamped, Claude (stand-in native install 2.1.2) switched to 2.1.4, uninstalled and installed again (2.1.3,
+  through the `curl` stand-in), each through the terminal command the backend would have opened (recorded, run here
+  through ssh with script(1) giving it a terminal on the server); the Antigravity freeze set there; setup-token's terminal
+  answered with a pasted code and its token added as a server subscription (protected with the server's `token.key`);
+  Codex's device-code sign-in run there, then `signedIn` in the server's part; a status line's limits for the server's
+  `main` in the local scan under `build/main`; a session of the server's (a live process and its session file) appearing
+  stamped, stopped from here, gone; launching an agent and focusing a session on the server refused as `unsupported`, no
+  terminal opened; the server's backend killed: a new one served 1.6 s later and the link was back; the server part
+  moved away: `unreachable` (`notInstalled`) in 1.7 s, the subscriptions kept, the part `stale`, no sessions, calls
+  refused, back connected 3.3 s after it returned; the container frozen for 8 s: a call to the server still waiting,
+  every local scan under the bound; another build (the protocol assembly of `0.9.0+0000000`): `needsUpdate` with that
+  build in 1.7 s, `machines.update`, connected again in 1 s; the machine removed: its subscriptions, settings, tile looks
+  and scan part gone. Every local scan throughout answered in under 2 s (asserted). R2's relay tests ran again on
+  debian:12-slim, ubuntu:22.04, 24.04 and 26.04 (4 passed).
+- **A real system** (`RealRemoteAgentsTests`, the Ubuntu 26.04 machine of R3's run, reached from Windows over its host-only
+  network; a throwaway sudo login with a random password made for the run and removed after it; 4½ min): set up with
+  the three agents by their vendors' installers (110 s); the link up and the server's subscriptions merged at once; its
+  status line set to its CLI through `current`; its installs through the local backend: Claude native 2.1.345, Codex
+  standalone 0.177.1 **on PATH from `~/.local/bin`** (the machine's own npm Codex 0.172.0 in `/usr/local/bin` listed
+  beside it, no longer first), Antigravity script 1.5.29; Claude's version list from the server's own backend; a real
+  switch through the terminal command, 2.1.345 → 2.1.341 (the vendor's installer in the terminal, then the CLI's "Done"
+  and its Enter); the Antigravity freeze written on the server, and the Antigravity sign-in command carrying it and the
+  server's PATH. The terminals up to where a person acts, then ended (nobody signed in): `claude setup-token` showed its
+  sign-in link and "Paste code here if prompted >"; Codex's sign-in (`run --sign-in --device-auth`) showed the device-code
+  page's address and a one-time code; the Antigravity CLI (in the SSH session it keeps its sign-in in a file) showed its
+  Google sign-in link. Then the full clean through the helper; the machine compared with the snapshot before the setup:
+  10 differences, none the tray's (Ubuntu Pro's ESM apt caches refreshed by apt's hook, a desktop JVM's perf file).
+  An earlier attempt stopped after the setup on a fault of the test itself (a file read without a last newline ran into
+  the wrapper's exit line) and left the server part there; it was cleaned at once through the installed helper (account,
+  group, home, linger, helper, rule, record, tmux and its library gone, checked), and the test now cleans in a `finally`.
+
+What was not verified:
+
+- A sign-in completed and limits from a real session on a server: both need a person (and launching an agent there is
+  R5's); the live check below is for that. So the data kinds of a clean (which files are sign-ins) are still R3's guess.
+- A real terminal window: the integration runs record what the backend would open (wt here) and run its ssh part
+  with script(1) on the server; ending that ssh left the three CLIs waiting on the server (the clean stopped them),
+  where a real `ssh -t` closes the server's pty and its hangup ends them — not seen. macOS Terminal's and the Linux
+  terminals' command lines for it have unit tests only.
+- The clients: no client was started against a backend with a server (no e2e run, no screenshot); their view models
+  have unit tests (WinUI card rows and pins, the Swift `RemoteDataTests`, the Python card and actions tests).
+- macOS and Linux as the local side of a link or a server terminal (R2 checked the relay from them, not R4's code);
+  arm64 servers; `KillUserProcesses=yes`; R3's setup scenarios were not run again (setup ran in both R4 flows).
+- CI (no job runs the remote tests; R10).
+
+Open for later stages:
+
+- **R5**: launching on a server (`launch.launch` without `signIn` is `unsupported` now) and the local runner, which will
+  bring focus (`sessions.focus` of a server's session is `unsupported` now) and the subscription's launch method for a
+  server's terminals; the server-side `run` must use `TokenProtectors.ForServer` before it decrypts a token (R2's note:
+  a token subscription added on a server is protected with `token.key` already); a server's session being "detached"
+  while unreachable (they are dropped from the answers now); the backend's lifetime does not count a setup run (R3).
+- **R6**: folders: a server's recent sessions carry the server's folders; Open folder is offered for this computer's only.
+- **R7 – R9**: Settings › Machines (the connection states are on `machines.list` / `machines.changed`: `needsUpdate`
+  with the server's build, `unreachable` with the problem and `retryAt`), the machine mark on tiles and session rows,
+  CLI Control and the subscriptions tables for a server (the API takes a `machineId` everywhere; the pages list this
+  computer only), a server's default subscription from the settings (the API supports it), the tiles page for a server's
+  tiles. The MAUI UI library (no head) still keys tiles by id.
+- The links reconnect after 1 – 60 s; a laptop waking from sleep waits for the next try (at most 60 s).
+- `machines.changed` comes on every state change, including each failed try while a server is unreachable (at most one a
+  second, then far fewer).
 
 ### For R2, from S7
 

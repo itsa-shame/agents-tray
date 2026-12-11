@@ -86,6 +86,18 @@ public sealed class WindowsTerminalCommands : ITerminalCommands
             ProcessStartSpec.NoEnvironment, null);
     }
 
+    public ProcessStartSpec ForCommand(string program, IReadOnlyList<string> arguments, string folder, bool keepWindow)
+    {
+        RequireSafePath(program, nameof(program));
+        RequireSafePath(folder, nameof(folder));
+        if (arguments.Any(argument => argument.IndexOfAny(UnsafeChars) >= 0))
+            throw new ArgumentException("An argument Windows Terminal cannot take (';' or '\"').", nameof(arguments));
+
+        return new ProcessStartSpec(Terminal,
+            [.. WindowArguments(TerminalTarget.NewWindow), "new-tab", "-d", folder, program, .. arguments],
+            ProcessStartSpec.NoEnvironment, null);
+    }
+
     private static string[] WindowArguments(TerminalTarget target)
     {
         return target == TerminalTarget.NewTab ? ["-w", "0"] : ["-w", "new"];

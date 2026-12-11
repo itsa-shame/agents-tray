@@ -84,7 +84,8 @@ public class ProtocolJsonTests
         Assert.Equal(Samples.HelperInstall, RoundTrip(Samples.HelperInstall));
         Assert.Equal(Samples.Silence, RoundTrip(Samples.Silence));
         Assert.Equal(Samples.Settled, RoundTrip(Samples.Settled));
-        Assert.Contains("\"subscriptions\":[{\"agent\":\"claude\",\"accountId\":\"work\",\"appId\":\"vscode\"}",
+        Assert.Contains("\"subscriptions\":[{\"agent\":\"claude\",\"accountId\":\"build-server/main\",\"appId\":\"foot\"}," +
+                        "{\"agent\":\"claude\",\"accountId\":\"work\",\"appId\":\"vscode\"}",
             JsonSerializer.Serialize(Samples.Config.LaunchMethods, ProtocolJson.Options));
     }
 
@@ -197,6 +198,54 @@ public class ProtocolJsonTests
     }
 
     [Fact]
+    public void Protocol_4_names_a_server_s_subscription_by_its_key_in_settings_defaults_and_usage()
+    {
+        var config = JsonSerializer.Serialize(Samples.Config, ProtocolJson.Options);
+        var accounts = JsonSerializer.Serialize(Samples.Accounts, ProtocolJson.Options);
+        var sessions = JsonSerializer.Serialize(Samples.Sessions, ProtocolJson.Options);
+
+        Assert.Contains("\"build-server/main\":{\"hidden\":false,\"color\":\"blue\"}", config, StringComparison.Ordinal);
+        Assert.Contains("\"accountId\":\"build-server/main\",\"appId\":\"foot\"", config, StringComparison.Ordinal);
+        Assert.Contains("\"defaultCodexAccountId\":\"build-server/codex\"", accounts, StringComparison.Ordinal);
+        Assert.Contains("\"build-server/codex\":{\"accountId\":\"codex\"", sessions, StringComparison.Ordinal);
+        var back = RoundTrip(Samples.Sessions);
+        Assert.Equal(JsonSerializer.Serialize(Samples.Sessions.Servers, ProtocolJson.Options),
+            JsonSerializer.Serialize(back.Servers, ProtocolJson.Options));
+        Assert.Equal("Plus", back.UsageOf(Samples.Accounts.Accounts[^1])!.Plan);
+        Assert.Equal("Pro", back.MainPlanOf(Samples.Server));
+        Assert.Equal([AgentKind.Claude, AgentKind.Codex], back.InstalledOn(Samples.Server));
+        Assert.Equal(Samples.Server, RoundTrip(Samples.Accounts).DefaultFor(AgentKind.Codex).MachineId);
+    }
+
+    [Fact]
+    public void The_published_state_carries_the_servers_own_settings_and_their_pins()
+    {
+        var back = RoundTrip(Samples.Published);
+
+        var server = Assert.Single(back.Servers);
+        Assert.Equal(Samples.Server, server.MachineId);
+        Assert.Equal(Samples.Published.Servers[0].LaunchConfigs, server.LaunchConfigs);
+        Assert.Equal(Samples.Server, server.LaunchConfigs.For(AgentKind.Codex).MachineId);
+        Assert.Equal("fast", server.LaunchConfigs.For(AgentKind.Codex).ChoiceOf("codex"));
+        Assert.Equal(Samples.Published.Servers[0].Versions, server.Versions);
+        Assert.True(back.Config.PinnedSessions.Contains(Samples.Server, "11111111-2222-4333-8444-555555555569"));
+        Assert.False(back.Config.PinnedSessions.Contains("11111111-2222-4333-8444-555555555569"));
+        Assert.DoesNotContain("protectedToken", JsonSerializer.Serialize(Samples.Published, ProtocolJson.Options),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_launch_command_is_a_command_or_a_refusal()
+    {
+        Assert.All(Samples.Commands, command => Assert.Equal(
+            JsonSerializer.Serialize(command, ProtocolJson.Options),
+            JsonSerializer.Serialize(RoundTrip(command), ProtocolJson.Options)));
+        Assert.Equal(new LaunchOutcome.ClaudeNotFound(), RoundTrip(Samples.Commands[1]).Refusal);
+        Assert.Contains("\"refusal\":{\"kind\":\"claudeNotFound\"}",
+            JsonSerializer.Serialize(Samples.Commands[1], ProtocolJson.Options), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_machine_id_is_written_only_for_another_machine()
     {
         var local = JsonSerializer.Serialize(Samples.Sessions.Sessions[0], ProtocolJson.Options);
@@ -218,7 +267,7 @@ public class ProtocolJsonTests
     [Fact]
     public void The_settings_keep_their_servers_and_folder_mappings_off_the_wire()
     {
-        var server = Samples.Machines[1];
+        var server = Samples.StoredServer;
         var config = Samples.Config with
         {
             Machines = StoredMachines.None.With(server),
@@ -250,9 +299,9 @@ public class ProtocolJsonTests
     }
 
     [Fact]
-    public void Protocol_3_names_the_machines_and_their_refusal()
+    public void Protocol_4_names_the_machines_and_their_refusal()
     {
-        Assert.Equal(3, BackendProtocol.Version);
+        Assert.Equal(4, BackendProtocol.Version);
         Assert.Equal("machines.list", BackendProtocol.MachinesList);
         Assert.Equal("machineUnavailable",
             JsonNamingPolicy.CamelCase.ConvertName(nameof(BackendErrorCode.MachineUnavailable)));

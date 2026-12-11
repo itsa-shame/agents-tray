@@ -19,6 +19,11 @@ public sealed record Account(string Id, string Name, bool IsMain, string? Protec
     /// </summary>
     public string? MachineId { get; init; }
 
+    /// <summary>How a setting names it across machines (<see cref="SubscriptionKeys" />): its id on this computer.</summary>
+    public string Key => SubscriptionKeys.Of(MachineId, Id);
+
+    public bool IsLocal => Config.Machines.MachineIds.IsLocal(MachineId);
+
     public const string DefaultMainName = "Main";
 
     /// <summary>The longest name a subscription may have (the card's tiles and menus show it whole).</summary>

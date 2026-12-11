@@ -11,7 +11,7 @@ from typing import Protocol
 
 from agents_tray.presentation.card.models import AccountRow
 from agents_tray.presentation.settings.page_ids import SettingsPageId
-from agents_tray.protocol.models import AccountsState, AgentKind, AppConfig, BackendInfo, HotkeyAction
+from agents_tray.protocol.models import AccountsState, AgentKind, AppConfig, BackendInfo, HotkeyAction, ServerSettings
 
 
 class PublishedState(Protocol):
@@ -22,6 +22,9 @@ class PublishedState(Protocol):
 
     @property
     def accounts(self) -> AccountsState: ...
+
+    @property
+    def servers(self) -> tuple[ServerSettings, ...]: ...
 
     @property
     def info(self) -> BackendInfo: ...

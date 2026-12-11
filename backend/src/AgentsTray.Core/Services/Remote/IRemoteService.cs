@@ -62,6 +62,14 @@ public interface IRemoteService
     /// <exception cref="ArgumentException">The machine is this computer, or has no endpoint.</exception>
     ProcessStartSpec ServerCommand(Machine server, RemoteCommand command);
 
+    /// <summary>
+    ///     <c>ssh -t</c> to a stored server running a command in a terminal the user sees (the configuration written
+    ///     first): a sign-in, <c>claude setup-token</c>, a CLI's install, switch or uninstall there.
+    /// </summary>
+    /// <exception cref="SshException">No ssh on this computer.</exception>
+    /// <exception cref="ArgumentException">The machine is this computer, or has no endpoint.</exception>
+    ProcessStartSpec TerminalCommand(Machine server, RemoteCommand command);
+
     /// <summary>Whether the tray's or the user's known hosts trust this key for this address and port.</summary>
     bool IsTrusted(string address, int port, HostKey key);
 

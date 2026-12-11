@@ -26,9 +26,9 @@ public sealed partial class AgentActions
     }
 
     /// <summary>A tile's "Launch in": its own method (an app's code), or null to follow the default; saved at once.</summary>
-    public void SetSubscriptionLaunch(AgentKind agent, string accountId, string? appId)
+    public void SetSubscriptionLaunch(string? machineId, AgentKind agent, string accountId, string? appId)
     {
-        Change(() => backend.Settings.SetSubscriptionLaunchAsync(MachineIds.Local, agent, accountId, appId));
+        Change(() => backend.Settings.SetSubscriptionLaunchAsync(machineId, agent, accountId, appId));
     }
 
     /// <summary>An IDE launch no plugin took (<c>launch.helperSilent</c>): told on the UI thread.</summary>

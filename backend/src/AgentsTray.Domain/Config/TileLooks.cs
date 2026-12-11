@@ -11,8 +11,9 @@ public sealed record TileLook(bool Hidden = false, TileColor Color = TileColor.N
 }
 
 /// <summary>
-///     config <c>tiles</c>: the look of each subscription's tile by its id; a subscription without an entry looks as by
-///     default (shown, no background). Hiding only takes the tile out of the card: the subscription, its sessions and
+///     config <c>tiles</c>: the look of each subscription's tile by its key (<see cref="Accounts.SubscriptionKeys" />: the
+///     id of this computer's, <c>&lt;machineId&gt;/&lt;id&gt;</c> of a server's, whose look is the local user's choice too); a
+///     subscription without an entry looks as by default (shown, no background). Hiding only takes the tile out of the card: the subscription, its sessions and
 ///     the settings keep it. Immutable, compared by value (a config or a draft holding the same looks is equal).
 /// </summary>
 public sealed class TileLooks : IEquatable<TileLooks>

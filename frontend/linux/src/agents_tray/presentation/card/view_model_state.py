@@ -57,7 +57,7 @@ class CardState(Bindable):
     _recent_folders: tuple[str, ...] = ()
     _recent_sessions: tuple[RecentSession, ...] = ()
     _searching: bool = False
-    _selected_account_id: str | None = None
+    _selected_key: str | None = None
     _session_count: str = ""
     _session_summary: str = ""
     _sessions: tuple[SessionItem, ...] = ()

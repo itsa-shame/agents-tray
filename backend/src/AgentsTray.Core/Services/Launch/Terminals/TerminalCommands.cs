@@ -11,6 +11,9 @@ namespace AgentsTray.Core.Services.Launch.Terminals;
 
 public static class TerminalCommands
 {
+    /// <summary><c>run --sign-in</c>'s switch for Codex's remote sign-in (<c>codex login --device-auth</c>): a server's.</summary>
+    public const string DeviceAuthOption = "--device-auth";
+
     /// <summary>
     ///     A terminal running Neovim takes no <c>NVIM</c> from the tray's environment: the tray's Neovim plugin leaves a
     ///     Neovim alone that has it (one started inside another's terminal, as git's editor).

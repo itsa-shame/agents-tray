@@ -51,7 +51,7 @@ def session(
     parts.append(tooltips.state_word(active.status, active.agent, texts))
     parts.append(sessions.folder_name(active))
     if agents.has_subscriptions(active.agent) and len(account_rules.of(accounts, active.agent)) > 1:
-        account = account_rules.find(accounts, active.account_id)
+        account = account_rules.find(accounts, active.account_id, active.machine_id)
         if account is not None and account.agent == active.agent:
             parts.append(texts.account_name(account))
 

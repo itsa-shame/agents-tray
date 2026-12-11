@@ -151,7 +151,9 @@ class CardActions(SettingsActions, Protocol):
         """The view menu under "+", or a limit reached: the subscriptions as tiles, icons or a list (saved)."""
         ...
 
-    def set_subscription_launch(self, agent: AgentKind, account_id: str, app_id: str | None) -> None:
+    def set_subscription_launch(
+        self, agent: AgentKind, account_id: str, app_id: str | None, machine_id: str | None = None
+    ) -> None:
         """A tile's "Launch in": its own launch method, or None to follow the default (saved at once)."""
         ...
 

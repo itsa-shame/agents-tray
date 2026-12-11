@@ -41,6 +41,35 @@ public struct AgentLaunchConfigs: WireModel {
     }
 }
 
+/// AgentsTray.Domain.Launch.LaunchCommand: what a server's backend would run in a terminal (`launch.*Command`; the local
+/// backend asks it, clients do not), the command or why there is none.
+public struct LaunchCommand: WireModel {
+    public let spec: ProcessStartSpec?
+    public let refusal: LaunchOutcome?
+
+    public init(spec: ProcessStartSpec? = nil, refusal: LaunchOutcome? = nil) {
+        self.spec = spec
+        self.refusal = refusal
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case spec
+        case refusal
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        spec = try container.decodeIfPresent(ProcessStartSpec.self, forKey: .spec)
+        refusal = try container.decodeIfPresent(LaunchOutcome.self, forKey: .refusal)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(spec, forKey: .spec)
+        try container.encodeIfPresent(refusal, forKey: .refusal)
+    }
+}
+
 /// AgentsTray.Domain.Launch.AutomationPermission
 public enum AutomationPermission: String, WireEnum {
     case granted

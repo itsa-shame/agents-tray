@@ -2,7 +2,7 @@
 RowCommands.cs, SessionItem.cs, TileRowItem.cs).
 
 C#'s ICommand + CommandParameter is a callable here and the view passes the parameter the XAML bound:
-`commands.select_account(item.row.id)`, `commands.remove_account(item.row)`, `dot.go(dot.index)`. Items compare by
+`commands.select_account(item.row.key)`, `commands.remove_account(item.row)`, `dot.go(dot.index)`. Items compare by
 their data (the callables and the shared RowCommands aside), so a refresh that changes nothing raises nothing.
 """
 
@@ -23,9 +23,9 @@ class RowCommands:
     """The commands rows bind to. One shared instance (compared by identity), so row items compare equal across
     refreshes while their data stays the same.
 
-    select_account: shows a subscription's details under the tiles (its id).
-    tile_menu: a right click on a tile: its menu (hide, background, tile settings), the tile's id.
-    config_menu: the configuration in a tile's details: the menu to change it, the tile's id.
+    select_account: shows a subscription's details under the tiles (its key, AccountRow.key).
+    tile_menu: a right click on a tile: its menu (hide, background, tile settings), the tile's key.
+    config_menu: the configuration in a tile's details: the menu to change it, the tile's key.
     toggle_pin: pins a finished session to the top of Recent, or unpins it (its row).
     """
 

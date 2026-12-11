@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Machines;
 using AgentsTray.Backend;
 using AgentsTray.Backend.Machines;
 using AgentsTray.Backend.Rpc;

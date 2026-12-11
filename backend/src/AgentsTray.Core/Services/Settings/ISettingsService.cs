@@ -29,8 +29,8 @@ public interface ISettingsService
     /// <summary>A global shortcut; null clears it.</summary>
     void SetHotkey(HotkeyAction action, Hotkey? hotkey);
 
-    /// <summary>Hides a tile or sets its background.</summary>
-    void SetTileLook(string id, TileLook look);
+    /// <summary>Hides a tile or sets its background; <paramref name="key" /> names the subscription (<see cref="Domain.Accounts.SubscriptionKeys" />).</summary>
+    void SetTileLook(string key, TileLook look);
 
     /// <summary>Every hidden tile back, backgrounds kept.</summary>
     void ShowAllTiles();
@@ -59,8 +59,11 @@ public interface ISettingsService
     /// </summary>
     void SetSubscriptionConfig(AgentKind agent, string accountId, string? choice);
 
-    /// <summary>The subscription's own launch method (an app's code), or null so it follows the default.</summary>
-    void SetSubscriptionLaunch(AgentKind agent, string accountId, string? appId);
+    /// <summary>
+    ///     The subscription's own launch method (an app's code), or null so it follows the default;
+    ///     <paramref name="key" /> names the subscription (<see cref="Domain.Accounts.SubscriptionKeys" />).
+    /// </summary>
+    void SetSubscriptionLaunch(AgentKind agent, string key, string? appId);
 
     /// <summary>The agent's choices on the versions page: the install the tray runs and the version it is frozen at.</summary>
     void SetVersionPref(AgentKind agent, AgentVersionPref pref);

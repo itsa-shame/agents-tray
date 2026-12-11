@@ -121,7 +121,7 @@ public final class HistoryModel {
         pageCount = view.pageCount
         tabs = isLoading ? [] : view.tabs
         results = view.results.map {
-            CardRows.recent($0, texts: texts, now: now, showAgent: showAgent, pinned: pins.contains(id: $0.sessionId),
+            CardRows.recent($0, texts: texts, now: now, showAgent: showAgent, pinned: pins.contains(machineId: $0.machineId, id: $0.sessionId),
                             accounts: accounts)
         }
         pages = view.pageCount > 1 ? Pager.pages(current: view.page, count: view.pageCount) : []

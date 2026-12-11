@@ -35,7 +35,11 @@ samples (`Samples.cs`) and the clients' copies of them (`frontend/linux/tests/fi
 `frontend/macos/Tests/Fixtures/`). A field added with a null default is read by older clients as left out; they keep
 working without a version change.
 
-Version now: **3** (3: machines, [below](#machines): `machines.list`, a `machineId` on sessions, subscriptions,
+Version now: **4** (4: a server's data in the answers, [below](#machines): the subscription keys of tile looks,
+launch-method choices, default subscriptions and a scan's usage, `machineId` on pins, `servers` in
+[PublishedState](types.md#publishedstate) and [SessionsSnapshot](types.md#sessionssnapshot), a machine's `connection`
+on `machines.list` and `machines.changed`, `machineId` on `installations.cachedFeed` and `installations.feed`, the
+`launch.*Command` methods; 3: machines: `machines.list`, a `machineId` on sessions, subscriptions,
 installs, launch configurations and usage and on every call about one of them, the `machineUnavailable` error; 2: launch
 methods: `launch.apps`, `launch.installHelper`, `settings.setSubscriptionLaunch`, `launch.helperSilent`, the
 `appMissing` and `helperMissing` launch outcomes). Added to 2 without a version change: `launch.settled` and
@@ -52,13 +56,22 @@ Agents run on a machine: this computer, or a server added in the settings and re
 (`docs/remote-agents/PLAN.md`). A client talks to its local backend only; that backend answers for every machine.
 
 - This computer's id is `local`. It always exists and is never stored; [`machines.list`](methods.md#machineslist) gives it
-  first, then the servers.
+  first, then the servers, each with its `connection` ([MachineConnection](types.md#machineconnection)).
 - What belongs to a machine carries its id as `machineId`: [ActiveSession](types.md#activesession),
-  [RecentSession](types.md#recentsession), [Account](types.md#account), [AccountUsage](types.md#accountusage),
-  [AgentInstall](types.md#agentinstall), [AgentInstalls](types.md#agentinstalls),
+  [RecentSession](types.md#recentsession), [PinnedSession](types.md#pinnedsession), [Account](types.md#account),
+  [AccountUsage](types.md#accountusage), [AgentInstall](types.md#agentinstall), [AgentInstalls](types.md#agentinstalls),
   [AgentLaunchConfigs](types.md#agentlaunchconfigs). An absent (or null) `machineId` is this computer; the backend
-  leaves this computer's out. A session is named by its machine and its `pid`; a subscription's id is unique within its
-  machine, so a client keys what it shows by machine and id.
+  leaves this computer's out. A session is named by its machine and its `pid`.
+- **A subscription's key.** A subscription's id is unique within its machine only (a server's main Claude subscription
+  is `main` too). Where a setting or a map names a subscription it uses its key: the id for this computer's,
+  `<machineId>/<id>` for a server's (both ids are lower-case letters, digits and dashes, so the slash cannot be part of
+  either). That is so for the keys of [AppConfig](types.md#appconfig) `tiles` and of the draft's `tiles`,
+  [LaunchMethodChoice](types.md#launchmethodchoice) `accountId`, [AccountsState](types.md#accountsstate)
+  `default*AccountId`, [DefaultChoice](types.md#defaultchoice) `id`, and the keys of
+  [SessionsSnapshot](types.md#sessionssnapshot) `usage`. This computer's keys are its ids, as before servers. A client
+  keys what it shows (tiles, selections) by the key too. A launch configuration's subscription choices
+  ([AgentLaunchConfigs](types.md#agentlaunchconfigs) `subscriptions`) stay by id: each machine's configurations are its
+  own.
 - A call about one of them names the machine: a `machineId` parameter ([methods.md](methods.md)), or the `machineId` of
   the value it takes ([SessionStop](types.md#sessionstop), [LaunchRequest](types.md#launchrequest),
   [AgentInstall](types.md#agentinstall), [RecentSession](types.md#recentsession), the draft's launch configurations).
@@ -67,8 +80,37 @@ Agents run on a machine: this computer, or a server added in the settings and re
   the client asks, the backend runs ssh; the setup login's password is sent once, to `machines.probe`, and lives
   in the backend's memory only.
 - A call naming a machine the backend cannot act on fails with `machineUnavailable` ([Errors](#errors)) and does
-  nothing, there or here. In protocol 3 that is every machine but this computer: the backend has no connection to
-  servers yet, and an id it does not know is refused the same way.
+  nothing, there or here: an id it does not know, or a server that is not connected (or does not answer in time).
+
+### A server's data
+
+The local backend connects to every stored server once its first client has said hello (and to a server as soon as a
+setup stores it), through `ssh … agents-tray-cli relay` ([relay.md](relay.md)); a lost connection is made again at
+once, then with growing pauses (1 s up to 60 s) while the server cannot be reached; a server part of another build is
+`needsUpdate` until `machines.update` (tried again every 5 minutes meanwhile). The connection's state is on
+`machines.list` and `machines.changed`.
+
+- **Merged into the answers.** The published state ([PublishedState](types.md#publishedstate): `state.changed`, the
+  welcome) holds every server's subscriptions after this computer's, stamped with the machine, and each server's own
+  settings (`servers`: its launch configurations and version choices). A server's `state.changed` comes as the local
+  backend's own. A scan ([SessionsSnapshot](types.md#sessionssnapshot)) holds the servers' sessions, usage (by key),
+  recent sessions and each server's part (`servers`: its installed and signed-in agents, its Claude plan, its error).
+  `installed`, `signedIn`, `mainPlan`, `error` and `recentFolders` stay this computer's.
+- **Never waited for.** This computer's part of an answer is never held back for a server: each scan and history read
+  starts the next read of every connected server and takes the server's part as it stands when this computer's is ready
+  (`readAt`, `stale` in its part). A call that names a server waits for that server only, at most 60 s.
+- **Routed.** A call naming a server goes to its backend (the same method), with the server's typed error back. What
+  lives in the server's database goes there: its subscriptions, launch-configuration choices, version choices, installs,
+  freezes, stops. The local user's choices about a server stay here: how its tiles look, their launch methods, the
+  default subscription, pins.
+- **While a server is unreachable** (or needs an update) its subscriptions and their last usage stay in the answers, as
+  last seen in this backend's run, and its part of a scan is `stale`; its active and recent sessions are left out
+  (nothing can act on them, and they may have ended). A client tells by the machine's `connection`. A server never
+  reached in this run has nothing in the answers. A server forgotten (`machines.remove`, a clean) goes with all of it,
+  and so do the local choices about it.
+- **Terminals.** A sign-in, `claude setup-token` and a CLI's install, switch or uninstall on a server open a terminal
+  here running the server's command through `ssh -t` ([methods.md](methods.md#terminals-on-a-server)). Starting an
+  agent on a server and its sessions' focus are a later stage's: `unsupported`.
 
 ## The backend process
 
@@ -102,7 +144,7 @@ backend's own) and tries the channel every 100 ms for up to 20 s.
 The first message on a connection is `hello`, with the [BackendHello](types.md#backendhello) itself as `params`:
 
 ```json
-{"jsonrpc":"2.0","id":1,"method":"hello","params":{"protocol":3,"client":"agents-tray (macOS)","build":"0.8.0+<commit>"}}
+{"jsonrpc":"2.0","id":1,"method":"hello","params":{"protocol":4,"client":"agents-tray (macOS)","build":"0.8.0+<commit>"}}
 ```
 
 The answer is a [BackendWelcome](types.md#backendwelcome): the backend's protocol and build, its data folder and
@@ -155,7 +197,7 @@ JSON-RPC 2.0 over the channel:
 | `network` | A download (a version list) failed or was cut off |
 | `invalidArgument` | The call named something the backend does not know (an install it no longer finds) |
 | `failed` | Anything else; the message says what |
-| `machineUnavailable` | The call named a machine the backend cannot act on (not this computer, not a server it is connected to, or an id it does not know); nothing was done ([Machines](#machines)) |
+| `machineUnavailable` | The call named a machine the backend cannot act on (an id it does not know, or a server it is not connected to or that did not answer in time); nothing was done ([Machines](#machines)) |
 | `unsupported` | The backend cannot do this where it runs: a server-mode backend has no desktop (terminals, launch apps, folders to open), or a library the call needs is missing (OpenSSL); nothing was done ([relay.md](relay.md#the-server-mode)) |
 
 Clients add `unavailable` of their own: no backend could be reached, or the connection ended before the answer.
@@ -166,12 +208,12 @@ Messages without an `id`, from the backend to every client. `params` is the valu
 
 | Method | `params` | When |
 |---|---|---|
-| `state.changed` | [PublishedState](types.md#publishedstate) | After every change to the settings or the subscriptions is saved, before the call that made it is answered |
+| `state.changed` | [PublishedState](types.md#publishedstate) | After every change to the settings or the subscriptions is saved, before the call that made it is answered; also when a server's published state changes, it connects or its connection is lost |
 | `launch.scriptFailed` | [ScriptFailure](types.md#scriptfailure) | macOS: the terminal could not be opened (osascript) for a launch already answered as started |
 | `launch.helperSilent` | [HelperSilence](types.md#helpersilence) | An IDE launch no helper picked up within 3 minutes: the request was withdrawn, the agent did not start |
 | `launch.settled` | [LaunchSettled](types.md#launchsettled) | A `launch.launch` answered `started` came out: its agent's runner attached (`opened`), its IDE launch was withdrawn (`dropped`, after or with `launch.helperSilent`), or no runner came in time (`timedOut`: 1 minute for a terminal, 3½ for an IDE). The clients show the launch as going on until then |
 | `machines.progress` | [MachineProgress](types.md#machineprogress) | A step of a setup, update or clean run as it goes (to every client): started, a line of its output, done, unavailable, failed |
-| `machines.changed` | [MachinesChange](types.md#machineschange) | The stored servers changed (a setup, a clean, a remove): the machines as `machines.list` gives them; they are not on `state.changed` |
+| `machines.changed` | [MachinesChange](types.md#machineschange) | The stored servers changed (a setup, a clean, a remove), or a server's connection did: the machines as `machines.list` gives them; they are not on `state.changed` |
 
 The published subscriptions never carry their protected tokens (`protectedToken` is left out): only the backend and
 the CLI read them.
@@ -203,7 +245,7 @@ The backend writes and reads every type the same way (`ProtocolJson.Options`):
   [SessionStopOutcome](types.md#sessionstopoutcome)) are objects with a `"kind"` (the case's name in camelCase) beside
   the case's fields: `{"kind":"run","spec":{…}}`. The backend writes `kind` first; they only come from the backend.
 - **Domain's collections** have wire shapes of their own, which [types.md](types.md) shows in their place: tile looks a
-  map from the account id, history folders `{pinned, hidden}`, pinned sessions an array, version preferences and launch
-  configurations maps from the agent, version choices `{installs, freezes}`.
+  map from the subscription's key ([Machines](#machines)), history folders `{pinned, hidden}`, pinned sessions an array,
+  version preferences and launch configurations maps from the agent, version choices `{installs, freezes}`.
 - **Left out:** the settings' stored servers and folder mappings stay in the backend (`WireOmissions`): a published
   [AppConfig](types.md#appconfig) never has them, and the backend ignores them in one it reads.

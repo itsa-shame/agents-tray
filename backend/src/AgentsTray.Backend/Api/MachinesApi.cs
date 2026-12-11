@@ -9,8 +9,9 @@ using AgentsTray.Protocol.Api;
 namespace AgentsTray.Backend.Api;
 
 /// <summary>
-///     The machines API: this computer, by its local name, then the servers the settings store; and adding, updating
-///     and cleaning a server through the setup service (docs/remote-agents/PLAN.md, R3). Reading keys and host keys runs
+///     The machines API: this computer, by its local name, then the servers the settings store with how each link stands
+///     (<see cref="MachineLinks" />: <c>machines.changed</c> also when that changes); and adding, updating and cleaning a
+///     server through the setup service (docs/remote-agents/PLAN.md, R3); an update wakes the server's link. Reading keys and host keys runs
 ///     off the caller's thread; a run returns when it ended (its steps come as <see cref="Progress" /> meanwhile) and
 ///     does not end with the connection that asked: <c>machines.cancel</c> ends it. A server's backend and a screenshot
 ///     run set no server up (<see cref="BackendErrorCode.Unsupported" />).
@@ -21,19 +22,24 @@ public sealed class MachinesApi : IMachinesApi
 
     public event EventHandler<MachinesChange>? Changed;
 
+    private readonly MachineLinks? _links;
     private readonly string _localName;
     private readonly Func<StoredMachines> _machines;
     private readonly IServerSetupService? _setup;
 
     /// <param name="setup">The setup service; null where servers are not set up (a server's backend, a screenshot run).</param>
     /// <param name="watch">Tells when the stored servers changed; null where they never do.</param>
-    public MachinesApi(string localName, Func<StoredMachines> machines, IServerSetupService? setup, MachinesWatch? watch)
+    /// <param name="links">The servers' links; null where there are none.</param>
+    public MachinesApi(string localName, Func<StoredMachines> machines, IServerSetupService? setup, MachinesWatch? watch,
+        MachineLinks? links = null)
     {
         _localName = localName;
         _machines = machines;
         _setup = setup;
+        _links = links;
         if (setup is not null) setup.Progress += (_, progress) => Progress?.Invoke(this, progress);
-        if (watch is not null) watch.Changed += (_, change) => Changed?.Invoke(this, change);
+        if (watch is not null) watch.Changed += (_, _) => Changed?.Invoke(this, new MachinesChange(List()));
+        if (links is not null) links.StateChanged += (_, _) => Changed?.Invoke(this, new MachinesChange(List()));
     }
 
     public Task<IReadOnlyList<Machine>> ListAsync(CancellationToken cancel = default)
@@ -41,10 +47,14 @@ public sealed class MachinesApi : IMachinesApi
         return Task.FromResult(List());
     }
 
-    /// <summary>This computer, then the stored servers.</summary>
+    /// <summary>This computer, then the stored servers, each with its link's state (none before the first client).</summary>
     public IReadOnlyList<Machine> List()
     {
-        return [Machine.Local(_localName), .. _machines().Items];
+        return
+        [
+            Machine.Local(_localName),
+            .. _machines().Items.Select(server => server with { Connection = _links?.Find(server.Id)?.State })
+        ];
     }
 
     public Task<HostKeyOffer> HostKeyAsync(string address, int port, CancellationToken cancel = default)
@@ -82,7 +92,12 @@ public sealed class MachinesApi : IMachinesApi
 
     public Task<MachineRunOutcome> UpdateAsync(string run, string machineId, CancellationToken cancel = default)
     {
-        return WithSetup(setup => BackendErrors.RunAsync(() => setup.UpdateAsync(run, machineId)));
+        return WithSetup(setup => BackendErrors.RunAsync(async () =>
+        {
+            var outcome = await setup.UpdateAsync(run, machineId).ConfigureAwait(false);
+            if (outcome.Failure is null) _links?.Find(machineId)?.Wake();
+            return outcome;
+        }));
     }
 
     public Task<MachineRunOutcome> CleanAsync(string run, string? machineId, string? session, CleanData data,

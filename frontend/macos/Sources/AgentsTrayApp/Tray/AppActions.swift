@@ -33,9 +33,11 @@ final class AppActions: CardActions {
         launch(tile.newAgentRequest(folder: folder ?? config.defaultFolder))
     }
 
+    /// The agent on its default subscription, on that subscription's machine (a server's is refused there for now).
     func newAgent(folder: String?, agent: AgentKind) {
-        let account = backend.state.accounts.defaultFor(agent)?.id ?? AppActions.mainId(agent)
-        launch(LaunchRequest(folder: folder ?? config.defaultFolder, accountId: account, agent: agent))
+        let account = backend.state.accounts.defaultFor(agent)
+        launch(LaunchRequest(folder: folder ?? config.defaultFolder, accountId: account?.id ?? AppActions.mainId(agent),
+                             agent: agent, machineId: account?.machineId))
     }
 
     func chooseFolderAndStart(_ tile: AccountRow?) {
@@ -49,11 +51,14 @@ final class AppActions: CardActions {
         }
     }
 
+    /// A Claude session resumes on the default subscription when that is on the session's machine, else on that
+    /// machine's main one; a Codex or Antigravity one in the folder of the subscription that holds it.
     func resume(_ recent: RecentRow) {
-        let accounts = backend.state.accounts
+        let claude = backend.state.accounts.defaultFor(.claude)
         let account = recent.agent.hasFolders
             ? recent.accountId ?? AppActions.mainId(recent.agent)
-            : accounts.defaultFor(.claude)?.id ?? AppActions.mainId(.claude)
+            : claude.flatMap { SubscriptionKeys.sameMachine($0.machineId, recent.machineId) ? $0.id : nil }
+            ?? AppActions.mainId(.claude)
         launch(LaunchRequest(folder: recent.cwd, accountId: account, resumeSessionId: recent.sessionId,
                              agent: recent.agent, machineId: recent.machineId))
     }
@@ -61,6 +66,8 @@ final class AppActions: CardActions {
     /// The session's runner first (`sessions.focus`: it brings its own terminal forward where it can), else the tab is
     /// looked for here (AgentActions.FocusAsync).
     func focus(_ session: SessionRow) {
+        // A server's session has no window here yet: nothing to look for (a pid here would be another process).
+        guard session.isLocal else { return }
         Task {
             let handled = await runnerFocused(session.machineId, session.pid)
             var focused = handled
@@ -134,25 +141,24 @@ final class AppActions: CardActions {
         change { [backend] in try await backend.api.settings.togglePinnedSession(session: recent.session) }
     }
 
-    func setTileLook(_ id: String, _ look: TileLook) {
-        let machineId = machineOf(id)
-        change { [backend] in try await backend.api.settings.setTileLook(machineId: machineId, id: id, look: look) }
+    func setTileLook(_ tile: AccountRow, _ look: TileLook) {
+        change { [backend] in
+            try await backend.api.settings.setTileLook(machineId: tile.machineId, id: tile.id, look: look)
+        }
     }
 
     func showAllTiles() {
         change { [backend] in try await backend.api.settings.showAllTiles() }
     }
 
-    func setTileConfig(agent: AgentKind, accountId: String, choice: String?) {
-        let machineId = machineOf(accountId)
+    func setTileConfig(machineId: String?, agent: AgentKind, accountId: String, choice: String?) {
         change { [backend] in
             try await backend.api.settings.setSubscriptionConfig(machineId: machineId, agent: agent,
                                                                  accountId: accountId, choice: choice)
         }
     }
 
-    func setTileLaunch(agent: AgentKind, accountId: String, appId: String?) {
-        let machineId = machineOf(accountId)
+    func setTileLaunch(machineId: String?, agent: AgentKind, accountId: String, appId: String?) {
         change { [backend] in
             try await backend.api.settings.setSubscriptionLaunch(machineId: machineId, agent: agent,
                                                                  accountId: accountId, appId: appId)
@@ -226,11 +232,6 @@ final class AppActions: CardActions {
     }
 
     // MARK: Helpers
-
-    /// The machine of a tile's subscription, which the card's menus name by its id; nil = this computer.
-    private func machineOf(_ accountId: String) -> String? {
-        backend.state.accounts.find(accountId)?.machineId
-    }
 
     /// The id of an agent's main subscription.
     static func mainId(_ agent: AgentKind) -> String {

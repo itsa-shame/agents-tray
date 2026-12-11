@@ -104,7 +104,7 @@ class CardViewModel(TilesMixin, PanelsMixin, LaunchingMixin):
         self._view = state.config.subscription_view
         self._looks = state.config.tiles
         rows = account_rows(snapshot, state, texts, show_agent, self._launch_apps)
-        shown = [row for row in rows if not tile_looks.is_hidden(self._looks, row.id)]
+        shown = [row for row in rows if not tile_looks.is_hidden(self._looks, row.key)]
         self._show_accounts(shown)
         self._set_hidden_tile_count(len(rows) - len(shown))
         self.changed("all_tiles_hidden")
@@ -116,8 +116,9 @@ class CardViewModel(TilesMixin, PanelsMixin, LaunchingMixin):
         self._search.apply_config(state.config.history, state.config.pinned_sessions, subscriptions)
         self._settings.set_known_folders(self._known_folders())
 
-        # The settings list every subscription, hidden tiles too (that is where they come back).
-        self._settings.apply(state, rows, snapshot.installed, snapshot.signed_in)
+        # The settings list every subscription of this computer, hidden tiles too (that is where they come back); a
+        # server's have their place in the machines' pages (a later stage).
+        self._settings.apply(state, [row for row in rows if row.is_local], snapshot.installed, snapshot.signed_in)
 
     def new_agent(self) -> None:
         """ "New agent": starts the selected tile's agent in the default folder."""

@@ -137,9 +137,9 @@ public sealed class BackendMethods
         Add(BackendProtocol.InstallationsScan,
             (p, c) => installations.ScanAsync(MachineOf(p), p.Get<AgentKind>("agent"), c));
         Add(BackendProtocol.InstallationsCachedFeed,
-            (p, _) => installations.CachedFeedAsync(p.Get<AgentKind>("agent")));
+            (p, _) => installations.CachedFeedAsync(MachineOf(p), p.Get<AgentKind>("agent")));
         Add(BackendProtocol.InstallationsFeed,
-            (p, c) => installations.FeedAsync(p.Get<AgentKind>("agent"), p.Get<bool>("refresh"), c));
+            (p, c) => installations.FeedAsync(MachineOf(p), p.Get<AgentKind>("agent"), p.Get<bool>("refresh"), c));
         Add(BackendProtocol.InstallationsInstallMethods,
             (p, _) => installations.InstallMethodsAsync(MachineOf(p), p.Get<AgentKind>("agent")));
         Add(BackendProtocol.InstallationsPlanInstall, (p, _) =>
@@ -167,6 +167,15 @@ public sealed class BackendMethods
         Add(BackendProtocol.LaunchAutomaticTerminal, (_, _) => launch.AutomaticTerminalAsync());
         Add(BackendProtocol.LaunchApps, (p, _) => launch.AppsAsync(p.Optional<bool>("fresh")));
         Add(BackendProtocol.LaunchInstallHelper, (p, _) => launch.InstallHelperAsync(p.Get<string>("appId")));
+        Add(BackendProtocol.LaunchSetupTokenCommand, (_, _) => launch.SetupTokenCommandAsync());
+        Add(BackendProtocol.LaunchSignInCommand,
+            (p, _) => launch.SignInCommandAsync(p.Get<AgentKind>("agent"), p.Get<string>("accountId")));
+        Add(BackendProtocol.LaunchInstallCommand,
+            (p, _) => launch.InstallCommandAsync(p.Get<AgentKind>("agent"), p.Get<InstallMethod>("method")));
+        Add(BackendProtocol.LaunchSwitchCommand,
+            (p, _) => launch.SwitchCommandAsync(p.Get<AgentInstall>("install"), p.Get<string>("version")));
+        Add(BackendProtocol.LaunchUninstallCommand,
+            (p, _) => launch.UninstallCommandAsync(p.Get<AgentInstall>("install")));
         _methods[BackendProtocol.LaunchSettings] = (p, _) =>
         {
             var query = new LaunchQuery(p.Get<AgentKind>("agent"), p.Get<string>("account"), p.Optional<string>("config"));

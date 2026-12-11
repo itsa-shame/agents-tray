@@ -1,6 +1,7 @@
 using AgentsTray.Backend.Machines;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Models;
 

@@ -49,4 +49,23 @@ public interface ILaunchApi
 
     /// <summary>The tray's helper (VS Code extension, JetBrains plugin) installed into the IDE <paramref name="appId" />.</summary>
     Task<HelperInstallOutcome> InstallHelperAsync(string appId);
+
+    // What this backend's machine would run in a terminal, without opening one: a server's backend answers these, and the
+    // local backend runs the command in a local terminal through ssh -t (docs/remote-agents/PLAN.md, Launching). Clients
+    // call the methods above instead.
+
+    /// <summary><c>claude setup-token</c>, by the machine's chosen claude.</summary>
+    Task<LaunchCommand> SetupTokenCommandAsync();
+
+    /// <summary>The CLI's <c>run --sign-in</c> of a Codex or Antigravity subscription.</summary>
+    Task<LaunchCommand> SignInCommandAsync(AgentKind agent, string accountId);
+
+    /// <summary>The CLI's <c>install</c> of an agent with one of its methods.</summary>
+    Task<LaunchCommand> InstallCommandAsync(AgentKind agent, InstallMethod method);
+
+    /// <summary>The CLI's <c>switch</c> of one install to another version.</summary>
+    Task<LaunchCommand> SwitchCommandAsync(AgentInstall install, string version);
+
+    /// <summary>The CLI's <c>uninstall</c> of one install.</summary>
+    Task<LaunchCommand> UninstallCommandAsync(AgentInstall install);
 }

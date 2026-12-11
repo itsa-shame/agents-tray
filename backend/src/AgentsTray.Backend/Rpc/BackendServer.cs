@@ -125,6 +125,7 @@ public sealed class BackendServer : IAsyncDisposable
                 var hello = new BackendHello(parameters.Get<int>("protocol"), parameters.Get<string>("client"),
                     parameters.Optional<string>("build"));
                 _connections[connection] = hello.Client;
+                _backend.ClientAttached();
                 _logger.LogInformation("backend: {Client} connected (protocol {Protocol}, build {Build})", hello.Client,
                     hello.Protocol, hello.Build ?? "?");
                 var welcome = new BackendWelcome(BackendProtocol.Version, _backend.State.Info, Published(),
@@ -234,7 +235,8 @@ public sealed class BackendServer : IAsyncDisposable
 
     private PublishedState Published()
     {
-        return PublishedState.Of(_backend.State.Config, _backend.State.Accounts);
+        var state = _backend.State;
+        return PublishedState.Of(state.Config, state.Accounts, state.Servers);
     }
 
     private void Broadcast<T>(string method, T parameters)

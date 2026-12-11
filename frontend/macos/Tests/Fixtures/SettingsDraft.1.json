@@ -11,6 +11,10 @@
     "mode": "twoRows"
   },
   "tiles": {
+    "build-server/main": {
+      "hidden": false,
+      "color": "green"
+    },
     "work": {
       "hidden": true,
       "color": "none"

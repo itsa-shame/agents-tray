@@ -34,6 +34,18 @@ public class RecentListTests
     }
 
     [Fact]
+    public void A_server_s_pin_stands_for_that_server_s_session_only()
+    {
+        var local = Session("a", 1);
+        var remote = Session("a", 2) with { MachineId = "build" };
+        var pins = Pins(remote);
+
+        var list = RecentList.Compose([local, remote], pins, new HashSet<string>(), 5);
+
+        Assert.Equal([("build", true), (null, false)], list.Select(item => (item.Session.MachineId, item.IsPinned)));
+    }
+
+    [Fact]
     public void A_pinned_session_shows_its_fresh_title_when_it_is_among_the_recent_ones()
     {
         var pins = Pins(Session("a", 9, "Old title"));

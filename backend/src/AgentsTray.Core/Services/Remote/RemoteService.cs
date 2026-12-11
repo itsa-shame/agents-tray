@@ -102,6 +102,13 @@ public sealed class RemoteService(
         return SshCommandLine.Batch(Ssh(), target, command);
     }
 
+    public ProcessStartSpec TerminalCommand(ServerMachine server, RemoteCommand command)
+    {
+        var target = TargetOf(server);
+        WriteConfig(servers().With(server));
+        return SshCommandLine.Terminal(Ssh(), target, command);
+    }
+
     public bool IsTrusted(string address, int port, HostKey key)
     {
         return KnownHostsFile.Holds(paths.KnownHostsFile, address, port, key) ||

@@ -70,6 +70,34 @@ internal sealed class RemoteLaunchApi(RemoteBackend backend) : ILaunchApi
         return backend.CallAsync<HelperInstallOutcome>(BackendProtocol.LaunchInstallHelper, RpcArgs.Of("appId", appId));
     }
 
+    public Task<LaunchCommand> SetupTokenCommandAsync()
+    {
+        return backend.CallAsync<LaunchCommand>(BackendProtocol.LaunchSetupTokenCommand, null);
+    }
+
+    public Task<LaunchCommand> SignInCommandAsync(AgentKind agent, string accountId)
+    {
+        return backend.CallAsync<LaunchCommand>(BackendProtocol.LaunchSignInCommand,
+            RpcArgs.Of("agent", agent, "accountId", accountId));
+    }
+
+    public Task<LaunchCommand> InstallCommandAsync(AgentKind agent, InstallMethod method)
+    {
+        return backend.CallAsync<LaunchCommand>(BackendProtocol.LaunchInstallCommand,
+            RpcArgs.Of("agent", agent, "method", method));
+    }
+
+    public Task<LaunchCommand> SwitchCommandAsync(AgentInstall install, string version)
+    {
+        return backend.CallAsync<LaunchCommand>(BackendProtocol.LaunchSwitchCommand,
+            RpcArgs.Of("install", install, "version", version));
+    }
+
+    public Task<LaunchCommand> UninstallCommandAsync(AgentInstall install)
+    {
+        return backend.CallAsync<LaunchCommand>(BackendProtocol.LaunchUninstallCommand, RpcArgs.Of("install", install));
+    }
+
     internal void OnScriptFailed(ScriptFailure failure)
     {
         ScriptFailed?.Invoke(this, failure);

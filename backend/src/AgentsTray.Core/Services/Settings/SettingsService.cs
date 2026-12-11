@@ -38,11 +38,11 @@ public sealed class SettingsService(AppState state, ILogger<SettingsService> log
             $"shortcut for {Hotkeys.Code(action)} {(hotkey is null ? "cleared" : "set")}");
     }
 
-    public void SetTileLook(string id, TileLook look)
+    public void SetTileLook(string key, TileLook look)
     {
-        if (state.Config.Tiles.For(id) == look) return;
+        if (state.Config.Tiles.For(key) == look) return;
 
-        Update(config => config with { Tiles = config.Tiles.With(id, look).Normalized() },
+        Update(config => config with { Tiles = config.Tiles.With(key, look).Normalized() },
             look.Hidden ? "tile hidden" : "tile look changed");
     }
 
@@ -80,8 +80,8 @@ public sealed class SettingsService(AppState state, ILogger<SettingsService> log
     public void TogglePinnedSession(RecentSession session)
     {
         var pins = state.Config.PinnedSessions;
-        var pinned = pins.Contains(session.SessionId);
-        var updated = pinned ? pins.Unpin(session.SessionId) : pins.Pin(session.ToPinnedSession());
+        var pinned = pins.Contains(session.MachineId, session.SessionId);
+        var updated = pinned ? pins.Unpin(session.MachineId, session.SessionId) : pins.Pin(session.ToPinnedSession());
         Update(config => config with { PinnedSessions = updated }, pinned ? "session unpinned" : "session pinned");
     }
 
@@ -94,11 +94,11 @@ public sealed class SettingsService(AppState state, ILogger<SettingsService> log
         }, "subscription's launch configuration changed");
     }
 
-    public void SetSubscriptionLaunch(AgentKind agent, string accountId, string? appId)
+    public void SetSubscriptionLaunch(AgentKind agent, string key, string? appId)
     {
         Update(config => config with
         {
-            LaunchMethods = config.LaunchMethods.WithSubscription(agent, accountId, appId)
+            LaunchMethods = config.LaunchMethods.WithSubscription(agent, key, appId)
         }, "subscription's launch method changed");
     }
 

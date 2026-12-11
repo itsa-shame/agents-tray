@@ -26,6 +26,7 @@ from agents_tray.protocol.models import (
     MachinesChange,
     PublishedState,
     ScriptFailure,
+    ServerSettings,
 )
 from agents_tray.protocol.rpc import BackendError, BackendErrorCode, RpcConnection
 
@@ -46,7 +47,13 @@ class BackendState:
 
     @property
     def accounts(self) -> AccountsState:
+        """This computer's subscriptions, then every server's the backend has, each with its machine."""
         return self._state.accounts
+
+    @property
+    def servers(self) -> tuple[ServerSettings, ...]:
+        """The own settings of each server whose subscriptions are listed."""
+        return self._state.servers
 
     @property
     def info(self) -> BackendInfo:

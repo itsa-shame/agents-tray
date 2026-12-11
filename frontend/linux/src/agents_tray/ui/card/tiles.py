@@ -91,7 +91,7 @@ def details_view(theme: Theme, item: AccountItem) -> Gtk.Widget:
     """The selected subscription's details: name and plan; configuration, "Default", remove; its limit windows."""
     row = item.row
     page = vbox(0)
-    page.set_name(f"details:{row.id}")
+    page.set_name(f"details:{row.key}")
     tag_model(page, item)
     head = hbox(10)
     head.set_size_request(-1, 32)
@@ -106,7 +106,7 @@ def details_view(theme: Theme, item: AccountItem) -> Gtk.Widget:
         ButtonKind.TEXT,
         item.config_label,
         icons.CONFIG,
-        on_click=lambda: item.commands.config_menu(row.id),
+        on_click=lambda: item.commands.config_menu(row.key),
         tooltip=item.config_tip or None,
     )
     config.set_size_request(-1, -1)
@@ -183,7 +183,7 @@ def tile_view(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) 
     launch.set_halign(Gtk.Align.END)
     launch.set_valign(Gtk.Align.START)
     tile.add_overlay(launch)
-    tile.set_name(f"tile:{row.id}")
+    tile.set_name(f"tile:{row.key}")
     tag_model(tile, item)
     tile.add_css_class("at-tile")
     tile.add_css_class("at-hover")
@@ -223,8 +223,8 @@ def tile_view(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) 
     bar.set_halign(Gtk.Align.CENTER)
     bar.set_opacity(1.0 if item.is_selected else 0.0)
     content.append(bar)
-    on_click(tile, lambda: item.commands.select_account(row.id))
-    on_click(tile, lambda: item.commands.tile_menu(row.id), button=3)
+    on_click(tile, lambda: item.commands.select_account(row.key))
+    on_click(tile, lambda: item.commands.tile_menu(row.key), button=3)
     return tile
 
 
@@ -233,7 +233,7 @@ def list_line(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) 
     launch method's icon."""
     row = item.row
     line = hbox(8)
-    line.set_name(f"tile:{row.id}")
+    line.set_name(f"tile:{row.key}")
     tag_model(line, item)
     line.add_css_class("at-list-line")
     line.add_css_class("at-hover")
@@ -264,6 +264,6 @@ def list_line(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) 
     launch = AppIcon(LAUNCH_ICON_SIZE, "tile-launch")
     launch.show_app(row.launch_app)
     line.append(launch)
-    on_click(line, lambda: item.commands.select_account(row.id))
-    on_click(line, lambda: item.commands.tile_menu(row.id), button=3)
+    on_click(line, lambda: item.commands.select_account(row.key))
+    on_click(line, lambda: item.commands.tile_menu(row.key), button=3)
     return line

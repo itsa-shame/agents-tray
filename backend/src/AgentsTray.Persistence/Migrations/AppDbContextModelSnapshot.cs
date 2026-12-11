@@ -66,11 +66,15 @@ namespace AgentsTray.Persistence.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("account_id");
 
+                    b.Property<string>("MachineId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("local")
+                        .HasColumnName("machine_id");
+
                     b.HasKey("Agent")
                         .HasName("pk_default_accounts");
-
-                    b.HasIndex("AccountId")
-                        .HasDatabaseName("ix_default_accounts_account_id");
 
                     b.ToTable("default_accounts", (string)null);
                 });
@@ -101,6 +105,12 @@ namespace AgentsTray.Persistence.Migrations
 
             modelBuilder.Entity("AgentsTray.Persistence.Entities.History.PinnedSessionEntity", b =>
                 {
+                    b.Property<string>("MachineId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("local")
+                        .HasColumnName("machine_id");
+
                     b.Property<string>("SessionId")
                         .HasColumnType("TEXT")
                         .HasColumnName("session_id");
@@ -132,7 +142,7 @@ namespace AgentsTray.Persistence.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("title");
 
-                    b.HasKey("SessionId")
+                    b.HasKey("MachineId", "SessionId")
                         .HasName("pk_pinned_sessions");
 
                     b.ToTable("pinned_sessions", (string)null);
@@ -206,6 +216,12 @@ namespace AgentsTray.Persistence.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("agent");
 
+                    b.Property<string>("MachineId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("local")
+                        .HasColumnName("machine_id");
+
                     b.Property<string>("AccountId")
                         .HasColumnType("TEXT")
                         .HasColumnName("account_id");
@@ -215,7 +231,7 @@ namespace AgentsTray.Persistence.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("app_id");
 
-                    b.HasKey("Agent", "AccountId")
+                    b.HasKey("Agent", "MachineId", "AccountId")
                         .HasName("pk_launch_methods");
 
                     b.ToTable("launch_methods", (string)null);
@@ -373,6 +389,12 @@ namespace AgentsTray.Persistence.Migrations
 
             modelBuilder.Entity("AgentsTray.Persistence.Entities.Settings.TileLookEntity", b =>
                 {
+                    b.Property<string>("MachineId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("local")
+                        .HasColumnName("machine_id");
+
                     b.Property<string>("AccountId")
                         .HasColumnType("TEXT")
                         .HasColumnName("account_id");
@@ -385,7 +407,7 @@ namespace AgentsTray.Persistence.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("hidden");
 
-                    b.HasKey("AccountId")
+                    b.HasKey("MachineId", "AccountId")
                         .HasName("pk_tile_looks");
 
                     b.ToTable("tile_looks", (string)null);
@@ -409,16 +431,6 @@ namespace AgentsTray.Persistence.Migrations
                         .HasName("pk_agent_versions");
 
                     b.ToTable("agent_versions", (string)null);
-                });
-
-            modelBuilder.Entity("AgentsTray.Persistence.Entities.Accounts.DefaultAccountEntity", b =>
-                {
-                    b.HasOne("AgentsTray.Persistence.Entities.Accounts.AccountEntity", null)
-                        .WithMany()
-                        .HasForeignKey("AccountId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_default_accounts_accounts_account_id");
                 });
 
             modelBuilder.Entity("AgentsTray.Persistence.Entities.Launch.LaunchChoiceEntity", b =>

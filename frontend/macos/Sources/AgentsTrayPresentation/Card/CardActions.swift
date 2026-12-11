@@ -24,11 +24,13 @@ public protocol CardActions: AnyObject {
     func pinFolder(_ folder: String?)
     func choosePinnedFolder()
     func togglePinned(_ recent: RecentRow)
-    func setTileLook(_ id: String, _ look: TileLook)
+    /// A tile's look: saved here by the subscription's machine and id (also a server's).
+    func setTileLook(_ tile: AccountRow, _ look: TileLook)
     func showAllTiles()
-    func setTileConfig(agent: AgentKind, accountId: String, choice: String?)
+    /// A tile's configuration: among its machine's configurations (a server's saved there).
+    func setTileConfig(machineId: String?, agent: AgentKind, accountId: String, choice: String?)
     /// A tile's "Launch in": its own launch method (an app's code), or nil to follow the default; saved at once.
-    func setTileLaunch(agent: AgentKind, accountId: String, appId: String?)
+    func setTileLaunch(machineId: String?, agent: AgentKind, accountId: String, appId: String?)
     func setLanguage(_ language: Language)
     func setHistoryFolders(_ folders: HistoryFolders)
     /// A Claude subscription from a setup token: the error to show, or nil when it was added.

@@ -2,7 +2,8 @@
 
 /// The protocol's version, the backend's folder in the data folder and its socket there.
 public enum BackendProtocol {
-    public static let version = 3
+    /// 4: subscriptions named by machine and id in the settings and the scans (docs/protocol/README.md).
+    public static let version = 4
     public static let instanceFolder = "backend"
     public static let socketName = "backend.sock"
 }
@@ -74,5 +75,11 @@ public enum BackendMethod {
     public static let launchAutomaticTerminal = "launch.automaticTerminal"
     public static let launchApps = "launch.apps"
     public static let launchInstallHelper = "launch.installHelper"
+    // What a server's backend would run in a terminal: the local backend asks, clients do not.
+    public static let launchSetupTokenCommand = "launch.setupTokenCommand"
+    public static let launchSignInCommand = "launch.signInCommand"
+    public static let launchInstallCommand = "launch.installCommand"
+    public static let launchSwitchCommand = "launch.switchCommand"
+    public static let launchUninstallCommand = "launch.uninstallCommand"
     public static let launchSettings = "launch.settings"
 }

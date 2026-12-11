@@ -286,14 +286,16 @@ public struct InstallationsAPI: Sendable {
         try await rpc.call(BackendMethod.installationsScan, params: InstallationsScanParams(machineId: machineId, agent: agent))
     }
 
-    /// installations.cachedFeed
-    public func cachedFeed(agent: AgentKind) async throws -> AgentFeed? {
-        try await rpc.call(BackendMethod.installationsCachedFeed, params: InstallationsCachedFeedParams(agent: agent))
+    /// installations.cachedFeed (`machineId`: whose backend downloads it; nil = this computer, not sent)
+    public func cachedFeed(machineId: String? = nil, agent: AgentKind) async throws -> AgentFeed? {
+        try await rpc.call(BackendMethod.installationsCachedFeed,
+                           params: InstallationsCachedFeedParams(machineId: machineId, agent: agent))
     }
 
-    /// installations.feed
-    public func feed(agent: AgentKind, refresh: Bool) async throws -> AgentFeed {
-        try await rpc.call(BackendMethod.installationsFeed, params: InstallationsFeedParams(agent: agent, refresh: refresh))
+    /// installations.feed (`machineId`: whose backend downloads it; nil = this computer, not sent)
+    public func feed(machineId: String? = nil, agent: AgentKind, refresh: Bool) async throws -> AgentFeed {
+        try await rpc.call(BackendMethod.installationsFeed,
+                           params: InstallationsFeedParams(machineId: machineId, agent: agent, refresh: refresh))
     }
 
     /// installations.installMethods
@@ -758,18 +760,22 @@ private struct InstallationsScanParams: Encodable, Sendable {
 }
 
 private struct InstallationsCachedFeedParams: Encodable, Sendable {
+    let machineId: String?
     let agent: AgentKind
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case agent
     }
 }
 
 private struct InstallationsFeedParams: Encodable, Sendable {
+    let machineId: String?
     let agent: AgentKind
     let refresh: Bool
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case agent
         case refresh
     }

@@ -184,7 +184,7 @@ struct TileDetails: View {
                 Text(row.name).font(CardStyle.title).lineLimit(1)
                 Text(row.plan).font(CardStyle.caption).foregroundStyle(.secondary).lineLimit(1)
                 Spacer()
-                DataMenuButton(id: "details-config", menu: { model.configMenu(row.id) }, present: model.present,
+                DataMenuButton(id: "details-config", menu: { model.configMenu(row.key) }, present: model.present,
                                help: row.configTip) {
                     Label(row.hasConfig ? row.configName : texts.noConfiguration, systemImage: "slider.horizontal.3")
                         .font(CardStyle.caption).lineLimit(1)
@@ -215,7 +215,7 @@ struct TileDetails: View {
                 Text(row.updatedText).font(CardStyle.caption).foregroundStyle(.secondary)
             }
         }
-        .control("details:\(row.id)", texts: detailTexts)
+        .control("details:\(row.key)", texts: detailTexts)
     }
 
     private var detailTexts: [String] {

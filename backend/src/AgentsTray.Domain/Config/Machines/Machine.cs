@@ -18,6 +18,12 @@ public sealed record Machine(string Id, string Name)
     /// </summary>
     public string? KnownBuild { get; init; }
 
+    /// <summary>
+    ///     How the local backend's link to the server stands (<c>machines.list</c>, <c>machines.changed</c>); null for this
+    ///     computer, and never stored.
+    /// </summary>
+    public Domain.Machines.MachineConnection? Connection { get; init; }
+
     public bool IsLocal => MachineIds.IsLocal(Id);
 
     /// <summary>The longest name a machine may have (the tiles and the settings show it whole).</summary>

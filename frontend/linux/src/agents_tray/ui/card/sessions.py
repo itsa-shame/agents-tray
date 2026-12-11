@@ -79,14 +79,16 @@ def session_row(theme: Theme, item: SessionItem, tips: TipRegistry | None) -> Gt
     actions = hbox(0)
     actions.set_halign(Gtk.Align.END)
     actions.set_valign(Gtk.Align.CENTER)
-    actions.append(
-        CardButton(ButtonKind.ICON, icon=icons.WINDOW, name="focus", tooltip=t.go_to_window,
-                   on_click=lambda: item.commands.focus(row))
-    )  # fmt: skip
-    actions.append(
-        CardButton(ButtonKind.ICON, icon=icons.FOLDER, name="open-folder", tooltip=t.open_folder,
-                   on_click=lambda: item.commands.open_folder(row.cwd))
-    )  # fmt: skip
+    # A server's session has no window here yet and its folder is the server's: the row offers only Stop.
+    if row.is_local:
+        actions.append(
+            CardButton(ButtonKind.ICON, icon=icons.WINDOW, name="focus", tooltip=t.go_to_window,
+                       on_click=lambda: item.commands.focus(row))
+        )  # fmt: skip
+        actions.append(
+            CardButton(ButtonKind.ICON, icon=icons.FOLDER, name="open-folder", tooltip=t.open_folder,
+                       on_click=lambda: item.commands.open_folder(row.cwd))
+        )  # fmt: skip
     actions.append(
         CardButton(ButtonKind.ICON, icon=icons.STOP, name="stop", tooltip=t.stop_session,
                    on_click=lambda: item.commands.stop(row))

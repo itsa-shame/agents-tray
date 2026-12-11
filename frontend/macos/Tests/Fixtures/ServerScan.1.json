@@ -1,0 +1,13 @@
+{
+  "machineId": "build-server",
+  "readAt": "2026-11-17T12:03:15+00:00",
+  "installed": [
+    "claude",
+    "codex"
+  ],
+  "signedIn": [
+    "codex"
+  ],
+  "mainPlan": "Pro",
+  "stale": true
+}

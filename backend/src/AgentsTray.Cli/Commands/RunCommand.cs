@@ -9,6 +9,7 @@ using AgentsTray.Core.Services.Installations.Freeze;
 using AgentsTray.Core.Services.Launch.Ide;
 using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Launch.Run;
+using AgentsTray.Core.Services.Launch.Terminals;
 using AgentsTray.Core.Services.Sessions.Helpers;
 using AgentsTray.Core.Services.Sessions.Models;
 using AgentsTray.Core.Services.Subscriptions.Protection;
@@ -38,10 +39,11 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
 
     public override string Usage =>
         """
-        run [--cwd <folder>] [--agent claude|codex|antigravity] [--account <id>] [--resume <id>] [--sign-in] [--config <id>]
-            [--launch <id>]
+        run [--cwd <folder>] [--agent claude|codex|antigravity] [--account <id>] [--resume <id>] [--sign-in [--device-auth]]
+            [--config <id>] [--launch <id>]
             Starts the agent in the folder (default: the current one) and waits for it; --account picks the
-            subscription (default: the main one), --sign-in runs codex login instead (Codex only), --config adds the
+            subscription (default: the main one), --sign-in runs codex login instead (Codex only; --device-auth: its
+            remote flow, a code typed in a browser on another machine), --config adds the
             flags and variables of a launch configuration (the tray app's settings), --launch names the IDE launch
             request the run came from (the IDE helpers pass it); its one-time pass is used up, so a terminal the IDE
             restores and runs again starts nothing.
@@ -52,7 +54,7 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
     protected override IReadOnlyCollection<string> Options =>
         ["--cwd", "--agent", "--account", "--resume", "--config", IdeRequest.LaunchOption];
 
-    protected override IReadOnlyCollection<string> Flags => ["--sign-in"];
+    protected override IReadOnlyCollection<string> Flags => ["--sign-in", TerminalCommands.DeviceAuthOption];
 
     protected override async Task<int> RunAsync(Arguments arguments, ILogger logger)
     {
@@ -132,7 +134,10 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
             arguments.Optional("--cwd", value => Path.IsPathFullyQualified(value) && Directory.Exists(value),
                 "the full path of an existing folder") ?? Environment.CurrentDirectory,
             arguments.Has("--sign-in"),
-            arguments.Optional("--config", LaunchConfigs.IsId, "a launch configuration id"));
+            arguments.Optional("--config", LaunchConfigs.IsId, "a launch configuration id"))
+        {
+            DeviceAuth = arguments.Has(TerminalCommands.DeviceAuthOption)
+        };
     }
 
     /// <summary>The agent in this terminal, with the variables of its plan.</summary>

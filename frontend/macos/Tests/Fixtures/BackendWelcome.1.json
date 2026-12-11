@@ -1,5 +1,5 @@
 {
-  "protocol": 3,
+  "protocol": 4,
   "info": {
     "dataDir": "/home/user/Library/Application Support/AgentsTray",
     "savesChanges": true
@@ -21,6 +21,10 @@
       },
       "subscriptionView": "twoRows",
       "tiles": {
+        "build-server/main": {
+          "hidden": false,
+          "color": "blue"
+        },
         "main": {
           "hidden": true,
           "color": "none"
@@ -45,6 +49,15 @@
           "title": "Release notes",
           "cwd": "/home/user/Projects/docs",
           "lastActivity": "2026-11-17T12:03:20+00:00"
+        },
+        {
+          "id": "11111111-2222-4333-8444-555555555569",
+          "agent": "codex",
+          "accountId": "codex",
+          "title": "Port the importer",
+          "cwd": "/home/agents-tray/projects/importer",
+          "lastActivity": "2026-11-17T11:03:20+00:00",
+          "machineId": "build-server"
         }
       ],
       "versions": {
@@ -242,6 +255,11 @@
         "subscriptions": [
           {
             "agent": "claude",
+            "accountId": "build-server/main",
+            "appId": "foot"
+          },
+          {
+            "agent": "claude",
             "accountId": "work",
             "appId": "vscode"
           },
@@ -291,12 +309,51 @@
           "createdAt": "2026-11-17T12:03:20+00:00",
           "agent": "claude",
           "machineId": "build-server"
+        },
+        {
+          "id": "codex",
+          "name": "Main",
+          "isMain": true,
+          "createdAt": "2026-11-17T12:03:20+00:00",
+          "agent": "codex",
+          "machineId": "build-server"
         }
       ],
       "defaultAccountId": "work",
-      "defaultCodexAccountId": "codex",
+      "defaultCodexAccountId": "build-server/codex",
       "defaultAntigravityAccountId": "antigravity"
-    }
+    },
+    "servers": [
+      {
+        "machineId": "build-server",
+        "launchConfigs": {
+          "codex": {
+            "items": [
+              {
+                "id": "fast",
+                "name": "Fast",
+                "arguments": [
+                  {
+                    "flag": "--model",
+                    "value": "gpt-5-mini"
+                  }
+                ],
+                "environment": []
+              }
+            ],
+            "subscriptions": {
+              "codex": "fast"
+            },
+            "machineId": "build-server"
+          }
+        },
+        "versions": {
+          "codex": {
+            "pinned": "0.172.0"
+          }
+        }
+      }
+    ]
   },
   "build": "0.8.0+0123456789abcdef"
 }

@@ -98,7 +98,7 @@ public sealed class BackendProtocolTests : IAsyncLifetime
         var native = installs.For(AgentKind.Claude).Default!;
 
         Assert.IsType<SwitchPlan.Run>(await _client.Installations.PlanSwitchAsync(native, "2.1.330"));
-        Assert.NotNull(await _client.Installations.CachedFeedAsync(AgentKind.Codex));
+        Assert.NotNull(await _client.Installations.CachedFeedAsync(null, AgentKind.Codex));
         Assert.NotEmpty(await _client.Installations.InstallMethodsAsync(null, AgentKind.Claude));
     }
 

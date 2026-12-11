@@ -1,4 +1,6 @@
+using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Sessions;
@@ -30,6 +32,14 @@ public sealed record AccountRow(
 
     /// <summary>The machine of the subscription; null = this computer. Calls about it name it.</summary>
     public string? MachineId { get; init; }
+
+    /// <summary>
+    ///     The subscription across machines (<see cref="SubscriptionKeys" />: its id on this computer): what the card keys
+    ///     the tile, its look, its selection and its launch method by.
+    /// </summary>
+    public string Key => SubscriptionKeys.Of(MachineId, Id);
+
+    public bool IsLocal => MachineIds.IsLocal(MachineId);
 
     /// <summary>The plan alone ("Max 5x", "token", "Plus"), without the agent <see cref="Plan" /> may carry.</summary>
     public string PlanName { get; init; } = "";

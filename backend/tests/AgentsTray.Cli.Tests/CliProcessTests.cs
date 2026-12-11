@@ -223,14 +223,14 @@ public sealed class CliProcessTests : IDisposable
         using var process = Start(null, "relay");
 
         await process.StandardInput.WriteAsync(
-            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"hello\",\"params\":{\"protocol\":3,\"client\":\"tests\"}}\n");
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"hello\",\"params\":{\"protocol\":4,\"client\":\"tests\"}}\n");
         await process.StandardInput.FlushAsync();
         var answer = await process.StandardOutput.ReadLineAsync().WaitAsync(Timeout);
         process.StandardInput.Close();
         var rest = await process.StandardOutput.ReadToEndAsync().WaitAsync(Timeout);
         await process.WaitForExitAsync().WaitAsync(Timeout);
 
-        Assert.StartsWith("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocol\":3,", answer);
+        Assert.StartsWith("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocol\":4,", answer);
         Assert.Equal("", rest);
         Assert.Equal(0, process.ExitCode);
     }

@@ -235,7 +235,7 @@ class SessionSearchViewModel(Bindable):
                     self._t,
                     self._now,
                     self._show_agent,
-                    pinned.contains(self._pins, session.session_id),
+                    pinned.contains(self._pins, session.session_id, session.machine_id),
                     self._accounts,
                 ),
                 self._rows,

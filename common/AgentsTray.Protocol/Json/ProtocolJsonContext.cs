@@ -63,6 +63,7 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(IReadOnlyList<SeedItem>))]
 [JsonSerializable(typeof(IReadOnlyList<string>))]
 [JsonSerializable(typeof(LaunchOutcome))]
+[JsonSerializable(typeof(LaunchCommand))]
 [JsonSerializable(typeof(LaunchAppsSnapshot))]
 [JsonSerializable(typeof(HelperInstallOutcome))]
 [JsonSerializable(typeof(SessionFocusOutcome))]

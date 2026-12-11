@@ -22,12 +22,12 @@ public sealed partial class AgentActions
 
     public Task<AgentFeed> VersionFeedAsync(AgentKind agent, bool refresh)
     {
-        return backend.Installations.FeedAsync(agent, refresh);
+        return backend.Installations.FeedAsync(MachineIds.Local, agent, refresh);
     }
 
     public Task<AgentFeed?> CachedVersionFeedAsync(AgentKind agent)
     {
-        return backend.Installations.CachedFeedAsync(agent);
+        return backend.Installations.CachedFeedAsync(MachineIds.Local, agent);
     }
 
     public Task<SwitchPlan> PlanSwitchAsync(AgentInstall install, string version)

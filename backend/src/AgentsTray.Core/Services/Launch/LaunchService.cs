@@ -124,6 +124,15 @@ public sealed class LaunchService(
         return outcome;
     }
 
+    public LaunchOutcome OpenCommand(string what, string agent, ProcessStartSpec command, bool keepWindow)
+    {
+        var outcome = Start(what, agent,
+            () => Terminals().ForCommand(command.FileName, command.Arguments, Host.HomeDirectory(), keepWindow));
+        if (outcome is LaunchOutcome.Started) logger.LogInformation("{What}: {Agent} in a terminal", what, agent);
+
+        return outcome;
+    }
+
     public LaunchOutcome OpenFolder(string folder)
     {
         return Directory.Exists(folder)

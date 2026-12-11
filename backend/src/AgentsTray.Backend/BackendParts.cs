@@ -3,7 +3,9 @@ using AgentsTray.Backend.Launch;
 using AgentsTray.Backend.Machines;
 using AgentsTray.Backend.Runners;
 using AgentsTray.Backend.Sessions;
+using AgentsTray.Core.Services.Agents;
 using AgentsTray.Core.Services.Installations;
+using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Remote;
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Protocol;
@@ -30,4 +32,7 @@ internal sealed record BackendParts(
     LaunchWatch LaunchWatch,
     IRemoteService Remote,
     BackendMode Mode,
-    SshConfigSync? SshConfig);
+    SshConfigSync? SshConfig,
+    MachineLinks? Links,
+    IAgentsService Agents,
+    TrayCli Cli);

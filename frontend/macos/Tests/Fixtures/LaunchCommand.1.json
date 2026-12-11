@@ -1,0 +1,16 @@
+{
+  "spec": {
+    "fileName": "/home/agents-tray/.local/lib/agents-tray/current/agents-tray-cli",
+    "arguments": [
+      "run",
+      "--agent",
+      "codex",
+      "--sign-in",
+      "--device-auth"
+    ],
+    "environment": {
+      "PATH": "/home/agents-tray/.local/bin:/usr/local/bin:/usr/bin:/bin"
+    },
+    "workingDirectory": "/home/agents-tray"
+  }
+}

@@ -1,6 +1,9 @@
-namespace AgentsTray.Backend.Machines;
+namespace AgentsTray.Domain.Machines;
 
-/// <summary>Why a server's backend could not be reached through <c>ssh … relay</c>, for the machine's state.</summary>
+/// <summary>
+///     Why a server's backend could not be reached through <c>ssh … relay</c>: the reason of a machine's connection state
+///     (<see cref="MachineConnection" />).
+/// </summary>
 public enum ServerProblem
 {
     /// <summary>This computer has no ssh.</summary>

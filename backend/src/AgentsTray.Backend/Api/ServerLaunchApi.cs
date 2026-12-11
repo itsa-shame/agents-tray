@@ -1,3 +1,5 @@
+using AgentsTray.Backend.Errors;
+using AgentsTray.Core.Services.Launch.Commands;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
@@ -9,10 +11,12 @@ namespace AgentsTray.Backend.Api;
 
 /// <summary>
 ///     The launch API of a server-mode backend (docs/protocol/relay.md): a server has no desktop, so every terminal,
-///     launch app and folder to open is refused as <see cref="BackendErrorCode.Unsupported" /> before anything runs. On
-///     a server the agents start through ssh and tmux (the local backend's job), not through this API.
+///     launch app and folder to open is refused as <see cref="BackendErrorCode.Unsupported" /> before anything runs. What
+///     its terminals would run it does answer (<c>launch.*Command</c>): the local backend runs that in a local terminal
+///     through <c>ssh -t</c> (docs/remote-agents/PLAN.md, Launching). On a server the agents start through ssh and tmux
+///     (the local backend's job), not through this API.
 /// </summary>
-public sealed class ServerLaunchApi : ILaunchApi
+public sealed class ServerLaunchApi(MachineCommands commands) : ILaunchApi
 {
     private const string NoDesktop = "A server has no desktop: ";
 
@@ -82,6 +86,31 @@ public sealed class ServerLaunchApi : ILaunchApi
     public Task<HelperInstallOutcome> InstallHelperAsync(string appId)
     {
         return Refused<HelperInstallOutcome>("there are no IDEs to install a helper into.");
+    }
+
+    public Task<LaunchCommand> SetupTokenCommandAsync()
+    {
+        return BackendErrors.OffThread(commands.SetupToken);
+    }
+
+    public Task<LaunchCommand> SignInCommandAsync(AgentKind agent, string accountId)
+    {
+        return BackendErrors.OffThread(() => commands.SignIn(agent, accountId));
+    }
+
+    public Task<LaunchCommand> InstallCommandAsync(AgentKind agent, InstallMethod method)
+    {
+        return BackendErrors.OffThread(() => commands.Install(agent, method));
+    }
+
+    public Task<LaunchCommand> SwitchCommandAsync(AgentInstall install, string version)
+    {
+        return BackendErrors.OffThread(() => commands.Switch(install, version));
+    }
+
+    public Task<LaunchCommand> UninstallCommandAsync(AgentInstall install)
+    {
+        return BackendErrors.OffThread(() => commands.Uninstall(install));
     }
 
     private static Task<T> Refused<T>(string why)

@@ -12,6 +12,8 @@ public sealed record RecentRow(string SessionId, string Title, string Details, s
     /// <summary>The machine the session ran on (resuming runs there); null = this computer. Calls about it name it.</summary>
     public string? MachineId { get; init; }
 
+    public bool IsLocal => Domain.Config.Machines.MachineIds.IsLocal(MachineId);
+
     /// <summary>The Codex subscription whose folder holds the thread; resuming runs there.</summary>
     public string? AccountId { get; init; }
 

@@ -6,6 +6,7 @@ using AgentsTray.Client;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Remote.Models;
 using AgentsTray.Domain.Machines;
+using AgentsTray.Domain.Processes;
 using AgentsTray.Protocol;
 using AgentsTray.Transport;
 using Microsoft.Extensions.Logging;
@@ -17,7 +18,7 @@ namespace AgentsTray.Remote.IntegrationTests;
 ///     serves it, and a client of it (the C# client, as the Windows app talks to it): the tests drive setups through the
 ///     backend's API, the CLI of this build answers ssh's askpass questions from that channel. Nothing touches the
 ///     user's own data folder or SSH files: the user's SSH files and key folder are scratch ones, and the askpass CLI
-///     gets a scratch home.
+///     gets a scratch home. No terminal window ever opens: what the backend would start is kept in <see cref="Terminals" />.
 /// </summary>
 internal sealed class TestBackend : IAsyncDisposable
 {
@@ -31,18 +32,29 @@ internal sealed class TestBackend : IAsyncDisposable
     /// <summary>Every progress notification the client heard, in order.</summary>
     public IReadOnlyList<MachineProgress> Progress => [.. _progress];
 
+    /// <summary>Every terminal the backend would have opened, in order (none was).</summary>
+    public IReadOnlyList<ProcessStartSpec> Terminals => [.. _terminals];
+
+    /// <summary>The tray's SSH configuration in the scratch data folder.</summary>
+    public string SshConfig => Path.Combine(DataDir, "ssh", "config");
+
     private static string Cli =>
         Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "agents-tray-cli.exe" : "agents-tray-cli");
 
+    private readonly LocalBackend _backend;
     private readonly ConcurrentQueue<MachineProgress> _progress = new();
     private readonly BackendServer _server;
     private readonly Task _serving;
+    private readonly ConcurrentQueue<ProcessStartSpec> _terminals;
 
-    private TestBackend(RemoteBackend client, BackendServer server, Task serving, string keyFolder, string dataDir)
+    private TestBackend(RemoteBackend client, LocalBackend backend, BackendServer server, Task serving,
+        string keyFolder, string dataDir, ConcurrentQueue<ProcessStartSpec> terminals)
     {
         Client = client;
+        _backend = backend;
         _server = server;
         _serving = serving;
+        _terminals = terminals;
         KeyFolder = keyFolder;
         DataDir = dataDir;
         client.Machines.Progress += (_, progress) => _progress.Enqueue(progress);
@@ -53,6 +65,7 @@ internal sealed class TestBackend : IAsyncDisposable
         await Client.DisposeAsync();
         await _server.DisposeAsync();
         await _serving;
+        await _backend.DisposeAsync();
     }
 
     /// <param name="local">The test's scratch folder.</param>
@@ -65,8 +78,14 @@ internal sealed class TestBackend : IAsyncDisposable
         Directory.CreateDirectory(Path.Combine(home, ".ssh"));
         var user = new SshUserFiles(Path.Combine(home, ".ssh", "config"), Path.Combine(home, ".ssh", "known_hosts"));
         await File.WriteAllTextAsync(user.Config, "");
+        var terminals = new ConcurrentQueue<ProcessStartSpec>();
         var options = new BackendOptions(Host.Current, Cli)
         {
+            StartProcess = spec =>
+            {
+                terminals.Enqueue(spec);
+                return null;
+            },
             DataDir = local.Combine("data"),
             InstanceDir = instance,
             SshUserFiles = user,
@@ -83,7 +102,7 @@ internal sealed class TestBackend : IAsyncDisposable
         var serving = server.RunAsync();
         var client = await RemoteBackend.ConnectAsync(new BackendClientOptions(instance, "integration tests"),
             loggers.CreateLogger<TestBackend>());
-        return new TestBackend(client, server, serving, options.SshKeyFolder, options.DataDir);
+        return new TestBackend(client, backend, server, serving, options.SshKeyFolder, options.DataDir, terminals);
     }
 
     /// <summary>The steps of a run, in the order they were reported, each once.</summary>

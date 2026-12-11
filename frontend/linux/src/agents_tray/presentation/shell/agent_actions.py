@@ -14,6 +14,7 @@ from collections.abc import Sequence
 from agents_tray.domain import accounts, agents
 from agents_tray.domain.config import default_folder
 from agents_tray.domain.hotkeys import KeyChord
+from agents_tray.domain.subscription_keys import same_machine
 from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
 from agents_tray.presentation.shell.agent_actions_versions import VersionActions
 from agents_tray.presentation.tasks import spawn
@@ -73,12 +74,14 @@ class AgentActions(VersionActions):
         )
 
     def resume(self, row: RecentRow) -> None:
-        """A Claude session resumes on the default subscription; a Codex or Antigravity one in the folder of the
-        subscription that holds it."""
+        """A Claude session resumes on the default subscription while it is on the session's machine (else that
+        machine's main one); a Codex or Antigravity one in the folder of the subscription that holds it. A server's
+        session is refused by the backend until its launches come (a later stage)."""
         if agents.has_folders(row.agent):
             account_id = row.account_id if row.account_id is not None else accounts.main_id_of(row.agent)
         else:
-            account_id = accounts.default(self._state.accounts).id
+            claude = accounts.default(self._state.accounts)
+            account_id = claude.id if same_machine(claude.machine_id, row.machine_id) else accounts.MAIN_ID
         self._launch(
             LaunchRequest(
                 folder=row.cwd,
@@ -92,7 +95,10 @@ class AgentActions(VersionActions):
 
     async def focus(self, row: SessionRow) -> None:
         """The session's runner first (it brings its own terminal forward where it can); else the window is looked for
-        here (AgentActions.FocusAsync)."""
+        here (AgentActions.FocusAsync). A server's session has no window here yet: nothing is looked for (a pid here
+        would be another process)."""
+        if not row.is_local:
+            return
         handled = await self._ask_runner(row.machine_id, row.pid)
         try:
             focused = handled or await self._platform.focus_session(row.pid)
@@ -257,13 +263,15 @@ class AgentActions(VersionActions):
         self.new_agent_with(folder, agents.launch_default(self._state.config.default_agent, self._installed_agents()))
 
     def new_agent_with(self, folder: str | None, agent: AgentKind) -> None:
-        """The agent on its default subscription."""
+        """The agent on its default subscription, on that subscription's machine (a server's is refused there)."""
+        account = self._default_account(agent)
         self._launch(
             LaunchRequest(
                 folder=folder if folder is not None else default_folder(self._state.config),
-                account_id=self._default_account_id(agent),
+                account_id=account.id,
                 agent=agent,
                 sign_in=False,
+                machine_id=account.machine_id,
             )
         )
 
@@ -297,7 +305,7 @@ class AgentActions(VersionActions):
         """ "Default agent" in the settings: its agent becomes the default agent, and a subscription that agent's
         default one."""
         self._select_agent(row.agent)
-        if agents.has_subscriptions(row.agent) and accounts.default_for(self._state.accounts, row.agent).id != row.id:
+        if agents.has_subscriptions(row.agent) and accounts.default_for(self._state.accounts, row.agent).key != row.key:
             spawn(
                 self._apply(lambda: self._backend.subscriptions.set_default(row.machine_id, row.id)),
                 _log,
@@ -339,9 +347,12 @@ class AgentActions(VersionActions):
     async def install_helper(self, app_id: str) -> HelperInstallOutcome:
         return await self._backend.launch.install_helper(app_id)
 
-    def set_subscription_launch(self, agent: AgentKind, account_id: str, app_id: str | None) -> None:
-        """A tile's "Launch in": its own method (an app's code), or None to follow the default; saved at once."""
-        self._change(lambda: self._backend.settings.set_subscription_launch(None, agent, account_id, app_id))
+    def set_subscription_launch(
+        self, agent: AgentKind, account_id: str, app_id: str | None, machine_id: str | None = None
+    ) -> None:
+        """A tile's "Launch in": its own method (an app's code), or None to follow the default; saved at once (here,
+        also for a server's subscription)."""
+        self._change(lambda: self._backend.settings.set_subscription_launch(machine_id, agent, account_id, app_id))
 
     def tell_helper_silent(self, silence: HelperSilence, apps: LaunchAppsSnapshot | None) -> None:
         """An IDE launch no plugin took (the backend's launch.helperSilent notification)."""
@@ -357,11 +368,12 @@ class AgentActions(VersionActions):
         if not await self._try_change(lambda: self._backend.settings.apply(draft)):
             return
 
+        # The settings list this computer's subscriptions: a drafted default is one of them (its key is its id).
         choice = draft.default
         if (
             choice is not None
             and agents.has_subscriptions(choice.agent)
-            and accounts.default_for(self._state.accounts, choice.agent).id != choice.id
+            and accounts.default_for(self._state.accounts, choice.agent).key != choice.id
         ):
             await self._apply(lambda: self._backend.subscriptions.set_default(None, choice.id))
 
@@ -384,7 +396,7 @@ class AgentActions(VersionActions):
             return
 
         await self._apply(lambda: self._backend.subscriptions.remove(row.machine_id, row.id))
-        if not delete_folder or accounts.find(self._state.accounts, row.id) is not None:
+        if not delete_folder or accounts.find(self._state.accounts, row.id, row.machine_id) is not None:
             return
 
         try:

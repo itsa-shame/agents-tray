@@ -242,7 +242,7 @@ public sealed class SessionSearchViewModel : ObservableObject
         Results = view.Results
             .Select(session =>
                 new RecentItem(
-                    CardRows.Recent(session, T, _now, _showAgent, _pins.Contains(session.SessionId), _accounts), _rows,
+                    CardRows.Recent(session, T, _now, _showAgent, _pins.Contains(session.MachineId, session.SessionId), _accounts), _rows,
                     T)
                 {
                     InHistory = true

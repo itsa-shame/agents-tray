@@ -22,12 +22,12 @@ public sealed partial class AgentActions
 
     public Task<AgentFeed> VersionFeedAsync(AgentKind agent, bool refresh)
     {
-        return backend.Installations.FeedAsync(agent, refresh);
+        return backend.Installations.FeedAsync(MachineIds.Local, agent, refresh);
     }
 
     public Task<AgentFeed?> CachedVersionFeedAsync(AgentKind agent)
     {
-        return backend.Installations.CachedFeedAsync(agent);
+        return backend.Installations.CachedFeedAsync(MachineIds.Local, agent);
     }
 
     public Task<SwitchPlan> PlanSwitchAsync(AgentInstall install, string version)
@@ -102,10 +102,13 @@ public sealed partial class AgentActions
             }
     }
 
-    /// <summary>A tile's "Configuration": its own choice of its agent's launch configurations.</summary>
-    public void SetSubscriptionConfig(AgentKind agent, string accountId, string? choice)
+    /// <summary>
+    ///     A tile's "Configuration": its own choice of its agent's launch configurations (a server's subscription chooses
+    ///     among the server's, saved there).
+    /// </summary>
+    public void SetSubscriptionConfig(string? machineId, AgentKind agent, string accountId, string? choice)
     {
-        Change(() => backend.Settings.SetSubscriptionConfigAsync(MachineIds.Local, agent, accountId, choice));
+        Change(() => backend.Settings.SetSubscriptionConfigAsync(machineId, agent, accountId, choice));
     }
 
     private async Task SwitchVersionAsync(AgentInstall install, string version)

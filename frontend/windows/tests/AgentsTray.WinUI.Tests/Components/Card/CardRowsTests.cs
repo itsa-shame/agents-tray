@@ -60,6 +60,33 @@ public class CardRowsTests
 
     [Trait("Paths", "Windows")]
     [Fact]
+    public void A_server_s_session_names_the_server_s_subscription_not_this_computer_s_of_the_same_id()
+    {
+        var accounts = TwoAccounts().WithServer("build", [new Account("work", "Office", false, null, Now)]);
+
+        var local = CardRows.Session(Session(85, account: "work"), En, accounts);
+        var remote = CardRows.Session(Session(85, account: "work") with { MachineId = "build" }, En, accounts);
+
+        Assert.EndsWith("· Work", local.Details, StringComparison.Ordinal);
+        Assert.EndsWith("· Office", remote.Details, StringComparison.Ordinal);
+        Assert.True(local.IsLocal);
+        Assert.False(remote.IsLocal);
+    }
+
+    [Fact]
+    public void A_server_s_tile_is_keyed_by_its_machine_and_starts_on_it()
+    {
+        var local = CardRows.Account(Account.Main(Now), null, null, true, En, Now);
+        var remote = CardRows.Account(Account.Main(Now) with { MachineId = "build" }, null, null, false, En, Now);
+
+        Assert.Equal("main", local.Key);
+        Assert.Equal("build/main", remote.Key);
+        Assert.Equal("build", remote.NewAgentRequest(@"D:\Projects\site").MachineId);
+        Assert.Null(local.NewAgentRequest(@"D:\Projects\site").MachineId);
+    }
+
+    [Trait("Paths", "Windows")]
+    [Fact]
     public void Session_rows_without_context_data_say_so()
     {
         var row = CardRows.Session(Session(null, null), En, AccountsState.Initial(Now));

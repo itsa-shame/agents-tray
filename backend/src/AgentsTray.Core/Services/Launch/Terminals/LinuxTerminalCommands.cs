@@ -61,6 +61,14 @@ public sealed class LinuxTerminalCommands(string terminal) : ITerminalCommands
             ProcessStartSpec.NoEnvironment, request.Folder);
     }
 
+    public ProcessStartSpec ForCommand(string program, IReadOnlyList<string> arguments, string folder, bool keepWindow)
+    {
+        TerminalCommands.RequireFullPath(HostOs.Linux, program, nameof(program));
+        TerminalCommands.RequireFullPath(HostOs.Linux, folder, nameof(folder));
+        return new ProcessStartSpec(Terminal, [.. LinuxTerminals.CommandPrefix(Terminal), program, .. arguments],
+            ProcessStartSpec.NoEnvironment, folder);
+    }
+
     public ProcessStartSpec ForUninstall(UninstallRequest request, string cliPath)
     {
         TerminalCommands.RequireFullPath(HostOs.Linux, cliPath, nameof(cliPath));

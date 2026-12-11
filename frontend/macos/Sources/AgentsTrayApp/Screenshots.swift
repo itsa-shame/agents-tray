@@ -133,10 +133,10 @@ private final class NoActions: CardActions {
     func pinFolder(_ folder: String?) {}
     func choosePinnedFolder() {}
     func togglePinned(_ recent: RecentRow) {}
-    func setTileLook(_ id: String, _ look: TileLook) {}
+    func setTileLook(_ tile: AccountRow, _ look: TileLook) {}
     func showAllTiles() {}
-    func setTileConfig(agent: AgentKind, accountId: String, choice: String?) {}
-    func setTileLaunch(agent: AgentKind, accountId: String, appId: String?) {}
+    func setTileConfig(machineId: String?, agent: AgentKind, accountId: String, choice: String?) {}
+    func setTileLaunch(machineId: String?, agent: AgentKind, accountId: String, appId: String?) {}
     func setLanguage(_ language: Language) {}
     func setHistoryFolders(_ folders: HistoryFolders) {}
     func addClaude(name: String, token: String) async -> String? { nil }

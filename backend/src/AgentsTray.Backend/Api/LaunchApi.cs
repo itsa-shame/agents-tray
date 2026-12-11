@@ -3,33 +3,41 @@ using AgentsTray.Backend.Launch;
 using AgentsTray.Backend.Machines;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Launch;
+using AgentsTray.Core.Services.Launch.Commands;
 using AgentsTray.Core.Services.Launch.Helpers;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
+using AgentsTray.Protocol;
 using AgentsTray.Protocol.Api;
 
 namespace AgentsTray.Backend.Api;
 
 /// <summary>
 ///     The launch API over the launch service: a terminal opens on the caller's thread, as before; osascript's late
-///     failures come with what macOS answers about the permission. An agent's CLI runs on this computer only: a request
-///     or an install of another machine is refused (<see cref="MachineGuard" />).
+///     failures come with what macOS answers about the permission. On a server a sign-in, <c>claude setup-token</c> and a
+///     CLI's install, switch or uninstall run in a terminal here through <c>ssh -t</c> (<see cref="ServerTerminals" />);
+///     starting an agent there comes with a later stage and is refused as <see cref="BackendErrorCode.Unsupported" />.
 /// </summary>
 public sealed class LaunchApi : ILaunchApi
 {
+    private readonly MachineCommands _commands;
     private readonly string _dataDir;
     private readonly ILaunchService _launches;
-    private readonly MachineGuard _machines;
+    private readonly MachineRouter _router;
+    private readonly ServerTerminals _servers;
     private readonly LaunchWatch _watch;
 
-    internal LaunchApi(ILaunchService launches, string dataDir, LaunchWatch watch, MachineGuard machines)
+    internal LaunchApi(ILaunchService launches, string dataDir, LaunchWatch watch, MachineRouter router,
+        ServerTerminals servers, MachineCommands commands)
     {
         _launches = launches;
         _dataDir = dataDir;
         _watch = watch;
-        _machines = machines;
+        _router = router;
+        _servers = servers;
+        _commands = commands;
         _launches.ScriptFailed += OnScriptFailed;
         _launches.HelperSilent += OnHelperSilent;
         _watch.Settled += settled => LaunchSettled?.Invoke(this, settled);
@@ -44,7 +52,7 @@ public sealed class LaunchApi : ILaunchApi
     /// <summary>A started launch comes with its id, and the watch tells when its agent opened.</summary>
     public async Task<LaunchOutcome> LaunchAsync(LaunchRequest request)
     {
-        if (_machines.Refusal(request.MachineId) is { } refused) throw refused;
+        if (!MachineRouter.IsLocal(request.MachineId)) return await OnServerAsync(request).ConfigureAwait(false);
 
         var outcome = await BackendErrors.Now(() => _launches.Launch(request)).ConfigureAwait(false);
         return outcome is LaunchOutcome.Started started
@@ -52,24 +60,36 @@ public sealed class LaunchApi : ILaunchApi
             : outcome;
     }
 
+    /// <summary>setup-token's window stays: the token is read from it.</summary>
     public Task<LaunchOutcome> SetupTokenAsync(string? machineId)
     {
-        return _machines.OnLocal(machineId, () => BackendErrors.Now(() => _launches.SetupToken()));
+        return MachineRouter.IsLocal(machineId)
+            ? BackendErrors.Now(() => _launches.SetupToken())
+            : _servers.OpenAsync(machineId!, "setup-token", AgentKind.Claude, api => api.SetupTokenCommandAsync(),
+                true);
     }
 
     public Task<LaunchOutcome> InstallAsync(string? machineId, AgentKind agent, InstallMethod method)
     {
-        return _machines.OnLocal(machineId, () => BackendErrors.Now(() => _launches.Install(agent, method)));
+        return MachineRouter.IsLocal(machineId)
+            ? BackendErrors.Now(() => _launches.Install(agent, method))
+            : _servers.OpenAsync(machineId!, "install", agent, api => api.InstallCommandAsync(agent, method), false);
     }
 
     public Task<LaunchOutcome> SwitchAsync(AgentInstall install, string version)
     {
-        return _machines.OnLocal(install.MachineId, () => BackendErrors.Now(() => _launches.Switch(install, version)));
+        return MachineRouter.IsLocal(install.MachineId)
+            ? BackendErrors.Now(() => _launches.Switch(install, version))
+            : _servers.OpenAsync(install.MachineId!, "switch", install.Agent,
+                api => api.SwitchCommandAsync(ServerStamps.Unstamp(install), version), false);
     }
 
     public Task<LaunchOutcome> UninstallAsync(AgentInstall install)
     {
-        return _machines.OnLocal(install.MachineId, () => BackendErrors.Now(() => _launches.Uninstall(install)));
+        return MachineRouter.IsLocal(install.MachineId)
+            ? BackendErrors.Now(() => _launches.Uninstall(install))
+            : _servers.OpenAsync(install.MachineId!, "uninstall", install.Agent,
+                api => api.UninstallCommandAsync(ServerStamps.Unstamp(install)), false);
     }
 
     public Task<LaunchOutcome> OpenFolderAsync(string folder)
@@ -106,6 +126,44 @@ public sealed class LaunchApi : ILaunchApi
     public Task<HelperInstallOutcome> InstallHelperAsync(string appId)
     {
         return BackendErrors.OffThread(() => _launches.InstallHelper(appId));
+    }
+
+    public Task<LaunchCommand> SetupTokenCommandAsync()
+    {
+        return BackendErrors.OffThread(_commands.SetupToken);
+    }
+
+    public Task<LaunchCommand> SignInCommandAsync(AgentKind agent, string accountId)
+    {
+        return BackendErrors.OffThread(() => _commands.SignIn(agent, accountId));
+    }
+
+    public Task<LaunchCommand> InstallCommandAsync(AgentKind agent, InstallMethod method)
+    {
+        return BackendErrors.OffThread(() => _commands.Install(agent, method));
+    }
+
+    public Task<LaunchCommand> SwitchCommandAsync(AgentInstall install, string version)
+    {
+        return BackendErrors.OffThread(() => _commands.Switch(install, version));
+    }
+
+    public Task<LaunchCommand> UninstallCommandAsync(AgentInstall install)
+    {
+        return BackendErrors.OffThread(() => _commands.Uninstall(install));
+    }
+
+    /// <summary>A server's sign-in runs in a terminal here through ssh; starting an agent there is a later stage's.</summary>
+    private async Task<LaunchOutcome> OnServerAsync(LaunchRequest request)
+    {
+        if (_router.Unknown(request.MachineId) is { } unknown) throw unknown;
+
+        if (!request.SignIn)
+            throw new BackendException(BackendErrorCode.Unsupported,
+                "Starting an agent on a server is not available in this version.");
+
+        return await _servers.OpenAsync(request.MachineId!, "sign-in", request.Agent,
+            api => api.SignInCommandAsync(request.Agent, request.AccountId), false).ConfigureAwait(false);
     }
 
     private void OnHelperSilent(HelperSilence silence)

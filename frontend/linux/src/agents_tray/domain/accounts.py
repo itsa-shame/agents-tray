@@ -1,7 +1,9 @@
 """Subscriptions and the default one of each agent (Domain/Accounts/Account.cs, AccountsState.cs, AccountsChange.cs).
 
-Every change returns a new state, or why it was refused (`AccountsChange`). Ids are unique across agents; names are
-unique within an agent, compared without case.
+Every change returns a new state, or why it was refused (`AccountsChange`). Ids are unique across agents within a
+machine; names are unique within an agent, compared without case. The published state lists this computer's
+subscriptions, then every server's (each with its machine); each agent's default is a subscription key
+(domain.subscription_keys), which may name a server's. A change is made on one machine's own subscriptions.
 """
 
 from __future__ import annotations
@@ -10,7 +12,7 @@ import dataclasses
 from collections.abc import Callable
 from datetime import datetime
 
-from agents_tray.domain import agents
+from agents_tray.domain import agents, subscription_keys
 from agents_tray.domain.ids import account_id_for
 from agents_tray.domain.text import equals_ignore_case, trim, utf16_length
 from agents_tray.protocol.models import Account, AccountError, AccountsChange, AccountsState, AgentKind
@@ -118,16 +120,21 @@ def main_id_of(agent: AgentKind) -> str:
 
 
 def default_for(state: AccountsState, agent: AgentKind) -> Account:
-    """The default subscription of an agent; its main one when the stored default is gone or another agent's."""
+    """The default subscription of an agent: the one its default key names while it is listed (a server's only while
+    its subscriptions are), else this computer's main one."""
+    account = find_key(state, default_key_of(state, agent))
+    return account if account is not None and account.agent == agent else main_of(state, agent)
+
+
+def default_key_of(state: AccountsState, agent: AgentKind) -> str:
+    """The agent's default as stored: a key, which may name a subscription not listed (a server's)."""
     match agent:
         case AgentKind.CODEX:
-            account_id = state.default_codex_account_id
+            return state.default_codex_account_id
         case AgentKind.ANTIGRAVITY:
-            account_id = state.default_antigravity_account_id
+            return state.default_antigravity_account_id
         case _:
-            account_id = state.default_account_id
-    account = find(state, account_id)
-    return account if account is not None and account.agent == agent else main_of(state, agent)
+            return state.default_account_id
 
 
 def default(state: AccountsState) -> Account:
@@ -136,20 +143,35 @@ def default(state: AccountsState) -> Account:
 
 
 def main_of(state: AccountsState, agent: AgentKind) -> Account:
-    """The agent's main account; raises ValueError when the state has none (C#: InvalidOperationException)."""
-    for account in state.accounts:
-        if account.is_main and account.agent == agent:
-            return account
+    """This computer's main account of the agent (any machine's when this computer has none listed); raises ValueError
+    when the state has none (C#: InvalidOperationException)."""
+    mains = [account for account in state.accounts if account.is_main and account.agent == agent]
+    local = next((account for account in mains if account.is_local), None)
+    if local is not None:
+        return local
+    if mains:
+        return mains[0]
     raise ValueError(f"{agents.display_name(agent)} has no subscriptions.")
 
 
 def of(state: AccountsState, agent: AgentKind) -> tuple[Account, ...]:
-    """The agent's subscriptions, in their order."""
+    """The agent's subscriptions of every machine listed, in their order."""
     return tuple(account for account in state.accounts if account.agent == agent)
 
 
-def find(state: AccountsState, account_id: str) -> Account | None:
-    return next((account for account in state.accounts if account.id == account_id), None)
+def find(state: AccountsState, account_id: str, machine_id: str | None = None) -> Account | None:
+    """The subscription with the id on `machine_id` (None = this computer; a server's own state: the server's)."""
+    return find_key(state, subscription_keys.key_of(machine_id, account_id))
+
+
+def find_key(state: AccountsState, key: str | None) -> Account | None:
+    """The subscription a key names (domain.subscription_keys)."""
+    return None if key is None else next((account for account in state.accounts if account.key == key), None)
+
+
+def local(state: AccountsState) -> tuple[Account, ...]:
+    """This computer's subscriptions (the settings list these)."""
+    return tuple(account for account in state.accounts if account.is_local)
 
 
 def add_with_token(
@@ -198,7 +220,8 @@ def rename(state: AccountsState, account_id: str, new_name: str) -> AccountsChan
     if error is not None:
         return fail(error)
     accounts = tuple(
-        dataclasses.replace(item, name=clean_name) if item.id == account_id else item for item in state.accounts
+        dataclasses.replace(item, name=clean_name) if item.id == account_id and item.is_local else item
+        for item in state.accounts
     )
     return ok(dataclasses.replace(state, accounts=accounts))
 
@@ -212,7 +235,7 @@ def remove(state: AccountsState, account_id: str) -> AccountsChange:
         return fail(AccountError.MAIN_IMMUTABLE)
     return ok(
         AccountsState(
-            accounts=tuple(item for item in state.accounts if item.id != account_id),
+            accounts=tuple(item for item in state.accounts if item.id != account_id or not item.is_local),
             default_account_id=MAIN_ID if state.default_account_id == account_id else state.default_account_id,
             default_codex_account_id=CODEX_MAIN_ID
             if state.default_codex_account_id == account_id
@@ -225,17 +248,22 @@ def remove(state: AccountsState, account_id: str) -> AccountsChange:
 
 
 def set_default(state: AccountsState, account_id: str) -> AccountsChange:
-    """Makes the account the default of its agent."""
+    """Makes this computer's subscription the default of its agent."""
     account = find(state, account_id)
     if account is None:
         return fail(AccountError.NOT_FOUND)
+    return set_default_to(state, account)
+
+
+def set_default_to(state: AccountsState, account: Account) -> AccountsChange:
+    """Makes `account` the default of its agent by its key: also a server's subscription."""
     match account.agent:
         case AgentKind.CODEX:
-            return ok(dataclasses.replace(state, default_codex_account_id=account_id))
+            return ok(dataclasses.replace(state, default_codex_account_id=account.key))
         case AgentKind.ANTIGRAVITY:
-            return ok(dataclasses.replace(state, default_antigravity_account_id=account_id))
+            return ok(dataclasses.replace(state, default_antigravity_account_id=account.key))
         case _:
-            return ok(dataclasses.replace(state, default_account_id=account_id))
+            return ok(dataclasses.replace(state, default_account_id=account.key))
 
 
 def validate_name(state: AccountsState, agent: AgentKind, name: str, except_id: str | None) -> AccountError | None:
@@ -246,11 +274,14 @@ def validate_name(state: AccountsState, agent: AgentKind, name: str, except_id: 
     if utf16_length(name) > MAX_NAME_LENGTH:
         return AccountError.NAME_TOO_LONG
     taken = any(
-        account.agent == agent and account.id != except_id and equals_ignore_case(account.name, name)
+        account.agent == agent
+        and account.is_local
+        and account.id != except_id
+        and equals_ignore_case(account.name, name)
         for account in state.accounts
     )
     return AccountError.NAME_TAKEN if taken else None
 
 
 def _new_id(state: AccountsState, name: str) -> str:
-    return account_id_for(name, [*(account.id for account in state.accounts), *RESERVED_IDS])
+    return account_id_for(name, [*(account.id for account in local(state)), *RESERVED_IDS])

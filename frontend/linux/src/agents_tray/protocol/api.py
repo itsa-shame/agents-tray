@@ -48,7 +48,7 @@ from .models import (
 )
 
 # The protocol's constants (BackendProtocol).
-VERSION = 3
+VERSION = 4
 INSTANCE_FOLDER = "backend"
 SOCKET_NAME = "backend.sock"
 HELLO = "hello"
@@ -117,6 +117,12 @@ LAUNCH_AUTOMATIC_TERMINAL = "launch.automaticTerminal"
 LAUNCH_APPS = "launch.apps"
 LAUNCH_INSTALL_HELPER = "launch.installHelper"
 LAUNCH_SETTINGS = "launch.settings"
+# What a server's backend would run in a terminal (launch.*Command): the local backend asks, clients do not.
+LAUNCH_SETUP_TOKEN_COMMAND = "launch.setupTokenCommand"
+LAUNCH_SIGN_IN_COMMAND = "launch.signInCommand"
+LAUNCH_INSTALL_COMMAND = "launch.installCommand"
+LAUNCH_SWITCH_COMMAND = "launch.switchCommand"
+LAUNCH_UNINSTALL_COMMAND = "launch.uninstallCommand"
 
 
 class Caller(Protocol):
@@ -221,9 +227,13 @@ _INSTALLATIONS_SCAN_PARAMS: Params = (
     ("agent", enum_of(AgentKind)),
 )
 _INSTALLATIONS_SCAN_RESULT: Codec[AgentInstalls] = obj(AgentInstalls)
-_INSTALLATIONS_CACHED_FEED_PARAMS: Params = (("agent", enum_of(AgentKind)),)
+_INSTALLATIONS_CACHED_FEED_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("agent", enum_of(AgentKind)),
+)
 _INSTALLATIONS_CACHED_FEED_RESULT: Codec[AgentFeed | None] = opt(obj(AgentFeed))
 _INSTALLATIONS_FEED_PARAMS: Params = (
+    ("machineId", opt(STR)),
     ("agent", enum_of(AgentKind)),
     ("refresh", BOOL),
 )
@@ -556,16 +566,20 @@ class InstallationsApi:
             INSTALLATIONS_SCAN, encode_params(_INSTALLATIONS_SCAN_PARAMS, machine_id, agent), _INSTALLATIONS_SCAN_RESULT
         )
 
-    async def cached_feed(self, agent: AgentKind) -> AgentFeed | None:
+    async def cached_feed(self, agent: AgentKind, machine_id: str | None = None) -> AgentFeed | None:
+        """The version list as last downloaded by the machine's backend (None = this computer's: not sent)."""
         return await self._call(
             INSTALLATIONS_CACHED_FEED,
-            encode_params(_INSTALLATIONS_CACHED_FEED_PARAMS, agent),
+            encode_params(_INSTALLATIONS_CACHED_FEED_PARAMS, machine_id, agent),
             _INSTALLATIONS_CACHED_FEED_RESULT,
         )
 
-    async def feed(self, agent: AgentKind, refresh: bool) -> AgentFeed:
+    async def feed(self, agent: AgentKind, refresh: bool, machine_id: str | None = None) -> AgentFeed:
+        """The version list the machine's backend downloads (None = this computer's: not sent)."""
         return await self._call(
-            INSTALLATIONS_FEED, encode_params(_INSTALLATIONS_FEED_PARAMS, agent, refresh), _INSTALLATIONS_FEED_RESULT
+            INSTALLATIONS_FEED,
+            encode_params(_INSTALLATIONS_FEED_PARAMS, machine_id, agent, refresh),
+            _INSTALLATIONS_FEED_RESULT,
         )
 
     async def install_methods(self, machine_id: str | None, agent: AgentKind) -> tuple[InstallMethod, ...]:

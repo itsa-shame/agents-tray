@@ -89,11 +89,17 @@ ssh -F <data>/ssh/config -T -o BatchMode=yes agents-tray-<id> -- "exec '.local/l
 - A failure is `machineUnavailable` with a `ServerConnectException` inside that names the problem, from ssh's exit code
   (255 for its own failures, 127 when the server's shell finds no command) and its messages: no ssh here, host key
   unknown, host key changed, authentication refused, unreachable, not installed, another protocol, another build, other.
-- The channel is the C# client (`RemoteBackend`) over the ssh process instead of a pipe or a socket; a lost connection is
-  made again (a new ssh) on the next call. To end it, the local side closes ssh's stdin: relay ends and ssh exits; an ssh
-  that has not exited 3 s later is killed (the Windows client has been seen hanging there).
-- Nothing routes to a server yet: the backend refuses every machine but this computer (`MachineGuard`); stage R4 merges a
-  server's data into the local answers.
+- The channel is the C# client (`RemoteBackend`) over the ssh process instead of a pipe or a socket, without reconnecting
+  by itself: the machine's `ServerConnection` watches it and makes a new one (at once after a loss, then after 1 s up to
+  60 s while the server cannot be reached, every 5 min while it needs an update, at once after `machines.update`). To end
+  it, the local side closes ssh's stdin: relay ends and ssh exits; an ssh that has not exited 3 s later is killed (the
+  Windows client has been seen hanging there).
+- The local backend keeps one such link per stored server from its first client's hello on, merges the server's data into
+  its answers and routes calls about it there ([README](README.md#a-servers-data)).
+- A terminal for a server (a sign-in, `claude setup-token`, a CLI's install, switch or uninstall) is a second ssh of the
+  same configuration: `ssh -F <config> -t agents-tray-<id> -- "cd <home> && exec env <variables> <program> <args>"`, the
+  command being what the server's backend answered to `launch.*Command`
+  ([methods.md](methods.md#terminals-on-a-server)).
 
 ## `agents-tray-cli relay`
 
@@ -126,13 +132,15 @@ Started by `relay`, never by a tray client. What differs from a desktop's backen
 | Data folder | as the system makes it | 0700 before the log is opened (made, or narrowed) |
 | Token key | the key ring (DPAPI, Keychain, Secret Service) | `<data>/token.key`, 64 hex digits, 0600 from its creation; a key file others may read is refused |
 | OpenSSL missing (no `libssl.so.3`) | — | an error in the log at the start; token protection and downloads refuse as `unsupported` instead of aborting the process |
-| Launch methods (`launch.*`: terminals, sign-ins, installs, switches, uninstalls, folders, launch apps, IDE helpers) | served | refused as `unsupported` before anything runs (a server has no desktop) |
+| Launch methods (`launch.*`: terminals, sign-ins, installs, switches, uninstalls, folders, launch apps, IDE helpers) | served | refused as `unsupported` before anything runs (a server has no desktop); what its terminals would run is answered (`launch.*Command`: absolute paths, its PATH, the Antigravity freeze) |
+| PATH | as inherited | `~/.local/bin` first (the agents the tray installed win over a machine's own copies); the CLI named by its path through `current` |
+| The agents' status lines | written by the installer | written by the backend at its start (Claude Code always, the Antigravity CLI when it is there), naming the CLI through `current`, where the block is free or the tray's already |
 | Refused calls | not logged | each answered `BackendException` leaves a warning in `backend-*.log` (method, kind, message; never a secret) |
 | The tray's SSH configuration | written | not written |
 
 Sessions, history, subscriptions, settings, installs (scans, feeds, plans, freeze) and the runners' requests work as on a
 desktop. A server-mode backend answers with no `machineId` for its own data, as any backend does for its own computer;
-the local backend stamps the server's id on what it merges (R4).
+the local backend stamps the server's id on what it merges.
 
 ## The CLI's askpass question
 

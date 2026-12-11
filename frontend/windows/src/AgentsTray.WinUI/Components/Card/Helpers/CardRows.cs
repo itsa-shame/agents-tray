@@ -37,7 +37,8 @@ public static class CardRows
         });
         parts.Add(session.FolderName);
         if (AgentKinds.HasSubscriptions(session.Agent) && accounts.Of(session.Agent).Count > 1
-                                                       && accounts.Find(session.AccountId) is { } account &&
+                                                       && accounts.Find(session.MachineId, session.AccountId) is
+                                                           { } account &&
                                                        account.Agent == session.Agent)
             parts.Add(texts.AccountName(account));
 

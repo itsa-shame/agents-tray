@@ -273,14 +273,18 @@ public struct PinnedSession: WireModel {
     public let title: String
     public let cwd: String
     public let lastActivity: Date
+    /// The machine the session ran on; nil = this computer. With the id it names the pin.
+    public let machineId: String?
 
-    public init(id: String, agent: AgentKind, accountId: String? = nil, title: String, cwd: String, lastActivity: Date) {
+    public init(id: String, agent: AgentKind, accountId: String? = nil, title: String, cwd: String, lastActivity: Date,
+                machineId: String? = nil) {
         self.id = id
         self.agent = agent
         self.accountId = accountId
         self.title = title
         self.cwd = cwd
         self.lastActivity = lastActivity
+        self.machineId = machineId
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -290,6 +294,7 @@ public struct PinnedSession: WireModel {
         case title
         case cwd
         case lastActivity
+        case machineId
     }
 
     public init(from decoder: any Decoder) throws {
@@ -300,6 +305,7 @@ public struct PinnedSession: WireModel {
         title = try container.decode(String.self, forKey: .title)
         cwd = try container.decode(String.self, forKey: .cwd)
         lastActivity = try container.decode(Date.self, forKey: .lastActivity)
+        machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -310,6 +316,7 @@ public struct PinnedSession: WireModel {
         try container.encode(title, forKey: .title)
         try container.encode(cwd, forKey: .cwd)
         try container.encode(lastActivity, forKey: .lastActivity)
+        try container.encodeIfPresent(machineId, forKey: .machineId)
     }
 }
 

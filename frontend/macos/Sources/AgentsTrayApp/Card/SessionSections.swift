@@ -47,8 +47,11 @@ struct SessionLine: View {
             }
             Spacer(minLength: CardStyle.gap)
             if hovered {
-                RowButton(id: "focus", symbol: "macwindow", help: model.texts.goToWindow) { model.focus(row) }
-                RowButton(id: "open-folder", symbol: "folder", help: model.texts.openFolder) { model.openFolder(row.cwd) }
+                // A server's session has no window here yet and its folder is the server's: Stop only.
+                if row.isLocal {
+                    RowButton(id: "focus", symbol: "macwindow", help: model.texts.goToWindow) { model.focus(row) }
+                    RowButton(id: "open-folder", symbol: "folder", help: model.texts.openFolder) { model.openFolder(row.cwd) }
+                }
                 RowButton(id: "stop", symbol: "stop.circle", help: model.texts.stopSession) { model.stop(row) }
             }
             VStack(alignment: .trailing, spacing: 3) {
@@ -66,12 +69,15 @@ struct SessionLine: View {
         .onHover { hovered = $0 }
         .help(row.tip)
         .contextMenu {
-            Button(model.texts.goToWindow) { model.focus(row) }
-            Button(model.texts.openFolder) { model.openFolder(row.cwd) }
-            Divider()
+            if row.isLocal {
+                Button(model.texts.goToWindow) { model.focus(row) }
+                Button(model.texts.openFolder) { model.openFolder(row.cwd) }
+                Divider()
+            }
             Button(model.texts.stopSession) { model.stop(row) }
         }
-        .control("session:\(row.sessionId.isEmpty ? "codex-\(row.pid)" : row.sessionId)", text: row.title,
+        .control("session:\(row.machineId.map { $0 + "/" } ?? "")\(row.sessionId.isEmpty ? "codex-\(row.pid)" : row.sessionId)",
+                 text: row.title,
                  model: [
                      "Row.Title": .string(row.title), "Row.Working": .bool(row.working),
                      "Row.PercentText": .string(row.percentText), "Row.Details": .string(row.details),
@@ -164,7 +170,7 @@ struct RecentLine: View {
             Button(texts.resume, action: resume)
             Button(row.isPinned ? texts.unpinSession : texts.pinSession, action: togglePin)
         }
-        .control("recent:\(row.sessionId)", text: row.title,
+        .control("recent:\(row.id)", text: row.title,
                  model: ["Row.Title": .string(row.title), "Row.IsPinned": .bool(row.isPinned),
                          "Row.Details": .string(row.details), "Row.SessionId": .string(row.sessionId),
                          "Row.Cwd": .string(row.cwd)],

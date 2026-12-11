@@ -22,7 +22,8 @@ public enum CardRows {
         }
         parts.append(statusText(session, texts))
         parts.append(session.folderName)
-        if accounts.of(session.agent).count > 1, let account = accounts.find(session.accountId),
+        if accounts.of(session.agent).count > 1,
+           let account = accounts.find(machineId: session.machineId, id: session.accountId),
            account.agent == session.agent
         {
             parts.append(texts.accountName(account))

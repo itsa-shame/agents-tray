@@ -10,7 +10,7 @@ namespace AgentsTray.Backend.Machines;
 ///     A setup's and an update's last check through the connection every later one makes (<see cref="ServerConnector" />):
 ///     the service user's key, <c>relay</c>, <c>hello</c>, the protocol and the build.
 /// </summary>
-public sealed class ServerVerifier(ServerConnector connector) : IServerVerifier
+public sealed class ServerVerifier(IServerConnector connector) : IServerVerifier
 {
     public async Task<string> VerifyAsync(ServerMachine server, CancellationToken cancel)
     {

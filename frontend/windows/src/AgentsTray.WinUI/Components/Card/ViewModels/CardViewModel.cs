@@ -440,7 +440,7 @@ public sealed partial class CardViewModel : ObservableObject
     private IReadOnlyList<RecentItem> _recent = [];
     private IReadOnlyList<RecentSession> _recentSessions = [];
     private bool _searching;
-    private string? _selectedAccountId;
+    private string? _selectedKey;
     private string _sessionCount = "";
     private string _sessionSummary = "";
     private IReadOnlyList<SessionItem> _sessions = [];
@@ -499,10 +499,10 @@ public sealed partial class CardViewModel : ObservableObject
         ConfirmAddCommand = new RelayCommand(async () => await ConfirmAddAsync(actions), () => !Busy);
     }
 
-    /// <summary>A tile's look as saved, for its menu.</summary>
-    public TileLook LookOf(string id)
+    /// <summary>A tile's look as saved, for its menu; <paramref name="key" /> is the tile's subscription key.</summary>
+    public TileLook LookOf(string key)
     {
-        return _looks.For(id);
+        return _looks.For(key);
     }
 
     /// <summary>The view menu: shows the subscriptions as <paramref name="view" /> and saves the choice.</summary>
@@ -525,7 +525,7 @@ public sealed partial class CardViewModel : ObservableObject
         _view = state.Config.SubscriptionView;
         _looks = state.Config.Tiles;
         var rows = AccountRows(snapshot, state, showAgent, LaunchApps);
-        var shown = rows.Where(row => !_looks.IsHidden(row.Id)).ToList();
+        var shown = rows.Where(row => !_looks.IsHidden(row.Key)).ToList();
         ShowAccounts(shown);
         HiddenTileCount = rows.Count - shown.Count;
         Raise(nameof(AllTilesHidden));
@@ -552,8 +552,9 @@ public sealed partial class CardViewModel : ObservableObject
         Search.ApplyConfig(state.Config.History, state.Config.PinnedSessions, accounts);
         Settings.SetKnownFolders(KnownFolders());
 
-        // The settings list every subscription, hidden tiles too (that is where they come back).
-        Settings.Apply(state, rows, snapshot.Installed, snapshot.SignedIn);
+        // The settings list every subscription of this computer, hidden tiles too (that is where they come back); a
+        // server's have their place in the machines' pages (a later stage).
+        Settings.Apply(state, rows.Where(row => row.IsLocal).ToList(), snapshot.Installed, snapshot.SignedIn);
     }
 
     public void CloseSearch()
@@ -568,21 +569,21 @@ public sealed partial class CardViewModel : ObservableObject
     }
 
     /// <summary>A tile's menu: hides the tile at once (the next refresh drops it from the card).</summary>
-    public void HideTile(string id)
+    public void HideTile(string key)
     {
-        _actions?.SetTileLook(MachineOf(id), id, LookOf(id) with { Hidden = true });
+        if (TileOf(key) is { } tile) _actions?.SetTileLook(tile.MachineId, tile.Id, LookOf(key) with { Hidden = true });
     }
 
     /// <summary>A tile's menu: its background.</summary>
-    public void SetTileColor(string id, TileColor color)
+    public void SetTileColor(string key, TileColor color)
     {
-        _actions?.SetTileLook(MachineOf(id), id, LookOf(id) with { Color = color });
+        if (TileOf(key) is { } tile) _actions?.SetTileLook(tile.MachineId, tile.Id, LookOf(key) with { Color = color });
     }
 
-    /// <summary>The machine of the tile's subscription; null = this computer.</summary>
-    private string? MachineOf(string id)
+    /// <summary>The tile of a subscription key (<see cref="AccountRow.Key" />); null when it is not on the card.</summary>
+    public AccountRow? TileOf(string key)
     {
-        return Accounts.FirstOrDefault(item => item.Row.Id == id)?.Row.MachineId;
+        return Accounts.FirstOrDefault(item => item.Row.Key == key)?.Row;
     }
 
     /// <summary>The view menu: every hidden tile back.</summary>
@@ -609,10 +610,11 @@ public sealed partial class CardViewModel : ObservableObject
     }
 
     /// <summary>
-    ///     Every subscription of every installed agent (its executable found), Claude's first; an agent that is not installed
-    ///     shows none, whatever subscriptions it has. A main subscription that is not signed in yet shows too: "New agent" on
-    ///     it starts the agent, which asks for the sign-in. A subscription is the default when its agent is the default agent
-    ///     and it is that agent's default subscription.
+    ///     Every subscription of every agent installed on its machine (its executable found there), Claude's first, this
+    ///     computer's before a server's; an agent that is not installed shows none, whatever subscriptions it has. A main
+    ///     subscription that is not signed in yet shows too: "New agent" on it starts the agent, which asks for the sign-in.
+    ///     A subscription is the default when its agent is the default agent and it is that agent's default subscription.
+    ///     What a tile shows of a server's subscription comes from that server (its usage, plan and configurations).
     /// </summary>
     /// <param name="apps">The launch methods found (each tile's icon); null while they are not known.</param>
     private static List<AccountRow> AccountRows(SessionsSnapshot snapshot, IBackendState state, bool showAgent,
@@ -622,16 +624,19 @@ public sealed partial class CardViewModel : ObservableObject
         var accounts = state.Accounts;
         var defaultAgent = AgentKinds.LaunchDefault(state.Config.DefaultAgent, snapshot.Installed);
         return AgentKinds.All
-            .Where(snapshot.Installed.Contains)
             .SelectMany(accounts.Of)
+            .Where(account => snapshot.InstalledOn(account.MachineId).Contains(account.Agent))
             .Select(account =>
             {
-                var usage = snapshot.Usage.GetValueOrDefault(account.Id);
-                var plan = account.Agent == AgentKind.Claude ? account.IsMain ? snapshot.MainPlan : null : usage?.Plan;
-                var isDefault = defaultAgent == account.Agent && account.Id == accounts.DefaultFor(account.Agent).Id;
-                var config = state.Config.LaunchConfigs.For(account.Agent).ForSubscription(account.Id)?.Name ?? "";
+                var usage = snapshot.UsageOf(account);
+                var plan = account.Agent == AgentKind.Claude
+                    ? account.IsMain ? snapshot.MainPlanOf(account.MachineId) : null
+                    : usage?.Plan;
+                var isDefault = defaultAgent == account.Agent && account.Key == accounts.DefaultFor(account.Agent).Key;
+                var config = state.LaunchConfigsOf(account.MachineId, account.Agent).ForSubscription(account.Id)?.Name ??
+                             "";
                 var app = apps?.Find(apps.Resolve(
-                    state.Config.LaunchMethods.ForSubscription(account.Agent, account.Id)));
+                    state.Config.LaunchMethods.ForSubscription(account.Agent, account.Key)));
                 return CardRows.Account(account, plan, usage, isDefault, texts, snapshot.Now, showAgent) with
                 {
                     ConfigName = config,
@@ -652,15 +657,15 @@ public sealed partial class CardViewModel : ObservableObject
     /// </summary>
     private void ShowAccounts(IReadOnlyList<AccountRow> rows)
     {
-        var selected = rows.FirstOrDefault(row => row.Id == _selectedAccountId) ??
+        var selected = rows.FirstOrDefault(row => row.Key == _selectedKey) ??
                        rows.FirstOrDefault(row => row.IsDefault) ?? rows.FirstOrDefault();
-        var selectionMoved = selected?.Id != _selectedAccountId;
-        _selectedAccountId = selected?.Id;
+        var selectionMoved = selected?.Key != _selectedKey;
+        _selectedKey = selected?.Key;
 
         var layout = TileLayout.For(rows.Count, ViewFor(rows.Count));
         var icons = layout.Mode == TileMode.TwoRows;
-        Accounts = rows.Select(row => new AccountItem(row, row.Id == _selectedAccountId, _rows, T)
-            { Icon = icons, Tint = _looks.For(row.Id).Color }).ToList();
+        Accounts = rows.Select(row => new AccountItem(row, row.Key == _selectedKey, _rows, T)
+            { Icon = icons, Tint = _looks.For(row.Key).Color }).ToList();
         if (selectionMoved || layout.Mode != TileMode)
             _tilePage = selected is null ? 0 : layout.PageOf(rows.ToList().IndexOf(selected));
 
@@ -708,9 +713,9 @@ public sealed partial class CardViewModel : ObservableObject
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    private void SelectAccount(string id)
+    private void SelectAccount(string key)
     {
-        _selectedAccountId = id;
+        _selectedKey = key;
         ShowAccounts(Accounts.Select(item => item.Row).ToList());
     }
 

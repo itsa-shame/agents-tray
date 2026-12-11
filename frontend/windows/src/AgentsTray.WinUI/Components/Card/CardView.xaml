@@ -179,11 +179,13 @@
                                                                 HorizontalAlignment="Right" VerticalAlignment="Center"
                                                                 Visibility="Collapsed" controls:Hover.Role="Reveal">
                                                         <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Window}"
+                                                                             Visibility="{x:Bind Row.IsLocal}"
                                                                              AutomationProperties.AutomationId="focus"
                                                                              Command="{x:Bind Commands.Focus}"
                                                                              CommandParameter="{x:Bind Row}"
                                                                              ToolTipService.ToolTip="{x:Bind T.GoToWindow}" />
                                                         <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Folder}"
+                                                                             Visibility="{x:Bind Row.IsLocal}"
                                                                              AutomationProperties.AutomationId="open-folder"
                                                                              Command="{x:Bind Commands.OpenFolder}"
                                                                              CommandParameter="{x:Bind Row.Cwd}"

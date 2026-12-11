@@ -24,6 +24,19 @@ public sealed class SshCommandLineTests
     }
 
     [Fact]
+    public void A_terminal_s_ssh_asks_for_a_terminal_on_the_server_through_the_tray_s_configuration()
+    {
+        var spec = SshCommandLine.Terminal(Ssh, new SshTarget(Config, "agents-tray-build"),
+            new RemoteCommand("exec '/home/agents-tray/.local/bin/claude' 'setup-token'"));
+
+        Assert.Equal(Ssh, spec.FileName);
+        Assert.Equal(
+            ["-F", Config, "-t", "agents-tray-build", "--", "exec '/home/agents-tray/.local/bin/claude' 'setup-token'"],
+            spec.Arguments);
+        Assert.DoesNotContain("BatchMode=yes", spec.Arguments);
+    }
+
+    [Fact]
     public void A_password_login_asks_the_tray_s_cli_with_strict_host_keys_and_no_key_tried()
     {
         var askpass = AskpassEnvironment.For("/opt/agents-tray/agents-tray-cli", "ab12", "/home/user/.local/share/AgentsTray/backend");

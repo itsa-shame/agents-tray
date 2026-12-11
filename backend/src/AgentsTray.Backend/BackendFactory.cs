@@ -14,6 +14,7 @@ using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Launch;
 using AgentsTray.Core.Services.Launch.Apps;
+using AgentsTray.Core.Services.Launch.Commands;
 using AgentsTray.Core.Services.Launch.Ide;
 using AgentsTray.Core.Services.Launch.Terminals;
 using AgentsTray.Core.Services.Launch.Helpers;
@@ -38,6 +39,7 @@ using AgentsTray.Core.Services.Subscriptions.Protection;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Config;
 using ServerMachine = AgentsTray.Domain.Config.Machines.Machine;
+using AgentsTray.Domain.Processes;
 using AgentsTray.Protocol;
 using Microsoft.Extensions.Logging;
 
@@ -90,7 +92,7 @@ public static class BackendFactory
             demo is null ? null : () => DemoLaunchApps.For(options.Os, demo.Home));
         var ideHelpers = new IdeHelperHub(options.Os, IdeLaunchPasses.PickUpTime, loggers.CreateLogger<IdeHelperHub>());
         var launches = new LaunchService(agents, settings, cli,
-            new ProcessLauncher(options.Os, loggers.CreateLogger<ProcessLauncher>()),
+            new ProcessLauncher(options.Os, loggers.CreateLogger<ProcessLauncher>(), options.StartProcess),
             loggers.CreateLogger<LaunchService>(), launchApps, ideHelpers);
         var sessionSource = (ISessionSource?)demo ?? LiveSessions(options, agents, subscriptions, installations, state.Paths, loggers);
         var runners = new RunnerRegistry(ProcessInspectors.For(options.Os).ParentId);
@@ -98,30 +100,39 @@ public static class BackendFactory
             loggers.CreateLogger<RunnerActions>());
 
         var launchWatch = new LaunchWatch(options.Os, TimeProvider.System, loggers.CreateLogger<LaunchWatch>());
-        var machines = new MachineGuard(() => state.Config.Machines);
         var remote = new RemoteService(state.Paths, options.Os, options.SshUserFiles, () => state.Config.Machines,
             new ProcessCommandRunner(KeyScanTimeout), options.CliPath,
             options.InstanceDir ?? Path.Combine(state.Paths.DataDir, BackendProtocol.InstanceFolder), loggers);
+        // A server reaches no other machine; a screenshot run reaches none.
+        var connector = new ServerConnector(remote, loggers);
+        var links = server || demo is not null ? null : new MachineLinks(state, connector, options.Time, loggers);
+        var router = new MachineRouter(() => state.Config.Machines, links);
+        var commands = Commands(options, agents, settings, cli, server);
         // A server reaches no other machine; a screenshot run touches no file.
         var sshConfig = server || demo is not null
             ? null
             : new SshConfigSync(state, remote, loggers.CreateLogger<SshConfigSync>());
         var localName = demo is null ? Environment.MachineName : DemoData.MachineName;
-        var setup = server || demo is not null ? null : ServerSetup(options, state, remote, agents, loggers);
+        var setup = server || demo is not null ? null : ServerSetup(options, state, remote, connector, agents, loggers);
         var watch = setup is null
             ? null
             : new MachinesWatch(state, () => [ServerMachine.Local(localName), .. state.Config.Machines.Items]);
+        var published = new MergedState(state, opened.Saved, links);
         var parts = new BackendParts(
-            new BackendState(state, opened.Saved),
-            new MachinesApi(localName, () => state.Config.Machines, setup, watch),
+            published,
+            new MachinesApi(localName, () => state.Config.Machines, setup, watch, links),
             new SessionsApi(sessionSource, runnerActions,
-                new SessionStopper(options.Os, runnerActions, loggers.CreateLogger<SessionStopper>()), machines),
-            new SubscriptionsApi(subscriptions, machines),
-            new SettingsApi(settings, machines),
-            new InstallationsApi(installations, machines),
-            server ? new ServerLaunchApi() : new LaunchApi(launches, state.Paths.DataDir, launchWatch, machines),
+                new SessionStopper(options.Os, runnerActions, loggers.CreateLogger<SessionStopper>()), router, links,
+                options.Time),
+            new SubscriptionsApi(subscriptions, router, () => published.Accounts),
+            new SettingsApi(settings, router),
+            new InstallationsApi(installations, router),
+            server
+                ? new ServerLaunchApi(commands)
+                : new LaunchApi(launches, state.Paths.DataDir, launchWatch, router,
+                    new ServerTerminals(router, remote, launches, loggers.CreateLogger<ServerTerminals>()), commands),
             state, opened.Saved, sessionSource, installations, runners, runnerActions, ideHelpers, launchWatch, remote,
-            options.Mode, sshConfig);
+            options.Mode, sshConfig, links, agents, cli);
         return new LocalBackend(parts, loggers.CreateLogger<LocalBackend>());
     }
 
@@ -129,14 +140,29 @@ public static class BackendFactory
     ///     Setting servers up (a desktop's backend only): the user's keys in <c>~/.ssh</c> (or the folder the options
     ///     name), this tray's archives, the install id in the data folder, the build every server part must be of.
     /// </summary>
+    /// <summary>
+    ///     What this machine's terminals would run (<c>launch.*Command</c>): a server's with its PATH (the tray's
+    ///     <c>~/.local/bin</c> first, as its host set it), a desktop's with nothing added.
+    /// </summary>
+    private static MachineCommands Commands(BackendOptions options, IAgentsService agents, SettingsService settings,
+        TrayCli cli, bool server)
+    {
+        var home = Host.HomeDirectory();
+        IReadOnlyDictionary<string, string?> environment = server
+            ? new Dictionary<string, string?> { ["PATH"] = Environment.GetEnvironmentVariable("PATH") }
+            : ProcessStartSpec.NoEnvironment;
+        return new MachineCommands(agents, () => settings.Config.Versions, cli, home,
+            MachineCommands.UserEnvironmentOf(options.Os, home), environment);
+    }
+
     private static ServerSetupService ServerSetup(BackendOptions options, AppState state, IRemoteService remote,
-        IAgentsService agents, ILoggerFactory loggers)
+        IServerConnector connector, IAgentsService agents, ILoggerFactory loggers)
     {
         var logger = loggers.CreateLogger<ServerSetupService>();
         var keys = new PublicKeys(options.SshKeyFolder ?? Path.Combine(Host.HomeDirectory(), ".ssh"));
         var context = new SetupContext(remote, new SshProcessRunner(logger, options.SetupEnvironment),
             new MachineStore(state, loggers.CreateLogger<MachineStore>()),
-            new ServerVerifier(new ServerConnector(remote, loggers)),
+            new ServerVerifier(connector),
             new ServerArchives(options.ServerArchives, BackendBuild.Current.Split('+')[0]),
             new InstallId(state.Paths.InstallIdFile, logger), BackendBuild.Current,
             kind => agents.Find(kind).Installation.Installer, new SetupSessions(TimeProvider.System), logger);

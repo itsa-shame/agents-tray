@@ -47,6 +47,29 @@ public class InstallTerminalTests
     }
 
     [Fact]
+    public void A_server_s_command_opens_in_each_os_s_terminal_with_ssh_and_its_words_as_they_are()
+    {
+        string[] ssh = ["-F", "/x/config", "-t", "agents-tray-build", "--", "exec '/home/agents-tray/.local/bin/claude' 'setup-token'"];
+
+        var windows = new WindowsTerminalCommands().ForCommand(@"C:\Windows\System32\OpenSSH\ssh.exe",
+            ["-F", @"C:\Users\user\AppData\Local\AgentsTray\ssh\config", .. ssh[2..]], @"C:\Users\user", true);
+        var linux = new LinuxTerminalCommands("foot").ForCommand("/usr/bin/ssh", ssh, "/home/user", false);
+        var macKeeps = new MacTerminalCommands().ForCommand("/usr/bin/ssh", ssh, "/Users/user", true).Arguments;
+        var macCloses = new MacTerminalCommands().ForCommand("/usr/bin/ssh", ssh, "/Users/user", false).Arguments;
+
+        Assert.Equal(["-w", "new", "new-tab", "-d", @"C:\Users\user", @"C:\Windows\System32\OpenSSH\ssh.exe", "-F",
+            @"C:\Users\user\AppData\Local\AgentsTray\ssh\config", .. ssh[2..]], windows.Arguments);
+        Assert.Equal(["/usr/bin/ssh", .. ssh], linux.Arguments);
+        Assert.Equal("/home/user", linux.WorkingDirectory);
+        Assert.EndsWith("exec '/usr/bin/ssh' '-F' '/x/config' '-t' 'agents-tray-build' '--' " +
+                        @"'exec '\''/home/agents-tray/.local/bin/claude'\'' '\''setup-token'\'''", macKeeps[^1]);
+        Assert.DoesNotContain("tell application \"Terminal\" to close window id w", macKeeps);
+        Assert.Contains("tell application \"Terminal\" to close window id w", macCloses);
+        Assert.Throws<ArgumentException>(() =>
+            new WindowsTerminalCommands().ForCommand(@"C:\ssh.exe", ["a;b"], @"C:\Users\user", false));
+    }
+
+    [Fact]
     public void On_macos_an_install_or_switch_window_closes_when_its_command_ends_but_an_agent_s_stays()
     {
         const string cli = "/Users/user/Library/Application Support/AgentsTray/bin/agents-tray-cli";

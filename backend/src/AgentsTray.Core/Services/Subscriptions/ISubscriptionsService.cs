@@ -18,6 +18,12 @@ public interface ISubscriptionsService
 
     AccountsChange SetDefault(string id);
 
+    /// <summary>
+    ///     A server's subscription made the default of its agent (the local user's choice, saved here by its key); the
+    ///     caller found it among the server's.
+    /// </summary>
+    AccountsChange SetDefaultTo(Account account);
+
     /// <summary>Removes the subscription; its folder (Codex, Antigravity) stays until <see cref="DeleteFolderAsync" />.</summary>
     AccountsChange Remove(string id);
 

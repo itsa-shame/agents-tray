@@ -1,4 +1,5 @@
 using AgentsTray.Domain.Agents;
+using AgentsTray.Protocol;
 using AgentsTray.WinUI.Common.Platform;
 using AgentsTray.WinUI.Components.Menus;
 using AgentsTray.WinUI.Components.Settings.Models;
@@ -21,10 +22,11 @@ internal sealed partial class TrayController
         _viewModel.ViewMenuRequested += (_, _) => ShowCardMenu(
             TrayMenus.SubscriptionViews(_state.Texts, _viewModel.TileMode, _viewModel.ChooseView,
                 _viewModel.HiddenTileCount, _viewModel.ShowAllTiles, ShowTileSettings));
-        _viewModel.TileMenuRequested += (_, id) => ShowCardMenu(
-            TrayMenus.Tile(_state.Texts, _viewModel.LookOf(id), () => _viewModel.HideTile(id),
-                color => _viewModel.SetTileColor(id, color), ShowTileSettings, TileConfigMenu(id), TileLaunchMenu(id)));
-        _viewModel.ConfigMenuRequested += (_, id) => ShowCardMenu(TileConfigMenu(id));
+        _viewModel.TileMenuRequested += (_, key) => ShowCardMenu(
+            TrayMenus.Tile(_state.Texts, _viewModel.LookOf(key), () => _viewModel.HideTile(key),
+                color => _viewModel.SetTileColor(key, color), ShowTileSettings, TileConfigMenu(key),
+                TileLaunchMenu(key)));
+        _viewModel.ConfigMenuRequested += (_, key) => ShowCardMenu(TileConfigMenu(key));
         _viewModel.FoldersMenuRequested += (_, _) => ShowFoldersMenu();
     }
 
@@ -56,32 +58,35 @@ internal sealed partial class TrayController
             new FolderMenuActions(folder => _actions.NewAgent(tile, folder), () => _ = _actions.ChooseFolderAsync(tile),
                 _actions.PinFolder, () => _ = _actions.ChoosePinnedFolderAsync())
             {
-                Configurations = TileConfigMenu(tile.Id),
-                LaunchMethods = TileLaunchMenu(tile.Id)
+                Configurations = TileConfigMenu(tile.Key),
+                LaunchMethods = TileLaunchMenu(tile.Key)
             }));
     }
 
-    /// <summary>A tile's "Configuration" entries: its own choice of its agent's configurations, saved at once.</summary>
-    private IReadOnlyList<MenuEntry> TileConfigMenu(string id)
+    /// <summary>
+    ///     A tile's "Configuration" entries: its own choice of its agent's configurations (a server's subscription among
+    ///     the server's), saved at once; <paramref name="key" /> is the tile's subscription key.
+    /// </summary>
+    private IReadOnlyList<MenuEntry> TileConfigMenu(string key)
     {
-        var agent = _viewModel.Accounts.FirstOrDefault(item => item.Row.Id == id)?.Row.Agent ?? AgentKind.Claude;
-        return TrayMenus.TileConfig(_state.Texts, _state.Config.LaunchConfigs.For(agent), id,
-            choice => _actions.SetSubscriptionConfig(agent, id, choice),
+        if (_viewModel.TileOf(key) is not { } tile) return [];
+
+        return TrayMenus.TileConfig(_state.Texts, _state.LaunchConfigsOf(tile.MachineId, tile.Agent), tile.Id,
+            choice => _actions.SetSubscriptionConfig(tile.MachineId, tile.Agent, tile.Id, choice),
             () => ShowSettingsPage(SettingsPageId.Configurations));
     }
 
     /// <summary>A tile's "Launch in" entries: its own launch method, saved at once; null while the apps are not known.</summary>
-    private IReadOnlyList<MenuEntry>? TileLaunchMenu(string id)
+    private IReadOnlyList<MenuEntry>? TileLaunchMenu(string key)
     {
-        if (_viewModel.LaunchApps is not { } apps) return null;
+        if (_viewModel.LaunchApps is not { } apps || _viewModel.TileOf(key) is not { } tile) return null;
 
-        var agent = _viewModel.Accounts.FirstOrDefault(item => item.Row.Id == id)?.Row.Agent ?? AgentKind.Claude;
-        return TrayMenus.TileLaunch(_state.Texts, apps, _state.Config.LaunchMethods, agent, id,
-            choice => _actions.SetSubscriptionLaunch(agent, id, choice),
+        return TrayMenus.TileLaunch(_state.Texts, apps, _state.Config.LaunchMethods, tile.Agent, tile.Key,
+            choice => _actions.SetSubscriptionLaunch(tile.MachineId, tile.Agent, tile.Id, choice),
             () =>
             {
                 ShowSettingsPage(SettingsPageId.Method);
-                _viewModel.Settings.ShowMethodsOf(agent, id);
+                _viewModel.Settings.ShowMethodsOf(tile.Agent, tile.Id);
             });
     }
 }

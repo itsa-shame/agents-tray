@@ -2,6 +2,7 @@ using AgentsTray.Client;
 using AgentsTray.Core.Services.Remote;
 using AgentsTray.Core.Services.Remote.Models;
 using AgentsTray.Core.Services.Remote.Ssh;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Models;
 using AgentsTray.Protocol.Rpc;
@@ -82,7 +83,8 @@ public sealed class SshRelayConnector(IRemoteService remote, ServerMachine serve
 
         return welcome.Build != BackendBuild.Current
             ? new ServerConnectException(ServerProblem.OtherBuild,
-                $"The server part is build {welcome.Build ?? "?"}, this tray {BackendBuild.Current}: it needs an update.")
+                $"The server part is build {welcome.Build ?? "?"}, this tray {BackendBuild.Current}: it needs an update.",
+                welcome.Build)
             : null;
     }
 

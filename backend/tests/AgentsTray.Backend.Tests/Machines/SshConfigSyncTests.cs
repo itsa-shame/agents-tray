@@ -127,6 +127,11 @@ public sealed class SshConfigSyncTests
             throw new NotSupportedException();
         }
 
+        public ProcessStartSpec TerminalCommand(ServerMachine server, RemoteCommand command)
+        {
+            throw new NotSupportedException();
+        }
+
         public bool IsTrusted(string address, int port, HostKey key)
         {
             throw new NotSupportedException();

@@ -3,6 +3,7 @@ tests/presentation/history/test_pager.py)."""
 
 from __future__ import annotations
 
+import dataclasses
 from functools import reduce
 
 from agents_tray.domain import pinned, sessions
@@ -61,3 +62,12 @@ def test_without_pins_the_newest_sessions_are_kept_in_order() -> None:
 
     assert [entry.session.session_id for entry in entries] == ["a", "b"]
     assert not any(entry.is_pinned for entry in entries)
+
+
+def test_a_server_s_pin_matches_the_server_s_session_only() -> None:
+    local = recent_session("a", 1, "Here")
+    remote = dataclasses.replace(recent_session("a", 2, "There"), machine_id="build-server")
+
+    entries = recent_list.compose([local, remote], pins(remote), set(), 5)
+
+    assert [(entry.session.title, entry.is_pinned) for entry in entries] == [("There", True), ("Here", False)]

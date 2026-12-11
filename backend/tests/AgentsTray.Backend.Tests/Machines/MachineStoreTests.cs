@@ -4,6 +4,8 @@ using AgentsTray.Core.Paths;
 using AgentsTray.Core.Services.ServerSetup.Failures;
 using AgentsTray.Core.Services.Settings.State;
 using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Machines;
@@ -52,6 +54,32 @@ public sealed class MachineStoreTests
         Assert.False(store.Remove("build"));
         Assert.True(_state.Config.Machines.IsEmpty);
         Assert.True(_state.Config.FolderMappings.IsEmpty);
+    }
+
+    [Fact]
+    public void A_forgotten_server_takes_the_local_choices_about_it_and_leaves_this_computer_s()
+    {
+        var store = new MachineStore(_state, NullLogger<MachineStore>.Instance);
+        store.Save(Build);
+        var pin = new PinnedSession("11111111-2222-4333-8444-555555555555", AgentKind.Codex, null, "Fix", "/home/user/site",
+            DateTimeOffset.UnixEpoch);
+        _state.UpdateConfig(_state.Config with
+        {
+            Tiles = TileLooks.None.With("build/main", new TileLook(true)).With("main", new TileLook(true)),
+            LaunchMethods = LaunchMethods.None.WithSubscription(AgentKind.Claude, "build/main", "kitty")
+                .WithSubscription(AgentKind.Claude, "main", "foot"),
+            PinnedSessions = PinnedSessions.None.Pin(pin).Pin(pin with { MachineId = "build" })
+        });
+        _state.UpdateAccounts(_state.Accounts.SetDefaultTo(new Account("main", "Main", true, null,
+            DateTimeOffset.UnixEpoch) { MachineId = "build" }).Value!);
+
+        store.Remove("build");
+
+        Assert.Equal(["main"], _state.Config.Tiles.Entries.Select(entry => entry.Key));
+        Assert.Equal("foot", _state.Config.LaunchMethods.ForSubscription(AgentKind.Claude, "main"));
+        Assert.Null(_state.Config.LaunchMethods.ChoiceOf(AgentKind.Claude, "build/main"));
+        Assert.Equal([null], _state.Config.PinnedSessions.Items.Select(item => item.MachineId));
+        Assert.Equal(AccountsState.MainId, _state.Accounts.DefaultAccountId);
     }
 
     [Theory]

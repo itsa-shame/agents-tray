@@ -68,6 +68,11 @@ internal sealed class FakeRemote : IRemoteService
         return ProcessStartSpec.Of("ssh", "server", server.Id, "--", command.Text);
     }
 
+    public ProcessStartSpec TerminalCommand(Machine server, RemoteCommand command)
+    {
+        return ProcessStartSpec.Of("ssh", "-t", server.Id, "--", command.Text);
+    }
+
     public bool IsTrusted(string address, int port, HostKey key)
     {
         return Trusted.Contains(key);

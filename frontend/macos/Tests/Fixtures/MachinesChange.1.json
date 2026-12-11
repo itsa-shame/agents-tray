@@ -13,7 +13,14 @@
         "user": "agents-tray",
         "identityFile": "/home/user/.ssh/id_ed25519"
       },
-      "knownBuild": "0.10.0+0123456789abcdef"
+      "knownBuild": "0.10.0+0123456789abcdef",
+      "connection": {
+        "state": "unreachable",
+        "since": "2026-11-17T12:00:20+00:00",
+        "problem": "unreachable",
+        "detail": "ssh: connect to host 203.0.113.10 port 22: Connection timed out",
+        "retryAt": "2026-11-17T12:03:50+00:00"
+      }
     }
   ]
 }

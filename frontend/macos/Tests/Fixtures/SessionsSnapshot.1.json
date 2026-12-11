@@ -50,6 +50,30 @@
       ],
       "observedAt": "2026-11-17T12:02:20+00:00",
       "plan": "Max 5x"
+    },
+    "build-server/codex": {
+      "accountId": "codex",
+      "windows": [
+        {
+          "window": "fiveHour",
+          "state": {
+            "percent": 12,
+            "resetsAt": "2026-11-17T16:03:20+00:00",
+            "isReset": false
+          }
+        },
+        {
+          "window": "weekly",
+          "state": {
+            "percent": 30,
+            "resetsAt": "2026-11-22T12:03:20+00:00",
+            "isReset": false
+          }
+        }
+      ],
+      "observedAt": "2026-11-17T11:59:20+00:00",
+      "plan": "Plus",
+      "machineId": "build-server"
     }
   },
   "mainPlan": "Max 5x",
@@ -77,5 +101,20 @@
   ],
   "signedIn": [
     "claude"
+  ],
+  "servers": [
+    {
+      "machineId": "build-server",
+      "readAt": "2026-11-17T12:03:15+00:00",
+      "installed": [
+        "claude",
+        "codex"
+      ],
+      "signedIn": [
+        "codex"
+      ],
+      "mainPlan": "Pro",
+      "stale": true
+    }
   ]
 }

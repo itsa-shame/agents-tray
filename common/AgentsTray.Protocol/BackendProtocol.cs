@@ -10,7 +10,8 @@ namespace AgentsTray.Protocol;
 public static class BackendProtocol
 {
     /// <summary>Raised on any change of a method's name, parameters or result.</summary>
-    public const int Version = 3;
+    /// <remarks>4: subscriptions named by machine and id in the settings and the scans (docs/protocol/README.md).</remarks>
+    public const int Version = 4;
 
     /// <summary>The folder (in the data folder) of the backend's lock and channel.</summary>
     public const string InstanceFolder = "backend";
@@ -104,6 +105,13 @@ public static class BackendProtocol
     public const string LaunchAutomaticTerminal = "launch.automaticTerminal";
     public const string LaunchApps = "launch.apps";
     public const string LaunchInstallHelper = "launch.installHelper";
+
+    // ILaunchApi: what a server's backend would run in a terminal; the local backend asks, clients do not.
+    public const string LaunchSetupTokenCommand = "launch.setupTokenCommand";
+    public const string LaunchSignInCommand = "launch.signInCommand";
+    public const string LaunchInstallCommand = "launch.installCommand";
+    public const string LaunchSwitchCommand = "launch.switchCommand";
+    public const string LaunchUninstallCommand = "launch.uninstallCommand";
 
     /// <summary>
     ///     The CLI's question before <c>run</c>: <c>{agent, account, config}</c>, answered with what that launch reads

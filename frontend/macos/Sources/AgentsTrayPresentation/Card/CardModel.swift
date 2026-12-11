@@ -10,7 +10,8 @@ public struct TileItem: Sendable, Hashable, Identifiable {
     /// Drawn as a small icon (two rows of icons) rather than a tile.
     public let isIcon: Bool
 
-    public var id: String { row.id }
+    /// The subscription's key: two machines' `main` are two tiles.
+    public var id: String { row.key }
 }
 
 /// The card's content: a tile per subscription (limit rings around the agent's mark, the selected tile's details;
@@ -70,7 +71,7 @@ public final class CardModel {
     public private(set) weak var actions: (any CardActions)?
     private var rows: [AccountRow] = []
     private var looks: TileLooks = [:]
-    private var selectedId: String?
+    private var selectedKey: String?
     private var chosenView: TileMode?
     private var lastCount: Int?
     private var recentSessions: [RecentSession] = []
@@ -96,7 +97,7 @@ public final class CardModel {
         looks = state.config.tiles
 
         let all = CardTiles.rows(snapshot, state: state, texts: texts, showAgent: showAgent, apps: launchApps)
-        let shown = all.filter { !looks.isHidden($0.id) }
+        let shown = all.filter { !looks.isHidden($0.key) }
         hiddenTileCount = all.count - shown.count
         show(shown)
 
@@ -120,13 +121,13 @@ public final class CardModel {
             }
     }
 
-    /// A tile's look as saved, for its menu.
-    public func look(of id: String) -> TileLook {
-        looks.look(for: id)
+    /// A tile's look as saved, for its menu; `key` is the tile's subscription key (`TileItem.id`).
+    public func look(of key: String) -> TileLook {
+        looks.look(for: key)
     }
 
-    public func select(_ id: String) {
-        selectedId = id
+    public func select(_ key: String) {
+        selectedKey = key
         show(rows)
     }
 
@@ -205,27 +206,27 @@ public final class CardModel {
                                choose: { [weak self] in self?.chooseView($0) }, actions: actions)
     }
 
-    /// A right click on a tile.
-    public func tileMenu(_ id: String) -> [MenuEntry] {
-        guard let actions, let state, let row = rows.first(where: { $0.id == id }) else { return [] }
-        return CardMenus.tile(row, look: look(of: id), configs: state.config.launchConfigs.configs(for: row.agent),
-                              texts: texts, actions: actions, launchMethods: launchMenu(id))
+    /// A right click on a tile (`key`: its subscription key).
+    public func tileMenu(_ key: String) -> [MenuEntry] {
+        guard let actions, let state, let row = rows.first(where: { $0.key == key }) else { return [] }
+        return CardMenus.tile(row, look: look(of: key), configs: state.launchConfigs(on: row.machineId, agent: row.agent),
+                              texts: texts, actions: actions, launchMethods: launchMenu(key))
     }
 
     /// A tile's "Launch in" entries: its own launch method; nil while the apps are not known.
-    public func launchMenu(_ id: String) -> [MenuEntry]? {
-        guard let actions, let state, let apps = launchApps, let row = rows.first(where: { $0.id == id }) else {
+    public func launchMenu(_ key: String) -> [MenuEntry]? {
+        guard let actions, let state, let apps = launchApps, let row = rows.first(where: { $0.key == key }) else {
             return nil
         }
-        return CardMenus.tileLaunch(apps, methods: state.config.launchMethods, agent: row.agent, accountId: row.id,
-                                    texts: texts, actions: actions)
+        return CardMenus.tileLaunch(apps, methods: state.config.launchMethods, agent: row.agent,
+                                    machineId: row.machineId, accountId: row.id, texts: texts, actions: actions)
     }
 
     /// The configuration in the selected tile's details.
-    public func configMenu(_ id: String) -> [MenuEntry] {
-        guard let actions, let state, let row = rows.first(where: { $0.id == id }) else { return [] }
-        return CardMenus.tileConfig(state.config.launchConfigs.configs(for: row.agent), agent: row.agent,
-                                    accountId: row.id, texts: texts, actions: actions)
+    public func configMenu(_ key: String) -> [MenuEntry] {
+        guard let actions, let state, let row = rows.first(where: { $0.key == key }) else { return [] }
+        return CardMenus.tileConfig(state.launchConfigs(on: row.machineId, agent: row.agent), agent: row.agent,
+                                    machineId: row.machineId, accountId: row.id, texts: texts, actions: actions)
     }
 
     /// The arrow beside New agent: the selected tile's agent in another folder.
@@ -234,7 +235,7 @@ public final class CardModel {
         return CardMenus.folders(state.config, texts: texts, recentFolders: recentFolders,
                                  start: { actions.newAgent(tile, folder: $0) },
                                  choose: { actions.chooseFolderAndStart(tile) }, actions: actions,
-                                 configurations: configMenu(tile.id), launchMethods: launchMenu(tile.id))
+                                 configurations: configMenu(tile.key), launchMethods: launchMenu(tile.key))
     }
 
     /// The menu-bar icon's menu.
@@ -282,17 +283,17 @@ public final class CardModel {
     /// page moves to the selected tile's only when the selection or the view changes.
     private func show(_ rows: [AccountRow]) {
         self.rows = rows
-        let selected = rows.first { $0.id == selectedId } ?? rows.first { $0.isDefault } ?? rows.first
-        let selectionMoved = selected?.id != selectedId
-        selectedId = selected?.id
+        let selected = rows.first { $0.key == selectedKey } ?? rows.first { $0.isDefault } ?? rows.first
+        let selectionMoved = selected?.key != selectedKey
+        selectedKey = selected?.key
 
         let layout = TileLayout.of(count: rows.count, view: viewFor(rows.count))
         tiles = rows.map {
-            TileItem(row: $0, isSelected: $0.id == selectedId, tint: looks.look(for: $0.id).color,
+            TileItem(row: $0, isSelected: $0.key == selectedKey, tint: looks.look(for: $0.key).color,
                      isIcon: layout.mode == .twoRows)
         }
         if selectionMoved || layout.mode != tileMode {
-            tilePage = selected.flatMap { tile in rows.firstIndex { $0.id == tile.id } }.map(layout.pageOf) ?? 0
+            tilePage = selected.flatMap { tile in rows.firstIndex { $0.key == tile.key } }.map(layout.pageOf) ?? 0
         }
         tilePage = layout.clampPage(tilePage)
         pageCount = layout.pageCount

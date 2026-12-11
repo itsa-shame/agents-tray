@@ -444,8 +444,10 @@ public struct SessionsSnapshot: WireModel {
     public let now: Date
     public let installed: [AgentKind]
     public let signedIn: [AgentKind]
+    /// Each server's part (what it has installed and signed in, its plan), in the order the servers were added.
+    public let servers: [ServerScan]
 
-    public init(sessions: [ActiveSession] = [], error: String? = nil, usage: [String: AccountUsage] = [:], mainPlan: String? = nil, recent: [RecentSession] = [], recentFolders: [String] = [], detailed: Bool, now: Date, installed: [AgentKind] = [], signedIn: [AgentKind] = []) {
+    public init(sessions: [ActiveSession] = [], error: String? = nil, usage: [String: AccountUsage] = [:], mainPlan: String? = nil, recent: [RecentSession] = [], recentFolders: [String] = [], detailed: Bool, now: Date, installed: [AgentKind] = [], signedIn: [AgentKind] = [], servers: [ServerScan] = []) {
         self.sessions = sessions
         self.error = error
         self.usage = usage
@@ -456,6 +458,7 @@ public struct SessionsSnapshot: WireModel {
         self.now = now
         self.installed = installed
         self.signedIn = signedIn
+        self.servers = servers
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -469,6 +472,7 @@ public struct SessionsSnapshot: WireModel {
         case now
         case installed
         case signedIn
+        case servers
     }
 
     public init(from decoder: any Decoder) throws {
@@ -483,6 +487,7 @@ public struct SessionsSnapshot: WireModel {
         now = try container.decode(Date.self, forKey: .now)
         installed = try container.decodeIfPresent([AgentKind].self, forKey: .installed) ?? []
         signedIn = try container.decodeIfPresent([AgentKind].self, forKey: .signedIn) ?? []
+        servers = try container.decodeIfPresent([ServerScan].self, forKey: .servers) ?? []
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -497,6 +502,61 @@ public struct SessionsSnapshot: WireModel {
         try container.encode(now, forKey: .now)
         try container.encode(installed, forKey: .installed)
         try container.encode(signedIn, forKey: .signedIn)
+        try container.encode(servers, forKey: .servers)
+    }
+}
+
+/// AgentsTray.Domain.Sessions.ServerScan
+public struct ServerScan: WireModel {
+    public let machineId: String
+    public let readAt: Date
+    public let installed: [AgentKind]
+    public let signedIn: [AgentKind]
+    public let mainPlan: String?
+    public let error: String?
+    public let stale: Bool
+
+    public init(machineId: String, readAt: Date, installed: [AgentKind] = [], signedIn: [AgentKind] = [],
+                mainPlan: String? = nil, error: String? = nil, stale: Bool = false) {
+        self.machineId = machineId
+        self.readAt = readAt
+        self.installed = installed
+        self.signedIn = signedIn
+        self.mainPlan = mainPlan
+        self.error = error
+        self.stale = stale
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case machineId
+        case readAt
+        case installed
+        case signedIn
+        case mainPlan
+        case error
+        case stale
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        machineId = try container.decode(String.self, forKey: .machineId)
+        readAt = try container.decode(Date.self, forKey: .readAt)
+        installed = try container.decodeIfPresent([AgentKind].self, forKey: .installed) ?? []
+        signedIn = try container.decodeIfPresent([AgentKind].self, forKey: .signedIn) ?? []
+        mainPlan = try container.decodeIfPresent(String.self, forKey: .mainPlan)
+        error = try container.decodeIfPresent(String.self, forKey: .error)
+        stale = try container.decode(Bool.self, forKey: .stale)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(machineId, forKey: .machineId)
+        try container.encode(readAt, forKey: .readAt)
+        try container.encode(installed, forKey: .installed)
+        try container.encode(signedIn, forKey: .signedIn)
+        try container.encodeIfPresent(mainPlan, forKey: .mainPlan)
+        try container.encodeIfPresent(error, forKey: .error)
+        try container.encode(stale, forKey: .stale)
     }
 }
 
