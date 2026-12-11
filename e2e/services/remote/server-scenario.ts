@@ -16,7 +16,10 @@ export interface ServerScenario {
   readonly os?: ScenarioOs;
   /** What the probe names missing; setup's packages step adds them. */
   readonly missingPackages?: readonly string[];
-  /** An install record found on the server before setup; `owner: 'self'` is this tray install's. */
+  /**
+   * An install record found on the server before setup; `owner: 'self'` is this tray install's, another install's is
+   * its id (32 hex digits); an owner that is neither makes a record that does not read (broken).
+   */
   readonly existing?: ScenarioRecord | null;
   /** An account named like the service user that no record names. */
   readonly serviceUserTaken?: boolean;
@@ -36,6 +39,20 @@ export interface ServerScenario {
   readonly agents?: Readonly<Record<string, string>>;
   /** A played backend's usage by subscription id: `{ main: { fiveHour: 42, weekly: 17, plan: 'max' } }`. */
   readonly usage?: Readonly<Record<string, { readonly fiveHour?: number; readonly weekly?: number; readonly plan?: string }>>;
+  /**
+   * A played backend's finished sessions (`sessions.history`), as the protocol's RecentSession: the session's id, title,
+   * folder (the copy's server path), last activity (ISO time) and agent. A real backend reads its agents' files instead.
+   */
+  readonly history?: readonly ScenarioRecent[];
+}
+
+/** A finished session a played backend lists (RecentSession on the wire). */
+export interface ScenarioRecent {
+  readonly sessionId: string;
+  readonly title: string;
+  readonly cwd: string;
+  readonly lastActivity: string;
+  readonly agent?: 'claude' | 'codex' | 'antigravity';
 }
 
 export interface ScenarioLogin {

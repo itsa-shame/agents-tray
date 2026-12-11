@@ -32,6 +32,17 @@ public class AddMachineViewModelTests
     }
 
     [Fact]
+    public void The_step_header_names_each_step_by_its_id_the_current_one_marked()
+    {
+        var form = AtAccess();
+
+        Assert.Equal(["add-machine-step:Server", "add-machine-step:HostKey", "add-machine-step:Access",
+            "add-machine-step:Check", "add-machine-step:Install"], form.Steps.Select(step => step.Id));
+        Assert.Equal(AddMachineStep.Access, form.Steps.Single(step => step.IsCurrent).Step);
+        Assert.Equal([AddMachineStep.Server, AddMachineStep.HostKey], form.Steps.Where(step => step.IsDone).Select(step => step.Step));
+    }
+
+    [Fact]
     public void The_server_step_checks_address_port_login_and_key_file_as_ssh_reads_them()
     {
         var form = Form();
@@ -77,6 +88,23 @@ public class AddMachineViewModelTests
         _actions.TrustAnswers = true;
         form.TrustCommand.Execute(null);
         Assert.Equal(AddMachineStep.Access, form.Step);
+    }
+
+    [Fact]
+    public void Back_from_access_shows_the_key_just_trusted_as_trusted_and_goes_on_without_asking_again()
+    {
+        var form = AtAccess();
+        var trusts = 0;
+        _actions.Trusted += () => trusts++;
+
+        form.BackCommand.Execute(null);
+
+        Assert.Equal(AddMachineStep.HostKey, form.Step);
+        Assert.True(form.HostKeyTrusted);
+        Assert.False(form.HostKeyMoved);
+        form.TrustCommand.Execute(null);
+        Assert.Equal(AddMachineStep.Access, form.Step);
+        Assert.Equal(0, trusts);
     }
 
     [Fact]

@@ -217,7 +217,11 @@ public sealed partial class AddMachineViewModel
             if (offer.Failure is { } failure)
                 ShowFailure(failure);
             else if (offer.Trusted)
+            {
+                // Back from Access shows the key as trusted, with Next: it is not asked about again.
+                HostKeyTrusted = true;
                 EnterAccess();
+            }
             else
             {
                 HostKeyType = offer.KeyType ?? "";

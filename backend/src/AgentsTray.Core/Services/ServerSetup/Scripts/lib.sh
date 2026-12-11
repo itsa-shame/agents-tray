@@ -10,6 +10,7 @@ AT_HELPER_DIR=/usr/local/lib/agents-tray-remote
 AT_HELPER=$AT_HELPER_DIR/agents-tray-remote
 AT_SUDOERS=/etc/sudoers.d/agents-tray-remote
 AT_ROOT_JOBS=/run/agents-tray-remote/jobs
+AT_JOBS_LOCK=/run/lock/agents-tray-remote.lock
 AT_PACKAGES='tmux git bubblewrap ca-certificates curl procps libssl3'
 
 # A line the tray reads: agents-tray-<kind>: <text>.
@@ -261,10 +262,53 @@ at_stop_user() {
 # says it ended and exits with its code. Each run of a step names its job with a token: the same step of the same run
 # called again follows that job (or reports its end, or starts it again when it died); another run's token starts a new
 # job, after one still running has ended. Followers never remove a job's files: an orphaned one could take them from
-# the next.
+# the next. Only a finished clean removes root jobs' files, late (agents-tray-remote's at_job_after), under the root
+# jobs' lock that starting a root job takes too: a run started meanwhile keeps its folder and its files.
 
 at_job_dir() {
   if at_is_root; then echo "$AT_ROOT_JOBS"; else echo "$HOME/.local/lib/agents-tray/jobs"; fi
+}
+
+# at_job_locked <command> [args…]: as root, the command while holding the root jobs' lock; as the service user, as it
+# is (nothing removes its jobs late).
+at_job_locked() {
+  if at_is_root && command -v flock > /dev/null 2>&1 && mkdir -p "${AT_JOBS_LOCK%/*}"; then
+    { flock 9 && "$@"; } 9> "$AT_JOBS_LOCK"
+    return
+  fi
+  "$@"
+}
+
+# at_job_files <base> <token>: the files that start a job, its folder made first (again, when a finished clean has just
+# taken it away empty).
+at_job_files() {
+  mkdir -p "${1%/*}" && chmod 700 "${1%/*}" || return 1
+  cp "$0" "$1.sh" || return 1
+  rm -f "$1.pid"
+  : > "$1.log"
+  printf '%s\n' "$2" > "$1.token"
+  echo starting > "$1.status"
+}
+
+# at_job_tidy <base> <token>: under the lock, after a finished job (a clean): its own files unless another run of its
+# name has taken them, the files of jobs that ended before it started, then the folder and the one above it if nothing
+# else is left in them. A job started since keeps its files.
+at_job_tidy() {
+  at_tbase=$1 at_ttoken=$2
+  at_tdir=${at_tbase%/*}
+  for at_tstatus in "$at_tdir"/*.status; do
+    [ -f "$at_tstatus" ] || continue
+    at_tb=${at_tstatus%.status}
+    [ "$at_tb" != "$at_tbase" ] || continue
+    [ "$at_tstatus" -nt "$at_tbase.token" ] && continue
+    case "$(at_read "$at_tstatus")" in done\ *) ;; *) continue ;; esac
+    rm -f "$at_tb.sh" "$at_tb.log" "$at_tb.status" "$at_tb.status.tmp" "$at_tb.pid" "$at_tb.token"
+  done
+  if [ "$(at_read "$at_tbase.token")" = "$at_ttoken" ]; then
+    rm -f "$at_tbase.sh" "$at_tbase.log" "$at_tbase.status" "$at_tbase.status.tmp" "$at_tbase.pid" "$at_tbase.token"
+  fi
+  rmdir "$at_tdir" 2> /dev/null && rmdir "${at_tdir%/*}" 2> /dev/null && rm -f "$AT_JOBS_LOCK"
+  return 0
 }
 
 at_read() {
@@ -317,11 +361,7 @@ at_job_running() {
 at_job_start() {
   at_sbase=$1 at_stoken=$2
   shift 2
-  cp "$0" "$at_sbase.sh" || return 1
-  rm -f "$at_sbase.pid"
-  : > "$at_sbase.log"
-  printf '%s\n' "$at_stoken" > "$at_sbase.token"
-  echo starting > "$at_sbase.status"
+  at_job_locked at_job_files "$at_sbase" "$at_stoken" || return 1
   at_unit="agents-tray-$(basename "$at_sbase")-$$"
   if at_is_root && at_has_systemd && command -v systemd-run > /dev/null 2>&1 &&
     systemd-run --quiet --collect --unit "$at_unit" sh "$at_sbase.sh" --job "$at_sbase" "$@" > /dev/null 2>&1; then
@@ -386,6 +426,8 @@ at_job_run() {
   case "$at_rbase" in "$(at_job_dir)"/*) ;; *) exit 2 ;; esac
   case "${at_rbase##*/}" in '' | *[!a-z0-9-]*) exit 2 ;; esac
   [ "$(at_read "$at_rbase.status")" = starting ] || exit 2
+  # The run's token, for what this job removes late (another run of its name writes its own).
+  at_rtoken=$(at_read "$at_rbase.token")
   echo $$ > "$at_rbase.pid"
   echo running > "$at_rbase.status"
   exec >> "$at_rbase.log" 2>&1 < /dev/null

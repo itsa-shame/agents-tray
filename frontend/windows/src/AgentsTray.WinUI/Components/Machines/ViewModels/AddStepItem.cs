@@ -8,4 +8,7 @@ public sealed record AddStepItem(AddMachineStep Step, string Name, bool IsCurren
     public string Number => ((int)Step + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     public bool IsAhead => !IsCurrent && !IsDone;
+
+    /// <summary>The control id: <c>add-machine-step:Server</c> (docs/testing/harness/ui-ids.md).</summary>
+    public string Id => "add-machine-step:" + Step;
 }

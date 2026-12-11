@@ -57,6 +57,12 @@ public sealed record ServerScenario
     /// <summary>A played backend's usage of the server's subscriptions (a SessionsSnapshot's <c>usage</c>, by subscription key).</summary>
     public JsonObject? Usage { get; init; }
 
+    /// <summary>
+    ///     A played backend's finished sessions (<c>sessions.history</c>): RecentSession objects as the protocol writes them
+    ///     (sessionId, title, cwd: a server path, lastActivity, agent). A real backend reads its agents' own files instead.
+    /// </summary>
+    public JsonArray? History { get; init; }
+
     /// <summary>The service user's account name.</summary>
     public const string ServiceUser = "agents-tray";
 

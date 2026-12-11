@@ -12,8 +12,9 @@ namespace AgentsTray.Sandbox.Services.ServerBackend;
 
 /// <summary>
 ///     A played server backend's sessions: the agents running in the tmux stand-in's sessions (each a launch's, with the
-///     agent's own session id and state where Claude's session file gives them), the subscriptions' usage the scenario
-///     names, the agents setup installed; a stop ends the session's tmux session, as the server's runner and tmux do.
+///     agent's own session id and state where Claude's session file gives them), the subscriptions' usage and the finished
+///     sessions the scenario names, the agents setup installed; a stop ends the session's tmux session, as the server's
+///     runner and tmux do.
 /// </summary>
 public sealed class PlayedSessions(FakeServer server, ServerScenario scenario, ServerState state)
 {
@@ -21,11 +22,33 @@ public sealed class PlayedSessions(FakeServer server, ServerScenario scenario, S
     {
         var now = DateTimeOffset.UtcNow;
         var installed = state.Agents.Keys.Select(Kind).OfType<AgentKind>().Distinct().ToList();
-        return new SessionsSnapshot(Sessions().ToList(), null, Usage(now), null, [], [], query.Detailed, now)
+        var sessions = Sessions().ToList();
+        // A detailed scan carries the recent sessions too (Recent on the card), the running ones left out.
+        var recent = query.Detailed
+            ? History(sessions.Select(session => session.SessionId).ToList(), query.RecentSessions)
+            : [];
+        return new SessionsSnapshot(sessions, null, Usage(now), null, recent, [], query.Detailed, now)
         {
             Installed = installed,
             SignedIn = installed
         };
+    }
+
+    /// <summary>
+    ///     The finished sessions the scenario names (<c>history</c>): up to <paramref name="max" /> per agent, newest first,
+    ///     without <paramref name="excludeIds" />, as a server's backend answers <c>sessions.history</c>.
+    /// </summary>
+    public IReadOnlyList<RecentSession> History(IReadOnlyCollection<string> excludeIds, int max)
+    {
+        if (scenario.History is null) return [];
+
+        return scenario.History.OfType<JsonObject>()
+            .Select(Recent)
+            .Where(session => !excludeIds.Contains(session.SessionId))
+            .GroupBy(session => session.Agent)
+            .SelectMany(agent => agent.OrderByDescending(session => session.LastActivity).Take(max))
+            .OrderByDescending(session => session.LastActivity)
+            .ToList();
     }
 
     public SessionStopOutcome Stop(SessionStop stop)
@@ -73,6 +96,23 @@ public sealed class PlayedSessions(FakeServer server, ServerScenario scenario, S
         }
 
         return usage;
+    }
+
+    /// <summary>
+    ///     A scenario's finished session as a server's backend sends it: made here rather than read whole from the
+    ///     scenario, so what the scenario leaves out keeps the model's own default (the protocol never omits the prompts:
+    ///     a session read with them missing would carry a null where the clients expect text).
+    /// </summary>
+    private static RecentSession Recent(JsonObject entry)
+    {
+        var at = entry["lastActivity"]?.GetValue<string>();
+        return new RecentSession(entry["sessionId"]?.GetValue<string>() ?? "", entry["title"]?.GetValue<string>() ?? "",
+            entry["cwd"]?.GetValue<string>() ?? "",
+            at is null ? DateTimeOffset.UtcNow : DateTimeOffset.Parse(at, CultureInfo.InvariantCulture))
+        {
+            Agent = Kind(entry["agent"]?.GetValue<string>()) ?? AgentKind.Claude,
+            PromptText = entry["promptText"]?.GetValue<string>() ?? ""
+        };
     }
 
     private static WindowState? Window(JsonObject limits, string name, DateTimeOffset resets)

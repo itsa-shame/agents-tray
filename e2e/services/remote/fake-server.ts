@@ -1,3 +1,4 @@
+import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { isWindows } from '../../helpers/paths';
@@ -17,6 +18,15 @@ export interface ServerSession {
 
 /** The service user's home as a fake server on Windows names it (ServerPaths.WindowsHome). */
 const WINDOWS_HOME = '/home/agents-tray';
+
+/**
+ * Whether the fake servers' backend is played (Windows) rather than this build's real server-mode backend (macOS,
+ * Linux): ServerBackends in the sandbox. What a played backend leaves out is in docs/testing/harness/remote.md.
+ */
+export const PLAYED_BACKEND = isWindows;
+
+/** The host key every fake server presents unless its scenario names another (ScenarioHostKey.Default). */
+const DEFAULT_HOST_KEY = { type: 'ssh-ed25519', base64: 'AAAAC3NzaC1lZDI1NTE5AAAAIBERERERERERERERERERERERERERERERERERERERERER' };
 
 /**
  * A fake server of a sandbox (`<sandbox>/s/<n>/`, e2e/sandbox/AgentsTray.Sandbox/Storage/Servers): the scenario the
@@ -79,6 +89,31 @@ export class FakeServer {
   state(): ServerState {
     const file = path.join(this.root, 'state.json');
     return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) as ServerState : {};
+  }
+
+  /** The host key the server presents: its type and its SHA-256 fingerprint as ssh-keygen -lf prints it there. */
+  hostKey(): { type: string; fingerprint: string } {
+    const key = this.scenario().hostKey ?? DEFAULT_HOST_KEY;
+    const digest = crypto.createHash('sha256').update(Buffer.from(key.base64, 'base64')).digest('base64');
+    return { type: key.type, fingerprint: `SHA256:${digest.replace(/=+$/, '')}` };
+  }
+
+  /**
+   * The server part there made another build, as an older tray's would be (its record and the build its backend says
+   * hello with); an update replaces it as it replaces a real one. Written while no stand-in writes the state (a test
+   * step between calls).
+   */
+  installedBuild(build: string): void {
+    const state = this.state() as Record<string, unknown> & ServerState;
+    if (!state.record) throw new Error('the fake server has no install record: set it up first');
+    this.writeState({ ...state, build, record: { ...state.record, build } });
+  }
+
+  private writeState(state: ServerState): void {
+    const file = path.join(this.root, 'state.json');
+    const staged = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(staged, JSON.stringify(state, null, 2));
+    fs.renameSync(staged, file);
   }
 
   /** The calls the stand-ins played, oldest first; those of a program, or of a kind too. */

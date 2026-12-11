@@ -629,6 +629,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <controls:MatchLabel Text="{x:Bind ViewModel.InstallsFieldText, Mode=OneWay}"
+                                                     AutomationProperties.AutomationId="versions-installs-field"
                                                      IsMatch="{x:Bind ViewModel.Highlight.Installs, Mode=OneWay}"
                                                      TextStyle="{StaticResource TypeBody}" VerticalAlignment="Center" />
                                 <controls:CardButton Grid.Column="1" Kind="Icon" Icon="{x:Bind design:Icons.Refresh}"

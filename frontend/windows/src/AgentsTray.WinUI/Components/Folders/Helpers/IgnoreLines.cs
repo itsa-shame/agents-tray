@@ -14,9 +14,10 @@ public static class IgnoreLines
         return string.Join("\n", patterns);
     }
 
+    /// <summary>The patterns, one a line: a line ends in "\n", "\r\n" or "\r" (WinUI's TextBox keeps its breaks as "\r").</summary>
     public static IReadOnlyList<string> Patterns(string? text)
     {
-        return (text ?? "").Split('\n')
+        return (text ?? "").Split(['\r', '\n'])
             .Select(line => line.Trim())
             .Where(line => line.Length > 0)
             .Distinct(StringComparer.Ordinal)

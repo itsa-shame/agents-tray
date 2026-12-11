@@ -47,6 +47,22 @@ public sealed class SetupSessions(TimeProvider clock)
         }
     }
 
+    /// <summary>
+    ///     The session changed (its probe, after a clean through it), its password kept; false when there is none of that
+    ///     id or it has expired.
+    /// </summary>
+    public bool Update(string id, Func<SetupSession, SetupSession> change)
+    {
+        lock (_gate)
+        {
+            DropExpired();
+            if (!_sessions.TryGetValue(id, out var session)) return false;
+
+            _sessions[id] = change(session);
+            return true;
+        }
+    }
+
     /// <summary>The session ended and its password forgotten; false when there was none.</summary>
     public bool End(string id)
     {

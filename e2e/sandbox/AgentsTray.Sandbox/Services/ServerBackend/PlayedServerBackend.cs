@@ -61,7 +61,8 @@ public sealed class PlayedServerBackend : IServerBackend
             BackendProtocol.Hello => Welcome(session),
             BackendProtocol.Exit => null,
             BackendProtocol.SessionsScan => new PlayedSessions(server, scenario, state).Scan(parameters.Get<SessionsQuery>("query")),
-            BackendProtocol.SessionsHistory => Array.Empty<RecentSession>(),
+            BackendProtocol.SessionsHistory => new PlayedSessions(server, scenario, state)
+                .History(parameters.Optional<List<string>>("excludeIds") ?? [], parameters.Get<int>("max")),
             BackendProtocol.SessionsRecentFolders => Array.Empty<string>(),
             BackendProtocol.SessionsStop => new PlayedSessions(server, scenario, state).Stop(parameters.Get<SessionStop>("stop")),
             BackendProtocol.LaunchPrepareFolder => copies.Prepare(parameters.Get<string>("name"), new CopySetup(false, LineEndingChoice.Lf)),
@@ -78,7 +79,7 @@ public sealed class PlayedServerBackend : IServerBackend
     private static BackendWelcome Welcome(ServerSession session)
     {
         var home = ServerPaths.Home(session.Server);
-        var build = session.Scenario.Build ?? session.State().Build ?? "";
+        var build = session.HelloBuild() ?? "";
         return new BackendWelcome(BackendProtocol.Version, new BackendInfo(home + "/.local/share/AgentsTray", true),
             PublishedState.Of(AppConfig.Defaults(home), AccountsState.Initial(DateTimeOffset.UtcNow)), build);
     }

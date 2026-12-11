@@ -62,6 +62,38 @@ public sealed class SetupRecoveryTests(ServerPackage package, ITestOutputHelper 
         await scene.CompareAsync();
     }
 
+    /// <summary>
+    ///     Add machine's Clean first, then Add machine again at once: the clean's job removes its files late (20 s after its
+    ///     status, so the step can read it), and a setup started meanwhile makes the root jobs' folder again for its own
+    ///     jobs. Seen on a real Ubuntu: that late removal took the whole folder under the setup ("Install record": `cp:
+    ///     cannot create regular file '/run/agents-tray-remote/jobs/update.sh'`). Now it takes only its own and older
+    ///     jobs' files, under the lock a job's start takes too.
+    /// </summary>
+    [Fact]
+    public async Task A_setup_right_after_a_clean_keeps_its_jobs_through_the_clean_s_late_tidy()
+    {
+        await using var scene = await SceneAsync("debian:12-slim", SudoKind.Classic);
+        var probe = await scene.Driver.ProbeOkAsync(SetupServer.Admin);
+        var first = await scene.Driver.SetUpAsync(probe.Session!, "First server");
+        Assert.True(first.Failure is null, $"the first setup failed: {first.Failure}");
+
+        var there = await scene.Driver.ProbeAsync(SetupServer.Admin);
+        var cleaned = await scene.Driver.CleanAsync(null, there.Session, CleanData.Everything);
+        Assert.True(cleaned.Failure is null, $"the clean failed: {cleaned.Failure}");
+        var cleanedAt = DateTime.UtcNow;
+        var again = await scene.Driver.ProbeOkAsync(SetupServer.Admin);
+        var setUp = await scene.Driver.SetUpAsync(again.Session!, "Second server");
+
+        Assert.True(setUp.Failure is null, $"the setup after the clean failed: {setUp.Failure}");
+        // Past the clean's delay: the setup's jobs are there, the clean's are gone.
+        var wait = cleanedAt + TimeSpan.FromSeconds(30) - DateTime.UtcNow;
+        if (wait > TimeSpan.Zero) await Task.Delay(wait);
+        Assert.Equal("done 0", (await scene.Server.RunAsync("cat /run/agents-tray-remote/jobs/update.status")).Trim());
+        Assert.False(await scene.Server.HoldsAsync("test -e /run/agents-tray-remote/jobs/clean.status"),
+            "the clean's files stayed");
+        await scene.CleanAndCompareAsync(setUp.Machine!.Id);
+    }
+
     [Fact]
     public async Task Sudo_rs_takes_the_password_and_the_helper_s_rule()
     {

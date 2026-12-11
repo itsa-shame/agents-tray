@@ -19,6 +19,11 @@ export interface RemoteFixtures {
   server: FakeServer;
   /** The sandbox's backend started alone (no app) and connected: the API where no screen exists yet. */
   backend: BackendClient;
+  /**
+   * The backend the app under test started, as a second client beside it: what a spec of a screen sets up around it
+   * (a machine added, a folder mapped) and checks behind it. Starts the app.
+   */
+  api: BackendClient;
 }
 
 /** The default scenario of a fake server of the sandbox (docs/testing/harness/remote.md). */
@@ -63,6 +68,17 @@ export const test = pagesTest.extend<RemoteFixtures>({
           await attachIfThere(testInfo, name, path.join(folder, name));
         }
       }
+    }
+  },
+
+  api: async ({ app, sandbox }, use) => {
+    // The app is up (its first state loaded): its backend listens.
+    void app;
+    const api = await BackendClient.attach(sandbox);
+    try {
+      await use(api);
+    } finally {
+      api.close();
     }
   },
 });

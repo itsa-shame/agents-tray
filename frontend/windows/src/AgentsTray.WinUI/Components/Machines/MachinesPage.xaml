@@ -105,7 +105,8 @@
                                     </Grid>
                                     <TextBlock Text="{x:Bind Editor.Error, Mode=OneWay}" Visibility="{x:Bind Editor.HasError, Mode=OneWay}"
                                                Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}"
-                                               Margin="{StaticResource SettingsEditorMargin}" />
+                                               Margin="{StaticResource SettingsEditorMargin}"
+                                               AutomationProperties.AutomationId="machine-name-error" />
                                 </StackPanel>
                             </Grid>
                         </DataTemplate>

@@ -43,7 +43,10 @@ public sealed class WrapperPlayer(ServerSession session)
 
         var script = StepScripts.Read(Encoding.UTF8.GetString(bytes));
         var name = ScenarioName(script);
-        session.Record("step", new JsonObject { ["step"] = name, ["root"] = asRoot });
+        var call = new JsonObject { ["step"] = name, ["root"] = asRoot };
+        if (script.Kind == StepKind.Helper && HelperSteps.Call(script.HelperWords)["kinds"] is { } kinds)
+            call["kinds"] = kinds.DeepClone();
+        session.Record("step", call);
         if (asRoot && Elevate(password) is { } refused) return Exit(refused);
 
         return await PlayAsync(script, name);

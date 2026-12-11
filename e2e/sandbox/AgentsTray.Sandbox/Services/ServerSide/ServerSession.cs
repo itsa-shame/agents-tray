@@ -59,6 +59,15 @@ public sealed class ServerSession(
         return Server.State(SelfOwner);
     }
 
+    /// <summary>
+    ///     The build the server's backend says hello with: the scenario's, else the server part's there (the build an
+    ///     upload made current, or the one a test left there as an older tray's); null without either.
+    /// </summary>
+    public string? HelloBuild()
+    {
+        return Scenario.Build ?? State().Build;
+    }
+
     public ServerState Update(Func<ServerState, ServerState> change)
     {
         return Server.Update(SelfOwner, change);

@@ -198,7 +198,9 @@ at_remove_user() {
 }
 
 # After a clean's status: a full clean asked by the service user's own session removes the account once that session
-# has ended; then the jobs' files go, once the step had time to read the status.
+# has ended, unless a setup has claimed the server meanwhile (its install record is there again: the account is that
+# setup's now); then, once the step had time to read the status, the jobs' files go (at_job_tidy: this clean's and
+# those of jobs that ended before it, never a newer run's, the folders only when empty).
 at_job_after() {
   [ "$(basename "$at_rbase")" = clean ] || return 0
   if [ "${at_defer_user:-no}" = yes ]; then
@@ -216,10 +218,14 @@ at_job_after() {
       sleep 1
       at_w=$((at_w + 1))
     done
-    at_remove_user
+    if [ -e "$AT_RECORD" ]; then
+      echo "a setup has started meanwhile: the account $AT_USER stays"
+    else
+      at_remove_user
+    fi
   fi
   sleep 20
-  rm -rf /run/agents-tray-remote
+  at_job_locked at_job_tidy "$at_rbase" "$at_rtoken"
   return 0
 }
 

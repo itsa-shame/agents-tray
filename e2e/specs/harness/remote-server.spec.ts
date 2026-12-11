@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { expect, test } from '../../fixtures';
@@ -10,7 +9,7 @@ import {
   addMachine, type FolderInfo, mapFolder, runServerCli, type SessionInfo, waitForConnection, waitForFolder,
   waitForServerSession,
 } from '../../services/remote/remote-api';
-import { hostGit } from '../../services/remote/remote-tools';
+import { git, readIfThere as read, tryGit } from '../../services/remote/git-repo';
 
 /**
  * The remote stand-ins end to end without a screen (docs/testing/harness/remote.md): the sandbox's backend driven
@@ -170,28 +169,3 @@ test('a server of another build asks for an update',
     const outdated = await waitForConnection(backend, machine.id, 'needsUpdate', 120_000);
     expect(outdated.connection?.build).toBe('0.9.0+0000000');
   });
-
-function read(file: string): string | null {
-  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
-}
-
-/** git in a folder with a made-up identity; its output, trimmed (throws when it fails). */
-function git(folder: string, ...args: string[]): string {
-  const result = spawnSync(hostGit(), args, { cwd: folder, encoding: 'utf8', env: { ...process.env, ...IDENTITY } });
-  if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
-  return result.stdout.trim();
-}
-
-function tryGit(folder: string, ...args: string[]): string | null {
-  try {
-    return git(folder, ...args);
-  } catch {
-    return null;
-  }
-}
-
-const IDENTITY = {
-  GIT_AUTHOR_NAME: 'Test User', GIT_AUTHOR_EMAIL: 'user@example.invalid',
-  GIT_COMMITTER_NAME: 'Test User', GIT_COMMITTER_EMAIL: 'user@example.invalid',
-  GIT_CONFIG_GLOBAL: path.join(__dirname, 'no-such-gitconfig'), GIT_CONFIG_NOSYSTEM: '1',
-};

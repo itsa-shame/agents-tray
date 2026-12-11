@@ -39,8 +39,10 @@ runs **on the server** and the three programs the tray drives there or around it
   - **Windows: played** (`PlayedServerBackend`). The server-mode backend cannot serve a server there: the paths it
     reports (a copy's folder, an agent's executable) are Windows paths, which the tray refuses where a server's path is
     due (`FolderMapping.IsServerFolder`, `RemoteCommand.Of`), and `ServerLayout.PathWithBin` splits PATH on `:`. The
-    stand-in answers with the protocol's own connection, models and JSON: hello (the build setup uploaded), the scan
-    (the tmux stand-in's sessions, the scenario's `usage`, the agents installed), history (none), a stop, a copy's
+    stand-in answers with the protocol's own connection, models and JSON: hello (the build of the server part there:
+    the one setup uploaded, or an older one a test left, `installedBuild`), the scan (the tmux stand-in's sessions, the
+    scenario's `usage`, the agents installed; a detailed scan also the scenario's `history` as its recent sessions),
+    history (the same), a stop, a copy's
     folder and the copies' methods (real git on the fake home's copy, a port of `ServerCopies`); every other method is
     `unsupported`. On Windows a server names its home `/home/agents-tray`, mapped to the fake home (`ServerPaths`).
   - A scenario may ask for `played` anywhere; `real` needs `serverPart`.
@@ -85,7 +87,7 @@ runs **on the server** and the three programs the tray drives there or around it
 | `packages` and `agent` as jobs that survive a lost session; the same token follows the job | a job's token remembered; `steps.<step>.cutTimes` cuts the session before it reports, the retry follows the job | ✅ played |
 | An agent's vendor installer into `~/.local/bin` | the agent's stand-in put there (Claude: `versions/<v>` + launcher), with the version of `agents`; its `--version` line reported | ✅ |
 | `upload.sh`: N bytes, SHA-256, the archive's layout, `<build>/` + `current`, old builds removed | the same checks on the archive the backend sends (the harness's archives: placeholders of the right name and layout); the build made current (links to this build on macOS and Linux) | ✅ |
-| The root helper: `update` and `clean` through the setup wrapper or the service user's sudoers rule | the record's build and state, packages; a clean stops the tmux sessions, removes the server part, agents, helper, linger, packages, the data kinds ticked, and with all three the account and the record | ✅ played |
+| The root helper: `update` and `clean` through the setup wrapper or the service user's sudoers rule | the record's build and state, packages; a clean stops the tmux sessions, removes the server part, agents, helper, linger, packages, the data kinds ticked, and with all three the account and the record; each call recorded with the data kinds it was sent (`kinds`, never the token) | ✅ played |
 | apt, dpkg's lock, systemd units, logind, `userdel`, the real files under `/etc` and `/var` | — | ❌ |
 | A step that fails or is slow | `steps.<step>.failExit` (+ `failRefused`, `failError`), `delayMs` | ✅ |
 
@@ -95,7 +97,8 @@ runs **on the server** and the three programs the tray drives there or around it
 |---|---|---|
 | `exec '.local/lib/agents-tray/current/agents-tray-cli' 'relay'` (missing part: 127) | the same; then the backend seam | ✅ |
 | A server backend of this build | macOS, Linux: the real one on the fake home; Windows: played (above) | ✅ / ⚠️ played |
-| A server part of another build | `build`: the real backend's welcome rewritten (`RealServerBackend.Rewritten`), the played one answers it | ✅ |
+| A server part of another build | `build`, or an older part in the state (`server.installedBuild`): the real backend's welcome rewritten (`RealServerBackend.Rewritten`), the played one answers it; an update's upload makes this build current again | ✅ |
+| A server's finished sessions (`sessions.history`) | real backend: its agents' transcripts; played: the scenario's `history` | ✅ / ⚠️ played |
 | A server's subscriptions, launch configurations, installs, sign-ins and CLI installs through `ssh -t` | real backend: all; played: none (`unsupported`; the published state is the defaults) | ✅ / ❌ played |
 | Usage of a server subscription | real backend: the server CLI's status line (`runServerCli(…, ['statusline'], …)`); played: `usage` | ✅ |
 | The server's CLI for other commands | `exec '<cli>' <words>` run on the real server part; 127 when played | ✅ / ❌ played |
@@ -167,6 +170,47 @@ test('…', async ({ backend, server, sandbox }) => {
 The harness's own checks are `specs/harness/remote-server.spec.ts` (`@harness`): a machine added, a launch with
 usage, detach, attach and stop, a folder in step with a conflict resolved, a repository's history exchanged both ways
 (git over the ssh stand-in), a cut connection, a server of another build.
+
+## The screens' specs
+
+`specs/12-remote-agents/` drives the clients' remote screens (docs/remote-agents/ui.md) against the fake server, one file
+per part of the plan `docs/testing/<os>/12-remote-agents.md`, each test tagged with its cases: `add-machine` (REM-02,
+03 – 05, 07, 11), `add-machine-refusals` (REM-06 and every typed refusal), `add-machine-existing` (REM-08 – 10),
+`machines-page` (REM-01, 20 – 22, 24), `clean` (REM-23), `card` (REM-14 – 17), `folders` (REM-18, 19),
+`server-settings` (REM-12, 13), `language` (REM-25).
+
+- Page objects: `pages/machines/` (Add machine `add-machine-window.ts`, the Clean form and window `clean-form.ts`, a run's
+  steps `run-steps.ts`), `pages/settings/machines-page.ts` + `folder-details.ts`, `pages/folders/folder-review-window.ts`,
+  the card's server parts in `card-window.ts` (`serverTile`, `launchNote`, `newAgentIn`), the Machine select on
+  `subscriptions-page.ts` and `installations-page.ts`; fixtures `machines`, `addMachine`, `cleanMachine`, `folderReview`.
+- `api` (fixtures/remote.ts): the backend the app started, as a second client (`BackendClient.attach`): a spec about
+  something else adds the server and maps folders through it (`addMachine`, `mapFolder`; `services/remote/server-launch.ts`:
+  `mappedServer`, `launchOnServer`) and checks behind the screen with it.
+- Helpers: `services/remote/git-repo.ts` (`git`, `makeRepository` with CRLF or LF, `readIfThere`), `ssh-keys.ts` (a key
+  pair in the person's `~/.ssh`), `helpers/secrets.ts` (`secretHolders`: the files of a sandbox that hold a password);
+  `server.hostKey()` (type and fingerprint as `ssh-keygen -lf` prints them there), `server.installedBuild(build)` (an
+  older tray's part there: its next hello names that build, an update replaces it), `PLAYED_BACKEND`.
+- What a played backend cannot answer (a server's subscriptions' sign-in, its installs and freeze) is in tests of their
+  own that skip on Windows with the reason; macOS and Linux run them against the real server-mode backend. For Recent
+  and Resume the played backend lists the scenario's `history` (RecentSession objects as the protocol writes them).
+
+### What a client must expose
+
+The specs find every control by the ids of ui.md (docs/testing/harness/ui-ids.md) and read these values through the
+engine; a client's screens pass them when they expose the same:
+
+| Where | Ids | Values read |
+|---|---|---|
+| Windows | `add-machine`, `clean-machine`, `folder-review` in `windows` | `title` (Add machine's, "Clean build box", "Copy folder to build box") |
+| Add machine | ui.md's `add-machine-*`; also `add-machine-step:<Server\|HostKey\|Access\|Check\|Install>` (each step of the header) and `add-machine-password-label` | header items `model.IsCurrent`, `model.IsDone`; `add-machine-steps`' `texts` ("1", "Server", …); `add-machine-error`'s `texts` (the reason, then the raw detail); `add-machine-key` `selectedValue` (the `.pub` path) and `options` (`id_ed25519.pub · ssh-ed25519 · SHA256:…`); agents' `isChecked`; `add-machine-findings`' `texts` (label, value pairs); `add-machine-refusal` and `add-machine-existing` `texts`; the password box `type` and `isEmpty` (never its text) |
+| A run | `run-steps`, `run-step:<step>[:<Agent>]`, `run-output`, `run-output-toggle`, `run-failure` | steps' `model.Key`, `model.Name`, `model.State` (`Running`, `Done`, `Skipped`, `Unavailable`, `Failed`; absent while waiting), `model.Note`; the failure's `texts` |
+| Clean | ui.md's `clean-*` | the boxes' `isChecked` and `texts`; `clean-result` `text` |
+| Settings › Machines | ui.md's `machines-*`, `machine-*`, `folders-*`, `folder-*`; also `machine-name-error` (the rename editor's refusal) | rows `machine:<id>` `model.Id`, `Name`, `Address`, `State`, `Level` (`Normal`, `Busy`, `Caution`, `Critical`), `IsSelected`, `IsEditing`; `machine-update` `kind` (`Accent` while needed, else `Standard`); folder rows `folder:<local folder>` `model.LocalFolder`, `ServerFolder`, `State` ("in step", "6 conflicts"), `Level`, `IsSelected`; conflicts `conflict:<path>` / `diverged:<ref>` `model.Text`, buttons `keep-local`, `keep-server`; `folder-patterns` filled, `folder-save-patterns` enabled while changed |
+| Review | ui.md's `review-*` | `review-git-rules` and `review-ignored-now` `text` (one a line); `review-crlf:Lf` / `:Crlf` `isChecked`, `texts` |
+| Machine selects | `subscriptions-machine`, `versions-machine` (options: `local`, then the machine ids, the server's name as the option's text); also `versions-installs-field` (the installs table's label); a server's subscription rows are `subscription:<machine>/<id>` (its key) | `selectedValue`, `options`; `subscriptions-agent`'s options (the agents installed there) |
+| The card | `tile:<machine>/<id>` with `tile-machine`, `tile-progress`; `details:<machine>/<id>` with `details-unavailable`; `card-launch-note`; `card-new-agent` (`tooltip` = the reason while disabled); `menu-item:choose-folder` ("Choose folder…" in the folders menu, then the folder picker) | tile `model.Opacity` (1, 0.45 while not connected), `model.Row.Plan`, `RingsText`, `tooltip` ("Runs on build box"); `card-launch-name` `text` |
+| Sessions, Recent | `session:<id>` with `session-machine`, `session-detached`, `session-attaching`, hover buttons `attach`, `focus`, `open-folder`, `resolve`, `stop`; `recent:<id>` with `resume` | `model.Row.Details` (the server first, "files: conflicts" next, "detached" last), `Row.Detached`, `Row.Attaching`, `Row.CanOpenFolder`, `Row.FolderToOpen` (the local folder); recent `model.Row.Details` ("build box · remote-repo · …"), `Row.LocalFolder` |
+| Dialogs | through the engine's `pending` / `dialog.answer` | Remove ("Remove build box?", buttons Remove, Cancel), Stop keeping in step (Delete the copy / Keep the copy / Cancel), Stop session, a resume without its mapping (an alert) |
 
 ## Not reproduced
 

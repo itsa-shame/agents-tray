@@ -66,6 +66,16 @@ public class ServerRowsTests
     }
 
     [Fact]
+    public void Detached_stays_last_also_after_the_subscription_s_name_of_an_agent_with_several()
+    {
+        var accounts = AccountsState.Initial(Now).WithServer("build-box", [Account.Main(Now)]);
+
+        var row = CardRows.Session(Session(true), En, accounts, machineName: "build box");
+
+        Assert.EndsWith(" · api-2 · Main · detached", row.Details, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_folder_in_conflict_is_said_right_after_the_server_where_a_narrow_card_still_shows_it()
     {
         var conflict = new FolderConflict("README.md", FolderConflictKind.BothChanged,

@@ -108,7 +108,7 @@ public sealed class RemoteShell(ServerSession session)
             case ["test", "!", "-e", HelperPath]:
                 return session.State().Helper ? 1 : 0;
             case ["sudo", "-n", HelperPath, .. var helper]:
-                session.Record("helper", new JsonObject { ["words"] = helper.Length > 0 ? helper[0] : "" });
+                session.Record("helper", HelperSteps.Call(helper));
                 if (!session.IsServiceUser || !session.State().Helper)
                 {
                     session.Error("sudo: a password is required");

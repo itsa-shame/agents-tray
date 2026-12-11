@@ -4,6 +4,7 @@ using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Remote.Config;
 using AgentsTray.Core.Services.Remote.Models;
 using AgentsTray.Core.Services.Remote.Ssh;
+using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config.Machines;
 using ServerMachine = AgentsTray.Domain.Config.Machines.Machine;
 using AgentsTray.Domain.Sessions;
@@ -13,6 +14,8 @@ using AgentsTray.Protocol.Rpc;
 using AgentsTray.Sandbox.Emulators.Tools;
 using AgentsTray.Sandbox.Helpers;
 using AgentsTray.Sandbox.Services.ServerBackend;
+using AgentsTray.Sandbox.Storage.Servers;
+using AgentsTray.Sandbox.Storage.Servers.Models;
 using AgentsTray.Sandbox.Tests.Services.Ssh;
 
 namespace AgentsTray.Sandbox.Tests.Services.ServerBackend;
@@ -63,6 +66,71 @@ public class PlayedServerBackendTests
         }
 
         Assert.Equal(0, await relay.WaitAsync(TimeSpan.FromSeconds(10)));
+    }
+
+    [Theory]
+    [InlineData(null, "0.9.0+0000000")]
+    [InlineData("0.8.0+1111111", "0.8.0+1111111")]
+    public async Task An_older_server_part_says_hello_with_its_build_unless_the_scenario_names_one(string? scenarioBuild,
+        string expected)
+    {
+        var scenario = new JsonObject { ["backend"] = "played", ["build"] = scenarioBuild };
+        using var fixture = new FakeServerFixture(scenario);
+        var config = ServiceUserLogin(fixture);
+        // An older tray's part there: its build in the state, as a test leaves it (FakeServer.installedBuild).
+        fixture.Server.Update(FakeServerFixture.Owner, state => state with { ServiceUser = true, Build = "0.9.0+0000000" });
+        var spec = SshCommandLine.Batch("ssh", new SshTarget(config, SshConfigText.HostOf("s1")),
+            RemoteCommand.Exec(ServerLayout.Cli, ServerLayout.RelayCommand));
+
+        using var toServer = new AnonymousPipeServerStream(PipeDirection.Out);
+        using var serverInput = new AnonymousPipeClientStream(PipeDirection.In, toServer.ClientSafePipeHandle);
+        using var fromServer = new AnonymousPipeServerStream(PipeDirection.In);
+        using var serverOutput = new AnonymousPipeClientStream(PipeDirection.Out, fromServer.ClientSafePipeHandle);
+        var relay = Task.Run(() => new AgentsTray.Sandbox.Services.Ssh.SshClient(serverInput, serverOutput, new MemoryStream(),
+            fixture.Context, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance).RunAsync(spec.Arguments));
+        await using (var client = new RpcConnection(new DuplexStream(fromServer, toServer)))
+        {
+            client.Start();
+            var welcome = await client.CallAsync<BackendWelcome>(BackendProtocol.Hello, new BackendHello(BackendProtocol.Version, "test", Build));
+
+            Assert.Equal(expected, welcome.Build);
+            toServer.Close();
+        }
+
+        Assert.Equal(0, await relay.WaitAsync(TimeSpan.FromSeconds(10)));
+    }
+
+    [Fact]
+    public void A_played_history_lists_the_scenarios_sessions_newest_first_without_the_excluded_ones()
+    {
+        const string copy = "/home/agents-tray/projects/site-0a1b2c3d";
+        var scenario = ScenarioJson.Scenario(new JsonObject
+        {
+            ["history"] = new JsonArray(Recent("s-old", copy, "2026-12-01T10:00:00Z"),
+                Recent("s-new", copy, "2026-12-02T10:00:00Z"), Recent("s-running", copy, "2026-12-03T10:00:00Z"))
+        });
+        using var fixture = new FakeServerFixture();
+
+        var history = new PlayedSessions(fixture.Server, scenario, new ServerState()).History(["s-running"], 10);
+
+        Assert.Equal(["s-new", "s-old"], history.Select(session => session.SessionId));
+        Assert.Equal(copy, history[0].Cwd);
+        Assert.Equal("Fix the build", history[0].Title);
+        Assert.Equal("", history[0].PromptText);
+        Assert.Equal(AgentKind.Claude, history[0].Agent);
+        Assert.Empty(new PlayedSessions(fixture.Server, ScenarioJson.Scenario(new JsonObject()), new ServerState()).History([], 10));
+        // A detailed scan carries them as its recent sessions; a brief one none.
+        var played = new PlayedSessions(fixture.Server, scenario, new ServerState());
+        Assert.Equal(["s-running", "s-new"], played.Scan(new SessionsQuery(true, 2)).Recent.Select(session => session.SessionId));
+        Assert.Empty(played.Scan(SessionsQuery.Brief).Recent);
+    }
+
+    private static JsonObject Recent(string id, string cwd, string at)
+    {
+        return new JsonObject
+        {
+            ["sessionId"] = id, ["title"] = "Fix the build", ["cwd"] = cwd, ["lastActivity"] = at, ["agent"] = "claude"
+        };
     }
 
     [Fact]

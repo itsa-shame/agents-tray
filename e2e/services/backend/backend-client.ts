@@ -57,6 +57,18 @@ export class BackendClient {
     return client;
   }
 
+  /**
+   * Connects to the backend the app under test started (its channel in the sandbox's data folder), as a second client
+   * beside the app: the API for what a spec sets up around a screen (a machine added, a folder mapped) and for what it
+   * checks behind it. `close()` leaves that backend running.
+   */
+  static async attach(sandbox: Sandbox, timeoutMs = 30_000): Promise<BackendClient> {
+    const socket = await connect(sandbox.dataDir, timeoutMs, null);
+    const client = new BackendClient(socket, null);
+    await client.call('hello', { protocol: BACKEND_PROTOCOL, client: 'e2e-harness' });
+    return client;
+  }
+
   /** A request; its result, or a BackendError with the backend's code. */
   call<T = unknown>(method: string, params?: Record<string, unknown> | null, timeoutMs = 120_000): Promise<T> {
     const id = this.nextId++;
@@ -100,6 +112,11 @@ export class BackendClient {
       };
       this.listeners.add(listener);
     });
+  }
+
+  /** Closes this client's connection; the backend goes on serving its other clients. */
+  close(): void {
+    this.socket.destroy();
   }
 
   /** Asks the backend to exit, closes the channel, and ends its process if it is still there after a moment. */
@@ -152,11 +169,12 @@ export function backendAddress(dataDir: string): string {
   return `\\\\.\\pipe\\AgentsTray-${hash}`;
 }
 
-async function connect(dataDir: string, timeoutMs: number, child: ChildProcess): Promise<net.Socket> {
+/** The backend's channel once it listens; `child`: the backend this harness started (null: one the app started). */
+async function connect(dataDir: string, timeoutMs: number, child: ChildProcess | null): Promise<net.Socket> {
   const address = backendAddress(dataDir);
   const deadline = Date.now() + timeoutMs;
   for (;;) {
-    if (child.exitCode !== null) throw new Error(`the backend exited with ${child.exitCode} before it listened`);
+    if (child && child.exitCode !== null) throw new Error(`the backend exited with ${child.exitCode} before it listened`);
     if (isWindows || fs.existsSync(address)) {
       const socket = await new Promise<net.Socket | null>((resolve) => {
         const attempt = net.connect(address);

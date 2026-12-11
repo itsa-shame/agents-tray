@@ -20,6 +20,38 @@ mappings (the review, the first copy, conflicts), connection states, update, cle
 Effects: `system` here also means the server (packages, the `agents-tray` account); `net`: the server downloads the
 agents' installers and packages, and this computer downloads Mutagen (about 100 MB) on the first mapping.
 
+**Automated** in the end-to-end harness (`e2e/specs/12-remote-agents/`, tags `@REM-NN`; docs/testing/harness/remote.md):
+the cases against the sandbox's fake server and its stand-ins (ssh, tmux, Mutagen; on Windows the server's own backend
+is played). What stays for a person is what only a real server, a real terminal or the eye shows.
+
+| Case | e2e (spec) | Left to a person or a real server |
+|---|---|---|
+| REM-01 | ✅ `machines-page` | — |
+| REM-02 | ✅ `add-machine` | the dots of the password box (seen) |
+| REM-03 | ✅ `add-machine` (main path) | comparing with `ssh-keygen -lf` on a real server |
+| REM-04 | ✅ `add-machine` (main path) | — |
+| REM-05 | ✅ `add-machine` (main path), `add-machine-refusals` | a real server's system and free space |
+| REM-06 | ✅ `add-machine-refusals`: a wrong password, and each typed refusal (unreachable, no sudo, a login sudo refuses, an unsupported system) | — |
+| REM-07 | ✅ `add-machine` (main path) | apt's and the installers' real output, minutes of a real setup |
+| REM-08 | ✅ `add-machine-existing` | a step that goes on on a real server after Cancel |
+| REM-09 | ✅ `add-machine-existing` | — |
+| REM-10 | ✅ `add-machine-existing`, `clean` | — |
+| REM-11 | ✅ `add-machine` (main path), `add-machine-refusals` (the wrong password too) | memory of the running processes |
+| REM-12 | ✅ `server-settings`: the Machine select, the server's agents and note | the sign-in's command on the server: macOS and Linux only (real server backend; skipped on Windows); a person's sign-in |
+| REM-13 | ✅ `server-settings`: the Machine select and label | the server's installs and Freeze: macOS and Linux only (skipped on Windows); a switch's download on a real server |
+| REM-14 | ✅ `card` | the mark as drawn |
+| REM-15 | ✅ `card` | a real agent's screen in a real terminal |
+| REM-16 | ✅ `card` | the agent's screen in the attached terminal |
+| REM-17 | ✅ `card` (Open folder: the folder it opens, not Explorer itself) | Explorer opening |
+| REM-18 | ✅ `folders`: six conflicts, each shape kept each way, a diverged branch, the card's mark and Resolve | Mutagen's agent on a real server |
+| REM-19 | ✅ `folders`, `card` | — |
+| REM-20 | ✅ `machines-page` (the server cut, not sshd stopped) | sshd stopped on a real server |
+| REM-21 | ✅ `machines-page` | an older release's real server part |
+| REM-22 | ✅ `machines-page` | — |
+| REM-23 | ✅ `clean` | the real server's snapshot (accounts, packages, sudoers.d) |
+| REM-24 | ✅ `machines-page` | — |
+| REM-25 | ✅ `language` (Russian on the main path) | themes, 150 %, text cut or overlapping |
+
 ## Settings › Machines
 
 ### REM-01 · The page with this computer only

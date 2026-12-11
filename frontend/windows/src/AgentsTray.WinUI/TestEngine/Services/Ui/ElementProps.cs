@@ -64,6 +64,8 @@ public static class ElementProps
                 props[key] = Plain(value);
 
         if (element is Control { FocusState: not FocusState.Unfocused }) props["isFocused"] = true;
+        // A password box tells whether it holds anything, never what (Add machine empties it after the probe).
+        if (element is PasswordBox password) props["isEmpty"] = password.Password.Length == 0;
         if (Read(element, "Options") is IEnumerable options && element is not ItemsControl) props["options"] = Options(options);
         if (ToolTipService.GetToolTip(element) is string { Length: > 0 } tip) props["tooltip"] = tip;
 

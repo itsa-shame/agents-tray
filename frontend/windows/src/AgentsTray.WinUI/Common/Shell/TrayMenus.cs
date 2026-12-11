@@ -16,6 +16,9 @@ namespace AgentsTray.WinUI.Common.Shell;
 /// </summary>
 public static class TrayMenus
 {
+    /// <summary>The id of "Choose folder…" in a folders menu (docs/testing/harness/ui-ids.md: <c>menu-item:choose-folder</c>).</summary>
+    public const string ChooseFolderId = "choose-folder";
+
     /// <param name="openCard">The "Open card" entry at the top, for a tray whose click opens this menu (GNOME); null = none.</param>
     public static IReadOnlyList<MenuEntry> Build(IBackendState state, IReadOnlyList<string> recentFolders,
         IReadOnlyList<AgentKind> agents,
@@ -62,7 +65,7 @@ public static class TrayMenus
             .. FolderChoices.StartIn(config, recentFolders)
                 .Select((folder, index) => new MenuCommand(folder, () => actions.StartIn(folder), index == 0)),
             new MenuSeparator(),
-            new MenuCommand(texts.ChooseFolder, actions.Choose),
+            new MenuCommand(texts.ChooseFolder, actions.Choose) { Id = ChooseFolderId },
             new MenuSeparator(),
             new SubMenu(texts.DefaultFolderMenu, DefaultFolder(config, recentFolders, texts, actions)),
             .. actions.Configurations is { } configurations

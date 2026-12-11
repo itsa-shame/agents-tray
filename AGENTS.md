@@ -1644,6 +1644,11 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   ssh-keygen and Mutagen stand-ins and the server part's archives into the sandbox; the `server` fixture is a fake server
   (a scenario the stand-ins follow), `backend` the sandbox's backend alone as a JSON-RPC client. The server's backend is
   the real server-mode backend of the test build on macOS and Linux and played on Windows.
+- The remote screens' specs (docs/testing/harness/remote.md, The screens' specs): `specs/12-remote-agents/` (REM-01 …
+  REM-25 of the plans), page objects `pages/machines/`, `pages/folders/`, `pages/settings/machines-page.ts`; the `api`
+  fixture is the app's own backend as a second client (a server added, a folder mapped where the window is not the
+  case). On Windows the tests of a server's sign-in, installs and freeze skip (the played backend has none); a client's
+  ids and values the specs read are listed there under "What a client must expose".
 - Changing the settings schema (an entity or its configuration): add a migration and raise
   `AppDatabase.SchemaVersion` to the number of migrations; tests fail on each step left out
   (`Every_model_change_has_a_migration`, `The_schema_version_counts_the_migrations_and_is_kept_in_the_file`).

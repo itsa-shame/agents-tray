@@ -86,6 +86,11 @@ needs carries one.
 | settings | `folder-patterns`, `folder-save-patterns`, `folder-patterns-error`, `folder-git-rules` | its own patterns and git's rules |
 | settings | `subscriptions-machine`, `subscriptions-machine-note`, `versions-machine`, `versions-machine-note` | the machine select on Subscriptions and Installations (options: machine ids, `local` first) and a server's not-connected note |
 | add-machine | `add-machine-steps`, `add-machine-back`, `add-machine-busy`, `add-machine-error` | the step header, Back, a call on its way, the step's problem |
+| add-machine | `add-machine-step:<AddMachineStep>` | a step of the header (`Server`, `HostKey`, `Access`, `Check`, `Install`; `model`: `IsCurrent`, `IsDone`) |
+| add-machine | `add-machine-password-label` | the password box's label ("Password:", a key login's "sudo password…") |
+| settings | `machine-name-error` | the rename editor's refusal |
+| settings | `versions-installs-field` | Installations › the installs table's label ("Found on build box:") |
+| card | `menu-item:choose-folder` | "Choose folder…" in the folders menu (the arrow beside New agent) |
 | add-machine | `add-machine-address`, `add-machine-port`, `add-machine-login`, `add-machine-auth:<SetupAuth>`, `add-machine-key-file`, `add-machine-browse`, `add-machine-password`, `add-machine-password-again`, `add-machine-next` | Server |
 | add-machine | `add-machine-key-type`, `add-machine-fingerprint`, `add-machine-key-trusted`, `add-machine-key-moved`, `add-machine-trust` | Host key |
 | add-machine | `add-machine-name`, `add-machine-key`, `add-machine-new-key`, `add-machine-no-keys`, `add-machine-agent:<AgentKind>`, `add-machine-note`, `add-machine-check` | Access |

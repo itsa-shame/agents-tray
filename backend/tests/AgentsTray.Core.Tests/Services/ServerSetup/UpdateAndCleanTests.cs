@@ -136,6 +136,55 @@ public sealed class UpdateAndCleanTests : IDisposable
     }
 
     [Fact]
+    public async Task After_a_clean_through_a_session_its_setup_goes_on_where_the_probe_found_another_install()
+    {
+        const string other = "0123456789abcdef0123456789abcdef";
+        var cleaned = false;
+        _setup.Ssh.Answer = call =>
+        {
+            if (call.IsHelperRun("clean"))
+            {
+                cleaned = true;
+                return FakeSsh.Ok();
+            }
+
+            return call.Is(StepScripts.Probe)
+                ? FakeSsh.Ok(cleaned
+                    ? SetupFixture.Facts()
+                    : SetupFixture.Facts("yes", ProbeFactsTests.Record(other, "0.9.0+2222222", "installed")))
+                : _setup.Healthy(call);
+        };
+        var probe = await _setup.Service.ProbeAsync(SetupFixture.Login());
+        Assert.Equal(SetupFailureReason.ForeignInstall, probe.Failure?.Reason);
+
+        var clean = await _setup.Service.CleanAsync("run-1", null, probe.Session, CleanData.Everything);
+        var setUp = await _setup.Service.SetUpAsync("run-2", probe.Session!, _setup.Request());
+
+        Assert.Null(clean.Failure);
+        Assert.Null(setUp.Failure);
+        Assert.NotNull(setUp.Machine);
+    }
+
+    [Fact]
+    public void A_session_s_probe_after_a_clean_reads_the_clean_s_look_and_keeps_the_way_to_root()
+    {
+        var before = new MachineProbe
+        {
+            Session = "session-1", RootAccess = RootAccess.SudoPassword,
+            Failure = new SetupFailure(SetupFailureReason.ForeignInstall, "0.9.0+2222222"),
+            Existing = new ExistingInstall(ExistingInstallKind.Foreign)
+        };
+
+        var after = CleanFlow.ProbeAfter(before, StepOutput.Of(SetupFixture.Facts()), _setup.Owner, SetupFixture.Build);
+
+        Assert.Null(after.Failure);
+        Assert.Null(after.Existing);
+        Assert.Equal(RootAccess.SudoPassword, after.RootAccess);
+        Assert.Equal("session-1", after.Session);
+        Assert.Equal(["tmux", "git"], after.MissingPackages);
+    }
+
+    [Fact]
     public async Task A_clean_through_a_session_that_fails_ends_the_session()
     {
         var session = await _setup.OpenSessionAsync();

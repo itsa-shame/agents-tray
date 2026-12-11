@@ -41,12 +41,13 @@ public static class CardRows
             _ => texts.Idle
         });
         parts.Add(session.FolderName);
-        if (session.IsDetached) parts.Add(texts.Detached);
         if (AgentKinds.HasSubscriptions(session.Agent) && accounts.Of(session.Agent).Count > 1
                                                        && accounts.Find(session.MachineId, session.AccountId) is
                                                            { } account &&
                                                        account.Agent == session.Agent)
             parts.Add(texts.AccountName(account));
+        // Last (docs/remote-agents/ui.md U19): after the subscription's name too.
+        if (session.IsDetached) parts.Add(texts.Detached);
 
         var percent = session.ContextPercent;
         return new SessionRow(

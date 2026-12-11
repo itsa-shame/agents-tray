@@ -58,8 +58,26 @@ public sealed class CleanFlow(SetupContext context)
                 string.Join("\n", look.All(StepOutput.Fact).Concat(look.All(StepOutput.Record))));
         run.Report(SetupStep.Confirm, StepState.Done);
 
+        // The setup goes on through this session (decision 20's Clean first): it reads the server as the clean left it,
+        // not as the probe found it before (another install's part there would still refuse it).
+        context.Sessions.Update(session.Id, opened => opened with
+        {
+            Probe = ProbeAfter(opened.Probe, look, context.InstallId.Value, context.Build)
+        });
         ForgetMachines(session, machineId);
         return new MachineRunOutcome { KeptPackages = Kept(output) };
+    }
+
+    /// <summary>
+    ///     A session's probe after a clean through it: the facts of the clean's own look (the install record, the account,
+    ///     what is missing), the way to root as the probe found it, and the refusal they call for now (none, once the part
+    ///     that refused the setup is gone).
+    /// </summary>
+    public static MachineProbe ProbeAfter(MachineProbe before, StepOutput look, string owner, string build)
+    {
+        var probe = ProbeFacts.Read(look, owner, build) with { RootAccess = before.RootAccess, Session = before.Session };
+        var taken = ProbeFacts.HasServiceUser(look) && probe.Existing is null;
+        return probe with { Failure = ServerSupport.Refusal(probe, taken) };
     }
 
     /// <summary>

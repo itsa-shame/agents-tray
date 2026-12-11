@@ -27,6 +27,11 @@ internal sealed class SetupServer : ITestServer, IAsyncDisposable
 
     private const int SshPort = 22;
 
+    /// <summary>Two CPUs and 2 GiB for a setup server's container.</summary>
+    private const long CpuLimit = 2_000_000_000;
+
+    private const long MemoryLimit = 2L * 1024 * 1024 * 1024;
+
     /// <summary>The server, by build arguments: the base image, the password, which sudo (classic, none, rs).</summary>
     private const string Dockerfile =
         """
@@ -103,6 +108,14 @@ internal sealed class SetupServer : ITestServer, IAsyncDisposable
         var container = new ContainerBuilder(image)
             .WithPortBinding(SshPort, true)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Server listening on"))
+            // A server of modest size, as the tray's minimum asks; the machine running the tests keeps the rest.
+            .WithCreateParameterModifier(parameters =>
+            {
+                var host = parameters.HostConfig ??
+                           throw new InvalidOperationException("Testcontainers gave the container no host configuration.");
+                host.NanoCPUs = CpuLimit;
+                host.Memory = MemoryLimit;
+            })
             .WithCleanUp(true)
             .Build();
         await container.StartAsync();

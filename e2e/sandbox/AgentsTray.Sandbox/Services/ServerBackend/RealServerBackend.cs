@@ -8,8 +8,10 @@ namespace AgentsTray.Sandbox.Services.ServerBackend;
 /// <summary>
 ///     The relay of a fake server as a real server runs it: this build's CLI by the path <c>current</c> gives it,
 ///     <c>relay</c>, with the server's environment, so it starts (or reaches) the real <c>agents-tray-backend --server</c>
-///     on the fake home. One thing is played on the way: a scenario's <c>build</c> replaces the build in the backend's
-///     welcome, as a server part of another build would answer (the tray then asks for an update).
+///     on the fake home. One thing is played on the way: the build of the server part there
+///     (<see cref="ServerSession.HelloBuild" />: a scenario's <c>build</c>, or an older tray's part a test left in the
+///     state) replaces the build in the backend's welcome, as a server part of another build would answer (the tray then
+///     asks for an update). After an upload it is this build, and the welcome stays as the backend wrote it.
 /// </summary>
 public sealed class RealServerBackend : IServerBackend
 {
@@ -17,7 +19,7 @@ public sealed class RealServerBackend : IServerBackend
     {
         var server = session.Server;
         var environment = ServerEnvironment.For(server, session.Settings.HostName, session.Settings.Port, false);
-        var build = session.Scenario.Build;
+        var build = session.HelloBuild();
         return ServerProcess.RunAsync(session, ServerPart.CurrentCli(server), ["relay"], environment, server.Home,
             build is null ? null : (from, to, cancel) => CopyRewritingAsync(from, to, build, cancel));
     }

@@ -43,7 +43,8 @@ public static class ScenarioJson
                     ? agents.Where(pair => pair.Value is JsonValue)
                         .ToDictionary(pair => pair.Key, pair => pair.Value!.GetValue<string>(), StringComparer.Ordinal)
                     : defaults.Agents,
-                Usage = json["usage"] as JsonObject
+                Usage = json["usage"] as JsonObject,
+                History = json["history"] as JsonArray
             };
         }
         catch (Exception error) when (error is InvalidOperationException or FormatException)

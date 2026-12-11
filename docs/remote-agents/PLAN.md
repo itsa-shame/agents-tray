@@ -22,7 +22,9 @@ for its first pass; S4 and S5 measured; verified in Debian 12 and Ubuntu 26.04 c
 machine), R7 done (the Windows client's screens: Settings › Machines with the folders, Add machine, Clean, the folder
 review, the machine select, a server's tiles and sessions on the card; `machines.rename`; verified on a Windows 11 VM
 against an Ubuntu 26.04 VM), R10's first part done (the sandbox's remote stand-ins, a workflow for the integration
-tests); see [State of the stages](#state-of-the-stages). R8, R9 and R10's second part not started.
+tests), R10's second part in progress (the e2e specs of the remote screens, green on Windows; the server scripts' last
+fix and the Linux runs still to check); see [State of the stages](#state-of-the-stages). R8 and R9 are on their own
+branches (`feature/remote-agents-r8`: done; `feature/remote-agents-r9`: in progress), not merged yet.
 This file is the hand-over: it holds every decision, what was measured, and the order of work. `AGENTS.md` holds the
 repository's conventions and applies to all of it.
 
@@ -1393,6 +1395,88 @@ Open for later:
   elsewhere: a Unix twin of `PseudoConsole` (openpty) behind the same interface for `SessionDriver` / `LocalTerminal`
   would let them run there (two rows of remote.yml's `pick` table).
 - A user's `Host` alias as a setup login's address (above).
+
+### R10, second part (Windows) — in progress (written 2026-12-12; Linux checks open)
+
+The end-to-end specs of the remote screens (docs/remote-agents/ui.md) against the sandbox's fake server, written and
+green for the Windows client and shaped so the macOS and Linux clients run the same specs once their screens expose the
+same ids (docs/testing/harness/remote.md, "The screens' specs" and "What a client must expose").
+
+What is in place:
+
+- **Specs** `e2e/specs/12-remote-agents/` (one file per part of the plan, each test tagged with its cases): Add machine's
+  steps, every typed refusal, Cancel and Retry, an older part updated in place, another install's part cleaned first;
+  Settings › Machines (this computer only, unreachable and back with the card's faint tiles, an update offered for
+  another build, rename, remove); Clean keeping the copies, set up again over the half-way part, Clean fully back to the
+  server's first state; the card (a server's tiles, New agent through the review with the first copy on the tile, the
+  session row, detached / Attach / Stop, Open folder, Recent and Resume through the mapping and without it); folders
+  (edits both ways, six conflicts of the three shapes each kept each way, a diverged branch, the card's mark and
+  Resolve, patterns, Sync now, unmap keeping and deleting the copy); the Machine select on Subscriptions and
+  Installations; Russian on the main path. Each asserts the screen and what reached the server (the fake server's
+  calls and state: the steps and who ran them, the data kinds a clean was sent, the password in no file).
+- **Page objects** `pages/machines/` (Add machine, the Clean form and window, a run's steps), `pages/settings/machines-page.ts`
+  + `folder-details.ts`, `pages/folders/folder-review-window.ts`, the card's server parts, the Machine selects; the
+  `api` fixture (the app's backend as a second client); services `server-launch.ts`, `git-repo.ts`, `ssh-keys.ts`;
+  `helpers/secrets.ts`.
+- **The played server backend** learnt what Recent needs (the scenario's `history`, as `sessions.history` and a detailed
+  scan's recent sessions) and an older tray's part left in the state (`server.installedBuild`: its hello names that
+  build on both seams, an update replaces it); the stand-ins record a clean's data kinds and a server terminal's
+  command. A server's sign-in command, installs and freeze stay with the real server-mode backend: their tests skip on
+  Windows with the reason and run on macOS and Linux.
+- **Test hooks** in the Windows client (ids only, no behaviour change): `add-machine-step:<step>`,
+  `add-machine-password-label`, `machine-name-error`, `versions-installs-field`, `menu-item:choose-folder`; the engine
+  reports a password box's `isEmpty`, never its text.
+
+Found and fixed:
+
+- Add machine: Back from Access showed a key just trusted as untrusted, with "Trust and continue" (REM-03).
+- A clean through the setup session (Clean first) left the session's probe as it was, so the setup that follows on the
+  same session refused another install's part that the clean had removed (REM-10; Core: `CleanFlow.ProbeAfter`,
+  `SetupSessions.Update`).
+- A detached server session's details put the subscription's name after "detached" (U19: detached last).
+- Own patterns typed on several lines were read as one: WinUI's TextBox keeps a line break as "\r" (the review and a
+  mapping's details; `IgnoreLines`).
+- The Windows client's settings tree in the harness lacked Machines (SET-10).
+- Reported by the Linux client's walk on a real Ubuntu 26.04: the root helper's clean job removed the whole
+  `/run/agents-tray-remote` 20 s after its status, so a setup started meanwhile (Clean first, Close, Add machine again)
+  lost its jobs' folder under it ("Install record": `cp: cannot create regular file
+  '/run/agents-tray-remote/jobs/update.sh'`). Now the clean's late tidy (`at_job_tidy`, lib.sh) removes only its own
+  files (unless another run of its name took them), those of jobs that ended before it started and the folders when
+  empty, under a lock (`flock` on `/run/lock/agents-tray-remote.lock`) that a root job's start takes too; a job's files
+  are written into a folder made again (`at_job_files`), so Retry of a step works after any removal; a full clean's
+  deferred removal of the service user leaves the account to a setup that has claimed the server meanwhile (its record
+  is there again). The service user's jobs folder has no late removal. Tests: `JobFilesTests` (Core: lib.sh's
+  functions run by the system's sh on scratch folders, macOS and Linux) and the Docker test
+  `SetupRecoveryTests.A_setup_right_after_a_clean_keeps_its_jobs_through_the_clean_s_late_tidy` (debian:12-slim; setup
+  servers' containers now run with 2 CPUs and 2 GiB).
+
+Verified (Windows):
+
+- **The whole e2e suite three times in a row** on a Windows 11 VM (the test build, one worker): 77 passed, 2 skipped
+  each time (49 existing specs, the 6 smoke checks, 22 of the 24 new tests; the 2 skipped are REM-12's sign-in and
+  REM-13's installs, which need the real server-mode backend), 15.7 – 16.1 min a run. The tray installed on that VM
+  kept running through the runs, and the agents' folders there were as before them.
+- **The .NET suites** on this branch: Domain 258, Core 1042 (`JobFilesTests` return at once on Windows), Persistence 102,
+  Backend 132, Protocol 29, CLI 100, Sandbox 156, WinUI 360; `AgentsTray.Backend.slnx` with Core.Tests and
+  Remote.IntegrationTests builds with 0 warnings and 0 errors. The integration test project did not compile at first
+  (`SetupServer`'s container limits dereferenced a nullable `HostConfig`): fixed.
+
+Not run yet, in this order:
+
+1. shellcheck of the server scripts as the tray composes them (lib.sh's `at_job_locked`, `at_job_files`, `at_job_tidy`;
+   agents-tray-remote.sh's `at_job_after`), in a Linux container.
+2. Core's unit tests on Linux with CI's filter (`--filter "Paths!=Windows"`, as a non-root user), so that `JobFilesTests`
+   really run lib.sh under `/bin/sh` (dash).
+3. The Docker test `SetupRecoveryTests.A_setup_right_after_a_clean_keeps_its_jobs_through_the_clean_s_late_tidy`
+   (debian:12-slim) and one neighbour of its class, with the containers' new CPU and memory limits.
+4. The Linux e2e run of `specs/harness/remote-server.spec.ts` and `specs/12-remote-agents/` (the Linux client has no
+   remote screens yet: sort the failures into missing screens or ids and other causes, and fix the latter).
+5. macOS: the Sandbox suite and the six smoke checks after the played backend's and the stand-ins' changes.
+
+Left for macOS and Linux and for R10's final part: their clients' screens expose the ids listed in remote.md and run
+`specs/12-remote-agents/` (with the real server-mode backend there, the sign-in, installs and freeze tests too); the
+test plans of the other OSes (R8, R9) get the same "Automated" table; README, CHANGELOG, wiki; the full runs on the
+three OSes and CI (the e2e workflow runs by hand).
 
 ### For R2, from S7
 

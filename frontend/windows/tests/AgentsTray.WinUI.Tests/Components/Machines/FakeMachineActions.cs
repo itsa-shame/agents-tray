@@ -43,6 +43,9 @@ internal sealed class FakeMachineActions : IMachinesActions
 
     public event Action<MachineProgress>? Progress;
 
+    /// <summary>A trust call was made.</summary>
+    public event Action? Trusted;
+
     public void Report(MachineProgress progress)
     {
         Progress?.Invoke(progress);
@@ -55,6 +58,7 @@ internal sealed class FakeMachineActions : IMachinesActions
 
     public Task<HostKeyOffer> TrustHostKeyAsync(string address, int port, string fingerprint)
     {
+        Trusted?.Invoke();
         return Task.FromResult(Offer with { Trusted = TrustAnswers });
     }
 

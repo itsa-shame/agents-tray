@@ -31,7 +31,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="machinesvm:AddStepItem">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="6" AutomationProperties.AutomationId="{x:Bind Id}">
                         <controls:Glyph Icon="{x:Bind design:Icons.Check}" Visibility="{x:Bind IsDone}"
                                         Stroke="{StaticResource SuccessBrush}" />
                         <TextBlock Text="{x:Bind Number}" Style="{StaticResource TypeCaptionTertiary}"
@@ -109,7 +109,7 @@
                     </Grid>
                     <TextBlock Grid.Row="6" Text="{x:Bind ViewModel.PasswordLabel, Mode=OneWay}" Style="{StaticResource TypeWrap}"
                                Foreground="{StaticResource TextPrimaryBrush}" FontSize="{StaticResource SizeBody}"
-                               VerticalAlignment="Center" />
+                               VerticalAlignment="Center" AutomationProperties.AutomationId="add-machine-password-label" />
                     <PasswordBox x:Name="PasswordInput" Grid.Row="6" Grid.Column="1" PasswordRevealMode="Hidden"
                                  AutomationProperties.AutomationId="add-machine-password" />
                     <TextBlock Grid.Row="7" Grid.Column="1" Text="{x:Bind ViewModel.T.PasswordHelp, Mode=OneWay}"

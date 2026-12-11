@@ -48,7 +48,8 @@ public static class TerminalCommand
 
         var program = session.Server.OnDisk(words[0]);
         if (OperatingSystem.IsWindows() && !File.Exists(program) && File.Exists(program + ".exe")) program += ".exe";
-        session.Record("terminal", new JsonObject { ["program"] = words[0], ["arguments"] = new JsonArray(words.Skip(1).Select(w => (JsonNode?)w).ToArray()) });
+        // "command": the call's "program" is the stand-in's own name (ssh), set by the record.
+        session.Record("terminal", new JsonObject { ["command"] = words[0], ["arguments"] = new JsonArray(words.Skip(1).Select(w => (JsonNode?)w).ToArray()) });
         var cwd = folder is null ? session.Server.Home : session.Server.OnDisk(folder);
         return await ServerProcess.RunAsync(session, program, words.Skip(1).ToList(), environment, cwd);
     }

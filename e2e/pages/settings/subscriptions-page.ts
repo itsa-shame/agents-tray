@@ -68,6 +68,10 @@ export class FolderForm {
  */
 export class SubscriptionsPage {
   readonly settings: SettingsWindow;
+  /** Once a server is stored: the machine whose subscriptions the page shows (options: machine ids, `local` first). */
+  readonly machine: Locator;
+  /** A server that is not connected: why, over its last data. */
+  readonly machineNote: Locator;
   readonly agent: Locator;
   readonly add: Locator;
   readonly remove: Locator;
@@ -79,6 +83,8 @@ export class SubscriptionsPage {
   constructor(app: TrayClient) {
     this.settings = new SettingsWindow(app);
     const window = this.settings.window;
+    this.machine = window.byId('subscriptions-machine');
+    this.machineNote = window.byId('subscriptions-machine-note');
     this.agent = window.byId('subscriptions-agent');
     this.add = window.byId('subscriptions-add');
     this.remove = window.byId('subscriptions-remove');

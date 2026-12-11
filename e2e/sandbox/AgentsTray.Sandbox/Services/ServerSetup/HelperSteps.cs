@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using AgentsTray.Sandbox.Services.ServerSide;
 using AgentsTray.Sandbox.Services.Tmux;
 using AgentsTray.Sandbox.Storage.Servers;
@@ -21,6 +22,17 @@ public sealed class HelperSteps(ServerSession session)
     };
 
     private static readonly string[] ServerPart = [".local/lib/agents-tray", ".local/bin", ".local/share/claude"];
+
+    /// <summary>
+    ///     What a call of the helper is recorded with (<c>calls.jsonl</c>): its command, and for a clean the data kinds it
+    ///     names — the token is left out.
+    /// </summary>
+    public static JsonObject Call(IReadOnlyList<string> words)
+    {
+        var call = new JsonObject { ["words"] = words.Count > 0 ? words[0] : "" };
+        if (words is ["clean", _, ..]) call["kinds"] = new JsonArray(words.Skip(2).Select(kind => (JsonNode?)kind).ToArray());
+        return call;
+    }
 
     /// <summary>The helper's exit code.</summary>
     public int Run(IReadOnlyList<string> words)

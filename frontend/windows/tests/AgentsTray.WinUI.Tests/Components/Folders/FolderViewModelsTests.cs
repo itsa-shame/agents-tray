@@ -71,6 +71,15 @@ public class FolderViewModelsTests
     }
 
     [Fact]
+    public void Lines_a_text_box_ends_with_a_carriage_return_are_lines_too()
+    {
+        // WinUI's TextBox keeps a line break as "\r", whatever was typed or set.
+        Assert.Equal(["*.log", "[broken"], IgnoreLines.Patterns("*.log\r[broken"));
+        Assert.Equal(["*.log", "bin/"], IgnoreLines.Patterns("*.log\r\nbin/\r"));
+        Assert.Equal("[broken", IgnoreLines.FirstInvalid(IgnoreLines.Patterns("*.log\r[broken")));
+    }
+
+    [Fact]
     public void The_review_recommends_lf_unless_uncommitted_changes_refuse_it()
     {
         var review = new FolderReview("build-box", @"D:\Projects\site", true) { Crlf = new CrlfFacts(412, false) };

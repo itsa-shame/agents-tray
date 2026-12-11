@@ -42,6 +42,21 @@ public sealed class SetupSessionsTests
     }
 
     [Fact]
+    public void A_session_changed_keeps_its_password_and_an_ended_one_is_not_changed()
+    {
+        var vault = new AskpassVault();
+        var sessions = new SetupSessions(TimeProvider.System);
+        var session = Session(sessions, vault.Issue(Password));
+        sessions.Open(session);
+
+        Assert.True(sessions.Update(session.Id, opened => opened with { Probe = opened.Probe with { MissingPackages = [] } }));
+        Assert.Empty(sessions.Find(session.Id)!.Probe.MissingPackages);
+        Assert.Equal(Password, vault.Answer(session.Ticket!.Reference));
+        sessions.End(session.Id);
+        Assert.False(sessions.Update(session.Id, opened => opened));
+    }
+
+    [Fact]
     public void A_session_id_is_128_random_bits()
     {
         Assert.Matches("^[0-9a-f]{32}$", SetupSessions.NewId());

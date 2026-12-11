@@ -6,7 +6,7 @@ import { FoldersPage, HistoryFoldersPage, LanguagePage, ShortcutsPage, TilesPage
 
 /** A page of the settings tree (SettingsPageId). */
 export type SettingsPageId = 'Appearance' | 'Language' | 'Tiles' | 'System' | 'Agents' | 'Subscriptions' | 'Versions' |
-  'Configurations' | 'Launch' | 'Method' | 'Folders' | 'Terminal' | 'TerminalApp' | 'History' | 'Shortcuts';
+  'Configurations' | 'Machines' | 'Launch' | 'Method' | 'Folders' | 'Terminal' | 'TerminalApp' | 'History' | 'Shortcuts';
 
 /** A row of the settings tree as shown (`settings-nav:<page>`). */
 export interface NavRow {
