@@ -1,4 +1,7 @@
+using System.Text;
 using AgentsTray.Cli.Tests;
+using AgentsTray.Core.Services.Remote.Models;
+using AgentsTray.Core.Services.ServerSetup.Steps;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Machines;
 using Xunit.Abstractions;
@@ -70,6 +73,63 @@ public sealed class SetupRecoveryTests(ServerPackage package, ITestOutputHelper 
         Assert.True(setUp.Failure is null, $"the setup failed: {setUp.Failure}");
         Assert.Null((await scene.Driver.UpdateAsync(setUp.Machine!.Id)).Failure);
         await scene.CleanAndCompareAsync(setUp.Machine.Id);
+    }
+
+    /// <summary>
+    ///     Another package manager's run holds dpkg's lock (as the daily unattended-upgrade does on a real Ubuntu): setup's
+    ///     packages step and the clean's purge wait for it instead of failing or taking the packages for kept.
+    /// </summary>
+    [Theory]
+    [InlineData("debian:12-slim")]
+    [InlineData("ubuntu:24.04")]
+    public async Task Another_package_manager_s_run_is_waited_for_by_setup_and_clean(string image)
+    {
+        await using var scene = await SceneAsync(image, SudoKind.Classic);
+        var probe = await scene.Driver.ProbeOkAsync(SetupServer.Admin);
+
+        await scene.Server.RunAsync(BusyDpkg.Hold);
+        var setUp = await scene.Driver.SetUpAsync(probe.Session!, "Busy server");
+        Assert.True(setUp.Failure is null, $"the setup failed: {setUp.Failure}");
+        Assert.Contains("waiting for its lock", scene.Backend.OutputOf(scene.Driver.LastRun, SetupStep.Packages));
+
+        await scene.Server.RunAsync(BusyDpkg.Hold);
+        var cleaned = await scene.Driver.CleanAsync(setUp.Machine!.Id, null, CleanData.Everything);
+        Assert.True(cleaned.Failure is null, $"the clean failed: {cleaned.Failure}");
+        Assert.Contains("waiting for its lock", scene.Backend.OutputOf(scene.Driver.LastRun, SetupStep.Clean));
+        Assert.Empty(cleaned.KeptPackages);
+
+        await scene.Server.RunAsync(BusyDpkg.Gone);
+        await scene.CompareAsync();
+    }
+
+    /// <summary>
+    ///     A step whose session is terminated (logind's terminate-user signals every process of the session: the wrapper
+    ///     and the step) leaves no wrapper folder with the step's script behind, and prints no exit line, so the tray takes
+    ///     the session for lost and follows the step's job again. Seen on a real Ubuntu: the folder stayed (dash runs no
+    ///     EXIT trap when a signal ends it).
+    /// </summary>
+    [Theory]
+    [InlineData("debian:12-slim")]
+    [InlineData("ubuntu:24.04")]
+    public async Task A_step_ended_by_a_signal_leaves_no_wrapper_folder_and_no_exit_line(string image)
+    {
+        await using var scene = await SceneAsync(image, SudoKind.Classic);
+        var script = RootWrapper.Bytes("#!/bin/sh\necho started\nsleep 60\n");
+        var command = Convert.ToBase64String(Encoding.UTF8.GetBytes(RootWrapper.Command(script, false).Text));
+        var payload = Convert.ToBase64String(RootWrapper.Payload(null, script));
+        await scene.Server.RunAsync(
+            $"echo {command} | base64 -d > /root/at-wrap.sh && echo {payload} | base64 -d > /root/at-payload && " +
+            "(setsid sh /root/at-wrap.sh < /root/at-payload > /root/at-out 2>&1 &) && " +
+            "i=0; until grep -qs started /root/at-out || [ $i -ge 50 ]; do sleep 0.2; i=$((i + 1)); done; grep -qs started /root/at-out");
+        Assert.True(await scene.Server.HoldsAsync("ls -d /tmp/tmp.* > /dev/null 2>&1"), "the wrapper made no folder");
+
+        // As terminate-user does: every process of the session's group gets SIGTERM (dash's kill takes no "--").
+        await scene.Server.RunAsync(
+            "p=$(grep -l agents-tray-wrappe[r] /proc/[0-9]*/cmdline | head -n 1 | cut -d/ -f3) && [ -n \"$p\" ] && kill -TERM -\"$p\" && sleep 2");
+
+        Assert.False(await scene.Server.HoldsAsync("ls -d /tmp/tmp.* > /dev/null 2>&1"), "the wrapper's folder stayed");
+        Assert.DoesNotContain(RemoteCommand.ExitMarker, await scene.Server.RunAsync("cat /root/at-out"));
+        await scene.Server.RunAsync("rm -f /root/at-wrap.sh /root/at-payload /root/at-out");
     }
 
     [Fact]

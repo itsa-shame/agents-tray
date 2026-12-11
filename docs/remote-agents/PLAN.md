@@ -8,7 +8,8 @@ and can remove it again.
 
 State: R1 done (domain, schema 4, protocol 3), R2 done (the SSH layer, relay, the server mode, the server package;
 verified with Windows, macOS and Linux as the local side), R3 done (setup, update and clean from the backend's API, the
-server-side scripts, the clients' protocol layers; verified against Debian and Ubuntu containers from Windows); see
+server-side scripts, the clients' protocol layers; verified from Windows against Debian and Ubuntu containers and
+against an Ubuntu 26.04 machine with systemd; the tray's packages carry the server part); see
 [State of the stages](#state-of-the-stages). R4 – R10 not started.
 This file is the hand-over: it holds every decision, what was measured, and the order of work. `AGENTS.md` holds the
 repository's conventions and applies to all of it.
@@ -128,8 +129,9 @@ A step that takes long (packages) must survive the loss of its ssh session: it r
 and a status the tray follows and can pick up again.
 
 The server part's archive comes from the local machine (decision 23): the tray's packages ship both archives in a folder
-`server/` beside the backend; the local backend takes the one of the server's architecture from there, or from a folder
-named by an override for development and tests, and sends it through ssh with its hash.
+`server/` beside the backend (in the macOS bundle `Contents/Resources/server`, sealed by the bundle's signature); the
+local backend takes the one of the server's architecture from there, or from a folder named by an override for
+development and tests (`AGENTS_TRAY_SERVER_PACKAGES`), and sends it through ssh with its hash.
 
 ## Launching
 
@@ -415,8 +417,8 @@ What is in place:
 
 | File | Runs as | What |
 |---|---|---|
-| `wrapper.sh` | the setup login | design (f) of the measurements, the one ssh command argument (`exec sh -c '<wrapper>' agents-tray-wrapper <N> <sha256> <root\|user>`); stdin = password line (empty without one) + the script's N bytes. Prints `agents-tray-elevation: root\|sudo-nopasswd\|sudo-password`; exits 90 mktemp, 91 no password line, 92 damaged, 93 no sudo, 94 sudo needs a password but the line was empty; `user` mode runs the script as the login; the EXIT trap prints `agents-tray-exit:N` |
-| `lib.sh` | — | after every script's preamble: marks (`agents-tray-<kind>: <text>`), the install record (one key a line, read back by sed: `version, owner, build, state (installing\|installed\|cleaned), packagesAdded, userCreated, lingerSet, updatedAt`; 0644 in `/var/lib/agents-tray-remote/`), packages (`at_missing_packages`: libssl3 counts when libssl3t64 is there; `at_ensure_packages`: `dpkg --configure -a`, the names into the record before apt, `apt-get update` and `install` tried again together up to 5 times with pauses of 10 – 40 s, then the set added = installed now − the list before **this job** (`packages-before`, taken once per job token); `at_purge_packages`: `dpkg --purge` passes with `SUDO_FORCE_REMOVE=yes`, a package something now needs kept and named `agents-tray-kept:`), the service user's processes from /proc, the ancestry, and jobs |
+| `wrapper.sh` | the setup login | design (f) of the measurements, the one ssh command argument (`exec sh -c '<wrapper>' agents-tray-wrapper <N> <sha256> <root\|user>`); stdin = password line (empty without one) + the script's N bytes. Prints `agents-tray-elevation: root\|sudo-nopasswd\|sudo-password`; exits 90 mktemp, 91 no password line, 92 damaged, 93 no sudo, 94 sudo needs a password but the line was empty; `user` mode runs the script as the login; the EXIT trap prints `agents-tray-exit:N`; HUP, INT, PIPE and TERM (a terminated session) remove its folder and print no exit line, so the tray takes the session for lost and follows the step's job |
+| `lib.sh` | — | after every script's preamble: marks (`agents-tray-<kind>: <text>`), the install record (one key a line, read back by sed: `version, owner, build, state (installing\|installed\|cleaned), packagesAdded, userCreated, lingerSet, updatedAt`; 0644 in `/var/lib/agents-tray-remote/`), packages (`at_missing_packages`: libssl3 counts when libssl3t64 is there; `at_ensure_packages`: `dpkg --configure -a` (dpkg itself never waits for its lock: `at_dpkg` runs it again while it says the lock is taken, up to 5 min, as apt's `DPkg::Lock::Timeout=300` does), the names into the record before apt, `apt-get update` and `install` tried again together up to 5 times with pauses of 10 – 40 s, then the set added = installed now − the list before **this job** (`packages-before`, taken once per job token); `at_purge_packages`: `dpkg --purge` passes with `SUDO_FORCE_REMOVE=yes` (through `at_dpkg`), a package something now needs kept and named `agents-tray-kept:`), the service user's processes from /proc, the ancestry, and jobs |
 | `probe.sh` | setup login, `user` mode | facts (`agents-tray-fact: name=value`: os-id, os-version, os-name, machine, glibc, free-kb of /home, systemd, sudo, service-user, missing, record yes\|no\|unreadable) and the record's lines |
 | `root-check.sh` | `root` mode | the probe's second call: `uid=0` once elevation worked |
 | `prepare.sh` | root | another install's record refused (`foreign`, 70), an account `agents-tray` with no record (`user-taken`, 71), a record that does not read (`broken`, 72); else the first record (state `installing`) |
@@ -510,6 +512,15 @@ Changes to the inherited design (each found while building or by a run):
   a typed `failure` instead of a sentence.
 - A probe that reaches root opens a session even when the server cannot be set up as it is (old OS, another install's
   server part), so the client can offer a clean; setUp refuses with the same reason.
+- Found by the real-system run (below): dpkg runs are waited for (`at_dpkg`). The daily unattended-upgrade held dpkg's
+  lock while a clean purged; `dpkg --purge` failed at once ("dpkg frontend lock was locked by …"), the purge loop took
+  tmux and its library for kept and the record went, so they stayed installed. Setup's `dpkg --configure -a` fails the
+  same way (reproduced in containers: `stepFailed` in `packages`). apt's own calls already waited (`DPkg::Lock::Timeout`).
+- Found by the same run: the wrapper removes its folder (with the step's script; never a password) also when a signal
+  ends it. `loginctl terminate-user` of the setup login left `/tmp/tmp.*/step.sh` of the killed packages step: dash runs
+  no EXIT trap on a signal. The signal traps print no exit line, so a terminated step is still retried and follows its job.
+- The user part of a clean also removes `~/.local/state/claude` (the native installer's lock folder): a partial clean
+  left it beside the kept sign-ins.
 
 Decisions taken here (besides the "R3 — in progress" ones, which stand): a run is not bound to the connection that asked
 (`machines.cancel` ends it); one run at a time per session, stored server and address (`busy`); setUp stores the server
@@ -545,26 +556,98 @@ libssl3t64 on Ubuntu 24.04 and 26.04, openssl-provider-legacy and perl-base on 2
 | ubuntu:26.04 with sudo-rs | probe `sudoPassword` through sudo-rs, setUp, update, full clean through the helper (sudo-rs runs the rule); snapshot identical | passed in round 2; round 1 met the account-removal race (the confirm step's login landed while the helper removed the account), fixed |
 | ubuntu:24.04 (`AGENTS_TRAY_TEST_AGENTS=1`) | setUp with Claude Code, Codex and Antigravity by their vendors' installers, the three in `~/.local/bin`, full clean; snapshot identical | passed in round 2 (about 7½ min); round 1: Claude's download was cut short (`curl: (18)`), reported as `stepFailed` with the installer's text; the installer is tried up to 3 times since |
 | debian:12-slim, ubuntu:22.04 / 24.04 / 26.04 | R2's relay checks, the part installed by hand from the script-built archive | passed; Debian 12 once missed its "backend gone 15 s after the last connection" check under the run's load and passed when run again (R2's path, untouched by R3) |
+| debian:12-slim, ubuntu:24.04 | another package manager's run holds dpkg's lock (`BusyDpkg`: a local package whose postinst sleeps 25 s) while setup's packages step and the clean's purge run: both wait ("dpkg is busy …"), nothing kept; snapshot identical | passed; before the fix setup failed in `packages` (`stepFailed`, "dpkg frontend lock was locked by another process") |
+| debian:12-slim, ubuntu:24.04 | the wrapper running a step, its process group sent SIGTERM (as `terminate-user` does): no `/tmp/tmp.*` left, no exit line | passed; before the fix the folder stayed |
 
-Not verified: the real-system run on the Ubuntu 26.04 VM (App Sandbox's host was not running, so the VM was unreachable
-and was not started): so no setup on a systemd/logind host (linger actually set and unset, root jobs as transient units,
-`systemd-run --user` jobs, `loginctl terminate-user`), no real sudo-rs host beyond the container, and Debian on systemd
-still unmeasured; no server over a real network (containers on 127.0.0.1 only); macOS and Linux as the local side of a
-setup (R2 checked them for the relay only); arm64 (no arm64 archive built or set up); the Swift layer (written here,
-never compiled: the Mac build and `swift test` come first); keyboard-interactive-only servers, `requireTty`,
-`passwordExpired`, `hostKeyChanged` during a setup and Windows OpenSSH 10.x (unit tests and R2's measurements only); a
-setup password with quotes, `$` and non-ASCII through the whole flow (the runs used hex passwords; the wrapper's handling
-of such a password was measured in S1b); the backend quitting mid-run; CI (no job runs these tests: R10); no e2e run; no
-client UI (R7 – R9).
+The main flow above passed again on debian:12-slim and ubuntu:24.04 against the fixed scripts.
+
+**The real-system run** (`RealServerTests`, trait `Needs=Server`, 2026-12-11): an Ubuntu 26.04 desktop machine with
+logind (systemd 259, sudo-rs 0.2.13 as `sudo` and its own `visudo`, OpenSSH 10.2p1, `KillUserProcesses=no`,
+`dbus-user-session` and unattended-upgrades on, a desktop session of another account running), reached from Windows
+(OpenSSH for Windows 9.5p2) over a host-only virtual network; a throwaway sudo login made for the run, its password with
+a space, both quotes, `$`, a backslash, `!` and Cyrillic; the backend's API as in the container runs, with the three
+agents. Five runs: 1 – 3 found the dpkg lock and the Claude state folder above and three faults of the test itself (a
+mode list that assumed agents; a `terminate-user` that landed after a 7 s apt run, so the run now holds dpkg's lock
+meanwhile; the busy package's folder under the wrapper's umask 077); run 4 passed whole (8½ min), and the look for
+leftovers after it found the wrapper's folder; run 5, with that fixed and checked in the test, passed whole (9 min).
+Seen, with run 5's timings:
+
+| What | Result |
+|---|---|
+| Probe | every fact as the machine says (`ubuntu` 26.04, x86_64, glibc 2.43, free space, systemd); `sudoPassword` through askpass and the wrapper with that password; missing: tmux; 7 s with the host key read and a key made |
+| setUp, three agents | 78 s: prepare 4, packages 7 (tmux and libevent), service user 2, linger 2, helper 4, upload 4, Claude 24, Codex 14, Antigravity 9, record 6, verify 1 |
+| Root jobs | transient system units `agents-tray-<job>-<pid>.service` in `system.slice`, audit session unset (outside every login session); log and status in `/run/agents-tray-remote/jobs/` (0700); `--collect` leaves no unit |
+| The service user's jobs | `systemd-run --user` units `agents-tray-agent-<cli>-<pid>.service` in `user@<uid>.service/app.slice`. Before linger the new account had no manager and no `/run/user/<uid>`; `enable-linger` started both at once (`State=lingering`), before any login. `systemd-run --user` needs only `XDG_RUNTIME_DIR` (the manager's private socket): without `DBUS_SESSION_BUS_ADDRESS`, or with it pointing nowhere, it works; with neither it exits 1 ("… not defined") and the job falls back to `setsid` |
+| Linger, helper, rule | `Linger=yes`; `visudo -c` (sudo-rs's) parses; `sudo -n -l` as the service user lists exactly `(root) NOPASSWD: <helper>`; the helper runs without a password, `sudo -n true` is refused |
+| Modes | helper folder and helper 0755 root, rule 0440 root, record folder 0755 and record 0644 root, root job folder 0700 root, home 0750 (`HOME_MODE`), `.ssh` 0700, `authorized_keys` 0600, data folder 0700, the executables 0755, the user job folder 0700; record `installed`, the build, `userCreated` and `lingerSet` true |
+| Verify | as the service user with the key: each agent's `--version` by absolute path, `bwrap --ro-bind / / true`; through relay: hello with the build check, `sessions.scan`, `installations` of each agent (Claude native, Codex standalone and the machine's own npm copy in `/usr/local/bin`, which is first on the server backend's PATH, Antigravity script) |
+| Update from an older-looking build | 17 s with the key alone (probe 3, upload 8, the helper's update through the rule 3, verify 3); `current` moved, the old folder gone, the old build's running backend stopped |
+| Partial clean | 7 s; the account, its home with the sign-ins and a `cleaned` record left; linger off, manager stopped, no process, packages and helper gone |
+| setUp again, its sessions cut | the setup login's sessions terminated while the packages job waited for dpkg's lock: the step tried again after 5 s and followed the same job (one pid, `done 0`, its log once); the local ssh killed during Claude's install: the same (one attempt); 111 s with the 25 s lock |
+| Full clean from the service user's own session | clean 3 s, confirm 4 s (the account removed once the session ended): account, group, home, linger, record, helper, rule, root jobs, `/run/user/<uid>`, the manager, every unit and process, `/tmp/codex-*-<uid>` and `/tmp/tmux-<uid>` (a tmux server and Codex's sandbox ran first) gone |
+| setUp without agents, clean through the setup login | 29 s, then clean 8 s, confirm 4 s; everything gone as above |
+| Against the state before | nothing of the tray, after each full clean and after the throwaway login was removed: accounts, groups, the sudo group, linger, package set, sudoers, homes, the other account's `~/.ssh` and data folder (checksums) identical. What differed is the machine's own: unattended-upgrade upgraded 26 packages during the runs (cups, libheif, jq, rsyslog, tar, patch, cloud-init, …) with `/etc/printcap`, cups' subscriptions and `/run/unattended-upgrades.*`, `/run/adduser`, `/run/ufw.lock`; apt's update hooks (ubuntu-advantage's ESM cache, update-notifier, PackageKit started, idle-exits later); fwupd, chrony, logrotate; the other account's JVM files in `/tmp` |
+
+On a desktop, linger starts a full user manager for the service user, so the desktop's user services run for it too
+(wireplumber, snap's prompting-client, ubuntu-pro's cache) and write into its home; a full clean stops them (11
+processes) and removes the home.
+
+Not verified: Debian on a real systemd/logind system; a server over a real network (only a host-only virtual network
+here, containers on 127.0.0.1); macOS and Linux as the local side of a setup (R2 checked them for the relay only); arm64
+(the archive is built into every package since the packaging follow-up below, but no arm64 server was set up);
+`KillUserProcesses=yes`; a machine without `dbus-user-session` (simulated by unsetting the variables only);
+keyboard-interactive-only servers, `requireTty`, `passwordExpired`, `hostKeyChanged` during a setup and Windows OpenSSH
+10.x (unit tests and R2's measurements only); the backend quitting mid-run; CI (no job runs these tests: R10); no e2e
+run; no client UI (R7 – R9).
+
+Follow-ups done the same day (not committed):
+
+- **The Swift layer**, on the Mac (macOS 26, Swift 6.4.2, arm64), from a copy of the tree: `swift build` debug and
+  release with no error and no warning as written, `swift test` green: protocol 36 (22 before R3), presentation 36,
+  the fixture round trip over all 58 fixtures. Its models, methods, notifications and the 19 new fixtures agree with
+  `docs/protocol` and with Domain's `Machines\` and Protocol's names (field names, optionality, enum values; every
+  sample of samples.md is a fixture, equal as JSON). Kept as the other models do: an enum value it does not know fails
+  the value's decoding (a notification holding one is logged and dropped), a list a C# `init` property defaults to `[]`
+  reads as `[]` when missing, a C# positional bool is required. `SetupLogin`'s description, debug description and
+  mirror (so `dump`) print `(hidden)` or `none` for the password; only its JSON carries it. One comment changed
+  (`MachineProgress.output`: one line a notification, as the backend sends it).
+- **Packaging (decision 23)**: every package carries both archives, built by `package-linux-server.sh` from the same
+  checkout in the same run: `server/` beside the backend in the Windows (`app\server\`) and Linux (`app/server/`)
+  packages and the source installers' folders, `Contents/Resources/server` in the macOS bundle (`build-app.sh`, release
+  builds, with the bundle's own build string through `AGENTS_TRAY_BUILD`; Resources is sealed by the bundle's signature,
+  `Contents/Helpers` would need one per data file). `ServerArchives` looks there when `server/` is not beside the
+  backend. `publish-windows.ps1` runs the script through Git for Windows' bash (never `bash` from PATH, which may be
+  WSL's) and stops with a clear error without it, so one script writes the layout, modes and owner on every OS. The
+  script accepts any OS's tag and, on macOS, sets each entry's mode exactly (the runtime pack's files come out of NuGet
+  executable: 213 of 236 were 0755 with the old `chmod -R u=rwX`) and keeps macOS metadata out. `deploy-linux.sh` drops
+  the `server/` copy of the older install it keeps; `deploy.ps1` and `deploy-macos.sh` needed no change (every old file
+  removed first; the bundle as a whole). CI: each package job checks both archives in its package by their tar listing
+  (one anchored bash step), Linux's also that the package's x64 part answers hello through relay; the separate
+  `release-linux-server` artifact and its release row are gone (every package carries the part). A Debug run has no
+  `server/`: setup fails at once with `archiveMissing` (step `upload`, the architecture's archive named in the detail),
+  covered by a Core test; AGENTS.md says how to point `AGENTS_TRAY_SERVER_PACKAGES` at archives of the same build.
+  Verified: on Windows, `package-windows.ps1` (both archives in `app\server\`; 236 entries each: the folder 0755, three
+  executables 0755, 232 files 0644, all 0/0, listed with GNU tar and Windows' bsdtar; the archives' build string equal to
+  the backend's) and `deploy.ps1`'s own copy / clear / removal code run against a scratch target (copied, an older
+  version's archives replaced on update, gone on uninstall); in Docker, `package-linux.sh` in an Alpine SDK container on
+  a copy of the tree, then its `install.sh` in a fresh Debian 13 container: `server/` beside the backend, then the
+  installed backend (a fresh home) set that same container up as a server through sshd on 127.0.0.1 with a password
+  login and sudo (every step done, the archive uploaded from `server/`, the check's build equal), a second install
+  dropped the first install's `server/`, the uninstall by hand removed it; on the Mac, `package-macos.sh` from a copy
+  in a temp folder (`Contents/Resources/server` with both archives, nothing in Helpers but the two executables,
+  `codesign --verify --deep --strict` valid, the archives listed by bsdtar as above with no AppleDouble or extended
+  attribute entries, their build string the bundle's). Core tests: Windows 928, Linux (Alpine SDK, non-root) 896, macOS
+  896. Not run: CI; `install.ps1` / `deploy.ps1` against a real install and `deploy-macos.sh` / `install-macos.sh`
+  (an installed tray runs on both machines); a setup from the Windows or macOS package's archives against a server.
 
 Open for later stages:
 
-- **Packaging follow-up (decision 23)**: the tray's own packages and CI do not carry `server/` yet; until they do a
-  release cannot set a server up (`archiveMissing`). The CI's Linux job builds both archives with the fixed script.
 - **R4**: route through `ServerLink`s; a server's update status (`needs update` on `machines.changed`) and connection
   states; the data kinds of a clean (which files are sign-ins and transcripts) are still R3's guess until a server signs
   in; the Python client's `models.py` passed 1,600 lines (its README says 800): split the machines types out when R7–R9
-  touch it.
+  touch it. The server backend's PATH can put a machine's own copy of a CLI before `~/.local/bin` (seen: an npm Codex in
+  `/usr/local/bin`, listed as on PATH by `installations`): a server's launches and sign-ins use the service user's CLIs
+  by absolute path.
 - **R5**: the backend's lifetime does not count a setup run: a client that quits mid-run ends the backend 3 s later and
   the run with it (server jobs go on; the next run follows them).
 - The helper is replaced only by a setup with a setup login; an update that needs a new helper must say so (no such
@@ -610,6 +693,6 @@ always include the GTK client and its desktop entry; Antigravity's update freeze
 | Secrets in a folder | A file git does not ignore is copied to the server. The ignore list is shown before the first pass |
 | Staged changes | Moving a branch after a commit on the other side resets the index: what was staged becomes unstaged (nothing is lost) |
 | Windows OpenSSH | Seen spinning or crashing at exit when its stdin is closed early in some sessions: every `ssh` child gets a kill timeout. 9.5p2 crashed at exit in most measured runs though the remote command had finished: a remote command's exit code is read from its output, never from `ssh.exe` |
-| Package size | The two server archives add about 80 MB to every package of the tray (decision 23) |
+| Package size | The two server archives (linux-x64 about 39.7 MB, linux-arm64 about 37.6 MB, already gzip-compressed) add about 77 MB to every package of the tray (decision 23). Measured 2026-12-11, the same tree with and without them (MB = 10^6 bytes): Windows zip 82.7 → 159.4, Linux tar.gz 40.2 → 117.0, macOS tar.gz 69.2 → 146.2; all without the JetBrains plugin (no JDK on the build machines), the Linux and macOS ones also without the VS Code extension. An install grows by the same 77 MB (Linux keeps it in the install in use only) |
 | `KillUserProcesses=yes` | An administrator's setting kills everything of a user at the last logout. Setup enables linger for the service user, and R5 starts tmux with `systemd-run --user --scope`: the one combination that survived (S6) |
 | Sign-in prompts | A server whose PAM asks for a one-time code under a prompt containing "password" would get the account password as its answer (not measured); the setup login prefers the password method, whose prompt is the client's own |

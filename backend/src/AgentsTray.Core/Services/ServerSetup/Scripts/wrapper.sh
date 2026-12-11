@@ -2,6 +2,10 @@ umask 077
 n=$1 h=$2 mode=$3
 d=$(mktemp -d) || { echo "agents-tray-exit:90"; exit 90; }
 trap 'rc=$?; rm -rf "$d"; echo "agents-tray-exit:$rc"' EXIT
+trap 'trap - EXIT; rm -rf "$d"; exit 129' HUP
+trap 'trap - EXIT; rm -rf "$d"; exit 130' INT
+trap 'trap - EXIT; rm -rf "$d"; exit 141' PIPE
+trap 'trap - EXIT; rm -rf "$d"; exit 143' TERM
 IFS= read -r pw || { echo "agents-tray: no password line" >&2; exit 91; }
 head -c "$n" > "$d/step.sh"
 [ "$(sha256sum < "$d/step.sh" | cut -d' ' -f1)" = "$h" ] || { echo "agents-tray: script damaged in transit" >&2; exit 92; }

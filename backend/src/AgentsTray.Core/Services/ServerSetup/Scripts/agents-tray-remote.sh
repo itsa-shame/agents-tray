@@ -247,8 +247,8 @@ for f in .bashrc .profile; do
     cp -p "$saved/$f" "$f"
   fi
 done
-rm -rf .local/lib/agents-tray .local/bin/claude .local/share/claude .local/bin/codex .codex/packages .local/bin/agy \
-  .cache .npm
+rm -rf .local/lib/agents-tray .local/bin/claude .local/share/claude .local/state/claude .local/bin/codex .codex/packages \
+  .local/bin/agy .cache .npm
 data=.local/share/AgentsTray
 if [ -d "$data" ]; then
   for e in "$data"/* "$data"/.[!.]*; do
@@ -276,6 +276,6 @@ if [ "$t" = yes ]; then
   rm -rf "$keep"
 fi
 [ "$p" = yes ] && rm -rf projects
-for f in .local/bin .local/share .local/lib .local; do rmdir "$f" 2> /dev/null; done
+for f in .local/bin .local/share .local/lib .local/state .local; do rmdir "$f" 2> /dev/null; done
 echo "the service user's files are cleaned"
 # ---- user clean end ----

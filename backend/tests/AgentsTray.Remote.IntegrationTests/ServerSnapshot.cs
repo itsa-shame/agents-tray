@@ -32,17 +32,30 @@ internal sealed record ServerSnapshot(IReadOnlySet<string> Lines)
           u=$(sed -n 's/^Uid:[[:space:]]*\([0-9]*\).*/\1/p' "$p/status" 2>/dev/null)
           c=$(cat "$p/comm" 2>/dev/null)
           [ -n "$c" ] && echo "proc $u $c"
-        done | grep -v -E ' (sh|bash|sshd|sshd-session|sshd-auth|cat|sed|sort|find|md5sum|grep|dpkg-query|cut|ls|xargs|uniq)$' | sort -u
-        prune='( -path /var/lib/dpkg -o -path /var/lib/apt -o -path /var/lib/sudo -o -path /home/admin -o -path /home/nopass -o -path /home/plain -o -name passwd- -o -name group- -o -name shadow- -o -name gshadow- -o -name subuid- -o -name subgid- )'
+        done | grep -v -E ' (sh|bash|sshd|sshd-session|sshd-auth|cat|sed|sort|find|md5sum|grep|dpkg-query|cut|ls|xargs|uniq|kworker/.*)$' | sort -u
+        set -- -path /var/lib/dpkg -o -path /var/lib/apt -o -path /var/lib/sudo @left-out@ -o -name passwd- -o -name group- -o -name shadow- -o -name gshadow- -o -name subuid- -o -name subgid-
         echo '## files'
-        find /etc /usr/local /var/lib /home /tmp /root -xdev $prune -prune -o -printf 'file %p %y %m %u %g\n' | sort
+        find /etc /usr/local /var/lib /home /tmp /root -xdev \( "$@" \) -prune -o -printf 'file %p %y %m %u %g\n' | sort
         echo '## contents'
-        find /etc /usr/local /var/lib /home /tmp /root -xdev $prune -prune -o -type f -print0 | xargs -0 -r md5sum | sed 's/^/md5 /' | sort -k3
+        find /etc /usr/local /var/lib /home /tmp /root -xdev \( "$@" \) -prune -o -type f -print0 | xargs -0 -r md5sum | sed 's/^/md5 /' | sort -k3
         """;
 
-    public static async Task<ServerSnapshot> TakeAsync(SetupServer server)
+    /// <summary>The setup logins' homes of the container servers (<see cref="SetupServer" />).</summary>
+    private static readonly string[] ContainerLogins = ["/home/admin", "/home/nopass", "/home/plain"];
+
+    /// <param name="server">The server, looked at as root.</param>
+    /// <param name="leftOut">
+    ///     Folders left out besides the fixed ones: the setup logins' homes (the containers' by default), on a real
+    ///     machine also its people's homes and large caches that are not the tray's.
+    /// </param>
+    public static async Task<ServerSnapshot> TakeAsync(ITestServer server, IReadOnlyList<string>? leftOut = null)
     {
-        var text = await server.RunAsync(Script.ReplaceLineEndings("\n"));
+        var paths = leftOut ?? ContainerLogins;
+        if (paths.Any(path => !path.StartsWith('/') || path.Any(c => c is '\'' or '\n' or '\r')))
+            throw new ArgumentException("Not a plain absolute path.", nameof(leftOut));
+
+        var prune = string.Concat(paths.Select(path => $" -o -path '{path}'"));
+        var text = await server.RunAsync(Script.Replace("@left-out@", prune, StringComparison.Ordinal).ReplaceLineEndings("\n"));
         return new ServerSnapshot(text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(line => !line.StartsWith("##", StringComparison.Ordinal))
             .ToHashSet(StringComparer.Ordinal));
@@ -72,7 +85,7 @@ internal sealed record ServerSnapshot(IReadOnlySet<string> Lines)
     }
 
     /// <summary>The shadow tools' backups no longer name the service user.</summary>
-    public static Task<bool> BackupsNameNoServiceUser(SetupServer server)
+    public static Task<bool> BackupsNameNoServiceUser(ITestServer server)
     {
         return server.HoldsAsync(
             "! grep -qs '^agents-tray:' /etc/passwd- /etc/group- /etc/shadow- /etc/gshadow- /etc/subuid- /etc/subgid-");

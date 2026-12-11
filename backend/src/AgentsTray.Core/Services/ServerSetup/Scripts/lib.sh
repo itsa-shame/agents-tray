@@ -121,6 +121,26 @@ at_apt() {
   DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -q -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 "$@"
 }
 
+# dpkg itself never waits for its lock, as apt does (DPkg::Lock::Timeout): while another package manager runs (the
+# daily unattended-upgrade, seen on Ubuntu 26.04 with systemd) it fails at once with "... lock was locked by ...", and
+# a purge would take the packages for kept. Runs dpkg again while it says so, up to 5 minutes as apt waits.
+# SUDO_FORCE_REMOVE lets a purge of sudo go (the service user's rule is gone by then).
+at_dpkg() {
+  at_dwaited=0
+  while :; do
+    at_dsaid=$(SUDO_FORCE_REMOVE=yes DEBIAN_FRONTEND=noninteractive dpkg "$@" 2>&1)
+    at_drc=$?
+    if [ "$at_drc" -ne 0 ] && [ "$at_dwaited" -lt 300 ] && printf '%s\n' "$at_dsaid" | grep -q 'locked by'; then
+      [ "$at_dwaited" -eq 0 ] && echo "dpkg is busy (another package manager runs): waiting for its lock"
+      sleep 5
+      at_dwaited=$((at_dwaited + 5))
+      continue
+    fi
+    [ -z "$at_dsaid" ] || printf '%s\n' "$at_dsaid" | grep -v '^(Reading database'
+    return "$at_drc"
+  done
+}
+
 # The lists fetched and the packages installed, tried again together: mirrors answer "Hash Sum mismatch" or fail to
 # fetch now and then, and a mirror in the middle of a sync serves lists that do not fit together for minutes (seen on
 # Ubuntu 26.04: an unsatisfiable dependency until the lists were fetched again); the pauses grow (10, 20, 30, 40 s).
@@ -142,7 +162,7 @@ at_install() {
 at_ensure_packages() {
   at_wanted=$AT_PACKAGES
   command -v sudo >/dev/null 2>&1 || at_wanted="$at_wanted sudo"
-  DEBIAN_FRONTEND=noninteractive dpkg --configure -a || return 1
+  at_dpkg --configure -a || return 1
   at_need=$(at_missing_packages $at_wanted)
   if [ -z "$at_need" ]; then
     echo "every package is installed: $at_wanted"
@@ -179,7 +199,7 @@ at_purge_packages() {
   for at_p in "$@"; do at_package_present "$at_p" && at_left="$at_left $at_p"; done
   while [ -n "$at_left" ]; do
     echo "purging:$at_left"
-    SUDO_FORCE_REMOVE=yes DEBIAN_FRONTEND=noninteractive dpkg --purge $at_left 2>&1 | grep -v '^(Reading database'
+    at_dpkg --purge $at_left
     at_still=''
     for at_p in $at_left; do at_package_present "$at_p" && at_still="$at_still $at_p"; done
     [ "$at_still" = "$at_left" ] && break

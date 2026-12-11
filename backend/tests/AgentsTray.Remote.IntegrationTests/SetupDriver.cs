@@ -5,7 +5,7 @@ using Xunit.Abstractions;
 namespace AgentsTray.Remote.IntegrationTests;
 
 /// <summary>What the Add machine form and the clean dialog would ask of the backend, step by step, for the tests.</summary>
-internal sealed class SetupDriver(TestBackend backend, SetupServer server, string password, ITestOutputHelper output)
+internal sealed class SetupDriver(TestBackend backend, ITestServer server, string password, ITestOutputHelper output)
 {
     /// <summary>The id the last run got (the tests follow its progress by it).</summary>
     public string LastRun => $"run-{_runs}";
@@ -46,7 +46,14 @@ internal sealed class SetupDriver(TestBackend backend, SetupServer server, strin
     {
         var keys = await backend.Client.Machines.PublicKeysAsync();
         var key = Assert.Single(keys, item => item.IdentityFile is not null && Path.GetFileName(item.Path) == "id_ed25519.pub");
-        return Logged(await backend.Client.Machines.SetUpAsync(NextRun(), session, new SetupRequest(name, key.Path, agents)));
+        return await SetUpWithKeyAsync(session, name, key.Path, agents);
+    }
+
+    /// <param name="publicKey">The <c>.pub</c> file to authorize for the service user.</param>
+    public async Task<MachineRunOutcome> SetUpWithKeyAsync(string session, string name, string publicKey,
+        params AgentKind[] agents)
+    {
+        return Logged(await backend.Client.Machines.SetUpAsync(NextRun(), session, new SetupRequest(name, publicKey, agents)));
     }
 
     public async Task<MachineRunOutcome> UpdateAsync(string machineId)

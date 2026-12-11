@@ -279,8 +279,9 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
                           upload, helper update, verify, the service user's look), SetupContext; Probe\: ProbeFacts,
                           ServerSupport (Debian 12+, Ubuntu 22.04+, x86_64/aarch64, glibc 2.34+, 2 GiB); Records\:
                           InstallRecord, ExistingInstalls (current, older, newer, incomplete, foreign, broken), InstallId
-                          (<data>/install-id); Archives\: ServerArchives (server/ beside the backend, or
-                          AGENTS_TRAY_SERVER_PACKAGES) + ServerArchive; Keys\: PublicKeys (~/.ssh/*.pub), KeyMaker
+                          (<data>/install-id); Archives\: ServerArchives (server/ beside the backend, the macOS
+                          bundle's Contents/Resources/server, or AGENTS_TRAY_SERVER_PACKAGES) + ServerArchive; Keys\:
+                          PublicKeys (~/.ssh/*.pub), KeyMaker
                           (ssh-keygen, a free name); Sessions\: SetupSessions + SetupSession (the login and its password
                           ticket, 30 min); Failures\: StepFailures (ssh's, the wrapper's and sudo's refusals by their
                           measured texts), SecretScrubber, SetupFailedException; Abstractions\: IServerVerifier,
@@ -463,8 +464,9 @@ frontend\windows\src\AgentsTray.WinUI  the Windows client (agents-tray.exe; net1
                           window names and journal). A Debug build copies the CLI and the backend beside the app
 frontend\macos            the macOS client: a Swift package (tools 6.0, macOS 14, Swift 6 strict concurrency; built with
                           `swift build`, not part of a .NET solution) and its bundle (Bundle\Info.plist,
-                          scripts\build-app.sh: the app, the icon, the backend and the CLI in Contents\Helpers, an
-                          ad-hoc signature)
+                          scripts\build-app.sh: the app, the icon, the backend and the CLI in Contents\Helpers, a
+                          release also the server part's archives in Contents\Resources\server, of the same build
+                          string; an ad-hoc signature)
   AgentsTrayProtocol      the protocol client (docs/protocol): Models\ (the wire models; WireTypes: each by name), Api\
                           (BackendProtocol: the version and method names; BackendAPI: the typed calls), Wire\
                           (flags, TimeSpan, dates), Rpc\ (RpcConnection, an actor: JSON-RPC over one line per message),
@@ -574,8 +576,15 @@ backend\tests\AgentsTray.Remote.IntegrationTests   remote agents against a real 
                           24.04 / 26.04 image with sshd, sudo (classic, none, sudo-rs) and setup logins with a throwaway
                           password; ServerSnapshot before and after): a full setup, a second one in place, an update from
                           an older-looking build, a partial and a full clean back to the first state; every login kind
-                          and refusal; root without sudo; a cut apt picked up; another install's server part cleaned
-                          through a setup login; sudo-rs; the vendors' installers with AGENTS_TRAY_TEST_AGENTS=1. R2's: a
+                          and refusal; root without sudo; a cut apt picked up; another package manager holding dpkg's
+                          lock (BusyDpkg); a step ended by a signal; another install's server part cleaned through a
+                          setup login; sudo-rs; the vendors' installers with AGENTS_TRAY_TEST_AGENTS=1. RealServerTests
+                          (trait Needs=Server, does nothing unless AGENTS_TRAY_TEST_SERVER, _LOGIN, _PASSWORD and _KEY name
+                          a real Debian/Ubuntu machine with systemd and a sudo login; _LOG mirrors its log to a file):
+                          the same API flow on that machine through RealServer (root looks through the setup wrapper,
+                          host keys in a scratch file), JobWatch (jobs, units, linger as they happen), cuts (logind's
+                          terminate-user, this process's ssh killed), and a snapshot compare that fails only on the
+                          tray's traces (RealServerChecks). R2's: a
                           Debian 12 / Ubuntu 22.04 / 24.04 / 26.04 image with openssh-server, the service user with a
                           throwaway key and the part hand-installed, a password user; from this computer through the
                           system's ssh: an untrusted host key refused, the key read and trusted, hello and sessions.scan
@@ -606,14 +615,25 @@ scripts\install.ps1 | install-macos.sh | install-linux.sh   build from this clon
 scripts\publish-windows.ps1 | publish-macos.sh   dotnet publish of the app + CLI + backend into one folder (Linux: the
                           package and source installers stage the client and publish the CLI and the backend beside it;
                           macOS: the CLI and the backend inside the bundle, Contents/Helpers, signed with it); the
-                          deploy scripts wait for the backend to go with the app before they replace it
+                          deploy scripts wait for the backend to go with the app before they replace it. Each also
+                          builds the server part of remote agents, x64 and arm64, with package-linux-server.sh from the
+                          same checkout (decision 23 of docs/remote-agents/PLAN.md): server\ beside the backend
+                          (Windows, Linux: app/server in the package, server/ in the source installer's folder), the
+                          macOS bundle's Contents/Resources/server (build-app.sh, release only, AGENTS_TRAY_BUILD = the
+                          bundle's build string; sealed by the bundle's signature, which a data file among the helpers
+                          would not be). publish-windows.ps1 runs the script through Git for Windows' bash (bin\bash.exe
+                          beside git.exe, never `bash` from PATH, which may be WSL's) and stops with a clear error
+                          without it: one script writes the archive's layout, modes and owner on every OS
 scripts\stage-linux-client.sh  [--test-engine] <folder>: the Linux client into an app folder: agents_tray (testengine\ only
                           with --test-engine, for e2e\scripts\build-app.mjs), the launcher, the icon under hicolor\
 scripts\deploy.ps1 | deploy-macos.sh | deploy-linux.sh   install a published folder (default: app\ beside the script;
                           deploy-macos.sh: --source, only the source installer runs it); the Windows and Linux release
                           archives carry theirs as install.ps1 / install.sh; deploy-linux.sh first checks the Linux
                           client's packages with one python3 import and, when one is missing, prints the apt / dnf /
-                          pacman command and stops, and compiles the client's bytecode after copying; deploy.ps1 and
+                          pacman command and stops, and compiles the client's bytecode after copying, and drops the
+                          server/ copy of the older install it keeps (only the install in use sends it); server\ comes,
+                          goes on update and on uninstall with the rest (deploy.ps1 removes every old file first;
+                          macOS: inside the bundle); deploy.ps1 and
                           deploy-macos.sh also uninstall; deploy-macos.sh puts the app into /Applications (sudo only
                           for the bundle, when needed; an update swaps the new bundle in by rename, the old one put
                           back if that fails, and a bundle with another identifier is never touched), removes 0.7.0's
@@ -622,12 +642,14 @@ scripts\deploy.ps1 | deploy-macos.sh | deploy-linux.sh   install a published fol
                           it; --ad-hoc, --remove-signing-identity) and has macOS ask about Terminal (open … --args
                           --request-automation) before it starts the app
 scripts\package-windows.ps1 | package-macos.sh | package-linux.sh   release archives: app + install script (macOS: only
-                          "Agents Tray.app", its helper inside)
+                          "Agents Tray.app", its helper inside), each with the server part's two archives (above)
 scripts\package-linux-server.sh  [out] [x64|arm64]: the server part of remote agents,
                           agents-tray-server-<version>-linux-<arch>.tar.gz: the backend and the CLI self-contained
                           (-p:IdePlugins=false: no IDE plugins), no client, no desktop entry, no install script; owner 0,
                           the executables 0755 and the rest 0644 whatever OS builds it (GNU tar --mode per entry; bsdtar
-                          after a chmod); setup sends it (the tray's packages do not carry server/ yet)
+                          after a chmod of each kind, without macOS metadata); AGENTS_TRAY_BUILD sets the build string
+                          (else the SDK's <Version>+<commit>); in a tag run the tag is any OS's <os>/<Version>; called by
+                          every publish / package script and the source installers (above); setup sends it
 scripts\publish-release.ps1  CI only (PowerShell 7; runs in Windows PowerShell 5.1 too): archives + .sha256 -> the
                           version's one GitHub release vX.Y.Z (the first OS's run creates it, which tags its commit; the
                           others add their archives; an archive of the same name is replaced); its text, written again
@@ -637,9 +659,12 @@ scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest artif
 .github\workflows\ci.yml  tags win/X.Y.Z | linux/X.Y.Z | mac/X.Y.Z (and manual runs) only: select picks the OS, then its
                           chain build -> tests -> package (archive + smoke install; Linux's tests also run the client's
                           pytest, pyright and ruff, its smoke install the client's packages
-                          first, and its package job also packs the server part, x64 and arm64, and checks that the x64
-                          one answers hello through relay; macOS: a check of the bundle, its signature and helper) on
-                          GitHub-hosted runners; publish puts the archives into the version's release vX.Y.Z
+                          first; macOS: a check of the bundle, its signature and helper; every package job then checks
+                          the server part in its package (one bash step, anchored: both archives, their tar listing:
+                          three executables 0755, the rest 0644, owner 0; the folder from the smoke step as SERVER_DIR)
+                          and Linux's that the package's x64 one answers hello through relay) on GitHub-hosted runners;
+                          publish puts the three archives into the version's release vX.Y.Z (no separate server
+                          artifact: every package carries the server part)
 docs\screenshots\         README images, made-up data: --screenshots of the Windows client, macos-* of the macOS
                           one's; linux-* the GNOME card captured on a backend started with --demo
 ```
@@ -780,6 +805,7 @@ State outside the repository (never commit, never reset without asking). `<data>
 | `<data>/backend/` | `backend.lock` (one backend per data folder); `backend.sock` (macOS/Linux: the backend's channel; folder 0700, socket 0600). On Windows the channel is the named pipe `\\.\pipe\AgentsTray-<16 hex>` of this folder |
 | `<data>/logs/app-yyyyMMdd.log`, `backend-yyyyMMdd.log`, `cli-yyyyMMdd.log` | logs: a new file each day and at 1 MB (`app-20261202_001.log`), the last 7 of each kind kept; the CLI's file holds what its terminal showed; never tokens |
 | `<data>/bin/agents-tray-cli` | the CLI on macOS: copied by the app at its start from the bundle's `Contents/Helpers` when missing or of another size or time (`MacHelperSetup`, `HelperCopy`), so terminals and settings keep one path across updates and moves |
+| `server/` of the install: `%LOCALAPPDATA%\Programs\AgentsTray\server\`, `~/.local/lib/agents-tray/<install>/server/` (the install in use only), `Agents Tray.app/Contents/Resources/server/` | the server part's two archives, `agents-tray-server-<version>-linux-x64.tar.gz` and `…-arm64.tar.gz` (decision 23), which setup and update send to a server (`ServerArchives`; `AGENTS_TRAY_SERVER_PACKAGES` names another folder); put there by the installers with the rest of the install, never written by the app |
 | `<data>/antigravity/` | Antigravity status-line records, one per conversation (pruned after 14 days) |
 | `<data>/agy/<id>/` | the folder (--gemini_dir) of an Antigravity subscription besides the main one: its login (`antigravity-cli/antigravity-oauth-token`), conversations, settings with the status line; deleted only when the subscription is removed with "delete folder" |
 | `~/.claude/settings.json` | `statusLine` = this CLI (installer; on macOS the app, each time it copies its helper; backup `settings.json.bak-agents-tray-*`) |
@@ -942,7 +968,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | One root step is one ssh call: the command is a fixed wrapper with the script's size and SHA-256, stdin is the password line and then the script; the wrapper runs it directly (root), with `sudo -n`, or feeds the line to `sudo -k -S -p ''` only, the script's stdin `/dev/null` | Measured on Debian 12/13 and Ubuntu 22.04–26.04 with classic sudo and sudo-rs (docs/remote-agents/measurements/s1b-s6.md, design f): the password is in no command line, file or environment, a passwordless rule never runs it as a command, a wrong password eats no script lines, and the wrapper's exit codes and marks tell sudo's refusal from the script's own failure. |
 | Long steps (packages, each agent's installer, the helper's update and clean) run as detached jobs on the server, named by a token per run; the same step run again follows its job; a step whose session was lost is tried again up to 3 times, never one ssh itself refused | A Windows ssh session sometimes ends early (S1b), and apt must not stop halfway. Every step is idempotent, so a repeated setup repairs or updates a server part in place. |
 | The server's install record names this tray install (`<data>/install-id`) and every package the install added, dependencies included (installed list after apt minus a snapshot taken once per job); a clean purges exactly those with `dpkg --purge` passes and keeps one something else came to need; a partial clean keeps the account with the data left unticked and the record as `cleaned` | Nothing the installer did not add is removed, and a version apt raised as a dependency is never downgraded. Another install's record (another id) is offered for a clean only. Without the `cleaned` record the account a partial clean leaves would read as someone else's, refusing every later setup. |
-| The server part's archive comes from this computer: `server/` beside the backend or `AGENTS_TRAY_SERVER_PACKAGES`, sent over ssh's stdin with its SHA-256 and installed under the tray's own build | Decision 23: no download, no address of the project in the product; 40 MB through Windows ssh.exe's stdin arrived whole 10 of 10 times. The tray's packages do not carry `server/` yet (a follow-up). |
+| The server part's archive comes from this computer: `server/` beside the backend (the macOS bundle: `Contents/Resources/server`) or `AGENTS_TRAY_SERVER_PACKAGES`, sent over ssh's stdin with its SHA-256 and installed under the tray's own build | Decision 23: no download, no address of the project in the product; 40 MB through Windows ssh.exe's stdin arrived whole 10 of 10 times. Every package carries both archives, built from the same checkout as the tray (its build string, which setup compares through hello); about +77 MB a package. In the bundle under Resources: sealed by the bundle's signature, which a data file among the helpers would not be. |
 | Linux client: GTK's cairo renderer unless `GSK_RENDERER` is set; the client's value is not passed to the backend | A tray card needs no GPU, and the GL / Vulkan renderers' driver memory nearly doubled the client's: measured with the card open (PSS) 172 MB with the GPU renderer, 91 MB with cairo (the MAUI GTK head: 287 MB); the backend, about 100–120 MB, either way. The backend starts the agents' terminals, which would inherit the variable (`connector.keep_from_backend`). |
 | Linux client: a subscription's tile and list line show their tooltip in the card's tip layer, not GTK's | GTK 4 places the tooltip of a widget taller than 48 px at the pointer (`gtk_tooltip_position`; the tip area does not move it), so over a 76 px tile it lay on the tile's own name, which libadwaita's see-through tooltip let show through. The tip layer puts a plain text card (`TextTipView`) under the tile, above it without room, after the same 0.5 s; the text stays the widget's `tooltip-text` with GTK's tooltip off, as the test engine reads it. Small buttons keep GTK's tooltip: GTK places theirs under them. |
 | Linux client: the card's dialogs are `Adw.AlertDialog`s inside the card window | The card keeps the focus while it asks, so it does not hide, and no second toplevel needs a place from the compositor; the settings window gets its dialogs the same way while it is active. |
@@ -1059,6 +1085,11 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   (`[ "${1:-}" = --job ] || set -- …`), or the job would start itself again and follow itself for ever.
 - **Git Bash's file modes.** It calls every `.dll` executable and an ELF file not, so tar's `X` (and `-x` tests) follow
   the file name, not the content: `package-linux-server.sh` gives each entry its mode by name.
+- **macOS: the runtime pack's files come out of NuGet executable.** A linux-x64 publish on a Mac had 213 of its 236
+  files 0755, which `chmod -R u=rwX,go=rX` keeps: `package-linux-server.sh` sets 0755 / 0644 on each kind exactly before
+  bsdtar packs, and keeps macOS metadata out (`COPYFILE_DISABLE`, `--no-mac-metadata --no-xattrs --no-acls
+  --no-fflags`). macOS's bash is 3.2 (no `mapfile`, empty arrays need `${a[@]+"${a[@]}"}` under `set -u`): only the GNU
+  tar branch, which macOS's own tar (bsdtar) never takes, uses `mapfile`.
 - **A process's ancestry ends at sshd's listener.** The full clean asked by the service user's own session removes the
   account once that session ended; waiting for every spared ancestor would wait on root's sshd listener for ever, so
   only the service user's own processes count.
@@ -1342,7 +1373,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1 -Target 
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy.ps1 -Uninstall -Target <scratch>
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -OutDir <scratch>   # Windows archive
 bash scripts/package-linux.sh /c/<scratch> x64                                              # Linux archive (any OS)
-bash scripts/package-linux-server.sh /c/<scratch> x64                                       # the server part (any OS)
+bash scripts/package-linux-server.sh /c/<scratch> x64                                       # the server part (any OS;
+                                                             # the publish and package scripts call it for x64 and arm64)
 agents-tray --show                                           # open the card of the running app
 agents-tray --screenshots docs\screenshots                   # regenerate the Windows README images; the macOS app's
                                                              # run into a scratch folder, its card-*.png kept as
@@ -1379,6 +1411,16 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   before the backend's publish, which carries the packages (`plugins/` beside the backend; the macOS bundle:
   `Contents/Resources/plugins`). A change of a plugin raises its version and `IdeHelpers.Version` together (a Core
   test compares them); installed older plugins then count as outdated and the Method page offers to update them.
+- Setting a server up from a Debug run (the IDE, `dotnet run`, a clone's build, a debug macOS bundle): the backend has
+  no `server/` beside it, so `machines.setUp` fails before any step (`machines.update` after its probe step) with
+  `archiveMissing` (step `upload`; the detail names the archive the server's architecture needs, e.g.
+  `…/server/agents-tray-server-*-linux-arm64.tar.gz`). Build the archives from the same checkout and name their
+  folder for the backend: `bash scripts/package-linux-server.sh <folder> x64` (and `arm64`), then
+  `AGENTS_TRAY_SERVER_PACKAGES=<folder>` in the environment of the client or the backend (a client passes its
+  environment to the backend it starts; a backend already running keeps its own: exit it first). The archive's build
+  string must be the backend's: a Debug backend and the script both take the SDK's `<Version>+<commit>` of the same
+  checkout; a macOS bundle's backend has build-app.sh's, so set `AGENTS_TRAY_BUILD` to the bundle's `AgentsTrayBuild`
+  (Info.plist) for the script, or setup's check fails with `buildMismatch`.
 - Changing the settings schema (an entity or its configuration): add a migration and raise
   `AppDatabase.SchemaVersion` to the number of migrations; tests fail on each step left out
   (`Every_model_change_has_a_migration`, `The_schema_version_counts_the_migrations_and_is_kept_in_the_file`).

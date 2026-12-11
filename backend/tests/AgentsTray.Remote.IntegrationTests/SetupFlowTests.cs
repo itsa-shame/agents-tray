@@ -120,7 +120,7 @@ public sealed class SetupFlowTests(ServerPackage package, ITestOutputHelper outp
     ///     What a partial clean leaves: the account (its lines, so the account files' contents differ), its home with the
     ///     sign-ins, the record that it is this install's.
     /// </summary>
-    private static bool IsKeptPart(string line)
+    internal static bool IsKeptPart(string line)
     {
         string[] accountFiles = ["/etc/passwd", "/etc/group", "/etc/shadow", "/etc/gshadow", "/etc/subuid", "/etc/subgid"];
         return (line.StartsWith("+ ", StringComparison.Ordinal) &&

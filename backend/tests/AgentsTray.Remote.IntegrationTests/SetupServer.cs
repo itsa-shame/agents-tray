@@ -11,7 +11,7 @@ namespace AgentsTray.Remote.IntegrationTests;
 ///     rule), <see cref="Plain" /> (no sudo rights) and root. No package lists (apt has to fetch them, as on a fresh
 ///     image); no systemd. Its image and container are removed at the end.
 /// </summary>
-internal sealed class SetupServer : IAsyncDisposable
+internal sealed class SetupServer : ITestServer, IAsyncDisposable
 {
     public string Address => "127.0.0.1";
 
@@ -118,21 +118,9 @@ internal sealed class SetupServer : IAsyncDisposable
             : throw new InvalidOperationException($"`{script}` ended with {result.ExitCode}: {result.Stdout}{result.Stderr}");
     }
 
-    /// <summary>
-    ///     Waits until the root helper's last job has ended: it removes its files 20 s after its status, so the step that
-    ///     followed it had time to read it.
-    /// </summary>
-    public async Task<bool> JobsEndedAsync()
+    public Task<bool> JobsEndedAsync()
     {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(60);
-        while (DateTime.UtcNow < deadline)
-        {
-            if (await HoldsAsync("! test -e /run/agents-tray-remote")) return true;
-
-            await Task.Delay(1000);
-        }
-
-        return false;
+        return TestServers.JobsEndedAsync(this);
     }
 
     /// <summary>Whether a shell test succeeds in the container.</summary>

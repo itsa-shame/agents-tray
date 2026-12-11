@@ -66,4 +66,21 @@ public sealed class RootWrapperTests
         Assert.Contains("</dev/null", wrapper);
         Assert.DoesNotContain("sudo -S sh -s", wrapper);
     }
+
+    /// <summary>
+    ///     A terminated session (logind's terminate-user, a hang-up) ends the wrapper by a signal: its folder with the
+    ///     step's script goes too, and no exit line is printed, so the tray takes the session for lost and follows the job.
+    /// </summary>
+    [Theory]
+    [InlineData("HUP")]
+    [InlineData("INT")]
+    [InlineData("PIPE")]
+    [InlineData("TERM")]
+    public void A_signal_that_ends_the_wrapper_removes_its_folder_without_an_exit_line(string signal)
+    {
+        var line = ScriptSource.Text("wrapper").Split('\n').Single(item => item.EndsWith(" " + signal, StringComparison.Ordinal));
+
+        Assert.StartsWith("trap 'trap - EXIT; rm -rf \"$d\"; exit ", line);
+        Assert.DoesNotContain("agents-tray-exit", line);
+    }
 }
