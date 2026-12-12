@@ -56,7 +56,9 @@ struct FolderDetailsView: View {
                         .control("keep-server", text: texts.keepServer,
                                  actions: ControlActions(click: asyncAction { await model.keepServer(row) }))
                 }
-                .control(row.id, text: row.name, texts: [row.name, row.text])
+                .control(row.id, text: row.name, texts: [row.name, row.text],
+                         model: ["Key": .string(row.ref.map { "ref:" + $0 } ?? row.path ?? ""),
+                                 "Name": .string(row.name), "Text": .string(row.text), "IsRef": .bool(row.isRef)])
             }
         }
         .control("folder-conflicts")

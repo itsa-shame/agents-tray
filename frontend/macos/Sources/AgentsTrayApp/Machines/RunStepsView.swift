@@ -37,7 +37,8 @@ struct RunStepsView: View {
                     .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .control("run-failure", text: title, texts: [title, run.failureText, run.failureDetail])
+        .control("run-failure", text: title,
+                 texts: [title, run.failureText, run.failureDetail].filter { !$0.isEmpty })
     }
 
     private var output: some View {
@@ -63,8 +64,7 @@ private struct StepLine: View {
                 .foregroundStyle(row.isWaiting ? .secondary : .primary)
             if !row.note.isEmpty { Text(row.note).font(.callout).foregroundStyle(.secondary) }
         }
-        .control("run-step:\(row.key)", text: row.name,
-                 model: ["Name": .string(row.name), "State": .string(stateName), "IsCurrent": .bool(row.isCurrent)])
+        .control("run-step:\(row.key)", text: row.name, model: model)
     }
 
     @ViewBuilder private var mark: some View {
@@ -81,8 +81,14 @@ private struct StepLine: View {
         }
     }
 
-    /// The step's state as the other clients name it (C#'s StepState member), "" while waiting.
-    private var stateName: String {
-        row.state.map { $0.rawValue.prefix(1).uppercased() + $0.rawValue.dropFirst() } ?? ""
+    /// What the specs read (RunStepRow, docs/testing/harness/remote.md): the key, the name, the state as C#'s StepState
+    /// member names it (absent while the step waits), the note, whether it is current.
+    private var model: [String: ControlValue] {
+        var values: [String: ControlValue] = ["Key": .string(row.key), "Name": .string(row.name),
+                                             "Note": .string(row.note), "IsCurrent": .bool(row.isCurrent)]
+        if let state = row.state {
+            values["State"] = .string(state.rawValue.prefix(1).uppercased() + state.rawValue.dropFirst())
+        }
+        return values
     }
 }

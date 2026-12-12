@@ -95,7 +95,8 @@ private struct MachineLine: View {
         .padding(.horizontal, 6).padding(.vertical, 3)
         .background(row.isSelected ? Color.accentColor.opacity(0.15) : .clear)
         .control(row.rowId, text: row.name,
-                 model: ["Name": .string(row.name), "Address": .string(row.address), "State": .string(row.state),
+                 model: ["Id": .string(row.id), "Name": .string(row.name), "Address": .string(row.address),
+                         "State": .string(row.state), "Level": .string(row.level.wireName),
                          "IsSelected": .bool(row.isSelected), "IsEditing": .bool(row.isEditing)],
                  actions: ControlActions(click: { model.select(row.id) },
                                          doubleClick: { model.startRename(row.id) }))

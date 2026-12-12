@@ -56,7 +56,9 @@ struct ServerStep: View {
                 // The engine reads whether it is empty, never its text.
                 PasswordBox(holder: password, placeholder: "")
                     .frame(height: 22)
-                    .control("add-machine-password", state: ["isEmpty": .bool(password.isEmpty)],
+                    // The type as the other clients report a password box; its text is never reported.
+                    .control("add-machine-password",
+                             state: ["type": .string("PasswordBox"), "isEmpty": .bool(password.isEmpty)],
                              actions: ControlActions(fill: { password.fill($0) }))
                 if model.passwordAgain {
                     HelpText(id: "add-machine-password-again", text: texts.retryNeedsPassword, color: .orange)
@@ -176,7 +178,8 @@ struct CheckStep: View {
                     .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .control("add-machine-refusal", text: model.refusalText, texts: [model.refusalText, model.refusalDetail])
+        .control("add-machine-refusal", text: model.refusalText,
+                 texts: [model.texts.checkRefused, model.refusalText, model.refusalDetail].filter { !$0.isEmpty })
     }
 
     private var existing: some View {
@@ -191,7 +194,8 @@ struct CheckStep: View {
         }
         .padding(10)
         .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
-        .control("add-machine-existing", text: model.existingText)
+        .control("add-machine-existing", text: model.existingText,
+                 texts: [model.texts.existingTitle, model.existingText])
     }
 }
 

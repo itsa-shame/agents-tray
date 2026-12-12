@@ -1643,6 +1643,49 @@ Left for macOS and Linux and for R10's final part: their clients' screens expose
 macOS run of the Sandbox suite and the smoke checks; the test plans of the other OSes (R8, R9) get the same "Automated"
 table; README, CHANGELOG, wiki; the full runs on the three OSes and CI (the e2e workflow runs by hand).
 
+### R10, last part — macOS
+
+The macOS client runs `specs/12-remote-agents/` with the real server-mode backend behind the fake server, the sign-in,
+installs and freeze tests included; `docs/testing/macos/12-remote-agents.md` has the "Automated" table.
+
+Fixed in the macOS client:
+
+- It scans again on `state.changed` (`ScanTimer`, Presentation: due at once on a state change, also one that comes while
+  a scan runs), so a just-connected server's agents and subscriptions show without waiting for the timer.
+- A server's agent is signed in only when the server's scan says so (a server's accounts always carry each agent's
+  main one): "+" on Subscriptions starts the sign-in there, the table says "Not signed in", New agent on a server's main
+  Codex or Antigravity tile launches with the sign-in flag (`CardTiles.needsSignIn`, as Windows' `SignsInFirst`); this
+  computer's rule is unchanged.
+- What the specs read and the client lacked (docs/testing/harness/remote.md, "What a client must expose"): the step
+  header's `model.IsCurrent` / `IsDone` and texts with the numbers, a run step's `Key`, `Note` (`State` absent while it
+  waits), machine rows' `Id` and `Level`, folder rows' `Level`, `machine-update`'s `kind`, conflict rows' model, the
+  refusal's and the existing part's titles in their texts, the password box's type and its `isEmpty` after the Server
+  step, the review's line-endings texts, radios' and check boxes' texts, a tile's `Opacity` and tooltip,
+  `Row.CanOpenFolder` / `Row.FolderToOpen`, Recent's `Row.LocalFolder`, `session:` and `recent:` ids by session id
+  alone; the harness's settings tree for macOS with Machines (SET-10).
+- The engine kept a control's click from its first registration: Resume of a Recent row whose folder had been unmapped
+  resumed it as it was (a review window instead of the "not kept in step" alert). A control's actions are now updated
+  on every view update.
+
+In the shared files, as agreed: `server.dataFolder()` (REM-18's set-aside copies are under macOS's data folder when
+the server-mode backend runs on a Mac) and REM-12's sign-in assertion (the server's CLI with `run --agent codex
+--sign-in --device-auth`).
+
+S3's part G3 (Terminal.app with `tmux.conf` version 2): a pane's curly underline is plain text now, not a yellow
+background; nothing else changed; "Use Option as Meta key" off makes Option type characters; ⌘R (mouse reporting off),
+a drag and ⌘C copy an agent's text.
+
+Verified on a Mac (macOS 26.6, Apple silicon):
+
+- `swift build` debug and release from clean without warnings; `swift test`: protocol 55, presentation 153.
+- The e2e suite with this client's test build (one worker, the real server-mode backend behind the fake server): first
+  run 40 passed before it was stopped at the remote specs (SET-10 and every remote test then failing at a value or id
+  listed above); after the fixes, the whole suite once: 76 passed, 3 skipped (SET-42, VER-38, VER-21: OS-specific, as
+  before), 12.9 min — the 49 existing specs, the 6 smoke checks and all 24 remote tests, REM-12's sign-in and REM-13's
+  installs and freeze included.
+- .NET on the Mac: Sandbox 156, Core 1005 (`Paths!=Windows`, as CI runs it on macOS), CLI 100; the e2e typecheck is
+  clean.
+
 ### For R2, from S7
 
 The self-contained linux-x64 build of `master` was run in containers of Debian 12 and 13 and Ubuntu 22.04, 24.04 and

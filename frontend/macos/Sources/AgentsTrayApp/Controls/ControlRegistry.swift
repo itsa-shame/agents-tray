@@ -142,7 +142,11 @@ private struct ControlModifier: ViewModifier {
     @State private var frame = CGRect.zero
 
     func body(content: Content) -> some View {
-        content
+        // The actions are closures over the view's data at this update: they are kept current every time, because the
+        // snapshot that registers the control again cannot compare closures (a Resume clicked after the row lost its
+        // folder resumed the row as it was before).
+        ControlRegistry.shared.update(key) { $0.actions = actions }
+        return content
             .accessibilityIdentifier(id)
             .environment(\.controlScope, ControlScope(window: scope.window, instance: scope.instance, path: scope.path + [id]))
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in

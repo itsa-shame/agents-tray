@@ -3,11 +3,10 @@ import AgentsTrayProtocol
 import AppKit
 
 /// The menu-bar icon over the backend: a click opens the card under it, a right click the menu. The sessions are scanned
-/// every 10 s, every 2 s while the card is open (then in detail: recent sessions and folders too); the icon shows them.
+/// every 10 s, every 2 s while the card is open (then in detail: recent sessions and folders too), and at once when the
+/// card opens or the backend's state changed (`ScanTimer`); the icon shows them.
 @MainActor
 final class TrayController: NSObject {
-    private static let scanEvery: Duration = .seconds(10)
-    private static let scanEveryWhileOpen: Duration = .seconds(2)
     /// A click on the icon this soon after the card closed itself is the click that closed it.
     private static let reopenGuard: TimeInterval = 0.3
 
@@ -23,7 +22,7 @@ final class TrayController: NSObject {
     /// This computer and the stored servers (`machines.list`, then `machines.changed`).
     var machines: [Machine] = []
     private var scanning: Task<Void, Never>?
-    private var wakeRequested = false
+    private var timer = ScanTimer()
     private var showAfterScan = false
     /// Set by the engine: the tray menu goes to it instead of on screen.
     var engineMenu: (([MenuEntry]) -> Void)?
@@ -63,6 +62,8 @@ final class TrayController: NSObject {
         backend.onStateChanged = { [weak self] in
             self?.applyLast()
             self?.windows.stateChanged()
+            // A server's answer with news raises state.changed: its agents and subscriptions come with the next scan.
+            self?.wakeScanner()
         }
         backend.onHelperSilent = { [weak self] silence in self?.actions.tellHelperSilent(silence) }
         backend.onLaunchSettled = { [weak self] settled in self?.launchSettled(settled) }
@@ -174,9 +175,10 @@ final class TrayController: NSObject {
 
     private func scanLoop() async {
         while !Task.isCancelled {
+            timer.starting()
             await scan()
-            let pause = panel.isVisible ? Self.scanEveryWhileOpen : Self.scanEvery
-            await sleep(pause)
+            timer.scanned(at: .now, cardOpen: panel.isVisible)
+            await waitUntilDue()
         }
     }
 
@@ -211,16 +213,14 @@ final class TrayController: NSObject {
         }
     }
 
-    /// Waits `pause`, or less when the card opens (it wants fresh, detailed sessions at once).
-    private func sleep(_ pause: Duration) async {
-        let deadline = ContinuousClock.now + pause
-        while ContinuousClock.now < deadline, !wakeRequested, !Task.isCancelled {
+    /// Waits until the timer's scan is due: its pause, or less when the card opens or the state changed.
+    private func waitUntilDue() async {
+        while !timer.isDue(at: .now), !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(200))
         }
-        wakeRequested = false
     }
 
     func wakeScanner() {
-        wakeRequested = true
+        timer.wake()
     }
 }

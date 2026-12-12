@@ -49,7 +49,7 @@ extension SettingsModel {
     public var subscriptionRows: [SubscriptionRow] {
         let agent = shownAgentType
         return shownTiles.filter { $0.agent == agent }.map { tile in
-            SubscriptionRow(id: tile.key, name: tile.name, plan: tile.planName.isEmpty ? texts.signedIn : tile.planName,
+            SubscriptionRow(id: tile.key, name: tile.name, plan: planText(tile),
                             isDefault: tile.key == shownDefaultId, isSelected: tile.key == selectedRowId,
                             isMatch: isHit(SettingsKey.agent(tile.key)), isEditing: tile.key == renamingId)
         }
@@ -283,13 +283,24 @@ extension SettingsModel {
         }
     }
 
-    /// The agent's own login on the machine shown: Claude always; the main Codex or Antigravity subscription (not the
-    /// others, which have folders of their own).
-    private func isSignedIn(_ agent: AgentKind) -> Bool {
-        let machine = shownSubscriptionsMachine
-        let here = machine == nil ? signedIn : scan?.signedIn(on: machine) ?? []
-        return agent == .claude || here.contains(agent)
-            || shownTiles.contains { $0.agent == agent && $0.id == AppIds.main(agent) }
+    /// The agent's own login on the machine shown: Claude always. On this computer, the main Codex or Antigravity
+    /// subscription (not the others, which have folders of their own) or the scan's sign-in. On a server only its scan:
+    /// a server's accounts always carry each agent's main one, signed in or not.
+    func isSignedIn(_ agent: AgentKind) -> Bool {
+        guard agent != .claude else { return true }
+        guard let machine = shownSubscriptionsMachine else {
+            return signedIn.contains(agent) || shownTiles.contains { $0.agent == agent && $0.id == AppIds.main(agent) }
+        }
+        return scan?.signedIn(on: machine).contains(agent) ?? false
+    }
+
+    /// The table's plan column: the plan, else "Signed in"; a server's main Codex or Antigravity subscription that
+    /// its scan does not report signed in says so.
+    private func planText(_ tile: AccountRow) -> String {
+        if !tile.isLocal, tile.agent != .claude, tile.id == AppIds.main(tile.agent), !isSignedIn(tile.agent) {
+            return texts.notSignedIn
+        }
+        return tile.planName.isEmpty ? texts.signedIn : tile.planName
     }
 
     /// Removes a subscription after a question: a Claude one is removed; a Codex or Antigravity one keeps or deletes

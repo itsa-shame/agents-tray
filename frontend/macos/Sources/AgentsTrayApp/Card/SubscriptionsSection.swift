@@ -64,6 +64,7 @@ func tileModel(_ tile: TileItem) -> [String: ControlValue] {
         "Row.MachineId": .of(row.machineId), "Row.MachineName": .string(row.machineName),
         "Row.IsAvailable": .bool(row.isAvailable), "Row.UnavailableText": .string(row.unavailableText),
         "Progress": tile.progress.map(ControlValue.of) ?? .null,
+        "Opacity": .number(row.isAvailable ? 1 : CardStyle.unavailableOpacity),
         "RingsText": .string("\(row.fiveHourRing?.percentText ?? "—") · \(row.longRing?.percentText ?? "—")")
     ]
 }
@@ -123,7 +124,8 @@ struct TileView: View {
         .onTapGesture { model.select(tile.id) }
         .contextMenu { MenuEntriesView(entries: model.tileMenu(tile.id)) }
         .help(tile.row.tooltip)
-        .control("tile:\(tile.id)", text: tile.row.name, model: tileModel(tile),
+        .control("tile:\(tile.id)", text: tile.row.name, state: ["tooltip": .string(tile.row.tooltip)],
+                 model: tileModel(tile),
                  actions: ControlActions(click: { model.select(tile.id) },
                                          secondaryClick: { model.present(model.tileMenu(tile.id)) }))
     }
@@ -182,7 +184,8 @@ struct TileList: View {
                         .contentShape(Rectangle())
                         .onTapGesture { model.select(tile.id) }
                         .contextMenu { MenuEntriesView(entries: model.tileMenu(tile.id)) }
-                        .control("tile:\(tile.id)", text: tile.row.name, model: tileModel(tile),
+                        .control("tile:\(tile.id)", text: tile.row.name,
+                                 state: ["tooltip": .string(tile.row.tooltip)], model: tileModel(tile),
                                  actions: ControlActions(click: { model.select(tile.id) },
                                                          secondaryClick: { model.present(model.tileMenu(tile.id)) }))
                     }

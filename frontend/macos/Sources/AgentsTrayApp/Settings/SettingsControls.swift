@@ -87,7 +87,8 @@ struct RadioChoice: View {
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
-        .control(id, text: text, enabled: enabled, state: ["isChecked": .bool(isChecked), "detail": .string(detail)],
+        .control(id, text: text, texts: [text, detail], enabled: enabled,
+                 state: ["isChecked": .bool(isChecked), "detail": .string(detail)],
                  actions: ControlActions(click: choose))
     }
 }
@@ -104,7 +105,7 @@ struct CheckChoice: View {
         Toggle(text, isOn: Binding(get: { isChecked }, set: { _ in toggle() }))
             .toggleStyle(.checkbox)
             .disabled(!enabled)
-            .control(id, text: text, enabled: enabled, state: ["isChecked": .bool(isChecked)],
+            .control(id, text: text, texts: [text], enabled: enabled, state: ["isChecked": .bool(isChecked)],
                      actions: ControlActions(click: toggle, toggle: { value in if value != isChecked { toggle() } }))
     }
 }

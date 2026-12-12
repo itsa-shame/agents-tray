@@ -81,7 +81,7 @@ struct FolderReviewView: View {
         }
         .padding(10)
         .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
-        .control("review-crlf", text: texts.reviewCrlfTitle)
+        .control("review-crlf", text: texts.reviewCrlfTitle, texts: [texts.reviewCrlfTitle, model.crlfText])
     }
 
     private var buttons: some View {

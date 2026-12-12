@@ -39,6 +39,14 @@ struct AddMachineView: View {
         case .check: CheckStep(model: model)
         case .install: InstallStep(model: model)
         }
+        if model.step != .server { passwordState }
+    }
+
+    /// The password box lives on in the window's holder after the Server step: the engine still reports whether it is
+    /// empty (the probe clears it), as the other clients' hidden box does. Never its text.
+    private var passwordState: some View {
+        Color.clear.frame(width: 0, height: 0)
+            .control("add-machine-password", state: ["type": .string("PasswordBox"), "isEmpty": .bool(password.isEmpty)])
     }
 
     /// A call on its way, or the step's problem with its raw detail under it.
@@ -85,12 +93,15 @@ private struct StepHeader: View {
                         .foregroundStyle(item.isCurrent || item.isDone ? .primary : .secondary)
                         .lineLimit(1)
                 }
+                // The specs read model.IsCurrent and model.IsDone (docs/testing/harness/remote.md).
                 .control("add-machine-step:\(item.step.wireName)", text: item.name,
-                         state: ["isCurrent": .bool(item.isCurrent), "isDone": .bool(item.isDone)])
+                         state: ["isCurrent": .bool(item.isCurrent), "isDone": .bool(item.isDone)],
+                         model: ["Step": .string(item.step.wireName), "Name": .string(item.name),
+                                 "IsCurrent": .bool(item.isCurrent), "IsDone": .bool(item.isDone)])
             }
             Spacer(minLength: 0)
         }
-        .control("add-machine-steps", texts: model.steps.map(\.name))
+        .control("add-machine-steps", texts: model.steps.flatMap(\.shownTexts))
     }
 }
 

@@ -243,6 +243,23 @@ and coloured underlines. An attach could still give them back per terminal with 
 the runner knows the terminal is WT or VTE (not measured). Nothing else in `tmux.conf` or the attach command needs to
 change for Terminal.app.
 
+### G3. Configuration version 2, Option keys with Meta off, Terminal's own selection (measured 2026-12-12)
+
+The same route as G2, with the tray's `tmux.conf` version 2 (`usstyle` no longer claimed): tmux saw the client as
+`bpaste,ccolour,clipboard,hyperlinks,cstyle,extkeys,focus,RGB,title`.
+
+| What was run | Result |
+|---|---|
+| a pane's `CSI 4:3 m` (curly underline) | **no yellow background any more**, but no underline either: the text is drawn plain (tmux 3.6 without `Smulx`), not as a plain underline as G2 inferred |
+| a pane's `CSI 4 m`, `58:2::r:g:b`, truecolor, unicode | as in G2: underline (its colour dropped), the gradient, the characters |
+| the keys of G2, wheel, click, drag, Option-drag, paste of three lines, focus, the title, resize, OSC 52 | **the same bytes and results as in G2**: no difference from version 1 |
+| "Use Option as Meta key" **off** (Terminal's default; the profile had it on and was put back) | through tmux: Option+f `ƒ`, Option+b `∫` (characters typed, no Alt key), Option+Backspace `\x7f`, Option+Up `CSI A`, Option+Enter `\r` (Enter). With it on (G2): Alt forms, Option+Enter nothing |
+| View › Allow Mouse Reporting **off** (⌘R; the menu item's tick goes) | a drag over the pane's text is Terminal's own selection, ⌘C put the pane's text on the Mac's clipboard, the pane got neither the drag nor the wheel |
+| ⌘R again | the tick is back; the wheel reaches the pane again (`CSI <64;…M`) |
+
+So a Terminal.app user copies an agent's text with ⌘R (mouse reporting off), a drag and ⌘C, then ⌘R again; the agents'
+Alt word keys need "Use Option as Meta key" on, and no Option or Shift key gives a newline (Ctrl+J does).
+
 ---
 
 ## For R5
@@ -263,12 +280,12 @@ change for Terminal.app.
   itself (`select-pane -T`) when it creates the session.
 - The leak of a terminal answer into the agent's input (D) can still happen on 3.6 (once in 15 WT clients, cause open).
 - macOS Terminal (G, G2): no OSC 52 and every drag goes to tmux, so nothing reaches the Mac's clipboard from a pane;
-  the newline keys there are Ctrl+J and `\` + Enter (Ctrl+Enter and Option+Enter send nothing). `usstyle` for every
-  `TERM` turns a pane's curly underline into a yellow background there: drop it (G2).
+  the newline keys there are Ctrl+J and `\` + Enter (Ctrl+Enter and Option+Enter send nothing). Copying is ⌘R, a drag,
+  ⌘C, ⌘R (G3). `usstyle` is no longer claimed (version 2): a pane's curly underline is plain text there, not yellow.
 
 ## Not measured
 
-macOS Terminal with "Use Option as Meta key" off, and its ⌘R selection (G2); iTerm2; other Linux
+iTerm2 and other macOS terminals; other Linux
 emulators (GNOME Terminal and other VTE terminals inferred from Ptyxis; Konsole, xterm, kitty, Ghostty, WezTerm,
 Alacritty not run); IDE terminals (VS Code, JetBrains); a terminal that sends Shift+Enter apart (only simulated in the
 matrix); Claude Code's and Antigravity's answers streaming and their scrolling over a long history (not signed in for

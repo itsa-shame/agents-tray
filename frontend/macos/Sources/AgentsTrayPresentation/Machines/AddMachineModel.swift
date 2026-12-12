@@ -36,6 +36,8 @@ public struct AddStepItem: Sendable, Hashable, Identifiable {
 
     public var id: AddMachineStep { step }
     public var number: String { String(step.rawValue + 1) }
+    /// What the header shows of it: its number, or a check mark instead once done, then its name.
+    public var shownTexts: [String] { isDone ? [name] : [number, name] }
 }
 
 /// An agent the window can install on the server: a check box (`add-machine-agent:<Agent>`).

@@ -148,6 +148,8 @@ final class RecordingActions: CardActions {
     var looks: [String] = []
     var launches: [String] = []
     var focused = 0
+    /// The sign-ins asked: "<machine or local>|<agent>".
+    var signIns: [String] = []
 
     func setTileLook(_ tile: AccountRow, _ look: TileLook) {
         looks.append("\(tile.machineId ?? "local")|\(tile.id)|\(look.hidden ? "hidden" : "shown")")
@@ -169,7 +171,7 @@ final class RecordingActions: CardActions {
     func stop(_ session: SessionRow) {}
     func openFolder(_ path: String) {}
     func openDataFolder() {}
-    func signIn(_ agent: AgentKind, machineId: String?) {}
+    func signIn(_ agent: AgentKind, machineId: String?) { signIns.append("\(machineId ?? "local")|\(agent.rawValue)") }
     func openSetupToken(machineId: String?) {}
     func setSubscriptionView(_ view: TileMode) {}
     func pinFolder(_ folder: String?) {}

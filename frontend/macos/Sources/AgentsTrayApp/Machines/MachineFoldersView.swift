@@ -54,7 +54,8 @@ struct MachineFoldersView: View {
                 .onTapGesture { model.selectFolder(row.localFolder) }
                 .control(row.id, text: row.localFolder,
                          model: ["LocalFolder": .string(row.localFolder), "ServerFolder": .string(row.serverFolder),
-                                 "State": .string(row.state), "IsSelected": .bool(row.isSelected)],
+                                 "State": .string(row.state), "Level": .string(row.level.wireName),
+                                 "IsSelected": .bool(row.isSelected)],
                          actions: ControlActions(click: { model.selectFolder(row.localFolder) }))
             }
         }

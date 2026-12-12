@@ -84,7 +84,8 @@ struct SessionLine: View {
             Divider()
             Button(model.texts.stopSession) { model.stop(row) }
         }
-        .control("session:\(row.machineId.map { $0 + "/" } ?? "")\(row.sessionId.isEmpty ? "codex-\(row.pid)" : row.sessionId)",
+        // `session:<session id>` on every machine, as the other clients name it (docs/testing/harness/ui-ids.md).
+        .control("session:\(row.sessionId.isEmpty ? "codex-\(row.pid)" : row.sessionId)",
                  text: row.title,
                  model: [
                      "Row.Title": .string(row.title), "Row.Working": .bool(row.working),
@@ -95,7 +96,8 @@ struct SessionLine: View {
                      "Row.Percent": .of(row.percent), "Row.Warn": .bool(row.warn), "Row.Agent": .string(wireName(row.agent.rawValue)),
                      "Row.MachineId": .of(row.machineId), "Row.MachineName": .string(row.machineName),
                      "Row.Attaching": .bool(row.attaching), "Row.HasConflicts": .bool(row.hasConflicts),
-                     "Row.LocalFolder": .of(row.localFolder)
+                     "Row.LocalFolder": .of(row.localFolder), "Row.CanOpenFolder": .bool(row.canOpenFolder),
+                     "Row.FolderToOpen": .of(row.folderToOpen)
                  ],
                  actions: ControlActions(click: { model.focus(row) }, hover: { hovered = $0 }))
     }
@@ -204,10 +206,10 @@ struct RecentLine: View {
             Button(texts.resume, action: resume)
             Button(row.isPinned ? texts.unpinSession : texts.pinSession, action: togglePin)
         }
-        .control("recent:\(row.id)", text: row.title,
+        .control("recent:\(row.sessionId)", text: row.title,
                  model: ["Row.Title": .string(row.title), "Row.IsPinned": .bool(row.isPinned),
                          "Row.Details": .string(row.details), "Row.SessionId": .string(row.sessionId),
-                         "Row.Cwd": .string(row.cwd)],
+                         "Row.Cwd": .string(row.cwd), "Row.LocalFolder": .of(row.localFolder)],
                  actions: ControlActions(click: resume, hover: { hovered = $0 }))
     }
 }
