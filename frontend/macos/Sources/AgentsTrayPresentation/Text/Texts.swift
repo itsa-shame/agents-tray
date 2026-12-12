@@ -835,6 +835,20 @@ public struct Texts: Sendable {
     public var sessionOnlyTag: String { text("SessionOnlyTag") }
 
     public var trayVariablesHelp: String { text("TrayVariablesHelp") }
+    public var agentsRightsField: String { text("AgentsRightsField") }
+    public var agentsSudo: String { text("AgentsSudo") }
+    public var agentsSudoHelp: String { text("AgentsSudoHelp") }
+    public var cancelLaunch: String { text("CancelLaunch") }
+    public var columnLastUsed: String { text("ColumnLastUsed") }
+    public var copyError: String { text("CopyError") }
+    public var copyOutput: String { text("CopyOutput") }
+    public var launchFoldersHelp: String { text("LaunchFoldersHelp") }
+    public var launchFoldersTitle: String { text("LaunchFoldersTitle") }
+    public var noFolderMatches: String { text("NoFolderMatches") }
+    public var searchFolders: String { text("SearchFolders") }
+    public var telemetryField: String { text("TelemetryField") }
+    public var telemetryHelp: String { text("TelemetryHelp") }
+    public var telemetryAntigravityNote: String { text("TelemetryAntigravityNote") }
 
     public var trayVariableWhenOtherSubscription: String { text("TrayVariableWhenOtherSubscription") }
 
@@ -1266,6 +1280,23 @@ private let englishTexts: [String: String] = [
     "SubscriptionsConfigHelp": "A subscription can start with a configuration of its own; otherwise it follows the agent's default, the radio above. A tile's right-click menu and the arrow next to \"New agent\" change it too.",
     "TrayVariablesField": "Set by the tray:",
     "SessionOnlyTag": "session only, removed after",
+    "AgentsRightsField": "Agents' rights",
+    "AgentsSudo": "Agents may use sudo without a password",
+    "AgentsSudoHelp": "Packages from the server's repositories the agents install either way, through the tray's helper, once you allow it in their terminal. Ticked, they can run anything as root the same way: for a server that serves agents only.",
+    "CancelLaunch": "Cancel the launch",
+    "ColumnLastUsed": "Last used",
+    "CopyError": "Copy the error",
+    "CopyOutput": "Copy the output",
+    "LaunchFoldersHelp": "The folders \"New agent in\" offers: the default one, the last and the recent ones. Untick a folder to leave it out (the arrow's menu hides one too); the default folder always stays.",
+    "LaunchFoldersTitle": "Folders in New agent in",
+    "NoFolderMatches": "No folder matches",
+    "SearchFolders": "Search folders",
+    "TelemetryField": "Telemetry:",
+    "TelemetryHelp": "Ticked: the tray turns this off in every launch of the agent on this computer. All of it is ticked until you untick it; agents on a server always start with it off. The agent's own settings and your environment are not changed.",
+    "TelemetryAntigravityNote": "The Antigravity CLI keeps this choice with your account, and the tray cannot pass it at launch: open /config in the CLI and turn off Enable Telemetry.",
+    "TelemetryClaudeTelemetry": "Usage telemetry, with feature-flag fetching and the \"How is Claude doing?\" survey",
+    "TelemetryClaudeErrorReports": "Error reports",
+    "TelemetryCodexAnalytics": "Analytics (metrics exporters you set up under otel stay)",
     "TrayVariablesHelp": "The tray sets these in the agent's process for that session only: they are saved nowhere and are gone once the session ends. A configuration cannot set them.",
     "TrayVariableWhenOtherSubscription": "for subscriptions besides the main one",
     "TrayVariableWhenAlways": "for every launch from the tray",
@@ -1724,6 +1755,23 @@ private let russianTexts: [String: String] = [
     "SubscriptionsConfigHelp": "Подписка может запускаться со своей конфигурацией, иначе берётся конфигурация агента (радио выше). Её же меняют правый клик по тайлу и стрелка рядом с «Новый агент».",
     "TrayVariablesField": "Задаёт трей:",
     "SessionOnlyTag": "только на время сессии, потом удаляется",
+    "AgentsRightsField": "Права агентов",
+    "AgentsSudo": "Агенты могут использовать sudo без пароля",
+    "AgentsSudoHelp": "Пакеты из репозиториев сервера агенты ставят в любом случае, через помощника трея, после вашего разрешения в их терминале. С этой галочкой они так же могут выполнить что угодно от root: для сервера, который служит только агентам.",
+    "CancelLaunch": "Отменить запуск",
+    "ColumnLastUsed": "Использовалась",
+    "CopyError": "Скопировать ошибку",
+    "CopyOutput": "Скопировать вывод",
+    "LaunchFoldersHelp": "Папки, которые предлагает «New agent in»: папка по умолчанию, последняя и недавние. Снимите галочку, чтобы убрать папку из списка (то же делает значок в меню стрелки); папка по умолчанию остаётся всегда.",
+    "LaunchFoldersTitle": "Папки в New agent in",
+    "NoFolderMatches": "Ни одна папка не подходит",
+    "SearchFolders": "Поиск папок",
+    "TelemetryField": "Телеметрия:",
+    "TelemetryHelp": "Отмечено: трей отключает это при каждом запуске агента на этом компьютере. Всё отмечено, пока вы не снимете галочку; агенты на сервере всегда запускаются с отключённой телеметрией. Настройки самого агента и ваше окружение не меняются.",
+    "TelemetryAntigravityNote": "Antigravity CLI хранит этот выбор в аккаунте, и трей не может передать его при запуске: откройте /config в CLI и выключите Enable Telemetry.",
+    "TelemetryClaudeTelemetry": "Телеметрия использования, вместе с загрузкой feature flags и опросом «How is Claude doing?»",
+    "TelemetryClaudeErrorReports": "Отчёты об ошибках",
+    "TelemetryCodexAnalytics": "Аналитика (экспорт метрик, настроенный вами в otel, остаётся)",
     "TrayVariablesHelp": "Трей задаёт их процессу агента только на эту сессию: они нигде не сохраняются и исчезают, когда сессия закончится. Конфигурация задать их не может.",
     "TrayVariableWhenOtherSubscription": "для подписок, кроме основной",
     "TrayVariableWhenAlways": "при каждом запуске из трея",

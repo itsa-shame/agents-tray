@@ -264,7 +264,13 @@
         }
       ]
     },
-    "stopAction": "closeWindow"
+    "stopAction": "closeWindow",
+    "hiddenFolders": [
+      "/home/user/Downloads"
+    ],
+    "telemetry": [
+      "codex-analytics"
+    ]
   },
   "accounts": {
     "accounts": [

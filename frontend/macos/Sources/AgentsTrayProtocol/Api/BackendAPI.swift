@@ -261,6 +261,11 @@ public struct SettingsAPI: Sendable {
         try await rpc.perform(BackendMethod.settingsSetHistoryFolders, params: SettingsSetHistoryFoldersParams(folders: folders))
     }
 
+    /// settings.setHiddenFolders: the folders left out of "New agent in" as a whole, saved at once.
+    public func setHiddenFolders(folders: [String]) async throws {
+        try await rpc.perform(BackendMethod.settingsSetHiddenFolders, params: SettingsSetHiddenFoldersParams(folders: folders))
+    }
+
     /// settings.togglePinnedSession
     public func togglePinnedSession(session: RecentSession) async throws {
         try await rpc.perform(BackendMethod.settingsTogglePinnedSession, params: SettingsTogglePinnedSessionParams(session: session))
@@ -349,6 +354,11 @@ public struct LaunchAPI: Sendable {
     /// launch.launch
     public func launch(request: LaunchRequest) async throws -> LaunchOutcome {
         try await rpc.call(BackendMethod.launchLaunch, params: LaunchLaunchParams(request: request))
+    }
+
+    /// launch.cancel: a waiting call by its request's callId, or a launch whose agent has not opened by its id.
+    public func cancelLaunch(id: String) async throws -> Bool {
+        try await rpc.call(BackendMethod.launchCancel, params: LaunchCancelParams(id: id))
     }
 
     /// launch.setupToken
@@ -708,6 +718,22 @@ private struct SettingsSetDefaultAgentParams: Encodable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case agent
+    }
+}
+
+private struct SettingsSetHiddenFoldersParams: Encodable, Sendable {
+    let folders: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case folders
+    }
+}
+
+private struct LaunchCancelParams: Encodable, Sendable {
+    let id: String
+
+    enum CodingKeys: String, CodingKey {
+        case id
     }
 }
 

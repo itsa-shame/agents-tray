@@ -31,7 +31,8 @@ extension AddMachineModel {
         let outcome: MachineRunOutcome
         do {
             outcome = try await actions.setUp(run: id, session: session,
-                                              request: SetupRequest(name: checked, publicKey: key, agents: agents))
+                                              request: SetupRequest(name: checked, publicKey: key, agents: agents,
+                                                                    agentsSudo: agentsSudo ? true : nil))
         } catch {
             outcome = MachineRunOutcome(failure: SetupFailure(reason: .failed, detail: error.localizedDescription))
         }

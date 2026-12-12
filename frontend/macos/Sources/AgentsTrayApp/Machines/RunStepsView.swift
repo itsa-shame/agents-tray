@@ -1,15 +1,18 @@
 import AgentsTrayPresentation
 import AgentsTrayProtocol
+import AppKit
 import SwiftUI
 
 /// A run's steps (setup, update, clean): a mark and a name each (waiting, running, done, passed with a note, failed),
-/// the failure worded with its raw detail, then the output of the running (or failed) step behind Show output. The
-/// screen that owns the run puts its result above (U21).
+/// the failure worded with its raw detail (with a copy button), then the output of the running (or failed) step behind
+/// Show output: its lines coloured by what they say (OutputColorizer), a copy button in its corner, the window's free
+/// height in a window of its own (`fillsHeight`). The screen that owns the run puts its result above (U21).
 struct RunStepsView: View {
     private static let outputHeight: CGFloat = 140
 
     let run: RunModel
     let texts: Texts
+    var fillsHeight = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -33,8 +36,12 @@ struct RunStepsView: View {
             Text(title).fontWeight(.semibold).foregroundStyle(.red)
             if !run.failureText.isEmpty { Text(run.failureText).fixedSize(horizontal: false, vertical: true) }
             if !run.failureDetail.isEmpty {
-                Text(run.failureDetail).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
-                    .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .top) {
+                    Text(run.failureDetail).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
+                        .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    CopyButton(id: "run-failure-copy", tip: texts.copyError, text: run.failureDetail)
+                }
             }
         }
         .control("run-failure", text: title,
@@ -43,13 +50,68 @@ struct RunStepsView: View {
 
     private var output: some View {
         ScrollView {
-            Text(run.output).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+            Text(Self.colored(run.output)).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(6)
         }
         .defaultScrollAnchor(.bottom)
-        .frame(height: Self.outputHeight)
+        .frame(minHeight: Self.outputHeight, maxHeight: fillsHeight ? .infinity : Self.outputHeight)
         .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
+        .overlay(alignment: .topTrailing) {
+            CopyButton(id: "run-output-copy", tip: texts.copyOutput, text: run.output).padding(4)
+        }
         .control("run-output", text: run.output)
+    }
+
+    /// The output with a colour per kind of line (the system's, so dark and light both read).
+    private static func colored(_ output: String) -> AttributedString {
+        var colorizer = OutputColorizer()
+        var result = AttributedString()
+        let lines = output.components(separatedBy: "\n")
+        for (index, line) in lines.enumerated() {
+            for span in colorizer.next(line) {
+                var piece = AttributedString(span.text)
+                switch span.kind {
+                case .error: piece.foregroundColor = .red
+                case .warning: piece.foregroundColor = .orange
+                case .success: piece.foregroundColor = .green
+                case .quiet: piece.foregroundColor = .secondary
+                case .link: piece.foregroundColor = .accentColor
+                case .plain: break
+                }
+                result += piece
+            }
+            if index < lines.count - 1 { result += AttributedString("\n") }
+        }
+        return result
+    }
+}
+
+/// A small copy button: the text to the pasteboard, a tick for a moment.
+private struct CopyButton: View {
+    let id: String
+    let tip: String
+    let text: String
+    @State private var copied = false
+
+    var body: some View {
+        Button {
+            copy()
+        } label: {
+            Image(systemName: copied ? "checkmark" : "doc.on.doc")
+        }
+        .buttonStyle(.borderless)
+        .help(tip)
+        .control(id, state: ["tooltip": .string(tip)], actions: ControlActions(click: { copy() }))
+    }
+
+    private func copy() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        copied = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.5))
+            copied = false
+        }
     }
 }
 

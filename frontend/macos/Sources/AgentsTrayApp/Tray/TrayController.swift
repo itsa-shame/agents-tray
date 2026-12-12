@@ -204,6 +204,7 @@ final class TrayController: NSObject {
         guard let snapshot else { return }
         model.apply(snapshot, state: backend.state)
         windows.settings.knownFolders(model.recentFolders)
+        windows.settings.launchFolders(model.recentFolders, uses: model.folderUses)
         let working = snapshot.sessions.filter(\.working).count
         statusItem.button?.image = TrayIcon.image(sessions: snapshot.sessions.count, working: working)
         statusItem.button?.toolTip = model.texts.tooltip(sessions: snapshot.sessions.count, working: working)

@@ -5,6 +5,8 @@ import AgentsTrayProtocol
 public protocol CardActions: AnyObject {
     // Terminals and folders.
     func newAgent(_ tile: AccountRow, folder: String?)
+    /// Gives up launches the card waits on: a server's call by its call id, a launch not opened yet by its id.
+    func cancelLaunches(_ ids: [String])
     /// The tray menu's "New agent": the agent on its default subscription.
     func newAgent(folder: String?, agent: AgentKind)
     /// "Choose folder…": a folder picked, then New agent there (the tile's agent, else the default one).
@@ -33,6 +35,8 @@ public protocol CardActions: AnyObject {
     func setTileLaunch(machineId: String?, agent: AgentKind, accountId: String, appId: String?)
     func setLanguage(_ language: Language)
     func setHistoryFolders(_ folders: HistoryFolders)
+    /// The card's folder menu: a folder left out of "New agent in" (saved at once).
+    func setHiddenFolders(_ folders: [String])
     /// A Claude subscription from a setup token on a machine (nil: this computer): the error to show, or nil when it was
     /// added.
     func addClaude(name: String, token: String, machineId: String?) async -> String?

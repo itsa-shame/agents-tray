@@ -42,6 +42,10 @@ extension AddMachineModel {
         selectedKey = path
     }
 
+    public func toggleAgentsSudo() {
+        agentsSudo.toggle()
+    }
+
     public func toggleAgent(_ agent: AgentKind) {
         guard agent != embedding?.requiredAgent else { return }
         if chosenAgents.contains(agent) {

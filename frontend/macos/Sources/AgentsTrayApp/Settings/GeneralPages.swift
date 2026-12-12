@@ -99,6 +99,9 @@ struct SystemPage: View {
 }
 
 struct FoldersPage: View {
+    private static let checkColumn: CGFloat = 76
+    private static let usedColumn: CGFloat = 120
+
     let model: SettingsModel
 
     var body: some View {
@@ -110,6 +113,64 @@ struct FoldersPage: View {
                         isChecked: model.folderPinned) { model.pinFolder() }
             Button(model.texts.chooseFolder) { model.chooseFolder() }
                 .control("folders-choose", text: model.texts.chooseFolder, actions: ControlActions(click: { model.chooseFolder() }))
+            launchFolders
+        }
+    }
+
+    /// The folders "New agent in" knows: shown there or not (the default one always), searched, sorted by a header.
+    private var launchFolders: some View {
+        let texts = model.texts
+        let rows = model.launchFolderRows
+        return VStack(alignment: .leading, spacing: 6) {
+            PageHeading(text: texts.launchFoldersTitle, isMatch: model.isHit(SettingsKey.defaultFolder))
+                .padding(.top, 8)
+            VStack(spacing: 0) {
+                FillField(id: "folders-search", placeholder: texts.searchFolders,
+                          text: Binding(get: { model.launchFolderFilter }, set: { model.launchFolderFilter = $0 }))
+                    .padding(6)
+                Divider()
+                if !rows.isEmpty {
+                    HStack(spacing: 0) {
+                        Spacer().frame(width: Self.checkColumn)
+                        Button(model.folderColumnText) { model.sortLaunchFoldersByFolder() }
+                            .buttonStyle(.plain)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .control("folders-sort-folder", text: model.folderColumnText,
+                                     actions: ControlActions(click: { model.sortLaunchFoldersByFolder() }))
+                        Button(model.useColumnText) { model.sortLaunchFoldersByUse() }
+                            .buttonStyle(.plain)
+                            .frame(width: Self.usedColumn, alignment: .leading)
+                            .control("folders-sort-used", text: model.useColumnText,
+                                     actions: ControlActions(click: { model.sortLaunchFoldersByUse() }))
+                    }
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1).padding(6)
+                    Divider()
+                }
+                if model.hasNoLaunchFolderMatch {
+                    Text(texts.noFolderMatches).foregroundStyle(.secondary).padding(8).frame(maxWidth: .infinity)
+                }
+                ForEach(rows) { row in
+                    HStack(spacing: 0) {
+                        CheckChoice(id: "shown", text: "", isChecked: row.isShown, enabled: row.canHide) {
+                            model.toggleLaunchFolder(row.folder)
+                        }
+                        .frame(width: Self.checkColumn)
+                        Text(row.folder).lineLimit(1).truncationMode(.middle)
+                            .fontWeight(row.isDefault ? .semibold : .regular)
+                            .foregroundStyle(row.isShown ? Color.primary : Color.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(row.lastUsedText).font(.caption).foregroundStyle(.secondary)
+                            .frame(width: Self.usedColumn, alignment: .leading)
+                    }
+                    .padding(.horizontal, 6).padding(.vertical, 3)
+                    .help(row.folder)
+                    .control("launch-folder:\(row.folder)", text: row.folder,
+                             model: ["Folder": .string(row.folder), "IsShown": .bool(row.isShown),
+                                     "IsDefault": .bool(row.isDefault)])
+                }
+            }
+            .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
+            HelpText(id: "launch-folders-help", text: texts.launchFoldersHelp)
         }
     }
 }

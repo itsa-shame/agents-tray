@@ -121,6 +121,29 @@ extension SettingsModel {
         }
     }
 
+    /// The shown agent's telemetry switches: ticked = off at launch, all ticked until one is unticked.
+    public var telemetryRows: [(id: String, label: String, setting: String, isOff: Bool)] {
+        let shown = shownTelemetry
+        return TelemetrySwitches.of(shownLaunchAgent).map {
+            ($0.id, texts.text($0.labelKey), $0.setting, TelemetrySwitches.isOff(shown, $0))
+        }
+    }
+
+    /// The agent keeps its telemetry choice itself (the Antigravity CLI): a note instead of the table.
+    public var telemetryNote: String {
+        shownLaunchAgent == .antigravity ? texts.telemetryAntigravityNote : ""
+    }
+
+    /// Ticks or unticks one of the agent's telemetry switches in the draft.
+    public func toggleTelemetry(_ id: String) {
+        guard let item = TelemetrySwitches.find(id) else { return }
+        let shown = shownTelemetry
+        let changed = TelemetrySwitches.with(shown, item, off: !TelemetrySwitches.isOff(shown, item))
+        change { $0.with(telemetry: changed) }
+    }
+
+    private var shownTelemetry: [String] { draft.telemetry ?? config?.telemetry ?? [] }
+
     public func chooseLaunchAgent(_ agent: AgentKind) {
         launchAgent = agent
         selectedConfigId = nil

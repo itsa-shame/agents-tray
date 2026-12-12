@@ -158,6 +158,10 @@ final class RecordingActions: CardActions {
     var addError: String?
     /// The agents the Add subscription window was asked for.
     var addWindows: [AgentKind] = []
+    /// The launches given up (the card's cancel).
+    var cancelled: [String] = []
+    /// The hidden folders saved, each time.
+    var hiddenFolders: [[String]] = []
 
     func setTileLook(_ tile: AccountRow, _ look: TileLook) {
         looks.append("\(tile.machineId ?? "local")|\(tile.id)|\(look.hidden ? "hidden" : "shown")")
@@ -172,6 +176,8 @@ final class RecordingActions: CardActions {
     }
 
     func newAgent(_ tile: AccountRow, folder: String?) {}
+    func cancelLaunches(_ ids: [String]) { cancelled.append(contentsOf: ids) }
+    func setHiddenFolders(_ folders: [String]) { hiddenFolders.append(folders) }
     func newAgent(folder: String?, agent: AgentKind) {}
     func chooseFolderAndStart(_ tile: AccountRow?) {}
     func resume(_ recent: RecentRow) {}

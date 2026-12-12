@@ -74,7 +74,7 @@ extension AppActions: FoldersActions {
         guard let review = ServerLaunch.review(in: first) else { return first }
 
         ClientLog.shared.information("launch: \(review.localFolder) has no copy on \(review.machineId): its review")
-        guard let answers = await reviewFolder?(review, true) else {
+        guard let answers = await reviewFolder?(review, true), !isCancelled(request) else {
             ClientLog.shared.information("launch: the review of \(review.localFolder) was cancelled")
             return nil
         }
@@ -83,6 +83,12 @@ extension AppActions: FoldersActions {
         if case .refused(let refused) = mapped {
             let reason = texts.refusalText(refused.reason, detail: refused.detail)
             return .failed(LaunchOutcome.Failed(error: Texts.format(texts.folderMapRefused, reason)))
+        }
+        if isCancelled(request) {
+            // Cancelled while the mapping was made: its first copy has just begun and goes with it (what was copied
+            // stays on the server).
+            try await backend.api.folders.unmap(machineId: review.machineId, folder: review.localFolder, deleteCopy: false)
+            return nil
         }
         switch ServerLaunch.afterMap(mapped, review: review, texts: texts) {
         case .launchAgain:

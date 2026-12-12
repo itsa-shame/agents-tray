@@ -125,6 +125,8 @@ enum Screenshots {
 @MainActor
 final class NoActions: CardActions, MachinesActions, FoldersActions {
     func newAgent(_ tile: AccountRow, folder: String?) {}
+    func cancelLaunches(_ ids: [String]) {}
+    func setHiddenFolders(_ folders: [String]) {}
     func newAgent(folder: String?, agent: AgentKind) {}
     func chooseFolderAndStart(_ tile: AccountRow?) {}
     func resume(_ recent: RecentRow) {}

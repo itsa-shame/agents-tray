@@ -204,14 +204,26 @@ public enum CardMenus {
 
 /// The folders the menus offer (C#'s FolderChoices).
 public enum FolderChoices {
-    /// Start in one of these: the default folder, the last one, the recent ones.
+    /// Start in one of these: the default folder, the last one, the recent ones, the hidden ones left out (the default
+    /// folder never is).
     public static func startIn(_ config: AppConfig, recentFolders: [String]) -> [String] {
-        distinct([config.defaultFolder, config.lastFolder] + recentFolders)
+        visible(distinct([config.defaultFolder, config.lastFolder] + recentFolders), config, kept: config.defaultFolder)
     }
 
-    /// Pin one of these: the pinned folder, the last folder and the recent ones.
+    /// Pin one of these: the pinned folder, the last folder and the recent ones, the hidden ones left out (the pinned
+    /// folder never is).
     public static func toPin(_ config: AppConfig, recentFolders: [String]) -> [String] {
-        distinct([config.pinnedFolder, config.lastFolder] + recentFolders)
+        visible(distinct([config.pinnedFolder, config.lastFolder] + recentFolders), config, kept: config.pinnedFolder)
+    }
+
+    /// Every folder "New agent in" knows, the hidden ones too (Settings › Launch › Folders): the default folder first,
+    /// the last and the recent ones, then the hidden ones not among them.
+    public static func known(_ config: AppConfig, recentFolders: [String]) -> [String] {
+        distinct([config.defaultFolder, config.lastFolder] + recentFolders + config.hiddenFolders)
+    }
+
+    private static func visible(_ folders: [String], _ config: AppConfig, kept: String?) -> [String] {
+        folders.filter { same($0, kept) || !HiddenFolders.contains(config.hiddenFolders, $0) }
     }
 
     public static func same(_ first: String?, _ second: String?) -> Bool {

@@ -84,11 +84,16 @@ extension CardModel {
     func showLaunchNote(_ selected: AccountRow?) {
         if let waited = waitedFolder(), FolderStates.isBeforeFirstPassEnd(waited) {
             let name = machineName(waited.machineId)
-            launchNote = waited.activity == .firstPass
+            let copying = waited.activity == .firstPass
+            launchNote = copying
                 ? Texts.format(texts.launchCopying, name, FolderStates.progress(waited.progress, texts) ?? texts.folderCopying)
                 : Texts.format(texts.launchPreparing, name)
+            launchCopyFraction = copying ? FolderStates.percent(waited.progress).map { $0 / 100 } : nil
+            isLaunchCopying = true
             return
         }
+        isLaunchCopying = false
+        launchCopyFraction = nil
         launchNote = selected.map { $0.isAvailable ? "" : $0.unavailableText } ?? ""
     }
 

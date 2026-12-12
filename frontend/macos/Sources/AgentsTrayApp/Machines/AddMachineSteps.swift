@@ -144,6 +144,12 @@ struct AccessStep: View {
                 .padding(10)
                 .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
                 .control("add-machine-note", text: texts.agentsNote)
+            FormRow(label: texts.agentsRightsField) {
+                CheckChoice(id: "add-machine-agents-sudo", text: texts.agentsSudo, isChecked: model.agentsSudo) {
+                    model.toggleAgentsSudo()
+                }
+                HelpText(id: "add-machine-agents-sudo-help", text: texts.agentsSudoHelp)
+            }
         }
     }
 }
@@ -214,7 +220,7 @@ struct InstallStep: View {
                 Text(model.doneText).font(.headline).foregroundStyle(.green)
                     .control("add-machine-done", text: model.doneText)
             }
-            RunStepsView(run: model.run, texts: model.texts)
+            RunStepsView(run: model.run, texts: model.texts, fillsHeight: true)
         }
     }
 }

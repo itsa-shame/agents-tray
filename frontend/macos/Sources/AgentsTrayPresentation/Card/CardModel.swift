@@ -57,6 +57,10 @@ public final class CardModel {
     /// Under the launch line while a launch on a server waits for its folder's first copy ("Copying to build box: files:
     /// 120 of 300"); else why the selected server cannot be reached; "" otherwise.
     public internal(set) var launchNote = ""
+    /// A server's launch waits for its folder's first copy: the bar under the note shows it.
+    public internal(set) var isLaunchCopying = false
+    /// The first copy's progress, 0 to 1; nil while the copy cannot be measured (the bar pulses).
+    public internal(set) var launchCopyFraction: Double?
     /// Detached sessions a terminal is being attached to (machine and pid), since when.
     var attaching: [String: Date] = [:]
     /// A launch on a server on its way (its placeholder id until the call returns).
@@ -84,6 +88,15 @@ public final class CardModel {
     private var chosenView: TileMode?
     private var lastCount: Int?
     private var recentSessions: [RecentSession] = []
+
+    /// When an agent last started in each folder of this computer, as the recent sessions tell, by folder key
+    /// (Settings › Launch › Folders).
+    public var folderUses: [String: Date] {
+        recentSessions.filter { MachineIds.isLocal($0.machineId) }.reduce(into: [:]) { uses, session in
+            let key = HiddenFolders.key(session.cwd).lowercased()
+            if uses[key].map({ session.lastActivity > $0 }) ?? true { uses[key] = session.lastActivity }
+        }
+    }
     /// Drops the launches past their time when the oldest one's comes.
     private var launchExpiry: Task<Void, Never>?
 
@@ -200,6 +213,19 @@ public final class CardModel {
         watchLaunchExpiry()
     }
 
+    /// The ✕ beside "New agent": gives up every launch the card waits on. The card stops waiting now; the backend stops
+    /// the server's wait for a folder's first copy (and that unfinished copy's mapping) or a terminal that has not run
+    /// its agent yet.
+    public func cancelLaunches() {
+        let ids = Array(launches.ids)
+        guard !ids.isEmpty else { return }
+        launchWait = nil
+        launches = launches.cancelled()
+        show(rows)
+        watchLaunchExpiry()
+        actions?.cancelLaunches(ids)
+    }
+
     /// The backend's connection was made again: the launches it watched are not coming.
     public func forgetLaunches() {
         launches = .none
@@ -257,6 +283,18 @@ public final class CardModel {
                                  start: { actions.newAgent(tile, folder: $0) },
                                  choose: { actions.chooseFolderAndStart(tile) }, actions: actions,
                                  configurations: configMenu(tile.key), launchMethods: launchMenu(tile.key))
+    }
+
+    /// The arrow beside New agent as its own menu: the folders with a search and a hide button, then the rest.
+    public func folderMenuModel() -> FolderMenuModel? {
+        guard let actions, let state, let tile = selectedTile else { return nil }
+        let config = state.config
+        return CardMenus.folderMenu(config, texts: texts, recentFolders: recentFolders,
+                                    start: { actions.newAgent(tile, folder: $0) },
+                                    choose: { actions.chooseFolderAndStart(tile) },
+                                    hide: { actions.setHiddenFolders(HiddenFolders.hide(config.hiddenFolders, $0)) },
+                                    actions: actions, configurations: configMenu(tile.key),
+                                    launchMethods: launchMenu(tile.key))
     }
 
     /// The menu-bar icon's menu.

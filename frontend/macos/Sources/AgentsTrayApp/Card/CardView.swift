@@ -78,7 +78,19 @@ struct LaunchLine: View {
                 .font(CardStyle.caption).foregroundStyle(.secondary)
                 if !model.launchNote.isEmpty {
                     Text(model.launchNote).font(CardStyle.caption).foregroundStyle(.orange).lineLimit(2)
+                        .help(model.launchNote)
                         .control("card-launch-note", text: model.launchNote)
+                }
+                if model.isLaunchCopying {
+                    Group {
+                        if let fraction = model.launchCopyFraction {
+                            ProgressView(value: fraction)
+                        } else {
+                            ProgressView().progressViewStyle(.linear)
+                        }
+                    }
+                    .controlSize(.small)
+                    .control("card-launch-progress", state: ["value": .number((model.launchCopyFraction ?? 0) * 100)])
                 }
             }
             Spacer(minLength: 0)
@@ -103,12 +115,20 @@ struct LaunchLine: View {
             .control("card-new-agent", text: model.texts.newAgent, enabled: canStart,
                      state: ["isBusy": .bool(model.isLaunching), "tooltip": .string(tooltip)],
                      actions: ControlActions(click: { model.newAgent() }))
-            DataMenuButton(id: "card-new-agent-folders", menu: model.foldersMenu, present: model.present,
-                           help: model.texts.newAgentIn) {
-                Image(systemName: "chevron.down")
+            FolderMenuButton(model: model)
+                .disabled(model.selectedTile == nil)
+            // While an agent is on its way: gives its launch up.
+            if model.isLaunching {
+                Button {
+                    model.cancelLaunches()
+                } label: {
+                    Image(systemName: "xmark")
+                }
+                .buttonStyle(.borderless)
+                .help(model.texts.cancelLaunch)
+                .control("card-cancel-launch", state: ["tooltip": .string(model.texts.cancelLaunch)],
+                         actions: ControlActions(click: { model.cancelLaunches() }))
             }
-            .menuStyle(.borderedButton)
-            .disabled(model.selectedTile == nil)
         }
         .padding(.horizontal, CardStyle.edge)
         .padding(.vertical, CardStyle.gap)

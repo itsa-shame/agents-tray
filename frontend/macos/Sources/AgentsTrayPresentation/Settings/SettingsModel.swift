@@ -46,6 +46,12 @@ public final class SettingsModel {
     // Tiles and history.
     var selectedTileId: String?
     var knownFolders: [String] = []
+    /// Settings › Launch › Folders: the recent folders the card knows and when an agent last started in each.
+    var recentLaunchFolders: [String] = []
+    var folderUses: [String: Date] = [:]
+    /// The folders table's search: folders whose path holds it, case aside.
+    public var launchFolderFilter = ""
+    public internal(set) var launchFolderSort = LaunchFolderSort.recent
     var addedFolders: [String] = []
 
     // Subscriptions.
@@ -336,12 +342,13 @@ extension SettingsDraft {
     func with(language: Language? = nil, folder: FolderPin? = nil, view: ViewChoice? = nil, tiles: TileLooks? = nil,
               history: HistoryFolders? = nil, versions: VersionChoices?? = .none, launch: LaunchConfigs? = nil,
               defaultChoice: DefaultChoice? = nil, methods: LaunchMethods? = nil,
-              stop: StopAction? = nil) -> SettingsDraft
+              stop: StopAction? = nil, hidden: [String]? = nil, telemetry: [String]? = nil) -> SettingsDraft
     {
         SettingsDraft(language: language ?? self.language, default: defaultChoice ?? self.default,
                       folder: folder ?? self.folder, terminal: terminal, hotkeys: hotkeys, view: view ?? self.view,
                       tiles: tiles ?? self.tiles, history: history ?? self.history,
                       versions: versions ?? self.versions, launch: launch ?? self.launch, terminalApp: terminalApp,
-                      methods: methods ?? self.methods, stop: stop ?? self.stop)
+                      methods: methods ?? self.methods, stop: stop ?? self.stop, hidden: hidden ?? self.hidden,
+                      telemetry: telemetry ?? self.telemetry)
     }
 }

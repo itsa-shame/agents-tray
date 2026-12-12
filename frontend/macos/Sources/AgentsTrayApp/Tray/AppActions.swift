@@ -38,6 +38,8 @@ final class AppActions: CardActions {
     var openCleanWindow: ((Machine) -> Void)?
     /// Shows a review in its window and waits for the answers; nil when it was cancelled. `forLaunch`: "Copy and start".
     var reviewFolder: ((FolderReview, Bool) async -> FolderAnswers?)?
+    /// The server calls the card gave up while they waited (their call ids), until they return.
+    var cancelledCalls = Set<String>()
     /// The machines as the backend last told them (names in questions and messages).
     var machines: (() -> [Machine])?
 
@@ -228,6 +230,10 @@ final class AppActions: CardActions {
         change { [backend] in try await backend.api.settings.setLanguage(language: language) }
     }
 
+    func setHiddenFolders(_ folders: [String]) {
+        change { [backend] in try await backend.api.settings.setHiddenFolders(folders: folders) }
+    }
+
     func setHistoryFolders(_ folders: HistoryFolders) {
         change { [backend] in try await backend.api.settings.setHistoryFolders(folders: folders) }
     }
@@ -315,14 +321,37 @@ final class AppActions: CardActions {
     /// for its folder's first pass: "New agent" looks busy meanwhile, through a placeholder launch.
     private func launch(_ request: LaunchRequest) {
         let placeholder = ServerLaunch.waitsOnServer(request) ? ServerLaunch.placeholderId() : nil
+        // The call's id is the placeholder's, so the card's cancel names the call that waits on the server.
+        let marked = placeholder.map { request.with(callId: $0) } ?? request
         if let placeholder {
             onLaunchStarted?(placeholder)
-            onLaunchWaiting?(placeholder, request)
+            onLaunchWaiting?(placeholder, marked)
         }
         startLaunch(placeholder: placeholder) { [weak self] in
             guard let self else { return nil }
-            return try await launchMappingTheFolder(request)
+            return try await launchMappingTheFolder(marked)
         }
+    }
+
+    func cancelLaunches(_ ids: [String]) {
+        for id in ids {
+            cancelledCalls.insert(id)
+            Task { await self.cancelLaunch(id) }
+        }
+    }
+
+    /// One launch given up; the backend may not know it any more (it opened meanwhile), which needs no word.
+    private func cancelLaunch(_ id: String) async {
+        do {
+            let cancelled = try await backend.api.launch.cancelLaunch(id: id)
+            ClientLog.shared.information("launch: \(id) \(cancelled ? "cancelled" : "not waiting any more")")
+        } catch {
+            ClientLog.shared.error("launch: \(id) could not be cancelled: \(error.localizedDescription)")
+        }
+    }
+
+    func isCancelled(_ request: LaunchRequest) -> Bool {
+        request.callId.map { cancelledCalls.contains($0) } ?? false
     }
 
     /// A launch, or a terminal attached again to a server's session: one answered as started with an id is waited on
@@ -332,8 +361,18 @@ final class AppActions: CardActions {
                              _ request: @escaping @MainActor () async throws -> LaunchOutcome?)
     {
         run(texts.launchError) { [weak self] in
-            defer { if let placeholder { self?.onLaunchAnswered?(placeholder) } }
+            defer {
+                if let placeholder {
+                    self?.cancelledCalls.remove(placeholder)
+                    self?.onLaunchAnswered?(placeholder)
+                }
+            }
             let outcome = try await request()
+            if let placeholder, self?.cancelledCalls.contains(placeholder) == true {
+                // Cancelled while it answered: a terminal it opened runs nothing once its launch is cancelled too.
+                if case .started(let started)? = outcome, let id = started.launchId { await self?.cancelLaunch(id) }
+                return nil
+            }
             if case .started(let started)? = outcome, let id = started.launchId { self?.onLaunchStarted?(id) }
             return outcome
         }

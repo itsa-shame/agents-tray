@@ -125,6 +125,9 @@ public final class AddMachineModel {
     /// The chosen `.pub` file's path; nil before one is chosen.
     public internal(set) var selectedKey: String?
     var chosenAgents: Set<AgentKind>
+    /// The agents may run anything as root without a password (the setup's sudoers rule): off unless ticked.
+    /// Packages from the server's repositories they install either way, through the helper.
+    public internal(set) var agentsSudo = false
 
     // The check step.
     /// The probe whose findings show (it opened a session); nil while none does.

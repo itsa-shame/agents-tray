@@ -357,17 +357,21 @@ public struct SetupRequest: WireModel {
     public let publicKey: String
     /// The agents' CLIs to install, each by its vendor's installer.
     public let agents: [AgentKind]
+    /// True: the service user may use sudo without a password (decision 24); nil leaves the rule as it is.
+    public let agentsSudo: Bool?
 
-    public init(name: String, publicKey: String, agents: [AgentKind]) {
+    public init(name: String, publicKey: String, agents: [AgentKind], agentsSudo: Bool? = nil) {
         self.name = name
         self.publicKey = publicKey
         self.agents = agents
+        self.agentsSudo = agentsSudo
     }
 
     private enum CodingKeys: String, CodingKey {
         case name
         case publicKey
         case agents
+        case agentsSudo
     }
 
     public init(from decoder: any Decoder) throws {
@@ -375,6 +379,7 @@ public struct SetupRequest: WireModel {
         name = try container.decode(String.self, forKey: .name)
         publicKey = try container.decode(String.self, forKey: .publicKey)
         agents = try container.decodeIfPresent([AgentKind].self, forKey: .agents) ?? []
+        agentsSudo = try container.decodeIfPresent(Bool.self, forKey: .agentsSudo)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -382,5 +387,6 @@ public struct SetupRequest: WireModel {
         try container.encode(name, forKey: .name)
         try container.encode(publicKey, forKey: .publicKey)
         try container.encode(agents, forKey: .agents)
+        try container.encodeIfPresent(agentsSudo, forKey: .agentsSudo)
     }
 }

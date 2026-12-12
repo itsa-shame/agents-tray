@@ -47,6 +47,11 @@ public struct PendingLaunches: Sendable, Equatable {
     }
 
     /// Without what is `maxAge` old or older at `now`.
+    /// Every launch waited on given up (the card's cancel); the ones that settled first are still remembered.
+    public func cancelled() -> PendingLaunches {
+        PendingLaunches(waiting: [:], early: early)
+    }
+
     public func pruned(now: Date) -> PendingLaunches {
         let isFresh: (Date) -> Bool = { now.timeIntervalSince($0) < Self.maxAge }
         return PendingLaunches(waiting: waiting.filter { isFresh($0.value) }, early: early.filter { isFresh($0.value) })

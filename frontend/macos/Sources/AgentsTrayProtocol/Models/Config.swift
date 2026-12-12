@@ -52,8 +52,12 @@ public struct AppConfig: WireModel {
     public let launchConfigs: LaunchConfigs
     public let launchMethods: LaunchMethods
     public let stopAction: StopAction
+    /// Folders left out of "New agent in"; the default folder never is.
+    public let hiddenFolders: [String]
+    /// The telemetry switches left on, by id; every other one is off at launch.
+    public let telemetry: [String]
 
-    public init(language: Language, home: String, terminal: TerminalTarget, terminalApp: String? = nil, defaultAgent: AgentKind = .claude, pinnedFolder: String? = nil, lastFolder: String? = nil, hotkeys: Hotkeys, subscriptionView: TileMode? = nil, tiles: TileLooks, history: HistoryFolders, pinnedSessions: PinnedSessions, versions: AgentVersionPrefs, launchConfigs: LaunchConfigs, launchMethods: LaunchMethods = .none, stopAction: StopAction = .closeTab) {
+    public init(language: Language, home: String, terminal: TerminalTarget, terminalApp: String? = nil, defaultAgent: AgentKind = .claude, pinnedFolder: String? = nil, lastFolder: String? = nil, hotkeys: Hotkeys, subscriptionView: TileMode? = nil, tiles: TileLooks, history: HistoryFolders, pinnedSessions: PinnedSessions, versions: AgentVersionPrefs, launchConfigs: LaunchConfigs, launchMethods: LaunchMethods = .none, stopAction: StopAction = .closeTab, hiddenFolders: [String] = [], telemetry: [String] = []) {
         self.language = language
         self.home = home
         self.terminal = terminal
@@ -70,6 +74,8 @@ public struct AppConfig: WireModel {
         self.launchConfigs = launchConfigs
         self.launchMethods = launchMethods
         self.stopAction = stopAction
+        self.hiddenFolders = hiddenFolders
+        self.telemetry = telemetry
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -89,6 +95,8 @@ public struct AppConfig: WireModel {
         case launchConfigs
         case launchMethods
         case stopAction
+        case hiddenFolders
+        case telemetry
     }
 
     public init(from decoder: any Decoder) throws {
@@ -109,6 +117,8 @@ public struct AppConfig: WireModel {
         launchConfigs = try container.decode(LaunchConfigs.self, forKey: .launchConfigs)
         launchMethods = try container.decodeIfPresent(LaunchMethods.self, forKey: .launchMethods) ?? .none
         stopAction = try container.decodeIfPresent(StopAction.self, forKey: .stopAction) ?? .closeTab
+        hiddenFolders = try container.decodeIfPresent([String].self, forKey: .hiddenFolders) ?? []
+        telemetry = try container.decodeIfPresent([String].self, forKey: .telemetry) ?? []
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -129,6 +139,8 @@ public struct AppConfig: WireModel {
         try container.encode(launchConfigs, forKey: .launchConfigs)
         try container.encode(launchMethods, forKey: .launchMethods)
         try container.encode(stopAction, forKey: .stopAction)
+        try container.encode(hiddenFolders, forKey: .hiddenFolders)
+        try container.encode(telemetry, forKey: .telemetry)
     }
 }
 
