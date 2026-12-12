@@ -347,6 +347,10 @@ class TrayController:
         if self.last is not None:
             self.model.apply(self.last, self.backend.state)
 
+    def refresh_now(self) -> None:
+        """A scan before the timer's next one (a server just connected: its agents and subscriptions)."""
+        spawn(self._refresh(), _log, "refresh")
+
     async def _refresh(self) -> None:
         if self._refreshing or self._exiting or self.backend is None or self.model is None:
             return

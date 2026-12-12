@@ -14,7 +14,7 @@ import logging
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, GLib, Gtk
 
 from agents_tray.presentation.folders.review_view_model import FolderReviewViewModel
 from agents_tray.presentation.machines.add_machine_view_model import AddMachineViewModel
@@ -35,11 +35,16 @@ if TYPE_CHECKING:
 
 _log = logging.getLogger(__name__)
 
+FALLBACK_RESCAN_DELAYS = (1, 3)
+"""Seconds after a server connected when the card scans again, for a backend that does not raise `state.changed` when
+a server's scan answer brings news (see _fallback_rescans)."""
+
 
 class MachinesLink:
     def __init__(self, controller: TrayController) -> None:
         self._controller = controller
         self.machines: tuple[Machine, ...] = ()
+        self._connected: frozenset[str] = frozenset()
         self.add_window: PanelWindow | None = None
         self._add_model: AddMachineViewModel | None = None
         self._clean_window: PanelWindow | None = None
@@ -102,6 +107,24 @@ class MachinesLink:
             settings.show_machines(self.machines)
         if controller.backend is not None and controller.model is not None and controller.last is not None:
             controller.model.apply(controller.last, controller.backend.state)
+        # A server just connected: a scan now starts the backend's read of it (the answer brings the server's agents
+        # and subscriptions with `state.changed`, on which the card scans again), not the timer's next one.
+        connected = frozenset(m.id for m in self.machines if m.connection is not None and m.connection.is_connected)
+        if connected - self._connected:
+            controller.refresh_now()
+            self._fallback_rescans()
+        self._connected = connected
+
+    def _fallback_rescans(self) -> None:
+        """FALLBACK for a backend that does not raise `state.changed` when a server's scan answer brings news (the
+        first answer on a link, other agents or a plan): two more scans fetch what the first one only started. Delete
+        this function, its call and FALLBACK_RESCAN_DELAYS once the backend raises it."""
+        for delay in FALLBACK_RESCAN_DELAYS:
+            GLib.timeout_add_seconds(delay, self._rescan_once)
+
+    def _rescan_once(self) -> bool:
+        self._controller.refresh_now()
+        return GLib.SOURCE_REMOVE
 
     def _texts(self) -> Texts | None:
         backend = self._controller.backend

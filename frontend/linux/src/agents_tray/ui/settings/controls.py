@@ -402,12 +402,18 @@ class DoubleTap:
     def __init__(self) -> None:
         self._key: object = None
         self._at = 0
+        self._double_at = 0
 
     def is_double(self, key: object) -> bool:
         now = GLib.get_monotonic_time()
-        double = key == self._key and now - self._at <= _double_click_ms() * 1000
-        self._key, self._at = (None, 0) if double else (key, now)
-        return double
+        window = _double_click_ms() * 1000
+        if key == self._key and now - self._at <= window:
+            self._key, self._at, self._double_at = None, 0, now
+            return True
+        # A tap right after a double click is that click's own last press (or a triple click's), not a new first tap.
+        if now - self._double_at > window:
+            self._key, self._at = key, now
+        return False
 
 
 def _double_click_ms() -> int:

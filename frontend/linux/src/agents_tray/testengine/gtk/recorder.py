@@ -79,9 +79,12 @@ class InputRecorder:
         self._opened[key] = name
         self._journal.append(JournalEntry(origin=JournalOrigin.APP, kind="window", action="opened", window=name))
 
-    def _on_event(self, controller: Gtk.EventControllerLegacy, event: Gdk.Event) -> bool:
+    def _on_event(self, controller: Gtk.EventControllerLegacy, event: Gdk.Event | None) -> bool:
         try:
             window = controller.get_widget()
+            # GTK hands the legacy controller no event for some synthetic input.
+            if event is None:
+                return Gdk.EVENT_PROPAGATE
             if isinstance(window, Gtk.Window) and not self._acting():
                 if isinstance(event, Gdk.ButtonEvent) and event.get_event_type() == Gdk.EventType.BUTTON_RELEASE:
                     self._released(window, event)

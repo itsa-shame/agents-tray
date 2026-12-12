@@ -65,10 +65,15 @@ class ButtonKind(enum.Enum):
     DANGER = "at-danger"
 
 
+def kind_name(kind: ButtonKind) -> str:
+    """The kind as WinUI's ButtonKind names it (`Accent`, `IconAccent`): the engine's `kind`."""
+    return "".join(part.capitalize() for part in kind.name.split("_"))
+
+
 class CardButton(Gtk.Button):
     """The card's button: an optional icon and text, styled by kind (CardButton.cs + Styles); the text ends in "…". A
     busy one turns a small spinner in its icon's place (in the text's colour) and stays clickable; the test engine reads
-    it as `busy`."""
+    it as `busy`, and its kind as `kind`."""
 
     def __init__(
         self,
@@ -82,6 +87,7 @@ class CardButton(Gtk.Button):
         super().__init__()
         self.add_css_class("at-btn")
         self.add_css_class(kind.value)
+        self._kind = kind
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         box.set_halign(Gtk.Align.CENTER)
         box.set_valign(Gtk.Align.CENTER)
@@ -100,7 +106,7 @@ class CardButton(Gtk.Button):
         box.append(self._glyph)
         box.append(self._label)
         self.set_child(box)
-        tag_state(self, lambda: {"busy": self._busy})
+        tag_state(self, lambda: {"busy": self._busy, "kind": kind_name(self._kind)})
         if name:
             self.set_name(name)
         if tooltip:
@@ -120,6 +126,14 @@ class CardButton(Gtk.Button):
     def keep_whole(self) -> None:
         """The text is never cut: the button keeps its full width and a wrapping neighbour gives way."""
         self._label.set_ellipsize(Pango.EllipsizeMode.NONE)
+
+    def set_kind(self, kind: ButtonKind) -> None:
+        """Another style (Update in accent while the server needs it)."""
+        if kind is self._kind:
+            return
+        self.remove_css_class(self._kind.value)
+        self.add_css_class(kind.value)
+        self._kind = kind
 
     def set_icon(self, icon: str) -> None:
         self._icon = icon

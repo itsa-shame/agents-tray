@@ -101,6 +101,13 @@ class GtkDriver:
         )
 
     def fill(self, node: Gtk.Widget, text: str, submit: bool) -> None:
+        if isinstance(node, Gtk.TextView):
+            # A multi-line box (own patterns, one a line): its whole text; Enter there is a new line, not a submit.
+            if not node.get_editable():
+                raise EngineError(RpcErrorCode.NOT_ACTIONABLE, f"{path_of(self._tree, node)} is read-only.")
+            node.grab_focus()
+            node.get_buffer().set_text(text, -1)
+            return
         if not isinstance(node, TEXT_FIELDS):
             raise EngineError(
                 RpcErrorCode.NOT_ACTIONABLE, f"{path_of(self._tree, node)} ({type(node).__name__}) is not a text field."
@@ -109,8 +116,9 @@ class GtkDriver:
             raise EngineError(RpcErrorCode.NOT_ACTIONABLE, f"{path_of(self._tree, node)} is read-only.")
         node.grab_focus()
         node.set_text(text)
-        if submit:
-            node.activate()
+        # Enter: a Gtk.Entry takes no gtk_widget_activate (its inner text does), so its own signal goes.
+        if submit and not node.activate():
+            node.emit("activate")
 
     def toggle(self, node: Gtk.Widget, value: bool | None) -> bool:
         if isinstance(node, Gtk.Switch | Gtk.CheckButton | Gtk.ToggleButton):

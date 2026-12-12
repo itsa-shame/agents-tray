@@ -1380,6 +1380,8 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
   page lost its top padding and background; the Linux engine draws the window and cuts it to the page, and draws a
   control whole over the page's colour (`testengine/gtk/driver.py`). A widget that changed since its last frame has no
   drawing until the next one: the capture waits a few frames.
+- **A Gtk.Entry takes no `gtk_widget_activate`** (its inner Gtk.Text does), so the Linux engine's `fill` with `submit`
+  emits the entry's own `activate` when `activate()` does nothing.
 - **Reinstall pruning (Linux).** `cp -a` gives every timestamped install folder the archive's mtime, so pruning by time
   removed the folder just installed; the installer keeps the two newest by name and never the one `current` points at.
 - **Archives packed on Windows** (GNU tar in Git Bash) lose the executables' mode bits (the CLI, the backend, the

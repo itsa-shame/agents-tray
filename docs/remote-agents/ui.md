@@ -232,6 +232,13 @@ The same screens, ids and texts in `frontend/linux` (Python, GTK 4 + libadwaita)
   Trust, Check, Set up); the review on Copy and start.
 - A select with nothing to offer (the Agent select of a server not connected yet) is blank, as WinUI's is: GTK's box
   would show its own "(None)" in the system's language. Sync now keeps its whole text; the copy's path beside it wraps.
+- A server that becomes connected starts a scan at once (it starts the backend's read of the server; the answer that
+  brings the server's agents raises `state.changed`, on which the card scans again) instead of waiting for the timer's
+  next one (10 s with the card closed). For a backend that does not raise it yet, `_fallback_rescans` in
+  `ui/controller_machines.py` scans twice more, 1 s and 3 s later: one edit removes it.
+- The test engine reports what the specs compare as WinUI's engine does: a card button's `kind` (`Accent`, `Standard`,
+  …; Update is `Accent` while the server part needs it), the password box's `type` as `PasswordBox`; it fills a
+  multi-line box (own patterns, a `Gtk.TextView`) through its buffer and reads it as the box's `text`.
 - Unmap's question is an `Adw.AlertDialog` with the question's text under its title and three responses (Delete the
   copy as the destructive one, Keep the copy, Cancel), as the client's other questions.
 - The card's attaching ring is a `Gtk.Spinner`; the detached mark and the server mark are the same stroke icons

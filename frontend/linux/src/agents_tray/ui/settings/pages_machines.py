@@ -273,9 +273,8 @@ class _ServerDetails(Gtk.Box):
         model = self._model
         self._update_help.set_label(model.update_help)
         self._update_help.set_visible(model.has_update_help)
-        # Update stands out (the accent) while the server part needs it.
-        toggle_class(self._update, ButtonKind.ACCENT.value, model.has_update_help)
-        toggle_class(self._update, ButtonKind.STANDARD.value, not model.has_update_help)
+        # Update stands out (the accent) while the server part needs it (WinUI's MachinesUi.UpdateKind).
+        self._update.set_kind(ButtonKind.ACCENT if model.has_update_help else ButtonKind.STANDARD)
         self._update.set_sensitive(model.can_update)
         self._clean.set_sensitive(model.can_clean)
 
