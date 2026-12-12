@@ -443,7 +443,7 @@ folder, so a change of `last_folder` would show.
 - `general_settings.last_folder` does not change (sign-ins do not count).
 - For Antigravity (its traces in `<home>/.gemini` moved away, so it has no tile) the terminal runs `agy`; it asks to
   sign in only when agy has no login in the system's credential store, since hiding its folder hides only the tile.
-- With the agent not installed, the alert "Codex was not found" (with `codex`) appears and no terminal opens.
+- With the agent not installed, **Next** leads to its install first (SUB-42).
 
 ### SUB-29 · "+" opens the form for another subscription once signed in
 `P2` · `safe`

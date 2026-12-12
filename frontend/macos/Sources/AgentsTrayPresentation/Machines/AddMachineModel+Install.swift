@@ -13,6 +13,15 @@ extension AddMachineModel {
     /// The window's last button: Close once the server is set up, else Cancel.
     public var closeText: String { succeeded ? texts.close : texts.cancel }
 
+    /// Inside another flow, once the server is set up: Next goes on there with it.
+    public var canContinue: Bool { isEmbedded && succeeded && added != nil }
+
+    /// Next after the setup inside another flow.
+    public func goOn() {
+        guard canContinue, let added else { return }
+        embedding?.goOn(added)
+    }
+
     public func setUp() async {
         guard canSetUp, let session, let key = selectedKey, let checked = Machine.checkedName(name) else { return }
         let agents = chosenAgentList
@@ -29,6 +38,7 @@ extension AddMachineModel {
         // A setup ends its session whatever the result.
         self.session = nil
         run.end(outcome.failure)
+        added = outcome.succeeded ? outcome.machine : nil
         succeeded = outcome.succeeded
         setUpName = outcome.succeeded ? outcome.machine?.name ?? checked : nil
         if let machine = outcome.machine { onMachineAdded?(machine) }

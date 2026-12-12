@@ -288,6 +288,12 @@ model). Views in `Sources/AgentsTrayApp/Machines/`, `Folders/`, `Settings/Machin
 - A run's result and failure are kept as what happened and worded when shown, so a language change rewords them.
 - The test engine's `windows` reports each window's `number`: the engine's own `screenshot` draws a window's content
   without its background, so the walk captured windows with `screencapture -l <number>`.
+- Add subscription (`Sources/AgentsTrayPresentation/Subscriptions/`: `AddSubscriptionModel(+Machine, +Install, +Form)`,
+  `WizardMachines`, `WizardItems`; `Settings/InstallPicks.swift`; views in `Sources/AgentsTrayApp/Subscriptions/`; the
+  window in `MachineWindows.showAddSubscription`): the model calls the backend through `BackendAPI` for the install
+  methods, plans, seeds and another folder, as the settings do; the window owns the password holder of a new server's
+  embedded Add machine, which registers its controls under `add-subscription` (no `controlWindow` of its own) and shows
+  Back on its Server step. The install method rows are `InstallMethodOption` (`MethodOption` is the Method page's).
 
 ## For the macOS and Linux clients
 

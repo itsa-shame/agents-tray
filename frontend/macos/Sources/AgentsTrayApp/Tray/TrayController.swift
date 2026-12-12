@@ -37,7 +37,7 @@ final class TrayController: NSObject {
         super.init()
         actions.hideCard = { [weak self] in self?.panel.hide() }
         actions.showHistory = { [weak self] in self?.windows.showHistory() }
-        actions.showSettings = { [weak self] page, agent in self?.windows.showSettings(page, folderForm: agent) }
+        actions.showSettings = { [weak self] page in self?.windows.showSettings(page) }
         actions.showMethods = { [weak self] agent, id in self?.windows.showMethods(of: agent, accountId: id) }
         windows.lastSnapshot = { [weak self] in self?.snapshot }
         actions.launchApps = { [weak self] in self?.model.launchApps }
@@ -177,7 +177,8 @@ final class TrayController: NSObject {
         while !Task.isCancelled {
             timer.starting()
             await scan()
-            timer.scanned(at: .now, cardOpen: panel.isVisible)
+            // The Add subscription window waits for scans (an install, a sign-in) as an open card does.
+            timer.scanned(at: .now, cardOpen: panel.isVisible || windows.machines.isAddingSubscription)
             await waitUntilDue()
         }
     }

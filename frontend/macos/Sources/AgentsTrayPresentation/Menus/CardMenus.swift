@@ -6,9 +6,9 @@ import Foundation
 @MainActor
 public enum CardMenus {
     /// The tray icon's menu: new agent (one entry per installed agent when there are several), new agent in a folder,
-    /// add subscription, settings, language, data folder, exit.
+    /// add subscription (an agent each), settings, language, data folder, exit.
     public static func tray(_ config: AppConfig, texts: Texts, installed: [AgentKind], recentFolders: [String],
-                            actions: any CardActions, addSubscription: @escaping @MainActor () -> Void) -> [MenuEntry]
+                            actions: any CardActions) -> [MenuEntry]
     {
         [
             newAgent(config, texts: texts, installed: installed, actions: actions),
@@ -16,7 +16,7 @@ public enum CardMenus {
                                                start: { actions.newAgent(folder: $0, agent: launchAgent(config, installed)) },
                                                choose: { actions.chooseFolderAndStart(nil) }, actions: actions)),
             .separator,
-            .command(texts.addSubscription + "…", run: addSubscription),
+            .submenu(texts.addSubscription, addSubscription(actions: actions)),
             .command(texts.settingsMenu, id: "settings") { actions.openSettings(nil) },
             .submenu(texts.languageMenu, [Language.en, .ru].map { language in
                 .command(Texts.for(language).languageName, isChecked: texts.language == language) {
@@ -104,19 +104,12 @@ public enum CardMenus {
         return entries
     }
 
-    /// "+": which installed agent to add a subscription for. Claude adds a setup-token subscription; Codex and
-    /// Antigravity sign their main subscription in first, then add more (their form in the settings).
-    public static func addSubscription(installed: [AgentKind], signedIn: [AgentKind], actions: any CardActions,
-                                       addClaude: @escaping @MainActor () -> Void) -> [MenuEntry]
-    {
-        AgentKind.ordered.filter(installed.contains).map { agent in
-            .command(agent.displayName, id: agent.rawValue) {
-                switch agent {
-                case .claude: addClaude()
-                case _ where signedIn.contains(agent): actions.openFolderForm(agent)
-                default: actions.signIn(agent, machineId: nil)
-                }
-            }
+    /// The card's "+" and the tray menu's "Add subscription": which agent the subscription is for, every agent whether
+    /// installed or not. Each opens the Add subscription window for it, which asks for the machine and installs the agent
+    /// where it is missing.
+    public static func addSubscription(actions: any CardActions) -> [MenuEntry] {
+        AgentKind.ordered.map { agent in
+            .command(agent.displayName + "…", id: agent.rawValue) { actions.openAddSubscription(agent) }
         }
     }
 

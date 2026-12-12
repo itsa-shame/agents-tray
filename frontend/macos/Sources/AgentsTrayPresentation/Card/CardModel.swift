@@ -72,13 +72,6 @@ public final class CardModel {
     public var selectedTile: AccountRow? { tiles.first { $0.isSelected }?.row }
     public var allTilesHidden: Bool { hiddenTileCount > 0 && tiles.isEmpty }
 
-    /// The Claude form ("+" → Claude) in place of the card's content.
-    public private(set) var adding = false
-    public var addName = ""
-    public var addToken = ""
-    public private(set) var addError: String?
-    public private(set) var addBusy = false
-
     /// The installed agents and the signed-in ones, the state the menus are built from.
     public private(set) var installed: [AgentKind] = []
     public private(set) var signedIn: [AgentKind] = []
@@ -222,12 +215,10 @@ public final class CardModel {
 
     // The card's menus: their data (shown natively by the views) and, for the test engine, showing them.
 
-    /// "+": which agent to add a subscription for.
+    /// "+": which agent to add a subscription for (the Add subscription window opens for it).
     public func addMenu() -> [MenuEntry] {
         guard let actions else { return [] }
-        return CardMenus.addSubscription(installed: installed, signedIn: signedIn, actions: actions) {
-            [weak self] in self?.startAdd()
-        }
+        return CardMenus.addSubscription(actions: actions)
     }
 
     public func viewMenu() -> [MenuEntry] {
@@ -272,41 +263,12 @@ public final class CardModel {
     public func trayMenu() -> [MenuEntry] {
         guard let actions, let state else { return [] }
         return CardMenus.tray(state.config, texts: texts, installed: installed, recentFolders: recentFolders,
-                              actions: actions) { actions.openSettings(.subscriptions) }
+                              actions: actions)
     }
 
     /// Hands a menu to the app (the engine takes it while it drives).
     public func present(_ menu: [MenuEntry]) {
         actions?.showMenu(menu, window: "card")
-    }
-
-    // The Claude form.
-
-    public func startAdd() {
-        addName = ""
-        addToken = ""
-        addError = nil
-        adding = true
-    }
-
-    public func cancelAdd() {
-        addName = ""
-        addToken = ""
-        addError = nil
-        adding = false
-    }
-
-    public func getToken() { actions?.openSetupToken(machineId: nil) }
-
-    public func confirmAdd() {
-        guard let actions, !addBusy else { return }
-        addBusy = true
-        Task {
-            let error = await actions.addClaude(name: addName, token: addToken, machineId: nil)
-            addBusy = false
-            addError = error
-            if error == nil { cancelAdd() }
-        }
     }
 
     /// Keeps the selected tile across refreshes; without one (or when it is gone) the default tile, else the first. The

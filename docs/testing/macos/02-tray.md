@@ -110,7 +110,7 @@ is no session); Agents Tray allowed to control Terminal (the README's **Terminal
 
 **Expect:**
 - Both open the same menu under the icon with, in this order: **New agent ▸**, **New agent in ▸**, a separator,
-  **Add subscription…**, **Settings…**, **Language ▸**, **Open data folder**, a separator, **Exit**.
+  **Add subscription ▸**, **Settings…**, **Language ▸**, **Open data folder**, a separator, **Exit**.
 - After the menu closes, a plain click opens the card again (the menu is not left attached to the icon).
 
 ### TRAY-10 · New agent with one agent installed
@@ -151,14 +151,15 @@ is no session); Agents Tray allowed to control Terminal (the README's **Terminal
 - The click starts the default agent in that folder; `general_settings.last_folder` becomes it
   (`sqlite3 "<data>/agents-tray.db" "select last_folder from general_settings"`).
 
-### TRAY-13 · Add subscription… opens Claude's form in the card
+### TRAY-13 · Add subscription ▸ opens the Add subscription window
 `P2` · `safe`
 
-1. Right-click the icon; click **Add subscription…**.
+1. Right-click the icon; open **Add subscription ▸**; click **Codex…**.
 
 **Expect:**
-- The card opens showing **Add a Claude subscription** with **Name**, **Token**, **Get a token…**, **Add** and
-  **Cancel**; **Cancel** returns to the card without saving.
+- The submenu lists **Claude…**, **Codex…** and **Antigravity…**, whatever agents are installed.
+- **Codex…** opens the window **Add Codex subscription** on its machine step (SUB-41), as the card's "+" does.
+- **Cancel** closes it; nothing is saved.
 
 ### TRAY-14 · Settings… opens the settings window
 `P2` · `safe`

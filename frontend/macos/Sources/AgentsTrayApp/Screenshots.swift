@@ -151,7 +151,7 @@ final class NoActions: CardActions, MachinesActions, FoldersActions {
     func pickFolder(_ title: String) async -> String? { nil }
     func openSettings(_ page: SettingsPage?) {}
     func openMethods(agent: AgentKind, accountId: String) {}
-    func openFolderForm(_ agent: AgentKind) {}
+    func openAddSubscription(_ agent: AgentKind) {}
     func openHistory() {}
     func showMachine(_ machineId: String) {}
     func showFolder(machineId: String, localFolder: String) {}

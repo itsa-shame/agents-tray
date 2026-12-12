@@ -44,8 +44,31 @@ public struct AddStepItem: Sendable, Hashable, Identifiable {
 public struct AgentChoice: Sendable, Hashable, Identifiable {
     public let agent: AgentKind
     public let isChecked: Bool
+    /// The agent another flow needs (Add subscription's): ticked and not to be unticked.
+    public var isLocked = false
 
     public var id: String { "add-machine-agent:" + agent.displayName }
+    public var isEnabled: Bool { !isLocked }
+}
+
+/// Add machine's steps inside another flow (the Add subscription window, docs/remote-agents/ui.md): the host draws the
+/// step header, Back on the first step leaves the steps, a set-up server goes on with Next, and the agent the flow is
+/// for stays ticked. The Windows client's AddMachineEmbedding.
+public struct AddMachineEmbedding {
+    /// The agent the new server must get: ticked, and cannot be unticked.
+    public let requiredAgent: AgentKind
+    /// Back on the Server step: the host's step before it.
+    public let leave: @MainActor () -> Void
+    /// Next once the server is set up: the server as it was stored.
+    public let goOn: @MainActor (Machine) -> Void
+
+    public init(requiredAgent: AgentKind, leave: @escaping @MainActor () -> Void,
+                goOn: @escaping @MainActor (Machine) -> Void)
+    {
+        self.requiredAgent = requiredAgent
+        self.leave = leave
+        self.goOn = goOn
+    }
 }
 
 /// The Add machine window (docs/remote-agents/PLAN.md, Setting a machine up; docs/remote-agents/ui.md): a flow of
@@ -123,16 +146,25 @@ public final class AddMachineModel {
     public internal(set) var succeeded = false
     /// The server's name as set up; nil until the setup ended well.
     var setUpName: String?
+    /// The server as the setup stored it; nil until the setup ended well.
+    var added: Machine?
 
     let actions: any MachinesActions
+    /// The flow the steps run inside; nil for the Add machine window of its own.
+    let embedding: AddMachineEmbedding?
     @ObservationIgnored var readPassword: @MainActor () -> String = { "" }
     @ObservationIgnored var clearPassword: @MainActor () -> Void = {}
 
-    /// - Parameter agentsHere: the agents installed on this computer: the ones the form offers to install, ticked.
-    public init(actions: any MachinesActions, texts: Texts, agentsHere: [AgentKind]) {
+    /// - Parameters:
+    ///   - agentsHere: the agents installed on this computer: the ones the form offers to install, ticked.
+    ///   - embedding: the flow the steps run inside; nil for the Add machine window of its own.
+    public init(actions: any MachinesActions, texts: Texts, agentsHere: [AgentKind], embedding: AddMachineEmbedding? = nil) {
         self.actions = actions
         self.texts = texts
-        chosenAgents = agentsHere.isEmpty ? [.claude] : Set(agentsHere)
+        self.embedding = embedding
+        var chosen: Set<AgentKind> = agentsHere.isEmpty ? [.claude] : Set(agentsHere)
+        if let embedding { chosen.insert(embedding.requiredAgent) }
+        chosenAgents = chosen
         run = RunModel(texts: texts)
         actions.progress.follow(run)
     }
@@ -145,7 +177,20 @@ public final class AddMachineModel {
 
     public var hasError: Bool { error != nil }
     public var hasErrorDetail: Bool { !errorDetail.isEmpty }
-    public var canGoBack: Bool { !isBusy && step != .server && step != .install }
+
+    /// Back: to the step before; on the Server step only inside another flow (its step before).
+    public var canGoBack: Bool {
+        guard !isBusy else { return false }
+        switch step {
+        case .server: return isEmbedded
+        case .install: return false
+        default: return true
+        }
+    }
+
+    /// The steps run inside another flow (`AddMachineEmbedding`), which draws the step header.
+    public var isEmbedded: Bool { embedding != nil }
+    public var showsStepHeader: Bool { !isEmbedded }
 
     /// The view's secure field: read only when the probe's login is made, cleared when the probe returns and when the
     /// window closes. Not a property of this model, so the password is never kept here.
@@ -170,6 +215,10 @@ public final class AddMachineModel {
 
     public func goBack() {
         guard canGoBack else { return }
+        if step == .server {
+            embedding?.leave()
+            return
+        }
         step = switch step {
         case .check: .access
         case .access: .hostKey

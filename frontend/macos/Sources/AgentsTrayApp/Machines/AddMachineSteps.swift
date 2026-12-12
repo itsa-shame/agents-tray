@@ -133,10 +133,12 @@ struct AccessStep: View {
             }
             FormRow(label: texts.agentsToInstallField) {
                 ForEach(model.agentChoices) { choice in
-                    CheckChoice(id: choice.id, text: choice.agent.displayName, isChecked: choice.isChecked) {
+                    CheckChoice(id: choice.id, text: choice.agent.displayName, isChecked: choice.isChecked,
+                                enabled: choice.isEnabled) {
                         model.toggleAgent(choice.agent)
                     }
                 }
+                if model.isEmbedded { HelpText(id: "add-machine-required-agent", text: model.requiredAgentNote) }
             }
             Text(texts.agentsNote).font(.callout).fixedSize(horizontal: false, vertical: true)
                 .padding(10)

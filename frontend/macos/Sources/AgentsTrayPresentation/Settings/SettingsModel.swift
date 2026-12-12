@@ -155,14 +155,13 @@ public final class SettingsModel {
         if selectedPage == .method { refreshLaunchApps(fresh: false) }
     }
 
-    /// The window opens (or comes forward) on a page; with a folder form for Codex or Antigravity.
-    public func open(page: SettingsPage?, folderForm agent: AgentKind?) {
+    /// The window opens (or comes forward) on a page.
+    public func open(page: SettingsPage?) {
         let shown = selectedPage
         if let page { select(page) }
         // The Method page shown again: the apps afresh (an IDE may have loaded its plugin since); a change of page
         // scans in `select`.
         if shown == .method, selectedPage == .method { refreshLaunchApps(fresh: true) }
-        if let agent { beginAddFolder(agent) }
     }
 
     /// The window closed: the draft and everything picked on the pages go.

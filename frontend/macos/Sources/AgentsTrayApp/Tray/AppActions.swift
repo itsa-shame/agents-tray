@@ -9,7 +9,9 @@ final class AppActions: CardActions {
     let backend: RemoteBackend
     /// Hides the card when a window of its own takes its place (the history, the settings).
     var hideCard: (() -> Void)?
-    var showSettings: ((SettingsPage?, AgentKind?) -> Void)?
+    var showSettings: ((SettingsPage?) -> Void)?
+    /// The Add subscription window for an agent (the tray controller sets it).
+    var showAddSubscription: ((AgentKind) -> Void)?
     /// Opens the settings on the Method page of a subscription.
     var showMethods: ((AgentKind, String) -> Void)?
     var showHistory: (() -> Void)?
@@ -262,7 +264,7 @@ final class AppActions: CardActions {
 
     func openSettings(_ page: SettingsPage?) {
         hideCard?()
-        showSettings?(page, nil)
+        showSettings?(page)
     }
 
     func openMethods(agent: AgentKind, accountId: String) {
@@ -270,9 +272,9 @@ final class AppActions: CardActions {
         showMethods?(agent, accountId)
     }
 
-    func openFolderForm(_ agent: AgentKind) {
+    func openAddSubscription(_ agent: AgentKind) {
         hideCard?()
-        showSettings?(.subscriptions, agent)
+        showAddSubscription?(agent)
     }
 
     func openHistory() {

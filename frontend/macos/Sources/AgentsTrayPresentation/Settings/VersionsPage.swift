@@ -125,22 +125,13 @@ public enum VersionsPage {
     }
 
     private static func install(_ input: VersionsPageInput, into model: inout VersionsPageModel) {
-        guard let methods = input.installMethods, !methods.isEmpty, let plan = input.installPlan else { return }
-        let t = input.texts
-        model.installOptions = methods.enumerated().map { index, method in
-            (method, index == 0 ? Texts.format(t.installRecommended, t.methodName(method)) : t.methodName(method))
-        }
-        let picked = input.installChoice.flatMap { methods.contains($0) ? $0 : nil } ?? methods[0]
-        model.installMethod = picked
-        switch plan(picked) {
-        case .run(let run)?:
-            model.canInstall = true
-            model.installHelp = Texts.format(t.installCommandHelp, run.display)
-        case .unsupported(let blocked)?:
-            model.installHelp = t.switchBlockText(blocked.reason, blocked.tool)
-        default:
-            break
-        }
+        let pick = InstallPicks.pick(input.installMethods, choice: input.installChoice, plan: input.installPlan,
+                                     texts: input.texts)
+        guard pick.method != nil else { return }
+        model.installOptions = pick.options
+        model.installMethod = pick.method
+        model.canInstall = pick.canInstall
+        model.installHelp = pick.help
     }
 
     private static func choices(_ install: AgentInstall?, _ feed: VersionList?, _ t: Texts) -> [(version: String, text: String)] {

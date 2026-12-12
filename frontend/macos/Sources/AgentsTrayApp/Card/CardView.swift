@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The card under the menu-bar icon. It opens downward from the menu bar, so it is mirrored: the footer with the gear
 /// next to the menu bar, then Recent, the running sessions, the subscriptions, the launch line, and the title strip at
-/// the bottom; each section keeps its own order inside. The Claude form ("+" → Claude) takes the content's place.
+/// the bottom; each section keeps its own order inside. Adding a subscription opens its own window.
 struct CardView: View {
     let model: CardModel
 
@@ -12,23 +12,18 @@ struct CardView: View {
         VStack(spacing: 0) {
             CardFooter(model: model)
             Divider()
-            if model.adding {
-                AddClaudeForm(model: model)
+            if !model.recent.isEmpty {
+                RecentSection(model: model)
                 Divider()
+            }
+            SessionsSection(model: model)
+            Divider()
+            if model.hasAgents {
+                SubscriptionsSection(model: model)
+                Divider()
+                LaunchLine(model: model)
             } else {
-                if !model.recent.isEmpty {
-                    RecentSection(model: model)
-                    Divider()
-                }
-                SessionsSection(model: model)
-                Divider()
-                if model.hasAgents {
-                    SubscriptionsSection(model: model)
-                    Divider()
-                    LaunchLine(model: model)
-                } else {
-                    NoAgentsSection(model: model)
-                }
+                NoAgentsSection(model: model)
             }
             TitleStrip(model: model)
         }
@@ -154,43 +149,6 @@ struct NoAgentsSection: View {
                 .control("card-open-installations", text: model.texts.openInstallations, actions: ControlActions(click: { model.openSettings(.versions) }))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(CardStyle.edge)
-    }
-}
-
-/// Claude's form in the card: name, setup token, Get a token…, the error, Add and Cancel.
-struct AddClaudeForm: View {
-    @Bindable var model: CardModel
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: CardStyle.gap) {
-            Text(model.texts.addTitle).font(CardStyle.title)
-            Text(model.texts.addHelp).font(CardStyle.caption).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            TextField(model.texts.addName, text: $model.addName).textFieldStyle(.roundedBorder)
-                .control("card-add-name", text: model.addName,
-                         actions: ControlActions(fill: { model.addName = $0 }))
-            SecureField(model.texts.addToken, text: $model.addToken).textFieldStyle(.roundedBorder)
-                .control("card-add-token", actions: ControlActions(fill: { model.addToken = $0 }))
-            Button(model.texts.addGetToken) { model.getToken() }
-                .buttonStyle(.link)
-                .control("card-add-get-token", text: model.texts.addGetToken, actions: ControlActions(click: { model.getToken() }))
-            if let error = model.addError {
-                Text(error).font(CardStyle.caption).foregroundStyle(.red)
-                    .control("card-add-error", text: error)
-            }
-            HStack {
-                Spacer()
-                Button(model.texts.cancel) { model.cancelAdd() }
-                    .keyboardShortcut(.cancelAction)
-                    .control("card-add-cancel", text: model.texts.cancel, actions: ControlActions(click: { model.cancelAdd() }))
-                Button(model.texts.addButton) { model.confirmAdd() }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(model.addBusy)
-                    .control("card-add-confirm", text: model.texts.addButton, enabled: !model.addBusy,
-                             actions: ControlActions(click: { model.confirmAdd() }))
-            }
-        }
         .padding(CardStyle.edge)
     }
 }
