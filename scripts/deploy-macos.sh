@@ -398,12 +398,18 @@ write_launch_agent() {
 <plist version="1.0">
 <dict>
   <key>Label</key><string>$bundle_id</string>
-  <key>ProgramArguments</key><array><string>/usr/bin/open</string><string>-a</string><string></string></array>
+  <key>ProgramArguments</key><array><string>/usr/bin/open</string><string>-a</string></array>
   <key>RunAtLoad</key><true/>
 </dict>
 </plist>
 PLIST
-  plutil -replace ProgramArguments.2 -string "$app" "$work/launch.plist"
+  # Appended, not replaced: on macOS 26 "plutil -replace" at an array index inserts, which left an empty fourth
+  # argument after the path when the template carried a placeholder.
+  plutil -insert ProgramArguments.2 -string "$app" "$work/launch.plist"
+  if [[ "$(plutil -extract ProgramArguments raw -o - "$work/launch.plist")" != 3 ]]; then
+    echo "The launch agent's arguments are not the three expected ones: $work/launch.plist" >&2
+    exit 1
+  fi
   mv -f "$work/launch.plist" "$launch_agent"
   echo "Autostart: $launch_agent"
 }
