@@ -19,6 +19,7 @@ from agents_tray.design.tray_icon_state import TrayIconState
 from agents_tray.domain import agents
 from agents_tray.domain import sessions as session_rules
 from agents_tray.paths import AppPaths
+from agents_tray.presentation.card.card_scans import CardScans
 from agents_tray.presentation.card.view_model import RECENT_FOLDER_COUNT, RECENT_SESSION_COUNT, CardViewModel
 from agents_tray.presentation.settings.page_ids import TerminalSetting
 from agents_tray.presentation.settings.view_model import SettingsViewModel
@@ -105,7 +106,7 @@ class TrayController:
         self.card_visible = False
         self._icon_state: TrayIconState | None = None
         self._hidden_at = 0.0
-        self._refreshing = False
+        self._scans = CardScans(self._scan)
         self._exiting = False
         self._timer = 0
         self._holds = 0
@@ -325,7 +326,7 @@ class TrayController:
             GLib.source_remove(self._timer)
 
         def tick() -> bool:
-            spawn(self._refresh(), _log, "refresh")
+            spawn(self._scans.tick(), _log, "refresh")
             return GLib.SOURCE_CONTINUE
 
         self._timer = GLib.timeout_add_seconds(seconds, tick)
@@ -352,9 +353,12 @@ class TrayController:
         spawn(self._refresh(), _log, "refresh")
 
     async def _refresh(self) -> None:
-        if self._refreshing or self._exiting or self.backend is None or self.model is None:
+        """A scan for a change: now, or right after the one that runs (CardScans)."""
+        await self._scans.request()
+
+    async def _scan(self) -> None:
+        if self._exiting or self.backend is None or self.model is None:
             return
-        self._refreshing = True
         try:
             query = session_rules.sessions_query(self.card_visible, RECENT_SESSION_COUNT, RECENT_FOLDER_COUNT)
             self.last = await self.backend.sessions.scan(query)
@@ -363,8 +367,6 @@ class TrayController:
             self.resize_soon()
         except BackendError as error:
             _log.error("refresh failed: %s", error.message)
-        finally:
-            self._refreshing = False
 
     def _update_tray_icon(self, force: bool) -> None:
         if self.backend is None:

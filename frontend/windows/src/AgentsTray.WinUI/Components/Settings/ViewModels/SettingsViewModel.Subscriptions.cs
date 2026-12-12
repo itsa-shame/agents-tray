@@ -4,6 +4,7 @@ using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.WinUI.Common.Controls;
 using AgentsTray.WinUI.Components.Card.Models;
+using AgentsTray.WinUI.Components.Settings.Helpers;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Editors;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Rows;
@@ -165,14 +166,12 @@ public sealed partial class SettingsViewModel
 
     /// <summary>
     ///     The agent's own login on the machine shown: Claude always; the main Codex or Antigravity subscription (not the
-    ///     others, which have folders of their own).
+    ///     others, which have folders of their own). This computer: its scan, or the main subscription's tile. A server:
+    ///     its scan only, since a server's accounts carry every agent's main subscription, signed in or not.
     /// </summary>
     private bool IsSignedIn(AgentKind agent)
     {
-        var machine = ShownSubscriptionsMachine;
-        var signedIn = machine is null ? _signedIn : _scan?.SignedInOn(machine) ?? [];
-        return agent == AgentKind.Claude || signedIn.Contains(agent) ||
-               _tiles.Any(tile => tile.Agent == agent && tile.MachineId == machine && tile.Id == AgentKinds.LoginId(agent));
+        return SubscriptionRules.IsSignedIn(agent, ShownSubscriptionsMachine, _signedIn, _scan, _tiles);
     }
 
     private void ChooseAgentType(AgentKind agent)

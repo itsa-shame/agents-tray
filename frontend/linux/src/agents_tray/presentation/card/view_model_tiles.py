@@ -92,6 +92,7 @@ def account_rows(
             rows.append(
                 dataclasses.replace(
                     row,
+                    sign_in_first=card_rows.signs_in_first(subscription, snapshot),
                     is_available=available,
                     unavailable_text=""
                     if available or machine is None

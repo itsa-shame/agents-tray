@@ -40,6 +40,19 @@ public sealed class TrayTmuxTests
     }
 
     [Fact]
+    public void A_terminal_that_draws_styled_underlines_gets_them_as_its_client_s_feature()
+    {
+        var created = Tmux.NewSession(Launch, "/home/agents-tray/projects/site-0a1b2c3d", ["/cli"], true);
+        var attached = Tmux.Attach(Launch, true);
+
+        Assert.Equal(
+            ["-T", "usstyle", "-u", "-S", Tmux.Socket, "-f", Tmux.ConfigFile, "new-session", "-s", Launch, "-c",
+                "/home/agents-tray/projects/site-0a1b2c3d", "--", "/cli"],
+            created.Arguments);
+        Assert.Equal(["-T", "usstyle", "-u", "-S", Tmux.Socket, "attach-session", "-t", "=" + Launch], attached.Arguments);
+    }
+
+    [Fact]
     public void A_scope_of_the_user_s_manager_wraps_the_command_as_it_is()
     {
         var wrapped = UserScope.Wrap(Tmux.Attach(Launch));

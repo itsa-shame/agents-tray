@@ -232,6 +232,8 @@ jobs:
           if ($LASTEXITCODE) { throw "install.ps1 failed ($LASTEXITCODE)" }
           if (-not (Test-Path "$target\agents-tray.exe")) { throw 'agents-tray.exe was not installed' }
           if (@(Get-ChildItem "$target\server" -Filter 'agents-tray-server-*.tar.gz').Count -ne 2) { throw 'server\ with both archives was not installed' }
+          # Mutagen's ssh and scp (the CLI's hosts under those names): a folder mapping needs both.
+          foreach ($shim in 'ssh.exe', 'scp.exe') { if (-not (Test-Path "$target\mutagen-ssh\$shim")) { throw "mutagen-ssh\$shim was not installed" } }
           if (-not (Select-String -Quiet 'agents-tray-cli' "$env:USERPROFILE\.claude\settings.json")) { throw 'the status line was not registered' }
           powershell -NoProfile -ExecutionPolicy Bypass -File "$x\install.ps1" -Uninstall -Target $target
           if (Test-Path $target) { throw 'install.ps1 -Uninstall left the folder behind' }
@@ -246,7 +248,7 @@ jobs:
           if command -v cygpath > /dev/null; then dir="$(cygpath -u "$dir")"; fi
           version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' common/Directory.Build.props | head -n 1)"
           ls -l "$dir"
-          test "$(ls "$dir" | wc -l)" -eq 2 || { echo "::error::the package's server folder does not hold exactly the two archives"; exit 1; }
+          test "$(find "$dir" -mindepth 1 -maxdepth 1 | wc -l)" -eq 2 || { echo "::error::the package's server folder does not hold exactly the two archives"; exit 1; }
           for arch in x64 arm64; do
             archive="$dir/agents-tray-server-$version-linux-$arch.tar.gz"
             test -f "$archive" || { echo "::error::no agents-tray-server-$version-linux-$arch.tar.gz in the package"; exit 1; }
@@ -361,7 +363,7 @@ jobs:
           test -f "$home/.local/lib/agents-tray/current/agents_tray/app.py" || { echo "::error::the client package is missing"; exit 1; }
           python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import agents_tray.startup' \
             "$home/.local/lib/agents-tray/current" || { echo "::error::the client package does not import"; exit 1; }
-          test "$(ls "$home"/.local/lib/agents-tray/current/server/agents-tray-server-*.tar.gz | wc -l)" -eq 2 ||
+          test "$(find "$home/.local/lib/agents-tray/current/server" -maxdepth 1 -name 'agents-tray-server-*.tar.gz' | wc -l)" -eq 2 ||
             { echo "::error::server/ with both archives was not installed"; exit 1; }
           test -f "$home/.local/share/applications/agents-tray.desktop" || { echo "::error::no desktop entry"; exit 1; }
           grep -q agents-tray-cli "$home/.claude/settings.json" || { echo "::error::the status line was not registered"; exit 1; }

@@ -40,22 +40,31 @@ public sealed record TrayTmux(string Folder)
     /// <summary>
     ///     A new session running <paramref name="program" /> in <paramref name="folder" />, attached to this terminal: the
     ///     first screen has the terminal's size. Starts the tmux server with the tray's configuration when none runs.
+    ///     <paramref name="styledUnderlines" />: this terminal draws them (<see cref="StyledUnderlines" />).
     /// </summary>
-    public ProcessStartSpec NewSession(string session, string folder, IReadOnlyList<string> program)
+    public ProcessStartSpec NewSession(string session, string folder, IReadOnlyList<string> program,
+        bool styledUnderlines = false)
     {
-        return Spec(["-u", "-S", Socket, "-f", ConfigFile, "new-session", "-s", session, "-c", folder, "--", .. program]);
+        return Spec([.. Client(styledUnderlines), "-S", Socket, "-f", ConfigFile, "new-session", "-s", session, "-c",
+            folder, "--", .. program]);
     }
 
     /// <summary>This terminal attached to the running session.</summary>
-    public ProcessStartSpec Attach(string session)
+    public ProcessStartSpec Attach(string session, bool styledUnderlines = false)
     {
-        return Spec(["-u", "-S", Socket, "attach-session", "-t", "=" + session]);
+        return Spec([.. Client(styledUnderlines), "-S", Socket, "attach-session", "-t", "=" + session]);
     }
 
     /// <summary>A running server reads the configuration again (the tray wrote a new one).</summary>
     public ProcessStartSpec Reload()
     {
         return Spec(["-S", Socket, "source-file", ConfigFile]);
+    }
+
+    /// <summary>A client's own flags: UTF-8, and the styled underlines its terminal draws (tmux's <c>-T</c>, 3.2+).</summary>
+    private static IReadOnlyList<string> Client(bool styledUnderlines)
+    {
+        return styledUnderlines ? ["-T", StyledUnderlines.Feature, "-u"] : ["-u"];
     }
 
     private static ProcessStartSpec Spec(IReadOnlyList<string> arguments)

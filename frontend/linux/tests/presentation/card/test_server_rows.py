@@ -229,6 +229,47 @@ def test_a_connected_server_s_tile_starts_agents_and_names_its_machine() -> None
     assert view_model.launch_name == "Claude · Main · build box"
 
 
+def test_new_agent_on_a_server_s_main_codex_that_is_not_signed_in_there_runs_its_sign_in_first() -> None:
+    """A server's accounts carry every agent's main subscription, signed in or not; Codex's browser sign-in cannot reach
+    the server, so New agent runs its device sign-in through ssh -t until the server's scan lists Codex as signed in."""
+    codex = Account(id="codex", name="Main", is_main=True, created_at=NOW, agent=AgentKind.CODEX, machine_id=BOX)
+    extra = dataclasses.replace(codex, id="work", name="Work", is_main=False)
+    not_yet = dataclasses.replace(
+        snapshot(), servers=(ServerScan(machine_id=BOX, read_at=NOW, installed=(AgentKind.CLAUDE, AgentKind.CODEX)),)
+    )
+    signed_in = dataclasses.replace(
+        snapshot(),
+        servers=(
+            ServerScan(
+                machine_id=BOX,
+                read_at=NOW,
+                installed=(AgentKind.CLAUDE, AgentKind.CODEX),
+                signed_in=(AgentKind.CODEX,),
+            ),
+        ),
+    )
+
+    assert card_rows.signs_in_first(codex, not_yet)
+    assert not card_rows.signs_in_first(codex, signed_in)
+    assert not card_rows.signs_in_first(extra, not_yet)
+    assert not card_rows.signs_in_first(dataclasses.replace(codex, machine_id=None), snapshot())
+    claude = Account(id="main", name="Main", is_main=True, created_at=NOW, agent=AgentKind.CLAUDE, machine_id=BOX)
+    assert not card_rows.signs_in_first(claude, not_yet)
+
+    view_model, _, _, published = server_card()
+    with_codex = FakeState(
+        accounts=dataclasses.replace(published.accounts, accounts=(*published.accounts.accounts, codex))
+    )
+    view_model.apply(not_yet, with_codex)
+    tile = next(item.row for item in view_model.accounts if item.row.key == "build-box/codex")
+    request = tile.new_agent_request(LOCAL)
+    assert (request.sign_in, request.machine_id, request.agent) == (True, BOX, AgentKind.CODEX)
+
+    view_model.apply(signed_in, with_codex)
+    tile = next(item.row for item in view_model.accounts if item.row.key == "build-box/codex")
+    assert not tile.new_agent_request(LOCAL).sign_in
+
+
 def test_a_click_on_a_detached_row_attaches_and_the_row_looks_busy_until_it_is_attached() -> None:
     async def run() -> None:
         view_model, actions, _, published = server_card()

@@ -316,7 +316,10 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
     ServerSessions\       a server's sessions in the tray's tmux (docs/protocol/relay.md, attach): Tmux\ (TrayTmux:
                           the socket and configuration under the data folder and tmux's command lines; TmuxConfiguration:
                           the embedded tmux.conf, versioned, written when it differs; UserScope: systemd-run --user
-                          --scope; AttachEnvironment: no TMUX, a UTF-8 locale, a TERM the server describes),
+                          --scope; AttachEnvironment: no TMUX, a UTF-8 locale, a TERM the server describes;
+                          StyledUnderlines: whether the runner's terminal draws curly and coloured underlines, by
+                          WT_SESSION / VTE_VERSION when no TERM_PROGRAM names another one: attach --styled-underlines,
+                          tmux -T usstyle for that client; tmux.conf claims usstyle for nobody, S3 part H),
                           AttachCommands (the local runner's ssh command, the server's run in the session),
                           ServerProjects (~/projects/<name> of the service user, 0700)
     FolderSync\           folder mappings' parts (docs/remote-agents/PLAN.md, R6; measurements/s4-s5-folders.md): Mutagen\
@@ -630,7 +633,9 @@ frontend\linux            the Linux client (docs/native-clients/linux.md; its co
                           (R9, ports of the WinUI client's R7, docs/remote-agents/ui.md): machines\ (Settings › Machines,
                           Add machine as a flow in mixins, a run's steps, Clean; MachinesActions), folders\ (the review,
                           a mapping's details, states; FoldersActions), card\view_model_machines.py + recent_places.py
-                          (a server's tiles, sessions and Recent rows), settings\vm_machines.py (the machine select),
+                          (a server's tiles, sessions and Recent rows), card\card_scans.py (the card's scans one at
+                          a time, one asked for during a scan run right after it: state.changed of a server's first
+                          answer; a scan when a server connects), settings\vm_machines.py (the machine select),
                           shell\agent_actions_machines.py + _folders.py (the calls, the review before a first copy)
     design\               palette, tile tints, ring arcs, agent and robot marks, icons, the tray icon's raster, PNG
     ui\                   GTK: TrayApplication (Adw.Application, NON_UNIQUE), TrayController (+ menus, panels,
@@ -836,7 +841,8 @@ scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest artif
 .github\workflows\ci.yml  tags win/X.Y.Z | linux/X.Y.Z | mac/X.Y.Z (and manual runs) only: select picks the OS, then its
                           chain build -> tests -> package (archive + smoke install; Linux's tests also run the client's
                           pytest, pyright and ruff, its smoke install the client's packages
-                          first; macOS: a check of the bundle, its signature and helper; every package job then checks
+                          first; Windows' smoke install checks server\ and mutagen-ssh\ssh.exe + scp.exe;
+                          macOS: a check of the bundle, its signature and helper; every package job then checks
                           the server part in its package (one bash step, anchored: both archives, their tar listing:
                           three executables 0755, the rest 0644, owner 0; the folder from the smoke step as SERVER_DIR)
                           and Linux's that the package's x64 one answers hello through relay) on GitHub-hosted runners;
@@ -849,6 +855,9 @@ scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest artif
                           SetupLoginTests, SetupRecoveryTests, RemoteAgentsTests), Needs=Docker&Needs!=Server&Needs!=Internet,
                           AGENTS_TRAY_SERVER_PACKAGES / AGENTS_TRAY_MUTAGEN_ARCHIVES; on failure the trx and leftover logs
                           as remote-tests-<class>
+.github\workflows\e2e.yml the e2e suite by hand (input os): Windows on windows-2025, Linux on ubuntu-26.04 with the
+                          harness image's packages (the Python client's PyGObject 3.50+, libadwaita, Xvfb, D-Bus, git),
+                          macOS on xcode-27; e2e/test-results as e2e-<os> on failure
 docs\screenshots\         README images, made-up data: --screenshots of the Windows client, macos-* of the macOS
                           one's; linux-* the GNOME card captured on a backend started with --demo
 ```

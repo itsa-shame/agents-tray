@@ -31,11 +31,12 @@ internal sealed class AttachCommand(AppPaths paths) : Command
 
     public override string Usage =>
         """
-        attach <launch id> [--new --cwd <folder>] [--agent claude|codex|antigravity] [--account <id>] [--config <id>]
-            [--resume <id>]
+        attach <launch id> [--styled-underlines] [--new --cwd <folder>] [--agent claude|codex|antigravity]
+            [--account <id>] [--config <id>] [--resume <id>]
             On a server, run through ssh -t by the tray: attaches this terminal to the tmux session of the launch; with
             --new, creates it first when it does not run, its agent started by run in the folder. Exits 4 when the
-            session does not run and --new was not given.
+            session does not run and --new was not given. --styled-underlines: the terminal draws curly and coloured
+            underlines (tmux's client gets -T usstyle).
         """;
 
     public override CommandWindow Window => CommandWindow.None;
@@ -44,7 +45,7 @@ internal sealed class AttachCommand(AppPaths paths) : Command
 
     protected override IReadOnlyCollection<string> Options => ["--cwd", "--agent", "--account", "--config", "--resume"];
 
-    protected override IReadOnlyCollection<string> Flags => [AttachCommands.NewFlag];
+    protected override IReadOnlyCollection<string> Flags => [AttachCommands.NewFlag, AttachCommands.StyledUnderlinesFlag];
 
     protected override int MaxPositionals => 1;
 
@@ -56,6 +57,7 @@ internal sealed class AttachCommand(AppPaths paths) : Command
             ? given
             : throw Told(new CommandFailure("attach needs a launch id.", ExitCodes.Usage));
         var create = arguments.Has(AttachCommands.NewFlag) ? ReadRequest(arguments) : null;
+        var styled = arguments.Has(AttachCommands.StyledUnderlinesFlag);
         RequireTerminal();
 
         var tmux = TrayTmux.For(paths);
@@ -67,11 +69,11 @@ internal sealed class AttachCommand(AppPaths paths) : Command
         ProcessStartSpec spec;
         if (running.Succeeded)
         {
-            spec = tmux.Attach(launch);
+            spec = tmux.Attach(launch, styled);
         }
         else if (create is not null)
         {
-            spec = NewSession(tmux, commands, launch, create, logger);
+            spec = NewSession(tmux, commands, launch, create, styled, logger);
         }
         else
         {
@@ -130,10 +132,10 @@ internal sealed class AttachCommand(AppPaths paths) : Command
     ///     manager where that can be made.
     /// </summary>
     private static ProcessStartSpec NewSession(TrayTmux tmux, ICommandRunner commands, string launch, RunRequest request,
-        ILogger logger)
+        bool styledUnderlines, ILogger logger)
     {
         var program = AttachCommands.ServerRun(ServerCli(), launch, request.Folder, request);
-        var spec = tmux.NewSession(launch, request.Folder, program);
+        var spec = tmux.NewSession(launch, request.Folder, program, styledUnderlines);
         if (commands.Run(tmux.ListSessions()).Succeeded) return spec;
 
         var scoped = UserScope.IsAvailable(commands, Environment.GetEnvironmentVariable(UserScope.RuntimeDirVariable));

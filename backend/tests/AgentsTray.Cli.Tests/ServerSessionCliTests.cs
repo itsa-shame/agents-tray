@@ -51,6 +51,16 @@ public sealed class ServerSessionCliTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(_paths.DataDir, "tmux")));
     }
 
+    [Fact]
+    public async Task Attach_reads_the_styled_underlines_flag_as_one_of_its_own()
+    {
+        var result = await _cli.RunAsync(null, null, "attach", Launch, "--styled-underlines");
+
+        Assert.Equal(1, result.Code);
+        Assert.Contains("attach needs a terminal: run it through ssh -t.", result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("--styled-underlines", result.Error, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("--machine", "build")]
     [InlineData("--machine", "build", "--launch", Launch, "--new")]

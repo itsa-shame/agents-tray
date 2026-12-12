@@ -82,6 +82,9 @@ class AccountRow:
     drawn faint and "New agent" waits for it (`unavailable_text` says why).
     unavailable_text: "build box is not connected: unreachable"; "" while it is available.
     machine_tip: "Runs on build box" in the tooltip; "" for this computer.
+    sign_in_first: a server's main Codex or Antigravity subscription whose agent that server's scan does not list as
+    signed in: "New agent" runs the agent's own sign-in there (Codex's device sign-in through ssh -t), since its browser
+    sign-in cannot reach the server (card_rows.signs_in_first).
     """
 
     id: str
@@ -103,6 +106,7 @@ class AccountRow:
     is_available: bool = True
     unavailable_text: str = ""
     machine_tip: str = ""
+    sign_in_first: bool = False
 
     @property
     def key(self) -> str:
@@ -208,9 +212,9 @@ class AccountRow:
         return bool(self.plan)
 
     def new_agent_request(self, folder: str) -> LaunchRequest:
-        """ "New agent" with this tile selected: its agent, on this subscription."""
+        """ "New agent" with this tile selected: its agent, on this subscription; its sign-in first if it needs one."""
         return LaunchRequest(
-            folder=folder, account_id=self.id, agent=self.agent, sign_in=False, machine_id=self.machine_id
+            folder=folder, account_id=self.id, agent=self.agent, sign_in=self.sign_in_first, machine_id=self.machine_id
         )
 
     def _busiest(self, window: LimitWindow) -> LimitRow | None:

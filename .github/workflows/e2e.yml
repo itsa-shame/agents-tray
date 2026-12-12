@@ -48,7 +48,7 @@ jobs:
           REQUESTED: ${{ inputs.os }}
         run: |
           win='{"os":"win","runner":"windows-2025","workload":""}'   # the WinUI client needs no MAUI workload
-          linux='{"os":"linux","runner":"ubuntu-24.04","workload":""}'
+          linux='{"os":"linux","runner":"ubuntu-26.04","workload":""}'   # the client needs PyGObject 3.50+ (26.04's)
           mac='{"os":"mac","runner":"xcode-27","workload":""}'
           case "${REQUESTED:-all}" in
             win) picked="$win" ;;
@@ -98,14 +98,15 @@ jobs:
           path: ${{ runner.temp }}/dotnet
           key: ${{ steps.dotnet-cache.outputs.cache-primary-key }}
 
-      - name: Install the Linux head's libraries and a virtual display
+      # The packages of the harness's image (e2e/docker/linux/Dockerfile): the Linux client's (Python on GTK 4 and
+      # libadwaita), a virtual display and a D-Bus session, git for the remote agents' specs.
+      - name: Install the Linux client's packages and a virtual display
         if: matrix.os == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgtk-4-1 libgl1-mesa-dri xvfb xauth dbus-x11
-          echo "GDK_BACKEND=x11" >> "$GITHUB_ENV"
-          echo "GSK_RENDERER=cairo" >> "$GITHUB_ENV"
-          echo "LIBGL_ALWAYS_SOFTWARE=1" >> "$GITHUB_ENV"
+          sudo apt-get install -y --no-install-recommends python3 python3-gi python3-gi-cairo gir1.2-gtk-4.0 \
+            gir1.2-adw-1 libgl1-mesa-dri libegl1 xvfb xauth dbus dbus-x11 procps git
+          { echo "GDK_BACKEND=x11"; echo "GSK_RENDERER=cairo"; echo "LIBGL_ALWAYS_SOFTWARE=1"; } >> "$GITHUB_ENV"
 
       # Node.js 24: its node:sqlite reads the app's database; its npm is copied into the sandboxes.
       - uses: actions/setup-node@v6

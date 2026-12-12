@@ -168,6 +168,32 @@ def test_signing_in_a_server_s_agent_names_the_server() -> None:
     run(scenario)
 
 
+def test_a_server_s_agent_is_signed_in_only_when_the_server_s_scan_says_so() -> None:
+    """A server's accounts carry every agent's main subscription, signed in or not: its tile does not count, the
+    server's part of the scan does."""
+
+    async def scenario() -> None:
+        fake = server_actions()
+        opened = with_server(fake=fake)
+        view_model = opened.view_model
+        view_model.choose_subscriptions_machine(SERVER)
+        view_model.choose_agent_type(AgentKind.CODEX)
+
+        assert view_model.add_tip == "Sign in"
+        view_model.add_row()
+        await settle()
+        assert fake.named("sign_in") == [(SERVER, AgentKind.CODEX)]
+        assert not view_model.show_folder_add_form
+
+        signed_in = ServerScan(
+            machine_id=SERVER, read_at=NOW, installed=(AgentKind.CLAUDE, AgentKind.CODEX), signed_in=(AgentKind.CODEX,)
+        )
+        show(opened, tiles=(MAIN, WORK, SERVER_MAIN, SERVER_CODEX), servers=(signed_in,))
+        assert view_model.add_tip == "Add Codex subscription"
+
+    run(scenario)
+
+
 def test_a_server_that_is_not_connected_shows_its_last_subscriptions_with_a_note() -> None:
     async def scenario() -> None:
         opened = with_server(UNREACHABLE)

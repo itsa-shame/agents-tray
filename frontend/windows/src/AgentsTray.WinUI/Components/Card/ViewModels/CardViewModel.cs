@@ -649,6 +649,7 @@ public sealed partial class CardViewModel : ObservableObject
                 return CardRows.Account(account, plan, usage, isDefault, texts, snapshot.Now, showAgent,
                     machine?.Name ?? "") with
                 {
+                    SignInFirst = CardRows.SignsInFirst(account, snapshot),
                     IsAvailable = account.IsLocal || MachineStates.IsAvailable(machine),
                     UnavailableText = account.IsLocal || MachineStates.IsAvailable(machine) || machine is null
                         ? ""

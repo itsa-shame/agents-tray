@@ -269,16 +269,16 @@ class SubscriptionsPart(SettingsBase):
 
     def _is_signed_in(self, agent: AgentKind) -> bool:
         """The agent's own login on the machine shown: Claude always; the main Codex or Antigravity subscription (not
-        the others, which have folders of their own)."""
+        the others, which have folders of their own). This computer: its scan, or the main subscription's tile. A
+        server: its scan only, since a server's accounts carry every agent's main subscription, signed in or not."""
         machine = self._shown_subscriptions_machine
-        signed_in = self._signed_in if machine is None else self._signed_in_on(machine)
-        return (
-            agent == AgentKind.CLAUDE
-            or agent in signed_in
-            or any(
-                tile.agent == agent and tile.machine_id == machine and tile.id == agents.login_id(agent)
-                for tile in self._tiles
-            )
+        if agent == AgentKind.CLAUDE:
+            return True
+        if machine is not None:
+            return agent in self._signed_in_on(machine)
+        return agent in self._signed_in or any(
+            tile.agent == agent and tile.machine_id is None and tile.id == agents.login_id(agent)
+            for tile in self._tiles
         )
 
     def _save_rename(self) -> None:

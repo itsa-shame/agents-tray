@@ -243,6 +243,40 @@ and coloured underlines. An attach could still give them back per terminal with 
 the runner knows the terminal is WT or VTE (not measured). Nothing else in `tmux.conf` or the attach command needs to
 change for Terminal.app.
 
+Applied as `tmux.conf` version 2 (6442ebb); what it cost and the per-client return of the feature are part H.
+
+## H. tmux.conf version 2 in Windows Terminal and Ptyxis, and `-T usstyle` per client (measured 2026-12-12)
+
+Version 2 claims `RGB:clipboard:title:focus:extkeys:hyperlinks` for every outer `TERM`, without `usstyle`. Checked on
+the server VM with tmux 3.6a from Ubuntu's package (extracted into a scratch folder, nothing installed), the product's
+file, its own socket and a user-level `sshd` on a spare port with throwaway keys; the terminals ran `ssh -t` into
+`tmux -u -S <socket> attach-session -t =<session>` as the runner does. Panes: one that writes each underline style,
+24-bit colours and unicode, and the key logger of part G2 (modifyOtherKeys 2, focus, paste).
+
+| What was run | Result |
+|---|---|
+| What tmux 3.6 sets for an `xterm-256color` client under version 1 and version 2 (`#{client_termfeatures}`, `show-messages -T`) | the features differ by `usstyle` only; of 232 capabilities exactly four differ: `Smulx`, `Setulc`, `Setulc1`, `ol` (present under 1, missing under 2). Keys, mouse, clipboard, titles, focus, truecolor and links use the same capabilities under both |
+| Version 2 with the client started as `tmux -T usstyle …` | the same 232 capabilities as version 1 |
+| The bytes tmux sends to the client for each style, version 2 (`script` recording) | `CSI 4 m` for a plain underline; **nothing** for curly (`4:3`), double, dotted and dashed underlines; an underline colour (`58:2::r:g:b`, `58;5;n`) dropped, its plain underline kept |
+| The same with `-T usstyle` | `CSI 4:3 m`, `4:2`, `4:4`, `4:5` as written; `CSI 58:2:255:0:0 m`, `CSI 58:5:196 m` |
+| Windows Terminal 1.25 (OpenSSH for Windows 9.5p2), version 2 | the plain underline drawn; curly, double, dotted and dashed text **not underlined**; a red underline drawn in the text's colour; 24-bit colours, unicode, the title (`set-titles`) as before |
+| Windows Terminal, version 2 with `-T usstyle` | every style drawn as written (curly as a wave, double, dotted, dashed) and the red underline colours drawn red |
+| Ptyxis 50.1 (VTE 0.84), version 2 / with `-T usstyle` | the same as Windows Terminal in both cases |
+| Keys through version 2 to the key logger (WT and Ptyxis): `abc`, Ctrl+J, Shift+Tab, Ctrl+C, Enter, Shift+Enter, Up; focus | `abc`, `CSI 27;5;106~`, `CSI 27;2;9~`, `CSI 27;5;99~`, `\r`, `\r`, `CSI A`; `CSI I` on attach (WT): as in B1 |
+| The environment each terminal gives its shell | WT: `WT_SESSION` (and `WT_PROFILE_ID`), no `TERM_PROGRAM`; Ptyxis: `VTE_VERSION=8400`, `TERM=xterm-256color`, `COLORTERM=truecolor`, no `TERM_PROGRAM`. macOS Terminal sets `TERM_PROGRAM=Apple_Terminal` (part G) |
+| Do the agents draw styled underlines? Strings in the programs on the VM (Claude Code 2.1.346, Codex 0.171.0, Antigravity CLI 1.5.25) | Codex's own SGR table holds `CURLY_UNDERLINE` → `CSI 4:3 m`, `4:4`, `4:5`, and `58;2;` / `58;5;` underline colours; Antigravity CLI is built on lipgloss v2 with `UnderlineStyle` and `UnderlineColor`; Claude Code's renderer knows `dashed` and `underlineColor` cell attributes. Whether a screen uses them in a given turn was not recorded (no agent was run) |
+
+| RemoteSessionsTests on ubuntu:26.04 (Docker; the product's local runner in a Windows pseudo console, OpenSSH for Windows 9.5p2), its step "the agent ends by itself: the runner ends with 0" | **ssh.exe crashed at its exit** in 3 of 4 runs and the runner reported the crash code (`0xC0000005`, `0xC0000374` twice): twice with `--styled-underlines` passed (`WT_SESSION` in the test's environment) and once without it; the one run that passed had no flag. So the crash is OpenSSH for Windows' own at a session's end (R5's open item), not the feature's |
+
+So version 2 loses curly and coloured underlines in Windows Terminal and VTE's terminals (the text is shown without
+the curl, the colour falls back to the text's), and all three agents carry code that draws them. The configuration
+stays as version 2 (no styled underlines claimed for anyone: macOS Terminal draws `4:3` as a yellow background), and
+the local runner gives the feature back per client: `run --machine` passes `attach --styled-underlines` when its own
+terminal is Windows Terminal (`WT_SESSION`) or a VTE terminal (`VTE_VERSION` ≥ 5200) and names no other terminal
+(`TERM_PROGRAM`, `TERMINAL_EMULATOR` unset), and the server's `attach` starts its tmux client with `-T usstyle`
+(`StyledUnderlines`, `TrayTmux`). conhost (the Console window method), VS Code's and JetBrains' terminals, Konsole,
+kitty, Ghostty, WezTerm, Alacritty, foot and xterm get version 2 alone: not measured here, so no claim is made for them.
+
 ---
 
 ## For R5
@@ -264,11 +298,14 @@ change for Terminal.app.
 - The leak of a terminal answer into the agent's input (D) can still happen on 3.6 (once in 15 WT clients, cause open).
 - macOS Terminal (G, G2): no OSC 52 and every drag goes to tmux, so nothing reaches the Mac's clipboard from a pane;
   the newline keys there are Ctrl+J and `\` + Enter (Ctrl+Enter and Option+Enter send nothing). `usstyle` for every
-  `TERM` turns a pane's curly underline into a yellow background there: drop it (G2).
+  `TERM` turns a pane's curly underline into a yellow background there: drop it (G2). Dropped in version 2; the
+  runner gives it back per client where the terminal draws it (H).
 
 ## Not measured
 
-macOS Terminal with "Use Option as Meta key" off, and its ⌘R selection (G2); iTerm2; other Linux
+Styled underlines in conhost, IDE terminals and the other Linux emulators (H); the agents' screens recorded for styled
+underlines in real turns (H: only their programs' strings); macOS Terminal with "Use Option as Meta key" off, and its
+⌘R selection (G2; the macOS side's own check in R10); iTerm2; other Linux
 emulators (GNOME Terminal and other VTE terminals inferred from Ptyxis; Konsole, xterm, kitty, Ghostty, WezTerm,
 Alacritty not run); IDE terminals (VS Code, JetBrains); a terminal that sends Shift+Enter apart (only simulated in the
 matrix); Claude Code's and Antigravity's answers streaming and their scrolling over a long history (not signed in for

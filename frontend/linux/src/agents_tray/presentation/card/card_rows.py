@@ -24,6 +24,7 @@ from agents_tray.protocol.models import (
     FolderState,
     LimitWindow,
     RecentSession,
+    SessionsSnapshot,
     SessionStatus,
     WindowState,
 )
@@ -93,6 +94,19 @@ def session(
         machine_name=machine_name,
         local_folder=mapping.local_folder if mapping is not None else None,
         has_conflicts=folders.needs_resolving(mapping),
+    )
+
+
+def signs_in_first(subscription: Account, snapshot: SessionsSnapshot) -> bool:
+    """Whether "New agent" on the subscription runs its agent's sign-in first (CardRows.SignsInFirst): a server's main
+    Codex or Antigravity subscription whose agent that server's part of the scan does not list as signed in. This
+    computer's agents ask for their sign-in themselves when they start; on a server Codex's browser sign-in cannot
+    reach it."""
+    return (
+        not subscription.is_local
+        and subscription.is_main
+        and subscription.agent in (AgentKind.CODEX, AgentKind.ANTIGRAVITY)
+        and subscription.agent not in sessions.signed_in_on(snapshot, subscription.machine_id)
     )
 
 

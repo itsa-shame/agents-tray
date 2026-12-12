@@ -1,4 +1,5 @@
 using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Folders;
@@ -20,6 +21,41 @@ public class ServerRowsTests
             "/home/agents-tray/projects/api-2", "main", 12, null, null, "claude", Now, 2)
         {
             MachineId = "build-box", Launch = "0123456789abcdef0123456789abcdef", Detached = detached ? true : null
+        };
+    }
+
+    [Fact]
+    public void New_agent_on_a_server_s_main_codex_that_is_not_signed_in_there_runs_its_sign_in_first()
+    {
+        var codex = Account.CodexMain(Now) with { MachineId = "build-box" };
+        var extra = codex with { Id = "work", Name = "Work", IsMain = false };
+        var notYet = Scan();
+        var signedIn = Scan(AgentKind.Codex);
+
+        Assert.True(CardRows.SignsInFirst(codex, notYet));
+        Assert.False(CardRows.SignsInFirst(codex, signedIn));
+        Assert.False(CardRows.SignsInFirst(extra, notYet));
+        Assert.False(CardRows.SignsInFirst(codex with { MachineId = null }, notYet with { SignedIn = [AgentKind.Claude] }));
+        Assert.False(CardRows.SignsInFirst(Account.Main(Now) with { MachineId = "build-box" }, notYet));
+
+        var row = CardRows.Account(codex, null, null, false, En, Now, false, "build box") with
+        {
+            SignInFirst = CardRows.SignsInFirst(codex, notYet)
+        };
+        var request = row.NewAgentRequest("/home/user/Projects/api");
+        Assert.True(request.SignIn);
+        Assert.Equal(("build-box", AgentKind.Codex), (request.MachineId, request.Agent));
+        Assert.False((row with { SignInFirst = false }).NewAgentRequest("/home/user/Projects/api").SignIn);
+    }
+
+    private static SessionsSnapshot Scan(params AgentKind[] signedInThere)
+    {
+        return new SessionsSnapshot([], null, new Dictionary<string, AccountUsage>(), null, [], [], false, Now)
+        {
+            Servers =
+            [
+                new ServerScan("build-box", Now) { Installed = [AgentKind.Claude, AgentKind.Codex], SignedIn = signedInThere }
+            ]
         };
     }
 

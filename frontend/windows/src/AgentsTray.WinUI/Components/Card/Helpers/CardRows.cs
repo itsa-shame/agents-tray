@@ -75,6 +75,17 @@ public static class CardRows
         };
     }
 
+    /// <summary>
+    ///     Whether "New agent" on <paramref name="account" /> runs its agent's sign-in first: a server's main Codex or
+    ///     Antigravity subscription whose agent that server's part of the scan does not list as signed in. This computer's
+    ///     agents ask for their sign-in themselves when they start; on a server Codex's browser sign-in cannot reach it.
+    /// </summary>
+    public static bool SignsInFirst(Account account, SessionsSnapshot snapshot)
+    {
+        return !account.IsLocal && account.IsMain && account.Agent is AgentKind.Codex or AgentKind.Antigravity &&
+               !snapshot.SignedInOn(account.MachineId).Contains(account.Agent);
+    }
+
     /// <summary>A subscription of any agent.</summary>
     /// <param name="planLabel">
     ///     The plan: Claude's main one from its credentials, a Codex or Antigravity one as the agent

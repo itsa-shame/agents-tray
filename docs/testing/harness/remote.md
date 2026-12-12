@@ -52,7 +52,8 @@ runs **on the server** and the three programs the tray drives there or around it
 - **the server CLI's `attach`** is played by the ssh stand-in (`ServerSide/AttachPlayer`): the real one refuses without a
   pseudo terminal, which the sandbox's terminal stand-ins do not give (RemoteSessionsTests runs the real one). It runs
   what the real one runs: the server's `run --cwd … --server-launch <launch>` with the real backend, else the agent's
-  stand-in from `~/.local/bin` in the copy.
+  stand-in from `~/.local/bin` in the copy. Its `--styled-underlines` (the runner's terminal draws them; the real
+  attach then gives its tmux client `-T usstyle`) is recorded in the `attach` call as `styledUnderlines`.
 - **mutagen** (`Emulators/Tools/MutagenEmulator`, `Services/Mutagen`): the harness installs it as the tray's installer
   leaves the pinned build (`<data>/mutagen/0.18.1/mutagen`, the agents' bundle, the marker with the pinned SHA-256), so
   nothing is downloaded. Its daemon is the backend's child as Mutagen's is; it copies files on this disk between the
@@ -107,7 +108,7 @@ runs **on the server** and the three programs the tray drives there or around it
 
 | Real | Stand-in | |
 |---|---|---|
-| `attach <launch> [--new --cwd <copy>]` refused without a terminal, joins or creates the launch's session, exit 4 for one that is gone | the same, played in the ssh stand-in | ✅ played |
+| `attach <launch> [--styled-underlines] [--new --cwd <copy>]` refused without a terminal, joins or creates the launch's session, exit 4 for one that is gone | the same, played in the ssh stand-in (the flag recorded, no tmux client to give it to) | ✅ played |
 | The session's program: the server's `run … --server-launch` (the runner) and the agent under it | real backend: that run; played: the agent's stand-in directly (account and configuration not applied) | ✅ / ⚠️ played |
 | The tmux server outliving the connection; detach, attach again with the same screen | a host process per session; the screen file shown to each client from its start | ✅ |
 | `has-session`, `list-sessions`, `new-session`, `attach-session`, `kill-session`, `kill-server`, `send-keys`, `capture-pane -p`, `detach-client`, `source-file` | the tmux stand-in's commands over the same files | ✅ |
@@ -159,7 +160,8 @@ test('…', async ({ backend, server, sandbox }) => {
   `server.update({...})` changes the scenario (`services/remote/server-scenario.ts` lists the keys); `cut()`,
   `restore()`; `state()`, `calls(program?, kind?)`; `sessions()`, `screen(launch)`, `type(launch, text)`,
   `detach(launch)`, `clients(launch)`; `serverPath(relative)` and `onDisk(serverPath)` between the server's names and
-  this disk.
+  this disk; `dataFolder()`, the server backend's data folder on this disk (a Linux server's `~/.local/share/AgentsTray`;
+  on macOS the real backend keeps macOS's `~/Library/Application Support/AgentsTray`).
 - `backend` (`services/backend/backend-client.ts`): the sandbox's backend started alone, connected, hello said;
   `call(method, params)`, `waitFor(notification, test)`, its notifications. Use it where no screen exists yet.
 - `services/remote/remote-api.ts`: `addMachine`, `waitForConnection`, `mapFolder` (the review's defaults),

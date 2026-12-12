@@ -14,7 +14,7 @@ public sealed class AttachCommandsTests
     [Fact]
     public void A_new_launch_s_ssh_runs_the_server_s_attach_creating_the_session_in_the_folder_s_copy()
     {
-        var command = AttachCommands.ForSsh(Launch, "/home/agents-tray/projects/site-0a1b2c3d", Codex);
+        var command = AttachCommands.ForSsh(Launch, "/home/agents-tray/projects/site-0a1b2c3d", Codex, false);
 
         Assert.Equal(
             "exec '.local/lib/agents-tray/current/agents-tray-cli' 'attach' '" + Launch +
@@ -26,12 +26,30 @@ public sealed class AttachCommandsTests
     [Fact]
     public void Attaching_again_creates_nothing()
     {
-        var command = AttachCommands.ForSsh(Launch, null, Codex with { ConfigId = null, ResumeId = null });
+        var command = AttachCommands.ForSsh(Launch, null, Codex with { ConfigId = null, ResumeId = null }, false);
 
         Assert.Equal(
             "exec '.local/lib/agents-tray/current/agents-tray-cli' 'attach' '" + Launch +
             "' '--agent' 'codex' '--account' 'team'",
             command.Text);
+    }
+
+    [Fact]
+    public void A_terminal_that_draws_styled_underlines_is_told_right_after_the_launch()
+    {
+        var created = AttachCommands.ForSsh(Launch, "/home/agents-tray/projects/site-0a1b2c3d",
+            Codex with { ConfigId = null, ResumeId = null }, true);
+        var attached = AttachCommands.ForSsh(Launch, null, Codex with { ConfigId = null, ResumeId = null }, true);
+
+        Assert.Equal(
+            "exec '.local/lib/agents-tray/current/agents-tray-cli' 'attach' '" + Launch +
+            "' '--styled-underlines' '--new' '--cwd' '/home/agents-tray/projects/site-0a1b2c3d' '--agent' 'codex' " +
+            "'--account' 'team'",
+            created.Text);
+        Assert.Equal(
+            "exec '.local/lib/agents-tray/current/agents-tray-cli' 'attach' '" + Launch +
+            "' '--styled-underlines' '--agent' 'codex' '--account' 'team'",
+            attached.Text);
     }
 
     [Fact]

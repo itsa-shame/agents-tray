@@ -25,8 +25,10 @@ against an Ubuntu 26.04 VM), R8 done (the same screens in the macOS client, walk
 the agents' screens in tmux measured through Terminal.app), R9 done (the same screens in the Linux client, walked
 against the fake server and an Ubuntu 26.04 machine as a real server), R10's first part done (the sandbox's remote
 stand-ins, a workflow for the integration tests), R10's second part done (the e2e specs of the remote screens, green on
-Windows; the fixes they found, checked on Linux too); see [State of the stages](#state-of-the-stages). R10's last part
-is left: the shared specs against the macOS and Linux clients, README, CHANGELOG, the wiki, the full runs, CI.
+Windows; the fixes they found, checked on Linux too), R10's last part done for Windows and Linux (the full e2e suite
+green on both, the sign-in rule of a server's agents, styled underlines per terminal, README, CHANGELOG, the wiki's
+pages, the workflows read and linted); see [State of the stages](#state-of-the-stages). Left: the macOS side of R10's
+last part (its own entry), the workflows' first runs on GitHub, and [What is not verified](#what-is-not-verified).
 This file is the hand-over: it holds every decision, what was measured, and the order of work. `AGENTS.md` holds the
 repository's conventions and applies to all of it.
 
@@ -261,7 +263,8 @@ Windows 11 client, Ubuntu 26.04 server, local network.
 | S1b | [measurements/s1b-s6.md](measurements/s1b-s6.md), parts A and B. A password reaches `sudo` through `ssh` without a terminal on Debian 12 / 13 and Ubuntu 22.04 / 24.04 / 26.04, with classic sudo and with sudo-rs, when one ssh call carries the password line and the script on stdin and a fixed wrapper reads exactly one line and exactly N bytes, then feeds the line to `sudo -k -S -p ''` only: 42 of 42 runs right from the Windows client (password sudo, passwordless sudo, root login, not in sudoers, wrong password, a password with quotes, `$`, a backslash and Cyrillic, no sudo), the password in no process's arguments or environment. The plain form (`sudo -S sh -s` with password + script) is unsafe: with a passwordless rule the shell runs the password line as a command and prints it, and a wrong password eats script lines. A validated timestamp does not carry over to the next ssh call. Windows `ssh.exe` 9.5p2 delivered stdin whole up to 1 MB (110 of 110) and crashed at exit in 98 of those runs: the exit code stays in-band. Once a 20 s session from Windows ended early and stopped the remote script with it |
 | S6, the parts without a sign-in | the same file, parts C and D, on Ubuntu 26.04 with logind. tmux survives the last logout without linger while `KillUserProcesses=no` (the default); with `KillUserProcesses=yes` only linger plus `systemd-run --user --scope` survives. `/run/user/<uid>` goes when nothing of the user runs. The three vendors' installers run without a terminal as the service user (33 s, 10 s, 6 s; 1.1 GB in all; no node or unzip), each into `~/.local/bin`, which a plain ssh command does not have on its PATH. Codex's sandbox works there without a sign-in and uses the system `bwrap`. One name, `libssl3`, installs the right library on all five releases. The archive built on Windows had no executable bits |
 | S3, without macOS Terminal | [measurements/s3-tmux.md](measurements/s3-tmux.md); the tray's `tmux.conf` follows it. Windows Terminal 1.25 (OpenSSH for Windows 9.5p2) and Ptyxis 50.1 (VTE 0.84) over `ssh -t` into tmux 3.6 on Ubuntu 26.04, with Claude Code, Codex and Antigravity; tmux 3.2a, 3.3a, 3.4, 3.5a, 3.6 and 3.7c in a pty matrix, the final file also in the five real images. The file loads silently on all six; colours (truecolor via `RGB`), unicode (needs `-u` or a UTF-8 `LANG`, else `_`), titles, focus, bracketed paste, resize, detach and attach again with the same screen work. Shift+Enter is Enter in both terminals whatever tmux does: the agents' newline keys are Ctrl+J (all), `\` + Enter and Alt+Enter (Claude; Alt+Enter is WT's full screen), Ctrl+Enter in WT. Claude and agy ask for modifyOtherKeys and read tmux's xterm form (Ctrl+C, Shift+Tab measured); Codex asks for none. No tmux answers the kitty protocol. OSC 52 reaches the Windows clipboard (from the pane and from tmux's mouse copy), never a VTE terminal. The wheel scrolls tmux's history over Claude and goes to Codex. Right-click opened tmux's pane menu with Kill: unbound. A local `TERM` without terminfo on the server (Ghostty, kitty, Alacritty, foot, WezTerm) makes tmux refuse to start. Once WT's answer to tmux's DA1 query was typed into Claude's input (3.6, 1 of 15 clients, cause open); 3.4 and 3.5a type a split answer whenever its pieces are further apart than `escape-time`: 50 ms now |
-| S3, macOS Terminal | the same file, parts G and G2: Terminal.app 2.15 on macOS 26.6, alone and over `ssh -t` into tmux 3.6 on the Ubuntu 26.04 VM with the tray's `tmux.conf`, with Claude Code, Codex and Antigravity. Truecolor (Terminal sets `COLORTERM=truecolor`), unicode, titles, focus, bracketed paste, resize, detach and attach again with the same screen work. Shift+Enter is Enter, and Ctrl+Enter and Option+Enter send nothing (Meta on): the newline keys are Ctrl+J (Claude, Codex measured) and `\` + Enter. Esc, Ctrl+C, arrows reach the agents; the wheel scrolls tmux's history over Claude and Codex's own. No OSC 52, and every drag (Option-drag too) goes to tmux: nothing reaches the Mac's clipboard from a pane. Its answers to tmux 3.6's queries come 0.1 – 0.2 ms apart. A pane's curly underline (`usstyle`: `ESC[4::3m`) shows as a yellow background: proposed to drop `usstyle` from `tmux.conf` (G2). The tray's `ssh -F` does not read macOS's `SendEnv LANG LC_*` |
+| S3, macOS Terminal | the same file, parts G and G2: Terminal.app 2.15 on macOS 26.6, alone and over `ssh -t` into tmux 3.6 on the Ubuntu 26.04 VM with the tray's `tmux.conf`, with Claude Code, Codex and Antigravity. Truecolor (Terminal sets `COLORTERM=truecolor`), unicode, titles, focus, bracketed paste, resize, detach and attach again with the same screen work. Shift+Enter is Enter, and Ctrl+Enter and Option+Enter send nothing (Meta on): the newline keys are Ctrl+J (Claude, Codex measured) and `\` + Enter. Esc, Ctrl+C, arrows reach the agents; the wheel scrolls tmux's history over Claude and Codex's own. No OSC 52, and every drag (Option-drag too) goes to tmux: nothing reaches the Mac's clipboard from a pane. Its answers to tmux 3.6's queries come 0.1 – 0.2 ms apart. A pane's curly underline (`usstyle`: `ESC[4::3m`) shows as a yellow background: `usstyle` dropped from `tmux.conf` (version 2, G2). The tray's `ssh -F` does not read macOS's `SendEnv LANG LC_*` |
+| S3, `tmux.conf` version 2 | the same file, part H: in Windows Terminal and Ptyxis version 2 changes four capabilities only (`Smulx`, `Setulc`, `Setulc1`, `ol`); tmux 3.6 then sends nothing for a curly, double, dotted or dashed underline and drops an underline's colour, so the text loses them; keys, colours, unicode and titles as before. All three agents' programs carry styled underlines. The runner passes `attach --styled-underlines` from Windows Terminal (`WT_SESSION`) and VTE (`VTE_VERSION` ≥ 5200) when no `TERM_PROGRAM` / `TERMINAL_EMULATOR` names another terminal, and `attach` starts its tmux client with `-T usstyle`: every style drawn right in both terminals |
 | S4 | [measurements/s4-s5-folders.md](measurements/s4-s5-folders.md). Mutagen 0.18.1 (still the latest): six archives' SHA-256 checked against its `SHA256SUMS`. `MUTAGEN_SSH_PATH` names the only folder searched for `ssh`/`scp`; what it passes and expects (exit 127 → install the agent; `uname`, `chmod`, the copy and `install` fail on any other code) measured through a shim. Its own `MUTAGEN_DATA_DIRECTORY` (a random pipe on Windows), `MUTAGEN_DISABLE_AUTOSTART=1` (else any command starts a daemon), `daemon run` as a child (0.6 s), a second daemon refused by the lock, a crash leaving nothing that blocks. `sync list` in JSON; `flush`; ignores change only by a new session (both sides keep what they had; what stops being ignored merges, a difference becomes a conflict). Files from Windows 0600 without the executable bit. A frozen server noticed in 12 s, back 12 s after; a network cut noticed in 20 s, back 5 s after; a restart back in 15 s; idle 0 CPU. 30,000 files and 1 GB in 178 s. Linux and macOS as the local side with two sh scripts as the shim (macOS: here → there 82 ms, there → here 41 ms, idle 0 CPU, 26 MB). Not measured: a laptop's sleep, an IDE on the tree |
 | S5 | The same file. Each side's own `.git`, refs by push/fetch through the shim: a commit each way, a branch made and switched each way, an amend, both at once (diverged, nothing moved), staged work becoming untracked after a move, tags, a rebase open (waited for), hooks never run, CRLF with `core.autocrlf=true` there (clean; LF stored), the switch to LF, a shallow clone of django (first push 1.35 s, `receive.shallowUpdate`), a submodule (with `.git` ignored as a file), a worktree, LFS (modified there), the identity copied. Git's ignored paths are not enough (decision 18 above); git's rules alone hide tracked files they match (found with django on the real machine in R6: exceptions follow the rules) |
 | S2 | Both Windows clients, started windowless from the interactive session: 200 round trips of a 200-byte JSON line through `ssh … cat` without a loss, 1.5 – 2.2 ms each, 0.2 – 0.35 s to connect; exit 0 at once when stdin closes, when the remote command ends with stdin open, and when the server ends first. Started from inside an SSH session of the same Windows machine (no desktop) the client hangs after the channel closes: the relay keeps a kill timeout, and tests on a Windows guest run through an interactive scheduled task |
@@ -288,7 +291,7 @@ arrive within 60 s (not seen again). Not tested: git on both sides at once, `git
 
 | Id | Question | Needed by |
 |---|---|---|
-| S3, what is left | macOS Terminal with "Use Option as Meta key" off and its ⌘R selection (S3's part G2 measured the rest); iTerm2; dropping `usstyle` from `tmux.conf` (G2's proposal) to be applied and checked in WT and VTE. Also open: IDE terminals (VS Code, JetBrains), a terminal that sends Shift+Enter apart (kitty, Ghostty, WezTerm), the agents' streaming and scrolling once signed in on the server (S6), the cause of the DA1 answer typed into Claude on tmux 3.6 | R7 – R9 (the macOS client) |
+| S3, what is left | macOS Terminal with "Use Option as Meta key" off and its ⌘R selection (S3's part G2 measured the rest; the macOS side's check in R10); iTerm2; styled underlines in conhost, the IDE terminals and the Linux emulators other than VTE (part H: given back to Windows Terminal and VTE only). Also open: IDE terminals (VS Code, JetBrains), a terminal that sends Shift+Enter apart (kitty, Ghostty, WezTerm), the agents' streaming and scrolling once signed in on the server (S6), the cause of the DA1 answer typed into Claude on tmux 3.6 | R7 – R9 (the macOS client) |
 | S4, what is left | a laptop's sleep, idle CPU with an IDE open on the watched folder | R7 – R9 |
 | S6 | What is left of it, each needing a sign-in: Claude's sign-in in tmux over SSH, `codex login --device-auth`, agy's file token, the status line with the server CLI's path. Also not measured: Debian on a real logind system (a container has none) | R4, R5 |
 
@@ -1643,6 +1646,84 @@ Left for macOS and Linux and for R10's final part: their clients' screens expose
 macOS run of the Sandbox suite and the smoke checks; the test plans of the other OSes (R8, R9) get the same "Automated"
 table; README, CHANGELOG, wiki; the full runs on the three OSes and CI (the e2e workflow runs by hand).
 
+### R10, last part (Windows and Linux) — done 2026-12-12
+
+Everything of R10's last part but its macOS side (the macOS client, the macOS harness files, `docs/testing/macos`,
+Terminal.app), which has an entry of its own.
+
+What changed:
+
+- **Linux client after the merge**: the fallback rescans 1 s and 3 s after a server connects are gone; the card scans
+  when a server connects and on `state.changed`. A scan asked for while one runs now runs once more right after it
+  (`presentation/card/card_scans.py`, the timer's scan still dropped while one runs): the backend's `state.changed` for
+  a server's first answer can arrive while the scan that started the server's read is on its way, and was lost before.
+  Tests: a just-connected server's agents shown from `state.changed` alone over a fake backend (fails with the old
+  guard), the queueing, the timer, a failing scan, the connection rule.
+- **A server's agents and their sign-in** (found by REM-12 on Linux and macOS, the rule decided by the coordinator): a
+  server's accounts carry every agent's main subscription, signed in or not, so the main tile made a server's Codex
+  count as signed in and "+" on Settings › Subscriptions opened the folder form instead of the sign-in. For a server
+  the server's scan decides now; this computer keeps its rule (its scan, or the main tile). New agent on a server's main
+  Codex or Antigravity tile that the server's scan does not list as signed in launches with the sign-in flag (Codex's
+  device sign-in through `ssh -t`; its browser sign-in cannot reach a server). Windows (`SubscriptionRules`,
+  `CardRows.SignsInFirst`, `AccountRow.SignInFirst`) and Linux (`vm_subscriptions._is_signed_in`,
+  `card_rows.signs_in_first`, `AccountRow.sign_in_first`), with tests; the macOS client is its side's. REM-12's spec
+  asserted a `codex login` command that only a played backend could give: the real server-mode backend's sign-in
+  command is the server CLI's `run --agent codex --sign-in --device-auth` (as this computer's, SUB-28), which the spec
+  now checks. Found on the way, not changed (the coordinator's decision keeps it): on this computer too the main tile
+  makes Codex and Antigravity count as signed in, so "+" on Settings › Subscriptions offers "Add Codex subscription"
+  while Codex is not signed in (seen in a Linux sandbox with Codex signed out); the card's "+" (SUB-28) is not affected.
+- **Styled underlines** (S3 part H): `tmux.conf` version 2 claims `usstyle` for nobody; measured in Windows Terminal and
+  Ptyxis it changes four capabilities only and tmux 3.6 then draws no curly, double, dotted or dashed underline and no
+  underline colour, and all three agents' programs carry such underlines. The runner passes `attach
+  --styled-underlines` from Windows Terminal and VTE terminals (`StyledUnderlines`), and `attach` starts its tmux client
+  with `-T usstyle`; both terminals then draw every style right. Version 2 itself unchanged (a comment only). The
+  sandbox's played attach records the flag. Tests: the detection, both command lines, the CLI reading the flag.
+- **Fake server**: `dataFolder()` (a macOS real backend keeps macOS's data folder; REM-18's set-aside files).
+- **A `Host` alias as the address**: decided not to implement (Limits and risks: the alias's own options would need a
+  schema change or `ssh -G` at every configuration write, a typed refusal a protocol change); documented in the README,
+  the wiki and Limits and risks. An unresolvable alias fails at the host key as `unreachable` with ssh's words.
+- **CI**: Windows' smoke install checks `mutagen-ssh\ssh.exe` and `scp.exe`; e2e.yml's Linux job runs on ubuntu-26.04
+  with the harness image's packages (it installed GTK alone on 24.04, where the Python client's PyGObject 3.50 is not
+  available); two shellcheck notes fixed. actionlint 1.7.12 (with shellcheck) in one container: clean but for the
+  runner labels it does not know and an unused anchor.
+- **Docs**: README (Agents on a server, with the Terminal.app notes), CHANGELOG (the next release's section, its version
+  and date left for the release), the wiki's pages (written outside the repository for the owner to publish), the
+  Linux plan's "Automated" table, the harness docs, AGENTS.md, ui.md, S3 part H, this plan's last section.
+
+Verified:
+
+- **Linux e2e** on the Ubuntu 26.04 VM (GNOME, the test build, one worker, the tree after every change of this part):
+  the whole suite 76 passed, 3 skipped, 10.1 min (the earlier suite, the 6 remote smoke checks and all 24 remote specs,
+  REM-12's sign-in and REM-13's installs with the real server-mode backend). Before the fixes: 75 passed, 1 failed (REM-12's
+  sign-in, the rule above), then 76 passed with REM-12 failing on the command's shape only. The Linux client's pytest
+  there with GTK and a display: 1419 passed. The VM user's tray and agents' folders: checksums equal before and after
+  but for `~/.codex`'s own logs, written by that user's Codex app-server daemon (started with the desktop session
+  before this work).
+- **Windows e2e** on the Windows 11 VM (the test build, one worker, the same final tree): the whole suite 77 passed, 2
+  skipped (REM-12's sign-in and REM-13's installs: the played backend), 15.7 min. One full run, as agreed: R10's second
+  part showed three in a row on this VM.
+- **Unit suites on this host** (Windows): Core 1049, CLI 101, Sandbox 156, WinUI 364; the Linux client's pytest 1407
+  passed and 3 skipped, ruff check and format clean, pyright strict 0 errors; the e2e project's typecheck clean.
+- **Docker** (from Windows, Ryuk off, the servers' containers at 2 CPUs and 2 GiB, one class at a time, the classes
+  whose code or covered code changed since they last ran): FolderSyncTests on debian:12-slim passed (6 min),
+  RemoteAgentsTests passed (3 min), RemoteSessionsTests on ubuntu:26.04 passed once in four runs: in the other three
+  its step "the agent ends by itself: the runner ends with 0" got OpenSSH for Windows 9.5p2's crash code at ssh.exe's
+  exit (`0xC0000005`, `0xC0000374` twice), with and without `--styled-underlines` (with `WT_SESSION` in the test's
+  environment the runner passed the flag, the real `attach` gave tmux `-T usstyle`, and every step before the agent's own
+  end passed). The crash is R5's open item (Windows' ssh crashing at its exit; a session that ends by itself can leave
+  Windows Terminal's tab open with the code): this host showed it far more often than R5's runs did; not fixed here.
+  The tests' containers and images removed afterwards; no other container touched.
+- **tmux** (S3 part H): Windows Terminal 1.25 and Ptyxis 50.1 over `ssh -t` into tmux 3.6 with version 2, then with
+  `-T usstyle`; the scratch tmux, sshd, keys and windows removed from both VMs afterwards.
+
+Not done: the `linux-remote-*.png` screenshots still show the harness's paths (ui.md says why and what neutral ones
+need); open items of the stages beyond the Docker classes above (the coordinator narrowed this part: no
+`KillUserProcesses=yes` run, no new spec for REM-09 / REM-21, whose UI the existing specs `add-machine-existing` and
+`machines-page` already run against the fake server's "another build" on Windows and Linux); the crash above.
+For the macOS side: "+" on a server's Codex and New agent's sign-in first (the rule above), `dataFolder()`, REM-12's
+command check, and Terminal.app with `attach` unchanged (macOS Terminal names itself, so it never gets
+`--styled-underlines`: a session there looks as with version 2 alone).
+
 ### For R2, from S7
 
 The self-contained linux-x64 build of `master` was run in containers of Debian 12 and 13 and Ubuntu 22.04, 24.04 and
@@ -1685,3 +1766,52 @@ always include the GTK client and its desktop entry; Antigravity's update freeze
 | Package size | The two server archives (linux-x64 about 39.7 MB, linux-arm64 about 37.6 MB, already gzip-compressed) add about 77 MB to every package of the tray (decision 23). Measured 2026-12-11, the same tree with and without them (MB = 10^6 bytes): Windows zip 82.7 → 159.4, Linux tar.gz 40.2 → 117.0, macOS tar.gz 69.2 → 146.2; all without the JetBrains plugin (no JDK on the build machines), the Linux and macOS ones also without the VS Code extension. An install grows by the same 77 MB (Linux keeps it in the install in use only) |
 | `KillUserProcesses=yes` | An administrator's setting kills everything of a user at the last logout. Setup enables linger for the service user, and R5 starts tmux with `systemd-run --user --scope`: the one combination that survived (S6) |
 | Sign-in prompts | A server whose PAM asks for a one-time code under a prompt containing "password" would get the account password as its answer (not measured); the setup login prefers the password method, whose prompt is the client's own |
+| A `Host` alias as the address | Not resolved (R10's last part): the host-key read runs with `-F none` and stores the key under the typed name, while ssh checks it under the entry's `HostName`; the stored server would carry the alias as its `HostName`, which ssh does not resolve again, and the alias's own options (`ProxyJump`, `ProxyCommand`, `HostKeyAlias`, `Port`) would not reach the tray's `Host agents-tray-<id>` entry. The user types the host name or address (their configuration's options for it still apply to the setup login); an unresolvable alias fails at the host key as `unreachable` with ssh's "Could not resolve hostname". Supporting aliases needs those options stored per server (a schema change) or resolved through `ssh -G` at every configuration write, and a typed refusal for an alias needs a new `SetupFailureReason` (a protocol change) |
+
+## What is not verified
+
+For the whole feature, as of R10's last part. Each line says what would verify it.
+
+**Needs a person**
+
+- A person's sign-in on a server for each agent: Claude's `setup-token` and main login through `ssh -t`, Codex's device
+  sign-in, Antigravity's file token (S6's open part); the e2e specs reach the sign-in command only.
+- A real agent's replies, streaming and scrolling over `ssh -t` in tmux (the walks' agents had no sign-in there).
+- GNOME at 150 % scale for the Linux screens; the screens read by eye in both themes after R10's changes (the specs
+  read the models).
+- macOS Terminal's own selection with ⌘R and "Use Option as Meta key" off: measured by the macOS side in R10, not
+  repeated on these OSes.
+
+**Needs hardware or a system not here**
+
+- arm64 servers (the archive is built and packaged; no arm64 server was set up), and an arm64 local side for Linux.
+- Debian on a real systemd/logind system (Debian ran in containers only); `KillUserProcesses=yes` with the product's own
+  tmux start (S6 measured the mechanism by hand).
+- A server over a real WAN (only a local virtual network and containers): latencies, the terminal answer leak of S3
+  part D, Mutagen's behaviour over a slow link.
+- A laptop's sleep with sessions and folder mappings (S4), an IDE watching a mapped folder.
+- Terminals other than Windows Terminal, VTE's and macOS Terminal for styled underlines and keys (conhost, IDE
+  terminals, Konsole, kitty, Ghostty, WezTerm, Alacritty, foot, xterm, iTerm2: S3 part H gives them version 2 alone).
+- OpenSSH for Windows 10.x as the local client (9.5p2 measured), a keyboard-interactive-only server, a PAM one-time-code
+  prompt.
+
+**Needs CI or a release**
+
+- The workflows on GitHub: ci.yml's package jobs with the server part and Windows' `mutagen-ssh` check, e2e.yml on the
+  three hosted runners (its Linux job moved to ubuntu-26.04 with the Python client's packages in R10's last part),
+  remote.yml's classes (RelayTests, SetupFlowTests, SetupLoginTests, SetupRecoveryTests, RemoteAgentsTests). actionlint
+  1.7.12 passes them but for the runner labels it does not know (`ubuntu-26.04`, `xcode-27`) and an unused anchor
+  (`install-workload`).
+- RemoteSessionsTests and FolderSyncTests run on Windows only (a Windows pseudo console drives the local runner); a Unix
+  twin of `PseudoConsole` would let remote.yml run them.
+- An update from a real older release's server part (REM-09 / REM-21 run against the fake server's "another build" and
+  R9's made-older part only); `install.ps1` / `deploy-macos.sh` over a real install with the server part.
+
+**Known problem, open**: OpenSSH for Windows 9.5p2 crashes at its exit after a session that ended by itself, so the
+local runner reports a crash code and Windows Terminal's tab stays open with it instead of closing (R5's open item;
+RemoteSessionsTests' step for it failed in 3 of 4 runs on this host in R10's last part). A `--status` check of the
+session after a non-zero exit would tell a session's own end from a lost connection; OpenSSH for Windows 10.x is not
+measured.
+
+**Known limits, by decision** (see Limits and risks): a `Host` alias as the address; local MCP servers, browser,
+clipboard images and dev-server ports from the server; Mutagen's pace; submodules' history and LFS.

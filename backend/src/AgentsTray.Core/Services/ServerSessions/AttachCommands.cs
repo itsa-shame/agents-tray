@@ -16,6 +16,12 @@ public static class AttachCommands
     /// <summary><c>attach</c>: create the session when none runs (a new launch); without it, attach only.</summary>
     public const string NewFlag = "--new";
 
+    /// <summary>
+    ///     <c>attach</c>: the local terminal draws styled underlines; tmux's client gets <c>-T usstyle</c>
+    ///     (<see cref="Tmux.StyledUnderlines" />).
+    /// </summary>
+    public const string StyledUnderlinesFlag = "--styled-underlines";
+
     /// <summary><c>run</c> on a server, started by <c>attach</c>: the launch of the tmux session it serves.</summary>
     public const string ServerLaunchOption = "--server-launch";
 
@@ -28,11 +34,12 @@ public static class AttachCommands
     /// <summary>
     ///     What the local runner's ssh runs: the server's CLI (by its path in the service user's home, where ssh starts the
     ///     command, as the relay's) attaching to the launch's session, creating it in <paramref name="serverFolder" /> for a
-    ///     new launch.
+    ///     new launch; with <paramref name="styledUnderlines" /> when the local terminal draws them.
     /// </summary>
-    public static RemoteCommand ForSsh(string launch, string? serverFolder, RunRequest request)
+    public static RemoteCommand ForSsh(string launch, string? serverFolder, RunRequest request, bool styledUnderlines)
     {
         List<string> words = [ServerLayout.Cli, Attach, launch];
+        if (styledUnderlines) words.Add(StyledUnderlinesFlag);
         if (serverFolder is not null) words.AddRange([NewFlag, "--cwd", serverFolder]);
         words.AddRange(AgentWords(request));
         return RemoteCommand.Exec([.. words]);

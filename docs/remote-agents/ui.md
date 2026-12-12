@@ -265,8 +265,9 @@ The same screens, ids and texts in `frontend/linux` (Python, GTK 4 + libadwaita)
   would show its own "(None)" in the system's language. Sync now keeps its whole text; the copy's path beside it wraps.
 - A server that becomes connected starts a scan at once (it starts the backend's read of the server; the answer that
   brings the server's agents raises `state.changed`, on which the card scans again) instead of waiting for the timer's
-  next one (10 s with the card closed). For a backend that does not raise it yet, `_fallback_rescans` in
-  `ui/controller_machines.py` scans twice more, 1 s and 3 s later: one edit removes it.
+  next one (10 s with the card closed). A scan asked for while one runs is run once more right after it
+  (`presentation/card/card_scans.py`): that `state.changed` can reach the client while the scan that started the
+  server's read is still on its way. The timer's scan is dropped while one runs, as before.
 - The test engine reports what the specs compare as WinUI's engine does: a card button's `kind` (`Accent`, `Standard`,
   …; Update is `Accent` while the server part needs it), the password box's `type` as `PasswordBox`; it fills a
   multi-line box (own patterns, a `Gtk.TextView`) through its buffer and reads it as the box's `text`.
@@ -275,7 +276,12 @@ The same screens, ids and texts in `frontend/linux` (Python, GTK 4 + libadwaita)
 - The card's attaching ring is a `Gtk.Spinner`; the detached mark and the server mark are the same stroke icons
   (`design/icons.py`: `SERVER`, `DETACHED`, `PENDING`).
 - No `--screenshots` run on Linux: the `linux-remote-*.png` images are the test engine's captures of the windows in a
-  sandbox against the harness's fake server (made-up data: build box at 203.0.113.10).
+  sandbox against the harness's fake server (made-up data: build box at 203.0.113.10). They show the sandbox's own
+  paths (`/tmp/at-e2e/…` for the key, the folder and the server's copy) and the test machine's name: the harness puts
+  the person's home, the folders and the fake server's home under the sandbox, and on Linux the real server-mode backend
+  reports the fake home's paths. Neutral paths need a screenshot mode of the client's own (a made-up backend, as
+  `--screenshots` on Windows and macOS) or a harness run whose sandbox home is `/home/user` and whose played server
+  names its home `/home/agents-tray` on Linux as on Windows.
 
 ![machines](../screenshots/linux-remote-machines-dark.png) ![folder](../screenshots/linux-remote-folder-dark.png)
 ![card](../screenshots/linux-remote-card-dark.png) ![unreachable](../screenshots/linux-remote-card-unreachable-dark.png)

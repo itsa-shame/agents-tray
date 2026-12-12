@@ -112,7 +112,7 @@ test.describe('Remote agents: folders', () => {
         await arrives(path.join(repo, 'k2'), 'a file there\n');
         await waitForFolder(api, repo, (state) => state.conflicts.length === 0 && state.activity === 'inStep', 60_000);
         await machines.waitForFolderState(repo, (state) => state === 'in step');
-        const aside = path.join(server.home, '.local', 'share', 'AgentsTray', 'folders', 'aside');
+        const aside = path.join(server.dataFolder(), 'folders', 'aside');
         const setAside = filesUnder(aside).map((file) => fs.readFileSync(file, 'utf8'));
         expect(setAside).toEqual(expect.arrayContaining(['changed there\n', 'made there\n']));
       });

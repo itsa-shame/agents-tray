@@ -34,6 +34,13 @@ public sealed record AccountRow(
     public string? MachineId { get; init; }
 
     /// <summary>
+    ///     A server's main Codex or Antigravity subscription whose agent that server's scan does not list as signed in:
+    ///     "New agent" runs the agent's own sign-in there (Codex's device sign-in through <c>ssh -t</c>), since its
+    ///     browser sign-in cannot reach the server (<see cref="Helpers.CardRows.SignsInFirst" />).
+    /// </summary>
+    public bool SignInFirst { get; init; }
+
+    /// <summary>
     ///     The subscription across machines (<see cref="SubscriptionKeys" />: its id on this computer): what the card keys
     ///     the tile, its look, its selection and its launch method by.
     /// </summary>
@@ -144,10 +151,10 @@ public sealed record AccountRow(
 
     public bool HasPlan => Plan.Length > 0;
 
-    /// <summary>"New agent" with this tile selected: its agent, on this subscription.</summary>
+    /// <summary>"New agent" with this tile selected: its agent, on this subscription; its sign-in first where it needs one.</summary>
     public LaunchRequest NewAgentRequest(string folder)
     {
-        return new LaunchRequest(folder, Id, null, Agent) { MachineId = MachineId };
+        return new LaunchRequest(folder, Id, null, Agent, SignInFirst) { MachineId = MachineId };
     }
 
     private LimitRow? Busiest(LimitWindow window)

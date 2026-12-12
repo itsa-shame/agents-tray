@@ -20,15 +20,24 @@ public sealed class AttachPlayer(ServerSession session)
 {
     public const int SessionGone = 4;
 
+    private const string NewFlag = "--new";
+
+    /// <summary>The local terminal draws styled underlines: the real attach gives its tmux client <c>-T usstyle</c>.</summary>
+    private const string StyledUnderlinesFlag = "--styled-underlines";
+
     public async Task<int> RunAsync(IReadOnlyList<string> words)
     {
         var launch = words.Count > 0 ? words[0] : "";
         var rest = words.Skip(1).ToList();
-        var create = rest.Contains("--new");
+        var create = rest.Contains(NewFlag);
+        var styled = rest.Contains(StyledUnderlinesFlag);
         var folder = Arguments.ValueAfter(rest, "--cwd");
         var agent = Arguments.ValueAfter(rest, "--agent") ?? "claude";
         var account = Arguments.ValueAfter(rest, "--account") ?? "main";
-        session.Record("attach", new JsonObject { ["launch"] = launch, ["new"] = create, ["agent"] = agent, ["account"] = account });
+        session.Record("attach", new JsonObject
+        {
+            ["launch"] = launch, ["new"] = create, ["agent"] = agent, ["account"] = account, ["styledUnderlines"] = styled
+        });
         if (!session.Terminal)
         {
             session.Error("agents-tray: attach needs a terminal: run it through ssh -t.");
@@ -87,7 +96,7 @@ public sealed class AttachPlayer(ServerSession session)
     {
         for (var i = 0; i < rest.Count; i++)
         {
-            if (rest[i] is "--new") continue;
+            if (rest[i] is NewFlag or StyledUnderlinesFlag) continue;
             if (rest[i] is "--cwd")
             {
                 i++;

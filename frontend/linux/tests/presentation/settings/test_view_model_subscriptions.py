@@ -145,6 +145,23 @@ def test_escape_closes_an_open_form_first() -> None:
     run(scenario)
 
 
+def test_on_this_computer_the_main_codex_tile_counts_as_signed_in_as_before() -> None:
+    """This computer's rule is unchanged: its scan, or the main subscription's tile (a server's is its scan only:
+    test_view_model_machines)."""
+
+    async def scenario() -> None:
+        actions = FakeSettingsActions(seeds=(CONFIG_SEED, SKILLS_SEED))
+        opened = open_settings(actions)
+        show(opened, tiles=(MAIN, CODEX), installed=(AgentKind.CLAUDE, AgentKind.CODEX), signed_in=(AgentKind.CLAUDE,))
+        view_model = opened.view_model
+
+        view_model.choose_agent_type(AgentKind.CODEX)
+
+        assert view_model.add_tip == "Add Codex subscription"
+
+    run(scenario)
+
+
 def test_codex_signs_in_first_then_adds_subscriptions_in_folders() -> None:
     async def scenario() -> None:
         actions = FakeSettingsActions(seeds=(CONFIG_SEED, SKILLS_SEED))

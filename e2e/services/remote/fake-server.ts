@@ -166,6 +166,16 @@ export class FakeServer {
     return isWindows ? `${WINDOWS_HOME}/${relative.replace(/\\/g, '/')}` : path.join(this.home, relative);
   }
 
+  /**
+   * The server backend's data folder on this disk (its `folders/aside`…): a Linux server's `~/.local/share/AgentsTray`,
+   * as the played backend (Windows) and Linux's real one keep it; on macOS the real server-mode backend runs on the Mac
+   * and keeps macOS's `~/Library/Application Support/AgentsTray` (AppPaths).
+   */
+  dataFolder(): string {
+    const base = process.platform === 'darwin' ? ['Library', 'Application Support'] : ['.local', 'share'];
+    return path.join(this.home, ...base, 'AgentsTray');
+  }
+
   /** The file on this disk that a server path names. */
   onDisk(serverPath: string): string {
     if (!isWindows) return serverPath;

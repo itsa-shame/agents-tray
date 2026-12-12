@@ -9,6 +9,7 @@ using AgentsTray.Core.Services.Remote.Config;
 using AgentsTray.Core.Services.Remote.Models;
 using AgentsTray.Core.Services.Remote.Ssh;
 using AgentsTray.Core.Services.ServerSessions;
+using AgentsTray.Core.Services.ServerSessions.Tmux;
 using AgentsTray.Domain.Processes;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Models;
@@ -90,7 +91,8 @@ internal sealed class ServerSessionRun(AppPaths paths, ILogger logger)
         var ssh = SshExecutable.Find(SshExecutable.Ssh)
                   ?? throw new CommandFailure("OpenSSH's ssh is not installed on this computer.");
         var target = new SshTarget(paths.SshConfigFile, SshConfigText.HostOf(machine));
-        return SshCommandLine.Attach(ssh, target, AttachCommands.ForSsh(launch, serverFolder, request));
+        var styled = StyledUnderlines.Drawn(Environment.GetEnvironmentVariable);
+        return SshCommandLine.Attach(ssh, target, AttachCommands.ForSsh(launch, serverFolder, request, styled));
     }
 
     /// <summary>ssh in this terminal (its input, output and size are the session's).</summary>
