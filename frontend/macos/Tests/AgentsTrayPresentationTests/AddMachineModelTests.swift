@@ -71,6 +71,8 @@ struct AddMachineModelTests {
         #expect(form.keyFile == "/Users/user/.ssh/admin_key")
         #expect(form.steps.map(\.step.wireName) == ["Server", "HostKey", "Access", "Check", "Install"])
         #expect(form.steps[0].isCurrent && !form.steps[1].isCurrent)
+        #expect(form.steps.flatMap(\.shownTexts) == ["1", "Server", "2", "Host key", "3", "Access", "4", "Check", "5",
+                                                     "Install"])
     }
 
     @Test func theHostKeyIsShownThenTrustedAndAMovedKeyIsShownAgain() async {
@@ -93,6 +95,8 @@ struct AddMachineModelTests {
         await form.trust()
         #expect(form.step == .access)
         #expect(form.steps[1].isDone)
+        // A done step shows a check mark instead of its number.
+        #expect(form.steps.flatMap(\.shownTexts).prefix(5) == ["Server", "Host key", "3", "Access", "4"])
     }
 
     @Test func backFromAccessShowsTheKeyJustTrustedAsTrustedAndGoesOnWithoutAskingAgain() async {

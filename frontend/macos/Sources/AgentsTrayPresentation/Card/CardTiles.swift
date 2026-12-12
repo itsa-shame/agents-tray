@@ -8,6 +8,14 @@ import AgentsTrayProtocol
 enum CardTiles {
     /// `apps`: the launch methods found (each tile's icon and tip line); nil while they are not known. `machines`: the
     /// stored servers (a server's tile names its machine and is unavailable while the machine is not connected).
+    /// A server's main Codex or Antigravity subscription its scan does not report signed in: New agent there starts
+    /// the agent's sign-in (a server's accounts carry each agent's main one, signed in or not). This computer's are
+    /// started as they are.
+    static func needsSignIn(_ account: Account, _ snapshot: SessionsSnapshot) -> Bool {
+        !account.isLocal && account.isMain && (account.agent == .codex || account.agent == .antigravity)
+            && !snapshot.signedIn(on: account.machineId).contains(account.agent)
+    }
+
     static func rows(_ snapshot: SessionsSnapshot, state: PublishedState, texts: Texts, showAgent: Bool,
                      apps: LaunchAppsSnapshot? = nil, machines: [Machine] = []) -> [AccountRow]
     {
@@ -28,6 +36,7 @@ enum CardTiles {
                 var row = CardRows.account(account, planLabel: plan, usage: usage, isDefault: isDefault, texts: texts,
                                            now: snapshot.now, showAgent: showAgent, machineName: machine?.name ?? "")
                 row.isAvailable = account.isLocal || MachineStates.isAvailable(machine)
+                row.needsSignIn = Self.needsSignIn(account, snapshot)
                 row.unavailableText = row.isAvailable ? "" : machine.map { MachineStates.unavailableText($0, texts) } ?? ""
                 row.configName = config
                 row.configTip = config.isEmpty ? "" : Texts.format(texts.configurationTip, config)

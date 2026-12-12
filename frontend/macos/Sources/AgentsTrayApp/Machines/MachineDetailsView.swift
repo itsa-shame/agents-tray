@@ -48,11 +48,11 @@ struct MachineDetailsView: View {
             if model.updateNeeded {
                 Button(texts.updateMachine, action: update).buttonStyle(.borderedProminent).disabled(!model.canUpdate)
                     .control("machine-update", text: texts.updateMachine, enabled: model.canUpdate,
-                             state: ["isAccent": true], actions: ControlActions(click: update))
+                             state: ["kind": .string("Accent")], actions: ControlActions(click: update))
             } else {
                 Button(texts.updateMachine, action: update).disabled(!model.canUpdate)
                     .control("machine-update", text: texts.updateMachine, enabled: model.canUpdate,
-                             state: ["isAccent": false], actions: ControlActions(click: update))
+                             state: ["kind": .string("Standard")], actions: ControlActions(click: update))
             }
             Button(texts.cleanMachine) { model.clean() }.disabled(!model.canClean)
                 .control("machine-clean", text: texts.cleanMachine, enabled: model.canClean,

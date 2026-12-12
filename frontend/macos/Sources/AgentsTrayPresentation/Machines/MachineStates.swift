@@ -7,6 +7,16 @@ public enum StateLevel: Sendable, Hashable {
     case busy
     case caution
     case critical
+
+    /// The level as the other clients name it (C#'s StateLevel member): `Normal`, `Busy`, `Caution`, `Critical`.
+    public var wireName: String {
+        switch self {
+        case .normal: "Normal"
+        case .busy: "Busy"
+        case .caution: "Caution"
+        case .critical: "Critical"
+        }
+    }
 }
 
 /// What the screens say about a machine's link (docs/protocol/types.md, MachineConnection): the state in a word, the

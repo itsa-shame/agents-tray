@@ -63,6 +63,9 @@ public struct AccountRow: Sendable, Hashable, Identifiable {
     public var isAvailable = true
     /// "build box is not connected: unreachable"; "" while it is available.
     public var unavailableText = ""
+    /// A server's main Codex or Antigravity subscription its scan does not report signed in: New agent starts the
+    /// agent's sign-in there (`CardTiles.needsSignIn`).
+    public var needsSignIn = false
 
     public var hasConfig: Bool { !configName.isEmpty }
     public var isServer: Bool { !isLocal }
@@ -108,7 +111,7 @@ public struct AccountRow: Sendable, Hashable, Identifiable {
 
     /// "New agent" with this tile selected: its agent, on this subscription.
     public func newAgentRequest(folder: String) -> LaunchRequest {
-        LaunchRequest(folder: folder, accountId: id, agent: agent, machineId: machineId)
+        LaunchRequest(folder: folder, accountId: id, agent: agent, signIn: needsSignIn, machineId: machineId)
     }
 
     private func busiest(_ window: LimitWindow) -> LimitRow? {
