@@ -236,6 +236,21 @@ public class AddMachineViewModelTests
     }
 
     [Fact]
+    public void The_agents_sudo_is_asked_for_only_when_ticked()
+    {
+        _actions.Run = new TaskCompletionSource<MachineRunOutcome>();
+        var form = AtAccess();
+        Assert.False(form.AgentsSudo);
+
+        form.ToggleAgentsSudoCommand.Execute(null);
+        form.CheckCommand.Execute(null);
+        form.SetUpCommand.Execute(null);
+
+        Assert.True(form.AgentsSudo);
+        Assert.True(_actions.SetUps.Single().Request.AgentsSudo);
+    }
+
+    [Fact]
     public void A_failed_setup_retries_from_the_server_step_with_the_password_typed_again()
     {
         _actions.Run = new TaskCompletionSource<MachineRunOutcome>();

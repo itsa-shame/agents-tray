@@ -2,7 +2,10 @@ using AgentsTray.WinUI.Components.Card.Helpers;
 
 namespace AgentsTray.WinUI.Components.Card.ViewModels;
 
-/// <summary>"New agent" while an agent is on its way: busy from the launch's answer until <c>launch.settled</c>.</summary>
+/// <summary>
+///     "New agent" while an agent is on its way: busy from the launch's answer until <c>launch.settled</c>, with a button
+///     that cancels it.
+/// </summary>
 public sealed partial class CardViewModel
 {
     private IReadOnlyList<Domain.Folders.FolderState> _folders = [];
@@ -29,6 +32,21 @@ public sealed partial class CardViewModel
 
     /// <summary>"New agent"'s tooltip: what it starts, or that an agent is opening.</summary>
     public string NewAgentButtonTip => IsLaunching ? T.NewAgentOpening : NewAgentTip;
+
+    /// <summary>
+    ///     Gives up every launch the card waits on: the card stops waiting now, the backend stops the server's wait for a
+    ///     folder's first copy (and that unfinished copy's mapping) or a terminal that has not run its agent yet.
+    /// </summary>
+    public void CancelLaunches()
+    {
+        var ids = _launches.Pending.Keys.ToList();
+        if (ids.Count == 0) return;
+
+        _launchWait = null;
+        ShowLaunches(_launches with { Pending = _launches.Pending.Clear() });
+        ShowAccounts(Accounts.Select(item => item.Row).ToList());
+        _actions?.CancelLaunches(ids);
+    }
 
     public void LaunchStarted(string id, DateTimeOffset now)
     {

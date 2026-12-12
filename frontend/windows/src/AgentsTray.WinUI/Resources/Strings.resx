@@ -33,6 +33,9 @@
     <data name="NewAgentOpening" xml:space="preserve">
     <value>Opening the agent…</value>
   </data>
+    <data name="CancelLaunch" xml:space="preserve">
+    <value>Cancel the launch</value>
+  </data>
     <data name="ChooseFolder" xml:space="preserve">
     <value>Choose folder…</value>
   </data>
@@ -705,6 +708,21 @@
     <data name="HideFolder" xml:space="preserve">
     <value>Hide folder</value>
   </data>
+    <data name="SearchFolders" xml:space="preserve">
+    <value>Search folders</value>
+  </data>
+    <data name="NoFolderMatches" xml:space="preserve">
+    <value>No folder matches</value>
+  </data>
+    <data name="LaunchFoldersTitle" xml:space="preserve">
+    <value>Folders in New agent in</value>
+  </data>
+    <data name="LaunchFoldersHelp" xml:space="preserve">
+    <value>The folders "New agent in" offers: the default one, the last and the recent ones. Untick a folder to leave it out (the arrow's menu hides one too); the default folder always stays.</value>
+  </data>
+    <data name="ColumnLastUsed" xml:space="preserve">
+    <value>Last used</value>
+  </data>
     <data name="HistorySettingsMenu" xml:space="preserve">
     <value>History settings…</value>
   </data>
@@ -1042,7 +1060,7 @@
     <value>Edit configurations…</value>
   </data>
     <data name="SearchWordsConfigurations" xml:space="preserve">
-    <value>configuration configurations run flag flags argument arguments option options environment variable variables env profile</value>
+    <value>configuration configurations run flag flags argument arguments option options environment variable variables env profile telemetry analytics privacy error reports</value>
   </data>
     <data name="FlagClaudeModel" xml:space="preserve">
     <value>Model for the session: an alias (fable, opus, sonnet) or a model's full name.</value>
@@ -1271,6 +1289,24 @@
   </data>
     <data name="TrayVariableAgyCliDisableAutoUpdate" xml:space="preserve">
     <value>Keeps the Antigravity CLI from updating itself.</value>
+  </data>
+    <data name="TelemetryField" xml:space="preserve">
+      <value>Telemetry:</value>
+  </data>
+    <data name="TelemetryHelp" xml:space="preserve">
+      <value>Ticked: the tray turns this off in every launch of the agent on this computer. All of it is ticked until you untick it; agents on a server always start with it off. The agent's own settings and your environment are not changed.</value>
+  </data>
+    <data name="TelemetryClaudeTelemetry" xml:space="preserve">
+      <value>Usage telemetry, with feature-flag fetching and the "How is Claude doing?" survey</value>
+  </data>
+    <data name="TelemetryClaudeErrorReports" xml:space="preserve">
+      <value>Error reports</value>
+  </data>
+    <data name="TelemetryCodexAnalytics" xml:space="preserve">
+      <value>Analytics (metrics exporters you set up under otel stay)</value>
+  </data>
+    <data name="TelemetryAntigravityNote" xml:space="preserve">
+      <value>The Antigravity CLI keeps this choice with your account, and the tray cannot pass it at launch: open /config in the CLI and turn off Enable Telemetry.</value>
   </data>
     <data name="ConfigurationTip" xml:space="preserve">
     <value>Configuration: {0}</value>
@@ -1656,6 +1692,15 @@
     <data name="AgentsNote" xml:space="preserve">
     <value>The server is for your own agents. The providers' terms — who may use the account and from where — apply there as they do on this computer.</value>
   </data>
+    <data name="AgentsRightsField" xml:space="preserve">
+    <value>Agents' rights</value>
+  </data>
+    <data name="AgentsSudo" xml:space="preserve">
+    <value>Agents may use sudo without a password</value>
+  </data>
+    <data name="AgentsSudoHelp" xml:space="preserve">
+    <value>Packages from the server's repositories the agents install either way, through the tray's helper, once you allow it in their terminal. Ticked, they can run anything as root the same way: for a server that serves agents only.</value>
+  </data>
     <data name="CheckServer" xml:space="preserve">
     <value>Check the server</value>
   </data>
@@ -1775,6 +1820,12 @@
   </data>
     <data name="HideOutput" xml:space="preserve">
     <value>Hide output</value>
+  </data>
+    <data name="CopyOutput" xml:space="preserve">
+    <value>Copy the output</value>
+  </data>
+    <data name="CopyError" xml:space="preserve">
+    <value>Copy the error</value>
   </data>
     <data name="RunTakesMinutes" xml:space="preserve">
     <value>This takes a few minutes: packages and the agents' installers download from the internet.</value>

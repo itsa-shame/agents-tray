@@ -27,6 +27,9 @@ public sealed partial class CardViewModel
     private bool _canStartAgent = true;
     private string _launchNote = "";
     private (string Placeholder, LaunchRequest Request)? _launchWait;
+    private bool _isLaunchCopying;
+    private bool _isLaunchCopyUnmeasured;
+    private double _launchCopyPercent;
     private IReadOnlyList<Machine> _machines = [];
 
     /// <summary>The machines as the backend last told them (the tiles' and rows' marks; set by the shell).</summary>
@@ -61,6 +64,27 @@ public sealed partial class CardViewModel
     }
 
     public bool HasLaunchNote => LaunchNote.Length > 0;
+
+    /// <summary>A launch on a server waits for its folder: the bar under the note shows the first copy.</summary>
+    public bool IsLaunchCopying
+    {
+        get => _isLaunchCopying;
+        private set => Set(ref _isLaunchCopying, value);
+    }
+
+    /// <summary>How far the first copy is, 0 to 100 (by bytes when their total is known, else by files).</summary>
+    public double LaunchCopyPercent
+    {
+        get => _launchCopyPercent;
+        private set => Set(ref _launchCopyPercent, value);
+    }
+
+    /// <summary>No total known yet (the copy is being prepared or counted): the bar runs without a value.</summary>
+    public bool IsLaunchCopyUnmeasured
+    {
+        get => _isLaunchCopyUnmeasured;
+        private set => Set(ref _isLaunchCopyUnmeasured, value);
+    }
 
     /// <summary>A conflicts mark was clicked: the settings open on that folder.</summary>
     public event EventHandler<FolderState>? FolderRequested;
@@ -147,19 +171,27 @@ public sealed partial class CardViewModel
         return FolderStates.Percent(folder.Progress) ?? 0;
     }
 
-    /// <summary>The launch line's note: a first copy's progress, else why the selected server cannot be reached.</summary>
+    /// <summary>
+    ///     The launch line's note: a first copy's progress with its bar, else why the selected server cannot be reached.
+    /// </summary>
     private void ShowLaunchNote(AccountRow? selected)
     {
         var waited = WaitedFolder();
         if (waited is not null && FolderStates.IsBeforeFirstPassEnd(waited))
         {
             var name = MachineNameOf(waited.MachineId);
-            LaunchNote = waited.Activity == FolderActivity.FirstPass
+            var copying = waited.Activity == FolderActivity.FirstPass;
+            LaunchNote = copying
                 ? Texts.Fill(T.LaunchCopying, name, FolderStates.Progress(waited.Progress, T) ?? T.FolderCopying)
                 : Texts.Fill(T.LaunchPreparing, name);
+            var percent = copying ? FolderStates.Percent(waited.Progress) : null;
+            LaunchCopyPercent = percent ?? 0;
+            IsLaunchCopyUnmeasured = percent is null;
+            IsLaunchCopying = true;
             return;
         }
 
+        IsLaunchCopying = false;
         LaunchNote = selected is { IsAvailable: false } ? selected.UnavailableText : "";
     }
 

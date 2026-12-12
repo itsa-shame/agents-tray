@@ -33,6 +33,9 @@
     <data name="NewAgentOpening" xml:space="preserve">
     <value>Агент открывается…</value>
   </data>
+    <data name="CancelLaunch" xml:space="preserve">
+    <value>Отменить запуск</value>
+  </data>
     <data name="ChooseFolder" xml:space="preserve">
     <value>Выбрать папку…</value>
   </data>
@@ -705,6 +708,21 @@
     <data name="HideFolder" xml:space="preserve">
     <value>Скрыть папку</value>
   </data>
+    <data name="SearchFolders" xml:space="preserve">
+    <value>Поиск папок</value>
+  </data>
+    <data name="NoFolderMatches" xml:space="preserve">
+    <value>Ни одна папка не подходит</value>
+  </data>
+    <data name="LaunchFoldersTitle" xml:space="preserve">
+    <value>Папки в New agent in</value>
+  </data>
+    <data name="LaunchFoldersHelp" xml:space="preserve">
+    <value>Папки, которые предлагает «New agent in»: папка по умолчанию, последняя и недавние. Снимите галочку, чтобы убрать папку из списка (то же делает значок в меню стрелки); папка по умолчанию остаётся всегда.</value>
+  </data>
+    <data name="ColumnLastUsed" xml:space="preserve">
+    <value>Использовалась</value>
+  </data>
     <data name="HistorySettingsMenu" xml:space="preserve">
     <value>Настройки истории…</value>
   </data>
@@ -1042,7 +1060,7 @@
     <value>Изменить конфигурации…</value>
   </data>
     <data name="SearchWordsConfigurations" xml:space="preserve">
-    <value>конфигурация конфигурации флаг флаги аргумент аргументы опция опции переменная переменные окружение профиль</value>
+    <value>конфигурация конфигурации флаг флаги аргумент аргументы опция опции переменная переменные окружение профиль телеметрия аналитика приватность отчёты ошибки</value>
   </data>
     <data name="FlagClaudeModel" xml:space="preserve">
     <value>Модель сессии: псевдоним (fable, opus, sonnet) или полное имя модели.</value>
@@ -1271,6 +1289,24 @@
   </data>
     <data name="TrayVariableAgyCliDisableAutoUpdate" xml:space="preserve">
     <value>Не даёт Antigravity CLI обновляться самому.</value>
+  </data>
+    <data name="TelemetryField" xml:space="preserve">
+      <value>Телеметрия:</value>
+  </data>
+    <data name="TelemetryHelp" xml:space="preserve">
+      <value>Отмечено: трей отключает это при каждом запуске агента на этом компьютере. Всё отмечено, пока вы не снимете галочку; агенты на сервере всегда запускаются с отключённой телеметрией. Настройки самого агента и ваше окружение не меняются.</value>
+  </data>
+    <data name="TelemetryClaudeTelemetry" xml:space="preserve">
+      <value>Телеметрия использования, вместе с загрузкой feature flags и опросом «How is Claude doing?»</value>
+  </data>
+    <data name="TelemetryClaudeErrorReports" xml:space="preserve">
+      <value>Отчёты об ошибках</value>
+  </data>
+    <data name="TelemetryCodexAnalytics" xml:space="preserve">
+      <value>Аналитика (экспорт метрик, настроенный вами в otel, остаётся)</value>
+  </data>
+    <data name="TelemetryAntigravityNote" xml:space="preserve">
+      <value>Antigravity CLI хранит этот выбор в аккаунте, и трей не может передать его при запуске: откройте /config в CLI и выключите Enable Telemetry.</value>
   </data>
     <data name="ConfigurationTip" xml:space="preserve">
     <value>Конфигурация: {0}</value>
@@ -1656,6 +1692,15 @@
     <data name="AgentsNote" xml:space="preserve">
     <value>Сервер — для ваших собственных агентов. Условия провайдеров — кто может пользоваться учётной записью и откуда — действуют там так же, как на этом компьютере.</value>
   </data>
+    <data name="AgentsRightsField" xml:space="preserve">
+    <value>Права агентов</value>
+  </data>
+    <data name="AgentsSudo" xml:space="preserve">
+    <value>Агенты могут использовать sudo без пароля</value>
+  </data>
+    <data name="AgentsSudoHelp" xml:space="preserve">
+    <value>Пакеты из репозиториев сервера агенты ставят в любом случае, через помощника трея, после вашего разрешения в их терминале. С этой галочкой они так же могут выполнить что угодно от root: для сервера, который служит только агентам.</value>
+  </data>
     <data name="CheckServer" xml:space="preserve">
     <value>Проверить сервер</value>
   </data>
@@ -1775,6 +1820,12 @@
   </data>
     <data name="HideOutput" xml:space="preserve">
     <value>Скрыть вывод</value>
+  </data>
+    <data name="CopyOutput" xml:space="preserve">
+    <value>Скопировать вывод</value>
+  </data>
+    <data name="CopyError" xml:space="preserve">
+    <value>Скопировать ошибку</value>
   </data>
     <data name="RunTakesMinutes" xml:space="preserve">
     <value>Это займёт несколько минут: пакеты и установщики агентов скачиваются из интернета.</value>

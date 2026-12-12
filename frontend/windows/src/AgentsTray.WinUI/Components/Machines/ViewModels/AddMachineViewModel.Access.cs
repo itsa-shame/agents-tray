@@ -56,6 +56,18 @@ public sealed partial class AddMachineViewModel
 
     public bool HasRequiredAgentNote => IsEmbedded;
 
+    /// <summary>
+    ///     The agents may run anything as root without a password (the setup's sudoers rule): off unless ticked. Packages
+    ///     from the server's repositories they install either way, through the helper.
+    /// </summary>
+    public bool AgentsSudo
+    {
+        get => _agentsSudo;
+        private set => Set(ref _agentsSudo, value);
+    }
+
+    public ICommand ToggleAgentsSudoCommand { get; }
+
     public ICommand ChooseKeyCommand { get; }
     public ICommand NewKeyCommand { get; }
 
@@ -65,6 +77,7 @@ public sealed partial class AddMachineViewModel
     private readonly HashSet<AgentKind> _chosenAgents;
     private readonly ICommand _toggleAgent;
     private IReadOnlyList<AgentChoice> _agentChoices = [];
+    private bool _agentsSudo;
     private IReadOnlyList<SelectOption> _keyOptions = [];
     private IReadOnlyList<PublicKeyFile> _keys = [];
     private bool _keysRead;

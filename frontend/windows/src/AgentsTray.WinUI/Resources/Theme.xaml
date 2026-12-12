@@ -71,6 +71,7 @@
     <GridLength x:Key="SessionAsideColumn">84</GridLength>
     <x:Double x:Key="SessionGaugeWidth">64</x:Double>
     <Thickness x:Key="PinMargin">0,0,4,0</Thickness>
+    <Thickness x:Key="LaunchProgressMargin">0,4,0,2</Thickness>
     <Thickness x:Key="RowPadding">10,6,10,6</Thickness>
     <x:Double x:Key="SelectionBarWidth">16</x:Double>
     <x:Double x:Key="SelectionBarHeight">3</x:Double>
@@ -286,6 +287,15 @@
         <Setter Property="Height" Value="{StaticResource OutputHeight}" />
     </Style>
 
+    <!-- The copy button over an output box's corner: a solid back so the text under it does not show through. -->
+    <Style x:Key="CopyCorner" TargetType="Border">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Margin" Value="0,0,14,0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Background" Value="{StaticResource SurfaceSolidBrush}" />
+    </Style>
+
     <Style x:Key="OutputText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
         <Setter Property="FontSize" Value="{StaticResource SizeCaption}" />
@@ -358,6 +368,47 @@
                         <ContentPresenter Content="{TemplateBinding Content}"
                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A row of the card's folder menu (FolderMenu): a flat button that takes the subtle fill under the pointer. -->
+    <Style x:Key="MenuRow" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource ClearBrush}" />
+        <Setter Property="Padding" Value="10,6,10,6" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Root" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                            CornerRadius="4">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{StaticResource SubtleFillHoverBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{StaticResource SubtleFillHoverBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.4" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="Center" />
                     </Border>
                 </ControlTemplate>
             </Setter.Value>

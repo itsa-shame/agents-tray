@@ -10,6 +10,12 @@ public interface ICardActions : ISettingsActions
     /// <summary>Starts the tile's agent (Claude on that subscription) in the folder (the default folder when null).</summary>
     void NewAgent(AccountRow tile, string? folder);
 
+    /// <summary>
+    ///     The card's launches given up (their ids: a server launch's call on its way, a started launch): the backend stops
+    ///     what it can (the folder's unfinished first copy, a terminal not opened yet) and the card stops waiting at once.
+    /// </summary>
+    void CancelLaunches(IReadOnlyCollection<string> ids);
+
     void Resume(RecentRow row);
     Task FocusAsync(SessionRow row);
     Task StopAsync(SessionRow row);

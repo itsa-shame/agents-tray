@@ -53,7 +53,7 @@
             <TextBlock Text="{x:Bind ViewModel.KeptText, Mode=OneWay}" Style="{StaticResource TypeWrap}"
                        Visibility="{x:Bind ViewModel.HasKept, Mode=OneWay}"
                        AutomationProperties.AutomationId="clean-kept" Margin="{StaticResource RunResultMargin}" />
-            <machines:RunStepsView x:Name="Steps" />
+            <machines:RunStepsView x:Name="Steps" FillsHeight="True" />
             <controls:CardButton Kind="Standard" HorizontalAlignment="Left" Margin="{StaticResource SettingsFormButtonsMargin}"
                                  AutomationProperties.AutomationId="clean-cancel-run"
                                  Visibility="{x:Bind ViewModel.Run.IsRunning, Mode=OneWay}"

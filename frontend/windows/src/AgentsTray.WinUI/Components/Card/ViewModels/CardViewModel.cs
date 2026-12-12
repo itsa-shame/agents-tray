@@ -3,6 +3,7 @@ using System.Windows.Input;
 using AgentsTray.Protocol;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.WinUI.Common;
@@ -290,6 +291,9 @@ public sealed partial class CardViewModel : ObservableObject
 
     public ICommand FoldersMenuCommand { get; }
 
+    /// <summary>The cancel button beside "New agent" while an agent is on its way.</summary>
+    public ICommand CancelLaunchCommand { get; }
+
     /// <summary>"+" next to the tiles: a menu of agents first (<see cref="AddMenuRequested" />).</summary>
     public ICommand AddMenuCommand { get; }
 
@@ -424,6 +428,7 @@ public sealed partial class CardViewModel : ObservableObject
             if (SelectedTile is { IsAvailable: true } tile) actions.NewAgent(tile, null);
         });
         FoldersMenuCommand = new RelayCommand(() => FoldersMenuRequested?.Invoke(this, EventArgs.Empty));
+        CancelLaunchCommand = new RelayCommand(CancelLaunches);
         OpenSearchCommand = new RelayCommand(OpenSearch);
         OpenSettingsCommand = new RelayCommand(() => SettingsRequested?.Invoke(this, EventArgs.Empty));
         OpenInstallationsCommand = new RelayCommand(() => InstallationsRequested?.Invoke(this, EventArgs.Empty));
@@ -480,6 +485,7 @@ public sealed partial class CardViewModel : ObservableObject
         {
             _recentSessions = snapshot.Recent;
             RecentFolders = snapshot.RecentFolders;
+            Settings.SetLaunchFolders(RecentFolders, FolderUses(snapshot.Recent));
         }
 
         // Pinned sessions first, in the places of the newest others (a running one shows under Active sessions instead).
@@ -652,6 +658,15 @@ public sealed partial class CardViewModel : ObservableObject
     private IReadOnlyList<AccountItem> FilterTiles(IReadOnlyList<AccountItem> tiles)
     {
         return tiles.Where(tile => TileLayout.Matches(tile.Row, TileQuery)).ToList();
+    }
+
+    /// <summary>When an agent last started in each folder of this computer, as the recent sessions tell.</summary>
+    private static Dictionary<string, DateTimeOffset> FolderUses(IReadOnlyList<RecentSession> recent)
+    {
+        return recent.Where(session => MachineIds.IsLocal(session.MachineId))
+            .GroupBy(session => HistoryFolders.Key(session.Cwd), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.Max(session => session.LastActivity),
+                StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>The project folders the settings' history page offers: the recent ones and every folder the history read.</summary>

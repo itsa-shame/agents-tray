@@ -109,6 +109,9 @@ public sealed partial class Texts
 
     /// <summary>Decision 22: the server is for the user's own agents; the providers' terms apply there too.</summary>
     public string AgentsNote => Get();
+    public string AgentsRightsField => Get();
+    public string AgentsSudo => Get();
+    public string AgentsSudoHelp => Get();
 
     public string CheckServer => Get();
     public string PublicKeyRequired => Get();
@@ -154,6 +157,8 @@ public sealed partial class Texts
     public string StepUnavailable => Get();
     public string ShowOutput => Get();
     public string HideOutput => Get();
+    public string CopyOutput => Get();
+    public string CopyError => Get();
     public string RunTakesMinutes => Get();
     public string Cancelling => Get();
     public string RunStopped => Get();

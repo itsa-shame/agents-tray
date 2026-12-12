@@ -47,6 +47,7 @@ internal sealed partial class TrayController
                 await CaptureSettingsPageAsync(SettingsPageId.Subscriptions, Path.Combine(folder, $"settings-{name}.png"));
                 await CaptureSettingsPageAsync(SettingsPageId.Tiles, Path.Combine(folder, $"settings-tiles-{name}.png"));
                 await CaptureSettingsPageAsync(SettingsPageId.History, Path.Combine(folder, $"settings-history-{name}.png"));
+                await CaptureSettingsPageAsync(SettingsPageId.Folders, Path.Combine(folder, $"settings-folders-{name}.png"));
                 await CaptureSettingsPageAsync(SettingsPageId.Method, Path.Combine(folder, $"settings-method-{name}.png"));
                 SelectSettingsPage(SettingsPageId.Versions);
                 await Task.Delay(LayoutDelay);

@@ -65,7 +65,8 @@ public sealed partial class AddMachineViewModel
         MachineRunOutcome outcome;
         try
         {
-            outcome = await _actions.SetUpAsync(run, session, new SetupRequest(name, key, agents));
+            outcome = await _actions.SetUpAsync(run, session,
+                new SetupRequest(name, key, agents, AgentsSudo ? true : null));
         }
         catch (BackendException error)
         {

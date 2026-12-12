@@ -64,6 +64,10 @@ public static class Icons
     public static string History { get; } = "M1.5,6 A4.5,4.5 0 1 1 10.5,6 A4.5,4.5 0 1 1 1.5,6 Z M6,3.5 L6,6.2 L7.8,7.4";
     public static string Search { get; } = "M1.5,5 A3.5,3.5 0 1 1 8.5,5 A3.5,3.5 0 1 1 1.5,5 Z M7.6,7.6 L10.5,10.5";
     public static string Close { get; } = "M2.5,2.5 L9.5,9.5 M9.5,2.5 L2.5,9.5";
+
+    /// <summary>An eye struck through: hide (a folder of "New agent in").</summary>
+    public static string EyeOff { get; } =
+        "M1,6 A6,6 0 0 1 11,6 A6,6 0 0 1 1,6 Z M4.6,6 A1.4,1.4 0 1 1 7.4,6 A1.4,1.4 0 1 1 4.6,6 Z M2,10.5 L10,1.5";
     public static string Pin { get; } = "M4,1.5 L8,1.5 M5,1.5 L5,5 L3,7 L9,7 L7,5 L7,1.5 M6,7 L6,10.5";
 
     /// <summary>

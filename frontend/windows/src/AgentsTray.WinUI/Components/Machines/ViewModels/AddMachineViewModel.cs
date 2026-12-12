@@ -144,6 +144,7 @@ public sealed partial class AddMachineViewModel : ObservableObject
         TrustCommand = new RelayCommand(() => _ = TrustAsync());
         ChooseKeyCommand = new RelayCommand<string>(path => SelectedKey = path);
         NewKeyCommand = new RelayCommand(() => _ = CreateKeyAsync());
+        ToggleAgentsSudoCommand = new RelayCommand(() => AgentsSudo = !AgentsSudo);
         _toggleAgent = new RelayCommand<AgentKind>(ToggleAgent);
         CheckCommand = new RelayCommand(() => _ = CheckAsync());
         SetUpCommand = new RelayCommand(() => _ = SetUpAsync());

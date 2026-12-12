@@ -86,10 +86,17 @@
                             <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.DefaultFolder, Mode=OneWay}" controls:Ellipsis.Middle="True"
                                        Style="{StaticResource TypeCaption}" />
                         </Grid>
-                        <!-- A launch on a server copying its folder there, or why the selected server cannot be reached. -->
+                        <!-- A launch on a server copying its folder there (the whole text in its tooltip, the copy's bar
+                             under it), or why the selected server cannot be reached. -->
                         <TextBlock Text="{x:Bind ViewModel.LaunchNote, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasLaunchNote, Mode=OneWay}"
-                                   AutomationProperties.AutomationId="card-launch-note"
+                                   AutomationProperties.AutomationId="card-launch-note" TextTrimming="CharacterEllipsis"
+                                   ToolTipService.ToolTip="{x:Bind ViewModel.LaunchNote, Mode=OneWay}"
                                    Style="{StaticResource TypeCaption}" Foreground="{StaticResource CautionBrush}" />
+                        <ProgressBar Maximum="100" Value="{x:Bind ViewModel.LaunchCopyPercent, Mode=OneWay}"
+                                     IsIndeterminate="{x:Bind ViewModel.IsLaunchCopyUnmeasured, Mode=OneWay}"
+                                     Visibility="{x:Bind ViewModel.IsLaunchCopying, Mode=OneWay}"
+                                     Margin="{StaticResource LaunchProgressMargin}"
+                                     AutomationProperties.AutomationId="card-launch-progress" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                         <controls:CardButton Kind="Accent" Icon="{x:Bind design:Icons.Plus}"
@@ -103,6 +110,12 @@
                                              AutomationProperties.AutomationId="card-new-agent-folders"
                                              Command="{x:Bind ViewModel.FoldersMenuCommand}"
                                              ToolTipService.ToolTip="{x:Bind ViewModel.T.NewAgentIn, Mode=OneWay}" />
+                        <!-- While an agent is on its way: give its launch up. -->
+                        <controls:CardButton Kind="Icon" Icon="{x:Bind design:Icons.Close}"
+                                             AutomationProperties.AutomationId="card-cancel-launch"
+                                             Visibility="{x:Bind ViewModel.IsLaunching, Mode=OneWay}"
+                                             Command="{x:Bind ViewModel.CancelLaunchCommand}"
+                                             ToolTipService.ToolTip="{x:Bind ViewModel.T.CancelLaunch, Mode=OneWay}" />
                     </StackPanel>
                 </Grid>
 

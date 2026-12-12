@@ -73,6 +73,11 @@ public sealed class RunViewModel : ObservableObject
 
     public string OutputToggleText => OutputShown ? _texts.HideOutput : _texts.ShowOutput;
 
+    /// <summary>The tooltips of the copy buttons on the output and on the failure's detail.</summary>
+    public string CopyOutputTip => _texts.CopyOutput;
+
+    public string CopyErrorTip => _texts.CopyError;
+
     public ICommand ToggleOutputCommand { get; }
 
     /// <summary>"Stopped at “Packages”:" and the reason worded; null while nothing failed.</summary>
@@ -186,6 +191,8 @@ public sealed class RunViewModel : ObservableObject
     {
         _texts = texts;
         Raise(nameof(OutputToggleText));
+        Raise(nameof(CopyOutputTip));
+        Raise(nameof(CopyErrorTip));
         Show();
     }
 

@@ -1178,6 +1178,53 @@
                             </Border>
                             <TextBlock Text="{x:Bind ViewModel.T.TrayVariablesHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
                                        Margin="{StaticResource TableHelpMargin}" />
+
+                            <!--
+                              Telemetry: the agent's switches, ticked = off at launch (the default). The Antigravity CLI keeps
+                              its choice with the account, so a note says where instead.
+                            -->
+                            <TextBlock Text="{x:Bind ViewModel.T.TelemetryField, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                       Margin="{StaticResource SettingsSectionMargin}" />
+                            <StackPanel Visibility="{x:Bind ViewModel.HasTelemetryRows, Mode=OneWay}">
+                                <Border Style="{StaticResource Table}">
+                                    <ItemsControl AutomationProperties.AutomationId="configurations-telemetry"
+                                                  ItemsSource="{x:Bind controls:Ui.Items(ViewModel.TelemetryRows), Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="rows:TelemetryRow">
+                                                <Border controls:Hover.Enabled="True"
+                                                        AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.TelemetryId(Id)}"
+                                                        Background="{StaticResource HitFillBrush}"
+                                                        controls:Tap.Command="{x:Bind Toggle}"
+                                                        controls:Tap.Parameter="{x:Bind Id}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border AutomationProperties.AutomationId="off"
+                                                                Padding="{StaticResource TableCellPadding}">
+                                                            <controls:CheckMark IsChecked="{x:Bind IsOff}" />
+                                                        </Border>
+                                                        <StackPanel Grid.Column="1" Padding="{StaticResource TableCellPadding}">
+                                                            <TextBlock Text="{x:Bind Label}" Style="{StaticResource TypeBody}"
+                                                                       TextWrapping="Wrap" MaxLines="0" />
+                                                            <TextBlock Text="{x:Bind Setting}" Style="{StaticResource TypeCaption}"
+                                                                       Foreground="{StaticResource TextTertiaryBrush}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                                <TextBlock Text="{x:Bind ViewModel.T.TelemetryHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                           AutomationProperties.AutomationId="configurations-telemetry-help"
+                                           Margin="{StaticResource TableHelpMargin}" />
+                            </StackPanel>
+                            <TextBlock Text="{x:Bind ViewModel.TelemetryNote, Mode=OneWay}"
+                                       Visibility="{x:Bind ViewModel.HasTelemetryNote, Mode=OneWay}"
+                                       AutomationProperties.AutomationId="configurations-telemetry-note"
+                                       Style="{StaticResource TypeWrap}" Margin="{StaticResource TableHelpMargin}" />
                         </StackPanel>
 
                         <!--
@@ -1367,6 +1414,81 @@
                                                      Text="{x:Bind ViewModel.T.ChooseFolder, Mode=OneWay}"
                                                      Command="{x:Bind ViewModel.ChooseFolderCommand}" />
                             </Grid>
+                            <!-- The folders New agent in knows: shown or not, by folder or last use, searched. -->
+                            <controls:MatchLabel Text="{x:Bind ViewModel.T.LaunchFoldersTitle, Mode=OneWay}"
+                                                 IsMatch="{x:Bind ViewModel.Highlight.DefaultFolder, Mode=OneWay}"
+                                                 TextStyle="{StaticResource SectionTitle}"
+                                                 Margin="{StaticResource SettingsSectionMargin}" />
+                            <Border Style="{StaticResource Table}">
+                                <StackPanel>
+                                    <Grid Padding="{StaticResource TableToolbarPadding}">
+                                        <TextBox Style="{StaticResource Field}" AutomationProperties.AutomationId="folders-search"
+                                                 PlaceholderText="{x:Bind ViewModel.T.SearchFolders, Mode=OneWay}"
+                                                 Text="{x:Bind ViewModel.LaunchFolderFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    </Grid>
+                                    <Rectangle Style="{StaticResource TableLine}" />
+                                    <Grid Visibility="{x:Bind ViewModel.HasLaunchFolderRows, Mode=OneWay}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="{StaticResource TableStateColumn}" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind ViewModel.T.ColumnShown, Mode=OneWay}"
+                                                   Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        <Border Grid.Column="1" Background="{StaticResource HitFillBrush}" controls:Hover.Enabled="True"
+                                                AutomationProperties.AutomationId="folders-sort-folder"
+                                                controls:Tap.Command="{x:Bind ViewModel.SortLaunchFoldersByFolderCommand}">
+                                            <TextBlock Text="{x:Bind ViewModel.FolderColumnText, Mode=OneWay}"
+                                                       Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        </Border>
+                                        <Border Grid.Column="2" Background="{StaticResource HitFillBrush}" controls:Hover.Enabled="True"
+                                                AutomationProperties.AutomationId="folders-sort-used"
+                                                controls:Tap.Command="{x:Bind ViewModel.SortLaunchFoldersByUseCommand}">
+                                            <TextBlock Text="{x:Bind ViewModel.UseColumnText, Mode=OneWay}"
+                                                       Style="{StaticResource TypeCaption}" Margin="{StaticResource TableCellPadding}" />
+                                        </Border>
+                                    </Grid>
+                                    <Rectangle Style="{StaticResource TableLine}"
+                                               Visibility="{x:Bind ViewModel.HasLaunchFolderRows, Mode=OneWay}" />
+                                    <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.LaunchFolderRows), Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="rows:LaunchFolderRow">
+                                                <Border controls:Hover.Enabled="True"
+                                                        AutomationProperties.AutomationId="{x:Bind settings:SettingsUi.LaunchFolderId(Folder)}"
+                                                        ToolTipService.ToolTip="{x:Bind Folder}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="{StaticResource TableShownColumn}" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="{StaticResource TableStateColumn}" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border AutomationProperties.AutomationId="shown"
+                                                                Background="{StaticResource HitFillBrush}"
+                                                                Padding="{StaticResource TableCellPadding}"
+                                                                Opacity="{x:Bind settings:SettingsUi.LockedOpacity(CanHide)}"
+                                                                controls:Tap.Command="{x:Bind ToggleShown}"
+                                                                controls:Tap.Parameter="{x:Bind Folder}">
+                                                            <controls:CheckMark IsChecked="{x:Bind IsShown}" />
+                                                        </Border>
+                                                        <TextBlock Grid.Column="1" Text="{x:Bind Folder}" Style="{StaticResource TypeBody}" controls:Ellipsis.Middle="True"
+                                                                   FontWeight="{x:Bind controls:Ui.Strong(IsDefault)}"
+                                                                   Foreground="{x:Bind settings:SettingsUi.TertiaryUnless(IsShown)}"
+                                                                   Margin="{StaticResource TableCellPadding}" />
+                                                        <TextBlock Grid.Column="2" Text="{x:Bind LastUsedText}" Style="{StaticResource TypeCaption}"
+                                                                   Margin="{StaticResource TableCellPadding}" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{x:Bind ViewModel.T.NoFolderMatches, Mode=OneWay}"
+                                               Visibility="{x:Bind ViewModel.HasNoLaunchFolderMatch, Mode=OneWay}"
+                                               Style="{StaticResource TypeBody}" Foreground="{StaticResource TextTertiaryBrush}"
+                                               HorizontalAlignment="Center" Margin="{StaticResource TableEmptyMargin}" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{x:Bind ViewModel.T.LaunchFoldersHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                       Margin="{StaticResource SettingsHelpMargin}" />
                         </StackPanel>
 
                         <!-- Terminal: a new Windows Terminal window or a tab of the last one. -->

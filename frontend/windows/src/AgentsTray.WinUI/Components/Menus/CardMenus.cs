@@ -27,18 +27,30 @@ public static class CardMenus
             flyout.ShowAt(target);
     }
 
-    private static IEnumerable<MenuFlyoutItemBase> Items(IReadOnlyList<MenuEntry> menu, DispatcherQueue queue)
+    /// <summary>
+    ///     A submenu of another menu (the folder menu's rows) opened beside its row; a command chosen there also runs
+    ///     <paramref name="chosen" /> (the other menu closes).
+    /// </summary>
+    public static void ShowBeside(IReadOnlyList<MenuEntry> menu, FrameworkElement target, Action chosen)
+    {
+        var flyout = new MenuFlyout { Placement = FlyoutPlacementMode.RightEdgeAlignedTop };
+        foreach (var item in Items(menu, target.DispatcherQueue, chosen)) flyout.Items.Add(item);
+        flyout.ShowAt(target);
+    }
+
+    private static IEnumerable<MenuFlyoutItemBase> Items(IReadOnlyList<MenuEntry> menu, DispatcherQueue queue,
+        Action? chosen = null)
     {
         foreach (var entry in menu)
             yield return entry switch
             {
-                MenuCommand command => Command(command, queue),
-                SubMenu sub => Sub(sub, queue),
+                MenuCommand command => Command(command, queue, chosen),
+                SubMenu sub => Sub(sub, queue, chosen),
                 _ => new MenuFlyoutSeparator()
             };
     }
 
-    private static MenuFlyoutItemBase Command(MenuCommand command, DispatcherQueue queue)
+    private static MenuFlyoutItemBase Command(MenuCommand command, DispatcherQueue queue, Action? chosen)
     {
         MenuFlyoutItem item = command.IsChecked
             ? new ToggleMenuFlyoutItem { IsChecked = true }
@@ -47,14 +59,18 @@ public static class CardMenus
         item.IsEnabled = command.IsEnabled;
         if (command.IsDefault) item.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
         if (command.Id is { } id) AutomationProperties.SetAutomationId(item, "menu-item:" + id);
-        item.Click += (_, _) => queue.TryEnqueue(() => command.Run());
+        item.Click += (_, _) =>
+        {
+            chosen?.Invoke();
+            queue.TryEnqueue(() => command.Run());
+        };
         return item;
     }
 
-    private static MenuFlyoutSubItem Sub(SubMenu sub, DispatcherQueue queue)
+    private static MenuFlyoutSubItem Sub(SubMenu sub, DispatcherQueue queue, Action? chosen)
     {
         var item = new MenuFlyoutSubItem { Text = sub.Text };
-        foreach (var child in Items(sub.Items, queue)) item.Items.Add(child);
+        foreach (var child in Items(sub.Items, queue, chosen)) item.Items.Add(child);
         return item;
     }
 }

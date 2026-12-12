@@ -2,6 +2,7 @@ using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Launch.Configurations;
+using AgentsTray.Domain.Launch.Telemetry;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Models;
 using AgentsTray.WinUI.Resources;
@@ -67,7 +68,8 @@ public class TextsTests
         // Besides one text per property, the descriptions of the agents' known flags and variables, looked up by key.
         var flags = AgentKinds.All.SelectMany(agent => KnownFlags.For(agent).Select(flag => flag.HelpKey(agent))
             .Concat(KnownFlags.EnvironmentFor(agent).Select(variable => variable.HelpKey))
-            .Concat(TrayVariables.For(agent, "").Select(variable => variable.HelpKey)));
+            .Concat(TrayVariables.For(agent, "").Select(variable => variable.HelpKey)))
+            .Concat(TelemetrySwitches.All.Select(item => item.LabelKey));
         var properties = typeof(Texts).GetProperties().Where(p => p.PropertyType == typeof(string)).Select(p => p.Name)
             .Concat(flags).Distinct().Order().ToList();
 

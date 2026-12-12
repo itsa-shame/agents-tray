@@ -55,6 +55,7 @@ public sealed partial class SettingsViewModel
         UpdateSubscriptions();
         UpdateTiles();
         UpdateHistory();
+        UpdateLaunchFolders();
         UpdateVersions();
         UpdateConfigurations();
         UpdateHotkeys();

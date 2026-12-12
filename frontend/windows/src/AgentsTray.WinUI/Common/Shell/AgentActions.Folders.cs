@@ -105,9 +105,19 @@ public sealed partial class AgentActions
     {
         if (await ReviewFolder(review, true) is not { } answers) return null;
 
+        // Cancelled while the review was open: no mapping, no launch.
+        if (request.CallId is { } call && _cancelledCalls.ContainsKey(call)) return null;
+
         var mapped = await backend.Folders.MapAsync(review.MachineId, review.LocalFolder, answers);
         if (mapped is FolderMapOutcome.Refused refused)
             return new LaunchOutcome.Failed(Texts.Fill(T.FolderMapRefused, T.RefusalText(refused.Reason, refused.Detail)));
+
+        // Cancelled while the mapping was made: its first copy has just begun, and goes with it (the part copied stays).
+        if (request.CallId is { } mappedCall && _cancelledCalls.ContainsKey(mappedCall))
+        {
+            await backend.Folders.UnmapAsync(review.MachineId, review.LocalFolder, false);
+            return null;
+        }
 
         var again = await backend.Launch.LaunchAsync(request);
         return again is LaunchOutcome.FolderNotMapped
