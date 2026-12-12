@@ -11,9 +11,14 @@ namespace AgentsTray.Protocol;
 /// </summary>
 public interface IBackendState
 {
+    /// <summary>This computer's settings.</summary>
     AppConfig Config { get; }
 
+    /// <summary>This computer's subscriptions, then every server's the backend has, each stamped with its machine.</summary>
     AccountsState Accounts { get; }
+
+    /// <summary>The own settings of each server whose subscriptions are listed.</summary>
+    IReadOnlyList<ServerSettings> Servers { get; }
 
     BackendInfo Info { get; }
 

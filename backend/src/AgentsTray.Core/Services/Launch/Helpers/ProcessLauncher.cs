@@ -9,11 +9,15 @@ using Microsoft.Extensions.Logging;
 namespace AgentsTray.Core.Services.Launch.Helpers;
 
 /// <summary>Starts terminals and file managers without waiting for them.</summary>
-public sealed class ProcessLauncher(HostOs os, ILogger<ProcessLauncher> logger)
+/// <param name="start">Starts a terminal in place of the system (tests record it); null = the system.</param>
+public sealed class ProcessLauncher(HostOs os, ILogger<ProcessLauncher> logger,
+    Func<ProcessStartSpec, string?>? start = null)
 {
     /// <summary>Returns the error message, or null when the process started.</summary>
     public string? Start(ProcessStartSpec spec)
     {
+        if (start is not null) return start(spec);
+
         try
         {
             Process.Start(Info(spec))?.Dispose();
@@ -37,6 +41,8 @@ public sealed class ProcessLauncher(HostOs os, ILogger<ProcessLauncher> logger)
     /// </summary>
     public string? StartWatched(ProcessStartSpec spec, Action<CommandResult> failed)
     {
+        if (start is not null) return start(spec);
+
         var info = Info(spec);
         info.RedirectStandardOutput = true;
         info.RedirectStandardError = true;

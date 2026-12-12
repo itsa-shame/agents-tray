@@ -119,6 +119,47 @@ public static class Ui
         return current ? ButtonKind.Accent : ButtonKind.Text;
     }
 
+    /// <summary>A bar's percentage that may be unknown: none is empty.</summary>
+    public static double OrZero(double? value)
+    {
+        return value ?? 0;
+    }
+
+    public static bool Not(bool value)
+    {
+        return !value;
+    }
+
+    /// <summary>Visible only while both are true (a part that needs two conditions).</summary>
+    public static Visibility Both(bool first, bool second)
+    {
+        return first && second ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Tertiary text where <paramref name="faint" /> (a step that has not started), else primary.</summary>
+    public static Brush Faint(bool faint)
+    {
+        return ThemeResources.Brush(faint ? "TextTertiaryBrush" : "TextPrimaryBrush");
+    }
+
+    /// <summary>A state's colour by how much it wants the user: secondary text, the accent while busy, caution, critical.</summary>
+    public static Brush StateBrush(StateLevel level)
+    {
+        return ThemeResources.Brush(level switch
+        {
+            StateLevel.Busy => "AccentTextBrush",
+            StateLevel.Caution => "CautionBrush",
+            StateLevel.Critical => "CriticalBrush",
+            _ => "TextSecondaryBrush"
+        });
+    }
+
+    /// <summary>A row's AutomationId: its role's prefix and its domain key (<c>run-step:packages</c>).</summary>
+    public static string Prefixed(string prefix, string key)
+    {
+        return prefix + key;
+    }
+
     // AutomationIds of the rows (docs/testing/harness/ui-ids.md).
     public static string HistoryTabId(string? folder)
     {

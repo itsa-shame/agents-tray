@@ -77,7 +77,7 @@ public sealed partial class SettingsViewModel
 
     /// <summary>The selected row, else the first one: the colours always belong to a row.</summary>
     private string? SelectedTileRowId =>
-        _selectedTileId is { } id && Tile(id) is not null ? id : _tiles.FirstOrDefault()?.Id;
+        _selectedTileId is { } id && Tile(id) is not null ? id : _tiles.FirstOrDefault()?.Key;
 
     /// <summary>The settings open on <paramref name="page" /> ("Tile settings…" in the card's menus).</summary>
     public void ShowPage(SettingsPageId page)
@@ -114,9 +114,9 @@ public sealed partial class SettingsViewModel
         Change(draft => draft with
         {
             Tiles = _tiles
-                .Where(tile => ShownLook(tile.Id).Hidden)
+                .Where(tile => ShownLook(tile.Key).Hidden)
                 .Aggregate(draft.Tiles ?? TileLooks.None,
-                    (looks, tile) => looks.With(tile.Id, ShownLook(tile.Id) with { Hidden = false }))
+                    (looks, tile) => looks.With(tile.Key, ShownLook(tile.Key) with { Hidden = false }))
         });
     }
 
@@ -137,17 +137,17 @@ public sealed partial class SettingsViewModel
         var selected = SelectedTileRowId;
         TileRows = _tiles.Select(tile =>
         {
-            var look = ShownLook(tile.Id);
-            return new TileSettingsRow(tile.Id, tile.Name, tile.Agent, AgentKinds.DisplayName(tile.Agent), !look.Hidden,
+            var look = ShownLook(tile.Key);
+            return new TileSettingsRow(tile.Key, tile.ListName, tile.Agent, AgentKinds.DisplayName(tile.Agent), !look.Hidden,
                 look.Color,
-                tile.Id == selected, _match.Keys.Contains(SettingsKeys.Tile(tile.Id)), ToggleTileCommand,
+                tile.Key == selected, _match.Keys.Contains(SettingsKeys.Tile(tile.Key)), ToggleTileCommand,
                 SelectTileCommand);
         }).ToList();
 
         var color = selected is null ? TileColor.None : ShownLook(selected).Color;
         TileSwatches = TileColors.All
             .Select(c => new TileSwatch(c, T.TileColorName(c), c == color, ChooseTileColorCommand)).ToList();
-        TileBackgroundLabel = selected is not null && Tile(selected) is { } tile ? T.TileBackgroundFor(tile.Name) : "";
+        TileBackgroundLabel = selected is not null && Tile(selected) is { } tile ? T.TileBackgroundFor(tile.ListName) : "";
         Raise(nameof(HasTileRows));
         Raise(nameof(HasNoTileRows));
         Raise(nameof(HasSelectedTileRow));

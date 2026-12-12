@@ -2,7 +2,8 @@
 
 /// The protocol's version, the backend's folder in the data folder and its socket there.
 public enum BackendProtocol {
-    public static let version = 2
+    /// 4: subscriptions named by machine and id in the settings and the scans (docs/protocol/README.md).
+    public static let version = 4
     public static let instanceFolder = "backend"
     public static let socketName = "backend.sock"
 }
@@ -15,11 +16,27 @@ public enum BackendMethod {
     public static let scriptFailed = "launch.scriptFailed"
     public static let helperSilent = "launch.helperSilent"
     public static let launchSettled = "launch.settled"
+    public static let machinesProgress = "machines.progress"
+    public static let machinesChanged = "machines.changed"
+    public static let machinesList = "machines.list"
+    public static let machinesHostKey = "machines.hostKey"
+    public static let machinesTrustHostKey = "machines.trustHostKey"
+    public static let machinesPublicKeys = "machines.publicKeys"
+    public static let machinesCreateKey = "machines.createKey"
+    public static let machinesProbe = "machines.probe"
+    public static let machinesSetUp = "machines.setUp"
+    public static let machinesUpdate = "machines.update"
+    public static let machinesClean = "machines.clean"
+    public static let machinesRemove = "machines.remove"
+    public static let machinesRename = "machines.rename"
+    public static let machinesCancel = "machines.cancel"
+    public static let machinesEndSession = "machines.endSession"
     public static let sessionsScan = "sessions.scan"
     public static let sessionsHistory = "sessions.history"
     public static let sessionsRecentFolders = "sessions.recentFolders"
     public static let sessionsFocus = "sessions.focus"
     public static let sessionsStop = "sessions.stop"
+    public static let sessionsAttach = "sessions.attach"
     public static let subscriptionsRename = "subscriptions.rename"
     public static let subscriptionsSetDefault = "subscriptions.setDefault"
     public static let subscriptionsRemove = "subscriptions.remove"
@@ -60,5 +77,22 @@ public enum BackendMethod {
     public static let launchAutomaticTerminal = "launch.automaticTerminal"
     public static let launchApps = "launch.apps"
     public static let launchInstallHelper = "launch.installHelper"
+    // What a server's backend would run in a terminal, and a launch's folder there: the local backend asks, clients do
+    // not.
+    public static let launchSetupTokenCommand = "launch.setupTokenCommand"
+    public static let launchSignInCommand = "launch.signInCommand"
+    public static let launchInstallCommand = "launch.installCommand"
+    public static let launchSwitchCommand = "launch.switchCommand"
+    public static let launchUninstallCommand = "launch.uninstallCommand"
+    public static let launchPrepareFolder = "launch.prepareFolder"
     public static let launchSettings = "launch.settings"
+    public static let foldersChanged = "folders.changed"
+    public static let foldersList = "folders.list"
+    public static let foldersMap = "folders.map"
+    public static let foldersUnmap = "folders.unmap"
+    public static let foldersSetIgnores = "folders.setIgnores"
+    public static let foldersResolve = "folders.resolve"
+    public static let foldersExchange = "folders.exchange"
+    // What the local backend asks of a server's backend about its copies (folders.prepareCopy, copyRefs,
+    // moveCopyRefs, setAsideInCopy, removeCopy): clients never call them, so they are not named here.
 }

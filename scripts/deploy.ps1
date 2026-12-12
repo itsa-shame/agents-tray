@@ -7,7 +7,8 @@
 
 .PARAMETER Source
   Folder with the published app and agents-tray-cli.exe (default: app\ beside this script, as in the
-  release archive).
+  release archive). Everything in it is copied, server\ (the server part of remote agents) included;
+  an update removes the old files first, so server\ holds this version's archives only.
 
 .PARAMETER Autostart
   Also put a shortcut into the user's Startup folder.
@@ -22,7 +23,8 @@
   Install somewhere else (default: %LOCALAPPDATA%\Programs\AgentsTray).
 
 .PARAMETER Uninstall
-  Remove the status lines, the Startup shortcut and the installed files. The data folder stays.
+  Remove the status lines, the Startup shortcut and the installed files (server\ with them). The data
+  folder stays.
 #>
 [CmdletBinding(DefaultParameterSetName = 'Install')]
 param(
@@ -53,6 +55,15 @@ function Stop-App {
         if ($process.Path -and -not $process.Path.StartsWith($Target, [StringComparison]::OrdinalIgnoreCase)) { continue }
         if (-not $process.WaitForExit(5000)) {
             Write-Warning "$($process.ProcessName) (pid $($process.Id)) did not exit; stopping it."
+            $process.Kill()
+        }
+    }
+    # Mutagen's daemon (folder mappings) goes with the backend, a killed one too (a job ends it); one left over by an
+    # older build is ended here. Only the tray's own: its executable lives in the tray's data folder.
+    $mutagen = Join-Path $env:LOCALAPPDATA 'AgentsTray\mutagen\'
+    foreach ($process in Get-Process -Name 'mutagen' -ErrorAction SilentlyContinue) {
+        if ($process.Path -and $process.Path.StartsWith($mutagen, [StringComparison]::OrdinalIgnoreCase)) {
+            Write-Warning "Mutagen's daemon of the tray (pid $($process.Id)) is still running; stopping it."
             $process.Kill()
         }
     }

@@ -61,11 +61,15 @@ struct LaunchLine: View {
 
     let model: CardModel
 
-    /// Where the agent starts, or that a launch is still opening.
+    /// Where the agent starts, that a launch is still opening, or why the selected server cannot be reached (U14).
     private var tooltip: String {
         if model.isLaunching { return model.texts.openingAgent }
+        if let tile = model.selectedTile, !tile.isAvailable { return tile.unavailableText }
         return model.launchName.isEmpty ? model.defaultFolder : "\(model.launchName) · \(model.defaultFolder)"
     }
+
+    /// New agent can start: a tile is selected and its machine can be reached.
+    private var canStart: Bool { model.selectedTile != nil && model.canStartAgent }
 
     var body: some View {
         HStack(alignment: .center, spacing: CardStyle.gap) {
@@ -77,6 +81,10 @@ struct LaunchLine: View {
                     Text(model.defaultFolder).lineLimit(1).truncationMode(.middle)
                 }
                 .font(CardStyle.caption).foregroundStyle(.secondary)
+                if !model.launchNote.isEmpty {
+                    Text(model.launchNote).font(CardStyle.caption).foregroundStyle(.orange).lineLimit(2)
+                        .control("card-launch-note", text: model.launchNote)
+                }
             }
             Spacer(minLength: 0)
             Button {
@@ -95,9 +103,9 @@ struct LaunchLine: View {
                 }
             }
             .buttonStyle(.borderedProminent)
-            .disabled(model.selectedTile == nil)
+            .disabled(!canStart)
             .help(tooltip)
-            .control("card-new-agent", text: model.texts.newAgent, enabled: model.selectedTile != nil,
+            .control("card-new-agent", text: model.texts.newAgent, enabled: canStart,
                      state: ["isBusy": .bool(model.isLaunching), "tooltip": .string(tooltip)],
                      actions: ControlActions(click: { model.newAgent() }))
             DataMenuButton(id: "card-new-agent-folders", menu: model.foldersMenu, present: model.present,

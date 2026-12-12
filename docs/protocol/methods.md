@@ -1,15 +1,197 @@
 # Methods
 
 The backend's methods, by area: `area.method`, the C# API's method name without `Async`, in camelCase. Parameters are
-named (`params` is an object of them, see [README](README.md#messages)); types link to [types.md](types.md). The
+named (`params` is an object of them, see [README](README.md#messages)); types link to [types.md](types.md). A call
+about what belongs to a machine names the machine ([README](README.md#machines)). The
 connection's own methods (`hello`, `backend.exit`), the CLI's `launch.settings` and the notifications are in the
-[README](README.md).
+[README](README.md); the CLI's `askpass.password` in [relay.md](relay.md#the-clis-askpass-question).
+
+## Machines
+
+### `machines.list`
+
+The machines agents run on: this computer first (id `local`, its host name), then the servers added in the settings, in
+the order they were added ([README](README.md#machines)), each server with its `connection`
+([MachineConnection](types.md#machineconnection): connecting, connected, unreachable with the reason, needs update; left
+out before the backend's first client said hello).
+
+Parameters: none.
+
+Result: [Machine](types.md#machine)[].
+
+### Adding, updating and cleaning a server
+
+How a client sets a server up without any ssh of its own (`docs/remote-agents/PLAN.md`, Setting a machine up): read and
+confirm the host key (`machines.hostKey`, `machines.trustHostKey`), list the user's public keys or make one
+(`machines.publicKeys`, `machines.createKey`), probe with the setup login (`machines.probe`: the facts, the
+existing-install dialog's data, and a session that holds the password), then run `machines.setUp` with that session. A
+server part already there (`existing`) is updated in place when it is this install's and not newer, else cleaned first
+with `machines.clean` through the same session (the session stays open after a successful clean for the setUp that
+follows). A stored server is updated and cleaned with the key alone (`machines.update`, `machines.clean` with its id).
+
+A run (setUp, update, clean) is named by an id the client chooses (`run`: letters, digits, `_`, `-`, 1 to 64), answers
+when it has ended (minutes: packages and agents' installers take their time) and reports each step meanwhile as
+`machines.progress` ([MachineProgress](types.md#machineprogress), to every client). It does not end with the connection
+that asked; `machines.cancel` ends it (a job it started on the server runs on to its end and the next run follows it).
+Its outcome's `failure` says why, typed ([SetupFailureReason](types.md#setupfailurereason)); its texts are raw, scrubbed
+of the password. Only one run at a time works on a session, a stored server or an address (`busy`). The password lives
+in the backend's memory only: it is forgotten when setUp ends (whatever the result), a clean through the session fails,
+the run is cancelled, `machines.endSession` is called, or after 30 minutes. When the stored servers change, and when a
+server's connection changes, the backend sends `machines.changed` ([MachinesChange](types.md#machineschange)).
+
+A server's backend and a screenshot run (`--demo`) set no server up: these methods fail with `unsupported`. A call
+whose values do not read (an address ssh would misread, a run id in use, a public key that is not one) fails with
+`invalidArgument`.
+
+### `machines.hostKey`
+
+The server's host key as it presents it now; nothing is trusted.
+
+| Parameter | Type |
+|---|---|
+| `address` | string |
+| `port` | integer |
+
+Result: [HostKeyOffer](types.md#hostkeyoffer).
+
+### `machines.trustHostKey`
+
+Reads the key again and trusts it (the tray's own known hosts) when it is still the one of `fingerprint`; else the offer
+of what the server presents now, untrusted.
+
+| Parameter | Type |
+|---|---|
+| `address` | string |
+| `port` | integer |
+| `fingerprint` | string: as `machines.hostKey` gave it |
+
+Result: [HostKeyOffer](types.md#hostkeyoffer).
+
+### `machines.publicKeys`
+
+The user's public keys (`~/.ssh/*.pub`), by file name.
+
+Parameters: none.
+
+Result: [PublicKeyFile](types.md#publickeyfile)[].
+
+### `machines.createKey`
+
+A new ed25519 key pair without a passphrase in `~/.ssh` (made 0700 when missing), named `id_ed25519_agents_tray`, then
+`_2`, `_3`…: no file is ever overwritten.
+
+Parameters: none.
+
+Result: [PublicKeyFile](types.md#publickeyfile).
+
+### `machines.probe`
+
+Logs in with the setup login: the server's facts without elevation, then a root step that proves the rights. A login
+that reaches root opens a session.
+
+| Parameter | Type |
+|---|---|
+| `login` | [SetupLogin](types.md#setuplogin) |
+
+Result: [MachineProbe](types.md#machineprobe).
+
+### `machines.setUp`
+
+Sets the session's server up: packages, the service user with the public key, linger, the root helper and its rule,
+this tray's server part, the agents chosen, the build recorded, the check (the service user's key, relay, hello with the
+build), then the machine stored (with the id of a stored server of the same address and port, else one made from the
+name). The session ends with it.
+
+| Parameter | Type |
+|---|---|
+| `run` | string: the run's id |
+| `session` | string: the probe's session |
+| `request` | [SetupRequest](types.md#setuprequest) |
+
+Result: [MachineRunOutcome](types.md#machinerunoutcome).
+
+### `machines.update`
+
+Updates a stored server to this tray's build with the key alone: the service user's look (the server part must be this
+install's), the archive, the root helper's update through the sudoers rule (packages, the build recorded), the check;
+the machine stored with its new build.
+
+| Parameter | Type |
+|---|---|
+| `run` | string: the run's id |
+| `machineId` | string: a stored server |
+
+Result: [MachineRunOutcome](types.md#machinerunoutcome).
+
+### `machines.clean`
+
+Cleans a server by the root helper: through a stored server's sudoers rule with the key (`machineId`), or through a
+setup session's login (`session`: another install's server part, a broken one, one whose helper is gone), then confirms
+it is gone and forgets the machine here (with `session`, also a stored server of the same address and port). Packages
+the install added that something else came to need are kept and named.
+
+| Parameter | Type |
+|---|---|
+| `run` | string: the run's id |
+| `machineId` | string (optional): a stored server |
+| `session` | string (optional): a setup session; when given, the clean runs through it |
+| `data` | [CleanData](types.md#cleandata) |
+
+Result: [MachineRunOutcome](types.md#machinerunoutcome).
+
+### `machines.remove`
+
+Forgets a stored server here (its folder mappings, its SSH configuration entry, and the tray's known-hosts lines of its
+address and port unless another stored server shares them); nothing on the server changes.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string |
+
+Result: `null`.
+
+### `machines.rename`
+
+Changes a stored server's name here: trimmed, 1 to 40 characters, one line (`invalidArgument` otherwise, or for an id no
+stored server has). Its id, its SSH configuration entry, its link and the server itself stay as they are; the tiles and
+sessions name it by the new name at once. `machines.changed` follows. A server's backend and a screenshot run refuse it
+(`unsupported`).
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string: a stored server |
+| `name` | string |
+
+Result: [Machine](types.md#machine): the server as stored now, with its `connection`.
+
+### `machines.cancel`
+
+Cancels a run: the ssh of its step ends, the run answers `cancelled`.
+
+| Parameter | Type |
+|---|---|
+| `run` | string |
+
+Result: boolean: whether a run of that id was going on.
+
+### `machines.endSession`
+
+Ends a setup session and forgets its password (the client closed the Add form). An unknown session is no error.
+
+| Parameter | Type |
+|---|---|
+| `session` | string |
+
+Result: `null`.
 
 ## Sessions
 
 ### `sessions.scan`
 
-Reads every agent now (the client decides how often: the card asks more often while it is open).
+Reads every agent now (the client decides how often: the card asks more often while it is open). The local backend's
+answer holds every server's part too ([README](README.md#a-servers-data)): this computer's part is never held back for a
+server, so a server's part is the one it had when this computer's was ready (`servers[].readAt`, `stale`), and each scan
+starts the next read of every connected server.
 
 | Parameter | Type |
 |---|---|
@@ -19,7 +201,8 @@ Result: [SessionsSnapshot](types.md#sessionssnapshot).
 
 ### `sessions.history`
 
-Up to `max` finished sessions per agent, newest first, without `excludeIds`.
+Up to `max` finished sessions per agent, newest first, without `excludeIds`; with every connected server's (stamped
+with its machine) as far as they came while this computer's were read, all newest first.
 
 | Parameter | Type |
 |---|---|
@@ -40,13 +223,19 @@ Result: string[].
 
 ### `sessions.focus`
 
-Asks the runner of the session whose process is `pid` (the CLI that started it from the tray, see
+Asks the runner of the session whose process is `pid` on this computer (the CLI that started it from the tray, see
 [runner.md](runner.md)) to select its terminal tab. A session started outside the tray has none: not handled, and the
 client looks for the session's window itself. A handled outcome with a `window` leaves bringing that window to the front
-to the client (on Windows only the process with the user's last input may).
+to the client (on Windows only the process with the user's last input may). A server's session in the tray's tmux
+is shown by a terminal here, its local runner ([runner.md](runner.md#a-servers-session)): the backend asks that runner
+(Windows: its tab selected, its window named); where the runner cannot select it (macOS, Linux) the outcome is not
+handled and names the runner's process here (`localPid`), whose terminal the client brings forward as it does for a
+session of this computer. A server's session no terminal here shows is not handled and has no `localPid` (a detached
+one is attached instead: [`sessions.attach`](#sessionsattach)); the client never looks for a server's pid here.
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `pid` | integer |
 
 Result: [SessionFocusOutcome](types.md#sessionfocusoutcome).
@@ -54,7 +243,10 @@ Result: [SessionFocusOutcome](types.md#sessionfocusoutcome).
 ### `sessions.stop`
 
 Ends a session's process and every process it started: through the session's runner when it has one (its terminal then
-closes), else the process tree from one snapshot.
+closes), else the process tree from one snapshot. The stop's `machineId` names the session's machine: a server's stop
+goes to that server's backend, whose runner ends the agent's process group, so its tmux session ends and the local
+terminal's ssh with it; once stopped (or no longer running) there, the local runner that showed it is told to end as a
+success too (its tab closes, a stuck ssh is ended).
 
 | Parameter | Type |
 |---|---|
@@ -62,12 +254,37 @@ closes), else the process tree from one snapshot.
 
 Result: [SessionStopOutcome](types.md#sessionstopoutcome).
 
+### `sessions.attach`
+
+A terminal here that attaches again to a server's session in the tray's tmux which no terminal shows
+([ActiveSession](types.md#activesession) `detached`: closed, its connection lost, this computer restarted): the
+subscription's launch method opens the local runner as for a launch ([`launch.launch`](#launchlaunch)) with the
+session's launch and no folder's copy, so it joins the running session and starts nothing new; its folder here is the
+local folder mapped to the session's folder there, else the home folder. Answered `started` with the session's launch
+id; `launch.settled` follows when its runner attaches. A session that ended meanwhile: the terminal says so and keeps its
+window until Enter.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string: the server ([README](README.md#machines)) |
+| `pid` | integer: the session's process there |
+
+Result: [LaunchOutcome](types.md#launchoutcome). Errors: `invalidArgument` for this computer's session, a pid the
+server's last scan did not show, or a session the tray did not start (no `launch`); `machineUnavailable` when the
+server is not connected.
+
 ## Subscriptions
+
+A server's subscriptions live in its own database: these calls go to its backend, and the answer's state (`value`) is
+that server's, stamped. The default subscription is the local user's choice: `subscriptions.setDefault` with a server's
+`machineId` saves it here (the server must be connected and list the subscription; else `notFound`), and the published
+`default*AccountId` holds its key ([README](README.md#machines)).
 
 ### `subscriptions.rename`
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `id` | string |
 | `name` | string |
 
@@ -77,6 +294,7 @@ Result: [AccountsChange](types.md#accountschange).
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `id` | string |
 
 Result: [AccountsChange](types.md#accountschange).
@@ -85,6 +303,7 @@ Result: [AccountsChange](types.md#accountschange).
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `id` | string |
 
 Result: [AccountsChange](types.md#accountschange).
@@ -95,6 +314,7 @@ Deletes a removed Codex or Antigravity subscription's folder.
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `id` | string |
 
@@ -106,6 +326,7 @@ What the agent's main folder can copy into a new subscription's folder.
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 
 Result: [SeedItem](types.md#seeditem)[].
@@ -116,6 +337,7 @@ A Codex or Antigravity subscription in a folder of its own, with the chosen item
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `name` | string |
 | `items` | [SeedItem](types.md#seeditem)[] |
@@ -124,10 +346,11 @@ Result: [AccountsChange](types.md#accountschange).
 
 ### `subscriptions.addWithToken`
 
-A Claude subscription with its setup token (kept protected).
+A Claude subscription with its setup token (kept protected; a server's backend protects it with its own key file).
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `name` | string |
 | `token` | string |
 
@@ -137,7 +360,8 @@ Result: [AccountsChange](types.md#accountschange).
 
 ### `settings.apply`
 
-OK / Apply in the settings: every drafted change in one save.
+OK / Apply in the settings: every drafted change in one save. The draft holds this computer's settings: a
+drafted launch configuration of another machine (its `machineId`) refuses the whole draft.
 
 | Parameter | Type |
 |---|---|
@@ -172,8 +396,11 @@ Result: `null`.
 
 ### `settings.setTileLook`
 
+Saved here, also for a server's tile (the machine must be stored; its key names it in `tiles`).
+
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `id` | string |
 | `look` | [TileLook](types.md#tilelook) |
 
@@ -223,14 +450,18 @@ Result: `null`.
 
 | Parameter | Type |
 |---|---|
-| `session` | [RecentSession](types.md#recentsession) |
+| `session` | [RecentSession](types.md#recentsession): the pin keeps its `machineId` (a stored server's session can be pinned) |
 
 Result: `null`.
 
 ### `settings.setSubscriptionConfig`
 
+A server's subscription chooses among the server's launch configurations ([ServerSettings](types.md#serversettings)):
+saved there, by its backend.
+
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `accountId` | string |
 | `choice` | string \| null |
@@ -239,8 +470,11 @@ Result: `null`.
 
 ### `settings.setVersionPref`
 
+A server's version choices are saved there, by its backend.
+
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `pref` | [AgentVersionPref](types.md#agentversionpref) |
 
@@ -249,10 +483,12 @@ Result: `null`.
 ### `settings.setSubscriptionLaunch`
 
 The subscription's own launch method (a [LaunchApp](types.md#launchapp)'s `id`), or `null` so it follows the default
-([LaunchMethods](types.md#launchmethods)). A code that is not one clears it too.
+([LaunchMethods](types.md#launchmethods)). A code that is not one clears it too. Saved here, also for a server's
+subscription (the local terminal its sessions will open in), by its key.
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `accountId` | string |
 | `appId` | string \| null |
@@ -261,11 +497,16 @@ Result: `null`.
 
 ## Installations
 
+A server's installs, version lists, plans and freezes are its backend's: the call goes there, and installs come back
+stamped with the machine. Its freeze is written on the server, where its runner and its terminals read it.
+
 ### `installations.snapshot`
 
 Every agent's installs and freeze.
 
-Parameters: none.
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 
 Result: [VersionsSnapshot](types.md#versionssnapshot).
 
@@ -273,6 +514,7 @@ Result: [VersionsSnapshot](types.md#versionssnapshot).
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 
 Result: [AgentInstalls](types.md#agentinstalls).
@@ -283,6 +525,7 @@ The version list as last downloaded (kept on disk), without a download.
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine whose backend downloads it; absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 
 Result: [AgentFeed](types.md#agentfeed) \| null.
@@ -293,6 +536,7 @@ The version list, downloaded when the cached one is old or `refresh` asks.
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine whose backend downloads it; absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `refresh` | boolean |
 
@@ -304,6 +548,7 @@ The ways the agent can be installed on this system.
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 
 Result: [InstallMethod](types.md#installmethod)[].
@@ -312,6 +557,7 @@ Result: [InstallMethod](types.md#installmethod)[].
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `method` | [InstallMethod](types.md#installmethod) |
 
@@ -323,6 +569,8 @@ Result: [SwitchPlan](types.md#switchplan).
 |---|---|
 | `install` | [AgentInstall](types.md#agentinstall) |
 | `version` | string |
+
+The install's `machineId` names its machine.
 
 Result: [SwitchPlan](types.md#switchplan).
 
@@ -340,6 +588,7 @@ Freezes or thaws the agent's own updates; the agent's installs as scanned after 
 
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `frozen` | boolean |
 
@@ -351,7 +600,19 @@ Result: [AgentInstalls](types.md#agentinstalls).
 
 The agent in the subscription's launch method ([LaunchMethods](types.md#launchmethods): its own, else the default, else
 the system's terminal). A terminal opens with the CLI's `run`; an IDE opens the folder and its helper starts `run` in its
-terminal ([ide-helpers.md](ide-helpers.md)). A sign-in never opens an IDE: it takes the system's terminal.
+terminal ([ide-helpers.md](ide-helpers.md)). A sign-in never opens an IDE: it takes the system's terminal. The request's `machineId` names the machine the
+agent runs on (the subscription's). On a server a sign-in (`signIn`) runs in a terminal here through `ssh -t`
+([Terminals on a server](#terminals-on-a-server)). Any other launch on a server starts the agent there
+(`docs/remote-agents/PLAN.md`, Launching): the local folder's mapping to that server is found ([Folders](#folders)); a
+folder without one is answered `folderNotMapped` with its review and nothing starts (the client answers the review with
+`folders.map`, then launches again); the call then waits for the mapping's first pass and its first history exchange
+(`folders.changed` carries the progress meanwhile; a large folder takes its time once), the server's own launch
+configuration of the subscription is taken when the request names none, and the subscription's launch method here (by its key,
+`<machineId>/<id>`) opens the local runner, `run --machine <id> --launch <launch id> --new --server-cwd <copy>`
+([runner.md](runner.md#a-servers-session)), which attaches to the launch's new tmux session there. Answered `started`
+with the launch id (`launch.settled` follows); `folderMissing` for a local folder that is not there, `agentNotFound`
+when the server's last scan does not have the agent installed; a server that is not connected is `machineUnavailable`
+and nothing opens here.
 
 | Parameter | Type |
 |---|---|
@@ -362,16 +623,23 @@ IDE lacks the tray's helper.
 
 ### `launch.setupToken`
 
-A terminal running `claude setup-token`, for a new Claude subscription.
+A terminal running `claude setup-token`, for a new Claude subscription; on a server, the server's claude through
+`ssh -t` (the window stays: the token is read from it, then added with `subscriptions.addWithToken` and that
+`machineId`).
 
-Parameters: none.
+| Parameter | Type |
+|---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 
 Result: [LaunchOutcome](types.md#launchoutcome).
 
 ### `launch.install`
 
+On a server, the server's CLI through `ssh -t`, as `launch.switch` and `launch.uninstall` (the install's `machineId`).
+
 | Parameter | Type |
 |---|---|
+| `machineId` | string (optional): the machine ([README](README.md#machines)); absent or null = this computer |
 | `agent` | [AgentKind](types.md#agentkind) |
 | `method` | [InstallMethod](types.md#installmethod) |
 
@@ -443,3 +711,138 @@ a jar the running IDE holds open on Windows fails until the IDE is closed). Take
 | `appId` | string: an IDE's [LaunchApp](types.md#launchapp) `id` |
 
 Result: [HelperInstallOutcome](types.md#helperinstalloutcome).
+
+### Terminals on a server
+
+A sign-in, `claude setup-token` and a CLI's install, switch or uninstall on a server run in a terminal on this computer
+(`docs/remote-agents/PLAN.md`, Launching): the local backend asks the server's backend what it would run (one of the
+methods below, which clients do not call), then opens a terminal (a sign-in: the subscription's launch method, by its
+key; the others: the default method; an IDE or a method that is not here: the system's terminal) running
+`ssh -F <the tray's SSH configuration> -t agents-tray-<id> -- <the command>`, the command POSIX-quoted: `cd` into the
+service user's home, `env` with the command's variables, then the program by its absolute path (never the login shell's
+PATH). The command's PATH puts the tray's `~/.local/bin` first, the Antigravity CLI's commands carry its freeze, and
+Codex signs in through its remote flow (`run --sign-in --device-auth`). The server's next scan shows the result. A
+refusal of the server (no claude, no CLI, the agent not found, a bad request) is the launch's outcome; a server that is
+not connected or does not answer is `machineUnavailable`.
+
+Each answers a [LaunchCommand](types.md#launchcommand): `spec` (the program, its arguments, its variables, its folder) or
+`refusal` (a [LaunchOutcome](types.md#launchoutcome) other than `started`). A desktop's backend answers them too, for
+this computer.
+
+| Method | Parameters | The command |
+|---|---|---|
+| `launch.setupTokenCommand` | none | `<claude> setup-token` (the chosen install, else the agent's search; `claudeNotFound` without one) |
+| `launch.signInCommand` | `agent` [AgentKind](types.md#agentkind), `accountId` string | `<cli> run --agent <agent> [--account <id>] --sign-in [--device-auth]` (Codex and Antigravity; `agentNotFound` without the agent) |
+| `launch.installCommand` | `agent`, `method` [InstallMethod](types.md#installmethod) | `<cli> install --agent <agent> --method <method>` |
+| `launch.switchCommand` | `install` [AgentInstall](types.md#agentinstall), `version` string | `<cli> switch --agent <agent> --install <path> --to <version>` |
+| `launch.uninstallCommand` | `install` [AgentInstall](types.md#agentinstall) | `<cli> uninstall --agent <agent> --install <path>` |
+
+Closing such a terminal (or losing its connection) ends the command on the server too: sshd closes the command's pseudo
+terminal and the hang-up ends it and what it started.
+
+Also asked of a server's backend only, before an agent starts there:
+
+| Method | Parameters | Result |
+|---|---|---|
+| `launch.prepareFolder` | `name` string: a copy's name, `<the folder's own name as a slug>-<8 hex digits of its path>` | string: the copy's full path, `~/projects/<name>` of the service user, made (0700) when missing; `invalidArgument` for another name. A desktop's backend refuses it as `unsupported` |
+
+## Folders
+
+A folder mapping is a local folder and its copy on a server (`docs/remote-agents/PLAN.md`, Folders): Mutagen keeps the
+files in step (two-way-safe), git the history (each side has its own `.git`; branches, tags and `HEAD` go by `git push` /
+`git fetch` over the tray's ssh, three states per ref). Its state comes as `folders.changed`
+([FolderState](types.md#folderstate)). What is not synchronized: `.git` (folders and files), git's ignore rules as
+Mutagen's patterns (`gitIgnores`, which end with exceptions for the files git tracks although a rule matches them), then
+the mapping's own patterns (`ignores`). The copy is `~/projects/<name>` of the
+service user; a mapping lives as long as its machine or until `folders.unmap`. The history is exchanged after a pass
+settles, at an agent's turn end, every 30 s, and on demand; a ref changed on both sides is a `diverged` problem and never
+merged or moved by the tray. A folder that is not a repository is synchronized as plain files.
+
+### `folders.list`
+
+Every mapping, by machine, then local folder. Result: [FolderState](types.md#folderstate)[].
+
+### `folders.map`
+
+Without `answers`: the review of a new mapping ([FolderMapOutcome.Review](types.md#foldermapoutcomereview): git's rules, the
+proposed own patterns, the paths git ignores now, the CRLF question), nothing stored; for a folder that has a mapping, that
+mapping (`mapped`). With `answers`: the line endings settled (`lf`: the local repository switched to LF, refused as
+`uncommittedChanges` while its tree has uncommitted changes; `crlf`: the copy's repository gets `core.autocrlf=true`), the
+mapping stored, its copy made, and its preparation and first pass started in the background (`mapped`). A server that is
+not connected is `machineUnavailable`.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string: a stored server |
+| `folder` | string: a local folder, a full path |
+| `answers` | [FolderAnswers](types.md#folderanswers), optional |
+
+Result: [FolderMapOutcome](types.md#foldermapoutcome).
+
+### `folders.unmap`
+
+Ends a mapping: its session ends (after a last flush when the server is reachable), the mapping is forgotten here and the
+tray's refs under `refs/agents-tray/` of the local repository are removed. With `deleteCopy` the copy is deleted on the
+server (the server must be connected: `machineUnavailable` otherwise, and nothing changes); without, it stays there. The
+local folder is never touched. An unknown mapping is `invalidArgument`.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string |
+| `folder` | string |
+| `deleteCopy` | bool |
+
+Result: null.
+
+### `folders.setIgnores`
+
+The mapping's own patterns replaced (each checked: `invalidArgument` names a pattern Mutagen would not read). The session
+is flushed, then made again with the new list: what becomes ignored stays as it is on each side; what stops being
+ignored is merged (a file that differs on the two sides becomes a conflict).
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string |
+| `folder` | string |
+| `ignores` | string[] |
+
+Result: [FolderState](types.md#folderstate).
+
+### `folders.resolve`
+
+One conflict or diverged ref resolved ([FolderResolution](types.md#folderresolution)). A file conflict: the losing side's
+path is moved aside on its own machine (never deleted), and a flush carries the kept side over. A diverged ref: the losing
+side's ref is moved to the winner's value (its old value kept under `refs/agents-tray/kept/`), the checked-out branch's
+index reset; to merge instead, merge the server's branch here (the exchange fetched it to
+`refs/agents-tray/<machineId>/heads/<branch>`) and the next exchange moves the server forward. A path or ref the mapping
+does not report is `invalidArgument`; a server that is not connected is `machineUnavailable`.
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string |
+| `folder` | string |
+| `resolution` | [FolderResolution](types.md#folderresolution) |
+
+Result: [FolderState](types.md#folderstate).
+
+### `folders.exchange`
+
+The files flushed and the history exchanged now rather than at the next round. Result: [FolderState](types.md#folderstate).
+
+| Parameter | Type |
+|---|---|
+| `machineId` | string |
+| `folder` | string |
+
+### A server's copies
+
+Asked of a server's backend by the local one, never by clients; a desktop's backend refuses them as `unsupported`. `name`
+is a copy's name as `launch.prepareFolder` takes it.
+
+| Method | Parameters | Result |
+|---|---|---|
+| `folders.prepareCopy` | `name`, `setup` [CopySetup](types.md#copysetup) | string: the copy's full path, made (0700) when missing; with `repository` git there (`git init`, `receive.shallowUpdate=true`, the identity, `core.autocrlf=true` for `crlf`) |
+| `folders.copyRefs` | `name` | [CopyRefs](types.md#copyrefs) |
+| `folders.moveCopyRefs` | `name`, `moves` [RefMove](types.md#refmove)[] | [RefMovesOutcome](types.md#refmovesoutcome): each ref moved with its old value as a guard (`HEAD` with `symbolic-ref`), `reset --mixed` when the checked-out branch or `HEAD` moved, then the executable bit set on the files git records as executable (Mutagen copies Windows' files without it); every git there without hooks |
+| `folders.setAsideInCopy` | `name`, `path` string | string: where the path went, `~/.local/share/AgentsTray/folders/aside/<name>/<time>/<path>` |
+| `folders.removeCopy` | `name` | null: the copy deleted |

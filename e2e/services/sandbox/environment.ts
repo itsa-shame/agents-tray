@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { isWindows } from '../../helpers/paths';
+import { hostGit, serverPackagesFolder } from '../remote/remote-tools';
 import type { Sandbox } from './sandbox';
 
 /** Variables of the real environment a GUI process needs to start on this OS; everything else is left out. */
@@ -60,6 +61,20 @@ export function machineEnvironment(folders: EnvironmentFolders, toolPath: readon
   }
 
   return env;
+}
+
+/**
+ * A remote-agents sandbox's environment (docs/testing/harness/remote.md): the server part's archives for the backend
+ * (AGENTS_TRAY_SERVER_PACKAGES, the product's own variable), and on Windows git's folder on PATH (the folder mappings
+ * run git; macOS and Linux have it in /usr/bin).
+ */
+export function remoteEnvironment(env: Record<string, string>, root: string): Record<string, string> {
+  const [bin, ...rest] = env.PATH.split(PATH_SEPARATOR);
+  return {
+    ...env,
+    AGENTS_TRAY_SERVER_PACKAGES: serverPackagesFolder(root),
+    PATH: isWindows ? [bin, path.dirname(hostGit()), ...rest].join(PATH_SEPARATOR) : env.PATH,
+  };
 }
 
 /**

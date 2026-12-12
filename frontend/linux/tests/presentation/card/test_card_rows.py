@@ -11,12 +11,17 @@ import pytest
 from agents_tray.domain import accounts, sessions
 from agents_tray.presentation.card import card_rows
 from agents_tray.presentation.card.models import AccountRow, LimitLevel, LimitRow
-from agents_tray.presentation.texts import texts_for
+from agents_tray.presentation.texts import Texts, texts_for
 from agents_tray.protocol.models import (
     Account,
     AccountsState,
     AccountUsage,
+    ActiveSession,
     AgentKind,
+    FolderActivity,
+    FolderProblem,
+    FolderProblemKind,
+    FolderState,
     Language,
     LaunchRequest,
     LimitWindow,
@@ -413,3 +418,64 @@ def test_a_limit_past_one_hundred_percent_is_clamped_but_says_so() -> None:
     assert row.five_hour.percent == 100
     assert row.five_hour.percent_text == "100%"
     assert row.five_hour.level is LimitLevel.CRITICAL
+
+
+def test_a_detached_server_session_says_so_after_its_folder() -> None:
+    detached = dataclasses.replace(
+        active_session(), machine_id="build-server", launch="0123456789abcdef0123456789abcdef", detached=True
+    )
+    shown = dataclasses.replace(detached, detached=None)
+
+    row = card_rows.session(detached, EN, accounts.initial(NOW))
+    ru = card_rows.session(detached, RU, accounts.initial(NOW))
+    attached = card_rows.session(shown, EN, accounts.initial(NOW))
+
+    assert row.detached
+    assert row.details == "412k of 1M · working · site · detached"
+    assert ru.details == "412k из 1M · работает · site · отключена"
+    assert not attached.detached
+    assert attached.details == "412k of 1M · working · site"
+    assert not card_rows.session(active_session(), EN, accounts.initial(NOW)).detached
+
+
+def test_a_server_session_says_how_its_folder_s_files_stand_first_where_a_narrow_card_still_shows_it() -> None:
+    copy = "/home/agents-tray/projects/site-0a1b2c3d"
+    server = dataclasses.replace(active_session(cwd=copy), machine_id="build-server", detached=True)
+    problem = FolderProblem(kind=FolderProblemKind.CONNECTION, detail="unexpected EOF")
+    mapped = FolderState(
+        machine_id="build-server", local_folder=PROJECTS + "/site", server_folder=copy, activity=FolderActivity.PAUSED
+    )
+    first_pass = dataclasses.replace(mapped, activity=FolderActivity.FIRST_PASS)
+    in_step = dataclasses.replace(mapped, activity=FolderActivity.IN_STEP)
+    failing = dataclasses.replace(in_step, problems=(problem,))
+    state = accounts.initial(NOW)
+
+    def details(mappings: tuple[FolderState, ...], texts: Texts = EN, active: ActiveSession = server) -> str:
+        return card_rows.session(active, texts, state, False, NOW, mappings).details
+
+    # The mark comes right after the server's name (none told here), "detached" stays last (U19).
+    assert details((mapped,)) == "files: paused · 412k of 1M · working · site-0a1b2c3d · detached"
+    assert details((mapped,), RU) == "файлы: пауза · 412k из 1M · работает · site-0a1b2c3d · отключена"
+    assert details((first_pass,)).startswith("files: copying · ")
+    assert details((first_pass,)).endswith("· detached")
+    assert details((failing,), RU).startswith("файлы: ошибка · ")
+    assert details((in_step,)) == "412k of 1M · working · site-0a1b2c3d · detached"
+    assert details(()) == details((in_step,))
+    assert details((mapped,), EN, dataclasses.replace(server, machine_id=None, detached=None)) == (
+        "412k of 1M · working · site-0a1b2c3d"
+    )
+
+
+def test_rows_keep_their_machine_and_send_it_back() -> None:
+    session = card_rows.session(
+        dataclasses.replace(active_session(), machine_id="build-server"), EN, accounts.initial(NOW)
+    )
+    tile = card_rows.account(
+        dataclasses.replace(accounts.main_account(NOW), machine_id="build-server"), None, None, False, EN, NOW
+    )
+    recent = card_rows.recent(dataclasses.replace(recent_session("abc"), machine_id="build-server"), EN, NOW)
+
+    assert session.machine_id == "build-server"
+    assert card_rows.session(active_session(), EN, accounts.initial(NOW)).machine_id is None
+    assert tile.new_agent_request(PROJECTS).machine_id == "build-server"
+    assert recent.to_session().machine_id == "build-server"

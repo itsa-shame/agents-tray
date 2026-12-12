@@ -106,6 +106,15 @@ public sealed class WindowsShell(ILoggerFactory loggers) : IPlatformShell
         return folder?.Path;
     }
 
+    public async Task<string?> PickFileAsync(Window owner)
+    {
+        var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.ComputerFolder };
+        picker.FileTypeFilter.Add("*");
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(owner));
+        var file = await picker.PickSingleFileAsync();
+        return file?.Path;
+    }
+
     /// <summary>The monitor around the tray icon, or around the taskbar while the icon sits in the overflow flyout.</summary>
     internal MonitorArea TrayArea()
     {

@@ -2,7 +2,7 @@
 RowCommands.cs, SessionItem.cs, TileRowItem.cs).
 
 C#'s ICommand + CommandParameter is a callable here and the view passes the parameter the XAML bound:
-`commands.select_account(item.row.id)`, `commands.remove_account(item.row)`, `dot.go(dot.index)`. Items compare by
+`commands.select_account(item.row.key)`, `commands.remove_account(item.row)`, `dot.go(dot.index)`. Items compare by
 their data (the callables and the shared RowCommands aside), so a refresh that changes nothing raises nothing.
 """
 
@@ -17,16 +17,20 @@ from agents_tray.protocol.models import TileColor
 
 _NO_PERCENT = "—"
 
+UNAVAILABLE_OPACITY = 0.45
+"""A tile of a server that cannot be reached now (U14)."""
+
 
 @dataclass(frozen=True, slots=True, eq=False)
 class RowCommands:
     """The commands rows bind to. One shared instance (compared by identity), so row items compare equal across
     refreshes while their data stays the same.
 
-    select_account: shows a subscription's details under the tiles (its id).
-    tile_menu: a right click on a tile: its menu (hide, background, tile settings), the tile's id.
-    config_menu: the configuration in a tile's details: the menu to change it, the tile's id.
+    select_account: shows a subscription's details under the tiles (its key, AccountRow.key).
+    tile_menu: a right click on a tile: its menu (hide, background, tile settings), the tile's key.
+    config_menu: the configuration in a tile's details: the menu to change it, the tile's key.
     toggle_pin: pins a finished session to the top of Recent, or unpins it (its row).
+    resolve: a server's session's Resolve: the settings open on its folder's conflicts (its row).
     """
 
     remove_account: Callable[[AccountRow], None]
@@ -38,6 +42,7 @@ class RowCommands:
     tile_menu: Callable[[str], None]
     config_menu: Callable[[str], None]
     toggle_pin: Callable[[RecentRow], None]
+    resolve: Callable[[SessionRow], None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +52,7 @@ class AccountItem:
 
     icon: drawn as an icon (TileMode.TWO_ROWS): smaller rings, no name, the default's dot in the corner.
     tint: the background behind the tile, its icon and its list line (config `tiles`).
+    progress: a launch from this tile waits for its folder's first copy to a server: how far, 0 to 100; None for none.
     """
 
     row: AccountRow
@@ -56,6 +62,25 @@ class AccountItem:
     _: KW_ONLY
     icon: bool = False
     tint: TileColor = TileColor.NONE
+    progress: float | None = None
+
+    @property
+    def has_progress(self) -> bool:
+        return self.progress is not None
+
+    @property
+    def progress_value(self) -> float:
+        return self.progress if self.progress is not None else 0.0
+
+    @property
+    def show_machine_mark(self) -> bool:
+        """A server's tile: its machine's mark in the corner."""
+        return self.row.is_server
+
+    @property
+    def opacity(self) -> float:
+        """A server that cannot be reached: the tile is drawn faint."""
+        return 1.0 if self.row.is_available else UNAVAILABLE_OPACITY
 
     @property
     def show_name(self) -> bool:

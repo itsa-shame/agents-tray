@@ -39,6 +39,23 @@ public static class Formatting
             : Unit(t.DurationMinutes, minutes);
     }
 
+    /// <summary>A size in the language's units, decimal (MB = 10⁶ bytes, as downloads count): 950 KB, 12.4 MB, 1.2 GB.</summary>
+    public static string Size(long bytes, Language language)
+    {
+        var t = Texts.For(language);
+        var (value, unit) = bytes switch
+        {
+            >= 1_000_000_000 => (bytes / 1e9, t.SizeGigabytes),
+            >= 1_000_000 => (bytes / 1e6, t.SizeMegabytes),
+            >= 1_000 => (bytes / 1e3, t.SizeKilobytes),
+            _ => (Math.Max(0, bytes), t.SizeBytes)
+        };
+        var number = value >= 100 || bytes < 1_000
+            ? Math.Round(value).ToString(CultureInfo.InvariantCulture)
+            : (Math.Floor(value * 10) / 10).ToString("0.#", CultureInfo.InvariantCulture);
+        return string.Format(CultureInfo.InvariantCulture, unit, language == Language.Ru ? number.Replace('.', ',') : number);
+    }
+
     public static string Percent(double value)
     {
         return Math.Round(Math.Clamp(value, 0, 100), MidpointRounding.AwayFromZero)

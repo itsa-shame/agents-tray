@@ -24,14 +24,15 @@ internal sealed class RemoteLaunchApi(RemoteBackend backend) : ILaunchApi
         return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchLaunch, RpcArgs.Of("request", request));
     }
 
-    public Task<LaunchOutcome> SetupTokenAsync()
+    public Task<LaunchOutcome> SetupTokenAsync(string? machineId)
     {
-        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchSetupToken, null);
+        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchSetupToken, RpcArgs.Of("machineId", machineId));
     }
 
-    public Task<LaunchOutcome> InstallAsync(AgentKind agent, InstallMethod method)
+    public Task<LaunchOutcome> InstallAsync(string? machineId, AgentKind agent, InstallMethod method)
     {
-        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchInstall, RpcArgs.Of("agent", agent, "method", method));
+        return backend.CallAsync<LaunchOutcome>(BackendProtocol.LaunchInstall,
+            RpcArgs.Of("machineId", machineId, "agent", agent, "method", method));
     }
 
     public Task<LaunchOutcome> SwitchAsync(AgentInstall install, string version)
@@ -67,6 +68,39 @@ internal sealed class RemoteLaunchApi(RemoteBackend backend) : ILaunchApi
     public Task<HelperInstallOutcome> InstallHelperAsync(string appId)
     {
         return backend.CallAsync<HelperInstallOutcome>(BackendProtocol.LaunchInstallHelper, RpcArgs.Of("appId", appId));
+    }
+
+    public Task<LaunchCommand> SetupTokenCommandAsync()
+    {
+        return backend.CallAsync<LaunchCommand>(BackendProtocol.LaunchSetupTokenCommand, null);
+    }
+
+    public Task<LaunchCommand> SignInCommandAsync(AgentKind agent, string accountId)
+    {
+        return backend.CallAsync<LaunchCommand>(BackendProtocol.LaunchSignInCommand,
+            RpcArgs.Of("agent", agent, "accountId", accountId));
+    }
+
+    public Task<LaunchCommand> InstallCommandAsync(AgentKind agent, InstallMethod method)
+    {
+        return backend.CallAsync<LaunchCommand>(BackendProtocol.LaunchInstallCommand,
+            RpcArgs.Of("agent", agent, "method", method));
+    }
+
+    public Task<LaunchCommand> SwitchCommandAsync(AgentInstall install, string version)
+    {
+        return backend.CallAsync<LaunchCommand>(BackendProtocol.LaunchSwitchCommand,
+            RpcArgs.Of("install", install, "version", version));
+    }
+
+    public Task<LaunchCommand> UninstallCommandAsync(AgentInstall install)
+    {
+        return backend.CallAsync<LaunchCommand>(BackendProtocol.LaunchUninstallCommand, RpcArgs.Of("install", install));
+    }
+
+    public Task<string> PrepareFolderAsync(string name)
+    {
+        return backend.CallAsync<string>(BackendProtocol.LaunchPrepareFolder, RpcArgs.Of("name", name));
     }
 
     internal void OnScriptFailed(ScriptFailure failure)

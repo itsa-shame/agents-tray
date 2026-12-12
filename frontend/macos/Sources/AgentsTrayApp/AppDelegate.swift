@@ -74,7 +74,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
                 return Self.quitSoon()
             }
             let tray = TrayController(backend: backend)
-            tray.actions.focusSession = { await SessionFocus.focus(pid: $0.pid) }
+            tray.actions.focusTerminal = { await SessionFocus.focus(pid: $0) }
             self.tray = tray
             tray.start(showCard: start.show)
             onTrayReady?(tray)

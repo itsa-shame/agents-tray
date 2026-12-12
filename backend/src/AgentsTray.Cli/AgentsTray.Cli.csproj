@@ -27,4 +27,59 @@
         <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1"/>
     </ItemGroup>
 
+    <!--
+      Mutagen's and git's ssh and scp on Windows (Shim\, docs/remote-agents/measurements/s4-s5-folders.md): application hosts
+      in mutagen-ssh\ named ssh.exe and scp.exe that run ..\agents-tray-cli.dll, made by the SDK's own CreateAppHost task
+      with that relative path; the CLI tells by its folder and name what it was started as. Only for a Windows host (the
+      macOS and Linux shim is two sh scripts the backend writes).
+    -->
+    <PropertyGroup>
+        <SshShimFolder>mutagen-ssh</SshShimFolder>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <SshShimOn Condition="'$(OS)' == 'Windows_NT' and !$(RuntimeIdentifier.StartsWith('linux')) and !$(RuntimeIdentifier.StartsWith('osx'))">true</SshShimOn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <SshShimHost Include="ssh.exe;scp.exe"/>
+    </ItemGroup>
+
+    <!-- The hosts are made after the CLI's own; copied to the output and the publish folder like content, and so to the
+         output of every project that references the CLI (the tests, the Windows client's Debug build). -->
+    <Target Name="CreateSshShimHosts" AfterTargets="_CreateAppHost" DependsOnTargets="SshShimPaths"
+            Condition="'$(SshShimOn)' == 'true'">
+        <MakeDir Directories="$(SshShimIntermediate)"/>
+        <CreateAppHost AppHostSourcePath="$(AppHostSourcePath)" AppHostDestinationPath="$(SshShimIntermediate)%(SshShimHost.Identity)"
+                       AppBinaryName="..\$(AssemblyName)$(TargetExt)" IntermediateAssembly="@(IntermediateAssembly->'%(FullPath)')"
+                       WindowsGraphicalUserInterface="false" Retries="$(CopyRetryCount)"
+                       RetryDelayMilliseconds="$(CopyRetryDelayMilliseconds)" EnableMacOSCodeSign="false"/>
+    </Target>
+
+    <!-- IntermediateOutputPath is known only once the SDK's targets set it: the folder is named in a target. -->
+    <Target Name="SshShimPaths">
+        <PropertyGroup>
+            <SshShimIntermediate>$(ProjectDir)$(IntermediateOutputPath)$(SshShimFolder)\</SshShimIntermediate>
+        </PropertyGroup>
+    </Target>
+
+    <Target Name="AddSshShimHosts" BeforeTargets="AssignTargetPaths" DependsOnTargets="SshShimPaths"
+            Condition="'$(SshShimOn)' == 'true'">
+        <ItemGroup>
+            <None Include="@(SshShimHost->'$(SshShimIntermediate)%(Identity)')" Link="$(SshShimFolder)\%(Identity)"
+                  CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+        </ItemGroup>
+    </Target>
+
+    <!-- Every host in the output and the publish folder, or the build fails: Mutagen needs both (scp installs its agent). -->
+    <Target Name="CheckSshShimOutput" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(SshShimOn)' == 'true'">
+        <Error Condition="!Exists('$(OutDir)$(SshShimFolder)\%(SshShimHost.Identity)')"
+               Text="$(OutDir)$(SshShimFolder)\%(SshShimHost.Identity) is missing after the build."/>
+    </Target>
+
+    <Target Name="CheckSshShimPublish" AfterTargets="Publish" Condition="'$(SshShimOn)' == 'true'">
+        <Error Condition="!Exists('$(PublishDir)$(SshShimFolder)\%(SshShimHost.Identity)')"
+               Text="$(PublishDir)$(SshShimFolder)\%(SshShimHost.Identity) is missing after the publish."/>
+    </Target>
+
 </Project>

@@ -1,7 +1,8 @@
 # End-to-end harness
 
 Playwright tests that start a **test build** of the app in a **sandbox** and drive it through the **test engine** compiled
-into it. The plan and what is still to come: [PLAN.md](PLAN.md). The controls' ids: [ui-ids.md](ui-ids.md).
+into it. The plan and what is still to come: [PLAN.md](PLAN.md). The controls' ids: [ui-ids.md](ui-ids.md). Remote agents'
+servers in the sandbox (ssh, tmux and Mutagen stand-ins, fake servers): [remote.md](remote.md).
 
 ## Run
 
@@ -47,9 +48,9 @@ helpers are plain functions; fixtures put them together for each test.
 | Folder | Holds |
 |---|---|
 | `specs/NN-<area>/` | the tests of one area of the manual plans (`docs/testing/<os>/NN-<area>.md`: `01-install` … `10-robustness`), a spec file per feature; `specs/harness/` the harness's own tests (record mode) |
-| `fixtures/` | `test` and `expect` for the specs (`fixtures/index.ts`): the harness's fixtures (`hub`, `sandbox`, `app`; the options `agents`, `tools`, `signedOut`), the page objects (`card`, `history`, `settings`, `installations`, `configurations`, `subscriptions`), and what a test keeps afterwards |
-| `pages/` | page objects of the app's windows: `card/` (the card and its Claude form), `history/`, `settings/` (the window with its tree, search, breadcrumbs, OK / Apply / Cancel and the small pages; Installations, Configurations and Subscriptions on their own) — locators by the ids of [ui-ids.md](ui-ids.md) and the actions a person takes there |
-| `services/` | what the tests drive besides the UI: `engine/` (protocol 1: the JSON-RPC client, its locators and values), `clients/` (the app under test, one module per OS: see Clients below), `hub/` (the hub and the emulators' handles; `net/` its copy of the internet: `backends/` the agents' model APIs, `sources/` the install sources, replay, the emulator builds), `sandbox/` (the folder tree, its environment, the package managers, the terminal and key-store stand-ins, what a person runs in a terminal), `agents/` (the agent specs, the installs, sessions started by hand) |
+| `fixtures/` | `test` and `expect` for the specs (`fixtures/index.ts`): the harness's fixtures (`hub`, `sandbox`, `app`; the options `agents`, `tools`, `signedOut`, `remote`; for remote agents `server`, `backend` and `api`, [remote.md](remote.md)), the page objects (`card`, `history`, `settings`, `installations`, `configurations`, `subscriptions`, `machines`, `addMachine`, `cleanMachine`, `folderReview`), and what a test keeps afterwards |
+| `pages/` | page objects of the app's windows: `card/` (the card and its Claude form), `history/`, `settings/` (the window with its tree, search, breadcrumbs, OK / Apply / Cancel and the small pages; Installations, Configurations, Subscriptions and Machines on their own), remote agents' `machines/` (Add machine, Clean, a run's steps) and `folders/` (a folder's review) — locators by the ids of [ui-ids.md](ui-ids.md) and the actions a person takes there |
+| `services/` | what the tests drive besides the UI: `engine/` (protocol 1: the JSON-RPC client, its locators and values), `clients/` (the app under test, one module per OS: see Clients below), `hub/` (the hub and the emulators' handles; `net/` its copy of the internet: `backends/` the agents' model APIs, `sources/` the install sources, replay, the emulator builds), `sandbox/` (the folder tree, its environment, the package managers, the terminal and key-store stand-ins, what a person runs in a terminal), `agents/` (the agent specs, the installs, sessions started by hand), `remote/` (fake servers, the remote stand-ins in the sandbox, the API helpers), `backend/` (the backend alone as a JSON-RPC client) |
 | `helpers/` | plain functions over files and processes: the settings database, logs, status records, the hub's net records, this OS's paths and command lines, waits, the plans' case catalog (`cases.ts`, `plan-catalog.ts`) |
 | `data/` | test data: the launch presets, Claude's status-line state and setup tokens |
 | `reporters/` | `cases-coverage.ts`: the plans' cases the specs check (`pnpm cases`) |
@@ -280,7 +281,8 @@ about the agents' channels, sign-in and device identification is in [agents.md](
 `e2e\sandbox\AgentsTray.Sandbox` (`sandbox-emulator`): one executable that plays the program its file is named after — the
 agents (`claude…`, `codex…`, `agy…` / `antigravity…` / `cli_…`; `Emulators/Agents`) and the tools the app drives around
 them (`wt`, `xdg-terminal-exec`, `osascript`, `winget`, `security`, `secret-tool`; `Emulators/Tools`), with their logic
-in `Services`, the files they keep in `Storage` and the hub and the network in `Clients`. It takes the solution's
+in `Services`, the files they keep in `Storage` and the hub and the network in `Clients`. The remote agents' stand-ins (`ssh`,
+`ssh-keygen`, `tmux`, `mutagen`) and the fake servers they reach: [remote.md](remote.md). It takes the solution's
 infrastructure (Domain, Core's logging, files, platform) but none of the app's knowledge of the agents: it writes the
 agents' formats as the agents do (a unit test checks that it uses no Core service). It refuses to run without
 `AGENTS_TRAY_SANDBOX`, writes only under the sandbox's home (`USERPROFILE` / `HOME`), and is never part of a release.

@@ -7,6 +7,7 @@ import { Hub } from '../services/hub/hub';
 import { installSources } from '../services/hub/net/sources';
 import { createSandbox, removeRunFolder, type Sandbox } from '../services/sandbox/sandbox';
 import { installTools, type ToolName } from '../services/sandbox/tools';
+import { installRemoteTools } from '../services/remote/remote-tools';
 import { attachAppArtifacts, saveHubRecords, saveTrees } from './artifacts';
 
 /** What a test sets with `test.use(...)`. */
@@ -20,6 +21,8 @@ export interface HarnessOptions {
   tools: ToolName[];
   /** Installed agents left signed out: Codex without auth.json, agy without its login (`['codex']`). */
   signedOut: AgentName[];
+  /** Remote agents' stand-ins in the sandbox (ssh, ssh-keygen, Mutagen, the server part's archives): `test.use({ remote: true })`. */
+  remote: boolean;
 }
 
 export interface HarnessFixtures {
@@ -41,6 +44,7 @@ export const harnessTest = base.extend<HarnessFixtures & HarnessOptions>({
   agents: [[], { option: true }],
   tools: [[], { option: true }],
   signedOut: [[], { option: true }],
+  remote: [false, { option: true }],
 
   // eslint-disable-next-line no-empty-pattern
   hub: async ({}, use, testInfo) => {
@@ -54,9 +58,10 @@ export const harnessTest = base.extend<HarnessFixtures & HarnessOptions>({
     }
   },
 
-  sandbox: async ({ hub, agents, tools, signedOut }, use) => {
-    const sandbox = createSandbox({ hubUrl: hub.url, tools: [...tools, ...toolsFor(agents)] });
+  sandbox: async ({ hub, agents, tools, signedOut, remote }, use) => {
+    const sandbox = createSandbox({ hubUrl: hub.url, tools: [...tools, ...toolsFor(agents)], remote });
     CLIENT.prepare(sandbox);
+    if (remote) installRemoteTools(sandbox);
     installTools(sandbox);
     await installAgents(sandbox, hub, agents, signedOut);
     try {

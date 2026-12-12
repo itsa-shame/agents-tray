@@ -60,13 +60,17 @@ public sealed record AgentLaunchConfigs(IReadOnlyList<LaunchConfig> Items, strin
 
     public IReadOnlyDictionary<string, string> Subscriptions { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>The machine whose agent these configurations launch; null = this computer.</summary>
+    public string? MachineId { get; init; }
+
     public bool IsEmpty => Items.Count == 0;
 
     public LaunchConfig? Default => Find(DefaultId);
 
     public bool Equals(AgentLaunchConfigs? other)
     {
-        return other is not null && DefaultId == other.DefaultId && Items.SequenceEqual(other.Items)
+        return other is not null && DefaultId == other.DefaultId && MachineId == other.MachineId
+               && Items.SequenceEqual(other.Items)
                && Subscriptions.Count == other.Subscriptions.Count
                && Subscriptions.All(entry =>
                    other.Subscriptions.TryGetValue(entry.Key, out var value) && value == entry.Value);
@@ -129,7 +133,8 @@ public sealed record AgentLaunchConfigs(IReadOnlyList<LaunchConfig> Items, strin
         return new AgentLaunchConfigs(Items.Where(item => item.Id != id).ToList(), DefaultId == id ? null : DefaultId)
         {
             Subscriptions = Subscriptions.Where(entry => entry.Value != id)
-                .ToDictionary(entry => entry.Key, entry => entry.Value)
+                .ToDictionary(entry => entry.Key, entry => entry.Value),
+            MachineId = MachineId
         };
     }
 

@@ -60,6 +60,49 @@ public class CardRowsTests
 
     [Trait("Paths", "Windows")]
     [Fact]
+    public void A_server_s_session_names_the_server_s_subscription_not_this_computer_s_of_the_same_id()
+    {
+        var accounts = TwoAccounts().WithServer("build", [new Account("work", "Office", false, null, Now)]);
+
+        var local = CardRows.Session(Session(85, account: "work"), En, accounts);
+        var remote = CardRows.Session(Session(85, account: "work") with { MachineId = "build" }, En, accounts);
+
+        Assert.EndsWith("· Work", local.Details, StringComparison.Ordinal);
+        Assert.EndsWith("· Office", remote.Details, StringComparison.Ordinal);
+        Assert.True(local.IsLocal);
+        Assert.False(remote.IsLocal);
+    }
+
+    [Fact]
+    public void A_server_s_session_no_terminal_here_shows_is_marked_detached_after_its_folder()
+    {
+        var server = Session() with { MachineId = "build", Launch = "0123456789abcdef0123456789abcdef" };
+
+        var detached = CardRows.Session(server with { Detached = true }, En, AccountsState.Initial(Now));
+        var russian = CardRows.Session(server with { Detached = true }, Ru, AccountsState.Initial(Now));
+        var attached = CardRows.Session(server, En, AccountsState.Initial(Now));
+
+        Assert.True(detached.Detached);
+        Assert.EndsWith("· site · detached", detached.Details, StringComparison.Ordinal);
+        Assert.EndsWith("· отключена", russian.Details, StringComparison.Ordinal);
+        Assert.False(attached.Detached);
+        Assert.DoesNotContain("detached", attached.Details, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_server_s_tile_is_keyed_by_its_machine_and_starts_on_it()
+    {
+        var local = CardRows.Account(Account.Main(Now), null, null, true, En, Now);
+        var remote = CardRows.Account(Account.Main(Now) with { MachineId = "build" }, null, null, false, En, Now);
+
+        Assert.Equal("main", local.Key);
+        Assert.Equal("build/main", remote.Key);
+        Assert.Equal("build", remote.NewAgentRequest(@"D:\Projects\site").MachineId);
+        Assert.Null(local.NewAgentRequest(@"D:\Projects\site").MachineId);
+    }
+
+    [Trait("Paths", "Windows")]
+    [Fact]
     public void Session_rows_without_context_data_say_so()
     {
         var row = CardRows.Session(Session(null, null), En, AccountsState.Initial(Now));
@@ -201,6 +244,22 @@ public class CardRowsTests
         Assert.Equal("412k of 1M · working · site", CardRows.Session(Session(account: "main"), En, withWork).Details);
         Assert.Equal("412k of 1M · working · site",
             CardRows.Session(session with { AccountId = "" }, En, withWork).Details);
+    }
+
+    [Fact]
+    public void Rows_keep_their_machine_and_send_it_back()
+    {
+        var session = CardRows.Session(Session() with { MachineId = "build-server" }, En, AccountsState.Initial(Now));
+        var local = CardRows.Session(Session(), En, AccountsState.Initial(Now));
+        var tile = CardRows.Account(Account.Main(Now) with { MachineId = "build-server" }, null, null, false, En, Now);
+        var recent = CardRows.Recent(
+            new RecentSession("abc", "Release notes", "/home/user/site", Now.AddHours(-2)) { MachineId = "build-server" },
+            En, Now);
+
+        Assert.Equal("build-server", session.MachineId);
+        Assert.Null(local.MachineId);
+        Assert.Equal("build-server", tile.NewAgentRequest("/home/user").MachineId);
+        Assert.Equal("build-server", recent.ToSession().MachineId);
     }
 
     [Fact]

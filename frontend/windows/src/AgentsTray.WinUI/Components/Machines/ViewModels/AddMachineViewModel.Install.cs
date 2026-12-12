@@ -1,0 +1,102 @@
+using System.Windows.Input;
+using AgentsTray.Domain.Config.Machines;
+using AgentsTray.Domain.Machines;
+using AgentsTray.Protocol;
+using AgentsTray.WinUI.Components.Machines.Helpers;
+using AgentsTray.WinUI.Resources;
+using AgentsTray.WinUI.Components.Machines.Models;
+
+namespace AgentsTray.WinUI.Components.Machines.ViewModels;
+
+/// <summary>
+///     The install step: the setup through the probe's session, its steps and output as they come, Cancel while it runs,
+///     then how it ended. A failed setup ends its session (decision 10: the password is gone), so Retry probes again —
+///     from the server step when the password has to be typed again — and the setup is run anew (it is idempotent).
+/// </summary>
+public sealed partial class AddMachineViewModel
+{
+    public RunViewModel Run { get; }
+
+    public bool Succeeded
+    {
+        get => _succeeded;
+        private set
+        {
+            if (Set(ref _succeeded, value)) Raise(nameof(CanRetry));
+        }
+    }
+
+    public string DoneText
+    {
+        get => _doneText;
+        private set => Set(ref _doneText, value);
+    }
+
+    public bool CanRetry => !Run.IsRunning && Run.HasFailure && !Succeeded;
+
+    /// <summary>The run's Cancel; Retry after a failure; Close when it ended.</summary>
+    public ICommand CancelRunCommand { get; }
+    public ICommand RetryCommand { get; }
+    public ICommand CloseCommand { get; }
+
+    private string _doneText = "";
+    private bool _succeeded;
+
+    private async Task SetUpAsync()
+    {
+        if (!CanSetUp || _session is not { } session || SelectedKey is not { } key ||
+            Machine.CheckedName(Name) is not { } name) return;
+
+        var agents = ChosenAgents;
+        var run = "add-" + Guid.NewGuid().ToString("N");
+        Step = AddMachineStep.Install;
+        Run.Start(run, RunSteps.SetUp(agents));
+        Raise(nameof(CanRetry));
+        MachineRunOutcome outcome;
+        try
+        {
+            outcome = await _actions.SetUpAsync(run, session, new SetupRequest(name, key, agents));
+        }
+        catch (BackendException error)
+        {
+            outcome = MachineRunOutcome.Failed(new SetupFailure(SetupFailureReason.Failed, error.Message));
+        }
+        finally
+        {
+            // A setup ends its session whatever the result.
+            _session = null;
+        }
+
+        Run.End(outcome.Failure);
+        Succeeded = outcome.Succeeded;
+        DoneText = outcome.Succeeded ? Texts.Fill(T.SetUpDone, outcome.Machine?.Name ?? name) : "";
+        Raise(nameof(CanRetry));
+        if (outcome.Machine is { } machine) MachineAdded?.Invoke(this, machine);
+    }
+
+    private async Task CancelRunAsync()
+    {
+        if (!Run.CanCancel || Run.Id is not { } run) return;
+
+        Run.Cancelling();
+        if (!await _actions.CancelAsync(run)) Run.CancelRefused();
+    }
+
+    /// <summary>Retry: a new probe (the password typed again where the login needs it), then Set up again.</summary>
+    private async Task RetryAsync()
+    {
+        if (!CanRetry) return;
+
+        Run.Reset();
+        Raise(nameof(CanRetry));
+        if (IsPasswordAuth || _passwordUsed)
+        {
+            PasswordAgain = true;
+            Step = AddMachineStep.Server;
+            Error = T.RetryNeedsPassword;
+            return;
+        }
+
+        if (CheckedServer() is { } server) await ProbeAsync(server, "");
+    }
+}

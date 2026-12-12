@@ -18,6 +18,9 @@ public static class AgentCommand
 
     public const string SshValue = AgentLaunchNames.SshValue;
 
+    /// <summary>Codex's sign-in without a browser on its machine: a code to type in a browser elsewhere (a server's).</summary>
+    public const string DeviceAuthFlag = "--device-auth";
+
     /// <summary>Antigravity's flag for its folder (~/.gemini by default); not in its help, but parsed.</summary>
     public const string GeminiDirFlag = AgentLaunchNames.GeminiDirFlag;
 
@@ -31,11 +34,12 @@ public static class AgentCommand
     ///     --gemini_dir, with the login kept in a file there (<see cref="SshVariable" />). Null = the agent's own.
     /// </param>
     /// <param name="config">The launch configuration whose flags and variables the agent gets (none for a sign-in).</param>
+    /// <param name="deviceAuth">Codex's sign-in through its remote flow (<c>--device-auth</c>: a code typed in a browser elsewhere).</param>
     public static ProcessStartSpec For(AgentKind kind, string executable, string folder, string accountId,
         string? token, string? resumeSessionId,
-        bool signIn = false, string? accountFolder = null, LaunchConfig? config = null)
+        bool signIn = false, string? accountFolder = null, LaunchConfig? config = null, bool deviceAuth = false)
     {
-        var spec = Plain(kind, executable, folder, accountId, token, resumeSessionId, signIn, accountFolder);
+        var spec = Plain(kind, executable, folder, accountId, token, resumeSessionId, signIn, accountFolder, deviceAuth);
         return config is null || signIn ? spec : WithConfig(kind, spec, config, resumeSessionId);
     }
 
@@ -61,7 +65,7 @@ public static class AgentCommand
 
     private static ProcessStartSpec Plain(AgentKind kind, string executable, string folder, string accountId,
         string? token, string? resumeSessionId,
-        bool signIn, string? accountFolder)
+        bool signIn, string? accountFolder, bool deviceAuth)
     {
         if (resumeSessionId is not null && !Ids.IsSessionId(resumeSessionId))
             throw new ArgumentException("The session id is not valid.", nameof(resumeSessionId));
@@ -74,7 +78,7 @@ public static class AgentCommand
         // The ids are checked above, so nothing here needs quoting even when an npm .cmd shim re-parses the line.
         string[] session = (kind, resumeSessionId) switch
         {
-            (AgentKind.Codex, null) when signIn => ["login"],
+            (AgentKind.Codex, null) when signIn => deviceAuth ? ["login", DeviceAuthFlag] : ["login"],
             (_, null) => [],
             (AgentKind.Codex, _) => ["resume", resumeSessionId],
             _ => ["--conversation", resumeSessionId]

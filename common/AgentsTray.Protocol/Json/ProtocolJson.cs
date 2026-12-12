@@ -4,10 +4,13 @@ using System.Text.Json.Serialization.Metadata;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Machines;
+using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Configurations;
 using AgentsTray.Domain.Launch.Methods;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Sessions;
 
 namespace AgentsTray.Protocol.Json;
@@ -15,7 +18,8 @@ namespace AgentsTray.Protocol.Json;
 /// <summary>
 ///     How the protocol writes Domain's models: camelCase names, enums as camelCase strings (also as dictionary keys),
 ///     nulls left out, computed properties (no setter) not written, Domain's collections through
-///     <see cref="DomainWire" />, its closed hierarchies with a <c>"kind"</c> (<see cref="DomainPolymorphism" />). The
+///     <see cref="DomainWire" />, its closed hierarchies with a <c>"kind"</c> (<see cref="DomainPolymorphism" />), what
+///     stays in the backend left out (<see cref="WireOmissions" />). The
 ///     metadata comes from <see cref="ProtocolJsonContext" /> only, never from reflection, so a NativeAOT client and the
 ///     backend agree byte for byte.
 /// </summary>
@@ -35,7 +39,9 @@ public static class ProtocolJson
         {
             IgnoreReadOnlyProperties = true,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-            TypeInfoResolver = ProtocolJsonContext.Default.WithAddedModifier(DomainPolymorphism.Apply)
+            TypeInfoResolver = ProtocolJsonContext.Default
+                .WithAddedModifier(DomainPolymorphism.Apply)
+                .WithAddedModifier(WireOmissions.Apply)
         };
         foreach (var converter in EnumConverters()) options.Converters.Add(converter);
         foreach (var converter in DomainWire.Converters) options.Converters.Add(converter);
@@ -52,11 +58,14 @@ public static class ProtocolJson
         return
         [
             Camel<AccountError>(), Camel<AgentKind>(), Camel<AutomationPermission>(), Camel<BackendErrorCode>(),
-            Camel<FlagKind>(), Camel<HistoryFolderKind>(), Camel<HotkeyAction>(), Camel<HotkeyModifiers>(),
-            Camel<HotkeyProblem>(), Camel<InstallMethod>(), Camel<Language>(), Camel<LaunchAppKind>(),
-            Camel<LaunchHelperState>(), Camel<LaunchProblemKind>(), Camel<LaunchSettlement>(),
-            Camel<LimitWindow>(), Camel<SessionStatus>(), Camel<StopAction>(), Camel<SwitchBlock>(),
-            Camel<TerminalTarget>(),
+            Camel<ExistingInstallKind>(), Camel<FlagKind>(), Camel<FolderActivity>(), Camel<FolderConflictKind>(),
+            Camel<FolderEntryKind>(), Camel<FolderKeep>(), Camel<FolderPreparation>(), Camel<FolderProblemKind>(),
+            Camel<FolderRefusal>(), Camel<LineEndingChoice>(), Camel<HistoryFolderKind>(), Camel<HotkeyAction>(),
+            Camel<HotkeyModifiers>(), Camel<HotkeyProblem>(), Camel<InstallMethod>(), Camel<Language>(),
+            Camel<LaunchAppKind>(), Camel<LaunchHelperState>(), Camel<LaunchProblemKind>(), Camel<LaunchSettlement>(),
+            Camel<LimitWindow>(), Camel<MachineConnectionState>(), Camel<RootAccess>(), Camel<ServerArchitecture>(), Camel<ServerProblem>(), Camel<SessionStatus>(),
+            Camel<SetupAuth>(), Camel<SetupFailureReason>(), Camel<SetupStep>(), Camel<StepState>(),
+            Camel<StopAction>(), Camel<SwitchBlock>(), Camel<TerminalTarget>(),
             Camel<TileColor>(), Camel<TileMode>(), Camel<TrayVariableWhen>(), Camel<UpdateOwner>()
         ];
     }

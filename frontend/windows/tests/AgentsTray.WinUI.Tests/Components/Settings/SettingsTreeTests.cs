@@ -15,7 +15,7 @@ public class SettingsTreeTests
             [
                 SettingsPageId.Appearance, SettingsPageId.Language, SettingsPageId.Tiles, SettingsPageId.System,
                 SettingsPageId.Agents, SettingsPageId.Subscriptions, SettingsPageId.Versions,
-                SettingsPageId.Configurations,
+                SettingsPageId.Configurations, SettingsPageId.Machines,
                 SettingsPageId.Launch, SettingsPageId.Method, SettingsPageId.Folders, SettingsPageId.Terminal,
                 SettingsPageId.History, SettingsPageId.Shortcuts
             ],
@@ -24,8 +24,8 @@ public class SettingsTreeTests
             [
                 SettingsPageId.Appearance, SettingsPageId.Language, SettingsPageId.Tiles, SettingsPageId.System,
                 SettingsPageId.Agents, SettingsPageId.Subscriptions, SettingsPageId.Versions,
-                SettingsPageId.Configurations, SettingsPageId.Launch, SettingsPageId.Method, SettingsPageId.Folders,
-                SettingsPageId.History
+                SettingsPageId.Configurations, SettingsPageId.Machines, SettingsPageId.Launch, SettingsPageId.Method,
+                SettingsPageId.Folders, SettingsPageId.History
             ],
             Plain.Select(node => node.Page));
     }

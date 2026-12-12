@@ -7,6 +7,8 @@ import Foundation
 public final class RemoteBackend: RpcCalling {
     public private(set) var state: PublishedState
     public private(set) var info: BackendInfo
+    /// The backend's build as its welcome said it (`<Version>+<commit>`): the server part an update puts on a server.
+    public private(set) var build: String?
 
     /// After the state changed (both values are the new ones).
     public var onStateChanged: (() -> Void)?
@@ -19,6 +21,15 @@ public final class RemoteBackend: RpcCalling {
 
     /// A launch answered as started has come out: its agent opened, its IDE launch was dropped, or its time is up.
     public var onLaunchSettled: ((LaunchSettled) -> Void)?
+
+    /// A step of a server's setup, update or clean as it goes (`machines.progress`).
+    public var onMachinesProgress: ((MachineProgress) -> Void)?
+
+    /// The stored servers changed (`machines.changed`): the machines as `machines.list` gives them now.
+    public var onMachinesChanged: ((MachinesChange) -> Void)?
+
+    /// A folder mapping changed (`folders.changed`): every mapping as `folders.list` gives them now.
+    public var onFoldersChanged: ((FoldersChange) -> Void)?
 
     /// The connection was made again (a new backend, maybe): what was waited on before is not coming.
     public var onReconnected: (() -> Void)?
@@ -36,6 +47,7 @@ public final class RemoteBackend: RpcCalling {
         self.connection = connection
         state = welcome.state
         info = welcome.info
+        build = welcome.build
         listen(to: connection)
     }
 
@@ -95,6 +107,7 @@ public final class RemoteBackend: RpcCalling {
 
     private func adopt(_ fresh: RpcConnection, welcome: BackendWelcome) {
         connection = fresh
+        build = welcome.build
         listen(to: fresh)
         onReconnected?()
         publish(welcome.state, info: welcome.info)
@@ -124,6 +137,12 @@ public final class RemoteBackend: RpcCalling {
                 onHelperSilent?(silence)
             case .launchSettled(let settled):
                 onLaunchSettled?(settled)
+            case .machinesProgress(let progress):
+                onMachinesProgress?(progress)
+            case .machinesChanged(let change):
+                onMachinesChanged?(change)
+            case .foldersChanged(let change):
+                onFoldersChanged?(change)
             case nil:
                 ClientLog.shared.debug("backend: a \(notification.method) notification this client does not know")
             }

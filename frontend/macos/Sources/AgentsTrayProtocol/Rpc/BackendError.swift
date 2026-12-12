@@ -12,6 +12,12 @@ public enum BackendErrorCode: String, Sendable {
     case invalidArgument
     /// Anything else; the message says what.
     case failed
+    /// The call named a machine the backend cannot act on (not this computer, not a server it is connected to, or an
+    /// id it does not know); nothing was done.
+    case machineUnavailable
+    /// This backend does not do what the call asked for (a server's backend has no desktop parts; a library the
+    /// call needs is missing there); nothing was done.
+    case unsupported
     /// The backend could not be reached, or went away before it answered.
     case unavailable
 }

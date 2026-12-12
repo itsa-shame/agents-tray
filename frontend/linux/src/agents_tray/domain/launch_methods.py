@@ -2,7 +2,9 @@
 backend found (Domain/Launch/Methods/LaunchAppIds.cs, LaunchMethods.cs, LaunchAppsSnapshot.cs, LaunchAppKind.cs).
 
 A subscription's own method wins over the default; no default is the system's terminal (`LaunchAppsSnapshot.system_id`).
-The choices are kept in C#'s store order (agent, then subscription id), so two equal sets compare equal as values.
+A choice names its subscription by key (domain.subscription_keys: a server's subscription's terminal is the local
+user's choice too). The choices are kept in C#'s store order (agent, then subscription key), so two equal sets compare
+equal as values.
 """
 
 from __future__ import annotations
@@ -10,7 +12,7 @@ from __future__ import annotations
 import dataclasses
 import re
 
-from agents_tray.domain import ids
+from agents_tray.domain import subscription_keys
 from agents_tray.protocol.models import (
     AgentKind,
     LaunchApp,
@@ -74,7 +76,7 @@ def with_subscription(methods: LaunchMethods, agent: AgentKind, account_id: str,
     kept = [
         choice for choice in methods.subscriptions if not (choice.agent == agent and choice.account_id == account_id)
     ]
-    if app_id is not None and is_id(app_id) and ids.is_account_id(account_id):
+    if app_id is not None and is_id(app_id) and subscription_keys.is_key(account_id):
         kept.append(LaunchMethodChoice(agent=agent, account_id=account_id, app_id=app_id))
     return dataclasses.replace(methods, subscriptions=_ordered(kept))
 

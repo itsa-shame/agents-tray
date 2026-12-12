@@ -1,0 +1,200 @@
+using AgentsTray.Core.Services.FolderSync.Helpers;
+using AgentsTray.Core.Services.FolderSync.Models;
+using AgentsTray.Core.Services.FolderSync.Mutagen;
+using AgentsTray.Domain.Config.Machines;
+using AgentsTray.Domain.Folders;
+using Microsoft.Extensions.Logging;
+
+namespace AgentsTray.Backend.Folders;
+
+/// <summary>
+///     One mapping's synchronization: what its session last said, what it is preparing, its history's state; one piece of
+///     work at a time (<see cref="FolderWork" />: making the session, an exchange, a new session with other ignores). The
+///     <see cref="FolderSync" /> loop feeds it the session list and asks it what to do next.
+/// </summary>
+internal sealed partial class FolderWorker(FolderContext context, FolderMapping mapping)
+{
+    public FolderMappingKey Key { get; } = mapping.Key;
+
+    public string SessionName { get; } = SessionNames.For(mapping.MachineId, mapping.LocalFolder);
+
+    /// <summary>The mapping as stored now (its first value when it is gone).</summary>
+    public FolderMapping Mapping => context.Mapping(Key) ?? mapping;
+
+    /// <summary>The copy's folder name on the server.</summary>
+    public string CopyName => Path.GetFileName(Mapping.ServerFolder);
+
+    /// <summary>The first pass and, for a repository, the first exchange are done: a launch may go on.</summary>
+    public bool Ready
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _session is { SuccessfulCycles: > 0 } && (_repository == false || _historyReady);
+            }
+        }
+    }
+
+    /// <summary>What stops a launch from waiting longer: a problem it cannot outwait; null while it can.</summary>
+    public FolderProblem? Blocking
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _setup is { Kind: FolderProblemKind.Unsupported or FolderProblemKind.Download or FolderProblemKind.Daemon or FolderProblemKind.Session } setup
+                    ? setup
+                    : _session is not null && SessionStates.Of(_session).Problems.FirstOrDefault(p => p.Kind == FolderProblemKind.Halted) is { } halted
+                        ? halted
+                        : null;
+            }
+        }
+    }
+
+    private static readonly TimeSpan ExchangeEvery = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(20);
+
+    private readonly Lock _gate = new();
+    private bool _connected = context.Connected(mapping.MachineId);
+    private bool _ended;
+    private DateTimeOffset? _exchangedAt;
+    private IReadOnlyList<string> _gitRules = [];
+    private bool _historyReady;
+    private IReadOnlyList<FolderProblem> _history = [];
+    private DateTimeOffset _nextExchange = DateTimeOffset.MinValue;
+    private bool _nudged;
+    private FolderPreparation _preparing = FolderPreparation.Connecting;
+    private bool? _repository;
+    private DateTimeOffset _retryAt = DateTimeOffset.MinValue;
+    private MutagenSession? _session;
+    private FolderProblem? _setup;
+    private Task _work = Task.CompletedTask;
+
+    /// <summary>The session as the daemon's last list showed it (null: there is none), and whether the server is connected.</summary>
+    public void Observe(MutagenSession? session, bool connected)
+    {
+        lock (_gate)
+        {
+            _session = session;
+            _connected = connected;
+        }
+    }
+
+    /// <summary>The next piece of work started when one is due and none runs.</summary>
+    public void Schedule(DateTimeOffset now)
+    {
+        lock (_gate)
+        {
+            if (_ended || !_work.IsCompleted || !_connected) return;
+
+            if (_session is null)
+            {
+                if (now >= _retryAt) _work = Task.Run(PrepareAsync);
+                return;
+            }
+
+            var settled = _session is { SuccessfulCycles: > 0, Status: "watching" };
+            if (settled && _repository != false && (!_historyReady || _nudged || now >= _nextExchange))
+                _work = Task.Run(ExchangeAsync);
+        }
+    }
+
+    /// <summary>An agent's turn ended there, or the user asked: flush and exchange at the next tick.</summary>
+    public void Nudge()
+    {
+        lock (_gate)
+        {
+            _nudged = true;
+        }
+    }
+
+    /// <summary>The state the clients see.</summary>
+    public FolderState State()
+    {
+        lock (_gate)
+        {
+            var current = Mapping;
+            var problems = new List<FolderProblem>();
+            if (_setup is not null) problems.Add(_setup);
+            var activity = FolderActivity.Preparing;
+            FolderProgress? progress = null;
+            IReadOnlyList<FolderConflict> conflicts = [];
+            if (_ended) activity = FolderActivity.Stopped;
+            else if (_session is null)
+            {
+                if (context.Host.Download is { } download && _preparing == FolderPreparation.Download)
+                    progress = new FolderProgress(0, download.Bytes) { TotalBytes = download.Total };
+                if (!_connected) activity = FolderActivity.Paused;
+            }
+            else
+            {
+                var view = SessionStates.Of(_session);
+                activity = !_connected ? FolderActivity.Paused : view.Activity;
+                if (activity is FolderActivity.InStep or FolderActivity.Syncing && _repository != false && !_historyReady)
+                    activity = FolderActivity.FirstPass;
+                progress = view.Progress;
+                conflicts = view.Conflicts;
+                problems.AddRange(view.Problems);
+                problems.AddRange(_history);
+            }
+
+            return new FolderState(current.MachineId, current.LocalFolder, current.ServerFolder, activity)
+            {
+                Preparing = activity == FolderActivity.Preparing ? _preparing : null,
+                Progress = progress,
+                Conflicts = conflicts,
+                Problems = problems,
+                GitIgnores = _gitRules,
+                Ignores = current.Ignores,
+                LineEndings = current.LineEndings,
+                Repository = _repository == true,
+                ExchangedAt = _exchangedAt
+            };
+        }
+    }
+
+    /// <summary>No more work: the running one waited for, the session ended (after a last flush when asked).</summary>
+    public async Task EndAsync(bool flush)
+    {
+        Task running;
+        lock (_gate)
+        {
+            _ended = true;
+            running = _work;
+        }
+
+        await running.ConfigureAwait(false);
+        if (context.Host.Cli is not { } cli) return;
+
+        await Task.Run(() =>
+        {
+            if (flush) Try(() => cli.Flush(SessionName));
+            Try(() => cli.Terminate(SessionName));
+        }).ConfigureAwait(false);
+    }
+
+    /// <summary>Runs a piece of work after the running one, and waits for it.</summary>
+    public Task RunAfterAsync(Func<Task> work)
+    {
+        lock (_gate)
+        {
+            var previous = _work;
+            var next = previous.ContinueWith(_ => work(), TaskScheduler.Default).Unwrap();
+            _work = next;
+            return next;
+        }
+    }
+
+    private void Try(Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (MutagenException error)
+        {
+            context.Logger.LogWarning("folders: {Session}: {Message}", SessionName, error.Message);
+        }
+    }
+}

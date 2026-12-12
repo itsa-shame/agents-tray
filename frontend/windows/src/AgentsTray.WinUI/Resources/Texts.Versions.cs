@@ -9,6 +9,7 @@ public sealed partial class Texts
 {
     public string SettingsVersions => Get();
     public string InstallsField => Get();
+    public string InstallsFieldOn => Get();
     public string ColumnTray => Get();
     public string ColumnMethod => Get();
     public string ColumnVersion => Get();

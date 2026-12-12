@@ -68,16 +68,16 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="cardvm:AccountItem">
-                                        <Border CornerRadius="4" controls:Hover.Enabled="True"
+                                        <Border CornerRadius="4" controls:Hover.Enabled="True" Opacity="{x:Bind Opacity}"
                                                 Width="{x:Bind controls:Ui.TileSize(Icon)}"
                                                 Height="{x:Bind controls:Ui.TileSize(Icon)}"
                                                 Margin="{x:Bind controls:Ui.TileMargin(Icon)}"
                                                 Padding="{x:Bind controls:Ui.TilePadding(Icon)}"
-                                                AutomationProperties.AutomationId="{x:Bind controls:Ui.TileId(Row.Id)}"
+                                                AutomationProperties.AutomationId="{x:Bind controls:Ui.TileId(Row.Key)}"
                                                 ToolTipService.ToolTip="{x:Bind Row.Tooltip}"
-                                                controls:Tap.Command="{x:Bind Commands.SelectAccount}" controls:Tap.Parameter="{x:Bind Row.Id}"
+                                                controls:Tap.Command="{x:Bind Commands.SelectAccount}" controls:Tap.Parameter="{x:Bind Row.Key}"
                                                 controls:Tap.RightCommand="{x:Bind Commands.TileMenu}"
-                                                controls:Tap.RightParameter="{x:Bind Row.Id}">
+                                                controls:Tap.RightParameter="{x:Bind Row.Key}">
                                             <!-- The launch method's icon in the corner, over the tile's content. -->
                                             <Grid>
                                             <controls:AppIcon App="{x:Bind Row.LaunchApp}"
@@ -85,6 +85,12 @@
                                                               HorizontalAlignment="Right" VerticalAlignment="Top"
                                                               Margin="{StaticResource TileLaunchIconMargin}"
                                                               AutomationProperties.AutomationId="tile-launch" />
+                                            <!-- A server's tile: its machine's mark in the other corner. -->
+                                            <controls:Glyph Icon="{x:Bind design:Icons.Server}" Visibility="{x:Bind ShowMachineMark}"
+                                                            Size="{StaticResource TileLaunchIconSize}"
+                                                            HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                            Margin="{StaticResource TileMachineMarkMargin}"
+                                                            AutomationProperties.AutomationId="tile-machine" />
                                             <StackPanel Spacing="{x:Bind controls:Ui.TileContentSpacing(Icon)}"
                                                         VerticalAlignment="Center">
                                                 <Grid HorizontalAlignment="Center">
@@ -118,6 +124,10 @@
                                                 <Rectangle Style="{StaticResource SelectionBar}"
                                                            Opacity="{x:Bind controls:Ui.Seen(IsSelected)}" />
                                             </StackPanel>
+                                            <!-- A launch from this tile waits for its folder's first copy to the server. -->
+                                            <controls:Meter Percent="{x:Bind ProgressValue}" Visibility="{x:Bind HasProgress}"
+                                                            Fill="{StaticResource AccentFillBrush}" VerticalAlignment="Bottom"
+                                                            AutomationProperties.AutomationId="tile-progress" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -181,7 +191,7 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="cardvm:AccountItem">
                     <StackPanel Opacity="{x:Bind controls:Ui.Seen(IsSelected)}" IsHitTestVisible="{x:Bind IsSelected}"
-                                AutomationProperties.AutomationId="{x:Bind controls:Ui.DetailsId(Row.Id)}">
+                                AutomationProperties.AutomationId="{x:Bind controls:Ui.DetailsId(Row.Key)}">
                         <!-- Name and plan on the left, the configuration, "Default" and remove on the right. -->
                         <Grid ColumnSpacing="{StaticResource LaunchLineSpacing}" MinHeight="{StaticResource ControlHeight}">
                             <Grid.ColumnDefinitions>
@@ -200,7 +210,7 @@
                                                      Text="{x:Bind ConfigLabel}"
                                                      MaxWidth="{StaticResource ConfigButtonMaxWidth}"
                                                      Command="{x:Bind Commands.ConfigMenu}"
-                                                     CommandParameter="{x:Bind Row.Id}"
+                                                     CommandParameter="{x:Bind Row.Key}"
                                                      ToolTipService.ToolTip="{x:Bind ConfigTip}"
                                                      VerticalAlignment="Center" />
                                 <TextBlock Text="{x:Bind T.DefaultBadge}" Visibility="{x:Bind Row.IsDefault}"
@@ -273,6 +283,10 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <TextBlock Text="{x:Bind Row.UnavailableText}"
+                                   Visibility="{x:Bind controls:Ui.Collapsed(Row.IsAvailable)}"
+                                   Style="{StaticResource TypeWrap}" Foreground="{StaticResource CautionBrush}"
+                                   AutomationProperties.AutomationId="details-unavailable" Margin="0,4,0,0" />
                         <TextBlock Text="{x:Bind Row.NoDataText}" Visibility="{x:Bind Row.HasNoData}"
                                    Style="{StaticResource TypeWrap}" Foreground="{StaticResource TextTertiaryBrush}"
                                    Margin="0,4,0,0" />
@@ -300,11 +314,11 @@
                             <Border CornerRadius="4" Background="{x:Bind controls:Ui.Selection(IsSelected)}">
                                 <Border CornerRadius="4" controls:Hover.Enabled="True"
                                         Padding="{StaticResource TileListRowPadding}"
-                                        AutomationProperties.AutomationId="{x:Bind controls:Ui.TileId(Row.Id)}"
+                                        AutomationProperties.AutomationId="{x:Bind controls:Ui.TileId(Row.Key)}"
                                         ToolTipService.ToolTip="{x:Bind Row.Tooltip}"
-                                        controls:Tap.Command="{x:Bind Commands.SelectAccount}" controls:Tap.Parameter="{x:Bind Row.Id}"
+                                        controls:Tap.Command="{x:Bind Commands.SelectAccount}" controls:Tap.Parameter="{x:Bind Row.Key}"
                                                 controls:Tap.RightCommand="{x:Bind Commands.TileMenu}"
-                                                controls:Tap.RightParameter="{x:Bind Row.Id}">
+                                                controls:Tap.RightParameter="{x:Bind Row.Key}">
                                     <Grid ColumnSpacing="8">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />

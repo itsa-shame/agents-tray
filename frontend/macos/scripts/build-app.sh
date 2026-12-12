@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Builds "Agents Tray.app" from the Swift package: the app (swift build), its Info.plist, the icon, and in
 # Contents/Helpers the backend and the CLI (self-contained single files for the same architecture, with the build
-# string the app compares). Ad-hoc signed, as a local build has no Developer ID. Needs Xcode's Swift toolchain and the
-# .NET 10 SDK.
+# string the app compares); a release also the server part's archives in Contents/Resources/server
+# (scripts/package-linux-server.sh, linux-x64 and linux-arm64). Ad-hoc signed, as a local build has no Developer ID.
+# Needs Xcode's Swift toolchain and the .NET 10 SDK.
 #
 #   frontend/macos/scripts/build-app.sh <output folder> [release|debug] [arm64|x64]
 #
@@ -73,6 +74,15 @@ else
     mkdir -p "$nvim_plugin"
     cp -R "$repo/plugins/nvim/plugin" "$repo/plugins/nvim/lua" "$repo/plugins/nvim/loader" "$repo/plugins/nvim/doc" \
       "$repo/plugins/nvim/VERSION" "$nvim_plugin/"
+  fi
+  # A release carries the server part of remote agents, both architectures (docs/remote-agents/PLAN.md, decision 23),
+  # of this build (the build string setup compares through hello): in Resources, sealed like the plugins; the backend
+  # looks there (ServerArchives). A debug bundle has none: setup answers archiveMissing, AGENTS_TRAY_SERVER_PACKAGES
+  # names a folder of archives instead.
+  if [[ "$config" == release ]]; then
+    for server_arch in x64 arm64; do
+      AGENTS_TRAY_BUILD="$build" bash "$repo/scripts/package-linux-server.sh" "$app/Contents/Resources/server" "$server_arch"
+    done
   fi
 fi
 bash "$package/scripts/make-icon.sh" "$repo/assets/appicon.svg" "$app/Contents/Resources/AppIcon.icns" || echo "No icon: $?"

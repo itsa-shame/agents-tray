@@ -23,9 +23,10 @@
     <!--
       The IDE plugins the backend installs (BackendOptions.IdePlugins: plugins\ beside it), when their projects have
       built them (plugins/vscode: npm run package; plugins/jetbrains: gradlew buildPlugin); the publish scripts build
-      them first.
+      them first. A server's package leaves them out (-p:IdePlugins=false, scripts/package-linux-server.sh): a server
+      has no IDE.
     -->
-    <ItemGroup>
+    <ItemGroup Condition="'$(IdePlugins)' != 'false'">
         <None Include="..\..\..\plugins\vscode\build\agents-tray-launcher.vsix" Link="plugins\agents-tray-launcher.vsix"
               CopyToOutputDirectory="PreserveNewest"
               Condition="Exists('..\..\..\plugins\vscode\build\agents-tray-launcher.vsix')"/>
@@ -35,7 +36,7 @@
     </ItemGroup>
 
     <!-- The Neovim plugin is Lua as it is: its folder's files, copied into plugins\agents-tray-launcher.nvim\. -->
-    <ItemGroup Condition="Exists('..\..\..\plugins\nvim\VERSION')">
+    <ItemGroup Condition="Exists('..\..\..\plugins\nvim\VERSION') And '$(IdePlugins)' != 'false'">
         <None Include="..\..\..\plugins\nvim\VERSION" Link="plugins\agents-tray-launcher.nvim\VERSION"
               CopyToOutputDirectory="PreserveNewest"/>
         <None Include="..\..\..\plugins\nvim\plugin\**\*" LinkBase="plugins\agents-tray-launcher.nvim\plugin"

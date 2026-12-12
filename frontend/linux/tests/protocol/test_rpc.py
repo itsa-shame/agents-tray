@@ -53,6 +53,23 @@ def test_a_refusal_carries_the_backend_s_error_code() -> None:
     asyncio.run(run())
 
 
+def test_a_server_mode_refusal_reads_as_unsupported() -> None:
+    def refuse(_: object) -> object:
+        raise ValueError("unsupported")
+
+    async def run() -> None:
+        backend = FakeBackend({"launch.apps": refuse})
+        connection = RpcConnection(*backend.channel)
+        connection.start()
+
+        with pytest.raises(BackendError) as raised:
+            await connection.call("launch.apps", {"fresh": True}, NONE)
+
+        assert raised.value.code is BackendErrorCode.UNSUPPORTED
+
+    asyncio.run(run())
+
+
 def test_a_waiting_call_fails_as_unavailable_when_the_backend_goes() -> None:
     async def run() -> None:
         backend = FakeBackend({"slow": lambda _: NO_ANSWER})

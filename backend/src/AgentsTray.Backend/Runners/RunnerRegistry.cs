@@ -50,6 +50,43 @@ public sealed class RunnerRegistry(Func<int, int?> parentOf)
     /// </summary>
     public AttachedRunner? Find(int pid, string? capability)
     {
+        return FindByProcess(pid, capability);
+    }
+
+    /// <summary>
+    ///     The local runner that shows the server's session of <paramref name="launch" /> (it wraps the ssh attached to that
+    ///     session's tmux, <c>run --machine</c>), when one is attached and can do <paramref name="capability" /> (null:
+    ///     whatever it can do); the last one that attached when several show it.
+    /// </summary>
+    public AttachedRunner? FindRemote(string machineId, string launch, string? capability)
+    {
+        return _runners
+            .Where(entry => entry.Value.Machine == machineId && entry.Value.Launch == launch &&
+                            (capability is null || entry.Value.Can.Contains(capability, StringComparer.Ordinal)))
+            .OrderByDescending(entry => entry.Value.StartedAt)
+            .Select(entry => new AttachedRunner(entry.Value, entry.Key))
+            .FirstOrDefault();
+    }
+
+    /// <summary>Whether a local runner shows the server's session of <paramref name="launch" />.</summary>
+    public bool Shows(string machineId, string launch)
+    {
+        return FindRemote(machineId, launch, null) is not null;
+    }
+
+    /// <summary>
+    ///     The launch of the tray's tmux session that the server's runner of <paramref name="pid" /> serves
+    ///     (<see cref="RunnerAttach.ServerLaunch" />): on a server's backend, what names the session's launch.
+    /// </summary>
+    public string? ServerLaunchOf(int pid)
+    {
+        return _runners.Values.Any(runner => runner.ServerLaunch is not null)
+            ? FindByProcess(pid, null)?.Info.ServerLaunch
+            : null;
+    }
+
+    private AttachedRunner? FindByProcess(int pid, string? capability)
+    {
         var byPid = new Dictionary<int, AttachedRunner>();
         foreach (var (connection, runner) in _runners)
             if (capability is null || runner.Can.Contains(capability, StringComparer.Ordinal))

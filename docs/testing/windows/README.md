@@ -11,7 +11,7 @@ several areas **Regression**.
 [01-install](01-install.md) · [02-tray](02-tray.md) · [03-card](03-card.md) · [04-subscriptions](04-subscriptions.md) ·
 [05-sessions](05-sessions.md) · [06-settings](06-settings.md) · [07-installations](07-installations.md) ·
 [08-launch-configurations](08-launch-configurations.md) · [09-cli](09-cli.md) · [10-robustness](10-robustness.md) ·
-[11-launch-methods](11-launch-methods.md)
+[11-launch-methods](11-launch-methods.md) · [12-remote-agents](12-remote-agents.md)
 
 ## Placeholders
 
@@ -24,6 +24,7 @@ several areas **Regression**.
 | `<home>` | `%USERPROFILE%` |
 | `<work>` | `<home>\agents-tray-test` (made in Preparation) |
 | `<archive>` | `agents-tray-<version>-win-x64.zip` with its `.sha256` |
+| `<server>`, `<login>`, `<password>` | a Debian or Ubuntu test server's address, a throwaway sudo login made for the run and its password ([12-remote-agents](12-remote-agents.md)) |
 
 Shell for the steps: Windows PowerShell 5.1 (`powershell -NoProfile`) unless a step says otherwise.
 
@@ -144,6 +145,7 @@ autologon signs in only at boot. Use a reboot instead: autologon signs in and th
 | **finished sessions** | at least 3 finished sessions per agent across `site-a`, `site-b` and `folder with spaces`, some with a one-word prompt (Claude and Codex keep a session only once it had a prompt) |
 | **prompt history** | Claude prompts in `site-a`, `site-b`, `folder with spaces`, `проект` and a missing folder, without spending quota: see the recipe above |
 | **many subscriptions** | 17 or more subscriptions in total (Claude tokens can repeat under different names) |
+| **server** | a Debian 12+ or Ubuntu 22.04+ machine with systemd, reachable over SSH, with a throwaway sudo login (`<login>`, `<password>`) and no other tray's server part; [12-remote-agents](12-remote-agents.md) sets it up and cleans it back |
 | **demo data** | `& <app> --screenshots <folder>` renders the README images from made-up data: a visual reference for layout cases (takes the focus for a few seconds) |
 
 Limits and states can be fed without spending quota: [09-cli.md](09-cli.md#payloads) has status-line payloads to pipe

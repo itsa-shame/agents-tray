@@ -4,7 +4,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { isMac } from '../../helpers/paths';
 import { CLIENT } from '../clients';
-import { machineEnvironment } from './environment';
+import { remoteEnvironment, machineEnvironment } from './environment';
+import { remotePrograms } from '../remote/remote-tools';
 import { toolLayout, type ToolName } from './tools';
 
 /**
@@ -41,6 +42,11 @@ export interface SandboxOptions {
   readonly programs?: Readonly<Record<string, string>>;
   /** Package managers to have (npm, WinGet): their folders join PATH after `bin`. */
   readonly tools?: readonly ToolName[];
+  /**
+   * Remote agents (docs/testing/harness/remote.md): the system's ssh and ssh-keygen mapped to the stand-ins in `bin`, the
+   * server part's archives named for the backend (AGENTS_TRAY_SERVER_PACKAGES), git on PATH on Windows.
+   */
+  readonly remote?: boolean;
 }
 
 /**
@@ -113,14 +119,15 @@ export function createSandbox(options: SandboxOptions = {}): Sandbox {
     // Every HTTPS call of the app goes to the hub's copy of the internet under its own host (https://H/P → <hub>net/H/P).
     urls: { ...(options.hubUrl ? { 'https://': `${options.hubUrl}net/` } : {}), ...options.urls },
     blockOtherUrls: true,
-    programs: { ...absolutePrograms(bin), ...options.programs },
+    programs: { ...absolutePrograms(bin), ...(options.remote ? remotePrograms(bin) : {}), ...options.programs },
   }, null, 2));
 
   const tools = [...new Set(options.tools ?? [])];
   const toolPath = tools.flatMap((tool) => toolLayout(tool, { programFiles, appData, localAppData, home }).path);
+  const env = machineEnvironment({ home, localAppData, appData, temp, bin, xdgData, file }, toolPath, options.hubUrl);
   return {
     root, home, localAppData, appData, programFiles, temp, bin, dataDir, controlDir, file, userEnvironmentFile, tools,
-    env: machineEnvironment({ home, localAppData, appData, temp, bin, xdgData, file }, toolPath, options.hubUrl),
+    env: options.remote ? remoteEnvironment(env, root) : env,
   };
 }
 

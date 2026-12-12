@@ -1,4 +1,5 @@
-"""What the card, the tray menu and the settings can do, over the backend (UI/Common/Shell/AgentActions.cs).
+"""What the card, the tray menu and the settings can do, over the backend (UI/Common/Shell/AgentActions.cs; the
+machines of the Windows client's R7: a subscription's calls name its machine).
 
 Failures are logged and told to the user; an action without a result starts its call (presentation.tasks.spawn) and
 tells its outcome when it arrives. AgentActions satisfies presentation.shell.actions.CardActions (and so
@@ -11,11 +12,12 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 
-from agents_tray.domain import accounts, agents
+from agents_tray.domain import accounts, agents, subscription_keys
 from agents_tray.domain.config import default_folder
 from agents_tray.domain.hotkeys import KeyChord
+from agents_tray.domain.subscription_keys import same_machine
 from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
-from agents_tray.presentation.shell.agent_actions_versions import VersionActions
+from agents_tray.presentation.shell.agent_actions_folders import FolderActions
 from agents_tray.presentation.tasks import spawn
 from agents_tray.protocol.models import (
     AgentKind,
@@ -30,23 +32,35 @@ from agents_tray.protocol.models import (
     LaunchRequest,
     ScriptFailure,
     SeedItem,
+    SessionFocusOutcome,
     SessionStop,
     SessionStopOutcomeFailed,
     SettingsDraft,
     TerminalTarget,
     TileLook,
     TileMode,
+    is_local_machine,
 )
 from agents_tray.protocol.rpc import BackendError, BackendErrorCode
 
 _log = logging.getLogger(__name__)
 
+_NOT_HANDLED = SessionFocusOutcome(handled=False)
+"""SessionFocusOutcome.NotHandled: a runner that could not be asked."""
 
-class AgentActions(VersionActions):
-    """AgentActions(platform, backend, host, dialogs, installed_agents): see AgentActionsCore's constructor."""
+
+class AgentActions(FolderActions):
+    """AgentActions(platform, backend, host, dialogs, installed_agents): see AgentActionsCore's constructor. The
+    machines' and folders' actions are its bases (agent_actions_machines.py, agent_actions_folders.py)."""
 
     def new_agent_on(self, tile: AccountRow, folder: str | None) -> None:
-        """ "New agent" with a tile selected: its agent, on that subscription."""
+        """ "New agent" with a tile selected: its agent, on that subscription; a server that cannot be reached now says
+        why instead (the folder menu's entries come here too)."""
+        if not tile.is_available:
+            spawn(
+                self.info(self._texts.launch_error, tile.unavailable_text), _log, "launch: tell the unavailable server"
+            )
+            return
         self._launch(tile.new_agent_request(folder if folder is not None else default_folder(self._state.config)))
 
     def apply_settings(self, draft: SettingsDraft) -> None:
@@ -60,57 +74,101 @@ class AgentActions(VersionActions):
     def cancel_hotkey_recording(self) -> None:
         self._platform.cancel_hotkey_recording()
 
-    def sign_in(self, agent: AgentKind) -> None:
-        """Signs the main Codex or Antigravity subscription in, in a terminal in the default folder: `codex login`, or
-        `agy`, which asks to sign in on start. The tile appears once the card sees the login."""
+    def sign_in(self, machine_id: str | None, agent: AgentKind) -> None:
+        """Signs the main Codex or Antigravity subscription of a machine in, in a terminal in the default folder: `codex
+        login`, or `agy`, which asks to sign in on start (a server's through ssh there). The tile appears once the card
+        sees the login."""
         self._launch(
             LaunchRequest(
                 folder=default_folder(self._state.config),
                 account_id=accounts.main_id_of(agent),
                 agent=agent,
                 sign_in=True,
+                machine_id=None if is_local_machine(machine_id) else machine_id,
             )
         )
 
     def resume(self, row: RecentRow) -> None:
-        """A Claude session resumes on the default subscription; a Codex or Antigravity one in the folder of the
-        subscription that holds it."""
+        """A Claude session resumes on the default subscription while it is on the session's machine (else that
+        machine (else that
+        machine's main one); a Codex or Antigravity one in the folder of the subscription that holds it. A server's
+        session resumes on that server through the local folder its copy is of (the launch finds the copy by the
+        mapping); one whose folder is no longer mapped says so instead of launching (U20)."""
+        folder = row.resume_folder
+        if folder is None:
+            texts = self._texts
+            spawn(
+                self.info(texts.launch_error, texts.format_with(texts.resume_not_mapped, row.cwd)),
+                _log,
+                "resume: tell the unmapped folder",
+            )
+            return
         if agents.has_folders(row.agent):
             account_id = row.account_id if row.account_id is not None else accounts.main_id_of(row.agent)
         else:
-            account_id = accounts.default(self._state.accounts).id
+            claude = accounts.default(self._state.accounts)
+            account_id = claude.id if same_machine(claude.machine_id, row.machine_id) else accounts.MAIN_ID
         self._launch(
             LaunchRequest(
-                folder=row.cwd, account_id=account_id, resume_session_id=row.session_id, agent=row.agent, sign_in=False
+                folder=folder,
+                account_id=account_id,
+                resume_session_id=row.session_id,
+                agent=row.agent,
+                sign_in=False,
+                machine_id=row.machine_id,
             )
         )
 
     async def focus(self, row: SessionRow) -> None:
         """The session's runner first (it brings its own terminal forward where it can); else the window is looked for
-        here (AgentActions.FocusAsync)."""
-        handled = await self._ask_runner(row.pid)
+        here (AgentActions.FocusAsync). A server's session goes its own way (_focus_server_session)."""
+        if not row.is_local:
+            await self._focus_server_session(row)
+            return
+        outcome = await self._ask_runner(row.machine_id, row.pid)
+        await self._bring_forward(row, row.pid, outcome.handled)
+
+    async def _focus_server_session(self, row: SessionRow) -> None:
+        """A server's session: attached again when detached (a launch: its failure told, "New agent" busy until it
+        settles); else its local runner selects its terminal, or names its own process here (local_pid), whose window
+        is looked for as a session's of this computer. The server's pid is never looked for here (another process)."""
+        if row.detached:
+            await self._watch_launch(self._backend.sessions.attach(row.machine_id, row.pid))
+            return
+        outcome = await self._ask_runner(row.machine_id, row.pid)
+        if outcome.handled or outcome.local_pid is None:
+            _log.info(
+                "focus: server %s pid %s %s",
+                row.machine_id,
+                row.pid,
+                "brought forward" if outcome.handled else "shown by no terminal here",
+            )
+            return
+        await self._bring_forward(row, outcome.local_pid, False)
+
+    async def _bring_forward(self, row: SessionRow, pid: int, handled: bool) -> None:
+        """The window of `pid` looked for here unless its runner already brought it forward; told when not found."""
         try:
-            focused = handled or await self._platform.focus_session(row.pid)
+            focused = handled or await self._platform.focus_session(pid)
         except (OSError, RuntimeError):
-            _log.exception("focus: pid %s", row.pid)
+            _log.exception("focus: pid %s", pid)
             focused = False
 
         _log.info(
             "focus: pid %s %s through %s",
-            row.pid,
+            pid,
             "brought forward" if focused else "not found",
             "its runner" if handled else "a window search",
         )
         if not focused:
             await self.info(self._texts.window_not_found, row.title)
 
-    async def _ask_runner(self, pid: int) -> bool:
+    async def _ask_runner(self, machine_id: str | None, pid: int) -> SessionFocusOutcome:
         try:
-            outcome = await self._backend.sessions.focus(pid)
+            return await self._backend.sessions.focus(machine_id, pid)
         except BackendError as error:
             _log.warning("focus: the runner of pid %s could not be asked: %s", pid, error)
-            return False
-        return outcome.handled
+            return _NOT_HANDLED
 
     def open_folder(self, folder: str | None) -> None:
         if not folder:
@@ -127,7 +185,11 @@ class AgentActions(VersionActions):
         try:
             outcome = await self._backend.sessions.stop(
                 SessionStop(
-                    pid=row.pid, proc_start=row.proc_start, started_at=row.started_at, session_id=row.session_id
+                    pid=row.pid,
+                    proc_start=row.proc_start,
+                    started_at=row.started_at,
+                    session_id=row.session_id,
+                    machine_id=row.machine_id,
                 )
             )
             match outcome:
@@ -139,13 +201,14 @@ class AgentActions(VersionActions):
             _log.exception("stop: pid %s", row.pid)
             await self.info(self._texts.action_error, error.message)
 
-    def open_setup_token(self) -> None:
-        spawn(self._tell(self._backend.launch.setup_token(), self._texts.launch_error), _log, "setup token")
+    def open_setup_token(self, machine_id: str | None) -> None:
+        """A terminal running `claude setup-token` on the machine (a server's through ssh)."""
+        spawn(self._tell(self._backend.launch.setup_token(machine_id), self._texts.launch_error), _log, "setup token")
 
-    async def rename_account(self, account_id: str, name: str) -> str | None:
-        """Renames a subscription (the settings); the error text, or None when it was renamed and saved."""
+    async def rename_account(self, machine_id: str | None, account_id: str, name: str) -> str | None:
+        """Renames a machine's subscription; the error text, or None when it was renamed and saved."""
         try:
-            result = await self._backend.subscriptions.rename(account_id, name)
+            result = await self._backend.subscriptions.rename(machine_id, account_id, name)
             return None if result.error is None else self._texts.error_text(result.error)
         except BackendError as error:
             _log.exception("accounts: could not save")
@@ -162,22 +225,25 @@ class AgentActions(VersionActions):
         if await self._confirm(
             texts.remove_title, texts.format_with(texts.remove_text, row.name), texts.remove_account
         ):
-            await self._apply(lambda: self._backend.subscriptions.remove(row.id))
+            await self._apply(lambda: self._backend.subscriptions.remove(row.machine_id, row.id))
 
-    async def seed_choices(self, agent: AgentKind) -> tuple[SeedItem, ...]:
-        """What the agent's main folder has to copy into a new subscription's folder (Codex, Antigravity)."""
+    async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
+        """What the agent's main folder on the machine has to copy into a new subscription's folder (Codex,
+        Antigravity)."""
         try:
-            return await self._backend.subscriptions.seed_choices(agent)
+            return await self._backend.subscriptions.seed_choices(machine_id, agent)
         except BackendError:
             _log.exception("accounts: could not read the %s folder", agents.code(agent))
             return ()
 
-    async def add_folder_account(self, agent: AgentKind, name: str, items: Sequence[SeedItem]) -> str | None:
+    async def add_folder_account(
+        self, machine_id: str | None, agent: AgentKind, name: str, items: Sequence[SeedItem]
+    ) -> str | None:
         """Adds a Codex or Antigravity subscription: creates its folder with the chosen items copied from the main one
         (for Antigravity also the status line), saves it, then opens its sign-in there (`codex login`; `agy`, which
         asks on start). Returns the error text, or None when it was added."""
         try:
-            result = await self._backend.subscriptions.add_with_folder(agent, name, tuple(items))
+            result = await self._backend.subscriptions.add_with_folder(machine_id, agent, name, tuple(items))
         except BackendError as error:
             _log.exception("accounts: could not set up the %s folder", agents.code(agent))
             return f"{self._texts.action_error}: {error.message}"
@@ -195,13 +261,14 @@ class AgentActions(VersionActions):
                 account_id=result.value.accounts[-1].id,
                 agent=agent,
                 sign_in=True,
+                machine_id=None if is_local_machine(machine_id) else machine_id,
             )
         )
         return None
 
-    async def add_account(self, name: str, token: str) -> str | None:
+    async def add_account(self, machine_id: str | None, name: str, token: str) -> str | None:
         try:
-            result = await self._backend.subscriptions.add_with_token(name, token)
+            result = await self._backend.subscriptions.add_with_token(machine_id, name, token)
         except BackendError as error:
             _log.exception(
                 "accounts: could not protect the token"
@@ -212,9 +279,9 @@ class AgentActions(VersionActions):
 
         return None if result.error is None else self._texts.error_text(result.error)
 
-    def set_tile_look(self, account_id: str, look: TileLook) -> None:
+    def set_tile_look(self, machine_id: str | None, account_id: str, look: TileLook) -> None:
         """A tile's menu: hides the tile or sets its background (tile_looks)."""
-        self._change(lambda: self._backend.settings.set_tile_look(account_id, look))
+        self._change(lambda: self._backend.settings.set_tile_look(machine_id, account_id, look))
 
     def toggle_pinned_session(self, row: RecentRow) -> None:
         """A recent session's pin (pinned_sessions): to the top of Recent, or off it."""
@@ -247,13 +314,15 @@ class AgentActions(VersionActions):
         self.new_agent_with(folder, agents.launch_default(self._state.config.default_agent, self._installed_agents()))
 
     def new_agent_with(self, folder: str | None, agent: AgentKind) -> None:
-        """The agent on its default subscription."""
+        """The agent on its default subscription, on that subscription's machine (a server's starts there)."""
+        account = self._default_account(agent)
         self._launch(
             LaunchRequest(
                 folder=folder if folder is not None else default_folder(self._state.config),
-                account_id=self._default_account_id(agent),
+                account_id=account.id,
                 agent=agent,
                 sign_in=False,
+                machine_id=account.machine_id,
             )
         )
 
@@ -287,8 +356,12 @@ class AgentActions(VersionActions):
         """ "Default agent" in the settings: its agent becomes the default agent, and a subscription that agent's
         default one."""
         self._select_agent(row.agent)
-        if agents.has_subscriptions(row.agent) and accounts.default_for(self._state.accounts, row.agent).id != row.id:
-            spawn(self._apply(lambda: self._backend.subscriptions.set_default(row.id)), _log, "accounts: set default")
+        if agents.has_subscriptions(row.agent) and accounts.default_for(self._state.accounts, row.agent).key != row.key:
+            spawn(
+                self._apply(lambda: self._backend.subscriptions.set_default(row.machine_id, row.id)),
+                _log,
+                "accounts: set default",
+            )
 
     def set_language(self, language: Language) -> None:
         self._change(lambda: self._backend.settings.set_language(language))
@@ -325,9 +398,12 @@ class AgentActions(VersionActions):
     async def install_helper(self, app_id: str) -> HelperInstallOutcome:
         return await self._backend.launch.install_helper(app_id)
 
-    def set_subscription_launch(self, agent: AgentKind, account_id: str, app_id: str | None) -> None:
-        """A tile's "Launch in": its own method (an app's code), or None to follow the default; saved at once."""
-        self._change(lambda: self._backend.settings.set_subscription_launch(agent, account_id, app_id))
+    def set_subscription_launch(
+        self, agent: AgentKind, account_id: str, app_id: str | None, machine_id: str | None = None
+    ) -> None:
+        """A tile's "Launch in": its own method (an app's code), or None to follow the default; saved at once (here,
+        also for a server's subscription)."""
+        self._change(lambda: self._backend.settings.set_subscription_launch(machine_id, agent, account_id, app_id))
 
     def tell_helper_silent(self, silence: HelperSilence, apps: LaunchAppsSnapshot | None) -> None:
         """An IDE launch no plugin took (the backend's launch.helperSilent notification)."""
@@ -343,13 +419,16 @@ class AgentActions(VersionActions):
         if not await self._try_change(lambda: self._backend.settings.apply(draft)):
             return
 
+        # A drafted default is a subscription key: its id here, machine/id on a server.
         choice = draft.default
+        key = subscription_keys.split(choice.id) if choice is not None else None
         if (
             choice is not None
+            and key is not None
             and agents.has_subscriptions(choice.agent)
-            and accounts.default_for(self._state.accounts, choice.agent).id != choice.id
+            and accounts.default_for(self._state.accounts, choice.agent).key != choice.id
         ):
-            await self._apply(lambda: self._backend.subscriptions.set_default(choice.id))
+            await self._apply(lambda: self._backend.subscriptions.set_default(key.machine_id, key.account_id))
 
     async def _remove_folder_account(self, row: AccountRow) -> None:
         """Remove and keep the folder, remove and delete it, or cancel; a folder that cannot go is reported, the
@@ -369,12 +448,12 @@ class AgentActions(VersionActions):
         if not delete_folder and choice != keep:
             return
 
-        await self._apply(lambda: self._backend.subscriptions.remove(row.id))
-        if not delete_folder or accounts.find(self._state.accounts, row.id) is not None:
+        await self._apply(lambda: self._backend.subscriptions.remove(row.machine_id, row.id))
+        if not delete_folder or accounts.find(self._state.accounts, row.id, row.machine_id) is not None:
             return
 
         try:
-            await self._backend.subscriptions.delete_folder(row.agent, row.id)
+            await self._backend.subscriptions.delete_folder(row.machine_id, row.agent, row.id)
         except BackendError as error:
             _log.exception("accounts: could not delete the subscription folder")
             await self.info(

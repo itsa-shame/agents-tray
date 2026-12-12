@@ -14,6 +14,9 @@ public sealed record AgentInstall(AgentKind Agent, InstallMethod Method, string 
 
     public string? PackageId { get; init; }
 
+    /// <summary>The machine the install is on; null = this computer.</summary>
+    public string? MachineId { get; init; }
+
     /// <summary>Who updates it: Codex never replaces itself; Claude and agy do unless they came from a package manager.</summary>
     public UpdateOwner Updates => (Agent, Method) switch
     {

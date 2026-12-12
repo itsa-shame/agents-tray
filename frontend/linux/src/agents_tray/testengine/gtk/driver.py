@@ -15,7 +15,7 @@ import asyncio
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from gi.repository import GLib, Gtk
+from gi.repository import Gdk, GLib, Graphene, Gsk, Gtk
 
 from agents_tray.testengine.driver import SelectOutcome
 from agents_tray.testengine.errors import EngineError, RpcErrorCode
@@ -25,6 +25,9 @@ from agents_tray.ui import automation
 
 _PRIMARY = 1
 _SECONDARY = 3
+_CAPTURE_TRIES = 20
+_CAPTURE_WAIT = 0.05
+"""How often and how long a capture waits for a widget that has not drawn its last change yet (one second at most)."""
 _BUILT_IN = (Gtk.Button, Gtk.CheckButton, Gtk.Switch, *TEXT_FIELDS, Gtk.DropDown, Gtk.Range)
 """GTK's own controls: their gestures and their parts are GTK's, never the target of an engine click."""
 
@@ -98,6 +101,13 @@ class GtkDriver:
         )
 
     def fill(self, node: Gtk.Widget, text: str, submit: bool) -> None:
+        if isinstance(node, Gtk.TextView):
+            # A multi-line box (own patterns, one a line): its whole text; Enter there is a new line, not a submit.
+            if not node.get_editable():
+                raise EngineError(RpcErrorCode.NOT_ACTIONABLE, f"{path_of(self._tree, node)} is read-only.")
+            node.grab_focus()
+            node.get_buffer().set_text(text, -1)
+            return
         if not isinstance(node, TEXT_FIELDS):
             raise EngineError(
                 RpcErrorCode.NOT_ACTIONABLE, f"{path_of(self._tree, node)} ({type(node).__name__}) is not a text field."
@@ -106,8 +116,9 @@ class GtkDriver:
             raise EngineError(RpcErrorCode.NOT_ACTIONABLE, f"{path_of(self._tree, node)} is read-only.")
         node.grab_focus()
         node.set_text(text)
-        if submit:
-            node.activate()
+        # Enter: a Gtk.Entry takes no gtk_widget_activate (its inner text does), so its own signal goes.
+        if submit and not node.activate():
+            node.emit("activate")
 
     def toggle(self, node: Gtk.Widget, value: bool | None) -> bool:
         if isinstance(node, Gtk.Switch | Gtk.CheckButton | Gtk.ToggleButton):
@@ -157,19 +168,52 @@ class GtkDriver:
         width, height = node.get_width(), node.get_height()
         if not node.get_mapped() or width <= 0 or height <= 0:
             raise EngineError(RpcErrorCode.WRONG_STATE, f"{path_of(self._tree, node) or 'The window'} is not shown.")
-        paintable = Gtk.WidgetPaintable.new(node)
-        snapshot = Gtk.Snapshot.new()
-        paintable.snapshot(snapshot, width, height)
-        render_node = snapshot.to_node()
         native = node.get_native()
+        window = native if isinstance(native, Gtk.Window) else None
         renderer = native.get_renderer() if native is not None else None
-        if render_node is None or renderer is None:
+        if window is None or renderer is None:
             raise EngineError(RpcErrorCode.WRONG_STATE, f"{path_of(self._tree, node)} drew nothing to capture.")
-        texture = renderer.render_texture(render_node, None)
+        if node is page_of(window):
+            # A window's page: the window drawn and cut to the page, its background and padding included (a page's
+            # own drawing starts where it first draws something).
+            found, bounds = node.compute_bounds(window)
+            render_node = await _rendered(window, window.get_width(), window.get_height())
+            area = Graphene.Rect().init(bounds.get_x(), bounds.get_y(), width, height) if found else None
+        else:
+            # A control: all of it, also where a scroll hides it, over the window's background.
+            render_node = await _rendered(node, width, height, _background(node))
+            area = Graphene.Rect().init(0, 0, width, height)
+        if render_node is None:
+            raise EngineError(RpcErrorCode.WRONG_STATE, f"{path_of(self._tree, node)} drew nothing to capture.")
+        texture = renderer.render_texture(render_node, area)
         path.parent.mkdir(parents=True, exist_ok=True)
         if not texture.save_to_png(str(path)):
             raise EngineError(RpcErrorCode.INTERNAL_ERROR, f"Could not write {path}.")
         return path
+
+
+def _background(node: Gtk.Widget) -> Gdk.RGBA | None:
+    """The page's colour from the theme's CSS (the app's own `at_surface_solid`); None where it has none."""
+    found, color = node.get_style_context().lookup_color("at_surface_solid")
+    return color if found else None
+
+
+async def _rendered(
+    node: Gtk.Widget, width: int, height: int, background: Gdk.RGBA | None = None
+) -> Gsk.RenderNode | None:
+    """The widget's drawing; a widget that changed since its last frame has none until the next one is drawn, so a
+    few frames are waited for (a window that just showed an error, a step that just turned)."""
+    for _ in range(_CAPTURE_TRIES):
+        paintable = Gtk.WidgetPaintable.new(node)
+        snapshot = Gtk.Snapshot.new()
+        if background is not None:
+            snapshot.append_color(background, Graphene.Rect().init(0, 0, width, height))
+        paintable.snapshot(snapshot, width, height)
+        render_node = snapshot.to_node()
+        if render_node is not None:
+            return render_node
+        await asyncio.sleep(_CAPTURE_WAIT)
+    return None
 
 
 def _find_tap(node: Gtk.Widget, button: int, taps: int) -> Callable[[], None] | None:

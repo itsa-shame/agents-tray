@@ -8,17 +8,20 @@ from collections.abc import Sequence
 
 from agents_tray.design import icons
 from agents_tray.domain import accounts as account_rules
-from agents_tray.domain import agents, launch, tile_looks
+from agents_tray.domain import agents, machine_views, sessions, tile_looks
+from agents_tray.domain import launch as launch_rules
 from agents_tray.domain import launch_methods as methods_rules
 from agents_tray.presentation.card import card_rows, tile_layout
 from agents_tray.presentation.card.items import AccountItem, PageDot, TileRowItem
 from agents_tray.presentation.card.models import AccountRow
 from agents_tray.presentation.card.settings_port import PublishedState
 from agents_tray.presentation.card.view_model_state import CardState
+from agents_tray.presentation.machines import machine_states
 from agents_tray.presentation.texts import Texts
 from agents_tray.protocol.models import (
     AgentKind,
     LaunchAppsSnapshot,
+    Machine,
     SessionsSnapshot,
     TileColor,
     TileLook,
@@ -32,36 +35,54 @@ def account_rows(
     texts: Texts,
     show_agent: bool,
     apps: LaunchAppsSnapshot | None = None,
+    machines: Sequence[Machine] = (),
 ) -> list[AccountRow]:
-    """Every subscription of every installed agent (its executable found), Claude's first; an agent that is not
-    installed shows none, whatever subscriptions it has. A main subscription that is not signed in yet shows too: "New
-    agent" on it starts the agent, which asks for the sign-in. A subscription is the default when its agent is the
-    default agent and it is that agent's default subscription. `apps`: the launch methods found (each tile's icon);
-    None while they are not known."""
+    """Every subscription of every agent installed on its machine (its executable found there), Claude's first, this
+    computer's before a server's; an agent that is not installed shows none, whatever subscriptions it has. A main
+    subscription that is not signed in yet shows too: "New agent" on it starts the agent, which asks for the sign-in. A
+    subscription is the default when its agent is the default agent and it is that agent's default subscription. What a
+    tile shows of a server's subscription comes from that server (its usage, plan and configurations). `apps`: the
+    launch methods found (each tile's icon); None while they are not known. `machines`: the machines as last told (a
+    server's tile names its machine and says when it cannot be reached)."""
     default_agent = agents.launch_default(state.config.default_agent, snapshot.installed)
     rows: list[AccountRow] = []
-    for agent in (kind for kind in agents.ALL if kind in snapshot.installed):
+    for agent in agents.ALL:
         for subscription in account_rules.of(state.accounts, agent):
-            usage = snapshot.usage.get(subscription.id)
+            if agent not in sessions.installed_on(snapshot, subscription.machine_id):
+                continue
+            usage = sessions.usage_for(snapshot, subscription)
             if subscription.agent == AgentKind.CLAUDE:
-                plan = snapshot.main_plan if subscription.is_main else None
+                plan = sessions.main_plan_of(snapshot, subscription.machine_id) if subscription.is_main else None
             else:
                 plan = usage.plan if usage is not None else None
             is_default = (
                 default_agent == subscription.agent
-                and subscription.id == account_rules.default_for(state.accounts, subscription.agent).id
+                and subscription.key == account_rules.default_for(state.accounts, subscription.agent).key
             )
-            configs = launch.configs_for(state.config.launch_configs, subscription.agent)
-            config = launch.for_subscription(configs, subscription.id)
+            configs = machine_views.launch_configs_of(
+                state.config, state.servers, subscription.machine_id, subscription.agent
+            )
+            config = launch_rules.for_subscription(configs, subscription.id)
             config_name = config.name if config is not None else ""
-            row = card_rows.account(subscription, plan, usage, is_default, texts, snapshot.now, show_agent)
+            machine = next((item for item in machines if item.id == subscription.machine_id), None)
+            row = card_rows.account(
+                subscription,
+                plan,
+                usage,
+                is_default,
+                texts,
+                snapshot.now,
+                show_agent,
+                machine.name if machine is not None else "",
+            )
+            available = subscription.is_local or machine_states.is_available(machine)
             app = (
                 methods_rules.find(
                     apps,
                     methods_rules.resolve(
                         apps,
                         methods_rules.for_subscription(
-                            state.config.launch_methods, subscription.agent, subscription.id
+                            state.config.launch_methods, subscription.agent, subscription.key
                         ),
                     ),
                 )
@@ -71,6 +92,11 @@ def account_rows(
             rows.append(
                 dataclasses.replace(
                     row,
+                    sign_in_first=card_rows.signs_in_first(subscription, snapshot),
+                    is_available=available,
+                    unavailable_text=""
+                    if available or machine is None
+                    else machine_states.unavailable_text(machine, texts),
                     config_name=config_name,
                     config_tip=texts.format_with(texts.configuration_tip, config_name) if config_name else "",
                     launch_app=app,
@@ -184,9 +210,9 @@ class TilesMixin(CardState):
         """The view button under "+" (view_menu_requested)."""
         self.view_menu_requested.emit()
 
-    def look_of(self, account_id: str) -> TileLook:
-        """A tile's look as saved, for its menu."""
-        return tile_looks.look_for(self._looks, account_id)
+    def look_of(self, key: str) -> TileLook:
+        """A tile's look as saved, for its menu; `key` is the tile's subscription key (AccountRow.key)."""
+        return tile_looks.look_for(self._looks, key)
 
     def choose_view(self, view: TileMode) -> None:
         """The view menu: shows the subscriptions as `view` and saves the choice."""
@@ -194,20 +220,28 @@ class TilesMixin(CardState):
         self._show_accounts([item.row for item in self._accounts])
         self._actions.set_subscription_view(view)
 
-    def hide_tile(self, account_id: str) -> None:
+    def hide_tile(self, key: str) -> None:
         """A tile's menu: hides the tile at once (the next refresh drops it from the card)."""
-        self._actions.set_tile_look(account_id, dataclasses.replace(self.look_of(account_id), hidden=True))
+        tile = self.tile_of(key)
+        if tile is not None:
+            self._actions.set_tile_look(tile.machine_id, tile.id, dataclasses.replace(self.look_of(key), hidden=True))
 
-    def set_tile_color(self, account_id: str, color: TileColor) -> None:
+    def set_tile_color(self, key: str, color: TileColor) -> None:
         """A tile's menu: its background."""
-        self._actions.set_tile_look(account_id, dataclasses.replace(self.look_of(account_id), color=color))
+        tile = self.tile_of(key)
+        if tile is not None:
+            self._actions.set_tile_look(tile.machine_id, tile.id, dataclasses.replace(self.look_of(key), color=color))
+
+    def tile_of(self, key: str) -> AccountRow | None:
+        """The tile of a subscription key (AccountRow.key); None when it is not on the card."""
+        return next((item.row for item in self._accounts if item.row.key == key), None)
 
     def show_all_tiles(self) -> None:
         """The view menu: every hidden tile back."""
         self._actions.show_all_tiles()
 
-    def _select_account(self, account_id: str) -> None:
-        self._selected_account_id = account_id
+    def _select_account(self, key: str) -> None:
+        self._selected_key = key
         self._show_accounts([item.row for item in self._accounts])
 
     def _set_hidden_tile_count(self, value: int) -> None:
@@ -219,20 +253,21 @@ class TilesMixin(CardState):
         The tiles' page stays where it was turned to; it moves to the selected tile's page only when the selection or
         the view changes (a refresh never turns it back)."""
         selected = self._choose_selected(rows)
-        selected_id = selected.id if selected is not None else None
-        selection_moved = selected_id != self._selected_account_id
-        self._selected_account_id = selected_id
+        selected_key = selected.key if selected is not None else None
+        selection_moved = selected_key != self._selected_key
+        self._selected_key = selected_key
 
         layout = tile_layout.layout_for(len(rows), self._view_for(len(rows)))
         as_icons = layout.mode == TileMode.TWO_ROWS
         items = tuple(
             AccountItem(
                 row,
-                row.id == selected_id,
+                row.key == selected_key,
                 self._rows,
                 self._t,
                 icon=as_icons,
-                tint=tile_looks.look_for(self._looks, row.id).color,
+                tint=tile_looks.look_for(self._looks, row.key).color,
+                progress=self._tile_progress(row),
             )
             for row in rows
         )
@@ -251,15 +286,29 @@ class TilesMixin(CardState):
         self._set("list_tiles", self._filter_tiles(self._accounts) if layout.mode == TileMode.LIST else ())
         if self._set("tile_mode", layout.mode):
             self.changed("show_tile_rows", "show_tile_list", "view_icon")
-        # The tile's launch configuration shows after the subscription (none: nothing).
-        tip = self._default_folder if selected is None else f"{selected.launch_name} · {self._default_folder}"
+        # The tile's launch configuration shows after the subscription (none: nothing); a server's that cannot be
+        # reached says why instead.
+        if selected is None:
+            tip = self._default_folder
+        elif selected.is_available:
+            tip = f"{selected.launch_name} · {self._default_folder}"
+        else:
+            tip = selected.unavailable_text
         if self._set("new_agent_tip", tip):
             self.changed("new_agent_button_tip")
         if self._set("launch_name", selected.launch_name if selected is not None else ""):
             self.changed("has_launch_name")
+        self._after_selection(selected)
+
+    def _tile_progress(self, row: AccountRow) -> float | None:
+        """A launch's first copy on its tile (view_model_machines); None here."""
+        return None
+
+    def _after_selection(self, selected: AccountRow | None) -> None:
+        """What follows the selected tile besides the launch line (view_model_machines: "New agent" and its note)."""
 
     def _choose_selected(self, rows: Sequence[AccountRow]) -> AccountRow | None:
-        kept = next((row for row in rows if row.id == self._selected_account_id), None)
+        kept = next((row for row in rows if row.key == self._selected_key), None)
         if kept is not None:
             return kept
         default = next((row for row in rows if row.is_default), None)

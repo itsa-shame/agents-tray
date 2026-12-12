@@ -1,4 +1,5 @@
 using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config.Machines;
 
 namespace AgentsTray.Domain.Config;
 
@@ -15,6 +16,18 @@ public sealed record PinnedSession(
     DateTimeOffset LastActivity)
 {
     public const int MaxTitleLength = 200;
+
+    /// <summary>The machine the session ran on (resuming runs there); null = this computer.</summary>
+    public string? MachineId { get; init; }
+
+    /// <summary>The pin's key in the store: the session id, after the machine's id and a slash for a server's.</summary>
+    public string Key => MachineIds.IsLocal(MachineId) ? Id : MachineId + "/" + Id;
+
+    /// <summary>Whether this pins the session <paramref name="id" /> of <paramref name="machineId" /> (null = this computer).</summary>
+    public bool Is(string? machineId, string id)
+    {
+        return Id == id && (MachineIds.IsLocal(MachineId) ? MachineIds.IsLocal(machineId) : MachineId == machineId);
+    }
 }
 
 /// <summary>
@@ -30,7 +43,8 @@ public sealed class PinnedSessions : IEquatable<PinnedSessions>
 
     public PinnedSessions(IEnumerable<PinnedSession> items)
     {
-        Items = items.DistinctBy(pin => pin.Id, StringComparer.Ordinal).Take(MaxPins).ToList();
+        Items = items.DistinctBy(pin => (MachineIds.IsLocal(pin.MachineId) ? null : pin.MachineId, pin.Id))
+            .Take(MaxPins).ToList();
     }
 
     public IReadOnlyList<PinnedSession> Items { get; }
@@ -42,20 +56,38 @@ public sealed class PinnedSessions : IEquatable<PinnedSessions>
         return other is not null && Items.SequenceEqual(other.Items);
     }
 
+    /// <summary>Whether this computer's session <paramref name="id" /> is pinned.</summary>
     public bool Contains(string id)
     {
-        return Items.Any(pin => pin.Id == id);
+        return Contains(null, id);
+    }
+
+    /// <summary>Whether the session <paramref name="id" /> of <paramref name="machineId" /> (null = this computer) is pinned.</summary>
+    public bool Contains(string? machineId, string id)
+    {
+        return Items.Any(pin => pin.Is(machineId, id));
     }
 
     /// <summary>First (pinned again: moved up).</summary>
     public PinnedSessions Pin(PinnedSession pin)
     {
-        return new PinnedSessions([pin, .. Items.Where(item => item.Id != pin.Id)]);
+        return new PinnedSessions([pin, .. Items.Where(item => !item.Is(pin.MachineId, pin.Id))]);
     }
 
     public PinnedSessions Unpin(string id)
     {
-        return new PinnedSessions(Items.Where(item => item.Id != id));
+        return Unpin(null, id);
+    }
+
+    public PinnedSessions Unpin(string? machineId, string id)
+    {
+        return new PinnedSessions(Items.Where(item => !item.Is(machineId, id)));
+    }
+
+    /// <summary>Without the pins of <paramref name="machineId" /> (a server forgotten here).</summary>
+    public PinnedSessions WithoutMachine(string machineId)
+    {
+        return new PinnedSessions(Items.Where(item => item.MachineId != machineId));
     }
 
     public override bool Equals(object? obj)

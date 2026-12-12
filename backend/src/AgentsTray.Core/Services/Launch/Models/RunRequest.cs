@@ -15,6 +15,9 @@ public sealed record RunRequest(
     bool SignIn,
     string? ConfigId)
 {
+    /// <summary>Codex's sign-in through its remote flow (<c>codex login --device-auth</c>): a server's, over ssh.</summary>
+    public bool DeviceAuth { get; init; }
+
     /// <summary>What the run asks the tray app (or its database) for.</summary>
     public LaunchQuery Query => new(Agent, AccountId, ConfigId);
 }

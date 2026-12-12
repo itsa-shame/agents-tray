@@ -14,14 +14,14 @@ public sealed class WindowsTerminalCommands : ITerminalCommands
     // wt.exe splits its command line into commands at ';' and has its own quoting.
     private static readonly char[] UnsafeChars = [';', '"'];
 
-    public ProcessStartSpec ForAgent(LaunchRequest request, string cliPath, TerminalTarget target)
+    public ProcessStartSpec ForAgent(LaunchRequest request, string cliPath, TerminalTarget target, ServerRun? server = null)
     {
         RequireSafePath(request.Folder, nameof(request));
         RequireSafePath(cliPath, nameof(cliPath));
         List<string> arguments =
         [
             .. WindowArguments(target), "new-tab", "-d", request.Folder, cliPath,
-            .. TerminalCommands.RunArguments(HostOs.Windows, request)
+            .. TerminalCommands.RunArguments(HostOs.Windows, request, server)
         ];
         return new ProcessStartSpec(Terminal, arguments, ProcessStartSpec.NoEnvironment, null);
     }
@@ -83,6 +83,18 @@ public sealed class WindowsTerminalCommands : ITerminalCommands
                 .. WindowArguments(TerminalTarget.NewWindow), "new-tab", "-d", request.Folder, cliPath,
                 .. TerminalCommands.UninstallArguments(HostOs.Windows, request)
             ],
+            ProcessStartSpec.NoEnvironment, null);
+    }
+
+    public ProcessStartSpec ForCommand(string program, IReadOnlyList<string> arguments, string folder, bool keepWindow)
+    {
+        RequireSafePath(program, nameof(program));
+        RequireSafePath(folder, nameof(folder));
+        if (arguments.Any(argument => argument.IndexOfAny(UnsafeChars) >= 0))
+            throw new ArgumentException("An argument Windows Terminal cannot take (';' or '\"').", nameof(arguments));
+
+        return new ProcessStartSpec(Terminal,
+            [.. WindowArguments(TerminalTarget.NewWindow), "new-tab", "-d", folder, program, .. arguments],
             ProcessStartSpec.NoEnvironment, null);
     }
 

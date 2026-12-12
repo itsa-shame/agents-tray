@@ -3,8 +3,11 @@ using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Installations;
+using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol.Json;
 using AgentsTray.Protocol.Models;
@@ -82,7 +85,8 @@ public class ProtocolJsonTests
         Assert.Equal(Samples.HelperInstall, RoundTrip(Samples.HelperInstall));
         Assert.Equal(Samples.Silence, RoundTrip(Samples.Silence));
         Assert.Equal(Samples.Settled, RoundTrip(Samples.Settled));
-        Assert.Contains("\"subscriptions\":[{\"agent\":\"claude\",\"accountId\":\"work\",\"appId\":\"vscode\"}",
+        Assert.Contains("\"subscriptions\":[{\"agent\":\"claude\",\"accountId\":\"build-server/main\",\"appId\":\"foot\"}," +
+                        "{\"agent\":\"claude\",\"accountId\":\"work\",\"appId\":\"vscode\"}",
             JsonSerializer.Serialize(Samples.Config.LaunchMethods, ProtocolJson.Options));
     }
 
@@ -121,8 +125,10 @@ public class ProtocolJsonTests
         var request = new LaunchRequest("/home/user/Projects/site", "work", "11111111-2222-4333-8444-555555555561",
             AgentKind.Codex, true, "plan");
         Assert.Equal(request, RoundTrip(request));
+        Assert.Equal(request with { MachineId = Samples.Server }, RoundTrip(request with { MachineId = Samples.Server }));
         var stop = new SessionStop(41_001, 133_000_000_000, Samples.Now, "11111111-2222-4333-8444-555555555551");
         Assert.Equal(stop, RoundTrip(stop));
+        Assert.Equal(stop with { MachineId = Samples.Server }, RoundTrip(stop with { MachineId = Samples.Server }));
         Assert.Equal(new SessionsQuery(true, 5, 8), RoundTrip(new SessionsQuery(true, 5, 8)));
         Assert.Equal(new SeedItem("config", "config.toml", false), RoundTrip(new SeedItem("config", "config.toml", false)));
         Assert.Equal(new ScriptFailure(AutomationPermission.Denied, "not allowed"),
@@ -135,7 +141,8 @@ public class ProtocolJsonTests
     public void A_focus_outcome_keeps_its_window()
     {
         Assert.All(Samples.FocusOutcomes, outcome => Assert.Equal(outcome, RoundTrip(outcome)));
-        Assert.Equal(["""{"handled":true,"window":2753736}""", """{"handled":false}"""],
+        Assert.Equal(["""{"handled":true,"window":2753736}""", """{"handled":false}""",
+                """{"handled":false,"localPid":52010}"""],
             Samples.FocusOutcomes.Select(outcome => JsonSerializer.Serialize(outcome, ProtocolJson.Options)));
     }
 
@@ -177,6 +184,227 @@ public class ProtocolJsonTests
         Assert.DoesNotContain("folderName", json, StringComparison.Ordinal);
         Assert.DoesNotContain("contextPercent", json, StringComparison.Ordinal);
         Assert.Contains("\"status\":\"waiting\"", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Machines_come_back_equal_and_this_computer_is_only_its_id_and_name()
+    {
+        var back = RoundTrip(Samples.Machines);
+
+        Assert.Equal(Samples.Machines, back);
+        Assert.True(back[0].IsLocal);
+        Assert.Equal("""{"id":"local","name":"workstation"}""",
+            JsonSerializer.Serialize(Samples.Machines[0], ProtocolJson.Options));
+        Assert.Contains("\"endpoint\":{\"address\":\"203.0.113.10\",\"port\":22,\"user\":\"agents-tray\"",
+            JsonSerializer.Serialize(Samples.Machines[1], ProtocolJson.Options), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Protocol_4_names_a_server_s_subscription_by_its_key_in_settings_defaults_and_usage()
+    {
+        var config = JsonSerializer.Serialize(Samples.Config, ProtocolJson.Options);
+        var accounts = JsonSerializer.Serialize(Samples.Accounts, ProtocolJson.Options);
+        var sessions = JsonSerializer.Serialize(Samples.Sessions, ProtocolJson.Options);
+
+        Assert.Contains("\"build-server/main\":{\"hidden\":false,\"color\":\"blue\"}", config, StringComparison.Ordinal);
+        Assert.Contains("\"accountId\":\"build-server/main\",\"appId\":\"foot\"", config, StringComparison.Ordinal);
+        Assert.Contains("\"defaultCodexAccountId\":\"build-server/codex\"", accounts, StringComparison.Ordinal);
+        Assert.Contains("\"build-server/codex\":{\"accountId\":\"codex\"", sessions, StringComparison.Ordinal);
+        var back = RoundTrip(Samples.Sessions);
+        Assert.Equal(JsonSerializer.Serialize(Samples.Sessions.Servers, ProtocolJson.Options),
+            JsonSerializer.Serialize(back.Servers, ProtocolJson.Options));
+        Assert.Equal("Plus", back.UsageOf(Samples.Accounts.Accounts[^1])!.Plan);
+        Assert.Equal("Pro", back.MainPlanOf(Samples.Server));
+        Assert.Equal([AgentKind.Claude, AgentKind.Codex], back.InstalledOn(Samples.Server));
+        Assert.Equal(Samples.Server, RoundTrip(Samples.Accounts).DefaultFor(AgentKind.Codex).MachineId);
+    }
+
+    [Fact]
+    public void The_published_state_carries_the_servers_own_settings_and_their_pins()
+    {
+        var back = RoundTrip(Samples.Published);
+
+        var server = Assert.Single(back.Servers);
+        Assert.Equal(Samples.Server, server.MachineId);
+        Assert.Equal(Samples.Published.Servers[0].LaunchConfigs, server.LaunchConfigs);
+        Assert.Equal(Samples.Server, server.LaunchConfigs.For(AgentKind.Codex).MachineId);
+        Assert.Equal("fast", server.LaunchConfigs.For(AgentKind.Codex).ChoiceOf("codex"));
+        Assert.Equal(Samples.Published.Servers[0].Versions, server.Versions);
+        Assert.True(back.Config.PinnedSessions.Contains(Samples.Server, "11111111-2222-4333-8444-555555555569"));
+        Assert.False(back.Config.PinnedSessions.Contains("11111111-2222-4333-8444-555555555569"));
+        Assert.DoesNotContain("protectedToken", JsonSerializer.Serialize(Samples.Published, ProtocolJson.Options),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_launch_command_is_a_command_or_a_refusal()
+    {
+        Assert.All(Samples.Commands, command => Assert.Equal(
+            JsonSerializer.Serialize(command, ProtocolJson.Options),
+            JsonSerializer.Serialize(RoundTrip(command), ProtocolJson.Options)));
+        Assert.Equal(new LaunchOutcome.ClaudeNotFound(), RoundTrip(Samples.Commands[1]).Refusal);
+        Assert.Contains("\"refusal\":{\"kind\":\"claudeNotFound\"}",
+            JsonSerializer.Serialize(Samples.Commands[1], ProtocolJson.Options), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_machine_id_is_written_only_for_another_machine()
+    {
+        var local = JsonSerializer.Serialize(Samples.Sessions.Sessions[0], ProtocolJson.Options);
+        var remote = JsonSerializer.Serialize(Samples.Sessions.Sessions[1], ProtocolJson.Options);
+        var back = RoundTrip(Samples.Accounts);
+
+        Assert.DoesNotContain("machineId", local, StringComparison.Ordinal);
+        Assert.Contains("\"machineId\":\"build-server\"", remote, StringComparison.Ordinal);
+        Assert.Null(back.Accounts[0].MachineId);
+        Assert.Equal(Samples.Server, back.Accounts[^1].MachineId);
+        Assert.Equal(Samples.Server, RoundTrip(Samples.Versions).Installs[0].Installs[0].MachineId);
+        var usage = new AccountUsage("main", [], Samples.Now) { MachineId = Samples.Server };
+        Assert.Equal(Samples.Server, RoundTrip(usage).MachineId);
+        var configs = AgentLaunchConfigs.None with { MachineId = Samples.Server };
+        Assert.Equal(configs, RoundTrip(Samples.Draft with { Launch = LaunchConfigs.None.With(AgentKind.Claude, configs) })
+            .Launch!.For(AgentKind.Claude));
+    }
+
+    [Fact]
+    public void The_settings_keep_their_servers_and_folder_mappings_off_the_wire()
+    {
+        var server = Samples.StoredServer;
+        var config = Samples.Config with
+        {
+            Machines = StoredMachines.None.With(server),
+            FolderMappings = FolderMappings.None.With(new FolderMapping(server.Id, "/home/user/Projects/site",
+                "/home/agents-tray/projects/site"))
+        };
+
+        var json = JsonSerializer.Serialize(config, ProtocolJson.Options);
+        var back = JsonSerializer.Deserialize<AppConfig>(json, ProtocolJson.Options)!;
+
+        Assert.Equal(JsonSerializer.Serialize(Samples.Config, ProtocolJson.Options), json);
+        Assert.True(back.Machines.IsEmpty);
+        Assert.True(back.FolderMappings.IsEmpty);
+        Assert.Equal(Samples.Config, back);
+    }
+
+    [Fact]
+    public void A_config_read_with_servers_in_it_keeps_none()
+    {
+        var json = JsonSerializer.Serialize(Samples.Config, ProtocolJson.Options).Replace("\"stopAction\"",
+            "\"machines\":[{\"id\":\"lab\",\"name\":\"Lab\"}],\"folderMappings\":[],\"stopAction\"",
+            StringComparison.Ordinal);
+
+        var back = JsonSerializer.Deserialize<AppConfig>(json, ProtocolJson.Options)!;
+
+        Assert.Contains("\"machines\"", json, StringComparison.Ordinal);
+        Assert.True(back.Machines.IsEmpty);
+        Assert.True(back.FolderMappings.IsEmpty);
+    }
+
+    [Fact]
+    public void Protocol_4_names_the_machines_and_their_refusal()
+    {
+        Assert.Equal(4, BackendProtocol.Version);
+        Assert.Equal("machines.list", BackendProtocol.MachinesList);
+        Assert.Equal("machineUnavailable",
+            JsonNamingPolicy.CamelCase.ConvertName(nameof(BackendErrorCode.MachineUnavailable)));
+    }
+
+    [Fact]
+    public void The_setup_api_s_values_come_back_equal()
+    {
+        foreach (var offer in Samples.HostKeys) Assert.Equal(offer, RoundTrip(offer));
+        Assert.Equal(Samples.PublicKeys, RoundTrip(Samples.PublicKeys));
+        foreach (var login in Samples.Logins) Assert.Equal(login, RoundTrip(login));
+        Assert.Equal(Samples.Request.Agents, RoundTrip(Samples.Request).Agents);
+        Assert.Equal(Samples.Clean, RoundTrip(Samples.Clean));
+        foreach (var progress in Samples.Progress) Assert.Equal(progress, RoundTrip(progress));
+        Assert.Equal(Samples.Change.Machines, RoundTrip(Samples.Change).Machines);
+
+        var probe = RoundTrip(Samples.Probes[0]);
+        Assert.Equal(Samples.Probes[0] with { MissingPackages = probe.MissingPackages, Existing = probe.Existing }, probe);
+        Assert.Equal(Samples.Probes[0].MissingPackages, probe.MissingPackages);
+        Assert.Equal(Samples.Probes[0].Existing!.PackagesAdded, probe.Existing!.PackagesAdded);
+        Assert.Equal(Samples.Probes[1].Failure, RoundTrip(Samples.Probes[1]).Failure);
+        Assert.Equal(Samples.RunOutcomes[0].Machine, RoundTrip(Samples.RunOutcomes[0]).Machine);
+        Assert.Equal(["libssl3"], RoundTrip(Samples.RunOutcomes[1]).KeptPackages);
+        Assert.Equal(Samples.RunOutcomes[2].Failure, RoundTrip(Samples.RunOutcomes[2]).Failure);
+    }
+
+    [Fact]
+    public void The_setup_api_s_enums_are_camel_case_strings()
+    {
+        var probe = JsonSerializer.Serialize(Samples.Probes[0], ProtocolJson.Options);
+        var progress = JsonSerializer.Serialize(Samples.Progress[3], ProtocolJson.Options);
+
+        Assert.Contains("\"architecture\":\"x64\"", probe, StringComparison.Ordinal);
+        Assert.Contains("\"rootAccess\":\"sudoPassword\"", probe, StringComparison.Ordinal);
+        Assert.Contains("\"kind\":\"older\"", probe, StringComparison.Ordinal);
+        Assert.Contains("\"reason\":\"buildMismatch\"", progress, StringComparison.Ordinal);
+        Assert.Contains("\"step\":\"verify\"", progress, StringComparison.Ordinal);
+        Assert.Contains("\"state\":\"failed\"", progress, StringComparison.Ordinal);
+        Assert.Contains("\"auth\":\"keyFile\"", JsonSerializer.Serialize(Samples.Logins[1], ProtocolJson.Options),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("succeeded", JsonSerializer.Serialize(Samples.RunOutcomes[0], ProtocolJson.Options),
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void A_setup_login_never_prints_its_password()
+    {
+        var text = Samples.Logins[0].ToString();
+
+        Assert.DoesNotContain("correct horse", text, StringComparison.Ordinal);
+        Assert.Contains("(hidden)", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_setup_methods_and_notifications_are_named_by_the_api()
+    {
+        Assert.Equal("machines.probe", BackendProtocol.MachinesProbe);
+        Assert.Equal("machines.setUp", BackendProtocol.MachinesSetUp);
+        Assert.Equal("machines.endSession", BackendProtocol.MachinesEndSession);
+        Assert.Equal("machines.rename", BackendProtocol.MachinesRename);
+        Assert.Equal("machines.progress", BackendProtocol.MachinesProgress);
+        Assert.Equal("machines.changed", BackendProtocol.MachinesChanged);
+        Assert.Equal("folders.changed", BackendProtocol.FoldersChanged);
+        Assert.Equal("folders.moveCopyRefs", BackendProtocol.FoldersMoveCopyRefs);
+    }
+
+    [Fact]
+    public void The_folder_mappings_come_back_equal()
+    {
+        Assert.All(FolderSamples.Folders, folder => Assert.Equal(folder, RoundTrip(folder)));
+        Assert.Equal(FolderSamples.Folders, RoundTrip(FolderSamples.Change).Folders);
+        Assert.Equal(FolderSamples.Review, RoundTrip(FolderSamples.Review));
+        Assert.Equal(FolderSamples.Answers, RoundTrip(FolderSamples.Answers));
+        Assert.All(FolderSamples.Resolutions, resolution => Assert.Equal(resolution, RoundTrip(resolution)));
+        Assert.Equal(FolderSamples.Setup, RoundTrip(FolderSamples.Setup));
+        Assert.All(FolderSamples.Refs, refs => Assert.Equal(refs, RoundTrip(refs)));
+        Assert.Equal(FolderSamples.Moves, RoundTrip(FolderSamples.Moves));
+        Assert.Equal(FolderSamples.MovesOutcome, RoundTrip(FolderSamples.MovesOutcome));
+    }
+
+    [Fact]
+    public void Every_case_of_a_mapping_s_outcome_comes_back_as_itself_with_its_kind()
+    {
+        Assert.Equal(DomainPolymorphism.CasesOf(typeof(FolderMapOutcome)).Count, FolderSamples.MapOutcomes.Count);
+        foreach (var outcome in FolderSamples.MapOutcomes) Assert.Equal(outcome, RoundTrip(outcome));
+        Assert.StartsWith("{\"kind\":\"refused\"",
+            JsonSerializer.Serialize(FolderSamples.MapOutcomes[2], ProtocolJson.Options), StringComparison.Ordinal);
+        Assert.StartsWith("{\"kind\":\"folderNotMapped\"",
+            JsonSerializer.Serialize<LaunchOutcome>(new LaunchOutcome.FolderNotMapped(FolderSamples.Review),
+                ProtocolJson.Options), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_folder_state_writes_its_enums_in_camel_case_and_leaves_out_what_it_lacks()
+    {
+        var json = JsonSerializer.Serialize(FolderSamples.Folders[3], ProtocolJson.Options);
+
+        Assert.Contains("\"activity\":\"preparing\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"preparing\":\"download\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"lineEndings\":\"none\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("exchangedAt", json, StringComparison.Ordinal);
     }
 
     /// <summary>Written, read back, written again: the same JSON, and the value read.</summary>

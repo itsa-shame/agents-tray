@@ -33,22 +33,20 @@ extension AccountsState {
         accounts.filter { $0.agent == agent }
     }
 
+    /// This computer's subscription with the id (a server's is found by `find(machineId:id:)`).
     public func find(_ id: String) -> Account? {
-        accounts.first { $0.id == id }
+        accounts.first { $0.id == id && $0.isLocal }
     }
 
+    /// This computer's main subscription of the agent (any machine's when this computer lists none).
     public func mainOf(_ agent: AgentKind) -> Account? {
-        accounts.first { $0.isMain && $0.agent == agent }
+        accounts.first { $0.isMain && $0.agent == agent && $0.isLocal } ?? accounts.first { $0.isMain && $0.agent == agent }
     }
 
-    /// The default subscription of an agent: its chosen one while it exists, else its main one.
+    /// The default subscription of an agent: the one its default key names while it is listed (a server's only while
+    /// its subscriptions are), else this computer's main one.
     public func defaultFor(_ agent: AgentKind) -> Account? {
-        let id = switch agent {
-        case .codex: defaultCodexAccountId
-        case .antigravity: defaultAntigravityAccountId
-        default: defaultAccountId
-        }
-        if let account = find(id), account.agent == agent { return account }
+        if let account = findKey(defaultKey(of: agent)), account.agent == agent { return account }
         return mainOf(agent)
     }
 }
@@ -63,6 +61,9 @@ public func folderName(of path: String) -> String {
 extension ActiveSession {
     public var working: Bool { status == .busy }
 
+    /// A server's session in the tray's tmux that waits for a terminal here to attach again (`detached`).
+    public var isDetached: Bool { detached == true }
+
     public var folderName: String { AgentsTrayPresentation.folderName(of: cwd) }
 }
 
@@ -72,12 +73,13 @@ extension RecentSession {
     /// What a pin remembers, as a recent session.
     public static func from(_ pin: PinnedSession) -> RecentSession {
         RecentSession(sessionId: pin.id, title: pin.title, cwd: pin.cwd, lastActivity: pin.lastActivity,
-                      agent: pin.agent, accountId: pin.accountId, promptText: "")
+                      agent: pin.agent, accountId: pin.accountId, promptText: "", machineId: pin.machineId)
     }
 }
 
 extension SessionsSnapshot {
-    public var anyAgent: Bool { !installed.isEmpty }
+    /// Whether any agent finds its executable, here or on a server: without one the card offers the Installations page.
+    public var anyAgent: Bool { !installed.isEmpty || servers.contains { !$0.installed.isEmpty } }
 }
 
 extension AppConfig {
@@ -86,13 +88,13 @@ extension AppConfig {
 }
 
 extension Dictionary where Key == String, Value == TileLook {
-    /// A subscription's tile look (shown, no background without an entry).
-    public func look(for id: String) -> TileLook {
-        self[id] ?? TileLook()
+    /// A subscription's tile look by its key (shown, no background without an entry).
+    public func look(for key: String) -> TileLook {
+        self[key] ?? TileLook()
     }
 
-    public func isHidden(_ id: String) -> Bool {
-        look(for: id).hidden
+    public func isHidden(_ key: String) -> Bool {
+        look(for: key).hidden
     }
 }
 
@@ -129,7 +131,8 @@ extension Dictionary where Key == AgentKind, Value == AgentLaunchConfigs {
 }
 
 extension Array where Element == PinnedSession {
+    /// Whether this computer's session `id` is pinned.
     public func contains(id: String) -> Bool {
-        contains { $0.id == id }
+        contains(machineId: nil, id: id)
     }
 }

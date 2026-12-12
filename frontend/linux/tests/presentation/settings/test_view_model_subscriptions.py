@@ -97,8 +97,8 @@ def test_a_new_claude_subscription_is_added_in_the_form_under_the_table() -> Non
         await settle()
         assert not view_model.show_add_form
         assert view_model.add.token == ""
-        assert actions.named("add_account") == [("Team", "sk-ant-token"), ("Team", "sk-ant-token")]
-        assert actions.named("open_setup_token") == [()]
+        assert actions.named("add_account") == [(None, "Team", "sk-ant-token"), (None, "Team", "sk-ant-token")]
+        assert actions.named("open_setup_token") == [(None,)]
 
     run(scenario)
 
@@ -123,7 +123,7 @@ def test_a_rename_happens_in_the_row_and_closes_once_saved() -> None:
         editing.editor.save()
         await settle()
         assert not view_model.rows[1].is_editing
-        assert actions.named("rename_account") == [("work", "Office"), ("work", "Office")]
+        assert actions.named("rename_account") == [(None, "work", "Office"), (None, "work", "Office")]
 
     run(scenario)
 
@@ -145,6 +145,23 @@ def test_escape_closes_an_open_form_first() -> None:
     run(scenario)
 
 
+def test_on_this_computer_the_main_codex_tile_counts_as_signed_in_as_before() -> None:
+    """This computer's rule is unchanged: its scan, or the main subscription's tile (a server's is its scan only:
+    test_view_model_machines)."""
+
+    async def scenario() -> None:
+        actions = FakeSettingsActions(seeds=(CONFIG_SEED, SKILLS_SEED))
+        opened = open_settings(actions)
+        show(opened, tiles=(MAIN, CODEX), installed=(AgentKind.CLAUDE, AgentKind.CODEX), signed_in=(AgentKind.CLAUDE,))
+        view_model = opened.view_model
+
+        view_model.choose_agent_type(AgentKind.CODEX)
+
+        assert view_model.add_tip == "Add Codex subscription"
+
+    run(scenario)
+
+
 def test_codex_signs_in_first_then_adds_subscriptions_in_folders() -> None:
     async def scenario() -> None:
         actions = FakeSettingsActions(seeds=(CONFIG_SEED, SKILLS_SEED))
@@ -156,7 +173,7 @@ def test_codex_signs_in_first_then_adds_subscriptions_in_folders() -> None:
         assert view_model.empty_text == "Not signed in"
         assert view_model.add_tip == "Sign in"
         view_model.add_row()
-        assert actions.named("sign_in") == [(AgentKind.CODEX,)]
+        assert actions.named("sign_in") == [(None, AgentKind.CODEX)]
 
         show(opened, tiles=(MAIN, CODEX), installed=(AgentKind.CLAUDE, AgentKind.CODEX), signed_in=(AgentKind.CODEX,))
         assert view_model.add_tip == "Add Codex subscription"
@@ -175,7 +192,7 @@ def test_codex_signs_in_first_then_adds_subscriptions_in_folders() -> None:
         form.confirm()
         await settle()
 
-        assert actions.named("add_folder_account") == [(AgentKind.CODEX, "Work", (CONFIG_SEED,))]
+        assert actions.named("add_folder_account") == [(None, AgentKind.CODEX, "Work", (CONFIG_SEED,))]
         assert not view_model.show_folder_add_form
 
     run(scenario)

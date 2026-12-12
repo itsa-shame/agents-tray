@@ -1,4 +1,5 @@
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Persistence.Repositories;
@@ -9,7 +10,8 @@ namespace AgentsTray.Persistence.Mapping;
 ///     <see cref="AppConfig" /> to and from the repositories. Reading keeps the rules config.json had: a value that is
 ///     not valid falls back on its own; a last folder that is gone is forgotten, a pinned one is kept (starting there
 ///     tells the user it is gone); a shortcut an earlier action already has is dropped; an agent the launch
-///     configurations do not list gets the defaults' (the presets). Writing changes only what differs from the store.
+///     configurations do not list gets the defaults' (the presets). Writing changes only what differs from the store;
+///     a folder mapping is written only while its machine is.
 /// </summary>
 public static class AppConfigMapper
 {
@@ -39,7 +41,9 @@ public static class AppConfigMapper
             Versions = work.AgentVersions.FindAll()
                 .Aggregate(AgentVersionPrefs.None, (prefs, setting) => prefs.With(setting.Agent, setting.Pref)),
             LaunchConfigs = ReadLaunchConfigs(work, defaults.LaunchConfigs),
-            LaunchMethods = LaunchMethods.Of(general.LaunchApp, work.LaunchMethods.FindAll())
+            LaunchMethods = LaunchMethods.Of(general.LaunchApp, work.LaunchMethods.FindAll()),
+            Machines = new StoredMachines(work.Machines.FindAll()),
+            FolderMappings = new FolderMappings(work.FolderMappings.FindAll())
         };
     }
 
@@ -53,16 +57,31 @@ public static class AppConfigMapper
             config.Hotkeys.Assigned().Select(assigned => new HotkeyBinding(assigned.Action, assigned.Hotkey)),
             binding => binding.Action);
         ItemSync.Apply(work.TileLooks,
-            config.Tiles.Normalized().Entries.Select(entry => new AccountTileLook(entry.Key, entry.Value)),
-            look => look.AccountId);
+            config.Tiles.Normalized().Entries.Select(entry => AccountTileLook.Of(entry.Key, entry.Value))
+                .OfType<AccountTileLook>(),
+            look => look.Key);
         ItemSync.Apply(work.HistoryFolders, HistoryOf(config.History), folder => folder.Folder);
-        ItemSync.Apply(work.PinnedSessions, config.PinnedSessions.Items, pin => pin.Id);
+        ItemSync.Apply(work.PinnedSessions, config.PinnedSessions.Items, pin => pin.Key);
         ItemSync.Apply(work.AgentVersions,
             config.Versions.Entries.OrderBy(entry => entry.Key)
                 .Select(entry => new AgentVersionSetting(entry.Key, entry.Value)),
             setting => setting.Agent);
         WriteLaunchConfigs(work, config.LaunchConfigs);
         ItemSync.Apply(work.LaunchMethods, config.LaunchMethods.Choices, choice => choice.Key);
+        WriteMachines(work, config);
+    }
+
+    /// <summary>The machines first, so a new mapping has its machine's row in the same commit.</summary>
+    private static void WriteMachines(IUnitOfWork work, AppConfig config)
+    {
+        ItemSync.Apply(work.Machines, config.Machines.Items.Where(machine => machine.Endpoint is not null),
+            machine => machine.Id);
+        var stored = config.Machines.Items.Where(machine => machine.Endpoint is not null)
+            .Select(machine => machine.Id)
+            .ToHashSet(StringComparer.Ordinal);
+        ItemSync.Apply(work.FolderMappings,
+            config.FolderMappings.Items.Where(mapping => stored.Contains(mapping.MachineId)),
+            mapping => mapping.Key);
     }
 
     private static Hotkeys ReadHotkeys(IReadOnlyList<HotkeyBinding> bindings)
@@ -81,7 +100,7 @@ public static class AppConfigMapper
     {
         return looks.Take(TileLooks.MaxEntries)
             .Where(look => !look.Look.IsDefault)
-            .Aggregate(TileLooks.None, (tiles, look) => tiles.With(look.AccountId, look.Look));
+            .Aggregate(TileLooks.None, (tiles, look) => tiles.With(look.Key, look.Look));
     }
 
     private static HistoryFolders ReadHistory(IReadOnlyList<HistoryFolder> folders)

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Persistence.Tests;
 
@@ -6,9 +7,9 @@ public class AppDatabaseTests
 {
     private static readonly string[] Tables =
     [
-        "accounts", "agent_versions", "default_accounts", "general_settings", "history_folders", "hotkeys",
-        "launch_agents", "launch_arguments", "launch_choices", "launch_configs", "launch_methods", "launch_variables",
-        "pinned_sessions", "tile_looks"
+        "accounts", "agent_versions", "default_accounts", "folder_mappings", "general_settings", "history_folders",
+        "hotkeys", "launch_agents", "launch_arguments", "launch_choices", "launch_configs", "launch_methods",
+        "launch_variables", "machines", "pinned_sessions", "tile_looks"
     ];
 
     [Fact]
@@ -22,6 +23,20 @@ public class AppDatabaseTests
         Assert.Equal(Tables, SqliteProbe.Strings(database.FilePath,
             "select name from sqlite_master where type = 'table' and name not like 'sqlite_%' " +
             "and name not like '\\_\\_EF%' escape '\\' order by name"));
+    }
+
+    [Fact]
+    public void A_new_file_logs_the_schema_it_was_created_with()
+    {
+        using var dir = new TempDir();
+        var database = new AppDatabase(dir.Combine("agents-tray.db"));
+        var logger = new ListLogger<AppDatabaseTests>();
+
+        database.Migrate(logger);
+
+        var line = Assert.Single(logger.Lines);
+        Assert.Equal(LogLevel.Information, line.Level);
+        Assert.Matches($@"^settings database: created schema {AppDatabase.SchemaVersion} in \d+ ms$", line.Text);
     }
 
     [Fact]
@@ -101,5 +116,11 @@ public class AppDatabaseTests
         Assert.Equal(["id", "position", "flag", "value", "agent", "config_id"],
             SqliteProbe.Strings(database.FilePath,
                 "select name from pragma_table_info('launch_arguments') order by cid"));
+        Assert.Equal(["machine_id", "position", "name", "address", "port", "user", "identity_file", "known_build"],
+            SqliteProbe.Strings(database.FilePath, "select name from pragma_table_info('machines') order by cid"));
+        Assert.Equal(
+            ["machine_id", "local_folder", "server_folder", "ignores", "line_endings", "exchanged_refs"],
+            SqliteProbe.Strings(database.FilePath,
+                "select name from pragma_table_info('folder_mappings') order by cid"));
     }
 }

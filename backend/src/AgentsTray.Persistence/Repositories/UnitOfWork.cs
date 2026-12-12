@@ -3,6 +3,7 @@ using AgentsTray.Domain.Launch;
 using AgentsTray.Persistence.Repositories.Accounts;
 using AgentsTray.Persistence.Repositories.History;
 using AgentsTray.Persistence.Repositories.Launch;
+using AgentsTray.Persistence.Repositories.Machines;
 using AgentsTray.Persistence.Repositories.Settings;
 using AgentsTray.Persistence.Repositories.Versions;
 
@@ -38,6 +39,10 @@ internal sealed class UnitOfWork : IUnitOfWork
 
     public IDefaultAccountRepository DefaultAccounts { get; }
 
+    public IMachineRepository Machines { get; }
+
+    public IFolderMappingRepository FolderMappings { get; }
+
     private readonly AppDbContext _context;
 
     public UnitOfWork(AppDbContext context)
@@ -55,6 +60,8 @@ internal sealed class UnitOfWork : IUnitOfWork
         LaunchMethods = new LaunchMethodRepository(context);
         Accounts = new AccountRepository(context);
         DefaultAccounts = new DefaultAccountRepository(context);
+        Machines = new MachineRepository(context);
+        FolderMappings = new FolderMappingRepository(context);
     }
 
     public void Dispose()

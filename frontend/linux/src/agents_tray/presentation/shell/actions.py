@@ -3,7 +3,8 @@
 From UI/Components/Settings/ViewModels/ISettingsActions.cs and UI/Components/Card/ViewModels/ICardActions.cs.
 Implemented by presentation.shell.agent_actions.AgentActions over the backend; what returns a value is asynchronous,
 because the backend answers it. C#'s `void` members that start a call return at once here too (they spawn the work);
-`Task` members are coroutines.
+`Task` members are coroutines. A subscription's or an install's call names its machine (None = this computer); the
+Machines page's calls are the machines' and folders' own (MachinesActions, FoldersActions; the Windows client's R7).
 """
 
 from __future__ import annotations
@@ -13,6 +14,8 @@ from typing import Protocol
 
 from agents_tray.domain.hotkeys import KeyChord
 from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
+from agents_tray.presentation.folders.actions import FoldersActions
+from agents_tray.presentation.machines.actions import MachinesActions
 from agents_tray.protocol.models import (
     AgentFeed,
     AgentInstall,
@@ -31,7 +34,7 @@ from agents_tray.protocol.models import (
 )
 
 
-class SettingsActions(Protocol):
+class SettingsActions(MachinesActions, FoldersActions, Protocol):
     def apply_settings(self, draft: SettingsDraft) -> None:
         """OK / Apply: saves the drafted changes (language, default subscription, folder, terminal…) at once."""
         ...
@@ -40,32 +43,34 @@ class SettingsActions(Protocol):
         """Lets the user pick a folder; None when cancelled. Nothing is saved."""
         ...
 
-    async def rename_account(self, account_id: str, name: str) -> str | None:
-        """Renames a subscription; the error text, or None when it was renamed."""
+    async def rename_account(self, machine_id: str | None, account_id: str, name: str) -> str | None:
+        """Renames a machine's subscription; the error text, or None when it was renamed."""
         ...
 
     async def remove_account(self, row: AccountRow) -> None:
         """Removes a subscription after asking (Codex, Antigravity: keep or delete its folder)."""
         ...
 
-    async def add_account(self, name: str, token: str) -> str | None:
-        """Adds a Claude subscription; the error text, or None when it was added."""
+    async def add_account(self, machine_id: str | None, name: str, token: str) -> str | None:
+        """Adds a Claude subscription on the machine; the error text, or None when it was added."""
         ...
 
-    async def seed_choices(self, agent: AgentKind) -> tuple[SeedItem, ...]:
+    async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
         """What the agent's main folder has to copy into a new subscription's folder (Codex, Antigravity)."""
         ...
 
-    async def add_folder_account(self, agent: AgentKind, name: str, items: Sequence[SeedItem]) -> str | None:
+    async def add_folder_account(
+        self, machine_id: str | None, agent: AgentKind, name: str, items: Sequence[SeedItem]
+    ) -> str | None:
         """Adds a Codex or Antigravity subscription, then opens its sign-in; the error text, or None when added."""
         ...
 
-    def open_setup_token(self) -> None:
-        """Opens a terminal running `claude setup-token`."""
+    def open_setup_token(self, machine_id: str | None) -> None:
+        """Opens a terminal running `claude setup-token` on the machine (a server's through ssh)."""
         ...
 
-    def sign_in(self, agent: AgentKind) -> None:
-        """Signs Codex or Antigravity in, in a terminal."""
+    def sign_in(self, machine_id: str | None, agent: AgentKind) -> None:
+        """Signs Codex or Antigravity in on the machine, in a terminal."""
         ...
 
     def open_data_folder(self) -> None: ...
@@ -88,16 +93,16 @@ class SettingsActions(Protocol):
 
     def cancel_hotkey_recording(self) -> None: ...
 
-    async def scan_versions(self) -> VersionsSnapshot:
-        """Every install of every agent and the freeze states."""
+    async def scan_versions(self, machine_id: str | None) -> VersionsSnapshot:
+        """Every install of every agent and the freeze states, on the machine."""
         ...
 
-    async def version_feed(self, agent: AgentKind, refresh: bool) -> AgentFeed:
+    async def version_feed(self, machine_id: str | None, agent: AgentKind, refresh: bool) -> AgentFeed:
         """The versions an agent can be switched to: cached while fresh (unless refresh), else fetched; raises
         BackendError when the feed fails."""
         ...
 
-    async def cached_version_feed(self, agent: AgentKind) -> AgentFeed | None:
+    async def cached_version_feed(self, machine_id: str | None, agent: AgentKind) -> AgentFeed | None:
         """The cached version list, however old; None before the first fetch."""
         ...
 
@@ -109,17 +114,17 @@ class SettingsActions(Protocol):
         """Opens a terminal moving the install to the version; a frozen agent's pinned version follows."""
         ...
 
-    def pin_version(self, agent: AgentKind, version: str) -> None:
-        """ "Keep": the version the agent's updates are frozen at becomes `version`."""
+    def pin_version(self, machine_id: str | None, agent: AgentKind, version: str) -> None:
+        """ "Keep": the version the agent's updates are frozen at on the machine becomes `version`."""
         ...
 
-    async def install_methods(self, agent: AgentKind) -> tuple[InstallMethod, ...]:
-        """The methods an agent without installs can be installed with here, its own installer first."""
+    async def install_methods(self, machine_id: str | None, agent: AgentKind) -> tuple[InstallMethod, ...]:
+        """The methods an agent without installs can be installed with on the machine, its own installer first."""
         ...
 
-    async def plan_install(self, agent: AgentKind, method: InstallMethod) -> SwitchPlan: ...
+    async def plan_install(self, machine_id: str | None, agent: AgentKind, method: InstallMethod) -> SwitchPlan: ...
 
-    def install_agent(self, agent: AgentKind, method: InstallMethod) -> None:
+    def install_agent(self, machine_id: str | None, agent: AgentKind, method: InstallMethod) -> None:
         """Opens a terminal installing the agent with the method (`agents-tray-cli install`)."""
         ...
 
@@ -133,6 +138,10 @@ class SettingsActions(Protocol):
         """OK / Apply: writes the drafted freezes and keeps the versions they froze at."""
         ...
 
+    async def apply_server_versions(self, machine_id: str, choices: VersionChoices) -> None:
+        """OK / Apply: a server's drafted installs and freezes written there (its own settings, decision 4)."""
+        ...
+
 
 class CardActions(SettingsActions, Protocol):
     def new_agent_on(self, tile: AccountRow, folder: str | None) -> None:
@@ -143,19 +152,19 @@ class CardActions(SettingsActions, Protocol):
 
     async def focus(self, row: SessionRow) -> None: ...
 
-    def open_folder(self, folder: str | None) -> None: ...
-
     async def stop(self, row: SessionRow) -> None: ...
 
     def set_subscription_view(self, view: TileMode) -> None:
         """The view menu under "+", or a limit reached: the subscriptions as tiles, icons or a list (saved)."""
         ...
 
-    def set_subscription_launch(self, agent: AgentKind, account_id: str, app_id: str | None) -> None:
+    def set_subscription_launch(
+        self, agent: AgentKind, account_id: str, app_id: str | None, machine_id: str | None = None
+    ) -> None:
         """A tile's "Launch in": its own launch method, or None to follow the default (saved at once)."""
         ...
 
-    def set_tile_look(self, account_id: str, look: TileLook) -> None:
+    def set_tile_look(self, machine_id: str | None, account_id: str, look: TileLook) -> None:
         """A tile's menu: hides the tile or changes its background (saved at once)."""
         ...
 

@@ -34,7 +34,11 @@ export type TileId = 'main' | 'codex' | 'antigravity' | (string & {});
 export class CardWindow {
   readonly window: AppWindow;
   readonly launchName: Locator;
+  /** Under the launch line: a server's first copy's progress, or why the selected server cannot be reached. */
+  readonly launchNote: Locator;
   readonly newAgent: Locator;
+  /** The arrow beside New agent: the folders menu (New agent in…). */
+  readonly newAgentFolders: Locator;
   readonly addSubscription: Locator;
   readonly viewMenu: Locator;
   readonly history: Locator;
@@ -44,7 +48,9 @@ export class CardWindow {
   constructor(private readonly app: TrayClient) {
     this.window = app.window('card');
     this.launchName = this.window.byId('card-launch-name');
+    this.launchNote = this.window.byId('card-launch-note');
     this.newAgent = this.window.byId('card-new-agent');
+    this.newAgentFolders = this.window.byId('card-new-agent-folders');
     this.addSubscription = this.window.byId('card-add-subscription');
     this.viewMenu = this.window.byId('card-view-menu');
     this.history = this.window.byId('card-history');
@@ -85,6 +91,23 @@ export class CardWindow {
 
   details(id: TileId): Locator {
     return this.window.byId(`details:${id}`);
+  }
+
+  /** A server's subscription's tile (its key `<machine>/<id>`; its mark `tile-machine`, a first copy's bar `tile-progress`). */
+  serverTile(machineId: string, id: TileId): Locator {
+    return this.tile(`${machineId}/${id}`);
+  }
+
+  serverDetails(machineId: string, id: TileId): Locator {
+    return this.details(`${machineId}/${id}`);
+  }
+
+  /** New agent in a folder the person picks: the arrow, "Choose folder…", the folder picker answered. */
+  async newAgentIn(folder: string): Promise<void> {
+    // An answer given before the picker asks waits for it (PendingAnswers).
+    await this.app.picker.answer(folder);
+    await this.newAgentFolders.click();
+    await this.menuItem('choose-folder').click();
   }
 
   /** A running session's row (its buttons: `stop`, `focus`, `open-folder`). */

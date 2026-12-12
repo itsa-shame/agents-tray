@@ -54,7 +54,8 @@ public sealed class RunPlanner(
         }
 
         var spec = AgentCommand.For(request.Agent, executable, request.Folder, request.AccountId, token,
-            request.ResumeId, request.SignIn, accountFolder, LaunchConfigFor(request, settings.Configs));
+            request.ResumeId, request.SignIn, accountFolder, LaunchConfigFor(request, settings.Configs),
+            request.DeviceAuth);
         return LaunchChoice.WithFreeze(spec, request.Agent, userEnvironment);
     }
 

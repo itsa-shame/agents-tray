@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Sessions;
 
 namespace AgentsTray.Protocol.Api;
@@ -16,11 +17,19 @@ public interface ISessionsApi
     Task<IReadOnlyList<string>> RecentFoldersAsync(int max, CancellationToken cancel = default);
 
     /// <summary>
-    ///     Asks the runner of the session whose process is <paramref name="pid" /> to select its terminal tab; a session
-    ///     started outside the tray has none (not handled: the client looks for its window itself).
+    ///     Asks the runner of the session whose process is <paramref name="pid" /> on <paramref name="machineId" /> (null =
+    ///     this computer) to select its terminal tab; a session started outside the tray has none (not handled: the client
+    ///     looks for its window itself).
     /// </summary>
-    Task<SessionFocusOutcome> FocusAsync(int pid, CancellationToken cancel = default);
+    Task<SessionFocusOutcome> FocusAsync(string? machineId, int pid, CancellationToken cancel = default);
 
-    /// <summary>Ends a session's process and every process it started.</summary>
+    /// <summary>Ends a session's process and every process it started, on the machine the stop names.</summary>
     Task<SessionStopOutcome> StopAsync(SessionStop stop);
+
+    /// <summary>
+    ///     A terminal here (the subscription's launch method) that attaches again to the server's session whose process is
+    ///     <paramref name="pid" /> on <paramref name="machineId" />: a session in the tray's tmux that no terminal shows
+    ///     (<c>ActiveSession.Detached</c>). Started with a launch id, then <c>launch.settled</c> as for a launch.
+    /// </summary>
+    Task<LaunchOutcome> AttachAsync(string? machineId, int pid);
 }

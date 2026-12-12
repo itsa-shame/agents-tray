@@ -8,6 +8,9 @@ public sealed record RecentSession(string SessionId, string Title, string Cwd, D
 {
     public AgentKind Agent { get; init; } = AgentKind.Claude;
 
+    /// <summary>The machine the session ran on (resuming runs there); null = this computer.</summary>
+    public string? MachineId { get; init; }
+
     /// <summary>
     ///     The subscription whose Codex folder holds the thread (Codex: resuming needs that folder); null for other
     ///     agents.
@@ -34,7 +37,7 @@ public sealed record RecentSession(string SessionId, string Title, string Cwd, D
     {
         return new PinnedSession(SessionId, Agent, AccountId,
             Title.Length > PinnedSession.MaxTitleLength ? Title[..PinnedSession.MaxTitleLength] : Title, Cwd,
-            LastActivity);
+            LastActivity) { MachineId = Config.Machines.MachineIds.IsLocal(MachineId) ? null : MachineId };
     }
 
     /// <summary>The distinct non-empty prompts, one per line.</summary>
@@ -48,6 +51,6 @@ public sealed record RecentSession(string SessionId, string Title, string Cwd, D
     public static RecentSession From(PinnedSession pin)
     {
         return new RecentSession(pin.Id, pin.Title, pin.Cwd, pin.LastActivity)
-            { Agent = pin.Agent, AccountId = pin.AccountId };
+            { Agent = pin.Agent, AccountId = pin.AccountId, MachineId = pin.MachineId };
     }
 }

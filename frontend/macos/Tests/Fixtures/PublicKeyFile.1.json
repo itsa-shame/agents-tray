@@ -1,0 +1,7 @@
+{
+  "path": "/home/user/.ssh/id_ed25519.pub",
+  "type": "ssh-ed25519",
+  "fingerprint": "SHA256:/DOAfOBSserLRdHechm4uAN+e4kxyOV8/6OD+UxRuwc",
+  "comment": "user@workstation",
+  "identityFile": "/home/user/.ssh/id_ed25519"
+}

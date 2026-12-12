@@ -68,7 +68,7 @@ CHANGES: list[tuple[Change, str, Params]] = [
     ),
     (lambda a: a.set_hotkey(HotkeyAction.HISTORY, None), api.SETTINGS_SET_HOTKEY, {"action": "history"}),
     (
-        lambda a: a.set_tile_look(WORK.id, LOOK),
+        lambda a: a.set_tile_look(None, WORK.id, LOOK),
         api.SETTINGS_SET_TILE_LOOK,
         {"id": WORK.id, "look": to_json(obj(TileLook), LOOK)},
     ),

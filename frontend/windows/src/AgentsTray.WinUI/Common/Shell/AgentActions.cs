@@ -5,10 +5,13 @@ using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
+using AgentsTray.Domain.Config.Machines;
+using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol;
 using AgentsTray.WinUI.Common.Platform;
+using AgentsTray.WinUI.Components.Card.Helpers;
 using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Card.ViewModels;
 using AgentsTray.WinUI.Resources;
@@ -40,9 +43,24 @@ public sealed partial class AgentActions(
     /// <summary>An agent's launch started (on the UI thread): its id, until <c>launch.settled</c> names it.</summary>
     public event Action<string>? LaunchStarted;
 
-    /// <summary>"New agent" with a tile selected: its agent, on that subscription for Claude.</summary>
+    /// <summary>
+    ///     A launch's call returned: the id <see cref="LaunchStarted" /> gave it while the call was on its way (a server's
+    ///     launch waits there for its folder's first pass).
+    /// </summary>
+    public event Action<string>? LaunchCallReturned;
+
+    /// <summary>
+    ///     "New agent" with a tile selected: its agent, on that subscription for Claude; a server that cannot be reached
+    ///     now says why instead (the folder menu's entries come here too).
+    /// </summary>
     public void NewAgent(AccountRow tile, string? folder)
     {
+        if (!tile.IsAvailable)
+        {
+            _ = InfoAsync(T.LaunchError, tile.UnavailableText);
+            return;
+        }
+
         Launch(tile.NewAgentRequest(folder ?? State.Config.DefaultFolder));
     }
 
@@ -66,12 +84,14 @@ public sealed partial class AgentActions(
     }
 
     /// <summary>
-    ///     Signs the main Codex or Antigravity subscription in, in a terminal in the default folder: <c>codex login</c>, or
-    ///     <c>agy</c>, which asks to sign in on start. The tile appears once the card sees the login.
+    ///     Signs the main Codex or Antigravity subscription of a machine in, in a terminal in the default folder: <c>codex
+    ///     login</c>, or <c>agy</c>, which asks to sign in on start (a server's through ssh there). The tile appears once
+    ///     the card sees the login.
     /// </summary>
-    public void SignIn(AgentKind agent)
+    public void SignIn(string? machineId, AgentKind agent)
     {
-        Launch(new LaunchRequest(State.Config.DefaultFolder, AccountsState.MainIdOf(agent), null, agent, true));
+        Launch(new LaunchRequest(State.Config.DefaultFolder, AccountsState.MainIdOf(agent), null, agent, true)
+            { MachineId = MachineIds.IsLocal(machineId) ? null : machineId });
     }
 
     /// <summary>
@@ -80,22 +100,39 @@ public sealed partial class AgentActions(
     /// </summary>
     public void Resume(RecentRow row)
     {
-        Launch(new LaunchRequest(row.Cwd,
+        if (row.ResumeFolder is not { } folder)
+        {
+            // A server's session whose folder is no longer mapped: there is no local folder to start it through.
+            _ = InfoAsync(T.LaunchError, Texts.Fill(T.ResumeNotMapped, row.Cwd));
+            return;
+        }
+
+        var claude = State.Accounts.Default;
+        Launch(new LaunchRequest(folder,
             AgentKinds.HasFolders(row.Agent)
                 ? row.AccountId ?? AccountsState.MainIdOf(row.Agent)
-                : State.Accounts.Default.Id,
-            row.SessionId, row.Agent));
+                : (claude.IsLocal ? row.IsLocal : claude.MachineId == row.MachineId)
+                    ? claude.Id
+                    : AccountsState.MainId,
+            row.SessionId, row.Agent) { MachineId = row.MachineId });
     }
 
     /// <summary>
     ///     Brings a session's terminal forward: the session's runner (a session the tray started) selects its tab and names
     ///     the window, which this process, having the user's click, brings to the front; for any other session the window
-    ///     is looked for here.
+    ///     is looked for here. A server's session is shown by a terminal here (its local runner): that one is brought
+    ///     forward, and a detached one (no terminal shows it) gets a terminal attached again.
     /// </summary>
     public async Task FocusAsync(SessionRow row)
     {
+        if (!row.IsLocal)
+        {
+            await FocusServerSessionAsync(row);
+            return;
+        }
+
         var watch = Stopwatch.StartNew();
-        var outcome = await AskRunnerAsync(row.Pid);
+        var outcome = await AskRunnerAsync(row.MachineId, row.Pid);
         bool focused;
         try
         {
@@ -116,11 +153,41 @@ public sealed partial class AgentActions(
         if (!focused) await InfoAsync(T.WindowNotFound, row.Title);
     }
 
-    private async Task<SessionFocusOutcome> AskRunnerAsync(int pid)
+    /// <summary>
+    ///     A server's session: attached again when detached; else its local runner selects its tab (a pid here would be
+    ///     another process, so no window is looked for).
+    /// </summary>
+    private async Task FocusServerSessionAsync(SessionRow row)
+    {
+        if (row.Detached)
+        {
+            var attach = backend.Sessions.AttachAsync(row.MachineId, row.Pid);
+            if (await TellAsync(attach, T.LaunchError) && attach.Result is LaunchOutcome.Started { LaunchId: { } id })
+                LaunchStarted?.Invoke(id);
+            return;
+        }
+
+        var outcome = await AskRunnerAsync(row.MachineId, row.Pid);
+        var focused = false;
+        try
+        {
+            focused = outcome is { Handled: true, Window: { } window } && await Task.Run(() => shell.ActivateWindow(window));
+        }
+        catch (Exception error) when (error is InvalidOperationException or Win32Exception or IOException
+                                          or COMException)
+        {
+            _logger.LogError(error, "focus: server {Machine} pid {Pid}", row.MachineId, row.Pid);
+        }
+
+        _logger.LogInformation("focus: server {Machine} pid {Pid} {Result}", row.MachineId, row.Pid,
+            focused || outcome.Handled ? "brought forward" : "shown by no terminal here");
+    }
+
+    private async Task<SessionFocusOutcome> AskRunnerAsync(string? machineId, int pid)
     {
         try
         {
-            return await backend.Sessions.FocusAsync(pid);
+            return await backend.Sessions.FocusAsync(machineId, pid);
         }
         catch (BackendException error)
         {
@@ -147,7 +214,7 @@ public sealed partial class AgentActions(
         try
         {
             var outcome = await backend.Sessions.StopAsync(
-                new SessionStop(row.Pid, row.ProcStart, row.StartedAt, row.SessionId));
+                new SessionStop(row.Pid, row.ProcStart, row.StartedAt, row.SessionId) { MachineId = row.MachineId });
             if (outcome is SessionStopOutcome.Failed failed) await InfoAsync(T.ActionError, failed.Error);
         }
         catch (BackendException error)
@@ -157,17 +224,17 @@ public sealed partial class AgentActions(
         }
     }
 
-    public void OpenSetupToken()
+    public void OpenSetupToken(string? machineId)
     {
-        _ = TellAsync(backend.Launch.SetupTokenAsync(), T.LaunchError);
+        _ = TellAsync(backend.Launch.SetupTokenAsync(machineId ?? MachineIds.Local), T.LaunchError);
     }
 
-    /// <summary>Renames a subscription (the settings); the error text, or null when it was renamed and saved.</summary>
-    public async Task<string?> RenameAccountAsync(string id, string name)
+    /// <summary>Renames a machine's subscription; the error text, or null when it was renamed and saved.</summary>
+    public async Task<string?> RenameAccountAsync(string? machineId, string id, string name)
     {
         try
         {
-            var result = await backend.Subscriptions.RenameAsync(id, name);
+            var result = await backend.Subscriptions.RenameAsync(machineId ?? MachineIds.Local, id, name);
             return result.IsOk ? null : T.ErrorText(result.Error!.Value);
         }
         catch (BackendException error)
@@ -190,15 +257,15 @@ public sealed partial class AgentActions(
         }
 
         if (await ConfirmAsync(T.RemoveTitle, string.Format(T.RemoveText, row.Name), T.RemoveAccount))
-            await ApplyAsync(() => backend.Subscriptions.RemoveAsync(row.Id));
+            await ApplyAsync(() => backend.Subscriptions.RemoveAsync(row.MachineId, row.Id));
     }
 
     /// <summary>What the agent's main folder has to copy into a new subscription's folder (Codex, Antigravity).</summary>
-    public async Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent)
+    public async Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent)
     {
         try
         {
-            return await backend.Subscriptions.SeedChoicesAsync(agent);
+            return await backend.Subscriptions.SeedChoicesAsync(machineId ?? MachineIds.Local, agent);
         }
         catch (BackendException error)
         {
@@ -212,12 +279,13 @@ public sealed partial class AgentActions(
     ///     Antigravity also the status line), saves it, then opens its sign-in there (<c>codex login</c>; <c>agy</c>, which
     ///     asks on start). Returns the error text, or null when it was added.
     /// </summary>
-    public async Task<string?> AddFolderAccountAsync(AgentKind agent, string name, IReadOnlyCollection<SeedItem> items)
+    public async Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,
+        IReadOnlyCollection<SeedItem> items)
     {
         AccountsChange result;
         try
         {
-            result = await backend.Subscriptions.AddWithFolderAsync(agent, name, items);
+            result = await backend.Subscriptions.AddWithFolderAsync(machineId ?? MachineIds.Local, agent, name, items);
         }
         catch (BackendException error)
         {
@@ -227,16 +295,17 @@ public sealed partial class AgentActions(
 
         if (!result.IsOk) return T.ErrorText(result.Error!.Value);
 
-        Launch(new LaunchRequest(State.Config.DefaultFolder, result.Value!.Accounts[^1].Id, null, agent, true));
+        Launch(new LaunchRequest(State.Config.DefaultFolder, result.Value!.Accounts[^1].Id, null, agent, true)
+            { MachineId = MachineIds.IsLocal(machineId) ? null : machineId });
         return null;
     }
 
-    public async Task<string?> AddAccountAsync(string name, string token)
+    public async Task<string?> AddAccountAsync(string? machineId, string name, string token)
     {
         AccountsChange result;
         try
         {
-            result = await backend.Subscriptions.AddWithTokenAsync(name, token);
+            result = await backend.Subscriptions.AddWithTokenAsync(machineId ?? MachineIds.Local, name, token);
         }
         catch (BackendException error)
         {
@@ -250,9 +319,9 @@ public sealed partial class AgentActions(
     }
 
     /// <summary>A tile's menu: hides the tile or sets its background (tile_looks).</summary>
-    public void SetTileLook(string id, TileLook look)
+    public void SetTileLook(string? machineId, string id, TileLook look)
     {
-        Change(() => backend.Settings.SetTileLookAsync(id, look));
+        Change(() => backend.Settings.SetTileLookAsync(machineId, id, look));
     }
 
     /// <summary>A recent session's pin (pinned_sessions): to the top of Recent, or off it.</summary>
@@ -301,9 +370,12 @@ public sealed partial class AgentActions(
     }
 
     /// <summary>The agent on its default subscription.</summary>
+    /// <summary>The agent on its default subscription, on that subscription's machine (a server's is refused there).</summary>
     public void NewAgent(string? folder, AgentKind agent)
     {
-        Launch(new LaunchRequest(folder ?? State.Config.DefaultFolder, DefaultAccountId(agent), null, agent));
+        var account = AgentKinds.HasSubscriptions(agent) ? State.Accounts.DefaultFor(agent) : State.Accounts.Default;
+        Launch(new LaunchRequest(folder ?? State.Config.DefaultFolder, account.Id, null, agent)
+            { MachineId = account.MachineId });
     }
 
     /// <summary>The tray menu's "Choose folder…": the default agent there.</summary>
@@ -345,8 +417,8 @@ public sealed partial class AgentActions(
     public void UseAccount(AccountRow row)
     {
         SelectAgent(row.Agent);
-        if (AgentKinds.HasSubscriptions(row.Agent) && State.Accounts.DefaultFor(row.Agent).Id != row.Id)
-            _ = ApplyAsync(() => backend.Subscriptions.SetDefaultAsync(row.Id));
+        if (AgentKinds.HasSubscriptions(row.Agent) && State.Accounts.DefaultFor(row.Agent).Key != row.Key)
+            _ = ApplyAsync(() => backend.Subscriptions.SetDefaultAsync(row.MachineId, row.Id));
     }
 
     public void SetLanguage(Language language)
@@ -399,16 +471,12 @@ public sealed partial class AgentActions(
     {
         if (!await ChangeAsync(() => backend.Settings.ApplyAsync(draft))) return;
 
+        // A drafted default is a subscription key: its id here, machine/id on a server.
         if (draft.Default is { } choice && AgentKinds.HasSubscriptions(choice.Agent) &&
-            State.Accounts.DefaultFor(choice.Agent).Id != choice.Id)
-            await ApplyAsync(() => backend.Subscriptions.SetDefaultAsync(choice.Id));
+            State.Accounts.DefaultFor(choice.Agent).Key != choice.Id && SubscriptionKeys.Split(choice.Id) is { } key)
+            await ApplyAsync(() => backend.Subscriptions.SetDefaultAsync(key.MachineId ?? MachineIds.Local, key.AccountId));
     }
 
-    /// <summary>The subscription a request for the agent carries: its default one.</summary>
-    private string DefaultAccountId(AgentKind agent)
-    {
-        return AgentKinds.HasSubscriptions(agent) ? State.Accounts.DefaultFor(agent).Id : State.Accounts.Default.Id;
-    }
 
     /// <summary>
     ///     Remove and keep the folder, remove and delete it, or cancel; a folder that cannot go is reported, the
@@ -427,12 +495,12 @@ public sealed partial class AgentActions(
         var deleteFolder = choice == T.FolderDelete;
         if (!deleteFolder && choice != keep) return;
 
-        await ApplyAsync(() => backend.Subscriptions.RemoveAsync(row.Id));
-        if (!deleteFolder || State.Accounts.Find(row.Id) is not null) return;
+        await ApplyAsync(() => backend.Subscriptions.RemoveAsync(row.MachineId, row.Id));
+        if (!deleteFolder || State.Accounts.Find(row.MachineId, row.Id) is not null) return;
 
         try
         {
-            await backend.Subscriptions.DeleteFolderAsync(row.Agent, row.Id);
+            await backend.Subscriptions.DeleteFolderAsync(row.MachineId, row.Agent, row.Id);
         }
         catch (BackendException error)
         {
@@ -541,12 +609,49 @@ public sealed partial class AgentActions(
         _ = LaunchWatchedAsync(request);
     }
 
-    /// <summary>A launch; one that started is told by its id ("New agent" looks busy until it settles).</summary>
+    /// <summary>
+    ///     A launch; one that started is told by its id ("New agent" looks busy until it settles). On a server it is busy
+    ///     from the call on (the call waits for the folder's first pass, which the tile shows), and a folder without a copy
+    ///     there is reviewed first (the review window), mapped with the answers, then launched again once.
+    /// </summary>
     private async Task LaunchWatchedAsync(LaunchRequest request)
     {
-        var launch = backend.Launch.LaunchAsync(request);
-        if (!await TellAsync(launch, T.LaunchError) || launch.Result is not LaunchOutcome.Started started) return;
+        var placeholder = request.MachineId is null ? null : "call-" + Guid.NewGuid().ToString("N");
+        if (placeholder is not null)
+        {
+            LaunchStarted?.Invoke(placeholder);
+            TellLaunchWaiting(placeholder, request);
+        }
 
-        if (started.LaunchId is { } id) LaunchStarted?.Invoke(id);
+        try
+        {
+            if (await LaunchMappingFirstAsync(request) is not { } launch) return;
+
+            if (!await TellAsync(Task.FromResult(launch), T.LaunchError) || launch is not LaunchOutcome.Started started)
+                return;
+
+            if (started.LaunchId is { } id) LaunchStarted?.Invoke(id);
+        }
+        finally
+        {
+            if (placeholder is not null) LaunchCallReturned?.Invoke(placeholder);
+        }
+    }
+
+    /// <summary>The launch, and once more after the folder was reviewed and mapped; null when the review was cancelled.</summary>
+    private async Task<LaunchOutcome?> LaunchMappingFirstAsync(LaunchRequest request)
+    {
+        try
+        {
+            var outcome = await backend.Launch.LaunchAsync(request);
+            return outcome is LaunchOutcome.FolderNotMapped notMapped
+                ? await MapThenLaunchAsync(request, notMapped.Review)
+                : outcome;
+        }
+        catch (BackendException error)
+        {
+            _logger.LogError(error, "launch failed");
+            return new LaunchOutcome.Failed(error.Message);
+        }
     }
 }

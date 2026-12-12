@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Models;
 using AgentsTray.Protocol.Rpc;
@@ -9,10 +8,10 @@ namespace AgentsTray.Client;
 
 /// <summary>
 ///     Opens a connection to the backend: its channel if it listens, else (when the options name an executable) a
-///     backend started and waited for; then the hello. A backend of another protocol, or of another build when this
-///     client may start one, is told to exit and started again, once.
+///     backend started and waited for (<see cref="BackendChannel" />); then the hello. A backend of another protocol, or
+///     of another build when this client may start one, is told to exit and started again, once.
 /// </summary>
-public sealed class BackendConnector(BackendClientOptions options, ILogger logger)
+public sealed class BackendConnector(BackendClientOptions options, ILogger logger) : IBackendConnector
 {
     private static readonly TimeSpan PollEvery = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan ExitWait = TimeSpan.FromSeconds(5);
@@ -24,19 +23,11 @@ public sealed class BackendConnector(BackendClientOptions options, ILogger logge
     {
         for (var attempt = 0;; attempt++)
         {
-            var connection = await OpenAsync(handlers, cancel).ConfigureAwait(false);
-            BackendWelcome welcome;
-            try
-            {
-                welcome = await connection.CallAsync<BackendWelcome>(BackendProtocol.Hello,
-                    new BackendHello(BackendProtocol.Version, options.ClientName, BackendBuild.Current), cancel)
-                    .ConfigureAwait(false);
-            }
-            catch
-            {
-                await connection.DisposeAsync().ConfigureAwait(false);
-                throw;
-            }
+            var connection = new RpcConnection(
+                await BackendChannel.OpenAsync(options, logger, cancel).ConfigureAwait(false), handlers);
+            connection.Start();
+            var welcome = await BackendHandshake.HelloAsync(connection, options.ClientName, cancel)
+                .ConfigureAwait(false);
 
             var otherBuild = options.Executable is not null && welcome.Build != BackendBuild.Current;
             if (welcome.Protocol == BackendProtocol.Version && !otherBuild) return (connection, welcome);
@@ -49,54 +40,6 @@ public sealed class BackendConnector(BackendClientOptions options, ILogger logge
             if (attempt > 0 || options.Executable is null)
                 throw new BackendException(BackendErrorCode.Unavailable,
                     $"The backend speaks protocol {welcome.Protocol}, this client {BackendProtocol.Version}.");
-        }
-    }
-
-    private async Task<RpcConnection> OpenAsync(RpcHandlers handlers, CancellationToken cancel)
-    {
-        var transport = LocalTransports.For(options.InstanceDir, BackendProtocol.SocketName);
-        var stream = transport.Connect();
-        if (stream is null && options.Executable is { } executable)
-        {
-            Start(executable);
-            var deadline = DateTime.UtcNow + options.StartTimeout;
-            while (stream is null && DateTime.UtcNow < deadline)
-            {
-                await Task.Delay(PollEvery, cancel).ConfigureAwait(false);
-                stream = transport.Connect();
-            }
-        }
-
-        if (stream is null)
-            throw new BackendException(BackendErrorCode.Unavailable, $"No backend listens on {transport.Address}.");
-
-        var connection = new RpcConnection(stream, handlers);
-        connection.Start();
-        return connection;
-    }
-
-    private void Start(string executable)
-    {
-        if (!File.Exists(executable))
-            throw new BackendException(BackendErrorCode.Unavailable, $"The backend is missing: {executable}");
-
-        var start = new ProcessStartInfo(executable)
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = Path.GetDirectoryName(executable) ?? Environment.CurrentDirectory
-        };
-        foreach (var argument in options.Arguments ?? []) start.ArgumentList.Add(argument);
-        try
-        {
-            using var process = Process.Start(start)
-                                ?? throw new BackendException(BackendErrorCode.Unavailable, "The backend did not start.");
-            logger.LogInformation("backend: started {Executable} (pid {Pid})", executable, process.Id);
-        }
-        catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            throw new BackendException(BackendErrorCode.Unavailable, $"The backend did not start: {error.Message}",
-                error);
         }
     }
 

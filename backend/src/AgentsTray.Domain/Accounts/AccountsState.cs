@@ -5,8 +5,11 @@ namespace AgentsTray.Domain.Accounts;
 /// <summary>
 ///     Every subscription, with the default one of each agent: <see cref="DefaultAccountId" /> for Claude (the
 ///     name it always had in accounts.json), <see cref="DefaultCodexAccountId" /> and
-///     <see cref="DefaultAntigravityAccountId" />. Ids are unique across agents; names are unique within an agent. Every
-///     change returns a new state, or why it was refused (<see cref="AccountsChange" />).
+///     <see cref="DefaultAntigravityAccountId" />, each a key (<see cref="SubscriptionKeys" />: a server's subscription may
+///     be the local user's default). Ids are unique across agents within a machine; names are unique within an agent.
+///     The local backend publishes this computer's subscriptions with every connected server's after them
+///     (<see cref="WithServer" />); every change is made on one machine's own state and returns a new state, or why it was
+///     refused (<see cref="AccountsChange" />).
 /// </summary>
 public sealed record AccountsState(IReadOnlyList<Account> Accounts, string DefaultAccountId)
 {
@@ -50,32 +53,68 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
         };
     }
 
-    /// <summary>The default subscription of an agent.</summary>
+    /// <summary>
+    ///     The default subscription of an agent: the one its default key names while it is listed (a server's only while
+    ///     its subscriptions are), else this computer's main one.
+    /// </summary>
     public Account DefaultFor(AgentKind agent)
     {
-        var id = agent switch
+        return FindKey(DefaultKeyOf(agent)) is { } account && account.Agent == agent ? account : MainOf(agent);
+    }
+
+    /// <summary>The agent's default as stored: a key, which may name a subscription not listed here (a server's).</summary>
+    public string DefaultKeyOf(AgentKind agent)
+    {
+        return agent switch
         {
             AgentKind.Codex => DefaultCodexAccountId,
             AgentKind.Antigravity => DefaultAntigravityAccountId,
             _ => DefaultAccountId
         };
-        return Find(id) is { } account && account.Agent == agent ? account : MainOf(agent);
     }
 
+    /// <summary>This computer's main subscription of the agent (any machine's when this computer has none listed).</summary>
     public Account MainOf(AgentKind agent)
     {
-        return Accounts.FirstOrDefault(account => account.IsMain && account.Agent == agent)
+        return Accounts.FirstOrDefault(account => account.IsMain && account.Agent == agent && account.IsLocal)
+               ?? Accounts.FirstOrDefault(account => account.IsMain && account.Agent == agent)
                ?? throw new InvalidOperationException($"{AgentKinds.DisplayName(agent)} has no subscriptions.");
     }
 
+    /// <summary>The agent's subscriptions, of every machine listed.</summary>
     public IReadOnlyList<Account> Of(AgentKind agent)
     {
         return Accounts.Where(account => account.Agent == agent).ToList();
     }
 
+    /// <summary>This computer's subscription with the id (a server's own state: the server's).</summary>
     public Account? Find(string id)
     {
-        return Accounts.FirstOrDefault(account => account.Id == id);
+        return Accounts.FirstOrDefault(account => account.Id == id && account.IsLocal);
+    }
+
+    /// <summary>The subscription with the id on <paramref name="machineId" /> (null = this computer).</summary>
+    public Account? Find(string? machineId, string id)
+    {
+        return FindKey(SubscriptionKeys.Of(machineId, id));
+    }
+
+    /// <summary>The subscription a key names (<see cref="SubscriptionKeys" />).</summary>
+    public Account? FindKey(string? key)
+    {
+        return key is null ? null : Accounts.FirstOrDefault(account => account.Key == key);
+    }
+
+    /// <summary>
+    ///     These subscriptions with a server's after them, each stamped with <paramref name="machineId" />: what the local
+    ///     backend publishes. The server's own defaults are its own business; the local user's stay.
+    /// </summary>
+    public AccountsState WithServer(string machineId, IEnumerable<Account> serverAccounts)
+    {
+        return this with
+        {
+            Accounts = [.. Accounts, .. serverAccounts.Select(account => account with { MachineId = machineId })]
+        };
     }
 
     /// <summary>A Claude subscription from a <c>claude setup-token</c> token, which is stored protected.</summary>
@@ -118,7 +157,7 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
 
         return AccountsChange.Ok(this with
         {
-            Accounts = Accounts.Select(a => a.Id == id ? a with { Name = cleanName } : a).ToList()
+            Accounts = Accounts.Select(a => a.Id == id && a.IsLocal ? a with { Name = cleanName } : a).ToList()
         });
     }
 
@@ -132,7 +171,7 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
 
         return AccountsChange.Ok(this with
         {
-            Accounts = Accounts.Where(a => a.Id != id).ToList(),
+            Accounts = Accounts.Where(a => a.Id != id || !a.IsLocal).ToList(),
             DefaultAccountId = DefaultAccountId == id ? MainId : DefaultAccountId,
             DefaultCodexAccountId = DefaultCodexAccountId == id ? CodexMainId : DefaultCodexAccountId,
             DefaultAntigravityAccountId = DefaultAntigravityAccountId == id
@@ -141,15 +180,39 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
         });
     }
 
-    /// <summary>Makes the account the default of its agent.</summary>
+    /// <summary>Makes this computer's subscription the default of its agent.</summary>
     public AccountsChange SetDefault(string id)
     {
-        return Find(id) switch
+        return Find(id) is { } account ? SetDefaultTo(account) : AccountsChange.Fail(AccountError.NotFound);
+    }
+
+    /// <summary>
+    ///     Makes <paramref name="account" /> the default of its agent, by its key: also a server's subscription, which the
+    ///     caller found among the server's (this state does not list it).
+    /// </summary>
+    public AccountsChange SetDefaultTo(Account account)
+    {
+        var key = account.Key;
+        return account.Agent switch
         {
-            null => AccountsChange.Fail(AccountError.NotFound),
-            { Agent: AgentKind.Codex } => AccountsChange.Ok(this with { DefaultCodexAccountId = id }),
-            { Agent: AgentKind.Antigravity } => AccountsChange.Ok(this with { DefaultAntigravityAccountId = id }),
-            _ => AccountsChange.Ok(this with { DefaultAccountId = id })
+            AgentKind.Codex => AccountsChange.Ok(this with { DefaultCodexAccountId = key }),
+            AgentKind.Antigravity => AccountsChange.Ok(this with { DefaultAntigravityAccountId = key }),
+            _ => AccountsChange.Ok(this with { DefaultAccountId = key })
+        };
+    }
+
+    /// <summary>Every default naming a subscription of <paramref name="machineId" /> back to the agent's main one.</summary>
+    public AccountsState WithoutDefaultsOn(string machineId)
+    {
+        return this with
+        {
+            DefaultAccountId = SubscriptionKeys.IsOn(DefaultAccountId, machineId) ? MainId : DefaultAccountId,
+            DefaultCodexAccountId = SubscriptionKeys.IsOn(DefaultCodexAccountId, machineId)
+                ? CodexMainId
+                : DefaultCodexAccountId,
+            DefaultAntigravityAccountId = SubscriptionKeys.IsOn(DefaultAntigravityAccountId, machineId)
+                ? AntigravityMainId
+                : DefaultAntigravityAccountId
         };
     }
 
@@ -161,12 +224,12 @@ public sealed record AccountsState(IReadOnlyList<Account> Accounts, string Defau
         if (name.Length > Account.MaxNameLength) return AccountError.NameTooLong;
 
         var taken = Accounts.Any(a =>
-            a.Agent == agent && a.Id != exceptId && string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
+            a.Agent == agent && a.IsLocal && a.Id != exceptId && string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
         return taken ? AccountError.NameTaken : null;
     }
 
     private string NewId(string name)
     {
-        return Ids.AccountIdFor(name, Accounts.Select(account => account.Id).Concat(ReservedIds));
+        return Ids.AccountIdFor(name, Accounts.Where(account => account.IsLocal).Select(account => account.Id).Concat(ReservedIds));
     }
 }

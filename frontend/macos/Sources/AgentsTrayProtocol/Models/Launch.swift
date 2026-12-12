@@ -8,17 +8,20 @@ public struct AgentLaunchConfigs: WireModel {
     public let items: [LaunchConfig]
     public let defaultId: String?
     public let subscriptions: [String: String]
+    public let machineId: String?
 
-    public init(items: [LaunchConfig] = [], defaultId: String? = nil, subscriptions: [String: String] = [:]) {
+    public init(items: [LaunchConfig] = [], defaultId: String? = nil, subscriptions: [String: String] = [:], machineId: String? = nil) {
         self.items = items
         self.defaultId = defaultId
         self.subscriptions = subscriptions
+        self.machineId = machineId
     }
 
     private enum CodingKeys: String, CodingKey {
         case items
         case defaultId
         case subscriptions
+        case machineId
     }
 
     public init(from decoder: any Decoder) throws {
@@ -26,6 +29,7 @@ public struct AgentLaunchConfigs: WireModel {
         items = try container.decodeIfPresent([LaunchConfig].self, forKey: .items) ?? []
         defaultId = try container.decodeIfPresent(String.self, forKey: .defaultId)
         subscriptions = try container.decodeIfPresent([String: String].self, forKey: .subscriptions) ?? [:]
+        machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -33,6 +37,36 @@ public struct AgentLaunchConfigs: WireModel {
         try container.encode(items, forKey: .items)
         try container.encodeIfPresent(defaultId, forKey: .defaultId)
         try container.encode(subscriptions, forKey: .subscriptions)
+        try container.encodeIfPresent(machineId, forKey: .machineId)
+    }
+}
+
+/// AgentsTray.Domain.Launch.LaunchCommand: what a server's backend would run in a terminal (`launch.*Command`; the local
+/// backend asks it, clients do not), the command or why there is none.
+public struct LaunchCommand: WireModel {
+    public let spec: ProcessStartSpec?
+    public let refusal: LaunchOutcome?
+
+    public init(spec: ProcessStartSpec? = nil, refusal: LaunchOutcome? = nil) {
+        self.spec = spec
+        self.refusal = refusal
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case spec
+        case refusal
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        spec = try container.decodeIfPresent(ProcessStartSpec.self, forKey: .spec)
+        refusal = try container.decodeIfPresent(LaunchOutcome.self, forKey: .refusal)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(spec, forKey: .spec)
+        try container.encodeIfPresent(refusal, forKey: .refusal)
     }
 }
 
@@ -153,6 +187,7 @@ public enum LaunchOutcome: WireModel {
     case appMissing(AppMissing)
     case helperMissing(HelperMissing)
     case failed(Failed)
+    case folderNotMapped(FolderNotMapped)
 
     private enum KindKey: String, CodingKey {
         case kind = "kind"
@@ -170,6 +205,7 @@ public enum LaunchOutcome: WireModel {
         case "appMissing": self = .appMissing(try AppMissing(from: decoder))
         case "helperMissing": self = .helperMissing(try HelperMissing(from: decoder))
         case "failed": self = .failed(try Failed(from: decoder))
+        case "folderNotMapped": self = .folderNotMapped(try FolderNotMapped(from: decoder))
         default:
             throw DecodingError.dataCorruptedError(
                 forKey: .kind, in: container, debugDescription: "LaunchOutcome: unknown kind \(kind)")
@@ -202,6 +238,9 @@ public enum LaunchOutcome: WireModel {
             try value.encode(to: encoder)
         case .failed(let value):
             try container.encode("failed", forKey: .kind)
+            try value.encode(to: encoder)
+        case .folderNotMapped(let value):
+            try container.encode("folderNotMapped", forKey: .kind)
             try value.encode(to: encoder)
         }
     }
@@ -384,6 +423,30 @@ extension LaunchOutcome {
             try container.encode(error, forKey: .error)
         }
     }
+
+    /// A launch on a server in a folder that has no copy there yet: nothing was started. The client answers the review
+    /// (`folders.map` with answers) and launches again.
+    public struct FolderNotMapped: WireModel {
+        public let review: FolderReview
+
+        public init(review: FolderReview) {
+            self.review = review
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case review
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            review = try container.decode(FolderReview.self, forKey: .review)
+        }
+
+        public func encode(to encoder: any Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(review, forKey: .review)
+        }
+    }
 }
 
 /// AgentsTray.Domain.Launch.LaunchRequest
@@ -394,14 +457,16 @@ public struct LaunchRequest: WireModel {
     public let agent: AgentKind
     public let signIn: Bool
     public let configId: String?
+    public let machineId: String?
 
-    public init(folder: String, accountId: String, resumeSessionId: String? = nil, agent: AgentKind = .claude, signIn: Bool = false, configId: String? = nil) {
+    public init(folder: String, accountId: String, resumeSessionId: String? = nil, agent: AgentKind = .claude, signIn: Bool = false, configId: String? = nil, machineId: String? = nil) {
         self.folder = folder
         self.accountId = accountId
         self.resumeSessionId = resumeSessionId
         self.agent = agent
         self.signIn = signIn
         self.configId = configId
+        self.machineId = machineId
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -411,6 +476,7 @@ public struct LaunchRequest: WireModel {
         case agent
         case signIn
         case configId
+        case machineId
     }
 
     public init(from decoder: any Decoder) throws {
@@ -421,6 +487,7 @@ public struct LaunchRequest: WireModel {
         agent = try container.decode(AgentKind.self, forKey: .agent)
         signIn = try container.decode(Bool.self, forKey: .signIn)
         configId = try container.decodeIfPresent(String.self, forKey: .configId)
+        machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -431,6 +498,7 @@ public struct LaunchRequest: WireModel {
         try container.encode(agent, forKey: .agent)
         try container.encode(signIn, forKey: .signIn)
         try container.encodeIfPresent(configId, forKey: .configId)
+        try container.encodeIfPresent(machineId, forKey: .machineId)
     }
 }
 

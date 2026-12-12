@@ -88,8 +88,11 @@ internal sealed partial class TrayController : ICardHost, ITrayState
 
     public DispatcherQueue Dispatcher { get; }
 
-    /// <summary>A folder picker belongs to the settings window while it is open, else to the card.</summary>
-    public Window? PickerOwner => _settingsWindow ?? (Window?)_card;
+    /// <summary>
+    ///     A picker belongs to the Add machine window while it is the active one (its key file), else to the settings
+    ///     window while it is open, else to the card.
+    /// </summary>
+    public Window? PickerOwner => _addMachineWindow is { IsActive: true } add ? add : _settingsWindow ?? (Window?)_card;
 
     /// <summary>The card showed or hid (<c>card-shown</c>, <c>card-hidden</c>): the test engine journals it.</summary>
     public event EventHandler<string>? WindowEvent;
@@ -128,6 +131,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
         WireHistory();
         WireSettings();
         WireLaunchMethods();
+        WireMachines();
         if (_options.IsScreenshotRun)
         {
             // No tray, no shortcuts, no refresh: the run renders the windows off-screen and quits.
@@ -266,6 +270,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
         if (_card is not null) _card.Title = _state.Texts.AppTitle;
         if (_historyWindow is not null) _historyWindow.Title = _state.Texts.SearchSessions;
         RenameSettingsWindow();
+        RetextMachineWindows();
         await RefreshAsync();
     }
 

@@ -36,9 +36,52 @@ public sealed class RunnerActions(
     ///     A session in an IDE's terminal (its runner came from an IDE launch): the IDE's helper shows its tab and the IDE's
     ///     launcher brings the folder's window forward. Else the runner selects its own tab.
     /// </summary>
-    public async Task<SessionFocusOutcome> FocusAsync(int pid, CancellationToken cancel)
+    public Task<SessionFocusOutcome> FocusAsync(int pid, CancellationToken cancel)
     {
-        if (registry.Find(pid, null) is { Info.Launch: { } launch } inIde)
+        return registry.Find(pid, null) is { } runner
+            ? FocusWithAsync(runner, pid, cancel)
+            : Task.FromResult(SessionFocusOutcome.NotHandled);
+    }
+
+    /// <summary>
+    ///     A server's session through the local runner that shows it (docs/remote-agents/PLAN.md, Launching): its tab or
+    ///     IDE terminal as for a session here; where the runner cannot select it (macOS, Linux), the client is named the
+    ///     runner's process to bring its terminal forward itself.
+    /// </summary>
+    public async Task<SessionFocusOutcome> FocusRemoteAsync(string machineId, string launch, CancellationToken cancel)
+    {
+        if (registry.FindRemote(machineId, launch, null) is not { } runner) return SessionFocusOutcome.NotHandled;
+
+        var outcome = await FocusWithAsync(runner, runner.Info.AgentPid, cancel).ConfigureAwait(false);
+        return outcome.Handled ? outcome : outcome with { LocalPid = runner.Info.Pid };
+    }
+
+    /// <summary>
+    ///     After a server's session was stopped there: the local runner that showed it ends as a success (its tab closes),
+    ///     its ssh ended if it is still there. Nothing when no runner shows it.
+    /// </summary>
+    public async Task StopRemoteAsync(string machineId, string launch)
+    {
+        if (registry.FindRemote(machineId, launch, RunnerProtocol.CanStop) is not { } runner) return;
+
+        try
+        {
+            var closeWindow = stopAction() == StopAction.CloseWindow;
+            await runner.StopAsync(runner.Info.AgentPid, Environment.ProcessId, closeWindow).ConfigureAwait(false);
+            logger.LogInformation("stop: the local runner (pid {Runner}) of server {Machine}'s session {Launch} ends",
+                runner.Info.Pid, machineId, launch);
+        }
+        catch (Exception error) when (error is BackendException or OperationCanceledException)
+        {
+            // Its ssh ends by itself once the server's tmux session went.
+            logger.LogWarning("stop: the local runner (pid {Runner}) of session {Launch} did not take the stop: {Message}",
+                runner.Info.Pid, launch, error.Message);
+        }
+    }
+
+    private async Task<SessionFocusOutcome> FocusWithAsync(AttachedRunner found, int pid, CancellationToken cancel)
+    {
+        if (found is { Info.Launch: { } launch } inIde)
         {
             // The helper shows the tab; the runner names the IDE's window, which the client brings forward.
             var asked = await launches.FocusInIdeAsync(launch).ConfigureAwait(false);
@@ -50,8 +93,9 @@ public sealed class RunnerActions(
             if (asked || window is not null) return new SessionFocusOutcome(true, window);
         }
 
-        if (registry.Find(pid, RunnerProtocol.CanFocus) is not { } runner) return SessionFocusOutcome.NotHandled;
+        if (!found.Info.Can.Contains(RunnerProtocol.CanFocus, StringComparer.Ordinal)) return SessionFocusOutcome.NotHandled;
 
+        var runner = found;
         var watch = Stopwatch.StartNew();
         try
         {

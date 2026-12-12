@@ -15,10 +15,13 @@
         <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj"/>
         <ProjectReference Include="..\AgentsTray.Persistence\AgentsTray.Persistence.csproj"/>
         <ProjectReference Include="..\..\..\common\AgentsTray.Protocol\AgentsTray.Protocol.csproj"/>
+        <!-- A server's backend is reached as a client reaches this one: the C# client over an ssh relay (Machines\). -->
+        <ProjectReference Include="..\..\..\common\AgentsTray.Client\AgentsTray.Client.csproj"/>
     </ItemGroup>
 
     <ItemGroup>
         <InternalsVisibleTo Include="AgentsTray.Backend.Tests"/>
+        <InternalsVisibleTo Include="AgentsTray.Remote.IntegrationTests"/>
     </ItemGroup>
 
 </Project>

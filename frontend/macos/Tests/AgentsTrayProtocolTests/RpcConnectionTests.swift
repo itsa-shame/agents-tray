@@ -35,6 +35,31 @@ struct RpcConnectionTests {
         }
     }
 
+    @Test func aServerModeRefusalReadsAsUnsupported() async throws {
+        let server = try TestSocketServer()
+        server.serve { request in
+            #"{"jsonrpc":"2.0","id":\#(request["id"]!),"error":{"code":-32000,"message":"no desktop","data":{"kind":"unsupported"}}}"#
+        }
+        let connection = try await connect(server)
+
+        await #expect(throws: BackendError(.unsupported, "no desktop")) {
+            _ = try await BackendAPI(rpc: connection).launch.automaticTerminal()
+        }
+    }
+
+    // A kind added after this client was built must still fail the call, as the catch-all the protocol promises.
+    @Test func aKindThisClientDoesNotKnowReadsAsFailed() async throws {
+        let server = try TestSocketServer()
+        server.serve { request in
+            #"{"jsonrpc":"2.0","id":\#(request["id"]!),"error":{"code":-32000,"message":"later","data":{"kind":"someday"}}}"#
+        }
+        let connection = try await connect(server)
+
+        await #expect(throws: BackendError(.failed, "later")) {
+            try await BackendAPI(rpc: connection).settings.showAllTiles()
+        }
+    }
+
     @Test func nullIsNoneForAnOptionalResult() async throws {
         let server = try TestSocketServer()
         server.serve { request in #"{"jsonrpc":"2.0","id":\#(request["id"]!),"result":null}"# }
@@ -43,6 +68,78 @@ struct RpcConnectionTests {
         let feed = try await BackendAPI(rpc: connection).installations.cachedFeed(agent: .claude)
 
         #expect(feed == nil)
+    }
+
+    @Test func aCleanThroughASessionLeavesTheMachineOut() async throws {
+        let server = try TestSocketServer()
+        let seen = Recorder()
+        server.serve { request in
+            seen.add(request)
+            return #"{"jsonrpc":"2.0","id":\#(request["id"]!),"result":{"keptPackages":["libssl3"]}}"#
+        }
+        let connection = try await connect(server)
+
+        let outcome = try await BackendAPI(rpc: connection).machines.clean(
+            run: "clean-1", session: "0123456789abcdef0123456789abcdef", data: .everything)
+
+        #expect(outcome.succeeded)
+        #expect(outcome.keptPackages == ["libssl3"])
+        let request = try #require(seen.all.first)
+        let params = try #require(request["params"] as? [String: Any])
+        #expect(request["method"] as? String == "machines.clean")
+        #expect(params["run"] as? String == "clean-1")
+        #expect(params["session"] as? String == "0123456789abcdef0123456789abcdef")
+        #expect(!params.keys.contains("machineId"))
+        #expect((params["data"] as? [String: Any])?["signIns"] as? Bool == true)
+    }
+
+    @Test func aVersionListNamesAServerAndLeavesThisComputerOut() async throws {
+        let server = try TestSocketServer()
+        let seen = Recorder()
+        server.serve { request in
+            seen.add(request)
+            return #"{"jsonrpc":"2.0","id":\#(request["id"]!),"result":null}"#
+        }
+        let connection = try await connect(server)
+        let api = BackendAPI(rpc: connection)
+
+        _ = try await api.installations.cachedFeed(agent: .codex)
+        _ = try await api.installations.cachedFeed(machineId: "build-server", agent: .codex)
+
+        let params = seen.all.compactMap { $0["params"] as? [String: Any] }
+        #expect(params.count == 2)
+        #expect(!params[0].keys.contains("machineId"))
+        #expect(params[1]["machineId"] as? String == "build-server")
+        #expect(params[1]["agent"] as? String == "codex")
+    }
+
+    @Test func anAttachNamesTheServersSessionAndIsAnsweredAsALaunch() async throws {
+        let server = try TestSocketServer()
+        let seen = Recorder()
+        server.serve { request in
+            seen.add(request)
+            return #"{"jsonrpc":"2.0","id":\#(request["id"]!),"result":{"kind":"started","launchId":"ab12"}}"#
+        }
+        let connection = try await connect(server)
+
+        let outcome = try await BackendAPI(rpc: connection).sessions.attach(machineId: "build-server", pid: 41004)
+
+        #expect(outcome == .started(LaunchOutcome.Started(launchId: "ab12")))
+        let request = try #require(seen.all.first)
+        let params = try #require(request["params"] as? [String: Any])
+        #expect(request["method"] as? String == "sessions.attach")
+        #expect(params["machineId"] as? String == "build-server")
+        #expect(params["pid"] as? Int == 41004)
+    }
+
+    @Test func aCancelSaysWhetherTheRunWasThere() async throws {
+        let server = try TestSocketServer()
+        server.serve { request in #"{"jsonrpc":"2.0","id":\#(request["id"]!),"result":false}"# }
+        let connection = try await connect(server)
+
+        let cancelled = try await BackendAPI(rpc: connection).machines.cancel(run: "add-1")
+
+        #expect(!cancelled)
     }
 
     @Test func aNotificationIsHandedOn() async throws {

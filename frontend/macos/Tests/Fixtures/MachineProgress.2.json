@@ -1,0 +1,6 @@
+{
+  "run": "add-1",
+  "step": "agent",
+  "state": "done",
+  "agent": "codex"
+}

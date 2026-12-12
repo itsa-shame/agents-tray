@@ -14,9 +14,10 @@ namespace AgentsTray.Backend.State;
 /// </summary>
 public sealed record OpenedState(AppState State, bool Saved)
 {
-    public static OpenedState OpenSaved(ILogger logger)
+    /// <param name="dataDir">The data folder; null = the user's.</param>
+    public static OpenedState OpenSaved(ILogger logger, string? dataDir = null)
     {
-        var paths = AppPaths.Default();
+        var paths = dataDir is null ? AppPaths.Default() : new AppPaths(dataDir);
         var configDefaults = AppConfig.Defaults(Host.HomeDirectory());
         var now = DateTimeOffset.UtcNow;
         try

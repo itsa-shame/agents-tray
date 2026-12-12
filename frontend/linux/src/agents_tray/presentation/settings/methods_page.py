@@ -22,11 +22,12 @@ INHERIT_ROW_ID = "default"
 
 
 def scope_options(tiles: Sequence[AccountRow], t: Texts) -> tuple[SelectOption[str], ...]:
-    """ "All subscriptions", then each subscription as `Agent · Name` under its key."""
+    """ "All subscriptions", then each subscription as `Agent · Name` under its key (a server's named with its
+    machine: "Main (build box)")."""
     return (
         SelectOption(ALL_SCOPE, t.method_scope_all),
         *(
-            SelectOption(key_of(tile.agent, tile.id), f"{agents.display_name(tile.agent)} · {tile.name}")
+            SelectOption(key_of(tile.agent, tile.key), f"{agents.display_name(tile.agent)} · {tile.list_name}")
             for tile in tiles
         ),
     )

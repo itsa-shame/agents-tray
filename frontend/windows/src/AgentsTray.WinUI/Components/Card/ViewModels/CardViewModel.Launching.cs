@@ -5,7 +5,24 @@ namespace AgentsTray.WinUI.Components.Card.ViewModels;
 /// <summary>"New agent" while an agent is on its way: busy from the launch's answer until <c>launch.settled</c>.</summary>
 public sealed partial class CardViewModel
 {
+    private IReadOnlyList<Domain.Folders.FolderState> _folders = [];
     private PendingLaunches _launches = PendingLaunches.None;
+
+    /// <summary>
+    ///     The folder mappings as the backend last told them: a server's session row marks its folder's state, a launch's
+    ///     tile its first copy, the settings list them.
+    /// </summary>
+    public IReadOnlyList<Domain.Folders.FolderState> Folders
+    {
+        get => _folders;
+        set
+        {
+            _folders = value;
+            Settings.ShowFolders(value);
+            Search.ApplyPlaces(new RecentPlaces(value, Machines));
+            if (_launchWait is not null) ShowAccounts(Accounts.Select(item => item.Row).ToList());
+        }
+    }
 
     /// <summary>A launch from the card has not opened its agent yet (an IDE can take a while).</summary>
     public bool IsLaunching => _launches.IsBusy;
@@ -21,6 +38,7 @@ public sealed partial class CardViewModel
     public void LaunchSettled(string id, DateTimeOffset now)
     {
         ShowLaunches(_launches.Settled(id, now));
+        ClearLaunchWait(id);
     }
 
     /// <summary>Lets go of launches the backend never settled (<see cref="PendingLaunches.MaxAge" />).</summary>

@@ -1,5 +1,6 @@
 """What the agent versions page loads from the backend: the scan of the installs, the version lists, the plans and the
-install methods (UI/Components/Settings/ViewModels/SettingsViewModel.Versions.cs, its loading half).
+install methods (UI/Components/Settings/ViewModels/SettingsViewModel.Versions.cs, its loading half; the machine shown
+from the Windows client's R7: this computer, or a stored server whose installs, lists and plans are that server's).
 
 The scan runs when the page shows and again while it stays open (every refresh, at most every few seconds; a switch in
 a terminal shows up by itself); the version list comes from the feeds, an hour old at most, a failed fetch tried again
@@ -16,14 +17,16 @@ from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import Any
 
-from agents_tray.domain import installations, version_choices
+from agents_tray.domain import installations, machine_views, version_choices
 from agents_tray.presentation.settings.versions_models import FeedView
 from agents_tray.presentation.settings.vm_base import AGENT_ORDER, SettingsBase
 from agents_tray.presentation.settings.vm_support import start
 from agents_tray.protocol.models import (
+    LOCAL_MACHINE_ID,
     AgentFeed,
     AgentInstall,
     AgentKind,
+    AgentVersionPref,
     InstallMethod,
     SwitchBlock,
     SwitchPlan,
@@ -55,6 +58,7 @@ class VersionDataPart(SettingsBase):
     _scanning: bool
     _snapshot: VersionsSnapshot
     _version_agent: AgentKind | None
+    _version_machine: str | None
 
     def _init_version_data(self) -> None:
         self._feeds = MappingProxyType({})
@@ -67,24 +71,49 @@ class VersionDataPart(SettingsBase):
         self._scanning = False
         self._snapshot = installations.EMPTY_SNAPSHOT
         self._version_agent = None
+        self._version_machine = None
 
     @property
     def _shown_version_agent(self) -> AgentKind:
-        """The agent the page shows: the chosen one, else the default agent while it is found, else the first one
-        found, else Claude."""
+        """The agent the page shows: the chosen one, else this computer's default agent while it is found, else the
+        first one found, else Claude."""
         if self._version_agent is not None:
             return self._version_agent
         found = self._found_version_agents()
-        if self._config is not None and self._config.default_agent in found:
-            return self._config.default_agent
+        config = self._config
+        if config is not None and self._shown_version_machine is None and config.default_agent in found:
+            return config.default_agent
         return found[0] if found else AgentKind.CLAUDE
 
+    @property
+    def _shown_version_machine(self) -> str | None:
+        """The server the page shows while it is stored; None for this computer."""
+        chosen = self._version_machine
+        return chosen if chosen is not None and any(server.id == chosen for server in self._servers) else None
+
+    @property
+    def _shown_version_prefs(self) -> Mapping[AgentKind, AgentVersionPref]:
+        """The version choices of the machine shown as saved: this computer's settings, else the server's."""
+        config = self._config
+        if config is None:
+            return MappingProxyType({})
+        servers = self._state.servers if self._state is not None else ()
+        return machine_views.versions_of(config, servers, self._shown_version_machine)
+
+    @property
+    def _shown_version_choices(self) -> VersionChoices | None:
+        """The drafted choices of the machine shown."""
+        machine = self._shown_version_machine
+        return self._draft.versions if machine is None else self._server_versions.get(machine)
+
     def _found_version_agents(self) -> tuple[AgentKind, ...]:
-        """The agents with an install the scan found, or counted as installed by the card."""
+        """The agents with an install the scan found, or counted as installed by the card (on the machine shown)."""
+        machine = self._shown_version_machine
+        installed = self._installed if machine is None else self._installed_on(machine)
         return tuple(
             agent
             for agent in AGENT_ORDER
-            if not installations.is_empty(installations.installs_for(self._snapshot, agent)) or agent in self._installed
+            if not installations.is_empty(installations.installs_for(self._snapshot, agent)) or agent in installed
         )
 
     def _found_or_all_agents(self) -> tuple[AgentKind, ...]:
@@ -104,8 +133,12 @@ class VersionDataPart(SettingsBase):
 
     async def _scan_versions_async(self, force: bool) -> None:
         self._scanning = True
+        machine = self._shown_version_machine
         try:
-            scanned = await self._actions.scan_versions()
+            scanned = await self._actions.scan_versions(machine)
+            if machine != self._shown_version_machine:
+                # Another machine was chosen meanwhile: its own scan follows.
+                return
             # A scan that started before a freeze was written must not show the old state.
             writing = self._freezes_in_flight
             self._snapshot = installations.with_freezes(scanned, writing) if writing is not None else scanned
@@ -163,15 +196,18 @@ class VersionDataPart(SettingsBase):
 
     async def _load_feed_async(self, agent: AgentKind, refresh: bool, previous: AgentFeed | None) -> None:
         self._set_feed(agent, FeedView(feed=previous, loading=True, error=None), time.monotonic())
+        machine = self._shown_version_machine
         try:
-            feed = await self._actions.version_feed(agent, refresh)
-            self._set_feed(agent, FeedView(feed=feed, loading=False, error=None), time.monotonic())
+            feed = await self._actions.version_feed(machine, agent, refresh)
+            if machine == self._shown_version_machine:
+                self._set_feed(agent, FeedView(feed=feed, loading=False, error=None), time.monotonic())
         except BackendError as error:
-            self._set_feed(agent, FeedView(feed=previous, loading=False, error=error.message), time.monotonic())
+            if machine == self._shown_version_machine:
+                self._set_feed(agent, FeedView(feed=previous, loading=False, error=error.message), time.monotonic())
 
     async def _cached_feed_async(self, agent: AgentKind) -> AgentFeed | None:
         try:
-            return await self._actions.cached_version_feed(agent)
+            return await self._actions.cached_version_feed(self._shown_version_machine, agent)
         except BackendError:
             return None
 
@@ -191,7 +227,11 @@ class VersionDataPart(SettingsBase):
         )
 
     def _plan_install_safely(self, agent: AgentKind, method: InstallMethod) -> SwitchPlan | None:
-        return self._plan_of(f"install|{agent.value}|{method.value}", lambda: self._actions.plan_install(agent, method))
+        machine = self._shown_version_machine
+        return self._plan_of(
+            f"install|{machine}|{agent.value}|{method.value}",
+            lambda: self._actions.plan_install(machine, agent, method),
+        )
 
     def _plan_of(self, key: str, plan: Callable[[], Coroutine[Any, Any, SwitchPlan]]) -> SwitchPlan | None:
         """A plan the backend made already, else None: it is asked for, and the page is built again when it arrives. A
@@ -219,18 +259,69 @@ class VersionDataPart(SettingsBase):
         methods = self._install_methods.get(agent)
         if methods is not None:
             return methods
-        key = f"methods|{agent.value}"
+        machine = self._shown_version_machine
+        key = f"methods|{machine}|{agent.value}"
         if key not in self._planning:
             self._planning = self._planning | {key}
-            start(self._load_install_methods_async(agent, key), _log, "listing the install methods")
+            start(self._load_install_methods_async(machine, agent, key), _log, "listing the install methods")
         return None
 
-    async def _load_install_methods_async(self, agent: AgentKind, key: str) -> None:
+    async def _load_install_methods_async(self, machine: str | None, agent: AgentKind, key: str) -> None:
         try:
-            methods: tuple[InstallMethod, ...] = tuple(await self._actions.install_methods(agent))
+            methods: tuple[InstallMethod, ...] = tuple(await self._actions.install_methods(machine, agent))
         except BackendError:
+            # A machine that cannot answer offers no method; the page says why it cannot install.
             methods = ()
         finally:
             self._planning = self._planning - {key}
+        if machine != self._shown_version_machine:
+            return
         self._install_methods = {**self._install_methods, agent: methods}
         self._update_versions()
+
+    def _choose_version_machine(self, machine_id: str) -> None:
+        """The machine select: another machine's installs, lists and plans, read afresh."""
+        machine = None if machine_id == LOCAL_MACHINE_ID else machine_id
+        if machine == self._version_machine:
+            return
+        self._version_machine = machine
+        self._version_agent = None
+        self._snapshot = installations.EMPTY_SNAPSHOT
+        self._scanned_at = _NEVER
+        self._feeds = MappingProxyType({})
+        self._install_methods = MappingProxyType({})
+        self._forget_version_picks()
+        self._update_versions()
+        self._refresh_versions(True)
+
+    def _change_versions(self, change: Callable[[VersionChoices], VersionChoices]) -> None:
+        """A change of the machine shown's drafted choices: this computer's draft, or the server's own."""
+        machine = self._shown_version_machine
+        if machine is None:
+            self._change(
+                lambda draft: self._with_draft(
+                    versions=_or_none(change(draft.versions if draft.versions is not None else version_choices.NONE))
+                )(draft)
+            )
+            return
+        current = self._server_versions.get(machine, version_choices.NONE)
+        changed = version_choices.against(change(current), self._shown_version_prefs)
+        others = {key: value for key, value in self._server_versions.items() if key != machine}
+        if changed is not None and not version_choices.is_empty(changed):
+            others[machine] = changed
+        self._server_versions = MappingProxyType(others)
+        self._show_settings()
+
+    async def _apply_server_versions_async(self, machine_id: str, choices: VersionChoices) -> None:
+        """A server's drafted installs and freezes written there, then its installs read again."""
+        await self._actions.apply_server_versions(machine_id, choices)
+        if self._shown_version_machine == machine_id:
+            self._rescan_versions_now()
+
+    def _forget_version_picks(self) -> None:
+        """The settings closed or the machine changed: the picks go (versions)."""
+        raise NotImplementedError
+
+
+def _or_none(choices: VersionChoices) -> VersionChoices | None:
+    return None if version_choices.is_empty(choices) else choices

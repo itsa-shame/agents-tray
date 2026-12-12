@@ -7,7 +7,6 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from agents_tray.domain import accounts, config
-from agents_tray.domain.hotkeys import KeyChord
 from agents_tray.presentation.card.items import RowCommands
 from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
 from agents_tray.presentation.settings.page_ids import SettingsPageId
@@ -15,39 +14,29 @@ from agents_tray.protocol.models import (
     AccountsState,
     AccountUsage,
     ActiveSession,
-    AgentFeed,
-    AgentInstall,
     AgentKind,
     AppConfig,
     BackendInfo,
-    HelperInstallOutcome,
+    FolderState,
     HistoryFolders,
     HotkeyAction,
-    InstallMethod,
-    LaunchAppsSnapshot,
-    LaunchHelperState,
+    Machine,
     RecentSession,
-    SeedItem,
+    ServerSettings,
     SessionsSnapshot,
     SessionStatus,
-    SettingsDraft,
-    SwitchPlan,
     TileLook,
     TileMode,
-    VersionChoices,
-    VersionsSnapshot,
 )
+from presentation.settings.settings_fakes import FakeSettingsActions
 
 NOW = datetime.fromtimestamp(1_794_917_000, tz=UTC)
 SITE = "/home/user/projects/site"
 
 
-class FakeActions:
-    """CardActions that record what the card asked for; `add_error` is what adding a subscription answers."""
-
-    def __init__(self) -> None:
-        self.calls: list[tuple[str, object]] = []
-        self.add_error: str | None = None
+class FakeActions(FakeSettingsActions):
+    """CardActions that record what the card asked for; `add_error` is what adding a subscription answers. The
+    settings' part is the settings tests' fake (its calls carry their arguments as tuples)."""
 
     def names(self) -> list[str]:
         return [name for name, _ in self.calls]
@@ -58,118 +47,33 @@ class FakeActions:
         self.calls.append(("new_agent_on", (tile.id, folder)))
 
     def resume(self, row: RecentRow) -> None:
-        self.calls.append(("resume", row.session_id))
+        self.calls.append(("resume", (row.session_id,)))
 
     async def focus(self, row: SessionRow) -> None:
-        self.calls.append(("focus", row.session_id))
-
-    def open_folder(self, folder: str | None) -> None:
-        self.calls.append(("open_folder", folder))
+        self.calls.append(("focus", (row.session_id,)))
 
     async def stop(self, row: SessionRow) -> None:
-        self.calls.append(("stop", row.session_id))
+        self.calls.append(("stop", (row.session_id,)))
 
     def set_subscription_view(self, view: TileMode) -> None:
-        self.calls.append(("set_subscription_view", view))
+        self.calls.append(("set_subscription_view", (view,)))
 
-    def set_tile_look(self, account_id: str, look: TileLook) -> None:
-        self.calls.append(("set_tile_look", (account_id, look)))
+    def set_tile_look(self, machine_id: str | None, account_id: str, look: TileLook) -> None:
+        self.calls.append(("set_tile_look", (machine_id, account_id, look)))
 
     def show_all_tiles(self) -> None:
-        self.calls.append(("show_all_tiles", None))
+        self.calls.append(("show_all_tiles", ()))
 
     def toggle_pinned_session(self, row: RecentRow) -> None:
-        self.calls.append(("toggle_pinned_session", row.session_id))
+        self.calls.append(("toggle_pinned_session", (row.session_id,)))
 
     def set_history_folders(self, folders: HistoryFolders) -> None:
-        self.calls.append(("set_history_folders", folders))
+        self.calls.append(("set_history_folders", (folders,)))
 
-    # SettingsActions
-
-    def apply_settings(self, draft: SettingsDraft) -> None:
-        self.calls.append(("apply_settings", draft))
-
-    async def pick_folder(self) -> str | None:
-        return None
-
-    async def rename_account(self, account_id: str, name: str) -> str | None:
-        return None
-
-    async def remove_account(self, row: AccountRow) -> None:
-        self.calls.append(("remove_account", row.id))
-
-    async def add_account(self, name: str, token: str) -> str | None:
-        self.calls.append(("add_account", (name, token)))
-        return self.add_error
-
-    async def seed_choices(self, agent: AgentKind) -> tuple[SeedItem, ...]:
-        return ()
-
-    async def add_folder_account(self, agent: AgentKind, name: str, items: Sequence[SeedItem]) -> str | None:
-        return None
-
-    def open_setup_token(self) -> None:
-        self.calls.append(("open_setup_token", None))
-
-    def sign_in(self, agent: AgentKind) -> None:
-        self.calls.append(("sign_in", agent))
-
-    def open_data_folder(self) -> None:
-        self.calls.append(("open_data_folder", None))
-
-    async def launch_apps(self, fresh: bool) -> LaunchAppsSnapshot:
-        return LaunchAppsSnapshot(apps=(), system_id="linux-terminal")
-
-    async def install_helper(self, app_id: str) -> HelperInstallOutcome:
-        return HelperInstallOutcome(state=LaunchHelperState.INSTALLED, restart_needed=False)
-
-    def set_subscription_launch(self, agent: AgentKind, account_id: str, app_id: str | None) -> None:
+    def set_subscription_launch(
+        self, agent: AgentKind, account_id: str, app_id: str | None, machine_id: str | None = None
+    ) -> None:
         self.calls.append(("set_subscription_launch", (agent, account_id, app_id)))
-
-    async def automatic_terminal(self) -> str:
-        return ""
-
-    async def record_hotkey(self) -> KeyChord | None:
-        return None
-
-    def cancel_hotkey_recording(self) -> None:
-        pass
-
-    async def scan_versions(self) -> VersionsSnapshot:
-        raise NotImplementedError
-
-    async def version_feed(self, agent: AgentKind, refresh: bool) -> AgentFeed:
-        raise NotImplementedError
-
-    async def cached_version_feed(self, agent: AgentKind) -> AgentFeed | None:
-        return None
-
-    async def plan_switch(self, install: AgentInstall, version: str) -> SwitchPlan:
-        raise NotImplementedError
-
-    def switch_version(self, install: AgentInstall, version: str) -> None:
-        pass
-
-    def pin_version(self, agent: AgentKind, version: str) -> None:
-        pass
-
-    async def install_methods(self, agent: AgentKind) -> tuple[InstallMethod, ...]:
-        return ()
-
-    async def plan_install(self, agent: AgentKind, method: InstallMethod) -> SwitchPlan:
-        raise NotImplementedError
-
-    def install_agent(self, agent: AgentKind, method: InstallMethod) -> None:
-        pass
-
-    async def plan_uninstall(self, install: AgentInstall) -> SwitchPlan:
-        raise NotImplementedError
-
-    async def uninstall(self, install: AgentInstall) -> None:
-        pass
-
-    async def apply_freezes(self, choices: VersionChoices) -> None:
-        pass
 
 
 class FakeSettings:
@@ -180,21 +84,31 @@ class FakeSettings:
         self.tiles: list[AccountRow] = []
         self.installed: list[AgentKind] = []
         self.closed_count = 0
+        self.machines: list[Machine] = []
+        self.folders: list[FolderState] = []
+        self.shown: list[tuple[SettingsPageId, str | None]] = []
 
     def set_known_folders(self, folders: Sequence[str]) -> None:
         self.known_folders = list(folders)
 
-    def apply(
-        self, state: object, tiles: Sequence[AccountRow], installed: Sequence[AgentKind], signed_in: object
-    ) -> None:
+    def apply(self, state: object, tiles: Sequence[AccountRow], scan: SessionsSnapshot) -> None:
         self.tiles = list(tiles)
-        self.installed = list(installed)
+        self.installed = list(scan.installed)
+
+    def show_machines(self, machines: Sequence[Machine]) -> None:
+        self.machines = list(machines)
+
+    def show_folders(self, folders: Sequence[FolderState]) -> None:
+        self.folders = list(folders)
+
+    def show_folder(self, machine_id: str, local_folder: str) -> None:
+        self.shown.append((SettingsPageId.MACHINES, machine_id))
 
     def closed(self) -> None:
         self.closed_count += 1
 
-    def show_page(self, page: SettingsPageId) -> None:
-        pass
+    def show_page(self, page: SettingsPageId, machine_id: str | None = None) -> None:
+        self.shown.append((page, machine_id))
 
     def begin_add_folder(self, agent: AgentKind) -> None:
         pass
@@ -215,6 +129,7 @@ class FakeState:
     info: BackendInfo = field(
         default_factory=lambda: BackendInfo(data_dir="/home/user/.local/share", saves_changes=True)
     )
+    servers: tuple[ServerSettings, ...] = ()
 
 
 class RecordingRows:
@@ -234,6 +149,7 @@ class RecordingRows:
             tile_menu=lambda account_id: self.calls.append(("tile_menu", account_id)),
             config_menu=lambda account_id: self.calls.append(("config_menu", account_id)),
             toggle_pin=lambda row: self.calls.append(("toggle_pin", row.session_id)),
+            resolve=lambda row: self.calls.append(("resolve", row.session_id)),
         )
 
 

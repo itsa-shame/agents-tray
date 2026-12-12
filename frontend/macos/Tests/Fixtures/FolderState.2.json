@@ -1,0 +1,24 @@
+{
+  "machineId": "build-server",
+  "localFolder": "/home/user/Projects/shop-api",
+  "serverFolder": "/home/agents-tray/projects/shop-api-9f8e7d6c",
+  "activity": "firstPass",
+  "progress": {
+    "files": 6000,
+    "bytes": 925575213,
+    "totalFiles": 30002,
+    "totalBytes": 1101000000
+  },
+  "conflicts": [],
+  "problems": [],
+  "gitIgnores": [
+    "bin/",
+    "obj/",
+    "*.log",
+    ".env",
+    "node_modules/"
+  ],
+  "ignores": [],
+  "lineEndings": "none",
+  "repository": true
+}

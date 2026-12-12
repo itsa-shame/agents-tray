@@ -122,7 +122,7 @@ def folders(
             for index, folder in enumerate(draft.start_in(config, recent_folders))
         ),
         MenuSeparator(),
-        MenuCommand(texts.choose_folder, actions.choose),
+        MenuCommand(texts.choose_folder, actions.choose, id="choose-folder"),
         MenuSeparator(),
         SubMenu(texts.default_folder_menu, _default_folder(config, recent_folders, texts, actions)),
         *((MenuSeparator(), SubMenu(texts.configuration_menu, configurations)) if configurations is not None else ()),

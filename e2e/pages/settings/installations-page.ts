@@ -27,6 +27,12 @@ const POLL_MS = 250;
  */
 export class InstallationsPage {
   readonly settings: SettingsWindow;
+  /** Once a server is stored: the machine whose agents' CLIs the page shows (options: machine ids, `local` first). */
+  readonly machine: Locator;
+  /** A server that is not connected: why, over its last data. */
+  readonly machineNote: Locator;
+  /** The installs table's label: "Found on this computer:" / "Found on build box:". */
+  readonly installsField: Locator;
   readonly agent: Locator;
   readonly rescan: Locator;
   readonly notInstalled: Locator;
@@ -56,6 +62,9 @@ export class InstallationsPage {
     this.settings = new SettingsWindow(app);
     this.window = this.settings.window;
     const id = (name: string): Locator => this.window.byId(name);
+    this.machine = id('versions-machine');
+    this.machineNote = id('versions-machine-note');
+    this.installsField = id('versions-installs-field');
     this.agent = id('versions-agent');
     this.rescan = id('versions-rescan');
     this.notInstalled = id('versions-not-installed');

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Subscriptions.Models;
 using AgentsTray.Protocol;
 
@@ -85,6 +86,8 @@ public static class BackendErrors
         return error switch
         {
             BackendException => null,
+            // A server without OpenSSL: the part refused instead of aborting the process.
+            MissingLibraryException => new BackendException(BackendErrorCode.Unsupported, error.Message, error),
             TokenProtectionException or CryptographicException or PlatformNotSupportedException =>
                 new BackendException(BackendErrorCode.TokenProtection, error.Message, error),
             IOException or UnauthorizedAccessException =>
@@ -97,6 +100,9 @@ public static class BackendErrors
                 new BackendException(BackendErrorCode.InvalidArgument, error.Message, error),
             // A file of the user's or a download that does not read as expected (an agent's settings, a version list).
             FormatException => new BackendException(BackendErrorCode.Failed, error.Message, error),
+            // The folder mappings: Mutagen's and git's own messages.
+            Core.Services.FolderSync.Models.MutagenException or Core.Services.FolderSync.Models.GitException =>
+                new BackendException(BackendErrorCode.Failed, error.Message, error),
             _ => null
         };
     }

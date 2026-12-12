@@ -4,9 +4,12 @@ using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
+using AgentsTray.Domain.Config.Machines;
+using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
+using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol.Models;
 
@@ -30,6 +33,9 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(ScriptFailure))]
 [JsonSerializable(typeof(HelperSilence))]
 [JsonSerializable(typeof(LaunchSettled))]
+[JsonSerializable(typeof(MachineProgress))]
+[JsonSerializable(typeof(MachinesChange))]
+[JsonSerializable(typeof(FoldersChange))]
 [JsonSerializable(typeof(JsonElement))]
 // The runner's connection (RunnerProtocol).
 [JsonSerializable(typeof(RunnerAttach))]
@@ -45,6 +51,17 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(RunnerFocusResult))]
 [JsonSerializable(typeof(RunnerStopResult))]
 // Results.
+[JsonSerializable(typeof(IReadOnlyList<Machine>))]
+[JsonSerializable(typeof(HostKeyOffer))]
+[JsonSerializable(typeof(IReadOnlyList<PublicKeyFile>))]
+[JsonSerializable(typeof(PublicKeyFile))]
+[JsonSerializable(typeof(MachineProbe))]
+[JsonSerializable(typeof(MachineRunOutcome))]
+[JsonSerializable(typeof(IReadOnlyList<FolderState>))]
+[JsonSerializable(typeof(FolderState))]
+[JsonSerializable(typeof(FolderMapOutcome))]
+[JsonSerializable(typeof(CopyRefs))]
+[JsonSerializable(typeof(RefMovesOutcome))]
 [JsonSerializable(typeof(AccountsChange))]
 [JsonSerializable(typeof(AgentFeed))]
 [JsonSerializable(typeof(AgentInstalls))]
@@ -53,6 +70,7 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(IReadOnlyList<SeedItem>))]
 [JsonSerializable(typeof(IReadOnlyList<string>))]
 [JsonSerializable(typeof(LaunchOutcome))]
+[JsonSerializable(typeof(LaunchCommand))]
 [JsonSerializable(typeof(LaunchAppsSnapshot))]
 [JsonSerializable(typeof(HelperInstallOutcome))]
 [JsonSerializable(typeof(SessionFocusOutcome))]
@@ -62,6 +80,14 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(VersionsSnapshot))]
 // Parameters.
 [JsonSerializable(typeof(AgentInstall))]
+[JsonSerializable(typeof(SetupLogin))]
+[JsonSerializable(typeof(SetupRequest))]
+[JsonSerializable(typeof(CleanData))]
+[JsonSerializable(typeof(FolderAnswers))]
+[JsonSerializable(typeof(FolderResolution))]
+[JsonSerializable(typeof(CopySetup))]
+[JsonSerializable(typeof(List<RefMove>))]
+[JsonSerializable(typeof(IReadOnlyList<RefMove>))]
 [JsonSerializable(typeof(AgentKind))]
 [JsonSerializable(typeof(AgentVersionPref))]
 [JsonSerializable(typeof(HistoryFolders))]
@@ -104,6 +130,10 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(LaunchOutcome.AppMissing))]
 [JsonSerializable(typeof(LaunchOutcome.HelperMissing))]
 [JsonSerializable(typeof(LaunchOutcome.Failed), TypeInfoPropertyName = "LaunchFailed")]
+[JsonSerializable(typeof(LaunchOutcome.FolderNotMapped))]
+[JsonSerializable(typeof(FolderMapOutcome.Review))]
+[JsonSerializable(typeof(FolderMapOutcome.Mapped))]
+[JsonSerializable(typeof(FolderMapOutcome.Refused))]
 [JsonSerializable(typeof(SessionStopOutcome.NotRunning))]
 [JsonSerializable(typeof(SessionStopOutcome.Stopped))]
 [JsonSerializable(typeof(SessionStopOutcome.Failed), TypeInfoPropertyName = "StopFailed")]

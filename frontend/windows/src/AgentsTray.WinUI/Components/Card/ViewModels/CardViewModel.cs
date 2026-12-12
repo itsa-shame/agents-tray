@@ -9,6 +9,7 @@ using AgentsTray.WinUI.Common;
 using AgentsTray.WinUI.Common.Platform;
 using AgentsTray.WinUI.Components.Card.Helpers;
 using AgentsTray.WinUI.Components.Card.Models;
+using AgentsTray.WinUI.Components.Machines.Helpers;
 using AgentsTray.WinUI.Components.History.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Components.Settings.ViewModels;
@@ -440,7 +441,7 @@ public sealed partial class CardViewModel : ObservableObject
     private IReadOnlyList<RecentItem> _recent = [];
     private IReadOnlyList<RecentSession> _recentSessions = [];
     private bool _searching;
-    private string? _selectedAccountId;
+    private string? _selectedKey;
     private string _sessionCount = "";
     private string _sessionSummary = "";
     private IReadOnlyList<SessionItem> _sessions = [];
@@ -464,7 +465,7 @@ public sealed partial class CardViewModel : ObservableObject
         SettingsInCard = settingsInCard;
         _rows = new RowCommands(
             new RelayCommand<AccountRow>(row => _ = actions.RemoveAccountAsync(row)),
-            new RelayCommand<SessionRow>(row => _ = actions.FocusAsync(row)),
+            new RelayCommand<SessionRow>(row => _ = FocusAsync(actions, row)),
             new RelayCommand<string>(actions.OpenFolder),
             new RelayCommand<SessionRow>(row => _ = actions.StopAsync(row)),
             new RelayCommand<RecentRow>(row =>
@@ -475,13 +476,14 @@ public sealed partial class CardViewModel : ObservableObject
             new RelayCommand<string>(SelectAccount),
             new RelayCommand<string>(id => TileMenuRequested?.Invoke(this, id)),
             new RelayCommand<string>(id => ConfigMenuRequested?.Invoke(this, id)),
-            new RelayCommand<RecentRow>(actions.TogglePinnedSession));
+            new RelayCommand<RecentRow>(actions.TogglePinnedSession),
+            new RelayCommand<SessionRow>(RequestFolder));
         Search = new SessionSearchViewModel(_rows, texts, CloseSearch);
         Settings = new SettingsViewModel(actions, texts, terminal, showHotkeys, CloseSettings);
         Search.FoldersRead += (_, _) => Settings.SetKnownFolders(KnownFolders());
         NewAgentCommand = new RelayCommand(() =>
         {
-            if (SelectedTile is { } tile) actions.NewAgent(tile, null);
+            if (SelectedTile is { IsAvailable: true } tile) actions.NewAgent(tile, null);
         });
         FoldersMenuCommand = new RelayCommand(() => FoldersMenuRequested?.Invoke(this, EventArgs.Empty));
         OpenSearchCommand = new RelayCommand(OpenSearch);
@@ -495,14 +497,14 @@ public sealed partial class CardViewModel : ObservableObject
         NextPageCommand = new RelayCommand(() => GoToPage(_tilePage + 1));
         _actions = actions;
         CancelAddCommand = new RelayCommand(CloseAdd);
-        GetTokenCommand = new RelayCommand(actions.OpenSetupToken);
+        GetTokenCommand = new RelayCommand(() => actions.OpenSetupToken(null));
         ConfirmAddCommand = new RelayCommand(async () => await ConfirmAddAsync(actions), () => !Busy);
     }
 
-    /// <summary>A tile's look as saved, for its menu.</summary>
-    public TileLook LookOf(string id)
+    /// <summary>A tile's look as saved, for its menu; <paramref name="key" /> is the tile's subscription key.</summary>
+    public TileLook LookOf(string key)
     {
-        return _looks.For(id);
+        return _looks.For(key);
     }
 
     /// <summary>The view menu: shows the subscriptions as <paramref name="view" /> and saves the choice.</summary>
@@ -524,13 +526,18 @@ public sealed partial class CardViewModel : ObservableObject
         FolderPinned = state.Config.PinnedFolder is not null;
         _view = state.Config.SubscriptionView;
         _looks = state.Config.Tiles;
-        var rows = AccountRows(snapshot, state, showAgent, LaunchApps);
-        var shown = rows.Where(row => !_looks.IsHidden(row.Id)).ToList();
+        var rows = AccountRows(snapshot, state, showAgent, LaunchApps, Machines);
+        var shown = rows.Where(row => !_looks.IsHidden(row.Key)).ToList();
         ShowAccounts(shown);
         HiddenTileCount = rows.Count - shown.Count;
         Raise(nameof(AllTilesHidden));
+        _attaching = FreshAttaches(snapshot);
         Sessions = snapshot.Sessions.Select(s =>
-            new SessionItem(CardRows.Session(s, texts, accounts, showAgent, snapshot.Now), _rows, texts)).ToList();
+            new SessionItem(CardRows.Session(s, texts, accounts, showAgent, snapshot.Now,
+                FolderMarks.MappingOf(Folders, s), MachineNameOf(s.MachineId)) with
+            {
+                Attaching = s.IsDetached && _attaching.ContainsKey(AttachKey(s.MachineId, s.Pid))
+            }, _rows, texts)).ToList();
         SessionCount = Sessions.Count > 0 ? Sessions.Count.ToString(CultureInfo.InvariantCulture) : "";
         var working = snapshot.Sessions.Count(s => s.Working);
         SessionSummary = texts.SessionSummary(working, snapshot.Sessions.Count - working);
@@ -546,14 +553,16 @@ public sealed partial class CardViewModel : ObservableObject
         Recent = RecentList.Compose(_recentSessions, state.Config.PinnedSessions, running,
                 RecentSessionCount)
             .Select(entry =>
-                new RecentItem(CardRows.Recent(entry.Session, texts, snapshot.Now, showAgent, entry.IsPinned, accounts),
+                new RecentItem(CardRows.Recent(entry.Session, texts, snapshot.Now, showAgent, entry.IsPinned, accounts,
+                        new RecentPlaces(Folders, Machines)),
                     _rows, texts))
             .ToList();
         Search.ApplyConfig(state.Config.History, state.Config.PinnedSessions, accounts);
         Settings.SetKnownFolders(KnownFolders());
 
-        // The settings list every subscription, hidden tiles too (that is where they come back).
-        Settings.Apply(state, rows, snapshot.Installed, snapshot.SignedIn);
+        // The settings list every subscription, hidden tiles too (that is where they come back); each page takes the
+        // machines it shows.
+        Settings.Apply(state, rows, snapshot);
     }
 
     public void CloseSearch()
@@ -568,15 +577,21 @@ public sealed partial class CardViewModel : ObservableObject
     }
 
     /// <summary>A tile's menu: hides the tile at once (the next refresh drops it from the card).</summary>
-    public void HideTile(string id)
+    public void HideTile(string key)
     {
-        _actions?.SetTileLook(id, LookOf(id) with { Hidden = true });
+        if (TileOf(key) is { } tile) _actions?.SetTileLook(tile.MachineId, tile.Id, LookOf(key) with { Hidden = true });
     }
 
     /// <summary>A tile's menu: its background.</summary>
-    public void SetTileColor(string id, TileColor color)
+    public void SetTileColor(string key, TileColor color)
     {
-        _actions?.SetTileLook(id, LookOf(id) with { Color = color });
+        if (TileOf(key) is { } tile) _actions?.SetTileLook(tile.MachineId, tile.Id, LookOf(key) with { Color = color });
+    }
+
+    /// <summary>The tile of a subscription key (<see cref="AccountRow.Key" />); null when it is not on the card.</summary>
+    public AccountRow? TileOf(string key)
+    {
+        return Accounts.FirstOrDefault(item => item.Row.Key == key)?.Row;
     }
 
     /// <summary>The view menu: every hidden tile back.</summary>
@@ -603,31 +618,42 @@ public sealed partial class CardViewModel : ObservableObject
     }
 
     /// <summary>
-    ///     Every subscription of every installed agent (its executable found), Claude's first; an agent that is not installed
-    ///     shows none, whatever subscriptions it has. A main subscription that is not signed in yet shows too: "New agent" on
-    ///     it starts the agent, which asks for the sign-in. A subscription is the default when its agent is the default agent
-    ///     and it is that agent's default subscription.
+    ///     Every subscription of every agent installed on its machine (its executable found there), Claude's first, this
+    ///     computer's before a server's; an agent that is not installed shows none, whatever subscriptions it has. A main
+    ///     subscription that is not signed in yet shows too: "New agent" on it starts the agent, which asks for the sign-in.
+    ///     A subscription is the default when its agent is the default agent and it is that agent's default subscription.
+    ///     What a tile shows of a server's subscription comes from that server (its usage, plan and configurations).
     /// </summary>
     /// <param name="apps">The launch methods found (each tile's icon); null while they are not known.</param>
     private static List<AccountRow> AccountRows(SessionsSnapshot snapshot, IBackendState state, bool showAgent,
-        LaunchAppsSnapshot? apps)
+        LaunchAppsSnapshot? apps, IReadOnlyList<Domain.Config.Machines.Machine> machines)
     {
         var texts = state.Texts;
         var accounts = state.Accounts;
         var defaultAgent = AgentKinds.LaunchDefault(state.Config.DefaultAgent, snapshot.Installed);
         return AgentKinds.All
-            .Where(snapshot.Installed.Contains)
             .SelectMany(accounts.Of)
+            .Where(account => snapshot.InstalledOn(account.MachineId).Contains(account.Agent))
             .Select(account =>
             {
-                var usage = snapshot.Usage.GetValueOrDefault(account.Id);
-                var plan = account.Agent == AgentKind.Claude ? account.IsMain ? snapshot.MainPlan : null : usage?.Plan;
-                var isDefault = defaultAgent == account.Agent && account.Id == accounts.DefaultFor(account.Agent).Id;
-                var config = state.Config.LaunchConfigs.For(account.Agent).ForSubscription(account.Id)?.Name ?? "";
+                var usage = snapshot.UsageOf(account);
+                var plan = account.Agent == AgentKind.Claude
+                    ? account.IsMain ? snapshot.MainPlanOf(account.MachineId) : null
+                    : usage?.Plan;
+                var isDefault = defaultAgent == account.Agent && account.Key == accounts.DefaultFor(account.Agent).Key;
+                var config = state.LaunchConfigsOf(account.MachineId, account.Agent).ForSubscription(account.Id)?.Name ??
+                             "";
                 var app = apps?.Find(apps.Resolve(
-                    state.Config.LaunchMethods.ForSubscription(account.Agent, account.Id)));
-                return CardRows.Account(account, plan, usage, isDefault, texts, snapshot.Now, showAgent) with
+                    state.Config.LaunchMethods.ForSubscription(account.Agent, account.Key)));
+                var machine = machines.FirstOrDefault(item => item.Id == account.MachineId);
+                return CardRows.Account(account, plan, usage, isDefault, texts, snapshot.Now, showAgent,
+                    machine?.Name ?? "") with
                 {
+                    SignInFirst = CardRows.SignsInFirst(account, snapshot),
+                    IsAvailable = account.IsLocal || MachineStates.IsAvailable(machine),
+                    UnavailableText = account.IsLocal || MachineStates.IsAvailable(machine) || machine is null
+                        ? ""
+                        : MachineStates.UnavailableText(machine, texts),
                     ConfigName = config,
                     ConfigTip = config.Length > 0
                         ? string.Format(CultureInfo.InvariantCulture, texts.ConfigurationTip, config)
@@ -646,15 +672,17 @@ public sealed partial class CardViewModel : ObservableObject
     /// </summary>
     private void ShowAccounts(IReadOnlyList<AccountRow> rows)
     {
-        var selected = rows.FirstOrDefault(row => row.Id == _selectedAccountId) ??
+        var selected = rows.FirstOrDefault(row => row.Key == _selectedKey) ??
                        rows.FirstOrDefault(row => row.IsDefault) ?? rows.FirstOrDefault();
-        var selectionMoved = selected?.Id != _selectedAccountId;
-        _selectedAccountId = selected?.Id;
+        var selectionMoved = selected?.Key != _selectedKey;
+        _selectedKey = selected?.Key;
 
         var layout = TileLayout.For(rows.Count, ViewFor(rows.Count));
         var icons = layout.Mode == TileMode.TwoRows;
-        Accounts = rows.Select(row => new AccountItem(row, row.Id == _selectedAccountId, _rows, T)
-            { Icon = icons, Tint = _looks.For(row.Id).Color }).ToList();
+        Accounts = rows.Select(row => new AccountItem(row, row.Key == _selectedKey, _rows, T)
+        {
+            Icon = icons, Tint = _looks.For(row.Key).Color, Progress = LaunchProgressOf(row)
+        }).ToList();
         if (selectionMoved || layout.Mode != TileMode)
             _tilePage = selected is null ? 0 : layout.PageOf(rows.ToList().IndexOf(selected));
 
@@ -667,9 +695,14 @@ public sealed partial class CardViewModel : ObservableObject
             : [];
         ListTiles = layout.Mode == TileMode.List ? FilterTiles(Accounts) : [];
         TileMode = layout.Mode;
-        // The tile's launch configuration shows after the subscription (none: nothing).
-        NewAgentTip = selected is null ? DefaultFolder : $"{selected.LaunchName} · {DefaultFolder}";
+        // The tile's launch configuration shows after the subscription (none: nothing); a server's that cannot be
+        // reached says why instead.
+        NewAgentTip = selected is null ? DefaultFolder
+            : selected.IsAvailable ? $"{selected.LaunchName} · {DefaultFolder}"
+            : selected.UnavailableText;
         LaunchName = selected?.LaunchName ?? "";
+        CanStartAgent = selected is { IsAvailable: true };
+        ShowLaunchNote(selected);
     }
 
     /// <summary>
@@ -702,9 +735,9 @@ public sealed partial class CardViewModel : ObservableObject
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    private void SelectAccount(string id)
+    private void SelectAccount(string key)
     {
-        _selectedAccountId = id;
+        _selectedKey = key;
         ShowAccounts(Accounts.Select(item => item.Row).ToList());
     }
 
@@ -744,7 +777,7 @@ public sealed partial class CardViewModel : ObservableObject
         Busy = true;
         try
         {
-            AddError = await actions.AddAccountAsync(AccountName, AccountToken);
+            AddError = await actions.AddAccountAsync(null, AccountName, AccountToken);
             if (AddError is null) CloseAdd();
         }
         finally

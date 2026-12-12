@@ -99,10 +99,10 @@ public sealed class MacTerminalCommands : ITerminalCommands
         "end run"
     ];
 
-    public ProcessStartSpec ForAgent(LaunchRequest request, string cliPath, TerminalTarget target)
+    public ProcessStartSpec ForAgent(LaunchRequest request, string cliPath, TerminalTarget target, ServerRun? server = null)
     {
         TerminalCommands.RequireFullPath(HostOs.MacOS, cliPath, nameof(cliPath));
-        var run = TerminalCommands.RunArguments(HostOs.MacOS, request);
+        var run = TerminalCommands.RunArguments(HostOs.MacOS, request, server);
         var command =
             $"{ClearScreen} && cd {ShellQuote.Posix(request.Folder)} && exec {ShellQuote.Posix(cliPath)} {ShellQuote.Join(run)}";
         return Osa(command);
@@ -148,6 +148,15 @@ public sealed class MacTerminalCommands : ITerminalCommands
         return Osa(
             $"{ClearScreen} && cd {ShellQuote.Posix(request.Folder)} && exec {ShellQuote.Posix(cliPath)} {ShellQuote.Join(arguments)}",
             ScriptClosingWhenDone);
+    }
+
+    public ProcessStartSpec ForCommand(string program, IReadOnlyList<string> arguments, string folder, bool keepWindow)
+    {
+        TerminalCommands.RequireFullPath(HostOs.MacOS, program, nameof(program));
+        TerminalCommands.RequireFullPath(HostOs.MacOS, folder, nameof(folder));
+        var command =
+            $"{ClearScreen} && cd {ShellQuote.Posix(folder)} && exec {ShellQuote.Posix(program)} {ShellQuote.Join(arguments)}";
+        return keepWindow ? Osa(command) : Osa(command, ScriptClosingWhenDone);
     }
 
     /// <summary>The window of the tab on <paramref name="tty" />, closed once its run has ended (<see cref="CloseTtyWhenDone" />).</summary>

@@ -1,22 +1,33 @@
 using AgentsTray.Backend.Errors;
+using AgentsTray.Backend.Machines;
 using AgentsTray.Core.Services.Settings;
+using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Sessions;
+using AgentsTray.Protocol;
 using AgentsTray.Protocol.Api;
 
 namespace AgentsTray.Backend.Api;
 
 /// <summary>
 ///     The settings API over the settings service: each change saved, then published, on the caller's thread (as the
-///     state's changes were before); a failed save is a <see cref="AgentsTray.Protocol.BackendException" />.
+///     state's changes were before); a failed save is a <see cref="AgentsTray.Protocol.BackendException" />. How a
+///     server's tile looks, where it launches and the pins of its sessions are the local user's choices, saved here by the
+///     subscription's key (the machine must be stored); a server's launch-configuration choices and version choices live
+///     in its own database, so those calls go to its backend (<see cref="MachineRouter" />).
 /// </summary>
-public sealed class SettingsApi(ISettingsService settings) : ISettingsApi
+public sealed class SettingsApi(ISettingsService settings, MachineRouter router) : ISettingsApi
 {
+    /// <summary>The draft's launch configurations are this computer's, or nothing of it is saved.</summary>
     public Task ApplyAsync(SettingsDraft draft)
     {
-        return Change(() => settings.Apply(draft));
+        var configs = draft.Launch?.Agents.Values ?? [];
+        return configs.Any(agent => !MachineRouter.IsLocal(agent.MachineId))
+            ? Task.FromException(new BackendException(BackendErrorCode.MachineUnavailable,
+                "The settings draft holds this computer's launch configurations only."))
+            : Change(() => settings.Apply(draft));
     }
 
     public Task SetLanguageAsync(Language language)
@@ -34,9 +45,9 @@ public sealed class SettingsApi(ISettingsService settings) : ISettingsApi
         return Change(() => settings.SetHotkey(action, hotkey));
     }
 
-    public Task SetTileLookAsync(string id, TileLook look)
+    public Task SetTileLookAsync(string? machineId, string id, TileLook look)
     {
-        return Change(() => settings.SetTileLook(id, look));
+        return OnStored(machineId, () => settings.SetTileLook(SubscriptionKeys.Of(machineId, id), look));
     }
 
     public Task ShowAllTilesAsync()
@@ -64,24 +75,34 @@ public sealed class SettingsApi(ISettingsService settings) : ISettingsApi
         return Change(() => settings.SetHistoryFolders(folders));
     }
 
+    /// <summary>A pin keeps its session's machine.</summary>
     public Task TogglePinnedSessionAsync(RecentSession session)
     {
-        return Change(() => settings.TogglePinnedSession(session));
+        return OnStored(session.MachineId, () => settings.TogglePinnedSession(session));
     }
 
-    public Task SetSubscriptionConfigAsync(AgentKind agent, string accountId, string? choice)
+    public Task SetSubscriptionConfigAsync(string? machineId, AgentKind agent, string accountId, string? choice)
     {
-        return Change(() => settings.SetSubscriptionConfig(agent, accountId, choice));
+        return router.Route(machineId, () => Change(() => settings.SetSubscriptionConfig(agent, accountId, choice)),
+            (server, _) => server.Settings.SetSubscriptionConfigAsync(null, agent, accountId, choice));
     }
 
-    public Task SetSubscriptionLaunchAsync(AgentKind agent, string accountId, string? appId)
+    public Task SetSubscriptionLaunchAsync(string? machineId, AgentKind agent, string accountId, string? appId)
     {
-        return Change(() => settings.SetSubscriptionLaunch(agent, accountId, appId));
+        return OnStored(machineId,
+            () => settings.SetSubscriptionLaunch(agent, SubscriptionKeys.Of(machineId, accountId), appId));
     }
 
-    public Task SetVersionPrefAsync(AgentKind agent, AgentVersionPref pref)
+    public Task SetVersionPrefAsync(string? machineId, AgentKind agent, AgentVersionPref pref)
     {
-        return Change(() => settings.SetVersionPref(agent, pref));
+        return router.Route(machineId, () => Change(() => settings.SetVersionPref(agent, pref)),
+            (server, _) => server.Settings.SetVersionPrefAsync(null, agent, pref));
+    }
+
+    /// <summary>A local choice about a machine: this computer, or a stored server (connected or not).</summary>
+    private Task OnStored(string? machineId, Action change)
+    {
+        return router.Unknown(machineId) is { } unknown ? Task.FromException(unknown) : Change(change);
     }
 
     private static Task Change(Action change)

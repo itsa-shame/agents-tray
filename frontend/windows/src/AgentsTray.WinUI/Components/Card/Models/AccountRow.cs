@@ -1,4 +1,6 @@
+using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Sessions;
@@ -28,6 +30,44 @@ public sealed record AccountRow(
 
     public AgentKind Agent { get; init; } = AgentKind.Claude;
 
+    /// <summary>The machine of the subscription; null = this computer. Calls about it name it.</summary>
+    public string? MachineId { get; init; }
+
+    /// <summary>
+    ///     A server's main Codex or Antigravity subscription whose agent that server's scan does not list as signed in:
+    ///     "New agent" runs the agent's own sign-in there (Codex's device sign-in through <c>ssh -t</c>), since its
+    ///     browser sign-in cannot reach the server (<see cref="Helpers.CardRows.SignsInFirst" />).
+    /// </summary>
+    public bool SignInFirst { get; init; }
+
+    /// <summary>
+    ///     The subscription across machines (<see cref="SubscriptionKeys" />: its id on this computer): what the card keys
+    ///     the tile, its look, its selection and its launch method by.
+    /// </summary>
+    public string Key => SubscriptionKeys.Of(MachineId, Id);
+
+    public bool IsLocal => MachineIds.IsLocal(MachineId);
+
+    public bool IsServer => !IsLocal;
+
+    /// <summary>A server's name (the tile's machine mark, its tooltip, the launch line); empty for this computer.</summary>
+    public string MachineName { get; init; } = "";
+
+    /// <summary>
+    ///     The machine can be reached now: this computer, or a connected server. A server's tile that is not is drawn
+    ///     faint and "New agent" waits for it (<see cref="UnavailableText" /> says why).
+    /// </summary>
+    public bool IsAvailable { get; init; } = true;
+
+    /// <summary>"build box is not connected: unreachable"; empty while it is available.</summary>
+    public string UnavailableText { get; init; } = "";
+
+    /// <summary>The name the settings' lists show: a server's with its machine, "Main (build box)".</summary>
+    public string ListName => MachineName.Length > 0 ? $"{Name} ({MachineName})" : Name;
+
+    /// <summary>"Runs on build box" in the tooltip; empty for this computer.</summary>
+    public string MachineTip { get; init; } = "";
+
     /// <summary>The plan alone ("Max 5x", "token", "Plus"), without the agent <see cref="Plan" /> may carry.</summary>
     public string PlanName { get; init; } = "";
 
@@ -56,7 +96,8 @@ public sealed record AccountRow(
     ///     when there is one ("Claude · Work · Plan").
     /// </summary>
     public string LaunchName =>
-        AgentKinds.DisplayName(Agent) + Separator + Name + (HasConfig ? Separator + ConfigName : "");
+        AgentKinds.DisplayName(Agent) + Separator + Name + (HasConfig ? Separator + ConfigName : "") +
+        (MachineName.Length > 0 ? Separator + MachineName : "");
 
     public LimitRow? FiveHour =>
         Limits.FirstOrDefault(limit => limit.Group is null && limit.Window == LimitWindow.FiveHour);
@@ -97,6 +138,8 @@ public sealed record AccountRow(
                         ? $"{ring.Label} {ring.PercentText}"
                         : $"{ring.Label} {ring.PercentText} ({ring.Group})"));
             var tip = rings.Length > 0 ? title + "\n" + rings : title;
+            tip = MachineTip.Length > 0 ? tip + "\n" + MachineTip : tip;
+            tip = UnavailableText.Length > 0 ? tip + "\n" + UnavailableText : tip;
             tip = ConfigTip.Length > 0 ? tip + "\n" + ConfigTip : tip;
             return LaunchTip.Length > 0 ? tip + "\n" + LaunchTip : tip;
         }
@@ -108,10 +151,10 @@ public sealed record AccountRow(
 
     public bool HasPlan => Plan.Length > 0;
 
-    /// <summary>"New agent" with this tile selected: its agent, on this subscription.</summary>
+    /// <summary>"New agent" with this tile selected: its agent, on this subscription; its sign-in first where it needs one.</summary>
     public LaunchRequest NewAgentRequest(string folder)
     {
-        return new LaunchRequest(folder, Id, null, Agent);
+        return new LaunchRequest(folder, Id, null, Agent, SignInFirst) { MachineId = MachineId };
     }
 
     private LimitRow? Busiest(LimitWindow window)

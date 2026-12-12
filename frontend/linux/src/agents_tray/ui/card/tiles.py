@@ -12,7 +12,7 @@ from agents_tray.ui import paint
 from agents_tray.ui.app_icon import AppIcon
 from agents_tray.ui.automation import tag_model
 from agents_tray.ui.card.sessions import TipRegistry
-from agents_tray.ui.controls import AgentMarkView, ButtonKind, CardButton, Glyph, LimitRings, Ring, RingLevel
+from agents_tray.ui.controls import AgentMarkView, ButtonKind, CardButton, Glyph, LimitRings, Meter, Ring, RingLevel
 from agents_tray.ui.paint import Context
 from agents_tray.ui.theme import Theme
 from agents_tray.ui.widgets import Dot, hbox, label, margins, on_click, vbox
@@ -26,6 +26,9 @@ ICON_DOT_SIZE = 5
 CONFIG_MARK_SIZE = 9
 LAUNCH_ICON_SIZE = 12
 """The launch method's icon in a tile's top-right corner and at a list line's end."""
+MACHINE_MARK_SIZE = 12
+"""A server's mark in a tile's top-left corner (the launch method's icon takes the other one)."""
+TILE_CORNER_MARGIN = 3
 LIST_DISC_SIZE = 20
 LIST_MARK_SIZE = 14
 LIMIT_LABEL_COLUMN = 82
@@ -91,7 +94,7 @@ def details_view(theme: Theme, item: AccountItem) -> Gtk.Widget:
     """The selected subscription's details: name and plan; configuration, "Default", remove; its limit windows."""
     row = item.row
     page = vbox(0)
-    page.set_name(f"details:{row.id}")
+    page.set_name(f"details:{row.key}")
     tag_model(page, item)
     head = hbox(10)
     head.set_size_request(-1, 32)
@@ -106,7 +109,7 @@ def details_view(theme: Theme, item: AccountItem) -> Gtk.Widget:
         ButtonKind.TEXT,
         item.config_label,
         icons.CONFIG,
-        on_click=lambda: item.commands.config_menu(row.id),
+        on_click=lambda: item.commands.config_menu(row.key),
         tooltip=item.config_tip or None,
     )
     config.set_size_request(-1, -1)
@@ -132,6 +135,10 @@ def details_view(theme: Theme, item: AccountItem) -> Gtk.Widget:
         for group in row.limit_groups:
             grid.attach(_pool(group), group.column, group.grid_row, 1, 1)
         page.append(grid)
+    if not row.is_available and row.unavailable_text:
+        unavailable = label(row.unavailable_text, "at-caption", "at-caution", wrap=True)
+        unavailable.set_name("details-unavailable")
+        page.append(margins(unavailable, top=4))
     if row.has_no_data and row.no_data_text:
         page.append(margins(label(row.no_data_text, "at-caption", "at-tertiary", wrap=True), top=4))
     if row.has_updated:
@@ -171,7 +178,8 @@ def _text_tip(widget: Gtk.Widget, row: AccountRow, tips: TipRegistry | None) -> 
 
 def tile_view(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) -> Gtk.Widget:
     """A tile (76 square: rings 48, the name with the default's dot) or an icon (37: rings 30, a corner dot), the
-    launch method's icon in its top-right corner."""
+    launch method's icon in its top-right corner; a server's: its mark in the top-left one, faint while the server
+    cannot be reached, a bar at its foot while a launch from it waits for its folder's first copy."""
     row = item.row
     size = ICON_SIZE if item.icon else TILE_WIDTH
     content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1 if item.icon else 2)
@@ -183,7 +191,12 @@ def tile_view(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) 
     launch.set_halign(Gtk.Align.END)
     launch.set_valign(Gtk.Align.START)
     tile.add_overlay(launch)
-    tile.set_name(f"tile:{row.id}")
+    if item.show_machine_mark:
+        tile.add_overlay(_machine_mark())
+    if item.has_progress:
+        tile.add_overlay(_progress_bar(theme, item.progress_value))
+    tile.set_opacity(item.opacity)
+    tile.set_name(f"tile:{row.key}")
     tag_model(tile, item)
     tile.add_css_class("at-tile")
     tile.add_css_class("at-hover")
@@ -223,9 +236,30 @@ def tile_view(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) 
     bar.set_halign(Gtk.Align.CENTER)
     bar.set_opacity(1.0 if item.is_selected else 0.0)
     content.append(bar)
-    on_click(tile, lambda: item.commands.select_account(row.id))
-    on_click(tile, lambda: item.commands.tile_menu(row.id), button=3)
+    on_click(tile, lambda: item.commands.select_account(row.key))
+    on_click(tile, lambda: item.commands.tile_menu(row.key), button=3)
     return tile
+
+
+def _machine_mark() -> Gtk.Widget:
+    """A server's mark in the tile's top-left corner (`tile-machine`)."""
+    mark = Glyph(icons.SERVER, MACHINE_MARK_SIZE)
+    mark.set_name("tile-machine")
+    mark.add_css_class("at-tertiary")
+    mark.set_halign(Gtk.Align.START)
+    mark.set_valign(Gtk.Align.START)
+    margins(mark, TILE_CORNER_MARGIN, TILE_CORNER_MARGIN)
+    return mark
+
+
+def _progress_bar(theme: Theme, percent: float) -> Gtk.Widget:
+    """A launch's first copy to the server, at the tile's foot (`tile-progress`)."""
+    bar = Meter(theme)
+    bar.set_value(percent, False)
+    bar.set_name("tile-progress")
+    bar.set_valign(Gtk.Align.END)
+    margins(bar, TILE_CORNER_MARGIN, 0, TILE_CORNER_MARGIN, TILE_CORNER_MARGIN)
+    return bar
 
 
 def list_line(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) -> Gtk.Widget:
@@ -233,7 +267,7 @@ def list_line(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) 
     launch method's icon."""
     row = item.row
     line = hbox(8)
-    line.set_name(f"tile:{row.id}")
+    line.set_name(f"tile:{row.key}")
     tag_model(line, item)
     line.add_css_class("at-list-line")
     line.add_css_class("at-hover")
@@ -264,6 +298,6 @@ def list_line(theme: Theme, item: AccountItem, tips: TipRegistry | None = None) 
     launch = AppIcon(LAUNCH_ICON_SIZE, "tile-launch")
     launch.show_app(row.launch_app)
     line.append(launch)
-    on_click(line, lambda: item.commands.select_account(row.id))
-    on_click(line, lambda: item.commands.tile_menu(row.id), button=3)
+    on_click(line, lambda: item.commands.select_account(row.key))
+    on_click(line, lambda: item.commands.tile_menu(row.key), button=3)
     return line

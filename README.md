@@ -33,6 +33,9 @@ Linux: start agents, watch every subscription's limits and every running session
 - **History**: every finished session, searched by title, folder or prompt, a tab per project folder; a click
   resumes it.
 - **Installations**: every install of each agent, which one the tray starts, switching versions, freezing updates.
+- **Agents on a server**: an agent can run on a Debian or Ubuntu server reached over SSH, with its own sign-in there,
+  while the card shows its session and a local folder is kept in step with its copy on the server
+  ([below](#agents-on-a-server)).
 - The icon counts the running sessions. Limits and state come from what the agents already write or report: the app
   sends no requests of its own.
 
@@ -58,6 +61,59 @@ Linux: start agents, watch every subscription's limits and every running session
 <sub>Screenshots use made-up data. Claude, Codex and Antigravity are trademarks of their owners and only name the
 agent they belong to. The Claude mark comes from Simple Icons (CC0); the Codex and Antigravity marks are drawn for
 this project.</sub>
+
+## Agents on a server
+
+The agent's CLI, its sign-in and every request it makes stay on the server; this computer runs the terminal you see
+it in and the tray. Its session lives in tmux there, so closing the terminal, a lost connection or a sleeping laptop
+only detaches it.
+
+<img src="docs/screenshots/remote-machines-dark.png" alt="Settings › Machines with a server and its folders" width="480">
+<img src="docs/screenshots/remote-card-dark.png" alt="A server's subscription and session on the card" width="260">
+
+**The server** runs Debian 12+ or Ubuntu 22.04+ on x64 or arm64, with 2 GiB free under `/home`, and you can log in to
+it over SSH as root or as a user with `sudo`. Setting it up installs `tmux`, `git`, `bubblewrap`, `ca-certificates`,
+`curl`, `procps` and `libssl3` (and `sudo` when it is missing), creates the account `agents-tray` that owns
+everything and runs the agents, and adds a root helper with one `sudoers` rule for updates and cleaning. The server
+part (the tray's backend and CLI for Linux) travels inside the tray's own archive, about 77 MB of each. Nothing on
+the server listens on the network; this computer needs OpenSSH's client (built into Windows 10/11 and macOS).
+
+**Adding one**: Settings › Machines › **+**. Type the address, port and login, with a password, a key file, or "as in
+my SSH configuration"; confirm the server's host key; choose the key the tray will use from now on (one of
+`~/.ssh/*.pub`, or a new pair it makes there) and the agents to install; **Check**, then **Set up**. The password is
+used for this setup only and is never stored; after it, every connection is the account `agents-tray` with your key.
+Update appears when the server part is of another build than the tray; Clean removes what the tray installed, with
+check boxes for the sign-ins, transcripts and project copies; Remove only makes the tray forget the server.
+
+<img src="docs/screenshots/remote-add-check-dark.png" alt="Add machine: what the check found on the server" width="480">
+
+**Signing in** happens on the server, with each agent's own sign-in, in a terminal here through `ssh -t`: **+** on
+Settings › Subscriptions with the server picked in **Machine**, or **New agent** on the server's tile of an agent not
+signed in there yet (`claude setup-token`, `codex login --device-auth`; Antigravity asks on its first start). A server has its own subscriptions; the tray copies no token or sign-in folder between
+machines. The server is for your own agents: the providers' terms, including who may use an account and from where,
+apply there as they do on this computer.
+
+**Folders**: **New agent** on a server's tile starts in a local folder. The first time, a review shows what stays on
+this computer (what git ignores, and your own patterns) and how line endings are handled, then the folder is copied to
+`~/projects/` of the server account. From then on files go both ways, well under a second on a local network
+(Mutagen, downloaded on the first copy, 102 MB, checked against its pinned SHA-256), and branches and tags go by git;
+the index, stashes and worktrees stay on each side. A file or branch changed on both sides is shown on the card and
+in Settings › Machines with "keep this computer's" and "keep the server's"; the tray never merges.
+
+**Limits**: the agent on the server cannot reach this computer's MCP servers, browser, clipboard images or the ports of
+a dev server it starts. A `Host` alias of your `~/.ssh/config` is not resolved as the address: type the server's host
+name or IP address (your configuration's options for it still apply). In Windows Terminal and GNOME's terminals
+Shift+Enter sends the prompt inside the session's tmux; a new line is Ctrl+J (or `\` before Enter).
+
+**macOS Terminal**: the session takes the mouse, so Terminal's own selection does not work while mouse reporting is
+on. ⌘R (View › Allow Mouse Reporting) switches it off: a drag then selects and ⌘C copies; ⌘R again gives the mouse
+back to the agent (the wheel too). Option-drag does not select, and nothing reaches the Mac's clipboard from the
+session by itself (Terminal has no OSC 52). A new line in a prompt is Ctrl+J (or `\` before Enter): Shift+Enter
+sends the prompt, and Option+Enter adds no line (with "Use Option as Meta key" off it arrives as Enter, with it on it
+sends nothing). With that setting off, Terminal's default, Option+f and Option+b type `ƒ` and `∫` and Option+Backspace
+is a plain Backspace; with it on, Option+letter reaches the agent as an Alt key.
+
+More in the wiki: [Remote agents](../../wiki/Remote-agents).
 
 ## Install
 
@@ -109,10 +165,14 @@ The [wiki](../../wiki) has the details:
 | [Subscriptions](../../wiki/Subscriptions) | Several Claude, Codex and Antigravity accounts side by side |
 | [Installations](../../wiki/Installations) | Every install of each agent, which one the tray starts, versions, updates |
 | [Launch configurations](../../wiki/Launch-configurations) | Flags and variables per agent and per subscription, presets |
+| [Remote agents](../../wiki/Remote-agents) | Agents on a Debian or Ubuntu server: setup, sign-in, folders, sessions, cleaning |
 | [How it works](../../wiki/How-it-works) | Where sessions, limits and accounts come from; how agents are started and stopped |
 | [What agents send](../../wiki/What-agents-send) | The agents' own network traffic: hosts, sign-in, device ids |
 | [Configuration](../../wiki/Configuration) | The data folder, the command line |
 | [Troubleshooting](../../wiki/Troubleshooting) | Common problems and fixes |
+
+In the repository: [the architecture in two pictures](docs/architecture/README.md) (one computer, and an agent on a
+server) and [the backend's protocol](docs/protocol/README.md).
 
 ## From source
 

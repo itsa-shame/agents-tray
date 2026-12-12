@@ -51,14 +51,17 @@ public enum CardMenus {
     /// "Edit launch methods…". An IDE that lacks the plugin says so and opens the Method page on the tile's
     /// subscription, where the plugin is installed.
     public static func tileLaunch(_ apps: LaunchAppsSnapshot, methods: LaunchMethods, agent: AgentKind,
-                                  accountId: String, texts: Texts, actions: any CardActions) -> [MenuEntry]
+                                  machineId: String? = nil, accountId: String, texts: Texts,
+                                  actions: any CardActions) -> [MenuEntry]
     {
-        let choice = methods.choiceOf(agent, accountId)
-        let edit: @MainActor () -> Void = { actions.openMethods(agent: agent, accountId: accountId) }
+        let choice = methods.choiceOf(agent, SubscriptionKeys.of(machineId, accountId))
+        let edit: @MainActor () -> Void = {
+            actions.openMethods(agent: agent, accountId: SubscriptionKeys.of(machineId, accountId))
+        }
         var entries: [MenuEntry] = [
             .command(texts.methodDefault(texts.appName(apps, apps.resolve(methods.defaultId))), id: "launch-default",
                      isChecked: choice == nil) {
-                actions.setTileLaunch(agent: agent, accountId: accountId, appId: nil)
+                actions.setTileLaunch(machineId: machineId, agent: agent, accountId: accountId, appId: nil)
             },
             .separator
         ]
@@ -67,7 +70,7 @@ public enum CardMenus {
                 if app.lacksPlugin {
                     edit()
                 } else {
-                    actions.setTileLaunch(agent: agent, accountId: accountId, appId: app.id)
+                    actions.setTileLaunch(machineId: machineId, agent: agent, accountId: accountId, appId: app.id)
                 }
             }
         }
@@ -76,24 +79,25 @@ public enum CardMenus {
     }
 
     /// A tile's "Configuration": the agent's default, none, or one of its configurations (the tile's choice checked),
-    /// then "Edit configurations…".
-    public static func tileConfig(_ configs: AgentLaunchConfigs, agent: AgentKind, accountId: String, texts: Texts,
-                                  actions: any CardActions) -> [MenuEntry]
+    /// then "Edit configurations…". `configs` are the tile's machine's (a server's own for a server's subscription).
+    public static func tileConfig(_ configs: AgentLaunchConfigs, agent: AgentKind, machineId: String? = nil,
+                                  accountId: String, texts: Texts, actions: any CardActions) -> [MenuEntry]
     {
         let choice = configs.choiceOf(accountId)
         let defaultText = configs.defaultConfig.map { Texts.format(texts.agentDefaultChoice, $0.name) } ?? texts.agentDefaultNone
         var entries: [MenuEntry] = [
             .command(defaultText, isChecked: choice == nil) {
-                actions.setTileConfig(agent: agent, accountId: accountId, choice: nil)
+                actions.setTileConfig(machineId: machineId, agent: agent, accountId: accountId, choice: nil)
             },
             .command(texts.noConfiguration, isChecked: choice == AgentLaunchConfigs.noneChoice) {
-                actions.setTileConfig(agent: agent, accountId: accountId, choice: AgentLaunchConfigs.noneChoice)
+                actions.setTileConfig(machineId: machineId, agent: agent, accountId: accountId,
+                                      choice: AgentLaunchConfigs.noneChoice)
             }
         ]
         if !configs.items.isEmpty { entries.append(.separator) }
         entries += configs.items.map { item in
             .command(item.name, isChecked: choice == item.id) {
-                actions.setTileConfig(agent: agent, accountId: accountId, choice: item.id)
+                actions.setTileConfig(machineId: machineId, agent: agent, accountId: accountId, choice: item.id)
             }
         }
         entries += [.separator, .command(texts.editConfigurations) { actions.openSettings(.configurations) }]
@@ -110,7 +114,7 @@ public enum CardMenus {
                 switch agent {
                 case .claude: addClaude()
                 case _ where signedIn.contains(agent): actions.openFolderForm(agent)
-                default: actions.signIn(agent)
+                default: actions.signIn(agent, machineId: nil)
                 }
             }
         }
@@ -136,16 +140,16 @@ public enum CardMenus {
                             actions: any CardActions, launchMethods: [MenuEntry]? = nil) -> [MenuEntry]
     {
         [
-            .submenu(texts.configurationMenu, tileConfig(configs, agent: row.agent, accountId: row.id, texts: texts,
-                                                         actions: actions))
+            .submenu(texts.configurationMenu, tileConfig(configs, agent: row.agent, machineId: row.machineId,
+                                                         accountId: row.id, texts: texts, actions: actions))
         ] + (launchMethods.map { [MenuEntry.submenu(texts.launchMethodMenu, $0)] } ?? []) + [
             .separator,
             .command(texts.hideTile, id: "hide-tile") {
-                actions.setTileLook(row.id, TileLook(hidden: true, color: look.color))
+                actions.setTileLook(row, TileLook(hidden: true, color: look.color))
             },
             .submenu(texts.tileBackgroundMenu, TileColor.allCases.map { color in
                 .command(texts.tileColorName(color), id: "color:\(color.rawValue)", isChecked: look.color == color) {
-                    actions.setTileLook(row.id, TileLook(hidden: look.hidden, color: color))
+                    actions.setTileLook(row, TileLook(hidden: look.hidden, color: color))
                 }
             }),
             .separator,

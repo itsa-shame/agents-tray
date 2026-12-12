@@ -1,0 +1,18 @@
+{
+  "machineId": "build-server",
+  "localFolder": "/home/user/Projects/tools",
+  "serverFolder": "/home/agents-tray/projects/tools-a1b2c3d4",
+  "activity": "preparing",
+  "preparing": "download",
+  "progress": {
+    "files": 0,
+    "bytes": 41000000,
+    "totalBytes": 102386176
+  },
+  "conflicts": [],
+  "problems": [],
+  "gitIgnores": [],
+  "ignores": [],
+  "lineEndings": "none",
+  "repository": true
+}

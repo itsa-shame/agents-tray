@@ -14,22 +14,36 @@ hit when the selected page has none, and marks the hits on the page.
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from types import MappingProxyType
 
 from agents_tray.domain import draft as drafts
 from agents_tray.domain import hotkeys as hotkey_rules
+from agents_tray.domain import sessions
 from agents_tray.domain.text import trim
 from agents_tray.presentation.card.models import AccountRow
+from agents_tray.presentation.card.settings_port import PublishedState
 from agents_tray.presentation.settings import settings_search, settings_tree
 from agents_tray.presentation.settings.models import NO_MATCH, SettingsHighlight, SettingsMatch, highlight_from
 from agents_tray.presentation.settings.page_ids import SettingsPageId, TerminalSetting
 from agents_tray.presentation.settings.vm_support import NotifyingModel
 from agents_tray.presentation.shell.actions import SettingsActions
 from agents_tray.presentation.texts import Texts
-from agents_tray.protocol.models import AgentKind, AppConfig, Hotkeys, LaunchApp, SettingsDraft
+from agents_tray.protocol.models import (
+    AgentKind,
+    AppConfig,
+    Hotkeys,
+    LaunchApp,
+    Machine,
+    SessionsSnapshot,
+    SettingsDraft,
+    VersionChoices,
+)
 
 AGENT_ORDER: tuple[AgentKind, ...] = (AgentKind.CLAUDE, AgentKind.CODEX, AgentKind.ANTIGRAVITY)
 """The agents in the order the pages offer them (C#: AgentOrder)."""
+
+NO_SERVER_VERSIONS: Mapping[str, VersionChoices] = MappingProxyType({})
 
 
 class SettingsBase(NotifyingModel):
@@ -49,8 +63,15 @@ class SettingsBase(NotifyingModel):
         self._has_terminal_app = terminal == TerminalSetting.EMULATOR
         self._selected_page = settings_tree.first_page(self._nodes)
         self._config: AppConfig | None = None
+        self._state: PublishedState | None = None
+        self._scan: SessionsSnapshot | None = None
         self._draft: SettingsDraft = drafts.NONE
+        self._server_versions: Mapping[str, VersionChoices] = NO_SERVER_VERSIONS
+        """A server's drafted version choices by its id (this computer's are in the draft), saved by OK or Apply."""
+        self._all_machines: tuple[Machine, ...] = ()
+        self._servers: tuple[Machine, ...] = ()
         self._tiles: tuple[AccountRow, ...] = ()
+        """Every subscription of every machine (hidden tiles too): this computer's, then each server's."""
         self._installed: tuple[AgentKind, ...] = ()
         self._signed_in: tuple[AgentKind, ...] = ()
         self._data_folder = ""
@@ -74,8 +95,8 @@ class SettingsBase(NotifyingModel):
 
     @property
     def can_apply(self) -> bool:
-        """Something is drafted and nothing blocks saving it: Apply is enabled."""
-        return not drafts.is_empty(self._draft) and self.can_save
+        """Something is drafted (here or a server's version choices) and nothing blocks saving it: Apply is enabled."""
+        return (not drafts.is_empty(self._draft) or len(self._server_versions) > 0) and self.can_save
 
     @property
     def can_save(self) -> bool:
@@ -84,8 +105,8 @@ class SettingsBase(NotifyingModel):
 
     @property
     def _saved_default_id(self) -> str | None:
-        """The default tile as saved (the card marks it); the draft's choice is compared with it."""
-        return next((tile.id for tile in self._tiles if tile.is_default), None)
+        """The default tile's subscription key as saved (the card marks it); the draft's choice is compared with it."""
+        return next((tile.key for tile in self._tiles if tile.is_default), None)
 
     @property
     def _shown_default_id(self) -> str | None:
@@ -106,8 +127,16 @@ class SettingsBase(NotifyingModel):
         self._draft = drafts.against(changed, config, self._saved_default_id) if config is not None else changed
         self._show_settings()
 
-    def _tile(self, account_id: str) -> AccountRow | None:
-        return next((tile for tile in self._tiles if tile.id == account_id), None)
+    def _installed_on(self, machine_id: str) -> tuple[AgentKind, ...]:
+        """The agents a server has, as the card's last scan found them; none before a scan."""
+        return sessions.installed_on(self._scan, machine_id) if self._scan is not None else ()
+
+    def _signed_in_on(self, machine_id: str) -> tuple[AgentKind, ...]:
+        return sessions.signed_in_on(self._scan, machine_id) if self._scan is not None else ()
+
+    def _tile(self, key: str) -> AccountRow | None:
+        """A subscription by its key (its id on this computer, `machine/id` on a server)."""
+        return next((tile for tile in self._tiles if tile.key == key), None)
 
     # The search.
 
@@ -140,7 +169,7 @@ class SettingsBase(NotifyingModel):
 
     def _update_search(self) -> None:
         """Runs the search over what the pages show now, then rebuilds the navigation and the marked rows."""
-        agents = tuple((tile.id, tile.launch_name) for tile in self._tiles)
+        agents = tuple((tile.key, tile.launch_name) for tile in self._tiles)
         entries = settings_search.index(self._nodes, agents, self._shown_hotkeys)
         had_results = self.has_results
         self._match = settings_search.match(self._nodes, entries, self._query)
@@ -218,4 +247,24 @@ class SettingsBase(NotifyingModel):
 
     def _found_or_all_agents(self) -> tuple[AgentKind, ...]:
         """The agents found, else every agent (version data)."""
+        raise NotImplementedError
+
+    def _machine_note(self, machine_id: str | None) -> str:
+        """A server that is not connected: its note; "" otherwise (machines)."""
+        raise NotImplementedError
+
+    def _show_machine_options(self) -> None:
+        """The machine selects' options, this computer first (machines)."""
+        raise NotImplementedError
+
+    def _machines_cancel_editing(self) -> bool:
+        """Esc on the Machines page: a rename stops (machines)."""
+        raise NotImplementedError
+
+    def choose_subscriptions_machine(self, machine_id: str) -> None:
+        """The Subscriptions page's machine select (subscriptions)."""
+        raise NotImplementedError
+
+    def _choose_version_machine(self, machine_id: str) -> None:
+        """The Installations page shows another machine (versions)."""
         raise NotImplementedError

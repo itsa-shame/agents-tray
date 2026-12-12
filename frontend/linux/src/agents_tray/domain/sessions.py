@@ -11,17 +11,21 @@ from datetime import datetime
 from agents_tray.domain import pinned
 from agents_tray.domain.text import cut, trim
 from agents_tray.protocol.models import (
+    Account,
     AccountUsage,
     ActiveSession,
+    AgentKind,
     LimitWindow,
     PinnedSession,
     RecentSession,
+    ServerScan,
     SessionsQuery,
     SessionsSnapshot,
     SessionStatus,
     SessionStop,
     UsageWindow,
     WindowState,
+    is_local_machine,
 )
 
 DEFAULT_RECENT_SESSIONS = 5
@@ -48,6 +52,11 @@ def working(session: ActiveSession) -> bool:
     return session.status == SessionStatus.BUSY
 
 
+def is_detached(session: ActiveSession) -> bool:
+    """ActiveSession.IsDetached: a server's session waits on its server for a terminal to attach (detached)."""
+    return session.detached is True
+
+
 def folder_name(session: ActiveSession | RecentSession) -> str:
     """ActiveSession.FolderName / RecentSession.FolderName: the name of the session's folder."""
     return folder_name_of(session.cwd)
@@ -63,7 +72,11 @@ def folder_name_of(path: str) -> str:
 def session_stop_of(session: ActiveSession) -> SessionStop:
     """SessionStop.Of: the running session to stop, checked to be the same process the card showed."""
     return SessionStop(
-        pid=session.pid, proc_start=session.proc_start, started_at=session.started_at, session_id=session.session_id
+        pid=session.pid,
+        proc_start=session.proc_start,
+        started_at=session.started_at,
+        session_id=session.session_id,
+        machine_id=session.machine_id,
     )
 
 
@@ -79,6 +92,7 @@ def to_pinned_session(session: RecentSession) -> PinnedSession:
         title=cut(session.title, pinned.MAX_TITLE_LENGTH),
         cwd=session.cwd,
         last_activity=session.last_activity,
+        machine_id=None if is_local_machine(session.machine_id) else session.machine_id,
     )
 
 
@@ -102,6 +116,7 @@ def recent_from(pin: PinnedSession) -> RecentSession:
         agent=pin.agent,
         account_id=pin.account_id,
         prompt_text="",
+        machine_id=pin.machine_id,
     )
 
 
@@ -144,6 +159,41 @@ def _find(usage: AccountUsage, window: LimitWindow) -> WindowState | None:
 # SessionsSnapshot
 
 
+def server_of(snapshot: SessionsSnapshot, machine_id: str | None) -> ServerScan | None:
+    """SessionsSnapshot.ServerOf: the server's part; None for this computer and for a server not in the scan."""
+    if is_local_machine(machine_id):
+        return None
+    return next((server for server in snapshot.servers if server.machine_id == machine_id), None)
+
+
+def installed_on(snapshot: SessionsSnapshot, machine_id: str | None) -> tuple[AgentKind, ...]:
+    """The agents installed on `machine_id` (None = this computer; none for a server not in the scan)."""
+    if is_local_machine(machine_id):
+        return snapshot.installed
+    server = server_of(snapshot, machine_id)
+    return server.installed if server is not None else ()
+
+
+def signed_in_on(snapshot: SessionsSnapshot, machine_id: str | None) -> tuple[AgentKind, ...]:
+    if is_local_machine(machine_id):
+        return snapshot.signed_in
+    server = server_of(snapshot, machine_id)
+    return server.signed_in if server is not None else ()
+
+
+def usage_for(snapshot: SessionsSnapshot, account: Account) -> AccountUsage | None:
+    """SessionsSnapshot.UsageOf: the subscription's limits, by its key."""
+    return snapshot.usage.get(account.key)
+
+
+def main_plan_of(snapshot: SessionsSnapshot, machine_id: str | None) -> str | None:
+    """The plan of a main Claude subscription: this computer's from main_plan, a server's from its part."""
+    if is_local_machine(machine_id):
+        return snapshot.main_plan
+    server = server_of(snapshot, machine_id)
+    return server.main_plan if server is not None else None
+
+
 def any_agent(snapshot: SessionsSnapshot) -> bool:
-    """Whether any agent finds its executable: without one the card offers the Installations page."""
-    return len(snapshot.installed) > 0
+    """Whether any agent finds its executable, here or on a server: without one the card offers Installations."""
+    return len(snapshot.installed) > 0 or any(len(server.installed) > 0 for server in snapshot.servers)

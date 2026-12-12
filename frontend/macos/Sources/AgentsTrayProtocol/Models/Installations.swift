@@ -44,14 +44,16 @@ public struct AgentInstall: WireModel {
     public let version: String?
     public let keptVersions: [String]
     public let packageId: String?
+    public let machineId: String?
 
-    public init(agent: AgentKind, method: InstallMethod, executable: String, version: String? = nil, keptVersions: [String] = [], packageId: String? = nil) {
+    public init(agent: AgentKind, method: InstallMethod, executable: String, version: String? = nil, keptVersions: [String] = [], packageId: String? = nil, machineId: String? = nil) {
         self.agent = agent
         self.method = method
         self.executable = executable
         self.version = version
         self.keptVersions = keptVersions
         self.packageId = packageId
+        self.machineId = machineId
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -61,6 +63,7 @@ public struct AgentInstall: WireModel {
         case version
         case keptVersions
         case packageId
+        case machineId
     }
 
     public init(from decoder: any Decoder) throws {
@@ -71,6 +74,7 @@ public struct AgentInstall: WireModel {
         version = try container.decodeIfPresent(String.self, forKey: .version)
         keptVersions = try container.decodeIfPresent([String].self, forKey: .keptVersions) ?? []
         packageId = try container.decodeIfPresent(String.self, forKey: .packageId)
+        machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -81,6 +85,7 @@ public struct AgentInstall: WireModel {
         try container.encodeIfPresent(version, forKey: .version)
         try container.encode(keptVersions, forKey: .keptVersions)
         try container.encodeIfPresent(packageId, forKey: .packageId)
+        try container.encodeIfPresent(machineId, forKey: .machineId)
     }
 }
 
@@ -90,12 +95,14 @@ public struct AgentInstalls: WireModel {
     public let installs: [AgentInstall]
     public let onPath: String?
     public let daemonVersion: String?
+    public let machineId: String?
 
-    public init(agent: AgentKind, installs: [AgentInstall] = [], onPath: String? = nil, daemonVersion: String? = nil) {
+    public init(agent: AgentKind, installs: [AgentInstall] = [], onPath: String? = nil, daemonVersion: String? = nil, machineId: String? = nil) {
         self.agent = agent
         self.installs = installs
         self.onPath = onPath
         self.daemonVersion = daemonVersion
+        self.machineId = machineId
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -103,6 +110,7 @@ public struct AgentInstalls: WireModel {
         case installs
         case onPath
         case daemonVersion
+        case machineId
     }
 
     public init(from decoder: any Decoder) throws {
@@ -111,6 +119,7 @@ public struct AgentInstalls: WireModel {
         installs = try container.decodeIfPresent([AgentInstall].self, forKey: .installs) ?? []
         onPath = try container.decodeIfPresent(String.self, forKey: .onPath)
         daemonVersion = try container.decodeIfPresent(String.self, forKey: .daemonVersion)
+        machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -119,6 +128,7 @@ public struct AgentInstalls: WireModel {
         try container.encode(installs, forKey: .installs)
         try container.encodeIfPresent(onPath, forKey: .onPath)
         try container.encodeIfPresent(daemonVersion, forKey: .daemonVersion)
+        try container.encodeIfPresent(machineId, forKey: .machineId)
     }
 }
 

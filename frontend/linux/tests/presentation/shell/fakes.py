@@ -28,11 +28,14 @@ from agents_tray.protocol.models import (
     AppConfig,
     BackendInfo,
     BackendWelcome,
+    FoldersChange,
     HelperSilence,
     Language,
     LaunchOutcomeStarted,
     LaunchRequest,
     LaunchSettled,
+    MachineProgress,
+    MachinesChange,
     PublishedState,
     ScriptFailure,
     SessionFocusOutcome,
@@ -98,7 +101,8 @@ def returns(value: object) -> Answer:
 
 class ScriptedBackend(RemoteBackend):
     """RemoteBackend's areas over a caller that records each call and answers from `answers` (by method), else with
-    a default: a started launch, an accepted change of the subscriptions, nothing for a setting."""
+    a default: a started launch (or attach), an accepted change of the subscriptions, no folder mappings, nothing for a
+    setting."""
 
     def __init__(self, app_config: AppConfig | None = None, accounts_state: AccountsState | None = None) -> None:
         published = PublishedState(
@@ -110,14 +114,19 @@ class ScriptedBackend(RemoteBackend):
         self.script_failed = Event[ScriptFailure]()
         self.helper_silent = Event[HelperSilence]()
         self.launch_settled = Event[LaunchSettled]()
+        self.machines_progress = Event[MachineProgress]()
+        self.machines_changed = Event[MachinesChange]()
+        self.folders_changed = Event[FoldersChange]()
         self.reconnected = Signal()
         self.calls: list[tuple[str, Params]] = []
         self.answers: dict[str, Answer] = {}
+        self.machines = api.MachinesApi(self._call)
         self.sessions = api.SessionsApi(self._call)
         self.subscriptions = api.SubscriptionsApi(self._call)
         self.settings = api.SettingsApi(self._call)
         self.installations = api.InstallationsApi(self._call)
         self.launch = api.LaunchApi(self._call)
+        self.folders = api.FoldersApi(self._call)
 
     def publish_accounts(self, state: AccountsState) -> None:
         """The backend's state.changed after a change of the subscriptions."""
@@ -140,7 +149,7 @@ class ScriptedBackend(RemoteBackend):
         return cast(T, answer(sent) if answer is not None else self._default(method))
 
     def _default(self, method: str) -> object:
-        if method.startswith("launch.") and method != api.LAUNCH_AUTOMATIC_TERMINAL:
+        if method == api.SESSIONS_ATTACH or (method.startswith("launch.") and method != api.LAUNCH_AUTOMATIC_TERMINAL):
             return LaunchOutcomeStarted()
         if method.startswith("subscriptions.") and method != api.SUBSCRIPTIONS_DELETE_FOLDER:
             return AccountsChange(value=self.state.accounts)
@@ -148,6 +157,8 @@ class ScriptedBackend(RemoteBackend):
             return SessionStopOutcomeStopped(ended=1, started=1)
         if method == api.SESSIONS_FOCUS:
             return SessionFocusOutcome(handled=False)
+        if method == api.FOLDERS_LIST:
+            return ()
         return None
 
 
@@ -221,10 +232,16 @@ class FakeDialogs:
         return self.confirm_answer
 
     async def choose(
-        self, owner: object, title: str, cancel: str, destruction: str | None, buttons: Sequence[str]
+        self,
+        owner: object,
+        title: str,
+        cancel: str,
+        destruction: str | None,
+        buttons: Sequence[str],
+        message: str = "",
     ) -> str | None:
         self.questions.append(
-            Question(owner, title, "", "", cancel, destruction, tuple(buttons), held=self._host.holding > 0)
+            Question(owner, title, message, "", cancel, destruction, tuple(buttons), held=self._host.holding > 0)
         )
         return self.choose_answer
 
@@ -238,6 +255,8 @@ class FakePlatform:
         self.picks: list[tuple[object | None, str, bool]] = []
         self.chord: KeyChord | None = None
         self.cancelled = 0
+        self.file_answer: str | None = None
+        self.file_picks: list[tuple[object | None, bool]] = []
 
     async def focus_session(self, pid: int) -> bool:
         self.focused.append(pid)
@@ -248,6 +267,10 @@ class FakePlatform:
     async def pick_folder(self, owner: object | None, initial: str) -> str | None:
         self.picks.append((owner, initial, self._host.holding > 0))
         return self.pick_answer
+
+    async def pick_file(self, owner: object | None) -> str | None:
+        self.file_picks.append((owner, self._host.holding > 0))
+        return self.file_answer
 
     async def record_hotkey(self) -> KeyChord | None:
         return self.chord

@@ -1,11 +1,16 @@
+using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 
 namespace AgentsTray.Domain.Launch.Methods;
 
-/// <summary>One subscription's own launch method: agent and subscription id.</summary>
+/// <summary>One subscription's own launch method: agent and subscription key (<see cref="SubscriptionKeys" />).</summary>
 public sealed record LaunchMethodKey(AgentKind Agent, string AccountId);
 
-/// <summary>A subscription's own launch method instead of the default (table launch_methods).</summary>
+/// <summary>
+///     A subscription's own launch method instead of the default (table launch_methods). <see cref="AccountId" /> is the
+///     subscription's key: its id on this computer, <c>&lt;machineId&gt;/&lt;id&gt;</c> for a server's, whose terminal is the
+///     local user's choice too.
+/// </summary>
 public sealed record LaunchMethodChoice(AgentKind Agent, string AccountId, string AppId)
 {
     public LaunchMethodKey Key => new(Agent, AccountId);
@@ -13,7 +18,8 @@ public sealed record LaunchMethodChoice(AgentKind Agent, string AccountId, strin
 
 /// <summary>
 ///     Where agents start (Settings › Launch › Method): the default method (null = the system's terminal,
-///     <see cref="LaunchAppsSnapshot.SystemId" />) and each subscription's own (one not listed follows the default).
+///     <see cref="LaunchAppsSnapshot.SystemId" />) and each subscription's own by its key (one not listed follows the
+///     default).
 ///     Codes only: whether the app is there is the scan's business. Immutable, compared by value.
 /// </summary>
 public sealed record LaunchMethods(string? DefaultId)
@@ -68,9 +74,19 @@ public sealed record LaunchMethods(string? DefaultId)
         var key = new LaunchMethodKey(agent, accountId);
         var subscriptions = Subscriptions.Where(entry => entry.Key != key)
             .ToDictionary(entry => entry.Key, entry => entry.Value);
-        if (LaunchAppIds.IsId(appId) && Ids.IsAccountId(accountId)) subscriptions[key] = appId!;
+        if (LaunchAppIds.IsId(appId) && SubscriptionKeys.IsKey(accountId)) subscriptions[key] = appId!;
 
         return this with { Subscriptions = subscriptions };
+    }
+
+    /// <summary>Without the choices of <paramref name="machineId" />'s subscriptions (a server forgotten here).</summary>
+    public LaunchMethods WithoutMachine(string machineId)
+    {
+        return this with
+        {
+            Subscriptions = Subscriptions.Where(entry => !SubscriptionKeys.IsOn(entry.Key.AccountId, machineId))
+                .ToDictionary(entry => entry.Key, entry => entry.Value)
+        };
     }
 
     /// <summary>The choices read back from the store, in their order: a bad one is dropped, past <see cref="MaxChoices" /> ignored.</summary>

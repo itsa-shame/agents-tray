@@ -6,6 +6,7 @@ from typing import Protocol
 
 from ._wire import BOOL, INT, NONE, STR, Codec, Params, encode_params, enum_of, list_of, obj, opt
 from .models import (
+    FOLDER_MAP_OUTCOME_CODEC,
     LAUNCH_OUTCOME_CODEC,
     SESSION_STOP_OUTCOME_CODEC,
     SWITCH_PLAN_CODEC,
@@ -15,8 +16,14 @@ from .models import (
     AgentInstalls,
     AgentKind,
     AgentVersionPref,
+    CleanData,
+    FolderAnswers,
+    FolderMapOutcome,
+    FolderResolution,
+    FolderState,
     HelperInstallOutcome,
     HistoryFolders,
+    HostKeyOffer,
     Hotkey,
     HotkeyAction,
     InstallMethod,
@@ -24,6 +31,10 @@ from .models import (
     LaunchAppsSnapshot,
     LaunchOutcome,
     LaunchRequest,
+    Machine,
+    MachineProbe,
+    MachineRunOutcome,
+    PublicKeyFile,
     RecentSession,
     SeedItem,
     SessionFocusOutcome,
@@ -32,6 +43,8 @@ from .models import (
     SessionStop,
     SessionStopOutcome,
     SettingsDraft,
+    SetupLogin,
+    SetupRequest,
     SwitchPlan,
     TerminalTarget,
     TileLook,
@@ -40,7 +53,7 @@ from .models import (
 )
 
 # The protocol's constants (BackendProtocol).
-VERSION = 2
+VERSION = 4
 INSTANCE_FOLDER = "backend"
 SOCKET_NAME = "backend.sock"
 HELLO = "hello"
@@ -49,11 +62,36 @@ STATE_CHANGED = "state.changed"
 SCRIPT_FAILED = "launch.scriptFailed"
 HELPER_SILENT = "launch.helperSilent"
 LAUNCH_SETTLED = "launch.settled"
+MACHINES_PROGRESS = "machines.progress"
+MACHINES_CHANGED = "machines.changed"
+FOLDERS_CHANGED = "folders.changed"
+MACHINES_LIST = "machines.list"
+MACHINES_HOST_KEY = "machines.hostKey"
+MACHINES_TRUST_HOST_KEY = "machines.trustHostKey"
+MACHINES_PUBLIC_KEYS = "machines.publicKeys"
+MACHINES_CREATE_KEY = "machines.createKey"
+MACHINES_PROBE = "machines.probe"
+MACHINES_SET_UP = "machines.setUp"
+MACHINES_UPDATE = "machines.update"
+MACHINES_CLEAN = "machines.clean"
+MACHINES_REMOVE = "machines.remove"
+MACHINES_RENAME = "machines.rename"
+MACHINES_CANCEL = "machines.cancel"
+MACHINES_END_SESSION = "machines.endSession"
+# Folder mappings; the copies' methods (folders.prepareCopy, copyRefs, moveCopyRefs, setAsideInCopy, removeCopy) are
+# asked of a server's backend by the local one, never by clients.
+FOLDERS_LIST = "folders.list"
+FOLDERS_MAP = "folders.map"
+FOLDERS_UNMAP = "folders.unmap"
+FOLDERS_SET_IGNORES = "folders.setIgnores"
+FOLDERS_RESOLVE = "folders.resolve"
+FOLDERS_EXCHANGE = "folders.exchange"
 SESSIONS_SCAN = "sessions.scan"
 SESSIONS_HISTORY = "sessions.history"
 SESSIONS_RECENT_FOLDERS = "sessions.recentFolders"
 SESSIONS_FOCUS = "sessions.focus"
 SESSIONS_STOP = "sessions.stop"
+SESSIONS_ATTACH = "sessions.attach"
 SUBSCRIPTIONS_RENAME = "subscriptions.rename"
 SUBSCRIPTIONS_SET_DEFAULT = "subscriptions.setDefault"
 SUBSCRIPTIONS_REMOVE = "subscriptions.remove"
@@ -95,6 +133,14 @@ LAUNCH_AUTOMATIC_TERMINAL = "launch.automaticTerminal"
 LAUNCH_APPS = "launch.apps"
 LAUNCH_INSTALL_HELPER = "launch.installHelper"
 LAUNCH_SETTINGS = "launch.settings"
+# What a server's backend would run in a terminal (launch.*Command) and its place for a local folder's copy
+# (launch.prepareFolder): the local backend asks, clients do not.
+LAUNCH_SETUP_TOKEN_COMMAND = "launch.setupTokenCommand"
+LAUNCH_SIGN_IN_COMMAND = "launch.signInCommand"
+LAUNCH_INSTALL_COMMAND = "launch.installCommand"
+LAUNCH_SWITCH_COMMAND = "launch.switchCommand"
+LAUNCH_UNINSTALL_COMMAND = "launch.uninstallCommand"
+LAUNCH_PREPARE_FOLDER = "launch.prepareFolder"
 
 
 class Caller(Protocol):
@@ -112,32 +158,53 @@ _SESSIONS_HISTORY_PARAMS: Params = (
 _SESSIONS_HISTORY_RESULT: Codec[tuple[RecentSession, ...]] = list_of(obj(RecentSession))
 _SESSIONS_RECENT_FOLDERS_PARAMS: Params = (("max", INT),)
 _SESSIONS_RECENT_FOLDERS_RESULT: Codec[tuple[str, ...]] = list_of(STR)
-_SESSIONS_FOCUS_PARAMS: Params = (("pid", INT),)
+_SESSIONS_FOCUS_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("pid", INT),
+)
 _SESSIONS_FOCUS_RESULT: Codec[SessionFocusOutcome] = obj(SessionFocusOutcome)
 _SESSIONS_STOP_PARAMS: Params = (("stop", obj(SessionStop)),)
 _SESSIONS_STOP_RESULT: Codec[SessionStopOutcome] = SESSION_STOP_OUTCOME_CODEC
+_SESSIONS_ATTACH_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("pid", INT),
+)
+_SESSIONS_ATTACH_RESULT: Codec[LaunchOutcome] = LAUNCH_OUTCOME_CODEC
 _SUBSCRIPTIONS_RENAME_PARAMS: Params = (
+    ("machineId", opt(STR)),
     ("id", STR),
     ("name", STR),
 )
 _SUBSCRIPTIONS_RENAME_RESULT: Codec[AccountsChange] = obj(AccountsChange)
-_SUBSCRIPTIONS_SET_DEFAULT_PARAMS: Params = (("id", STR),)
+_SUBSCRIPTIONS_SET_DEFAULT_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("id", STR),
+)
 _SUBSCRIPTIONS_SET_DEFAULT_RESULT: Codec[AccountsChange] = obj(AccountsChange)
-_SUBSCRIPTIONS_REMOVE_PARAMS: Params = (("id", STR),)
+_SUBSCRIPTIONS_REMOVE_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("id", STR),
+)
 _SUBSCRIPTIONS_REMOVE_RESULT: Codec[AccountsChange] = obj(AccountsChange)
 _SUBSCRIPTIONS_DELETE_FOLDER_PARAMS: Params = (
+    ("machineId", opt(STR)),
     ("agent", enum_of(AgentKind)),
     ("id", STR),
 )
-_SUBSCRIPTIONS_SEED_CHOICES_PARAMS: Params = (("agent", enum_of(AgentKind)),)
+_SUBSCRIPTIONS_SEED_CHOICES_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("agent", enum_of(AgentKind)),
+)
 _SUBSCRIPTIONS_SEED_CHOICES_RESULT: Codec[tuple[SeedItem, ...]] = list_of(obj(SeedItem))
 _SUBSCRIPTIONS_ADD_WITH_FOLDER_PARAMS: Params = (
+    ("machineId", opt(STR)),
     ("agent", enum_of(AgentKind)),
     ("name", STR),
     ("items", list_of(obj(SeedItem))),
 )
 _SUBSCRIPTIONS_ADD_WITH_FOLDER_RESULT: Codec[AccountsChange] = obj(AccountsChange)
 _SUBSCRIPTIONS_ADD_WITH_TOKEN_PARAMS: Params = (
+    ("machineId", opt(STR)),
     ("name", STR),
     ("token", STR),
 )
@@ -150,6 +217,7 @@ _SETTINGS_SET_HOTKEY_PARAMS: Params = (
     ("hotkey", opt(obj(Hotkey))),
 )
 _SETTINGS_SET_TILE_LOOK_PARAMS: Params = (
+    ("machineId", opt(STR)),
     ("id", STR),
     ("look", obj(TileLook)),
 )
@@ -159,32 +227,47 @@ _SETTINGS_SET_DEFAULT_AGENT_PARAMS: Params = (("agent", enum_of(AgentKind)),)
 _SETTINGS_SET_HISTORY_FOLDERS_PARAMS: Params = (("folders", obj(HistoryFolders)),)
 _SETTINGS_TOGGLE_PINNED_SESSION_PARAMS: Params = (("session", obj(RecentSession)),)
 _SETTINGS_SET_SUBSCRIPTION_CONFIG_PARAMS: Params = (
+    ("machineId", opt(STR)),
     ("agent", enum_of(AgentKind)),
     ("accountId", STR),
     ("choice", opt(STR)),
 )
 _SETTINGS_SET_VERSION_PREF_PARAMS: Params = (
+    ("machineId", opt(STR)),
     ("agent", enum_of(AgentKind)),
     ("pref", obj(AgentVersionPref)),
 )
 _SETTINGS_SET_SUBSCRIPTION_LAUNCH_PARAMS: Params = (
+    ("machineId", opt(STR)),
     ("agent", enum_of(AgentKind)),
     ("accountId", STR),
     ("appId", opt(STR)),
 )
+_INSTALLATIONS_SNAPSHOT_PARAMS: Params = (("machineId", opt(STR)),)
 _INSTALLATIONS_SNAPSHOT_RESULT: Codec[VersionsSnapshot] = obj(VersionsSnapshot)
-_INSTALLATIONS_SCAN_PARAMS: Params = (("agent", enum_of(AgentKind)),)
+_INSTALLATIONS_SCAN_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("agent", enum_of(AgentKind)),
+)
 _INSTALLATIONS_SCAN_RESULT: Codec[AgentInstalls] = obj(AgentInstalls)
-_INSTALLATIONS_CACHED_FEED_PARAMS: Params = (("agent", enum_of(AgentKind)),)
+_INSTALLATIONS_CACHED_FEED_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("agent", enum_of(AgentKind)),
+)
 _INSTALLATIONS_CACHED_FEED_RESULT: Codec[AgentFeed | None] = opt(obj(AgentFeed))
 _INSTALLATIONS_FEED_PARAMS: Params = (
+    ("machineId", opt(STR)),
     ("agent", enum_of(AgentKind)),
     ("refresh", BOOL),
 )
 _INSTALLATIONS_FEED_RESULT: Codec[AgentFeed] = obj(AgentFeed)
-_INSTALLATIONS_INSTALL_METHODS_PARAMS: Params = (("agent", enum_of(AgentKind)),)
+_INSTALLATIONS_INSTALL_METHODS_PARAMS: Params = (
+    ("machineId", opt(STR)),
+    ("agent", enum_of(AgentKind)),
+)
 _INSTALLATIONS_INSTALL_METHODS_RESULT: Codec[tuple[InstallMethod, ...]] = list_of(enum_of(InstallMethod))
 _INSTALLATIONS_PLAN_INSTALL_PARAMS: Params = (
+    ("machineId", opt(STR)),
     ("agent", enum_of(AgentKind)),
     ("method", enum_of(InstallMethod)),
 )
@@ -197,14 +280,17 @@ _INSTALLATIONS_PLAN_SWITCH_RESULT: Codec[SwitchPlan] = SWITCH_PLAN_CODEC
 _INSTALLATIONS_PLAN_UNINSTALL_PARAMS: Params = (("install", obj(AgentInstall)),)
 _INSTALLATIONS_PLAN_UNINSTALL_RESULT: Codec[SwitchPlan] = SWITCH_PLAN_CODEC
 _INSTALLATIONS_SET_FREEZE_PARAMS: Params = (
+    ("machineId", opt(STR)),
     ("agent", enum_of(AgentKind)),
     ("frozen", BOOL),
 )
 _INSTALLATIONS_SET_FREEZE_RESULT: Codec[AgentInstalls] = obj(AgentInstalls)
 _LAUNCH_LAUNCH_PARAMS: Params = (("request", obj(LaunchRequest)),)
 _LAUNCH_LAUNCH_RESULT: Codec[LaunchOutcome] = LAUNCH_OUTCOME_CODEC
+_LAUNCH_SETUP_TOKEN_PARAMS: Params = (("machineId", opt(STR)),)
 _LAUNCH_SETUP_TOKEN_RESULT: Codec[LaunchOutcome] = LAUNCH_OUTCOME_CODEC
 _LAUNCH_INSTALL_PARAMS: Params = (
+    ("machineId", opt(STR)),
     ("agent", enum_of(AgentKind)),
     ("method", enum_of(InstallMethod)),
 )
@@ -224,6 +310,200 @@ _LAUNCH_APPS_PARAMS: Params = (("fresh", BOOL),)
 _LAUNCH_APPS_RESULT: Codec[LaunchAppsSnapshot] = obj(LaunchAppsSnapshot)
 _LAUNCH_INSTALL_HELPER_PARAMS: Params = (("appId", STR),)
 _LAUNCH_INSTALL_HELPER_RESULT: Codec[HelperInstallOutcome] = obj(HelperInstallOutcome)
+
+_MACHINES_LIST_RESULT: Codec[tuple[Machine, ...]] = list_of(obj(Machine))
+_MACHINES_HOST_KEY_PARAMS: Params = (
+    ("address", STR),
+    ("port", INT),
+)
+_MACHINES_HOST_KEY_RESULT: Codec[HostKeyOffer] = obj(HostKeyOffer)
+_MACHINES_TRUST_HOST_KEY_PARAMS: Params = (
+    ("address", STR),
+    ("port", INT),
+    ("fingerprint", STR),
+)
+_MACHINES_TRUST_HOST_KEY_RESULT: Codec[HostKeyOffer] = obj(HostKeyOffer)
+_MACHINES_PUBLIC_KEYS_RESULT: Codec[tuple[PublicKeyFile, ...]] = list_of(obj(PublicKeyFile))
+_MACHINES_CREATE_KEY_RESULT: Codec[PublicKeyFile] = obj(PublicKeyFile)
+_MACHINES_PROBE_PARAMS: Params = (("login", obj(SetupLogin)),)
+_MACHINES_PROBE_RESULT: Codec[MachineProbe] = obj(MachineProbe)
+_MACHINES_SET_UP_PARAMS: Params = (
+    ("run", STR),
+    ("session", STR),
+    ("request", obj(SetupRequest)),
+)
+_MACHINES_SET_UP_RESULT: Codec[MachineRunOutcome] = obj(MachineRunOutcome)
+_MACHINES_UPDATE_PARAMS: Params = (
+    ("run", STR),
+    ("machineId", STR),
+)
+_MACHINES_UPDATE_RESULT: Codec[MachineRunOutcome] = obj(MachineRunOutcome)
+_MACHINES_CLEAN_PARAMS: Params = (
+    ("run", STR),
+    ("machineId", opt(STR)),
+    ("session", opt(STR)),
+    ("data", obj(CleanData)),
+)
+_MACHINES_CLEAN_RESULT: Codec[MachineRunOutcome] = obj(MachineRunOutcome)
+_MACHINES_REMOVE_PARAMS: Params = (("machineId", STR),)
+_MACHINES_RENAME_PARAMS: Params = (
+    ("machineId", STR),
+    ("name", STR),
+)
+_MACHINES_RENAME_RESULT: Codec[Machine] = obj(Machine)
+_MACHINES_CANCEL_PARAMS: Params = (("run", STR),)
+_MACHINES_CANCEL_RESULT: Codec[bool] = BOOL
+_MACHINES_END_SESSION_PARAMS: Params = (("session", STR),)
+
+_FOLDERS_LIST_RESULT: Codec[tuple[FolderState, ...]] = list_of(obj(FolderState))
+_FOLDERS_MAP_PARAMS: Params = (
+    ("machineId", STR),
+    ("folder", STR),
+    ("answers", opt(obj(FolderAnswers))),
+)
+_FOLDERS_UNMAP_PARAMS: Params = (
+    ("machineId", STR),
+    ("folder", STR),
+    ("deleteCopy", BOOL),
+)
+_FOLDERS_SET_IGNORES_PARAMS: Params = (
+    ("machineId", STR),
+    ("folder", STR),
+    ("ignores", list_of(STR)),
+)
+_FOLDERS_RESOLVE_PARAMS: Params = (
+    ("machineId", STR),
+    ("folder", STR),
+    ("resolution", obj(FolderResolution)),
+)
+_FOLDERS_EXCHANGE_PARAMS: Params = (
+    ("machineId", STR),
+    ("folder", STR),
+)
+_FOLDER_STATE_RESULT: Codec[FolderState] = obj(FolderState)
+
+
+class FoldersApi:
+    """Folder mappings (IFoldersApi): a local folder and its copy on a server, the files kept in step by Mutagen and
+    the history by git; each mapping's state comes as folders.changed."""
+
+    def __init__(self, call: Caller) -> None:
+        self._call = call
+
+    async def list(self) -> tuple[FolderState, ...]:
+        """Every mapping, by machine, then local folder."""
+        return await self._call(FOLDERS_LIST, None, _FOLDERS_LIST_RESULT)
+
+    async def map(self, machine_id: str, folder: str, answers: FolderAnswers | None = None) -> FolderMapOutcome:
+        """Without `answers`: the review of a new mapping (or the mapping, when there is one). With them: the mapping
+        stored and its first pass started in the background."""
+        return await self._call(
+            FOLDERS_MAP, encode_params(_FOLDERS_MAP_PARAMS, machine_id, folder, answers), FOLDER_MAP_OUTCOME_CODEC
+        )
+
+    async def unmap(self, machine_id: str, folder: str, delete_copy: bool) -> None:
+        """Ends a mapping; the copy on the server is deleted with `delete_copy`, else kept. The local folder stays."""
+        return await self._call(
+            FOLDERS_UNMAP, encode_params(_FOLDERS_UNMAP_PARAMS, machine_id, folder, delete_copy), NONE
+        )
+
+    async def set_ignores(self, machine_id: str, folder: str, ignores: tuple[str, ...]) -> FolderState:
+        """The mapping's own patterns replaced; the synchronization takes them up."""
+        return await self._call(
+            FOLDERS_SET_IGNORES,
+            encode_params(_FOLDERS_SET_IGNORES_PARAMS, machine_id, folder, ignores),
+            _FOLDER_STATE_RESULT,
+        )
+
+    async def resolve(self, machine_id: str, folder: str, resolution: FolderResolution) -> FolderState:
+        """One conflict or diverged ref resolved: one side kept, the other's version moved aside."""
+        return await self._call(
+            FOLDERS_RESOLVE,
+            encode_params(_FOLDERS_RESOLVE_PARAMS, machine_id, folder, resolution),
+            _FOLDER_STATE_RESULT,
+        )
+
+    async def exchange(self, machine_id: str, folder: str) -> FolderState:
+        """The files flushed and the history exchanged now, rather than at the next round."""
+        return await self._call(
+            FOLDERS_EXCHANGE, encode_params(_FOLDERS_EXCHANGE_PARAMS, machine_id, folder), _FOLDER_STATE_RESULT
+        )
+
+
+class MachinesApi:
+    def __init__(self, call: Caller) -> None:
+        self._call = call
+
+    async def list(self) -> tuple[Machine, ...]:
+        """This computer first, then the servers the settings store."""
+        return await self._call(MACHINES_LIST, None, _MACHINES_LIST_RESULT)
+
+    async def host_key(self, address: str, port: int) -> HostKeyOffer:
+        """The server's host key as it presents it now, for the user to confirm; nothing is trusted."""
+        return await self._call(
+            MACHINES_HOST_KEY, encode_params(_MACHINES_HOST_KEY_PARAMS, address, port), _MACHINES_HOST_KEY_RESULT
+        )
+
+    async def trust_host_key(self, address: str, port: int, fingerprint: str) -> HostKeyOffer:
+        """The key trusted when the server still presents the one of `fingerprint`."""
+        return await self._call(
+            MACHINES_TRUST_HOST_KEY,
+            encode_params(_MACHINES_TRUST_HOST_KEY_PARAMS, address, port, fingerprint),
+            _MACHINES_TRUST_HOST_KEY_RESULT,
+        )
+
+    async def public_keys(self) -> tuple[PublicKeyFile, ...]:
+        """The user's public keys (~/.ssh/*.pub), one of which the service user gets."""
+        return await self._call(MACHINES_PUBLIC_KEYS, None, _MACHINES_PUBLIC_KEYS_RESULT)
+
+    async def create_key(self) -> PublicKeyFile:
+        """A new ed25519 key pair in ~/.ssh, under a name no file has."""
+        return await self._call(MACHINES_CREATE_KEY, None, _MACHINES_CREATE_KEY_RESULT)
+
+    async def probe(self, login: SetupLogin) -> MachineProbe:
+        """What the setup login finds on the server, and a setup session when it reaches root."""
+        return await self._call(MACHINES_PROBE, encode_params(_MACHINES_PROBE_PARAMS, login), _MACHINES_PROBE_RESULT)
+
+    async def set_up(self, run: str, session: str, request: SetupRequest) -> MachineRunOutcome:
+        """Sets the server of `session` up; the session ends with it, whatever the result. `run` is the client's id of
+        the run: its progress carries it, `cancel` names it."""
+        return await self._call(
+            MACHINES_SET_UP, encode_params(_MACHINES_SET_UP_PARAMS, run, session, request), _MACHINES_SET_UP_RESULT
+        )
+
+    async def update(self, run: str, machine_id: str) -> MachineRunOutcome:
+        """Updates a stored server to this tray's build with the key alone."""
+        return await self._call(
+            MACHINES_UPDATE, encode_params(_MACHINES_UPDATE_PARAMS, run, machine_id), _MACHINES_UPDATE_RESULT
+        )
+
+    async def clean(self, run: str, machine_id: str | None, session: str | None, data: CleanData) -> MachineRunOutcome:
+        """Cleans a server: a stored one through its root helper with the key (`machine_id`), or through a setup
+        session's login (`session`); the machine is forgotten here afterwards."""
+        return await self._call(
+            MACHINES_CLEAN,
+            encode_params(_MACHINES_CLEAN_PARAMS, run, machine_id, session, data),
+            _MACHINES_CLEAN_RESULT,
+        )
+
+    async def remove(self, machine_id: str) -> None:
+        """Forgets a stored server here; nothing on the server changes."""
+        return await self._call(MACHINES_REMOVE, encode_params(_MACHINES_REMOVE_PARAMS, machine_id), NONE)
+
+    async def rename(self, machine_id: str, name: str) -> Machine:
+        """A stored server's name changed here (trimmed, 1 to 40, one line); its id, link and server stay as they
+        are. The machine as stored now; machines.changed follows."""
+        return await self._call(
+            MACHINES_RENAME, encode_params(_MACHINES_RENAME_PARAMS, machine_id, name), _MACHINES_RENAME_RESULT
+        )
+
+    async def cancel(self, run: str) -> bool:
+        """Cancels a run; False when none of that id runs."""
+        return await self._call(MACHINES_CANCEL, encode_params(_MACHINES_CANCEL_PARAMS, run), _MACHINES_CANCEL_RESULT)
+
+    async def end_session(self, session: str) -> None:
+        """Ends a setup session: its password is forgotten."""
+        return await self._call(MACHINES_END_SESSION, encode_params(_MACHINES_END_SESSION_PARAMS, session), NONE)
 
 
 class SessionsApi:
@@ -245,57 +525,73 @@ class SessionsApi:
             _SESSIONS_RECENT_FOLDERS_RESULT,
         )
 
-    async def focus(self, pid: int) -> SessionFocusOutcome:
-        return await self._call(SESSIONS_FOCUS, encode_params(_SESSIONS_FOCUS_PARAMS, pid), _SESSIONS_FOCUS_RESULT)
+    async def focus(self, machine_id: str | None, pid: int) -> SessionFocusOutcome:
+        return await self._call(
+            SESSIONS_FOCUS, encode_params(_SESSIONS_FOCUS_PARAMS, machine_id, pid), _SESSIONS_FOCUS_RESULT
+        )
 
     async def stop(self, stop: SessionStop) -> SessionStopOutcome:
         return await self._call(SESSIONS_STOP, encode_params(_SESSIONS_STOP_PARAMS, stop), _SESSIONS_STOP_RESULT)
+
+    async def attach(self, machine_id: str | None, pid: int) -> LaunchOutcome:
+        """A terminal here (the subscription's launch method) that attaches again to the server's session whose process
+        is `pid` on `machine_id`: one in the tray's tmux that no terminal shows (ActiveSession.detached). Started with a
+        launch id, then launch.settled as for a launch."""
+        return await self._call(
+            SESSIONS_ATTACH, encode_params(_SESSIONS_ATTACH_PARAMS, machine_id, pid), _SESSIONS_ATTACH_RESULT
+        )
 
 
 class SubscriptionsApi:
     def __init__(self, call: Caller) -> None:
         self._call = call
 
-    async def rename(self, id: str, name: str) -> AccountsChange:
+    async def rename(self, machine_id: str | None, id: str, name: str) -> AccountsChange:
         return await self._call(
-            SUBSCRIPTIONS_RENAME, encode_params(_SUBSCRIPTIONS_RENAME_PARAMS, id, name), _SUBSCRIPTIONS_RENAME_RESULT
+            SUBSCRIPTIONS_RENAME,
+            encode_params(_SUBSCRIPTIONS_RENAME_PARAMS, machine_id, id, name),
+            _SUBSCRIPTIONS_RENAME_RESULT,
         )
 
-    async def set_default(self, id: str) -> AccountsChange:
+    async def set_default(self, machine_id: str | None, id: str) -> AccountsChange:
         return await self._call(
             SUBSCRIPTIONS_SET_DEFAULT,
-            encode_params(_SUBSCRIPTIONS_SET_DEFAULT_PARAMS, id),
+            encode_params(_SUBSCRIPTIONS_SET_DEFAULT_PARAMS, machine_id, id),
             _SUBSCRIPTIONS_SET_DEFAULT_RESULT,
         )
 
-    async def remove(self, id: str) -> AccountsChange:
+    async def remove(self, machine_id: str | None, id: str) -> AccountsChange:
         return await self._call(
-            SUBSCRIPTIONS_REMOVE, encode_params(_SUBSCRIPTIONS_REMOVE_PARAMS, id), _SUBSCRIPTIONS_REMOVE_RESULT
+            SUBSCRIPTIONS_REMOVE,
+            encode_params(_SUBSCRIPTIONS_REMOVE_PARAMS, machine_id, id),
+            _SUBSCRIPTIONS_REMOVE_RESULT,
         )
 
-    async def delete_folder(self, agent: AgentKind, id: str) -> None:
+    async def delete_folder(self, machine_id: str | None, agent: AgentKind, id: str) -> None:
         return await self._call(
-            SUBSCRIPTIONS_DELETE_FOLDER, encode_params(_SUBSCRIPTIONS_DELETE_FOLDER_PARAMS, agent, id), NONE
+            SUBSCRIPTIONS_DELETE_FOLDER, encode_params(_SUBSCRIPTIONS_DELETE_FOLDER_PARAMS, machine_id, agent, id), NONE
         )
 
-    async def seed_choices(self, agent: AgentKind) -> tuple[SeedItem, ...]:
+    async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
         return await self._call(
             SUBSCRIPTIONS_SEED_CHOICES,
-            encode_params(_SUBSCRIPTIONS_SEED_CHOICES_PARAMS, agent),
+            encode_params(_SUBSCRIPTIONS_SEED_CHOICES_PARAMS, machine_id, agent),
             _SUBSCRIPTIONS_SEED_CHOICES_RESULT,
         )
 
-    async def add_with_folder(self, agent: AgentKind, name: str, items: tuple[SeedItem, ...]) -> AccountsChange:
+    async def add_with_folder(
+        self, machine_id: str | None, agent: AgentKind, name: str, items: tuple[SeedItem, ...]
+    ) -> AccountsChange:
         return await self._call(
             SUBSCRIPTIONS_ADD_WITH_FOLDER,
-            encode_params(_SUBSCRIPTIONS_ADD_WITH_FOLDER_PARAMS, agent, name, items),
+            encode_params(_SUBSCRIPTIONS_ADD_WITH_FOLDER_PARAMS, machine_id, agent, name, items),
             _SUBSCRIPTIONS_ADD_WITH_FOLDER_RESULT,
         )
 
-    async def add_with_token(self, name: str, token: str) -> AccountsChange:
+    async def add_with_token(self, machine_id: str | None, name: str, token: str) -> AccountsChange:
         return await self._call(
             SUBSCRIPTIONS_ADD_WITH_TOKEN,
-            encode_params(_SUBSCRIPTIONS_ADD_WITH_TOKEN_PARAMS, name, token),
+            encode_params(_SUBSCRIPTIONS_ADD_WITH_TOKEN_PARAMS, machine_id, name, token),
             _SUBSCRIPTIONS_ADD_WITH_TOKEN_RESULT,
         )
 
@@ -316,8 +612,10 @@ class SettingsApi:
     async def set_hotkey(self, action: HotkeyAction, hotkey: Hotkey | None) -> None:
         return await self._call(SETTINGS_SET_HOTKEY, encode_params(_SETTINGS_SET_HOTKEY_PARAMS, action, hotkey), NONE)
 
-    async def set_tile_look(self, id: str, look: TileLook) -> None:
-        return await self._call(SETTINGS_SET_TILE_LOOK, encode_params(_SETTINGS_SET_TILE_LOOK_PARAMS, id, look), NONE)
+    async def set_tile_look(self, machine_id: str | None, id: str, look: TileLook) -> None:
+        return await self._call(
+            SETTINGS_SET_TILE_LOOK, encode_params(_SETTINGS_SET_TILE_LOOK_PARAMS, machine_id, id, look), NONE
+        )
 
     async def show_all_tiles(self) -> None:
         return await self._call(SETTINGS_SHOW_ALL_TILES, None, NONE)
@@ -345,22 +643,26 @@ class SettingsApi:
             SETTINGS_TOGGLE_PINNED_SESSION, encode_params(_SETTINGS_TOGGLE_PINNED_SESSION_PARAMS, session), NONE
         )
 
-    async def set_subscription_config(self, agent: AgentKind, account_id: str, choice: str | None) -> None:
+    async def set_subscription_config(
+        self, machine_id: str | None, agent: AgentKind, account_id: str, choice: str | None
+    ) -> None:
         return await self._call(
             SETTINGS_SET_SUBSCRIPTION_CONFIG,
-            encode_params(_SETTINGS_SET_SUBSCRIPTION_CONFIG_PARAMS, agent, account_id, choice),
+            encode_params(_SETTINGS_SET_SUBSCRIPTION_CONFIG_PARAMS, machine_id, agent, account_id, choice),
             NONE,
         )
 
-    async def set_version_pref(self, agent: AgentKind, pref: AgentVersionPref) -> None:
+    async def set_version_pref(self, machine_id: str | None, agent: AgentKind, pref: AgentVersionPref) -> None:
         return await self._call(
-            SETTINGS_SET_VERSION_PREF, encode_params(_SETTINGS_SET_VERSION_PREF_PARAMS, agent, pref), NONE
+            SETTINGS_SET_VERSION_PREF, encode_params(_SETTINGS_SET_VERSION_PREF_PARAMS, machine_id, agent, pref), NONE
         )
 
-    async def set_subscription_launch(self, agent: AgentKind, account_id: str, app_id: str | None) -> None:
+    async def set_subscription_launch(
+        self, machine_id: str | None, agent: AgentKind, account_id: str, app_id: str | None
+    ) -> None:
         return await self._call(
             SETTINGS_SET_SUBSCRIPTION_LAUNCH,
-            encode_params(_SETTINGS_SET_SUBSCRIPTION_LAUNCH_PARAMS, agent, account_id, app_id),
+            encode_params(_SETTINGS_SET_SUBSCRIPTION_LAUNCH_PARAMS, machine_id, agent, account_id, app_id),
             NONE,
         )
 
@@ -369,37 +671,45 @@ class InstallationsApi:
     def __init__(self, call: Caller) -> None:
         self._call = call
 
-    async def snapshot(self) -> VersionsSnapshot:
-        return await self._call(INSTALLATIONS_SNAPSHOT, None, _INSTALLATIONS_SNAPSHOT_RESULT)
-
-    async def scan(self, agent: AgentKind) -> AgentInstalls:
+    async def snapshot(self, machine_id: str | None) -> VersionsSnapshot:
         return await self._call(
-            INSTALLATIONS_SCAN, encode_params(_INSTALLATIONS_SCAN_PARAMS, agent), _INSTALLATIONS_SCAN_RESULT
+            INSTALLATIONS_SNAPSHOT,
+            encode_params(_INSTALLATIONS_SNAPSHOT_PARAMS, machine_id),
+            _INSTALLATIONS_SNAPSHOT_RESULT,
         )
 
-    async def cached_feed(self, agent: AgentKind) -> AgentFeed | None:
+    async def scan(self, machine_id: str | None, agent: AgentKind) -> AgentInstalls:
+        return await self._call(
+            INSTALLATIONS_SCAN, encode_params(_INSTALLATIONS_SCAN_PARAMS, machine_id, agent), _INSTALLATIONS_SCAN_RESULT
+        )
+
+    async def cached_feed(self, agent: AgentKind, machine_id: str | None = None) -> AgentFeed | None:
+        """The version list as last downloaded by the machine's backend (None = this computer's: not sent)."""
         return await self._call(
             INSTALLATIONS_CACHED_FEED,
-            encode_params(_INSTALLATIONS_CACHED_FEED_PARAMS, agent),
+            encode_params(_INSTALLATIONS_CACHED_FEED_PARAMS, machine_id, agent),
             _INSTALLATIONS_CACHED_FEED_RESULT,
         )
 
-    async def feed(self, agent: AgentKind, refresh: bool) -> AgentFeed:
+    async def feed(self, agent: AgentKind, refresh: bool, machine_id: str | None = None) -> AgentFeed:
+        """The version list the machine's backend downloads (None = this computer's: not sent)."""
         return await self._call(
-            INSTALLATIONS_FEED, encode_params(_INSTALLATIONS_FEED_PARAMS, agent, refresh), _INSTALLATIONS_FEED_RESULT
+            INSTALLATIONS_FEED,
+            encode_params(_INSTALLATIONS_FEED_PARAMS, machine_id, agent, refresh),
+            _INSTALLATIONS_FEED_RESULT,
         )
 
-    async def install_methods(self, agent: AgentKind) -> tuple[InstallMethod, ...]:
+    async def install_methods(self, machine_id: str | None, agent: AgentKind) -> tuple[InstallMethod, ...]:
         return await self._call(
             INSTALLATIONS_INSTALL_METHODS,
-            encode_params(_INSTALLATIONS_INSTALL_METHODS_PARAMS, agent),
+            encode_params(_INSTALLATIONS_INSTALL_METHODS_PARAMS, machine_id, agent),
             _INSTALLATIONS_INSTALL_METHODS_RESULT,
         )
 
-    async def plan_install(self, agent: AgentKind, method: InstallMethod) -> SwitchPlan:
+    async def plan_install(self, machine_id: str | None, agent: AgentKind, method: InstallMethod) -> SwitchPlan:
         return await self._call(
             INSTALLATIONS_PLAN_INSTALL,
-            encode_params(_INSTALLATIONS_PLAN_INSTALL_PARAMS, agent, method),
+            encode_params(_INSTALLATIONS_PLAN_INSTALL_PARAMS, machine_id, agent, method),
             _INSTALLATIONS_PLAN_INSTALL_RESULT,
         )
 
@@ -417,10 +727,10 @@ class InstallationsApi:
             _INSTALLATIONS_PLAN_UNINSTALL_RESULT,
         )
 
-    async def set_freeze(self, agent: AgentKind, frozen: bool) -> AgentInstalls:
+    async def set_freeze(self, machine_id: str | None, agent: AgentKind, frozen: bool) -> AgentInstalls:
         return await self._call(
             INSTALLATIONS_SET_FREEZE,
-            encode_params(_INSTALLATIONS_SET_FREEZE_PARAMS, agent, frozen),
+            encode_params(_INSTALLATIONS_SET_FREEZE_PARAMS, machine_id, agent, frozen),
             _INSTALLATIONS_SET_FREEZE_RESULT,
         )
 
@@ -432,12 +742,14 @@ class LaunchApi:
     async def launch(self, request: LaunchRequest) -> LaunchOutcome:
         return await self._call(LAUNCH_LAUNCH, encode_params(_LAUNCH_LAUNCH_PARAMS, request), _LAUNCH_LAUNCH_RESULT)
 
-    async def setup_token(self) -> LaunchOutcome:
-        return await self._call(LAUNCH_SETUP_TOKEN, None, _LAUNCH_SETUP_TOKEN_RESULT)
-
-    async def install(self, agent: AgentKind, method: InstallMethod) -> LaunchOutcome:
+    async def setup_token(self, machine_id: str | None) -> LaunchOutcome:
         return await self._call(
-            LAUNCH_INSTALL, encode_params(_LAUNCH_INSTALL_PARAMS, agent, method), _LAUNCH_INSTALL_RESULT
+            LAUNCH_SETUP_TOKEN, encode_params(_LAUNCH_SETUP_TOKEN_PARAMS, machine_id), _LAUNCH_SETUP_TOKEN_RESULT
+        )
+
+    async def install(self, machine_id: str | None, agent: AgentKind, method: InstallMethod) -> LaunchOutcome:
+        return await self._call(
+            LAUNCH_INSTALL, encode_params(_LAUNCH_INSTALL_PARAMS, machine_id, agent, method), _LAUNCH_INSTALL_RESULT
         )
 
     async def switch(self, install: AgentInstall, version: str) -> LaunchOutcome:

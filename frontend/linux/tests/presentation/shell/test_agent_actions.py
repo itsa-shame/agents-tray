@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 
 import pytest
 
@@ -118,7 +119,7 @@ def test_new_agent_with_an_agent_uses_its_default_subscription_and_home_without_
 def test_sign_in_opens_the_main_subscription_of_the_agent_in_the_default_folder() -> None:
     async def scenario() -> None:
         shell = make_shell(make_config(pinned_folder=HOME + "/pinned"))
-        shell.actions.sign_in(AgentKind.CODEX)
+        shell.actions.sign_in(None, AgentKind.CODEX)
         await settle()
 
         assert shell.backend.launched() == [
@@ -212,7 +213,7 @@ def test_setup_token_and_data_folder_tell_failures_under_their_titles() -> None:
         shell = make_shell()
         shell.backend.answers[api.LAUNCH_SETUP_TOKEN] = returns(LaunchOutcomeFailed(error="no terminal"))
         shell.backend.answers[api.LAUNCH_OPEN_DATA_FOLDER] = returns(LaunchOutcomeFailed(error="no file manager"))
-        shell.actions.open_setup_token()
+        shell.actions.open_setup_token(None)
         await settle()
         shell.actions.open_data_folder()
         await settle()
@@ -307,11 +308,11 @@ def test_stop_sends_the_session_and_tells_a_failure() -> None:
 def test_rename_returns_none_the_refusal_text_or_the_failure() -> None:
     async def scenario() -> None:
         shell = make_shell()
-        assert await shell.actions.rename_account(WORK.id, "Job") is None
+        assert await shell.actions.rename_account(None, WORK.id, "Job") is None
         shell.backend.answers[api.SUBSCRIPTIONS_RENAME] = returns(AccountsChange(error=AccountError.NAME_TAKEN))
-        assert await shell.actions.rename_account(WORK.id, "Main") == T.error_text(AccountError.NAME_TAKEN)
+        assert await shell.actions.rename_account(None, WORK.id, "Main") == T.error_text(AccountError.NAME_TAKEN)
         shell.backend.answers[api.SUBSCRIPTIONS_RENAME] = raises("disk full", BackendErrorCode.STORAGE)
-        assert await shell.actions.rename_account(WORK.id, "Job") == f"{T.action_error}: disk full"
+        assert await shell.actions.rename_account(None, WORK.id, "Job") == f"{T.action_error}: disk full"
 
         assert shell.backend.params_of(api.SUBSCRIPTIONS_RENAME)[0] == {"id": WORK.id, "name": "Job"}
         assert shell.dialogs.alerts == []
@@ -419,9 +420,9 @@ def test_seed_choices_are_empty_when_the_folder_cannot_be_read() -> None:
         item = SeedItem(key="codex-config", relative_path="config.toml", is_folder=False)
         shell = make_shell()
         shell.backend.answers[api.SUBSCRIPTIONS_SEED_CHOICES] = returns((item,))
-        assert await shell.actions.seed_choices(AgentKind.CODEX) == (item,)
+        assert await shell.actions.seed_choices(None, AgentKind.CODEX) == (item,)
         shell.backend.answers[api.SUBSCRIPTIONS_SEED_CHOICES] = raises("unreadable")
-        assert await shell.actions.seed_choices(AgentKind.CODEX) == ()
+        assert await shell.actions.seed_choices(None, AgentKind.CODEX) == ()
 
     asyncio.run(scenario())
 
@@ -430,7 +431,7 @@ def test_adding_a_folder_subscription_opens_its_sign_in_on_the_new_subscription(
     async def scenario() -> None:
         item = SeedItem(key="codex-config", relative_path="config.toml", is_folder=False)
         shell = make_shell(make_config(last_folder=HOME + "/last"))
-        assert await shell.actions.add_folder_account(AgentKind.CODEX, "Team", [item]) is None
+        assert await shell.actions.add_folder_account(None, AgentKind.CODEX, "Team", [item]) is None
         await settle()
 
         sent = shell.backend.params_of(api.SUBSCRIPTIONS_ADD_WITH_FOLDER)[0]
@@ -449,11 +450,14 @@ def test_a_folder_subscription_that_was_not_added_returns_why_and_opens_nothing(
         shell.backend.answers[api.SUBSCRIPTIONS_ADD_WITH_FOLDER] = returns(
             AccountsChange(error=AccountError.NAME_REQUIRED)
         )
-        assert await shell.actions.add_folder_account(AgentKind.CODEX, "", []) == T.error_text(
+        assert await shell.actions.add_folder_account(None, AgentKind.CODEX, "", []) == T.error_text(
             AccountError.NAME_REQUIRED
         )
         shell.backend.answers[api.SUBSCRIPTIONS_ADD_WITH_FOLDER] = raises("cannot copy")
-        assert await shell.actions.add_folder_account(AgentKind.CODEX, "Team", []) == f"{T.action_error}: cannot copy"
+        assert (
+            await shell.actions.add_folder_account(None, AgentKind.CODEX, "Team", [])
+            == f"{T.action_error}: cannot copy"
+        )
         await settle()
 
         assert shell.backend.launched() == []
@@ -464,16 +468,29 @@ def test_a_folder_subscription_that_was_not_added_returns_why_and_opens_nothing(
 def test_adding_a_token_subscription_returns_none_the_refusal_or_the_failure() -> None:
     async def scenario() -> None:
         shell = make_shell()
-        assert await shell.actions.add_account("Work", "sk-ant-token") is None
+        assert await shell.actions.add_account(None, "Work", "sk-ant-token") is None
         shell.backend.answers[api.SUBSCRIPTIONS_ADD_WITH_TOKEN] = returns(
             AccountsChange(error=AccountError.TOKEN_INVALID)
         )
-        assert await shell.actions.add_account("Work", "bad") == T.error_text(AccountError.TOKEN_INVALID)
+        assert await shell.actions.add_account(None, "Work", "bad") == T.error_text(AccountError.TOKEN_INVALID)
         shell.backend.answers[api.SUBSCRIPTIONS_ADD_WITH_TOKEN] = raises(
             "no keyring", BackendErrorCode.TOKEN_PROTECTION
         )
-        assert await shell.actions.add_account("Work", "sk-ant-token") == f"{T.action_error}: no keyring"
+        assert await shell.actions.add_account(None, "Work", "sk-ant-token") == f"{T.action_error}: no keyring"
 
         assert shell.backend.params_of(api.SUBSCRIPTIONS_ADD_WITH_TOKEN)[0] == {"name": "Work", "token": "sk-ant-token"}
+
+    asyncio.run(scenario())
+
+
+def test_a_server_session_is_stopped_by_its_machine_and_pid() -> None:
+    async def scenario() -> None:
+        shell = make_shell()
+        row = dataclasses.replace(session_row(), machine_id="build-server")
+        await shell.actions.stop(row)
+
+        stop = from_json(obj(SessionStop), shell.backend.params_of(api.SESSIONS_STOP)[0]["stop"])
+        assert stop.machine_id == "build-server"
+        assert stop.pid == 4242
 
     asyncio.run(scenario())

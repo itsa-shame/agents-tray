@@ -4,11 +4,13 @@ using AgentsTray.Persistence.Configurations;
 using AgentsTray.Persistence.Configurations.Accounts;
 using AgentsTray.Persistence.Configurations.History;
 using AgentsTray.Persistence.Configurations.Launch;
+using AgentsTray.Persistence.Configurations.Machines;
 using AgentsTray.Persistence.Configurations.Settings;
 using AgentsTray.Persistence.Configurations.Versions;
 using AgentsTray.Persistence.Entities.Accounts;
 using AgentsTray.Persistence.Entities.History;
 using AgentsTray.Persistence.Entities.Launch;
+using AgentsTray.Persistence.Entities.Machines;
 using AgentsTray.Persistence.Entities.Settings;
 using AgentsTray.Persistence.Entities.Versions;
 using Microsoft.EntityFrameworkCore;
@@ -45,6 +47,10 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbC
 
     public DbSet<DefaultAccountEntity> DefaultAccounts => Set<DefaultAccountEntity>();
 
+    public DbSet<MachineEntity> Machines => Set<MachineEntity>();
+
+    public DbSet<FolderMappingEntity> FolderMappings => Set<FolderMappingEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -59,7 +65,9 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbC
             .ApplyConfiguration(new LaunchChoiceEntityConfiguration())
             .ApplyConfiguration(new LaunchMethodEntityConfiguration())
             .ApplyConfiguration(new AccountEntityConfiguration())
-            .ApplyConfiguration(new DefaultAccountEntityConfiguration());
+            .ApplyConfiguration(new DefaultAccountEntityConfiguration())
+            .ApplyConfiguration(new MachineEntityConfiguration())
+            .ApplyConfiguration(new FolderMappingEntityConfiguration());
         SnakeCaseNames.Apply(modelBuilder.Model);
     }
 }

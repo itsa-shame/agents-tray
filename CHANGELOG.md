@@ -3,6 +3,48 @@
 A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and published as one GitHub release,
 `vX.Y.Z`, with the three archives; its notes here cover all three, and the release shows its version's section.
 
+## Next release — version and date are set when it is tagged
+
+### Agents on a server
+
+- An agent can run on a Debian 12+ or Ubuntu 22.04+ server (x64, arm64) reached over SSH: its CLI, its sign-in and
+  every request it makes stay on the server, and this computer shows its session in a terminal and on the card.
+  Settings › **Machines** lists this computer and the servers, each with its connection (connecting, connected,
+  unreachable with the reason, needs an update) and its folders.
+- **Add machine** sets a server up from its address and a login: root or a user with `sudo`, by password, key file or
+  as in your SSH configuration. It shows the server's host key to confirm, lets you pick the key the tray uses from
+  then on (or makes a new pair in `~/.ssh`) and the agents to install, checks the server (system, architecture,
+  `sudo`, space, a part already there) and installs in steps you can follow, retry or cancel. The password serves this
+  setup only and is never stored. Afterwards everything belongs to the account `agents-tray` on the server, which runs
+  the agents; a root helper with one `sudoers` rule does updates and cleaning without a password.
+- A part left by an older build of this tray is updated in place; one of another install is cleaned first. **Update**
+  on the Machines page brings a server to the tray's build; **Clean** removes what the tray installed, with check
+  boxes for the sign-ins, transcripts and project copies (all ticked: the account goes too); **Remove** only forgets
+  the server. Each archive carries the server part (about 77 MB more per archive).
+- A server has its own subscriptions, installs and launch configurations: Subscriptions and Installations have a
+  **Machine** select. Signing in runs the agent's own sign-in on the server in a terminal here
+  through `ssh -t`; no token or sign-in folder travels between machines. A server's tiles name their machine, fade
+  while it cannot be reached and say why on **New agent**.
+- **New agent** on a server's tile starts the agent there in a local folder: the first time, a review shows what stays
+  on this computer (what git ignores, your own patterns) and asks about CRLF line endings, then copies the folder.
+  Files are kept in step both ways by Mutagen (downloaded on the first copy, 102 MB, its SHA-256 pinned; not shipped
+  with the tray), branches and tags by git. Changes made on both sides are shown, file by file and branch by branch,
+  with "keep this computer's" and "keep the server's"; the tray never merges or deletes them. **Sync now**, the
+  patterns and **Stop keeping in step** (keeping or deleting the copy) are on the Machines page.
+- The session runs in tmux on the server: closing its terminal or losing the connection detaches it (the row says
+  so) and **Attach** opens a terminal on it again; **Stop**, Focus, every launch method, Recent and Resume work as for
+  a local agent. In Windows Terminal and VTE's terminals (GNOME Terminal, Ptyxis) the session keeps curly and coloured
+  underlines; other terminals show that text without them.
+- The Add machine form says that a server is for your own agents and that the providers' terms apply there as they do
+  on this computer.
+
+### All systems
+
+- A client learns a server's agents and plan as soon as the server answers, without waiting for its next scan.
+- With a server picked, **+** on Settings › Subscriptions for Codex or Antigravity runs the sign-in there until that
+  server says the agent is signed in, and **New agent** on such a server's main tile runs the sign-in first (Codex's
+  device sign-in through `ssh -t`).
+
 ## 0.10.0 — 2026-12-10
 
 ### Launch methods

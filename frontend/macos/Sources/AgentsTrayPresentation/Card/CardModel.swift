@@ -9,8 +9,11 @@ public struct TileItem: Sendable, Hashable, Identifiable {
     public let tint: TileColor
     /// Drawn as a small icon (two rows of icons) rather than a tile.
     public let isIcon: Bool
+    /// A launch from this tile waits for its folder's first copy to a server: how far, 0 to 100; nil for none.
+    public var progress: Double?
 
-    public var id: String { row.id }
+    /// The subscription's key: two machines' `main` are two tiles.
+    public var id: String { row.key }
 }
 
 /// The card's content: a tile per subscription (limit rings around the agent's mark, the selected tile's details;
@@ -31,7 +34,7 @@ public final class CardModel {
     public private(set) var tilePage = 0
     public private(set) var pageCount = 1
     public private(set) var hiddenTileCount = 0
-    public private(set) var sessions: [SessionRow] = []
+    public internal(set) var sessions: [SessionRow] = []
     public private(set) var recent: [RecentRow] = []
     public private(set) var recentFolders: [String] = []
     public private(set) var sessionSummary = ""
@@ -42,8 +45,22 @@ public final class CardModel {
     public private(set) var hasAgents = true
     /// The launch methods found: each tile shows its own one's icon (set by the app; the next apply shows it).
     public var launchApps: LaunchAppsSnapshot?
+    /// The folder mappings: a server's session line marks its folder's copy (set by the app; the next apply shows it).
+    public var folders: [FolderState] = []
     /// The agents' launches whose agent has not opened yet: "New agent" looks busy while there is any.
     public private(set) var launches = PendingLaunches.none
+    /// The machines as the backend last told them: a server's tile and rows name it (set by the app; the next apply
+    /// shows it).
+    public var machines: [Machine] = []
+    /// "New agent" can start the selected tile's agent: its machine can be reached.
+    public internal(set) var canStartAgent = true
+    /// Under the launch line while a launch on a server waits for its folder's first copy ("Copying to build box: files:
+    /// 120 of 300"); else why the selected server cannot be reached; "" otherwise.
+    public internal(set) var launchNote = ""
+    /// Detached sessions a terminal is being attached to (machine and pid), since when.
+    var attaching: [String: Date] = [:]
+    /// A launch on a server on its way (its placeholder id until the call returns).
+    var launchWait: LaunchWait?
 
     public var isLaunching: Bool { !launches.isEmpty }
 
@@ -68,9 +85,9 @@ public final class CardModel {
     public private(set) var state: PublishedState?
 
     public private(set) weak var actions: (any CardActions)?
-    private var rows: [AccountRow] = []
+    var rows: [AccountRow] = []
     private var looks: TileLooks = [:]
-    private var selectedId: String?
+    private var selectedKey: String?
     private var chosenView: TileMode?
     private var lastCount: Int?
     private var recentSessions: [RecentSession] = []
@@ -95,13 +112,18 @@ public final class CardModel {
         chosenView = state.config.subscriptionView
         looks = state.config.tiles
 
-        let all = CardTiles.rows(snapshot, state: state, texts: texts, showAgent: showAgent, apps: launchApps)
-        let shown = all.filter { !looks.isHidden($0.id) }
+        let all = CardTiles.rows(snapshot, state: state, texts: texts, showAgent: showAgent, apps: launchApps,
+                                 machines: machines)
+        let shown = all.filter { !looks.isHidden($0.key) }
         hiddenTileCount = all.count - shown.count
         show(shown)
 
-        sessions = snapshot.sessions.map {
-            CardRows.session($0, texts: texts, accounts: accounts, showAgent: showAgent, now: snapshot.now)
+        attaching = freshAttaches(snapshot)
+        sessions = snapshot.sessions.map { session in
+            var row = CardRows.session(session, texts: texts, accounts: accounts, showAgent: showAgent,
+                                       now: snapshot.now, folders: folders, machineName: machineName(session.machineId))
+            row.attaching = session.isDetached && attaching[Self.attachKey(session.machineId, session.pid)] != nil
+            return row
         }
         let working = snapshot.sessions.filter(\.working).count
         sessionSummary = texts.sessionSummary(working: working, idle: snapshot.sessions.count - working)
@@ -116,17 +138,17 @@ public final class CardModel {
                                     count: Self.recentSessionCount)
             .map {
                 CardRows.recent($0.session, texts: texts, now: snapshot.now, showAgent: showAgent, pinned: $0.pinned,
-                                accounts: accounts)
+                                accounts: accounts, places: places)
             }
     }
 
-    /// A tile's look as saved, for its menu.
-    public func look(of id: String) -> TileLook {
-        looks.look(for: id)
+    /// A tile's look as saved, for its menu; `key` is the tile's subscription key (`TileItem.id`).
+    public func look(of key: String) -> TileLook {
+        looks.look(for: key)
     }
 
-    public func select(_ id: String) {
-        selectedId = id
+    public func select(_ key: String) {
+        selectedKey = key
         show(rows)
     }
 
@@ -145,12 +167,20 @@ public final class CardModel {
     }
 
     public func newAgent(folder: String? = nil) {
-        if let tile = selectedTile { actions?.newAgent(tile, folder: folder) }
+        if let tile = selectedTile, tile.isAvailable { actions?.newAgent(tile, folder: folder) }
     }
 
     public func resume(_ row: RecentRow) { actions?.resume(row) }
 
-    public func focus(_ row: SessionRow) { actions?.focus(row) }
+    /// A click on a session: a detached server's session gets a terminal attached (the row looks busy until one shows
+    /// it); any other is brought forward.
+    public func focus(_ row: SessionRow) {
+        if row.isServer && row.detached {
+            guard !row.attaching else { return }
+            markAttaching(row)
+        }
+        actions?.focus(row)
+    }
 
     public func stop(_ row: SessionRow) { actions?.stop(row) }
 
@@ -173,6 +203,7 @@ public final class CardModel {
     /// `launch.settled`: its agent opened, its IDE launch was dropped, or its time is up.
     public func launchSettled(_ id: String, now: Date = Date()) {
         launches = launches.settled(id, at: now)
+        clearLaunchWait(id)
         watchLaunchExpiry()
     }
 
@@ -205,27 +236,27 @@ public final class CardModel {
                                choose: { [weak self] in self?.chooseView($0) }, actions: actions)
     }
 
-    /// A right click on a tile.
-    public func tileMenu(_ id: String) -> [MenuEntry] {
-        guard let actions, let state, let row = rows.first(where: { $0.id == id }) else { return [] }
-        return CardMenus.tile(row, look: look(of: id), configs: state.config.launchConfigs.configs(for: row.agent),
-                              texts: texts, actions: actions, launchMethods: launchMenu(id))
+    /// A right click on a tile (`key`: its subscription key).
+    public func tileMenu(_ key: String) -> [MenuEntry] {
+        guard let actions, let state, let row = rows.first(where: { $0.key == key }) else { return [] }
+        return CardMenus.tile(row, look: look(of: key), configs: state.launchConfigs(on: row.machineId, agent: row.agent),
+                              texts: texts, actions: actions, launchMethods: launchMenu(key))
     }
 
     /// A tile's "Launch in" entries: its own launch method; nil while the apps are not known.
-    public func launchMenu(_ id: String) -> [MenuEntry]? {
-        guard let actions, let state, let apps = launchApps, let row = rows.first(where: { $0.id == id }) else {
+    public func launchMenu(_ key: String) -> [MenuEntry]? {
+        guard let actions, let state, let apps = launchApps, let row = rows.first(where: { $0.key == key }) else {
             return nil
         }
-        return CardMenus.tileLaunch(apps, methods: state.config.launchMethods, agent: row.agent, accountId: row.id,
-                                    texts: texts, actions: actions)
+        return CardMenus.tileLaunch(apps, methods: state.config.launchMethods, agent: row.agent,
+                                    machineId: row.machineId, accountId: row.id, texts: texts, actions: actions)
     }
 
     /// The configuration in the selected tile's details.
-    public func configMenu(_ id: String) -> [MenuEntry] {
-        guard let actions, let state, let row = rows.first(where: { $0.id == id }) else { return [] }
-        return CardMenus.tileConfig(state.config.launchConfigs.configs(for: row.agent), agent: row.agent,
-                                    accountId: row.id, texts: texts, actions: actions)
+    public func configMenu(_ key: String) -> [MenuEntry] {
+        guard let actions, let state, let row = rows.first(where: { $0.key == key }) else { return [] }
+        return CardMenus.tileConfig(state.launchConfigs(on: row.machineId, agent: row.agent), agent: row.agent,
+                                    machineId: row.machineId, accountId: row.id, texts: texts, actions: actions)
     }
 
     /// The arrow beside New agent: the selected tile's agent in another folder.
@@ -234,7 +265,7 @@ public final class CardModel {
         return CardMenus.folders(state.config, texts: texts, recentFolders: recentFolders,
                                  start: { actions.newAgent(tile, folder: $0) },
                                  choose: { actions.chooseFolderAndStart(tile) }, actions: actions,
-                                 configurations: configMenu(tile.id), launchMethods: launchMenu(tile.id))
+                                 configurations: configMenu(tile.key), launchMethods: launchMenu(tile.key))
     }
 
     /// The menu-bar icon's menu.
@@ -265,13 +296,13 @@ public final class CardModel {
         adding = false
     }
 
-    public func getToken() { actions?.openSetupToken() }
+    public func getToken() { actions?.openSetupToken(machineId: nil) }
 
     public func confirmAdd() {
         guard let actions, !addBusy else { return }
         addBusy = true
         Task {
-            let error = await actions.addClaude(name: addName, token: addToken)
+            let error = await actions.addClaude(name: addName, token: addToken, machineId: nil)
             addBusy = false
             addError = error
             if error == nil { cancelAdd() }
@@ -280,19 +311,19 @@ public final class CardModel {
 
     /// Keeps the selected tile across refreshes; without one (or when it is gone) the default tile, else the first. The
     /// page moves to the selected tile's only when the selection or the view changes.
-    private func show(_ rows: [AccountRow]) {
+    func show(_ rows: [AccountRow]) {
         self.rows = rows
-        let selected = rows.first { $0.id == selectedId } ?? rows.first { $0.isDefault } ?? rows.first
-        let selectionMoved = selected?.id != selectedId
-        selectedId = selected?.id
+        let selected = rows.first { $0.key == selectedKey } ?? rows.first { $0.isDefault } ?? rows.first
+        let selectionMoved = selected?.key != selectedKey
+        selectedKey = selected?.key
 
         let layout = TileLayout.of(count: rows.count, view: viewFor(rows.count))
         tiles = rows.map {
-            TileItem(row: $0, isSelected: $0.id == selectedId, tint: looks.look(for: $0.id).color,
-                     isIcon: layout.mode == .twoRows)
+            TileItem(row: $0, isSelected: $0.key == selectedKey, tint: looks.look(for: $0.key).color,
+                     isIcon: layout.mode == .twoRows, progress: launchProgress(of: $0))
         }
         if selectionMoved || layout.mode != tileMode {
-            tilePage = selected.flatMap { tile in rows.firstIndex { $0.id == tile.id } }.map(layout.pageOf) ?? 0
+            tilePage = selected.flatMap { tile in rows.firstIndex { $0.key == tile.key } }.map(layout.pageOf) ?? 0
         }
         tilePage = layout.clampPage(tilePage)
         pageCount = layout.pageCount
@@ -300,6 +331,8 @@ public final class CardModel {
         tileMode = layout.mode
         listTiles = layout.mode == .list ? tiles.filter { TileLayout.matches($0.row, query: tileQuery) } : []
         launchName = selected?.launchName ?? ""
+        canStartAgent = selected?.isAvailable == true
+        showLaunchNote(selected)
     }
 
     /// Wakes at the oldest launch's expiry to drop it (nothing waits while no launch is waited on).

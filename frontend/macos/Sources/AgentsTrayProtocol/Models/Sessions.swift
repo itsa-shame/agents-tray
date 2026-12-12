@@ -9,12 +9,14 @@ public struct AccountUsage: WireModel {
     public let windows: [UsageWindow]
     public let observedAt: Date
     public let plan: String?
+    public let machineId: String?
 
-    public init(accountId: String, windows: [UsageWindow] = [], observedAt: Date, plan: String? = nil) {
+    public init(accountId: String, windows: [UsageWindow] = [], observedAt: Date, plan: String? = nil, machineId: String? = nil) {
         self.accountId = accountId
         self.windows = windows
         self.observedAt = observedAt
         self.plan = plan
+        self.machineId = machineId
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -22,6 +24,7 @@ public struct AccountUsage: WireModel {
         case windows
         case observedAt
         case plan
+        case machineId
     }
 
     public init(from decoder: any Decoder) throws {
@@ -30,6 +33,7 @@ public struct AccountUsage: WireModel {
         windows = try container.decodeIfPresent([UsageWindow].self, forKey: .windows) ?? []
         observedAt = try container.decode(Date.self, forKey: .observedAt)
         plan = try container.decodeIfPresent(String.self, forKey: .plan)
+        machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -38,6 +42,7 @@ public struct AccountUsage: WireModel {
         try container.encode(windows, forKey: .windows)
         try container.encode(observedAt, forKey: .observedAt)
         try container.encodeIfPresent(plan, forKey: .plan)
+        try container.encodeIfPresent(machineId, forKey: .machineId)
     }
 }
 
@@ -56,8 +61,15 @@ public struct ActiveSession: WireModel {
     public let startedAt: Date
     public let procStart: Int?
     public let agent: AgentKind
+    public let machineId: String?
+    /// A server's session in the tray's tmux: the launch that started it (its tmux session, the local terminal showing
+    /// it); nil for every other session.
+    public let launch: String?
+    /// True for a server's session in the tray's tmux that no local terminal shows now (`sessions.attach` opens one
+    /// again); nil otherwise, never false.
+    public let detached: Bool?
 
-    public init(pid: Int, sessionId: String, title: String, status: SessionStatus, cwd: String, accountId: String, contextPercent: Int? = nil, usedTokens: Int? = nil, windowTokens: Int? = nil, model: String? = nil, startedAt: Date, procStart: Int? = nil, agent: AgentKind) {
+    public init(pid: Int, sessionId: String, title: String, status: SessionStatus, cwd: String, accountId: String, contextPercent: Int? = nil, usedTokens: Int? = nil, windowTokens: Int? = nil, model: String? = nil, startedAt: Date, procStart: Int? = nil, agent: AgentKind, machineId: String? = nil, launch: String? = nil, detached: Bool? = nil) {
         self.pid = pid
         self.sessionId = sessionId
         self.title = title
@@ -71,6 +83,9 @@ public struct ActiveSession: WireModel {
         self.startedAt = startedAt
         self.procStart = procStart
         self.agent = agent
+        self.machineId = machineId
+        self.launch = launch
+        self.detached = detached
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -87,6 +102,9 @@ public struct ActiveSession: WireModel {
         case startedAt
         case procStart
         case agent
+        case machineId
+        case launch
+        case detached
     }
 
     public init(from decoder: any Decoder) throws {
@@ -104,6 +122,9 @@ public struct ActiveSession: WireModel {
         startedAt = try container.decode(Date.self, forKey: .startedAt)
         procStart = try container.decodeIfPresent(Int.self, forKey: .procStart)
         agent = try container.decode(AgentKind.self, forKey: .agent)
+        machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
+        launch = try container.decodeIfPresent(String.self, forKey: .launch)
+        detached = try container.decodeIfPresent(Bool.self, forKey: .detached)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -121,6 +142,9 @@ public struct ActiveSession: WireModel {
         try container.encode(startedAt, forKey: .startedAt)
         try container.encodeIfPresent(procStart, forKey: .procStart)
         try container.encode(agent, forKey: .agent)
+        try container.encodeIfPresent(machineId, forKey: .machineId)
+        try container.encodeIfPresent(launch, forKey: .launch)
+        try container.encodeIfPresent(detached, forKey: .detached)
     }
 }
 
@@ -144,8 +168,9 @@ public struct RecentSession: WireModel {
     public let usedTokens: Int?
     public let windowTokens: Int?
     public let model: String?
+    public let machineId: String?
 
-    public init(sessionId: String, title: String, cwd: String, lastActivity: Date, agent: AgentKind, accountId: String? = nil, promptText: String, contextPercent: Int? = nil, usedTokens: Int? = nil, windowTokens: Int? = nil, model: String? = nil) {
+    public init(sessionId: String, title: String, cwd: String, lastActivity: Date, agent: AgentKind, accountId: String? = nil, promptText: String, contextPercent: Int? = nil, usedTokens: Int? = nil, windowTokens: Int? = nil, model: String? = nil, machineId: String? = nil) {
         self.sessionId = sessionId
         self.title = title
         self.cwd = cwd
@@ -157,6 +182,7 @@ public struct RecentSession: WireModel {
         self.usedTokens = usedTokens
         self.windowTokens = windowTokens
         self.model = model
+        self.machineId = machineId
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -171,6 +197,7 @@ public struct RecentSession: WireModel {
         case usedTokens
         case windowTokens
         case model
+        case machineId
     }
 
     public init(from decoder: any Decoder) throws {
@@ -186,6 +213,7 @@ public struct RecentSession: WireModel {
         usedTokens = try container.decodeIfPresent(Int.self, forKey: .usedTokens)
         windowTokens = try container.decodeIfPresent(Int.self, forKey: .windowTokens)
         model = try container.decodeIfPresent(String.self, forKey: .model)
+        machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -201,6 +229,7 @@ public struct RecentSession: WireModel {
         try container.encodeIfPresent(usedTokens, forKey: .usedTokens)
         try container.encodeIfPresent(windowTokens, forKey: .windowTokens)
         try container.encodeIfPresent(model, forKey: .model)
+        try container.encodeIfPresent(machineId, forKey: .machineId)
     }
 }
 
@@ -212,46 +241,55 @@ public enum SessionStatus: String, WireEnum {
     case waiting
 }
 
-/// AgentsTray.Domain.Sessions.SessionStop
 /// AgentsTray.Domain.Sessions.SessionFocusOutcome
 public struct SessionFocusOutcome: WireModel {
     public let handled: Bool
     public let window: Int?
+    /// A server's session that a terminal here shows, not selected by the backend: the process here (the local runner)
+    /// whose terminal the client brings forward as for a session of this computer; nil otherwise.
+    public let localPid: Int?
 
-    public init(handled: Bool, window: Int? = nil) {
+    public init(handled: Bool, window: Int? = nil, localPid: Int? = nil) {
         self.handled = handled
         self.window = window
+        self.localPid = localPid
     }
 
     private enum CodingKeys: String, CodingKey {
         case handled
         case window
+        case localPid
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         handled = try container.decode(Bool.self, forKey: .handled)
         window = try container.decodeIfPresent(Int.self, forKey: .window)
+        localPid = try container.decodeIfPresent(Int.self, forKey: .localPid)
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(handled, forKey: .handled)
         try container.encodeIfPresent(window, forKey: .window)
+        try container.encodeIfPresent(localPid, forKey: .localPid)
     }
 }
 
+/// AgentsTray.Domain.Sessions.SessionStop
 public struct SessionStop: WireModel {
     public let pid: Int
     public let procStart: Int?
     public let startedAt: Date
     public let sessionId: String?
+    public let machineId: String?
 
-    public init(pid: Int, procStart: Int? = nil, startedAt: Date, sessionId: String? = nil) {
+    public init(pid: Int, procStart: Int? = nil, startedAt: Date, sessionId: String? = nil, machineId: String? = nil) {
         self.pid = pid
         self.procStart = procStart
         self.startedAt = startedAt
         self.sessionId = sessionId
+        self.machineId = machineId
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -259,6 +297,7 @@ public struct SessionStop: WireModel {
         case procStart
         case startedAt
         case sessionId
+        case machineId
     }
 
     public init(from decoder: any Decoder) throws {
@@ -267,6 +306,7 @@ public struct SessionStop: WireModel {
         procStart = try container.decodeIfPresent(Int.self, forKey: .procStart)
         startedAt = try container.decode(Date.self, forKey: .startedAt)
         sessionId = try container.decodeIfPresent(String.self, forKey: .sessionId)
+        machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -275,6 +315,7 @@ public struct SessionStop: WireModel {
         try container.encodeIfPresent(procStart, forKey: .procStart)
         try container.encode(startedAt, forKey: .startedAt)
         try container.encodeIfPresent(sessionId, forKey: .sessionId)
+        try container.encodeIfPresent(machineId, forKey: .machineId)
     }
 }
 
@@ -424,8 +465,10 @@ public struct SessionsSnapshot: WireModel {
     public let now: Date
     public let installed: [AgentKind]
     public let signedIn: [AgentKind]
+    /// Each server's part (what it has installed and signed in, its plan), in the order the servers were added.
+    public let servers: [ServerScan]
 
-    public init(sessions: [ActiveSession] = [], error: String? = nil, usage: [String: AccountUsage] = [:], mainPlan: String? = nil, recent: [RecentSession] = [], recentFolders: [String] = [], detailed: Bool, now: Date, installed: [AgentKind] = [], signedIn: [AgentKind] = []) {
+    public init(sessions: [ActiveSession] = [], error: String? = nil, usage: [String: AccountUsage] = [:], mainPlan: String? = nil, recent: [RecentSession] = [], recentFolders: [String] = [], detailed: Bool, now: Date, installed: [AgentKind] = [], signedIn: [AgentKind] = [], servers: [ServerScan] = []) {
         self.sessions = sessions
         self.error = error
         self.usage = usage
@@ -436,6 +479,7 @@ public struct SessionsSnapshot: WireModel {
         self.now = now
         self.installed = installed
         self.signedIn = signedIn
+        self.servers = servers
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -449,6 +493,7 @@ public struct SessionsSnapshot: WireModel {
         case now
         case installed
         case signedIn
+        case servers
     }
 
     public init(from decoder: any Decoder) throws {
@@ -463,6 +508,7 @@ public struct SessionsSnapshot: WireModel {
         now = try container.decode(Date.self, forKey: .now)
         installed = try container.decodeIfPresent([AgentKind].self, forKey: .installed) ?? []
         signedIn = try container.decodeIfPresent([AgentKind].self, forKey: .signedIn) ?? []
+        servers = try container.decodeIfPresent([ServerScan].self, forKey: .servers) ?? []
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -477,6 +523,61 @@ public struct SessionsSnapshot: WireModel {
         try container.encode(now, forKey: .now)
         try container.encode(installed, forKey: .installed)
         try container.encode(signedIn, forKey: .signedIn)
+        try container.encode(servers, forKey: .servers)
+    }
+}
+
+/// AgentsTray.Domain.Sessions.ServerScan
+public struct ServerScan: WireModel {
+    public let machineId: String
+    public let readAt: Date
+    public let installed: [AgentKind]
+    public let signedIn: [AgentKind]
+    public let mainPlan: String?
+    public let error: String?
+    public let stale: Bool
+
+    public init(machineId: String, readAt: Date, installed: [AgentKind] = [], signedIn: [AgentKind] = [],
+                mainPlan: String? = nil, error: String? = nil, stale: Bool = false) {
+        self.machineId = machineId
+        self.readAt = readAt
+        self.installed = installed
+        self.signedIn = signedIn
+        self.mainPlan = mainPlan
+        self.error = error
+        self.stale = stale
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case machineId
+        case readAt
+        case installed
+        case signedIn
+        case mainPlan
+        case error
+        case stale
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        machineId = try container.decode(String.self, forKey: .machineId)
+        readAt = try container.decode(Date.self, forKey: .readAt)
+        installed = try container.decodeIfPresent([AgentKind].self, forKey: .installed) ?? []
+        signedIn = try container.decodeIfPresent([AgentKind].self, forKey: .signedIn) ?? []
+        mainPlan = try container.decodeIfPresent(String.self, forKey: .mainPlan)
+        error = try container.decodeIfPresent(String.self, forKey: .error)
+        stale = try container.decode(Bool.self, forKey: .stale)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(machineId, forKey: .machineId)
+        try container.encode(readAt, forKey: .readAt)
+        try container.encode(installed, forKey: .installed)
+        try container.encode(signedIn, forKey: .signedIn)
+        try container.encodeIfPresent(mainPlan, forKey: .mainPlan)
+        try container.encodeIfPresent(error, forKey: .error)
+        try container.encode(stale, forKey: .stale)
     }
 }
 

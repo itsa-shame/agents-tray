@@ -15,7 +15,8 @@ public sealed class RowCommands(
     ICommand selectAccount,
     ICommand tileMenu,
     ICommand configMenu,
-    ICommand togglePin)
+    ICommand togglePin,
+    ICommand resolve)
 {
     public ICommand RemoveAccount { get; } = removeAccount;
     public ICommand Focus { get; } = focus;
@@ -34,4 +35,7 @@ public sealed class RowCommands(
 
     /// <summary>Pins a finished session to the top of Recent, or unpins it (its row as the parameter).</summary>
     public ICommand TogglePin { get; } = togglePin;
+
+    /// <summary>A server's session's conflicts mark: the settings open on its folder (its row as the parameter).</summary>
+    public ICommand Resolve { get; } = resolve;
 }

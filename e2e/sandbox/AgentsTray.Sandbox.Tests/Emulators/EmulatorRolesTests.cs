@@ -18,6 +18,11 @@ public class EmulatorRolesTests
     [InlineData("osascript", "osascript")]
     [InlineData("security", "security")]
     [InlineData("secret-tool", "secret-tool")]
+    [InlineData("ssh", "ssh")]
+    [InlineData("ssh-keygen", "ssh-keygen")]
+    [InlineData("tmux", "tmux")]
+    [InlineData("mutagen", "mutagen")]
+    [InlineData("scp", null)]
     [InlineData("sandbox-emulator", null)]
     [InlineData("wtx", null)]
     public void A_file_name_picks_the_role_it_plays(string name, string? role)
@@ -38,7 +43,7 @@ public class EmulatorRolesTests
     public void Every_role_has_its_own_name_and_the_message_names_them_all()
     {
         Assert.Equal(EmulatorRoles.All.Count, EmulatorRoles.All.Select(role => role.Name).Distinct().Count());
-        Assert.Equal("claude, codex, agy, wt, xdg-terminal-exec, osascript, winget, security or secret-tool",
+        Assert.Equal("claude, codex, agy, wt, xdg-terminal-exec, osascript, winget, security, secret-tool, ssh, ssh-keygen, tmux or mutagen",
             EmulatorRoles.Names);
     }
 }

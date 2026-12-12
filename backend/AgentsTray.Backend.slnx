@@ -14,6 +14,7 @@
         <Project Path="tests/AgentsTray.Core.Tests/AgentsTray.Core.Tests.csproj" />
         <Project Path="tests/AgentsTray.Domain.Tests/AgentsTray.Domain.Tests.csproj" />
         <Project Path="tests/AgentsTray.Persistence.Tests/AgentsTray.Persistence.Tests.csproj" />
+        <Project Path="tests/AgentsTray.Remote.IntegrationTests/AgentsTray.Remote.IntegrationTests.csproj" />
     </Folder>
     <Folder Name="/common/">
         <Project Path="../common/AgentsTray.Client/AgentsTray.Client.csproj" />

@@ -11,6 +11,7 @@ public enum SettingsPageId
     Subscriptions,
     Versions,
     Configurations,
+    Machines,
     Launch,
     Method,
     Folders,

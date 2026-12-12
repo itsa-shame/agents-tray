@@ -42,15 +42,26 @@ struct SessionLine: View {
         HStack(alignment: .top, spacing: CardStyle.small) {
             Circle().fill(CardStyle.status(row)).frame(width: 6, height: 6).padding(.top, 6)
             VStack(alignment: .leading, spacing: 1) {
-                Text(row.title).font(CardStyle.body).lineLimit(1)
+                HStack(spacing: CardStyle.tiny) {
+                    if row.isServer {
+                        ServerMark(size: 10, help: row.machineName)
+                            .control("session-machine", text: row.machineName)
+                    }
+                    Text(row.title).font(CardStyle.body).lineLimit(1)
+                    if row.detached && !row.attaching {
+                        Image(systemName: "powerplug").font(.system(size: 9)).foregroundStyle(.orange)
+                            .help(model.texts.detached)
+                            .control("session-detached", text: model.texts.detached)
+                    }
+                    if row.attaching {
+                        ProgressView().controlSize(.mini).help(model.texts.attaching)
+                            .control("session-attaching", text: model.texts.attaching)
+                    }
+                }
                 Text(row.details).font(CardStyle.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: CardStyle.gap)
-            if hovered {
-                RowButton(id: "focus", symbol: "macwindow", help: model.texts.goToWindow) { model.focus(row) }
-                RowButton(id: "open-folder", symbol: "folder", help: model.texts.openFolder) { model.openFolder(row.cwd) }
-                RowButton(id: "stop", symbol: "stop.circle", help: model.texts.stopSession) { model.stop(row) }
-            }
+            if hovered { buttons }
             VStack(alignment: .trailing, spacing: 3) {
                 Text(row.percentText).font(CardStyle.body).foregroundStyle(row.warn ? Color.red : Color.primary)
                 if row.hasPercent {
@@ -66,20 +77,51 @@ struct SessionLine: View {
         .onHover { hovered = $0 }
         .help(row.tip)
         .contextMenu {
-            Button(model.texts.goToWindow) { model.focus(row) }
-            Button(model.texts.openFolder) { model.openFolder(row.cwd) }
+            if row.showAttach { Button(model.texts.attachSession) { model.focus(row) } }
+            if row.showFocus { Button(model.texts.goToWindow) { model.focus(row) } }
+            if row.canOpenFolder { Button(model.texts.openFolder) { model.openFolder(of: row) } }
+            if row.hasConflicts { Button(model.texts.conflictsTip) { model.resolve(row) } }
             Divider()
             Button(model.texts.stopSession) { model.stop(row) }
         }
-        .control("session:\(row.sessionId.isEmpty ? "codex-\(row.pid)" : row.sessionId)", text: row.title,
+        // `session:<session id>` on every machine, as the other clients name it (docs/testing/harness/ui-ids.md).
+        .control("session:\(row.sessionId.isEmpty ? "codex-\(row.pid)" : row.sessionId)",
+                 text: row.title,
                  model: [
                      "Row.Title": .string(row.title), "Row.Working": .bool(row.working),
                      "Row.PercentText": .string(row.percentText), "Row.Details": .string(row.details),
-                     "Row.Waiting": .bool(row.waiting), "Row.Pid": .of(row.pid), "Row.Cwd": .string(row.cwd),
+                     "Row.Waiting": .bool(row.waiting), "Row.Detached": .bool(row.detached),
+                     "Row.Pid": .of(row.pid), "Row.Cwd": .string(row.cwd),
                      "Row.SessionId": .string(row.sessionId), "Row.HasPercent": .bool(row.hasPercent),
-                     "Row.Percent": .of(row.percent), "Row.Warn": .bool(row.warn), "Row.Agent": .string(wireName(row.agent.rawValue))
+                     "Row.Percent": .of(row.percent), "Row.Warn": .bool(row.warn), "Row.Agent": .string(wireName(row.agent.rawValue)),
+                     "Row.MachineId": .of(row.machineId), "Row.MachineName": .string(row.machineName),
+                     "Row.Attaching": .bool(row.attaching), "Row.HasConflicts": .bool(row.hasConflicts),
+                     "Row.LocalFolder": .of(row.localFolder), "Row.CanOpenFolder": .bool(row.canOpenFolder),
+                     "Row.FolderToOpen": .of(row.folderToOpen)
                  ],
                  actions: ControlActions(click: { model.focus(row) }, hover: { hovered = $0 }))
+    }
+}
+
+extension SessionLine {
+    /// The hovered row's buttons (U15): Attach a terminal (a detached server's session), Go to window, Open folder (a
+    /// server's: the local folder its copy is of), Resolve… (conflicts or a diverged branch), Stop.
+    @ViewBuilder var buttons: some View {
+        let texts = model.texts
+        if row.showAttach {
+            RowButton(id: "attach", symbol: "apple.terminal", help: texts.attachSession) { model.focus(row) }
+        }
+        if row.showFocus {
+            RowButton(id: "focus", symbol: "macwindow", help: texts.goToWindow) { model.focus(row) }
+        }
+        if row.canOpenFolder {
+            RowButton(id: "open-folder", symbol: "folder", help: texts.openFolder) { model.openFolder(of: row) }
+        }
+        if row.hasConflicts {
+            RowButton(id: "resolve", symbol: "exclamationmark.triangle", help: texts.conflictsTip) { model.resolve(row) }
+                .foregroundStyle(.orange)
+        }
+        RowButton(id: "stop", symbol: "stop.circle", help: texts.stopSession) { model.stop(row) }
     }
 }
 
@@ -167,7 +209,7 @@ struct RecentLine: View {
         .control("recent:\(row.sessionId)", text: row.title,
                  model: ["Row.Title": .string(row.title), "Row.IsPinned": .bool(row.isPinned),
                          "Row.Details": .string(row.details), "Row.SessionId": .string(row.sessionId),
-                         "Row.Cwd": .string(row.cwd)],
+                         "Row.Cwd": .string(row.cwd), "Row.LocalFolder": .of(row.localFolder)],
                  actions: ControlActions(click: resume, hover: { hovered = $0 }))
     }
 }

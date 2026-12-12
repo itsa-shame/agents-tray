@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AgentsTray.Core.IO;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Launch.Ide;
 using AgentsTray.Domain.Agents;
@@ -126,10 +127,13 @@ internal sealed class LaunchWatch(
         return match is not null;
     }
 
+    /// <summary>
+    ///     The same launch: agent, subscription and folder. A runner reports the folder it runs in by its real path (a
+    ///     shell's working folder through a link, macOS's <c>/tmp</c>), so folders are compared by their real paths too.
+    /// </summary>
     private bool Same(LaunchKey a, LaunchKey b)
     {
-        var comparison = os == HostOs.Linux ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-        return a.Agent == b.Agent && a.AccountId == b.AccountId && string.Equals(a.Folder, b.Folder, comparison);
+        return a.Agent == b.Agent && a.AccountId == b.AccountId && RealPath.Same(a.Folder, b.Folder, os);
     }
 
     /// <summary>A folder as launches and runners are compared: no trailing separator; on Windows backslashes only.</summary>

@@ -143,6 +143,8 @@ public class TextsTests
 
         public AccountsState Accounts { get; } = AccountsState.Initial(DateTimeOffset.UnixEpoch);
 
+        public IReadOnlyList<ServerSettings> Servers { get; } = [];
+
         public BackendInfo Info { get; } = new("/home/user/.local/share/AgentsTray", false);
 
         public event EventHandler? Changed

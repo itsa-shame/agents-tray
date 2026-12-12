@@ -158,9 +158,9 @@ class MethodsPart(SettingsBase):
         self._method_scope = scope
         self._show_methods()
 
-    def show_methods_of(self, agent: AgentKind, account_id: str) -> None:
-        """The page on `agent`'s subscription `account_id` (a tile's "Edit launch methods…")."""
-        self._method_scope = methods_page.key_of(agent, account_id)
+    def show_methods_of(self, agent: AgentKind, key: str) -> None:
+        """The page on `agent`'s subscription of key `key` (a tile's "Edit launch methods…": its AccountRow.key)."""
+        self._method_scope = methods_page.key_of(agent, key)
         self._show_methods()
 
     def choose_method(self, row_id: str) -> None:

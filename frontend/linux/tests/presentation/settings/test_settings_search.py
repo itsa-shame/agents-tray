@@ -132,9 +132,14 @@ def test_yo_and_ye_are_the_same_letter() -> None:
 def test_a_page_title_finds_the_whole_page() -> None:
     match = find("folders")
 
-    # The history's project folders say "folders" too.
-    assert match.pages == (SettingsPageId.LAUNCH, SettingsPageId.FOLDERS, SettingsPageId.HISTORY)
-    assert match.hits == (SettingsPageId.FOLDERS, SettingsPageId.HISTORY)
+    # The history's project folders say "folders" too, and so do a server's folders on the Machines page.
+    assert match.pages == (
+        SettingsPageId.MACHINES,
+        SettingsPageId.LAUNCH,
+        SettingsPageId.FOLDERS,
+        SettingsPageId.HISTORY,
+    )
+    assert match.hits == (SettingsPageId.MACHINES, SettingsPageId.FOLDERS, SettingsPageId.HISTORY)
 
 
 def test_nothing_found_gives_no_pages() -> None:
@@ -150,3 +155,9 @@ def test_each_page_has_a_title() -> None:
     assert settings_search.title(RU, SettingsPageId.APPEARANCE) == "Внешний вид и поведение"
     assert settings_search.title(RU, SettingsPageId.LANGUAGE) == "Язык"
     assert all(settings_search.title(EN, page) for page in ALL_PAGES)
+
+
+def test_server_words_find_the_machines_page_in_either_language() -> None:
+    assert find("ssh").hits == (SettingsPageId.MACHINES,)
+    assert find("сервер").hits == (SettingsPageId.MACHINES,)
+    assert SettingsPageId.MACHINES in find("машины").hits

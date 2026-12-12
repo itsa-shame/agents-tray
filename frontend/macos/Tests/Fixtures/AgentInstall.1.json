@@ -7,5 +7,6 @@
     "2.1.332",
     "2.1.331"
   ],
-  "packageId": "claude-code"
+  "packageId": "claude-code",
+  "machineId": "build-server"
 }

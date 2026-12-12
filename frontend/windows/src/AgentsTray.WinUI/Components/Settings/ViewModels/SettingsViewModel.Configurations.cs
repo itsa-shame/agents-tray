@@ -386,7 +386,8 @@ public sealed partial class SettingsViewModel
     private IReadOnlyList<SubscriptionConfigRow> SubscriptionRows(AgentKind agent, AgentLaunchConfigs configs)
     {
         var defaultText = T.AgentDefault(configs.Default?.Name);
-        return _tiles.Where(tile => tile.Agent == agent).Select(tile =>
+        // This computer's configurations: a server's subscriptions choose among the server's own (decision 4).
+        return _tiles.Where(tile => tile.Agent == agent && tile.IsLocal).Select(tile =>
         {
             string Value(string choice)
             {

@@ -29,7 +29,7 @@ public final class SettingsModel {
     public var query = "" { didSet { updateSearch() } }
     public private(set) var draft = SettingsDraft.none
     /// Something is drafted and nothing blocks saving it (a chosen IDE without the tray's plugin does).
-    public var canApply: Bool { !draft.isEmpty && canSave }
+    public var canApply: Bool { (!draft.isEmpty || !serverVersions.isEmpty) && canSave }
     /// Nothing blocks saving the draft: OK is enabled.
     public var canSave: Bool { methodBlockedBy == nil }
     public var hasResults: Bool { !match.pages.isEmpty }
@@ -101,27 +101,53 @@ public final class SettingsModel {
     /// The apps changed (the card's tiles show their icons; set by the app).
     public var onLaunchAppsChanged: ((LaunchAppsSnapshot) -> Void)?
 
+    // Machines (SettingsModel+Machines).
+    /// Settings › Machines.
+    public let machinesPage: MachinesPageModel
+    /// This computer, then each stored server, as `machines.list` / `machines.changed` gave them.
+    public internal(set) var allMachines: [Machine] = []
+    /// The server the Subscriptions page shows; nil for this computer.
+    var subsMachine: String?
+    /// The server the Installations page shows; nil for this computer.
+    var versionMachine: String?
+    /// A server's drafted version choices (this computer's are in the draft), saved there by OK / Apply.
+    var serverVersions: [String: VersionChoices] = [:]
+    /// The last published state and scan: a server's version choices and what each machine has installed.
+    var state: PublishedState?
+    var scan: SessionsSnapshot?
+
     let actions: (any CardActions)?
     let api: BackendAPI
     let nodes: [SettingsNode]
 
-    public init(actions: any CardActions, api: BackendAPI, shortcuts: Bool = false) {
+    public init(actions: any CardActions, api: BackendAPI, machines: any MachinesActions, folders: any FoldersActions,
+                shortcuts: Bool = false) {
         self.actions = actions
         self.api = api
         nodes = SettingsTree.nodes(shortcuts: shortcuts)
         selectedPage = SettingsTree.firstPage(nodes)
+        machinesPage = MachinesPageModel(actions: machines, folders: folders, texts: .english)
+        machinesPage.showPage = { [weak self] page, machineId in self?.showPage(page, machineId: machineId) }
         updateSearch()
     }
 
     /// The saved state, published by the backend, and the last scan's subscriptions and agents.
     public func apply(_ state: PublishedState, info: BackendInfo, snapshot: SessionsSnapshot?) {
         config = state.config
-        texts = Texts.for(state.config.language)
+        self.state = state
+        let shownTexts = Texts.for(state.config.language)
+        if shownTexts.language != texts.language || machinesPage.texts.language != shownTexts.language {
+            machinesPage.showTexts(shownTexts)
+        }
+        texts = shownTexts
         dataFolder = info.dataDir
         if let snapshot {
-            tiles = CardTiles.rows(snapshot, state: state, texts: texts, showAgent: false)
+            // Every machine's subscriptions, hidden tiles too (that is where they come back); each page takes the
+            // machines it shows.
+            tiles = CardTiles.rows(snapshot, state: state, texts: texts, showAgent: false, machines: allMachines)
             installed = snapshot.installed
             signedIn = snapshot.signedIn
+            scan = snapshot
         }
         draft = draft.against(state.config, savedDefault: savedDefaultId)
         showSettings()
@@ -142,10 +168,12 @@ public final class SettingsModel {
     /// The window closed: the draft and everything picked on the pages go.
     public func closed() {
         draft = .none
+        serverVersions = [:]
         selectedRowId = nil
         selectedTileId = nil
         addedFolders = []
         cancelEditing()
+        machinesPage.cancelEditing()
         forgetVersionPicks()
         installNotes = [:]
         methodScope = MethodsPage.allScope
@@ -192,7 +220,7 @@ public final class SettingsModel {
     }
 
     func updateSearch() {
-        let index = SettingsSearch.index(nodes, subscriptions: tiles.map { ($0.id, $0.launchName) })
+        let index = SettingsSearch.index(nodes, subscriptions: tiles.map { ($0.key, $0.launchName) })
         match = SettingsSearch.match(nodes, index, query: query)
         if let first = match.hits.first, !match.hits.contains(selectedPage) {
             selectedPage = first
@@ -206,7 +234,8 @@ public final class SettingsModel {
 
     // MARK: Draft
 
-    var savedDefaultId: String? { tiles.first { $0.isDefault }?.id }
+    /// The default tile's subscription key as saved (the card marks it); the draft's choice is compared with it.
+    var savedDefaultId: String? { tiles.first { $0.isDefault }?.key }
     var shownDefaultId: String? { draft.default?.id ?? savedDefaultId }
 
     /// A choice on a page goes into the draft (a change back to the saved value leaves it).
@@ -233,8 +262,12 @@ public final class SettingsModel {
 
     private func applyDraft() {
         let applied = draft
+        let servers = serverVersions
         draft = .none
+        serverVersions = [:]
         if !applied.isEmpty { saveDraft(applied) }
+        // A server's choices are its own settings: written there, each with the call that changes it.
+        for (machineId, choices) in servers { Task { await applyServerVersions(machineId, choices) } }
         if let versions = applied.versions, !(versions.freezes ?? [:]).isEmpty {
             Task { await applyFreezes(versions) }
         } else if applied.versions != nil {
@@ -249,10 +282,12 @@ public final class SettingsModel {
         Task {
             do {
                 try await api.settings.apply(draft: applied)
+                // A drafted default is a subscription key: its id here, machine/id on a server.
                 if let choice = applied.default,
-                   accounts.first(where: { $0.agent == choice.agent && $0.isDefault })?.id != choice.id
+                   accounts.first(where: { $0.agent == choice.agent && $0.isDefault })?.key != choice.id,
+                   let key = SubscriptionKeys.split(choice.id)
                 {
-                    _ = try await api.subscriptions.setDefault(id: choice.id)
+                    _ = try await api.subscriptions.setDefault(machineId: key.machineId, id: key.accountId)
                 }
             } catch {
                 await actions?.alert(texts.actionError, error.localizedDescription)

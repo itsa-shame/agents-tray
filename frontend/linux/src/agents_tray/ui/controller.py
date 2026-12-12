@@ -1,7 +1,8 @@
 """Runs the tray app (UI/Common/Shell/TrayController.cs): one card window (hidden until the tray icon is clicked), a
 refresh every 10 s (2 s while the card is open), the tray icon and its menu, theme changes, the exit.
 
-The card's menus are in controller_menus.py, the history and settings windows in controller_panels.py.
+The card's menus are in controller_menus.py, the history and settings windows in controller_panels.py, remote agents'
+machines and windows in controller_machines.py.
 """
 
 from __future__ import annotations
@@ -18,11 +19,13 @@ from agents_tray.design.tray_icon_state import TrayIconState
 from agents_tray.domain import agents
 from agents_tray.domain import sessions as session_rules
 from agents_tray.paths import AppPaths
+from agents_tray.presentation.card.card_scans import CardScans
 from agents_tray.presentation.card.view_model import RECENT_FOLDER_COUNT, RECENT_SESSION_COUNT, CardViewModel
 from agents_tray.presentation.settings.page_ids import TerminalSetting
 from agents_tray.presentation.settings.view_model import SettingsViewModel
 from agents_tray.presentation.shell import tray_menus
 from agents_tray.presentation.shell.agent_actions import AgentActions
+from agents_tray.presentation.shell.folder_mappings import FolderMappings
 from agents_tray.presentation.shell.ports import Dialogs, PlatformActions
 from agents_tray.presentation.tasks import spawn
 from agents_tray.presentation.texts import state_texts
@@ -33,6 +36,7 @@ from agents_tray.protocol.rpc import BackendError
 from agents_tray.startup import StartupOptions
 from agents_tray.ui.card.page import CardPage
 from agents_tray.ui.controller_launch import LaunchMethodsLink
+from agents_tray.ui.controller_machines import MachinesLink
 from agents_tray.ui.controller_menus import CardMenus
 from agents_tray.ui.controller_panels import Panels
 from agents_tray.ui.dialogs import AdwDialogs
@@ -102,7 +106,7 @@ class TrayController:
         self.card_visible = False
         self._icon_state: TrayIconState | None = None
         self._hidden_at = 0.0
-        self._refreshing = False
+        self._scans = CardScans(self._scan)
         self._exiting = False
         self._timer = 0
         self._holds = 0
@@ -114,7 +118,9 @@ class TrayController:
         self.tips = TipLayer(theme)
         self.panels = Panels(self)
         self.card_menus = CardMenus(self)
+        self.machines = MachinesLink(self)
         self._launch: LaunchMethodsLink | None = None
+        self.folders: FolderMappings | None = None
         shell.card.connect("notify::is-active", self._on_active_changed)
         keys = Gtk.EventControllerKey()
         keys.connect("key-pressed", self._on_card_key)
@@ -149,6 +155,10 @@ class TrayController:
         )
         self.panels.connect(model)
         model.adding_changed.connect(self.resize_soon)
+        folders = FolderMappings(backend)
+        self.folders = folders
+        folders.changed.connect(self._on_folders_changed)
+        self.machines.start()
         backend.state.changed.connect(self._on_state_changed)
         self.shell.tray_activated.connect(self._toggle_card)
         self.shell.tray_menu_requested.connect(self._tray_menu_soon)
@@ -159,6 +169,7 @@ class TrayController:
         self._set_refresh_interval(CLOSED_REFRESH)
         spawn(self._refresh(), _log, "refresh")
         self._launch.refresh()
+        folders.reload()
         _log.info("started on Linux")
         if self.options.show_card:
             GLib.timeout_add(STARTUP_SHOW_DELAY, self._show_once)
@@ -233,6 +244,10 @@ class TrayController:
 
     @property
     def picker_owner(self) -> object | None:
+        """A picker belongs to the Add machine window while it is the active one (its key file), else to the settings
+        window while it is open, else to the card."""
+        if self.machines.add_window_active:
+            return self.machines.add_window
         return self.panels.settings_window or self.shell.card
 
     def dialog_owner(self) -> object:
@@ -270,8 +285,12 @@ class TrayController:
 
     # Inside.
 
-    def _installed_agents(self) -> Sequence[AgentKind]:
+    def installed_agents(self) -> Sequence[AgentKind]:
+        """The agents the last scan found here (every agent until the first scan)."""
         return self.last.installed if self.last is not None else agents.ALL
+
+    def _installed_agents(self) -> Sequence[AgentKind]:
+        return self.installed_agents()
 
     def _close_settings(self) -> None:
         if self.model is not None:
@@ -307,7 +326,7 @@ class TrayController:
             GLib.source_remove(self._timer)
 
         def tick() -> bool:
-            spawn(self._refresh(), _log, "refresh")
+            spawn(self._scans.tick(), _log, "refresh")
             return GLib.SOURCE_CONTINUE
 
         self._timer = GLib.timeout_add_seconds(seconds, tick)
@@ -318,12 +337,28 @@ class TrayController:
             self.model.apply(self.last, self.backend.state)
         self._update_tray_icon(force=True)
         self.panels.rename()
+        self.machines.retext()
+        spawn(self._refresh(), _log, "refresh")
+
+    def _on_folders_changed(self) -> None:
+        """A folder mapping changed: the server sessions' rows show how their files stand now."""
+        if self.backend is None or self.model is None or self.folders is None:
+            return
+        self.model.folder_mappings = self.folders.folders
+        if self.last is not None:
+            self.model.apply(self.last, self.backend.state)
+
+    def refresh_now(self) -> None:
+        """A scan before the timer's next one (a server just connected: its agents and subscriptions)."""
         spawn(self._refresh(), _log, "refresh")
 
     async def _refresh(self) -> None:
-        if self._refreshing or self._exiting or self.backend is None or self.model is None:
+        """A scan for a change: now, or right after the one that runs (CardScans)."""
+        await self._scans.request()
+
+    async def _scan(self) -> None:
+        if self._exiting or self.backend is None or self.model is None:
             return
-        self._refreshing = True
         try:
             query = session_rules.sessions_query(self.card_visible, RECENT_SESSION_COUNT, RECENT_FOLDER_COUNT)
             self.last = await self.backend.sessions.scan(query)
@@ -332,8 +367,6 @@ class TrayController:
             self.resize_soon()
         except BackendError as error:
             _log.error("refresh failed: %s", error.message)
-        finally:
-            self._refreshing = False
 
     def _update_tray_icon(self, force: bool) -> None:
         if self.backend is None:

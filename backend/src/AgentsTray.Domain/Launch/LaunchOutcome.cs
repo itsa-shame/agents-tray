@@ -31,4 +31,10 @@ public abstract record LaunchOutcome
 
     /// <summary>The terminal did not start, or the request was not one a terminal could take.</summary>
     public sealed record Failed(string Error) : LaunchOutcome;
+
+    /// <summary>
+    ///     A launch on a server in a folder that has no copy there yet: nothing was started. The client confirms the
+    ///     review (<c>folders.map</c> with answers) and launches again (docs/remote-agents/PLAN.md, Launching).
+    /// </summary>
+    public sealed record FolderNotMapped(Folders.FolderReview Review) : LaunchOutcome;
 }

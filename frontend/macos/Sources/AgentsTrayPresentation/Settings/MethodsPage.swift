@@ -60,10 +60,10 @@ public enum MethodsPage {
     /// The row of a subscription's table that follows the default ("Default (…)"): not an app's code.
     public static let inheritRowId = "default"
 
-    /// "All subscriptions", then each subscription as `Agent · Name` under its key.
+    /// "All subscriptions", then each subscription as `Agent · Name` (a server's "Main (build box)") under its key.
     public static func scopeOptions(_ tiles: [AccountRow], _ t: Texts) -> [MethodOption] {
         [MethodOption(value: allScope, text: t.methodScopeAll)]
-            + tiles.map { MethodOption(value: keyOf($0.agent, $0.id), text: "\($0.agent.displayName) · \($0.name)") }
+            + tiles.map { MethodOption(value: keyOf($0.agent, $0.key), text: "\($0.agent.displayName) · \($0.listName)") }
     }
 
     /// The table of `scope`: for all subscriptions the apps, the default checked (the system's terminal while none is

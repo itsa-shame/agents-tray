@@ -14,25 +14,28 @@ public protocol CardActions: AnyObject {
     func stop(_ session: SessionRow)
     func openFolder(_ path: String)
     func openDataFolder()
-    /// Signs the main Codex or Antigravity subscription in, in a terminal.
-    func signIn(_ agent: AgentKind)
-    /// A terminal running `claude setup-token`.
-    func openSetupToken()
+    /// Signs the main Codex or Antigravity subscription of a machine in, in a terminal (a server's through ssh there).
+    func signIn(_ agent: AgentKind, machineId: String?)
+    /// A terminal running `claude setup-token` on a machine (nil: this computer).
+    func openSetupToken(machineId: String?)
 
     // Settings changed from the card.
     func setSubscriptionView(_ view: TileMode)
     func pinFolder(_ folder: String?)
     func choosePinnedFolder()
     func togglePinned(_ recent: RecentRow)
-    func setTileLook(_ id: String, _ look: TileLook)
+    /// A tile's look: saved here by the subscription's machine and id (also a server's).
+    func setTileLook(_ tile: AccountRow, _ look: TileLook)
     func showAllTiles()
-    func setTileConfig(agent: AgentKind, accountId: String, choice: String?)
+    /// A tile's configuration: among its machine's configurations (a server's saved there).
+    func setTileConfig(machineId: String?, agent: AgentKind, accountId: String, choice: String?)
     /// A tile's "Launch in": its own launch method (an app's code), or nil to follow the default; saved at once.
-    func setTileLaunch(agent: AgentKind, accountId: String, appId: String?)
+    func setTileLaunch(machineId: String?, agent: AgentKind, accountId: String, appId: String?)
     func setLanguage(_ language: Language)
     func setHistoryFolders(_ folders: HistoryFolders)
-    /// A Claude subscription from a setup token: the error to show, or nil when it was added.
-    func addClaude(name: String, token: String) async -> String?
+    /// A Claude subscription from a setup token on a machine (nil: this computer): the error to show, or nil when it was
+    /// added.
+    func addClaude(name: String, token: String, machineId: String?) async -> String?
 
     // Questions (the test engine answers them while it drives).
     func alert(_ title: String, _ message: String) async
@@ -48,6 +51,10 @@ public protocol CardActions: AnyObject {
     /// The settings' Subscriptions page with the agent's folder form open (Codex, Antigravity).
     func openFolderForm(_ agent: AgentKind)
     func openHistory()
+    /// Settings › Machines on a server (its mark on a tile or a session).
+    func showMachine(_ machineId: String)
+    /// Settings › Machines on one of a server's folders (a session's Resolve).
+    func showFolder(machineId: String, localFolder: String)
     func showMenu(_ entries: [MenuEntry], window: String)
     func exit()
 }

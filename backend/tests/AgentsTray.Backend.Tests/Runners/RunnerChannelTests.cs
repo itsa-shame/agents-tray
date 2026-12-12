@@ -57,7 +57,7 @@ public sealed class RunnerChannelTests : IAsyncLifetime
     {
         await AttachAsync(_session.Id);
 
-        var outcome = await _client!.Sessions.FocusAsync(_session.Id);
+        var outcome = await _client!.Sessions.FocusAsync(null, _session.Id);
 
         Assert.Equal(new SessionFocusOutcome(true, 0x2a04c8), outcome);
         Assert.Equal((RunnerProtocol.Focus, _session.Id, (int?)null), Assert.Single(_asked));
@@ -96,7 +96,7 @@ public sealed class RunnerChannelTests : IAsyncLifetime
         var deadline = DateTime.UtcNow.AddSeconds(5);
         do
         {
-            outcome = await _client!.Sessions.FocusAsync(_session.Id);
+            outcome = await _client!.Sessions.FocusAsync(null, _session.Id);
         } while (outcome.Handled && DateTime.UtcNow < deadline);
 
         Assert.Equal(SessionFocusOutcome.NotHandled, outcome);
@@ -105,7 +105,7 @@ public sealed class RunnerChannelTests : IAsyncLifetime
     [Fact]
     public async Task A_session_without_a_runner_is_not_handled()
     {
-        Assert.Equal(SessionFocusOutcome.NotHandled, await _client!.Sessions.FocusAsync(_session.Id));
+        Assert.Equal(SessionFocusOutcome.NotHandled, await _client!.Sessions.FocusAsync(null, _session.Id));
     }
 
     [Fact]

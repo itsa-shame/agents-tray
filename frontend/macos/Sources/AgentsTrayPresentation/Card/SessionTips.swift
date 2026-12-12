@@ -14,7 +14,7 @@ public enum SessionTips {
         case .unknown where session.agent != .claude: texts.running
         default: texts.idle
         }
-        let who = self.who(session.agent, session.accountId, accounts, texts) + [state]
+        let who = self.who(session.agent, session.machineId, session.accountId, accounts, texts) + [state]
         return tip(texts, title: session.title, who: who, percent: session.contextPercent, used: session.usedTokens,
                    window: session.windowTokens, prompts: [], model: session.model,
                    time: (texts.tooltipStarted, when(session.startedAt, texts, now)), folder: session.cwd)
@@ -22,7 +22,7 @@ public enum SessionTips {
 
     public static func recent(_ session: RecentSession, texts: Texts, now: Date, accounts: AccountsState?) -> String {
         let prompts = session.promptText.split(separator: "\n").map { cut(String($0)) }.filter { !$0.isEmpty }
-        return tip(texts, title: session.title, who: who(session.agent, session.accountId, accounts, texts),
+        return tip(texts, title: session.title, who: who(session.agent, session.machineId, session.accountId, accounts, texts),
                    percent: session.contextPercent, used: session.usedTokens, window: session.windowTokens,
                    prompts: prompts, model: session.model,
                    time: (texts.tooltipLastActive, when(session.lastActivity, texts, now)), folder: session.cwd)
@@ -45,9 +45,11 @@ public enum SessionTips {
         return lines.joined(separator: "\n")
     }
 
-    private static func who(_ agent: AgentKind, _ accountId: String?, _ accounts: AccountsState?, _ texts: Texts) -> [String] {
+    private static func who(_ agent: AgentKind, _ machineId: String?, _ accountId: String?, _ accounts: AccountsState?,
+                            _ texts: Texts) -> [String]
+    {
         var who = [agent.displayName]
-        if let accountId, let account = accounts?.find(accountId), account.agent == agent {
+        if let accountId, let account = accounts?.find(machineId: machineId, id: accountId), account.agent == agent {
             who.append(texts.accountName(account))
         }
         return who

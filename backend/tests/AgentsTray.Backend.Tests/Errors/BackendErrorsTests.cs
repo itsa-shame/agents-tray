@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using AgentsTray.Backend.Errors;
+using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Subscriptions.Models;
 using AgentsTray.Persistence;
 using AgentsTray.Protocol;
@@ -18,7 +19,8 @@ public class BackendErrorsTests
         { new HttpRequestException("offline"), BackendErrorCode.Network },
         { new TaskCanceledException("timed out"), BackendErrorCode.Network },
         { new ArgumentException("no such install"), BackendErrorCode.InvalidArgument },
-        { new FormatException("not JSON"), BackendErrorCode.Failed }
+        { new FormatException("not JSON"), BackendErrorCode.Failed },
+        { new MissingLibraryException(OpenSsl.MissingMessage), BackendErrorCode.Unsupported }
     };
 
     [Theory]

@@ -21,6 +21,9 @@ type TextField = Gtk.Entry | Gtk.Text | Gtk.SearchEntry | Gtk.PasswordEntry | Gt
 TEXT_FIELDS = (Gtk.Entry, Gtk.Text, Gtk.SearchEntry, Gtk.PasswordEntry, Gtk.SpinButton)
 """GTK's text fields (Gtk.Editable is an interface, so checked through the widgets that have it)."""
 
+WINUI_TYPE_NAMES = {"PasswordEntry": "PasswordBox"}
+"""The type names the specs compare, as WinUI's engine reports them (Add machine's password box)."""
+
 
 def automation_id(widget: Gtk.Widget) -> str | None:
     name = widget.get_name()
@@ -74,8 +77,9 @@ class GtkTree:
 
     def facts(self, node: Gtk.Widget) -> NodeFacts:
         state = {**_state(node), **automation.state_of(node)}
+        name = type(node).__name__
         return NodeFacts(
-            type_name=type(node).__name__,
+            type_name=WINUI_TYPE_NAMES.get(name, name),
             text=_text(node),
             enabled=node.is_sensitive(),
             bounds=_bounds(node),
@@ -99,11 +103,23 @@ def drop_down_values(drop_down: Gtk.DropDown) -> tuple[list[str], list[str]]:
     return list(texts), texts
 
 
+def is_secret(node: Gtk.Widget) -> bool:
+    """A password box, or the text widget inside one: the engine reports whether it is empty, never its text."""
+    return isinstance(node, Gtk.PasswordEntry) or (
+        isinstance(node, Gtk.Text) and isinstance(node.get_parent(), Gtk.PasswordEntry)
+    )
+
+
 def _text(node: Gtk.Widget) -> str | None:
+    if is_secret(node):
+        return None
     if isinstance(node, Gtk.Label):
         return node.get_text()
     if isinstance(node, TEXT_FIELDS):
         return node.get_text()
+    if isinstance(node, Gtk.TextView):
+        buffer = node.get_buffer()
+        return buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False)
     if isinstance(node, Gtk.CheckButton):
         return node.get_label()
     if isinstance(node, Gtk.Button):
@@ -163,6 +179,8 @@ def _state(node: Gtk.Widget) -> dict[str, object]:
         if placeholder:
             state["placeholder"] = placeholder
         state["isFocused"] = _has_focus_within(node)
+    if isinstance(node, Gtk.PasswordEntry):
+        state["isEmpty"] = not node.get_text()
     return state
 
 

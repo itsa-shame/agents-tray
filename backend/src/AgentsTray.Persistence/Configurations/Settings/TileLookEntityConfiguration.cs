@@ -9,6 +9,7 @@ internal sealed class TileLookEntityConfiguration : IEntityTypeConfiguration<Til
     public void Configure(EntityTypeBuilder<TileLookEntity> builder)
     {
         builder.ToTable("tile_looks");
-        builder.HasKey(row => row.AccountId);
+        builder.HasKey(row => new { row.MachineId, row.AccountId });
+        builder.Property(row => row.MachineId).HasDefaultValue(Domain.Config.Machines.MachineIds.Local);
     }
 }

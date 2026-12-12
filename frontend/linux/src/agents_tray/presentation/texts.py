@@ -5,7 +5,8 @@ and Strings.ru.resx (the reference list), kept in step by hand; each property re
 language is the app's own setting, not the system's: `texts_for(language)` gives that language's `Texts`,
 `state_texts(state)` the one the backend's settings choose. A text holding `{0}` is a .NET composite format: fill it
 with `format_with`, or use the method of the same area that does. The areas of C#'s partial class are mixins here:
-`ConfigurationTexts` (text_configurations.py), `VersionTexts` (text_versions.py) and `MethodTexts` (text_methods.py).
+`ConfigurationTexts` (text_configurations.py), `VersionTexts` (text_versions.py), `MethodTexts` (text_methods.py),
+`MachineTexts` (text_machines.py) and `FolderTexts` (text_folders.py).
 """
 
 from __future__ import annotations
@@ -17,6 +18,8 @@ from agents_tray.presentation.strings_en import STRINGS as ENGLISH_STRINGS
 from agents_tray.presentation.strings_ru import STRINGS as RUSSIAN_STRINGS
 from agents_tray.presentation.text_base import Text
 from agents_tray.presentation.text_configurations import ConfigurationTexts
+from agents_tray.presentation.text_folders import FolderTexts
+from agents_tray.presentation.text_machines import MachineTexts
 from agents_tray.presentation.text_methods import MethodTexts
 from agents_tray.presentation.text_versions import VersionTexts
 from agents_tray.protocol.models import (
@@ -55,7 +58,7 @@ class FolderFormTexts(NamedTuple):
     nothing: str
 
 
-class Texts(ConfigurationTexts, VersionTexts, MethodTexts):
+class Texts(ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderTexts):
     __slots__ = ()
 
     # The language's name in itself ("English", "Русский"), as language menus show it.
@@ -196,6 +199,14 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts):
     ago = Text("Ago")
     go_to_window = Text("GoToWindow")
     open_folder = Text("OpenFolder")
+    detached = Text("Detached")
+    # A server's session row: how the files of its folder's mapping stand (none while in step or syncing).
+    files_paused = Text("FilesPaused")
+    files_problem = Text("FilesProblem")
+    files_conflicts = Text("FilesConflicts")
+    files_preparing = Text("FilesPreparing")
+    files_first_pass = Text("FilesFirstPass")
+    files_stopped = Text("FilesStopped")
     stop_session = Text("StopSession")
     stop_title = Text("StopTitle")
     stop_text = Text("StopText")
@@ -206,6 +217,8 @@ class Texts(ConfigurationTexts, VersionTexts, MethodTexts):
     window_not_found = Text("WindowNotFound")
     claude_not_found = Text("ClaudeNotFound")
     agent_not_found = Text("AgentNotFound")
+    # A launch on a server whose folder could not be mapped there: {0} is the refusal's raw detail.
+    folder_map_refused = Text("FolderMapRefused")
 
     # macOS: osascript could not open Terminal (the Automation permission was refused, or its question timed out).
     terminal_not_allowed = Text("TerminalNotAllowed")

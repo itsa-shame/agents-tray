@@ -11,6 +11,8 @@ final class AppWindows {
 
     let history: HistoryModel
     let settings: SettingsModel
+    /// Add machine, Clean and a folder's review.
+    let machines: MachineWindows
     /// The last scan (running sessions are left out of the history; it says whether to name agents).
     var lastSnapshot: () -> SessionsSnapshot? = { nil }
 
@@ -22,7 +24,8 @@ final class AppWindows {
     init(backend: RemoteBackend, actions: AppActions) {
         self.backend = backend
         history = HistoryModel(actions: actions)
-        settings = SettingsModel(actions: actions, api: backend.api)
+        settings = SettingsModel(actions: actions, api: backend.api, machines: actions, folders: actions)
+        machines = MachineWindows(backend: backend, actions: actions)
     }
 
     /// The open windows by the engine's names.
@@ -30,12 +33,13 @@ final class AppWindows {
         var windows: [String: NSWindow] = [:]
         if let historyWindow, historyWindow.isVisible { windows["history"] = historyWindow }
         if let settingsWindow, settingsWindow.isVisible { windows["settings"] = settingsWindow }
-        return windows
+        return windows.merging(machines.open) { own, _ in own }
     }
 
     func stateChanged() {
         history.apply(backend.state)
         settings.apply(backend.state, info: backend.info, snapshot: lastSnapshot())
+        machines.retext()
     }
 
     /// After every scan: an open settings window takes the fresh subscriptions and agents (and the Installations page
@@ -79,6 +83,18 @@ final class AppWindows {
         settings.close = { [weak window] in window?.close() }
         settingsWindow = window
         window.present()
+    }
+
+    /// The settings on `page` with `machineId` chosen there (Subscriptions, Installations, Machines).
+    func showSettings(_ page: SettingsPage, machineId: String?) {
+        showSettings(page, folderForm: nil)
+        settings.showPage(page, machineId: machineId)
+    }
+
+    /// The settings on one of a server's folders (a session's Resolve).
+    func showFolder(machineId: String, localFolder: String) {
+        showSettings(.machines, folderForm: nil)
+        settings.showFolder(machineId: machineId, localFolder: localFolder)
     }
 
     /// The settings on the Method page of `agent`'s subscription `accountId`.

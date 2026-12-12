@@ -22,7 +22,7 @@ libadwaita ≥ 1.5, pycairo (Ubuntu: `python3-gi python3-gi-cairo gir1.2-gtk-4.0
 
 | Package | What | Imports gi |
 |---|---|---|
-| `protocol/` | `models.py` and `api.py`: the types and methods of `docs/protocol`, kept in step with the C# types, `_wire.py` (their JSON), `rpc.py` (JSON-RPC 2.0, a line per message), `connector.py` (start the backend, hello, retire one of another build), `backend.py` (the API's areas, the state mirror, the notifications) | no |
+| `protocol/` | `models/` (one module per area: enums, accounts, launch, installs, sessions, machines, config; every type importable from `protocol.models`) and `api.py`: the types and methods of `docs/protocol`, kept in step with the C# types, `_wire.py` (their JSON), `rpc.py` (JSON-RPC 2.0, a line per message), `connector.py` (start the backend, hello, retire one of another build), `backend.py` (the API's areas, the state mirror, the notifications) | no |
 | `domain/` | the C# Domain's rules over the protocol's models (AgentKinds, AccountsState, TileLooks, HistoryFolders, launch configurations, hotkeys, versions…) | no |
 | `presentation/` | what the MAUI client's `AgentsTray.UI` computes without drawing: texts (en, ru), formatting, view models of the card, the history, the settings, the menus, the tips | no |
 | `design/` | colours, tints, ring arcs, agent marks and icons as paths, the tray icon's pixels | no |
@@ -57,7 +57,7 @@ libadwaita ≥ 1.5, pycairo (Ubuntu: `python3-gi python3-gi-cairo gir1.2-gtk-4.0
 - **Texts:** `presentation.texts.texts_for(language)` gives the `Texts` of a language (C#'s `state.Texts`); the strings
   are the tables in `presentation/strings_en.py` / `strings_ru.py`, by the keys of the MAUI UI's `Strings.resx` /
   `Strings.ru.resx`.
-- **The protocol:** `protocol/models.py`, `api.py` and `tests/fixtures/protocol.json` follow `docs/protocol`; a change
+- **The protocol:** `protocol/models/`, `api.py` and `tests/fixtures/protocol.json` follow `docs/protocol`; a change
   there is made here in the same change.
 - **Errors:** a backend call that fails raises `protocol.rpc.BackendError` (its `code` is C#'s `BackendErrorCode`);
   the caller logs it with `logging` and tells the user where the C# client did.

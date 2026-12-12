@@ -9,7 +9,8 @@ namespace AgentsTray.Persistence.Mapping;
 ///     subscription first (with its stored name and creation time), then the stored ones in order, the main Codex and
 ///     Antigravity ones where stored, else last. A Claude subscription besides the main one needs a token, one of an agent
 ///     with folders may not take a reserved id, a repeated id is dropped; an agent's default that names none of its
-///     subscriptions is its main one. Writing changes only what differs from the store.
+///     subscriptions is its main one, unless it names a server's (schema 5: kept as the local user chose it; the server
+///     says whether the subscription is still there). Writing changes only what differs from the store.
 /// </summary>
 public static class AccountsMapper
 {
@@ -45,7 +46,9 @@ public static class AccountsMapper
         ItemSync.Apply(work.Accounts, state.Accounts, account => account.Id);
         ItemSync.Apply(work.DefaultAccounts,
             AgentKinds.All.Where(AgentKinds.HasSubscriptions)
-                .Select(agent => new DefaultAccount(agent, state.DefaultFor(agent).Id)),
+                .Select(agent => DefaultAccount.Of(agent, state.DefaultKeyOf(agent)) is { MachineId: not null } server
+                    ? server
+                    : new DefaultAccount(agent, state.DefaultFor(agent).Id)),
             entry => entry.Agent);
     }
 
@@ -69,9 +72,11 @@ public static class AccountsMapper
     private static string DefaultOf(IReadOnlyList<Account> accounts, IReadOnlyList<DefaultAccount> defaults,
         AgentKind agent)
     {
-        var saved = defaults.FirstOrDefault(entry => entry.Agent == agent)?.AccountId;
-        return accounts.Any(account => account.Agent == agent && account.Id == saved)
-            ? saved!
+        var saved = defaults.FirstOrDefault(entry => entry.Agent == agent);
+        if (saved is { MachineId: not null }) return saved.Key;
+
+        return accounts.Any(account => account.Agent == agent && account.Id == saved?.AccountId)
+            ? saved!.AccountId
             : AccountsState.MainIdOf(agent);
     }
 }

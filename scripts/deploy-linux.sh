@@ -4,6 +4,8 @@
 # status-line helper in Claude Code's settings.json (and the Antigravity CLI's, when installed) and
 # starts it. In the release archive this script is install.sh. The client needs Python 3.12+, PyGObject,
 # GTK 4 and libadwaita (checked below); the tray icon a StatusNotifierItem host; see README.md.
+# Everything in the source is copied, the server part of remote agents (server/) included; there is no
+# uninstall here: removing ~/.local/lib/agents-tray by hand (the wiki's Install page) takes it all.
 #
 #   install.sh [--source <folder>] [--autostart] [--no-statusline] [--no-start]
 set -euo pipefail
@@ -61,6 +63,9 @@ if [[ -x "$current/agents-tray" ]]; then
     sleep 0.25
   done
 fi
+# Mutagen's daemon (folder mappings) goes with the backend; one a killed backend left is ended here. Only the tray's own:
+# its executable lives in the tray's data folder.
+pkill -u "$(id -u)" -f "^${XDG_DATA_HOME:-$HOME/.local/share}/AgentsTray/mutagen/[^ ]*/mutagen daemon run" 2>/dev/null || true
 
 # Each install goes into its own folder and "current" points at it: agents started from the tray
 # keep running from the folder they started in, and the status line always reaches current.
@@ -85,6 +90,13 @@ mapfile -t installs < <(find "$root" -mindepth 1 -maxdepth 1 -type d -name '2*' 
 for old in "${installs[@]:2}"; do
   if [[ "$(readlink -f "$root/$old")" != "$in_use" ]]; then
     rm -rf "${root:?}/$old"
+  fi
+done
+# The server part of remote agents (server/, about 80 MB) is read only by the backend of the install in use, which
+# sends it to a server at setup: the older install kept for its running agents needs no copy of it.
+for old in "${installs[@]}"; do
+  if [[ "$(readlink -f "$root/$old")" != "$in_use" ]]; then
+    rm -rf "${root:?}/$old/server"
   fi
 done
 echo "Installed into $version ($current)"

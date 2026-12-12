@@ -5,19 +5,24 @@ import Foundation
 /// The backend's API: one struct per area, each method one call on the channel.
 public struct BackendAPI: Sendable {
     public let connection: ConnectionAPI
+    public let machines: MachinesAPI
     public let sessions: SessionsAPI
     public let subscriptions: SubscriptionsAPI
     public let settings: SettingsAPI
     public let installations: InstallationsAPI
     public let launch: LaunchAPI
+    /// The folder mappings (FoldersAPI.swift).
+    public let folders: FoldersAPI
 
     public init(rpc: any RpcCalling) {
         connection = ConnectionAPI(rpc: rpc)
+        machines = MachinesAPI(rpc: rpc)
         sessions = SessionsAPI(rpc: rpc)
         subscriptions = SubscriptionsAPI(rpc: rpc)
         settings = SettingsAPI(rpc: rpc)
         installations = InstallationsAPI(rpc: rpc)
         launch = LaunchAPI(rpc: rpc)
+        folders = FoldersAPI(rpc: rpc)
     }
 }
 
@@ -37,6 +42,80 @@ public struct ConnectionAPI: Sendable {
     /// backend.exit
     public func exit() async throws {
         try await rpc.perform(BackendMethod.exit, params: nil)
+    }
+}
+
+/// AgentsTray.Protocol.Api.IMachinesApi
+public struct MachinesAPI: Sendable {
+    private let rpc: any RpcCalling
+
+    public init(rpc: any RpcCalling) {
+        self.rpc = rpc
+    }
+
+    /// machines.list
+    public func list() async throws -> [Machine] {
+        try await rpc.call(BackendMethod.machinesList, params: nil)
+    }
+
+    /// machines.hostKey
+    public func hostKey(address: String, port: Int) async throws -> HostKeyOffer {
+        try await rpc.call(BackendMethod.machinesHostKey, params: MachinesHostKeyParams(address: address, port: port))
+    }
+
+    /// machines.trustHostKey
+    public func trustHostKey(address: String, port: Int, fingerprint: String) async throws -> HostKeyOffer {
+        try await rpc.call(BackendMethod.machinesTrustHostKey, params: MachinesTrustHostKeyParams(address: address, port: port, fingerprint: fingerprint))
+    }
+
+    /// machines.publicKeys
+    public func publicKeys() async throws -> [PublicKeyFile] {
+        try await rpc.call(BackendMethod.machinesPublicKeys, params: nil)
+    }
+
+    /// machines.createKey
+    public func createKey() async throws -> PublicKeyFile {
+        try await rpc.call(BackendMethod.machinesCreateKey, params: nil)
+    }
+
+    /// machines.probe
+    public func probe(login: SetupLogin) async throws -> MachineProbe {
+        try await rpc.call(BackendMethod.machinesProbe, params: MachinesProbeParams(login: login))
+    }
+
+    /// machines.setUp
+    public func setUp(run: String, session: String, request: SetupRequest) async throws -> MachineRunOutcome {
+        try await rpc.call(BackendMethod.machinesSetUp, params: MachinesSetUpParams(run: run, session: session, request: request))
+    }
+
+    /// machines.update
+    public func update(run: String, machineId: String) async throws -> MachineRunOutcome {
+        try await rpc.call(BackendMethod.machinesUpdate, params: MachinesUpdateParams(run: run, machineId: machineId))
+    }
+
+    /// machines.clean
+    public func clean(run: String, machineId: String? = nil, session: String? = nil, data: CleanData) async throws -> MachineRunOutcome {
+        try await rpc.call(BackendMethod.machinesClean, params: MachinesCleanParams(run: run, machineId: machineId, session: session, data: data))
+    }
+
+    /// machines.remove
+    public func remove(machineId: String) async throws {
+        try await rpc.perform(BackendMethod.machinesRemove, params: MachinesRemoveParams(machineId: machineId))
+    }
+
+    /// machines.rename: a stored server's name changed here; the machine as stored now.
+    public func rename(machineId: String, name: String) async throws -> Machine {
+        try await rpc.call(BackendMethod.machinesRename, params: MachinesRenameParams(machineId: machineId, name: name))
+    }
+
+    /// machines.cancel
+    public func cancel(run: String) async throws -> Bool {
+        try await rpc.call(BackendMethod.machinesCancel, params: MachinesCancelParams(run: run))
+    }
+
+    /// machines.endSession
+    public func endSession(session: String) async throws {
+        try await rpc.perform(BackendMethod.machinesEndSession, params: MachinesEndSessionParams(session: session))
     }
 }
 
@@ -64,13 +143,19 @@ public struct SessionsAPI: Sendable {
     }
 
     /// sessions.focus
-    public func focus(pid: Int) async throws -> SessionFocusOutcome {
-        try await rpc.call(BackendMethod.sessionsFocus, params: SessionsFocusParams(pid: pid))
+    public func focus(machineId: String? = nil, pid: Int) async throws -> SessionFocusOutcome {
+        try await rpc.call(BackendMethod.sessionsFocus, params: SessionsFocusParams(machineId: machineId, pid: pid))
     }
 
     /// sessions.stop
     public func stop(stop: SessionStop) async throws -> SessionStopOutcome {
         try await rpc.call(BackendMethod.sessionsStop, params: SessionsStopParams(stop: stop))
+    }
+
+    /// sessions.attach: a terminal here attached again to a server's detached session, answered as a launch (a started
+    /// one names its launch, then `launch.settled` comes for it)
+    public func attach(machineId: String?, pid: Int) async throws -> LaunchOutcome {
+        try await rpc.call(BackendMethod.sessionsAttach, params: SessionsAttachParams(machineId: machineId, pid: pid))
     }
 }
 
@@ -83,38 +168,38 @@ public struct SubscriptionsAPI: Sendable {
     }
 
     /// subscriptions.rename
-    public func rename(id: String, name: String) async throws -> AccountsChange {
-        try await rpc.call(BackendMethod.subscriptionsRename, params: SubscriptionsRenameParams(id: id, name: name))
+    public func rename(machineId: String? = nil, id: String, name: String) async throws -> AccountsChange {
+        try await rpc.call(BackendMethod.subscriptionsRename, params: SubscriptionsRenameParams(machineId: machineId, id: id, name: name))
     }
 
     /// subscriptions.setDefault
-    public func setDefault(id: String) async throws -> AccountsChange {
-        try await rpc.call(BackendMethod.subscriptionsSetDefault, params: SubscriptionsSetDefaultParams(id: id))
+    public func setDefault(machineId: String? = nil, id: String) async throws -> AccountsChange {
+        try await rpc.call(BackendMethod.subscriptionsSetDefault, params: SubscriptionsSetDefaultParams(machineId: machineId, id: id))
     }
 
     /// subscriptions.remove
-    public func remove(id: String) async throws -> AccountsChange {
-        try await rpc.call(BackendMethod.subscriptionsRemove, params: SubscriptionsRemoveParams(id: id))
+    public func remove(machineId: String? = nil, id: String) async throws -> AccountsChange {
+        try await rpc.call(BackendMethod.subscriptionsRemove, params: SubscriptionsRemoveParams(machineId: machineId, id: id))
     }
 
     /// subscriptions.deleteFolder
-    public func deleteFolder(agent: AgentKind, id: String) async throws {
-        try await rpc.perform(BackendMethod.subscriptionsDeleteFolder, params: SubscriptionsDeleteFolderParams(agent: agent, id: id))
+    public func deleteFolder(machineId: String? = nil, agent: AgentKind, id: String) async throws {
+        try await rpc.perform(BackendMethod.subscriptionsDeleteFolder, params: SubscriptionsDeleteFolderParams(machineId: machineId, agent: agent, id: id))
     }
 
     /// subscriptions.seedChoices
-    public func seedChoices(agent: AgentKind) async throws -> [SeedItem] {
-        try await rpc.call(BackendMethod.subscriptionsSeedChoices, params: SubscriptionsSeedChoicesParams(agent: agent))
+    public func seedChoices(machineId: String? = nil, agent: AgentKind) async throws -> [SeedItem] {
+        try await rpc.call(BackendMethod.subscriptionsSeedChoices, params: SubscriptionsSeedChoicesParams(machineId: machineId, agent: agent))
     }
 
     /// subscriptions.addWithFolder
-    public func addWithFolder(agent: AgentKind, name: String, items: [SeedItem]) async throws -> AccountsChange {
-        try await rpc.call(BackendMethod.subscriptionsAddWithFolder, params: SubscriptionsAddWithFolderParams(agent: agent, name: name, items: items))
+    public func addWithFolder(machineId: String? = nil, agent: AgentKind, name: String, items: [SeedItem]) async throws -> AccountsChange {
+        try await rpc.call(BackendMethod.subscriptionsAddWithFolder, params: SubscriptionsAddWithFolderParams(machineId: machineId, agent: agent, name: name, items: items))
     }
 
     /// subscriptions.addWithToken
-    public func addWithToken(name: String, token: String) async throws -> AccountsChange {
-        try await rpc.call(BackendMethod.subscriptionsAddWithToken, params: SubscriptionsAddWithTokenParams(name: name, token: token))
+    public func addWithToken(machineId: String? = nil, name: String, token: String) async throws -> AccountsChange {
+        try await rpc.call(BackendMethod.subscriptionsAddWithToken, params: SubscriptionsAddWithTokenParams(machineId: machineId, name: name, token: token))
     }
 }
 
@@ -147,8 +232,8 @@ public struct SettingsAPI: Sendable {
     }
 
     /// settings.setTileLook
-    public func setTileLook(id: String, look: TileLook) async throws {
-        try await rpc.perform(BackendMethod.settingsSetTileLook, params: SettingsSetTileLookParams(id: id, look: look))
+    public func setTileLook(machineId: String? = nil, id: String, look: TileLook) async throws {
+        try await rpc.perform(BackendMethod.settingsSetTileLook, params: SettingsSetTileLookParams(machineId: machineId, id: id, look: look))
     }
 
     /// settings.showAllTiles
@@ -182,18 +267,18 @@ public struct SettingsAPI: Sendable {
     }
 
     /// settings.setSubscriptionConfig
-    public func setSubscriptionConfig(agent: AgentKind, accountId: String, choice: String?) async throws {
-        try await rpc.perform(BackendMethod.settingsSetSubscriptionConfig, params: SettingsSetSubscriptionConfigParams(agent: agent, accountId: accountId, choice: choice))
+    public func setSubscriptionConfig(machineId: String? = nil, agent: AgentKind, accountId: String, choice: String?) async throws {
+        try await rpc.perform(BackendMethod.settingsSetSubscriptionConfig, params: SettingsSetSubscriptionConfigParams(machineId: machineId, agent: agent, accountId: accountId, choice: choice))
     }
 
     /// settings.setVersionPref
-    public func setVersionPref(agent: AgentKind, pref: AgentVersionPref) async throws {
-        try await rpc.perform(BackendMethod.settingsSetVersionPref, params: SettingsSetVersionPrefParams(agent: agent, pref: pref))
+    public func setVersionPref(machineId: String? = nil, agent: AgentKind, pref: AgentVersionPref) async throws {
+        try await rpc.perform(BackendMethod.settingsSetVersionPref, params: SettingsSetVersionPrefParams(machineId: machineId, agent: agent, pref: pref))
     }
 
     /// settings.setSubscriptionLaunch
-    public func setSubscriptionLaunch(agent: AgentKind, accountId: String, appId: String?) async throws {
-        try await rpc.perform(BackendMethod.settingsSetSubscriptionLaunch, params: SettingsSetSubscriptionLaunchParams(agent: agent, accountId: accountId, appId: appId))
+    public func setSubscriptionLaunch(machineId: String? = nil, agent: AgentKind, accountId: String, appId: String?) async throws {
+        try await rpc.perform(BackendMethod.settingsSetSubscriptionLaunch, params: SettingsSetSubscriptionLaunchParams(machineId: machineId, agent: agent, accountId: accountId, appId: appId))
     }
 }
 
@@ -206,33 +291,35 @@ public struct InstallationsAPI: Sendable {
     }
 
     /// installations.snapshot
-    public func snapshot() async throws -> VersionsSnapshot {
-        try await rpc.call(BackendMethod.installationsSnapshot, params: nil)
+    public func snapshot(machineId: String? = nil) async throws -> VersionsSnapshot {
+        try await rpc.call(BackendMethod.installationsSnapshot, params: MachineParams(machineId: machineId))
     }
 
     /// installations.scan
-    public func scan(agent: AgentKind) async throws -> AgentInstalls {
-        try await rpc.call(BackendMethod.installationsScan, params: InstallationsScanParams(agent: agent))
+    public func scan(machineId: String? = nil, agent: AgentKind) async throws -> AgentInstalls {
+        try await rpc.call(BackendMethod.installationsScan, params: InstallationsScanParams(machineId: machineId, agent: agent))
     }
 
-    /// installations.cachedFeed
-    public func cachedFeed(agent: AgentKind) async throws -> AgentFeed? {
-        try await rpc.call(BackendMethod.installationsCachedFeed, params: InstallationsCachedFeedParams(agent: agent))
+    /// installations.cachedFeed (`machineId`: whose backend downloads it; nil = this computer, not sent)
+    public func cachedFeed(machineId: String? = nil, agent: AgentKind) async throws -> AgentFeed? {
+        try await rpc.call(BackendMethod.installationsCachedFeed,
+                           params: InstallationsCachedFeedParams(machineId: machineId, agent: agent))
     }
 
-    /// installations.feed
-    public func feed(agent: AgentKind, refresh: Bool) async throws -> AgentFeed {
-        try await rpc.call(BackendMethod.installationsFeed, params: InstallationsFeedParams(agent: agent, refresh: refresh))
+    /// installations.feed (`machineId`: whose backend downloads it; nil = this computer, not sent)
+    public func feed(machineId: String? = nil, agent: AgentKind, refresh: Bool) async throws -> AgentFeed {
+        try await rpc.call(BackendMethod.installationsFeed,
+                           params: InstallationsFeedParams(machineId: machineId, agent: agent, refresh: refresh))
     }
 
     /// installations.installMethods
-    public func installMethods(agent: AgentKind) async throws -> [InstallMethod] {
-        try await rpc.call(BackendMethod.installationsInstallMethods, params: InstallationsInstallMethodsParams(agent: agent))
+    public func installMethods(machineId: String? = nil, agent: AgentKind) async throws -> [InstallMethod] {
+        try await rpc.call(BackendMethod.installationsInstallMethods, params: InstallationsInstallMethodsParams(machineId: machineId, agent: agent))
     }
 
     /// installations.planInstall
-    public func planInstall(agent: AgentKind, method: InstallMethod) async throws -> SwitchPlan {
-        try await rpc.call(BackendMethod.installationsPlanInstall, params: InstallationsPlanInstallParams(agent: agent, method: method))
+    public func planInstall(machineId: String? = nil, agent: AgentKind, method: InstallMethod) async throws -> SwitchPlan {
+        try await rpc.call(BackendMethod.installationsPlanInstall, params: InstallationsPlanInstallParams(machineId: machineId, agent: agent, method: method))
     }
 
     /// installations.planSwitch
@@ -246,8 +333,8 @@ public struct InstallationsAPI: Sendable {
     }
 
     /// installations.setFreeze
-    public func setFreeze(agent: AgentKind, frozen: Bool) async throws -> AgentInstalls {
-        try await rpc.call(BackendMethod.installationsSetFreeze, params: InstallationsSetFreezeParams(agent: agent, frozen: frozen))
+    public func setFreeze(machineId: String? = nil, agent: AgentKind, frozen: Bool) async throws -> AgentInstalls {
+        try await rpc.call(BackendMethod.installationsSetFreeze, params: InstallationsSetFreezeParams(machineId: machineId, agent: agent, frozen: frozen))
     }
 }
 
@@ -265,13 +352,13 @@ public struct LaunchAPI: Sendable {
     }
 
     /// launch.setupToken
-    public func setupToken() async throws -> LaunchOutcome {
-        try await rpc.call(BackendMethod.launchSetupToken, params: nil)
+    public func setupToken(machineId: String? = nil) async throws -> LaunchOutcome {
+        try await rpc.call(BackendMethod.launchSetupToken, params: MachineParams(machineId: machineId))
     }
 
     /// launch.install
-    public func install(agent: AgentKind, method: InstallMethod) async throws -> LaunchOutcome {
-        try await rpc.call(BackendMethod.launchInstall, params: LaunchInstallParams(agent: agent, method: method))
+    public func install(machineId: String? = nil, agent: AgentKind, method: InstallMethod) async throws -> LaunchOutcome {
+        try await rpc.call(BackendMethod.launchInstall, params: LaunchInstallParams(machineId: machineId, agent: agent, method: method))
     }
 
     /// launch.switch
@@ -310,6 +397,116 @@ public struct LaunchAPI: Sendable {
     }
 }
 
+/// A call whose only parameter names the machine (left out for this computer: `{}`).
+private struct MachineParams: Encodable, Sendable {
+    let machineId: String?
+
+    enum CodingKeys: String, CodingKey {
+        case machineId
+    }
+}
+
+private struct MachinesHostKeyParams: Encodable, Sendable {
+    let address: String
+    let port: Int
+
+    enum CodingKeys: String, CodingKey {
+        case address
+        case port
+    }
+}
+
+private struct MachinesTrustHostKeyParams: Encodable, Sendable {
+    let address: String
+    let port: Int
+    let fingerprint: String
+
+    enum CodingKeys: String, CodingKey {
+        case address
+        case port
+        case fingerprint
+    }
+}
+
+private struct MachinesProbeParams: Encodable, Sendable {
+    let login: SetupLogin
+
+    enum CodingKeys: String, CodingKey {
+        case login
+    }
+}
+
+private struct MachinesSetUpParams: Encodable, Sendable {
+    let run: String
+    let session: String
+    let request: SetupRequest
+
+    enum CodingKeys: String, CodingKey {
+        case run
+        case session
+        case request
+    }
+}
+
+private struct MachinesUpdateParams: Encodable, Sendable {
+    let run: String
+    let machineId: String
+
+    enum CodingKeys: String, CodingKey {
+        case run
+        case machineId
+    }
+}
+
+/// A stored server's clean names the machine, a setup session's names the session; the other is left out.
+private struct MachinesCleanParams: Encodable, Sendable {
+    let run: String
+    let machineId: String?
+    let session: String?
+    let data: CleanData
+
+    enum CodingKeys: String, CodingKey {
+        case run
+        case machineId
+        case session
+        case data
+    }
+}
+
+private struct MachinesRemoveParams: Encodable, Sendable {
+    let machineId: String
+
+    enum CodingKeys: String, CodingKey {
+        case machineId
+    }
+}
+
+private struct MachinesRenameParams: Encodable, Sendable {
+    let machineId: String
+    let name: String
+
+    enum CodingKeys: String, CodingKey {
+        case machineId
+        case name
+    }
+}
+
+private struct MachinesCancelParams: Encodable, Sendable {
+    let run: String
+
+    enum CodingKeys: String, CodingKey {
+        case run
+    }
+}
+
+private struct MachinesEndSessionParams: Encodable, Sendable {
+    let session: String
+
+    enum CodingKeys: String, CodingKey {
+        case session
+    }
+}
+
 private struct SessionsScanParams: Encodable, Sendable {
     let query: SessionsQuery
 
@@ -337,9 +534,11 @@ private struct SessionsRecentFoldersParams: Encodable, Sendable {
 }
 
 private struct SessionsFocusParams: Encodable, Sendable {
+    let machineId: String?
     let pid: Int
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case pid
     }
 }
@@ -352,56 +551,78 @@ private struct SessionsStopParams: Encodable, Sendable {
     }
 }
 
+private struct SessionsAttachParams: Encodable, Sendable {
+    let machineId: String?
+    let pid: Int
+
+    enum CodingKeys: String, CodingKey {
+        case machineId
+        case pid
+    }
+}
+
 private struct SubscriptionsRenameParams: Encodable, Sendable {
+    let machineId: String?
     let id: String
     let name: String
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case id
         case name
     }
 }
 
 private struct SubscriptionsSetDefaultParams: Encodable, Sendable {
+    let machineId: String?
     let id: String
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case id
     }
 }
 
 private struct SubscriptionsRemoveParams: Encodable, Sendable {
+    let machineId: String?
     let id: String
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case id
     }
 }
 
 private struct SubscriptionsDeleteFolderParams: Encodable, Sendable {
+    let machineId: String?
     let agent: AgentKind
     let id: String
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case agent
         case id
     }
 }
 
 private struct SubscriptionsSeedChoicesParams: Encodable, Sendable {
+    let machineId: String?
     let agent: AgentKind
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case agent
     }
 }
 
 private struct SubscriptionsAddWithFolderParams: Encodable, Sendable {
+    let machineId: String?
     let agent: AgentKind
     let name: String
     let items: [SeedItem]
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case agent
         case name
         case items
@@ -409,10 +630,12 @@ private struct SubscriptionsAddWithFolderParams: Encodable, Sendable {
 }
 
 private struct SubscriptionsAddWithTokenParams: Encodable, Sendable {
+    let machineId: String?
     let name: String
     let token: String
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case name
         case token
     }
@@ -453,10 +676,12 @@ private struct SettingsSetHotkeyParams: Encodable, Sendable {
 }
 
 private struct SettingsSetTileLookParams: Encodable, Sendable {
+    let machineId: String?
     let id: String
     let look: TileLook
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case id
         case look
     }
@@ -503,11 +728,13 @@ private struct SettingsTogglePinnedSessionParams: Encodable, Sendable {
 }
 
 private struct SettingsSetSubscriptionConfigParams: Encodable, Sendable {
+    let machineId: String?
     let agent: AgentKind
     let accountId: String
     let choice: String?
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case agent
         case accountId
         case choice
@@ -515,21 +742,25 @@ private struct SettingsSetSubscriptionConfigParams: Encodable, Sendable {
 }
 
 private struct SettingsSetVersionPrefParams: Encodable, Sendable {
+    let machineId: String?
     let agent: AgentKind
     let pref: AgentVersionPref
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case agent
         case pref
     }
 }
 
 private struct SettingsSetSubscriptionLaunchParams: Encodable, Sendable {
+    let machineId: String?
     let agent: AgentKind
     let accountId: String
     let appId: String?
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case agent
         case accountId
         case appId
@@ -553,44 +784,54 @@ private struct LaunchInstallHelperParams: Encodable, Sendable {
 }
 
 private struct InstallationsScanParams: Encodable, Sendable {
+    let machineId: String?
     let agent: AgentKind
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case agent
     }
 }
 
 private struct InstallationsCachedFeedParams: Encodable, Sendable {
+    let machineId: String?
     let agent: AgentKind
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case agent
     }
 }
 
 private struct InstallationsFeedParams: Encodable, Sendable {
+    let machineId: String?
     let agent: AgentKind
     let refresh: Bool
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case agent
         case refresh
     }
 }
 
 private struct InstallationsInstallMethodsParams: Encodable, Sendable {
+    let machineId: String?
     let agent: AgentKind
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case agent
     }
 }
 
 private struct InstallationsPlanInstallParams: Encodable, Sendable {
+    let machineId: String?
     let agent: AgentKind
     let method: InstallMethod
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case agent
         case method
     }
@@ -615,10 +856,12 @@ private struct InstallationsPlanUninstallParams: Encodable, Sendable {
 }
 
 private struct InstallationsSetFreezeParams: Encodable, Sendable {
+    let machineId: String?
     let agent: AgentKind
     let frozen: Bool
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case agent
         case frozen
     }
@@ -633,10 +876,12 @@ private struct LaunchLaunchParams: Encodable, Sendable {
 }
 
 private struct LaunchInstallParams: Encodable, Sendable {
+    let machineId: String?
     let agent: AgentKind
     let method: InstallMethod
 
     enum CodingKeys: String, CodingKey {
+        case machineId
         case agent
         case method
     }
@@ -674,6 +919,9 @@ public enum BackendNotification: Sendable {
     case scriptFailed(ScriptFailure)
     case helperSilent(HelperSilence)
     case launchSettled(LaunchSettled)
+    case machinesProgress(MachineProgress)
+    case machinesChanged(MachinesChange)
+    case foldersChanged(FoldersChange)
 
     /// The notification a message is, read from its line; nil for a method this client does not know.
     public static func decode(method: String, line: Data, using decoder: JSONDecoder) throws -> Self? {
@@ -686,6 +934,12 @@ public enum BackendNotification: Sendable {
             return .helperSilent(try decoder.decode(RpcParamsEnvelope<HelperSilence>.self, from: line).params)
         case BackendMethod.launchSettled:
             return .launchSettled(try decoder.decode(RpcParamsEnvelope<LaunchSettled>.self, from: line).params)
+        case BackendMethod.machinesProgress:
+            return .machinesProgress(try decoder.decode(RpcParamsEnvelope<MachineProgress>.self, from: line).params)
+        case BackendMethod.machinesChanged:
+            return .machinesChanged(try decoder.decode(RpcParamsEnvelope<MachinesChange>.self, from: line).params)
+        case BackendMethod.foldersChanged:
+            return .foldersChanged(try decoder.decode(RpcParamsEnvelope<FoldersChange>.self, from: line).params)
         default:
             return nil
         }

@@ -163,6 +163,30 @@ class LinuxShell:
         dialog.select_folder(owner if isinstance(owner, Gtk.Window) else None, None, finished)
         return await done
 
+    async def pick_file(self, owner: object | None) -> str | None:
+        """A file the user picks (Add machine's private key), starting in ~/.ssh where there is one; None when they
+        cancel (docs/remote-agents/ui.md: Gtk.FileDialog)."""
+        dialog = Gtk.FileDialog(modal=True)
+        ssh = os.path.join(os.path.expanduser("~"), ".ssh")
+        if os.path.isdir(ssh):
+            dialog.set_initial_folder(Gio.File.new_for_path(ssh))
+        done: asyncio.Future[str | None] = asyncio.get_running_loop().create_future()
+
+        def finished(source: Gtk.FileDialog | None, result: Gio.AsyncResult) -> None:
+            path: str | None = None
+            try:
+                if source is not None:
+                    chosen = source.open_finish(result)
+                    path = chosen.get_path()
+            except GLib.Error as error:
+                if not error.matches(Gtk.DialogError.quark(), Gtk.DialogError.DISMISSED):
+                    _log.error("file picker: %s", error.message)
+            if not done.done():
+                done.set_result(path)
+
+        dialog.open(owner if isinstance(owner, Gtk.Window) else None, None, finished)
+        return await done
+
     def _is_x11(self) -> bool:
         return self.card.get_display().__gtype__.name == "GdkX11Display"
 

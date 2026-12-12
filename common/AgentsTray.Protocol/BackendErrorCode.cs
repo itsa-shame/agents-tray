@@ -18,6 +18,18 @@ public enum BackendErrorCode
     /// <summary>Anything else; the message says what.</summary>
     Failed,
 
+    /// <summary>
+    ///     The call names a machine the backend cannot act on: not this computer, and not a server it is connected to (in
+    ///     protocol 3 every server; an id it does not know too). Nothing was done, on that machine or here.
+    /// </summary>
+    MachineUnavailable,
+
+    /// <summary>
+    ///     The backend cannot do this where it runs: a server-mode backend has no desktop (no terminals, launch apps or
+    ///     folders to open), or a system library the call needs is missing (OpenSSL). Nothing was done.
+    /// </summary>
+    Unsupported,
+
     /// <summary>The backend could not be reached, or went away before it answered.</summary>
     Unavailable
 }

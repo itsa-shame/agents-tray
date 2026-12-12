@@ -14,10 +14,10 @@ public sealed class LinuxTerminalCommands(string terminal) : ITerminalCommands
 {
     public string Terminal { get; } = terminal;
 
-    public ProcessStartSpec ForAgent(LaunchRequest request, string cliPath, TerminalTarget target)
+    public ProcessStartSpec ForAgent(LaunchRequest request, string cliPath, TerminalTarget target, ServerRun? server = null)
     {
         TerminalCommands.RequireFullPath(HostOs.Linux, cliPath, nameof(cliPath));
-        var run = TerminalCommands.RunArguments(HostOs.Linux, request);
+        var run = TerminalCommands.RunArguments(HostOs.Linux, request, server);
         run.InsertRange(1, ["--cwd", request.Folder]);
         return new ProcessStartSpec(Terminal, [.. LinuxTerminals.CommandPrefix(Terminal), cliPath, .. run],
             ProcessStartSpec.NoEnvironment, request.Folder);
@@ -59,6 +59,14 @@ public sealed class LinuxTerminalCommands(string terminal) : ITerminalCommands
                 .. TerminalCommands.InstallArguments(HostOs.Linux, request)
             ],
             ProcessStartSpec.NoEnvironment, request.Folder);
+    }
+
+    public ProcessStartSpec ForCommand(string program, IReadOnlyList<string> arguments, string folder, bool keepWindow)
+    {
+        TerminalCommands.RequireFullPath(HostOs.Linux, program, nameof(program));
+        TerminalCommands.RequireFullPath(HostOs.Linux, folder, nameof(folder));
+        return new ProcessStartSpec(Terminal, [.. LinuxTerminals.CommandPrefix(Terminal), program, .. arguments],
+            ProcessStartSpec.NoEnvironment, folder);
     }
 
     public ProcessStartSpec ForUninstall(UninstallRequest request, string cliPath)

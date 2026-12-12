@@ -15,6 +15,8 @@ public sealed class RemoteState : IBackendState
 
     public AccountsState Accounts => _state.Accounts;
 
+    public IReadOnlyList<ServerSettings> Servers => _state.Servers;
+
     public BackendInfo Info { get; private set; }
 
     private PublishedState _state;

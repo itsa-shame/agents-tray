@@ -1,0 +1,26 @@
+{
+  "session": "0123456789abcdef0123456789abcdef",
+  "osId": "debian",
+  "osVersion": "12",
+  "osName": "Debian GNU/Linux 12 (bookworm)",
+  "cpu": "x86_64",
+  "architecture": "x64",
+  "rootAccess": "sudoPassword",
+  "freeMegabytes": 20480,
+  "glibc": "2.36",
+  "systemd": true,
+  "missingPackages": [
+    "tmux",
+    "bubblewrap"
+  ],
+  "existing": {
+    "kind": "older",
+    "build": "0.9.0+0123456789abcdef",
+    "userCreated": true,
+    "packagesAdded": [
+      "tmux",
+      "git",
+      "libevent-core-2.1-7"
+    ]
+  }
+}

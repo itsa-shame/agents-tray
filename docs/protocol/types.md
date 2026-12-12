@@ -43,6 +43,138 @@ What macOS (TCC, "Automation") answers about the app sending Apple events to a t
 | `noAnswer` |
 | `failed` |
 
+### `ExistingInstallKind`
+
+What a server part found by a probe is to this tray (its install record): set up again in place when it is this install's, else only cleaned.
+
+| Value |
+|---|
+| `current` |
+| `older` |
+| `newer` |
+| `incomplete` |
+| `foreign` |
+| `broken` |
+
+`current`: this install's, of this build; `older`: this install's, of another build that is not newer (set up again = updated in place); `newer`: of a newer build than this tray (clean only); `incomplete`: this install's, no build recorded (a setup cut short, or a clean that kept data: set up again finishes it); `foreign`: another tray install's (clean only); `broken`: a record that does not read (clean only).
+
+### `FolderActivity`
+
+What a folder mapping's synchronization is doing ([FolderState](#folderstate)). A client words a mapping by its
+problems first, then its conflicts, then this.
+
+| Value |
+|---|
+| `preparing` |
+| `firstPass` |
+| `inStep` |
+| `syncing` |
+| `paused` |
+| `stopped` |
+
+`preparing` (not synchronizing yet: `preparing` says what it waits for), `firstPass` (the copy is being filled,
+`progress`; a launch there waits for it), `inStep` (both sides hold the same files, but the ignored ones and the
+conflicts), `syncing` (a change on its way after the first pass), `paused` (the server cannot be reached: changes wait on
+each side), `stopped` (nothing runs for this mapping; a problem says why).
+
+### `FolderConflictKind`
+
+The shape of a [FolderConflict](#folderconflict). An edit on one side against a deletion on the other is no
+conflict: the edit wins and the deleted side gets the file back.
+
+| Value |
+|---|
+| `bothChanged` |
+| `bothCreated` |
+| `kindsDiffer` |
+| `other` |
+
+`bothChanged` (a file both sides changed since the last pass), `bothCreated` (a path both sides made, with different
+contents), `kindsDiffer` (a file on one side, a folder or a link on the other).
+
+### `FolderEntryKind`
+
+What a path is on one side of a conflict ([FolderSide](#folderside)).
+
+| Value |
+|---|
+| `missing` |
+| `file` |
+| `directory` |
+| `symlink` |
+| `other` |
+
+`other`: something the synchronization does not carry (a device, a socket, an unreadable entry).
+
+### `FolderKeep`
+
+Which side's version a [FolderResolution](#folderresolution) keeps.
+
+| Value |
+|---|
+| `local` |
+| `server` |
+
+`local`: this computer's; the server's version is moved aside there (a diverged ref: the server's ref is moved to this
+computer's value). `server`: the reverse.
+
+### `FolderPreparation`
+
+What a `preparing` mapping waits for ([FolderState](#folderstate)).
+
+| Value |
+|---|
+| `download` |
+| `connecting` |
+| `history` |
+
+`download` (Mutagen being downloaded, once per tray install; `progress` has the bytes), `connecting` (the
+synchronization session being made; the first time on a server Mutagen installs its agent there), `history` (git being
+set up in the copy and the history sent there).
+
+### `FolderProblemKind`
+
+Why a mapping does not synchronize, or what it could not carry ([FolderProblem](#folderproblem)).
+
+| Value |
+|---|
+| `download` |
+| `unsupported` |
+| `daemon` |
+| `session` |
+| `connection` |
+| `scan` |
+| `transition` |
+| `halted` |
+| `gitMissing` |
+| `history` |
+| `diverged` |
+| `historyWaits` |
+
+`download` (Mutagen could not be downloaded, or not with the pinned hash), `unsupported` (no Mutagen build for this
+system: only Windows, macOS and Linux on x64 and arm64), `daemon` (Mutagen's daemon could not be started), `session` (the
+session could not be made or resumed), `connection` (the session lost the server and tries again), `scan` / `transition`
+(a `path` could not be read / written on one side; an absolute symbolic link is a scan problem), `halted` (Mutagen
+stopped because one side's folder was emptied, deleted or replaced), `gitMissing` (no git here: the files are
+synchronized, the history is not), `history` (the exchange failed; it is tried again), `diverged` (a `ref` changed on both
+sides: nothing moves until it is resolved), `historyWaits` (a rebase, merge, cherry-pick or revert is open on one side).
+
+### `FolderRefusal`
+
+Why `folders.map` made no mapping ([FolderMapOutcome.Refused](#foldermapoutcomerefused)).
+
+| Value |
+|---|
+| `folderMissing` |
+| `lineEndingsNeeded` |
+| `uncommittedChanges` |
+| `invalidIgnore` |
+| `gitFailed` |
+
+`lineEndingsNeeded` (the working tree has CRLF endings and the answers chose `none`), `uncommittedChanges` (`lf` chosen
+while the tree has uncommitted changes), `invalidIgnore` (a pattern Mutagen would not read; the detail names it),
+`gitFailed` (git failed in the local repository; its message in the detail).
+
 ### `HotkeyAction`
 
 What a global shortcut does.
@@ -127,6 +259,71 @@ How a launch the clients wait on came out ([LaunchSettled](#launchsettled)).
 | `weekly` |
 | `monthly` |
 
+### `LineEndingChoice`
+
+What a folder mapping does about a working tree with CRLF line endings (decision 19 of
+`docs/remote-agents/PLAN.md`), asked once.
+
+| Value |
+|---|
+| `none` |
+| `lf` |
+| `crlf` |
+
+`none` (nothing asked: an LF tree, a folder without git), `lf` (the local repository was switched to LF: its own
+`core.autocrlf=false`, `core.eol=lf`, the files checked out again), `crlf` (the tree keeps CRLF; the server's repository
+has `core.autocrlf=true`).
+
+### `MachineConnectionState`
+
+How the local backend's link to a server stands ([MachineConnection](#machineconnection)).
+
+| Value |
+|---|
+| `connecting` |
+| `connected` |
+| `unreachable` |
+| `needsUpdate` |
+
+`connecting` (`ssh … relay` and the hello, the first time or again after a loss), `connected` (its data is in the answers), `unreachable` (it could not be reached or refused the login: `problem` says why, `retryAt` when it is tried again), `needsUpdate` (its server part is of another build or protocol: `machines.update`, after which it connects again).
+
+### `RootAccess`
+
+How the setup login reaches root on the server, as the probe found it.
+
+| Value |
+|---|
+| `root` |
+| `sudoNoPassword` |
+| `sudoPassword` |
+
+### `ServerArchitecture`
+
+The architectures the server part is built for (`uname -m` x86_64, aarch64).
+
+| Value |
+|---|
+| `x64` |
+| `arm64` |
+
+### `ServerProblem`
+
+Why a server's backend could not be reached through `ssh … relay`.
+
+| Value |
+|---|
+| `sshMissing` |
+| `hostKeyUnknown` |
+| `hostKeyChanged` |
+| `authenticationFailed` |
+| `unreachable` |
+| `notInstalled` |
+| `otherProtocol` |
+| `otherBuild` |
+| `failed` |
+
+`sshMissing` (this computer has no ssh), `hostKeyUnknown`, `hostKeyChanged`, `authenticationFailed` (the key was refused), `unreachable`, `notInstalled` (the login worked, there is no server part), `otherProtocol` and `otherBuild` (the server part needs an update: `needsUpdate`), `failed` (anything else; `detail` says what).
+
 ### `SessionStatus`
 
 | Value |
@@ -135,6 +332,92 @@ How a launch the clients wait on came out ([LaunchSettled](#launchsettled)).
 | `busy` |
 | `idle` |
 | `waiting` |
+
+### `SetupAuth`
+
+How the setup login proves itself.
+
+| Value |
+|---|
+| `password` |
+| `keyFile` |
+| `sshConfig` |
+
+`password`: ssh asks the tray's CLI for it (askpass), sudo gets it on stdin; `keyFile`: a private key on this computer, with an optional sudo password; `sshConfig`: what the user's own SSH configuration and agent offer for that host, with an optional sudo password.
+
+### `SetupFailureReason`
+
+Why a host-key read, a probe or a run failed. The failure's `detail` is the raw text behind it (scrubbed of the password), never a sentence for the user: the client words the reason.
+
+| Value |
+|---|
+| `sshMissing` |
+| `hostKeyUnknown` |
+| `hostKeyChanged` |
+| `authenticationFailed` |
+| `passwordExpired` |
+| `unreachable` |
+| `sudoMissing` |
+| `sudoPasswordNeeded` |
+| `wrongPassword` |
+| `notAllowed` |
+| `requireTty` |
+| `unsupportedOs` |
+| `unsupportedArchitecture` |
+| `oldGlibc` |
+| `lowSpace` |
+| `serviceUserTaken` |
+| `foreignInstall` |
+| `newerInstall` |
+| `brokenInstall` |
+| `notInstalled` |
+| `archiveMissing` |
+| `archiveDamaged` |
+| `stepFailed` |
+| `buildMismatch` |
+| `verifyFailed` |
+| `helperRefused` |
+| `sessionExpired` |
+| `busy` |
+| `cancelled` |
+| `failed` |
+
+The ssh ones (`hostKeyUnknown`… `unreachable`) as for a relay ([relay.md](relay.md)); `passwordExpired`: change it in a terminal first; `sudoMissing`: not root and no sudo (use root); `sudoPasswordNeeded`: a key login gave no sudo password; `wrongPassword`, `notAllowed`, `requireTty`: sudo's refusals; `unsupportedOs` (Debian 12+, Ubuntu 22.04+), `unsupportedArchitecture`, `oldGlibc` (2.34+), `lowSpace` (2 GiB under /home); `serviceUserTaken`: an account `agents-tray` no record explains; `foreignInstall`, `newerInstall`, `brokenInstall`: only a clean helps; `notInstalled`: no server part of this tray (update, clean); `archiveMissing`: this tray carries no server archive for the architecture; `archiveDamaged`: its SHA-256 differed on arrival; `stepFailed`: a step's script failed (the detail is its output's end); `buildMismatch`, `verifyFailed`: the check after the install; `helperRefused`: the root helper did not run without a password (clean with a setup login); `sessionExpired`: probe again; `busy`: another run works on that session, server or address; `cancelled`: `machines.cancel` (a job already started on the server runs to its end).
+
+### `SetupStep`
+
+The steps of a setup, an update and a clean, in the order a setup runs them.
+
+| Value |
+|---|
+| `probe` |
+| `prepare` |
+| `packages` |
+| `serviceUser` |
+| `linger` |
+| `helper` |
+| `upload` |
+| `agent` |
+| `record` |
+| `verify` |
+| `clean` |
+| `confirm` |
+
+A setup: `prepare` (the install record), `packages`, `serviceUser` (and its key), `linger`, `helper` (and its sudoers rule), `upload` (the server part), `agent` (one per agent), `record` (the build), `verify`. An update: `probe` (the service user's look), `upload`, `record`, `verify`. A clean: `clean`, `confirm`.
+
+### `StepState`
+
+Where a step of a run is.
+
+| Value |
+|---|
+| `running` |
+| `done` |
+| `skipped` |
+| `unavailable` |
+| `failed` |
+
+`running` (with `output`: a line it printed, one line a notification), `done`, `skipped` (nothing to do), `unavailable` (the server cannot have it: linger without systemd; the run goes on), `failed` (with `failure`; the run ends).
 
 ### `StopAction`
 
@@ -193,6 +476,16 @@ How the subscriptions are drawn above the selected one's details; the block keep
 
 ## Closed hierarchies
 
+### `FolderMapOutcome`
+
+What `folders.map` came to.
+
+| `kind` | Case |
+|---|---|
+| `review` | [FolderMapOutcome.Review](#foldermapoutcomereview) |
+| `mapped` | [FolderMapOutcome.Mapped](#foldermapoutcomemapped) |
+| `refused` | [FolderMapOutcome.Refused](#foldermapoutcomerefused) |
+
 ### `LaunchOutcome`
 
 What starting a terminal came to: started, or why not (the service has logged it).
@@ -207,6 +500,7 @@ What starting a terminal came to: started, or why not (the service has logged it
 | `appMissing` | [LaunchOutcome.AppMissing](#launchoutcomeappmissing) |
 | `helperMissing` | [LaunchOutcome.HelperMissing](#launchoutcomehelpermissing) |
 | `failed` | [LaunchOutcome.Failed](#launchoutcomefailed) |
+| `folderNotMapped` | [LaunchOutcome.FolderNotMapped](#launchoutcomefoldernotmapped) |
 
 ### `SessionStopOutcome`
 
@@ -243,10 +537,11 @@ A subscription of Claude, Codex or Antigravity. Claude's main one is Claude Code
 | `protectedToken` | string | yes |  |
 | `createdAt` | date-time |  |  |
 | `agent` | [AgentKind](#agentkind) |  |  |
+| `machineId` | string | yes | The machine the subscription belongs to; left out for this computer. Ids are unique within a machine. |
 
 ### AccountUsage
 
-The known limits of a subscription or agent login, newest values first observed at `ObservedAt`.
+The known limits of a subscription or agent login, newest values first observed at `ObservedAt`. A scan's `usage` keys it by its subscription's key ([README](README.md#machines)).
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
@@ -254,6 +549,7 @@ The known limits of a subscription or agent login, newest values first observed 
 | `windows` | [UsageWindow](#usagewindow)[] |  |  |
 | `observedAt` | date-time |  |  |
 | `plan` | string | yes | The plan the source reported (Codex, Antigravity); Claude's comes from its credentials. |
+| `machineId` | string | yes | The machine of the subscription; left out for this computer. |
 
 ### AccountsChange
 
@@ -270,10 +566,10 @@ Every subscription, with the default one of each agent: `DefaultAccountId` for C
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
-| `accounts` | [Account](#account)[] |  |  |
-| `defaultAccountId` | string |  |  |
-| `defaultCodexAccountId` | string |  |  |
-| `defaultAntigravityAccountId` | string |  |  |
+| `accounts` | [Account](#account)[] |  | This computer's, then every server's the backend has ([README](README.md#a-servers-data)), each with its `machineId`. |
+| `defaultAccountId` | string |  | The default Claude subscription: the subscription's key: its id, `<machineId>/<id>` for a server's ([README](README.md#machines)). One not listed (a server's while it is not) means this computer's main one. |
+| `defaultCodexAccountId` | string |  | The same for Codex. |
+| `defaultAntigravityAccountId` | string |  | The same for Antigravity. |
 
 ### ActiveSession
 
@@ -294,6 +590,9 @@ A running agent session as the card shows it.
 | `startedAt` | date-time |  |  |
 | `procStart` | integer | yes |  |
 | `agent` | [AgentKind](#agentkind) |  |  |
+| `machineId` | string | yes | The machine the session runs on; left out for this computer. With `pid` it names the session. |
+| `launch` | string | yes | A server's session that runs in the tray's tmux: the launch that started it (32 hex digits), which names its tmux session and the local terminal that shows it (a server's backend sets it from the session's runner, [runner.md](runner.md#a-servers-session)) |
+| `detached` | boolean | yes | `true` for a server's session in the tray's tmux that no terminal here shows (closed, its connection lost, this computer restarted): a click attaches one again ([`sessions.attach`](methods.md#sessionsattach)); left out otherwise, never `false` |
 
 ### AgentFeed
 
@@ -317,6 +616,7 @@ One install of an agent: how it was installed, the file the tray would run, its 
 | `version` | string | yes |  |
 | `keptVersions` | string[] |  |  |
 | `packageId` | string | yes |  |
+| `machineId` | string | yes | The machine the install is on; left out for this computer. |
 
 ### AgentInstalls
 
@@ -328,6 +628,7 @@ Every install of one agent found on the machine, in the order they were found.
 | `installs` | [AgentInstall](#agentinstall)[] |  |  |
 | `onPath` | string | yes | What a terminal runs for the agent's command: the first match on PATH, or null. |
 | `daemonVersion` | string | yes |  |
+| `machineId` | string | yes | The machine the installs were found on; left out for this computer. |
 
 ### AgentLaunchConfigs
 
@@ -338,6 +639,7 @@ One agent's configurations in their order, the agent's default (null = none: a p
 | `items` | [LaunchConfig](#launchconfig)[] |  |  |
 | `defaultId` | string | yes |  |
 | `subscriptions` | map&lt;string, string&gt; |  |  |
+| `machineId` | string | yes | The machine whose agent these configurations launch; left out for this computer. |
 
 ### AgentVersionPref
 
@@ -350,7 +652,7 @@ One agent's choices on the versions page: the install the tray runs (its executa
 
 ### AppConfig
 
-The app's settings, stored in the settings database (AgentsTray.Persistence): the plain values in general_settings, each collection in a table of its own.
+The app's settings, stored in the settings database (AgentsTray.Persistence): the plain values in general_settings, each collection in a table of its own. The stored servers and folder mappings are not on the wire ([README](README.md#json)): `machines.list` gives the machines.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
@@ -363,7 +665,7 @@ The app's settings, stored in the settings database (AgentsTray.Persistence): th
 | `lastFolder` | string | yes | The folder a new agent was last started in from the app. |
 | `hotkeys` | [Hotkeys](#hotkeys) |  |  |
 | `subscriptionView` | [TileMode](#tilemode) | yes |  |
-| `tiles` | map&lt;string, [TileLook](#tilelook)&gt; |  |  |
+| `tiles` | map&lt;string, [TileLook](#tilelook)&gt; |  | By the subscription's key: its id, `<machineId>/<id>` for a server's ([README](README.md#machines)). |
 | `history` | [HistoryFolders](#historyfolders) |  |  |
 | `pinnedSessions` | [PinnedSession](#pinnedsession)[] |  |  |
 | `versions` | map&lt;[AgentKind](#agentkind), [AgentVersionPref](#agentversionpref)&gt; |  |  |
@@ -401,13 +703,54 @@ The backend's answer to `BackendHello`: its protocol, its build (`BackendBuild`)
 | `state` | [PublishedState](#publishedstate) |  |  |
 | `build` | string | yes |  |
 
+### CleanData
+
+The data a clean removes besides the server part: the clean dialog's checkboxes, all ticked by default. With all three the service user and its home go too; with fewer the account stays with what was left unticked, and the install record stays as `cleaned`.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `signIns` | boolean |  | The agents' sign-ins and the server part's subscriptions and database. |
+| `transcripts` | boolean |  | The agents' sessions and transcripts, the status records. |
+| `projects` | boolean |  | The copies of local folders (`~/projects`). |
+
+### CopyRefs
+
+A repository's refs as the history exchange compares them (`folders.copyRefs`, asked of a server's backend): `HEAD`,
+`refs/heads/*` and `refs/tags/*` → an object id, or for a `HEAD` on a branch `ref:<branch>`. A `HEAD` on a branch with no
+commit yet is left out.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `refs` | map<string, string> |  |  |
+| `busy` | string | yes | What is open in the repository (`rebase-merge`, `rebase-apply`, `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`): the exchange waits. |
+
+### CopySetup
+
+How a server's copy is set up (`folders.prepareCopy`, asked of a server's backend).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `repository` | bool |  | Git in the copy (`git init` when missing). |
+| `lineEndings` | [LineEndingChoice](#lineendingchoice) |  | `crlf`: the copy's repository gets `core.autocrlf=true`. |
+| `userName` | string | yes | The identity the copy's commits carry: the local repository's `user.name`. |
+| `userEmail` | string | yes | Its `user.email`. |
+
+### CrlfFacts
+
+A repository whose working tree has CRLF endings git stores as LF ([FolderReview](#folderreview)).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `files` | integer |  | How many files git converts (`git ls-files --eol`: `i/lf w/crlf`). |
+| `uncommitted` | bool |  | The tree has uncommitted changes: `lf` is refused until they are committed. |
+
 ### DefaultChoice
 
 The default subscription or login: its tile's id and its agent.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
-| `id` | string |  |  |
+| `id` | string |  | The subscription's key: its id, `<machineId>/<id>` for a server's ([README](README.md#machines)). |
 | `agent` | [AgentKind](#agentkind) |  |  |
 
 ### EnvVariable
@@ -419,6 +762,62 @@ An environment variable a configuration sets for the agent's process.
 | `name` | string |  |  |
 | `value` | string |  |  |
 
+### ExistingInstall
+
+A server part a probe found, by its install record (the data of the existing-install dialog).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [ExistingInstallKind](#existinginstallkind) |  |  |
+| `build` | string | yes | The build it records; left out when none is recorded. |
+| `userCreated` | boolean |  | Its setup created the service user (a full clean removes it). |
+| `packagesAdded` | string[] |  | The packages its setup added, dependencies included. |
+
+### FolderAnswers
+
+The user's answers to a [FolderReview](#folderreview) (`folders.map`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `ignores` | string[] |  | The mapping's own patterns. |
+| `lineEndings` | [LineEndingChoice](#lineendingchoice) |  | `lf` or `crlf` when the review had `crlf` facts, else `none`. |
+
+### FolderConflict
+
+A path the two sides changed in different ways: both kept as they are until it is resolved (`folders.resolve`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `path` | string |  | Relative to the folder, `/` between its parts. |
+| `kind` | [FolderConflictKind](#folderconflictkind) |  |  |
+| `local` | [FolderSide](#folderside) |  | This computer's side. |
+| `server` | [FolderSide](#folderside) |  | The server's side. |
+
+### FolderMapOutcome.Mapped
+
+The mapping is stored (or was already); its first pass goes on in the background.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folder` | [FolderState](#folderstate) |  | Its state now. |
+
+### FolderMapOutcome.Refused
+
+No mapping was made and nothing was changed.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `reason` | [FolderRefusal](#folderrefusal) |  |  |
+| `detail` | string |  | The raw text behind it (the pattern, git's message). |
+
+### FolderMapOutcome.Review
+
+Asked without answers: what the mapping would do. Nothing was stored or run.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folder` | [FolderReview](#folderreview) |  |  |
+
 ### FolderPin
 
 Where new agents start: always `Folder`, or the last used folder when it is null.
@@ -426,6 +825,95 @@ Where new agents start: always `Folder`, or the last used folder when it is null
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
 | `folder` | string | yes |  |
+
+### FolderProblem
+
+A mapping's problem, typed ([FolderState](#folderstate)).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [FolderProblemKind](#folderproblemkind) |  |  |
+| `detail` | string |  | The raw text behind it (Mutagen's or git's); never prose. |
+| `path` | string | yes | The path a `scan` or `transition` problem is about. |
+| `ref` | string | yes | The ref a `diverged` problem is about (`HEAD`, `refs/heads/main`…). |
+| `local` | string | yes | A diverged ref's value here (an object id, or `ref:<branch>` for a `HEAD`); left out when it is not there. |
+| `server` | string | yes | Its value on the server, the same way. |
+
+### FolderProgress
+
+How far a download or a pass has come ([FolderState](#folderstate)).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `files` | integer |  | Files so far (0 for a download). |
+| `bytes` | integer |  | Bytes so far. |
+| `totalFiles` | integer | yes | Of how many, when known. |
+| `totalBytes` | integer | yes | Of how many bytes, when known. |
+
+### FolderResolution
+
+How one conflict is resolved (`folders.resolve`): a file conflict by its `path`, or a diverged ref by its `ref` (exactly
+one of the two). The losing side's version is moved aside, never deleted: a file into a backup folder on its own
+machine (here `<data>/folders/aside/<mapping>/<time>/`, on the server `~/.local/share/AgentsTray/folders/aside/<copy>/<time>/`),
+a ref's value under `refs/agents-tray/kept/<ref>` in that side's repository.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `keep` | [FolderKeep](#folderkeep) |  |  |
+| `path` | string | yes | A conflict's `path`. |
+| `ref` | string | yes | A diverged problem's `ref`. |
+
+### FolderReview
+
+What a new mapping would do, for the user to confirm before the first pass (`folders.map` without answers).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `machineId` | string |  |  |
+| `localFolder` | string |  |  |
+| `repository` | bool |  | The folder is a git repository: its history is exchanged too. |
+| `gitIgnores` | string[] |  | Git's ignore rules as Mutagen's patterns, then exceptions for the files git tracks although a rule matches them (shown, not edited; empty without git). |
+| `ignores` | string[] |  | The proposed own patterns: none for a repository, the default list for a folder without git. |
+| `ignoredNow` | string[] |  | The paths git ignores now (folders end with `/`), at most 200. |
+| `crlf` | [CrlfFacts](#crlffacts) | yes | The working tree has CRLF endings git converts: the answers must choose `lf` or `crlf`. |
+
+### FoldersChange
+
+The mappings changed (the notification `folders.changed`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `folders` | [FolderState](#folderstate)[] |  | As `folders.list` gives them now. |
+
+### FolderSide
+
+One side of a [FolderConflict](#folderconflict): what its path is there now.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `kind` | [FolderEntryKind](#folderentrykind) |  |  |
+| `digest` | string | yes | A file's content hash (hex). |
+| `executable` | bool |  | A file with the executable bit (where the side's file system keeps one). |
+
+### FolderState
+
+A folder mapping as the clients see it (`folders.list`, `folders.changed`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `machineId` | string |  | The server of the copy. |
+| `localFolder` | string |  | The folder on this computer, as the mapping keys it. |
+| `serverFolder` | string |  | The copy on the server (a full POSIX path). |
+| `activity` | [FolderActivity](#folderactivity) |  |  |
+| `preparing` | [FolderPreparation](#folderpreparation) | yes | What a `preparing` mapping waits for. |
+| `progress` | [FolderProgress](#folderprogress) | yes | The download's or the pass's progress, while one goes on. |
+| `conflicts` | [FolderConflict](#folderconflict)[] |  |  |
+| `problems` | [FolderProblem](#folderproblem)[] |  |  |
+| `gitIgnores` | string[] |  | What git ignores in the folder, as Mutagen's patterns, with the tracked files' exceptions at the end (read again when a `.gitignore` changes); empty without git. |
+| `ignores` | string[] |  | The mapping's own patterns, after git's (additions; exceptions start with `!`). |
+| `lineEndings` | [LineEndingChoice](#lineendingchoice) |  |  |
+| `repository` | bool |  | The folder is a git repository: its history is exchanged. |
+| `exchangedAt` | date-time | yes | When the history was last exchanged. |
 
 ### FreezeState
 
@@ -464,6 +952,19 @@ Config `history` on the wire: project folders the session history treats apart. 
 |---|---|---|---|
 | `pinned` | string[] | yes |  |
 | `hidden` | string[] | yes |  |
+
+### HostKeyOffer
+
+A server's host key as it presents it now, for the user to confirm before the first login.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `address` | string |  |  |
+| `port` | integer |  |  |
+| `trusted` | boolean |  | The tray's or the user's known hosts trust it already. |
+| `keyType` | string | yes | `ssh-ed25519`, `ecdsa-sha2-nistp256`…; left out when no key came. |
+| `fingerprint` | string | yes | As ssh shows it: `SHA256:` and base64. |
+| `failure` | [SetupFailure](#setupfailure) | yes | Why no key came. |
 
 ### Hotkey
 
@@ -517,6 +1018,15 @@ A flag a configuration passes to the agent: `--model opus`, or a switch without 
 | `flag` | string |  |  |
 | `value` | string | yes |  |
 
+### LaunchCommand
+
+What a backend would run in a terminal for a sign-in, `claude setup-token` or a CLI's install, switch or uninstall, without opening one (`launch.*Command`, [methods.md](methods.md#terminals-on-a-server)): the command, or why there is none. One of the two is there.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `spec` | [ProcessStartSpec](#processstartspec) | yes | The program by its absolute path, its arguments, the variables it needs, its folder (the home folder). |
+| `refusal` | [LaunchOutcome](#launchoutcome) | yes | Why there is no command (`claudeNotFound`, `cliMissing`, `agentNotFound`, `failed`). |
+
 ### LaunchConfig
 
 A named launch configuration of one agent, like an IDE's run configuration: its flags in order and its environment variables. Compared by value.
@@ -535,7 +1045,7 @@ A subscription's own launch method instead of the default.
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
 | `agent` | [AgentKind](#agentkind) |  |  |
-| `accountId` | string |  |  |
+| `accountId` | string |  | The subscription's key: its id, `<machineId>/<id>` for a server's ([README](README.md#machines)). |
 | `appId` | string |  | A [LaunchApp](#launchapp) `id`. |
 
 ### LaunchMethods
@@ -594,6 +1104,15 @@ The folder the agent was to start in is gone.
 |---|---|---|---|
 | `folder` | string |  |  |
 
+### LaunchOutcome.FolderNotMapped
+
+A launch on a server in a folder that has no copy there yet: nothing was started. The client confirms the review
+(`folders.map` with answers) and launches again.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `review` | [FolderReview](#folderreview) |  |  |
+
 ### LaunchOutcome.HelperMissing
 
 The IDE lacks the tray's helper (Settings › Launch › Method installs it).
@@ -632,6 +1151,83 @@ Start an agent in `Folder`, optionally resuming a session. The subscription (`Ac
 | `agent` | [AgentKind](#agentkind) |  |  |
 | `signIn` | boolean |  | Run the agent's sign-in instead (Codex: `codex login`; Antigravity: `agy`, which asks itself). |
 | `configId` | string | yes | The agent's launch configuration (flags, variables) the CLI looks up in the settings; null = none. |
+| `machineId` | string | yes | The machine the agent runs on (the subscription's); left out for this computer. |
+
+### Machine
+
+A machine agents run on: this computer (`id` `local`, always there, never stored), or a Debian or Ubuntu server added in the settings and reached over SSH ([README](README.md#machines)). Whether it is this computer is not written: a client compares the id with `local`.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `id` | string |  | `local`, or a server's id: lower-case letters, digits and dashes, at most 40. |
+| `name` | string |  | This computer's host name, a server's name as it was given. |
+| `endpoint` | [SshEndpoint](#sshendpoint) | yes | How the tray reaches the server; left out for this computer. |
+| `knownBuild` | string | yes | The build of the server part last found there (`<Version>+<commit>`); left out while none is known, and for this computer. |
+| `connection` | [MachineConnection](#machineconnection) | yes | How the local backend's link to the server stands now; left out for this computer, before the backend's first client, and never stored. |
+
+### MachineConnection
+
+How the local backend's link to a server stands now (`machines.list`, `machines.changed`; [README](README.md#a-servers-data)). While it is not `connected` the server's subscriptions and their last usage stay in the answers and its sessions do not.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `state` | [MachineConnectionState](#machineconnectionstate) |  |  |
+| `since` | date-time |  | When the link came into this state. |
+| `problem` | [ServerProblem](#serverproblem) | yes | Why it is `unreachable` or `needsUpdate`. |
+| `detail` | string | yes | The raw text behind the problem (ssh's message, the builds); never prose, never a secret. |
+| `build` | string | yes | The server part's build when it is not this tray's (`needsUpdate`). |
+| `retryAt` | date-time | yes | When the backend tries again (`unreachable`, `needsUpdate`). |
+
+### MachineProbe
+
+What the setup login found on a server, and the setup session it opened (setUp and clean name it; the password is sent once). A login that did not get through or reach root has a `failure` and no `session`; a server the tray cannot set up as it is (an old OS, another install's server part) has both.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `session` | string | yes | The setup session (30 minutes at most). |
+| `failure` | [SetupFailure](#setupfailure) | yes | Why it cannot be set up as it is. |
+| `osId` | string | yes | `ID` of /etc/os-release. |
+| `osVersion` | string | yes | `VERSION_ID`. |
+| `osName` | string | yes | `PRETTY_NAME`. |
+| `cpu` | string | yes | `uname -m`. |
+| `architecture` | [ServerArchitecture](#serverarchitecture) | yes | Left out for one the server part is not built for. |
+| `rootAccess` | [RootAccess](#rootaccess) | yes | Left out when the login does not reach root. |
+| `freeMegabytes` | integer |  | Free space under /home, MiB. |
+| `glibc` | string | yes | `2.36`. |
+| `systemd` | boolean |  | systemd runs (linger is possible). |
+| `missingPackages` | string[] |  | What setup would add (sudo too when missing). |
+| `existing` | [ExistingInstall](#existinginstall) | yes | A server part already there. |
+
+### MachineProgress
+
+A step of a run as it goes (the notification `machines.progress`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `run` | string |  | The run's id, as the client chose it. |
+| `step` | [SetupStep](#setupstep) |  |  |
+| `state` | [StepState](#stepstate) |  |  |
+| `agent` | [AgentKind](#agentkind) | yes | The agent of an `agent` step. |
+| `output` | string | yes | A line the step printed (raw, scrubbed of the password). |
+| `failure` | [SetupFailure](#setupfailure) | yes | Why the step failed (`failed`). |
+
+### MachineRunOutcome
+
+How a setup, an update or a clean ended. Whether it succeeded is not written: it did when there is no `failure`.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `machine` | [Machine](#machine) | yes | The machine as stored now (setup, update); left out after a clean and on failure. |
+| `failure` | [SetupFailure](#setupfailure) | yes |  |
+| `keptPackages` | string[] |  | Packages the install added that a clean kept, because something else came to need them. |
+
+### MachinesChange
+
+The stored servers changed (the notification `machines.changed`).
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `machines` | [Machine](#machine)[] |  | As `machines.list` gives them now. |
 
 ### PinnedSession
 
@@ -645,6 +1241,7 @@ A finished session pinned to the top of Recent, with what showing and resuming i
 | `title` | string |  |  |
 | `cwd` | string |  |  |
 | `lastActivity` | date-time |  |  |
+| `machineId` | string | yes | The machine the session ran on; left out for this computer. With `id` it names the pin. |
 
 ### ProcessStartSpec
 
@@ -657,14 +1254,27 @@ A process to start. Arguments are passed one by one (ProcessStartInfo.ArgumentLi
 | `environment` | map&lt;string, string \| null&gt; |  |  |
 | `workingDirectory` | string | yes |  |
 
+### PublicKeyFile
+
+A public key of the user's (`~/.ssh/*.pub`), which setup authorizes for the service user.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `path` | string |  | The `.pub` file. |
+| `type` | string |  | `ssh-ed25519`… |
+| `fingerprint` | string |  | As ssh shows it. |
+| `comment` | string | yes | The key line's comment. |
+| `identityFile` | string | yes | The private key beside it, which the stored machine names; left out when there is none (an agent holds the key). |
+
 ### PublishedState
 
 The settings and subscriptions as the backend publishes them (`state.changed`, the welcome): the subscriptions without their protected tokens, which only the backend and the CLI read.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
-| `config` | [AppConfig](#appconfig) |  |  |
-| `accounts` | [AccountsState](#accountsstate) |  |  |
+| `config` | [AppConfig](#appconfig) |  | This computer's settings. |
+| `accounts` | [AccountsState](#accountsstate) |  | This computer's subscriptions, then every server's the backend has. |
+| `servers` | [ServerSettings](#serversettings)[] |  | The own settings of each server whose subscriptions are listed. |
 
 ### RecentSession
 
@@ -677,12 +1287,32 @@ A finished session that can be resumed.
 | `cwd` | string |  |  |
 | `lastActivity` | date-time |  |  |
 | `agent` | [AgentKind](#agentkind) |  |  |
+| `machineId` | string | yes | The machine the session ran on (resuming runs there); left out for this computer. |
 | `accountId` | string | yes |  |
 | `promptText` | string |  |  |
 | `contextPercent` | integer | yes |  |
 | `usedTokens` | integer | yes |  |
 | `windowTokens` | integer | yes |  |
 | `model` | string | yes |  |
+
+### RefMove
+
+One ref moved by the exchange, guarded by its old value (`folders.moveCopyRefs`): `update-ref <ref> <to> <from>`.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `ref` | string |  | `HEAD`, `refs/heads/…`, `refs/tags/…`. |
+| `from` | string | yes | The value it must have now; left out: it must not exist. |
+| `to` | string | yes | The value it gets; left out: it is deleted. A `HEAD` takes `ref:<branch>` or an object id. |
+
+### RefMovesOutcome
+
+What became of a set of [RefMove](#refmove)s.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `moved` | string[] |  | The refs moved. |
+| `refused` | string[] |  | The refs whose old value had changed meanwhile: left as they were. |
 
 ### ScriptFailure
 
@@ -704,6 +1334,30 @@ Something a new subscription's folder can start with, copied from the agent's ow
 | `isFolder` | boolean |  |  |
 | `skipChild` | string | yes |  |
 
+### ServerScan
+
+A server's part of a scan ([SessionsSnapshot](#sessionssnapshot) `servers`): what it has installed and signed in, its Claude plan, its error, when it was read. Its sessions, usage and recent sessions are in the snapshot's own lists, stamped with the machine.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `machineId` | string |  |  |
+| `readAt` | date-time |  | When the server's part was read (this computer's clock). |
+| `installed` | [AgentKind](#agentkind)[] |  | The agents installed on the server. |
+| `signedIn` | [AgentKind](#agentkind)[] |  |  |
+| `mainPlan` | string | yes | The server's main Claude subscription's plan, from its credentials there. |
+| `error` | string | yes | Why the server's sessions could not be read. |
+| `stale` | boolean |  | The part is an earlier read: the server did not answer by the time this computer's part was ready, or it is not connected now (then the snapshot holds none of its sessions). |
+
+### ServerSettings
+
+A server's own settings as the local backend publishes them ([PublishedState](#publishedstate) `servers`): what lives in the server's database and a client needs for that server's subscriptions and installs.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `machineId` | string |  |  |
+| `launchConfigs` | map&lt;[AgentKind](#agentkind), [AgentLaunchConfigs](#agentlaunchconfigs)&gt; |  | The server's launch configurations, each with its `machineId`; their `subscriptions` by the server's subscription ids. |
+| `versions` | map&lt;[AgentKind](#agentkind), [AgentVersionPref](#agentversionpref)&gt; |  | The server's version choices. |
+
 ### SessionFocusOutcome
 
 The backend's part of bringing a session forward.
@@ -712,6 +1366,7 @@ The backend's part of bringing a session forward.
 |---|---|---|---|
 | `handled` | boolean |  | the session's runner selected its terminal tab; false when it has none or could not (the client then looks for the session's window itself) |
 | `window` | integer | yes | the window the client brings to the front (Windows: its handle); null when nothing is left to bring |
+| `localPid` | integer | yes | a server's session that a terminal here shows, not selected by the backend (macOS, Linux): the process here (its local runner) whose terminal the client brings forward as for a session of this computer |
 
 ### SessionStop
 
@@ -723,6 +1378,7 @@ A running session to stop: its process, checked to be the same one the card show
 | `procStart` | integer | yes |  |
 | `startedAt` | date-time |  |  |
 | `sessionId` | string | yes |  |
+| `machineId` | string | yes | The session's machine; left out for this computer. |
 
 ### SessionStopOutcome.Failed
 
@@ -765,14 +1421,15 @@ One scan of every agent as a client shows it: the running sessions (or why they 
 |---|---|---|---|
 | `sessions` | [ActiveSession](#activesession)[] |  |  |
 | `error` | string | yes |  |
-| `usage` | map&lt;string, [AccountUsage](#accountusage)&gt; |  |  |
-| `mainPlan` | string | yes |  |
+| `usage` | map&lt;string, [AccountUsage](#accountusage)&gt; |  | Every listed machine's, by the subscription's key: its id, `<machineId>/<id>` for a server's ([README](README.md#machines)). |
+| `mainPlan` | string | yes | This computer's main Claude subscription's plan. |
 | `recent` | [RecentSession](#recentsession)[] |  |  |
 | `recentFolders` | string[] |  |  |
 | `detailed` | boolean |  |  |
 | `now` | date-time |  |  |
-| `installed` | [AgentKind](#agentkind)[] |  |  |
-| `signedIn` | [AgentKind](#agentkind)[] |  |  |
+| `installed` | [AgentKind](#agentkind)[] |  | This computer's. |
+| `signedIn` | [AgentKind](#agentkind)[] |  | This computer's. |
+| `servers` | [ServerScan](#serverscan)[] |  | Each server's part, in the order the servers were added ([README](README.md#a-servers-data)). |
 
 ### SettingsDraft
 
@@ -786,13 +1443,57 @@ Settings changed in the settings window and not saved yet, like an IDE's: Apply 
 | `terminal` | [TerminalTarget](#terminaltarget) | yes |  |
 | `hotkeys` | [Hotkeys](#hotkeys) | yes |  |
 | `view` | [ViewChoice](#viewchoice) | yes |  |
-| `tiles` | map&lt;string, [TileLook](#tilelook)&gt; | yes |  |
+| `tiles` | map&lt;string, [TileLook](#tilelook)&gt; | yes | By the subscription's key: its id, `<machineId>/<id>` for a server's ([README](README.md#machines)). |
 | `history` | [HistoryFolders](#historyfolders) | yes |  |
 | `versions` | [VersionChoices](#versionchoices) | yes |  |
 | `launch` | map&lt;[AgentKind](#agentkind), [AgentLaunchConfigs](#agentlaunchconfigs)&gt; | yes |  |
 | `terminalApp` | [TerminalAppChoice](#terminalappchoice) | yes |  |
 | `methods` | [LaunchMethods](#launchmethods) | yes |  |
 | `stop` | [StopAction](#stopaction) | yes |  |
+
+### SetupFailure
+
+Why a host-key read, a probe or a run failed.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `reason` | [SetupFailureReason](#setupfailurereason) |  |  |
+| `detail` | string |  | The raw text behind it (ssh's or the server's last lines), scrubbed of the password; never prose. |
+| `step` | [SetupStep](#setupstep) | yes | The step it failed in. |
+
+### SetupLogin
+
+The setup login of the Add machine form (root or a sudo user): used for one probe, held in memory for the session it opens, never stored. The backend never logs or prints its password.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `address` | string |  | A host name or an IP address. |
+| `port` | integer |  |  |
+| `user` | string |  |  |
+| `auth` | [SetupAuth](#setupauth) |  |  |
+| `identityFile` | string | yes | The private key's full path, for `keyFile`. |
+| `password` | string | yes | The login's password (`password`), or a key login's sudo password; one line. |
+
+### SetupRequest
+
+What the Add machine form asks of a setup beyond its session's login.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `name` | string |  | The machine's name (at most 40). |
+| `publicKey` | string |  | The `.pub` file to authorize (`machines.publicKeys`). |
+| `agents` | [AgentKind](#agentkind)[] |  | The agents' CLIs to install. |
+
+### SshEndpoint
+
+How the tray reaches a server over SSH once it is set up: never a key's content or a password.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `address` | string |  | A host name or an IP address. |
+| `port` | integer |  | 22 unless set. |
+| `user` | string |  | The user it logs in as (the service user, `agents-tray`). |
+| `identityFile` | string | yes | The private key's full path on this computer; left out = the SSH agent or the user's SSH configuration. |
 
 ### SwitchPlan.RemoveFiles
 

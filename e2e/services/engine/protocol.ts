@@ -30,7 +30,7 @@ export interface TrayState {
   readonly drawn: boolean;
 }
 
-/** One of the app's windows (`windows`): card, history, settings. */
+/** One of the app's windows (`windows`): card, history, settings, and remote agents' windows of their own. */
 export interface WindowInfo {
   readonly name: WindowName;
   readonly title?: string;
@@ -39,7 +39,7 @@ export interface WindowInfo {
   readonly height?: number;
 }
 
-export type WindowName = 'card' | 'history' | 'settings';
+export type WindowName = 'card' | 'history' | 'settings' | 'add-machine' | 'clean-machine' | 'folder-review';
 
 /** A global shortcut's action (HotkeyAction). */
 export type HotkeyAction = 'toggleCard' | 'newAgent' | 'history';

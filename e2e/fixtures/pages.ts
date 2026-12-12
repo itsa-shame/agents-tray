@@ -1,7 +1,11 @@
 import { CardWindow } from '../pages/card/card-window';
+import { FolderReviewWindow } from '../pages/folders/folder-review-window';
 import { HistoryWindow } from '../pages/history/history-window';
+import { AddMachineWindow } from '../pages/machines/add-machine-window';
+import { CleanMachineWindow } from '../pages/machines/clean-form';
 import { ConfigurationsPage } from '../pages/settings/configurations-page';
 import { InstallationsPage } from '../pages/settings/installations-page';
+import { MachinesPage } from '../pages/settings/machines-page';
 import { MethodPage } from '../pages/settings/method-page';
 import { SettingsWindow } from '../pages/settings/settings-window';
 import { SubscriptionsPage } from '../pages/settings/subscriptions-page';
@@ -9,7 +13,8 @@ import { harnessTest } from './harness';
 
 /**
  * The app's windows and settings pages as page objects bound to the test's app. Each is only a handle: nothing opens
- * until the test calls its `open()` (the card: a click on the tray icon; the settings: the tray menu).
+ * until the test calls its `open()` (the card: a click on the tray icon; the settings: the tray menu); remote agents'
+ * windows of their own (Add machine, Clean, a folder's review) open from the screens that ask for them.
  */
 export interface PageFixtures {
   card: CardWindow;
@@ -19,6 +24,10 @@ export interface PageFixtures {
   configurations: ConfigurationsPage;
   subscriptions: SubscriptionsPage;
   method: MethodPage;
+  machines: MachinesPage;
+  addMachine: AddMachineWindow;
+  cleanMachine: CleanMachineWindow;
+  folderReview: FolderReviewWindow;
 }
 
 export const test = harnessTest.extend<PageFixtures>({
@@ -29,4 +38,8 @@ export const test = harnessTest.extend<PageFixtures>({
   configurations: async ({ app }, use) => use(new ConfigurationsPage(app)),
   subscriptions: async ({ app }, use) => use(new SubscriptionsPage(app)),
   method: async ({ app }, use) => use(new MethodPage(app)),
+  machines: async ({ app }, use) => use(new MachinesPage(app)),
+  addMachine: async ({ app }, use) => use(new AddMachineWindow(app)),
+  cleanMachine: async ({ app }, use) => use(new CleanMachineWindow(app)),
+  folderReview: async ({ app }, use) => use(new FolderReviewWindow(app)),
 });

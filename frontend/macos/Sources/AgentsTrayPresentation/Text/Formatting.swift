@@ -35,6 +35,22 @@ public enum Formatting {
         duration(end.timeIntervalSince(start), texts)
     }
 
+    /// A size in the language's units, decimal (MB = 10⁶ bytes, as downloads count): 950 KB, 12.4 MB, 1.2 GB; a comma in
+    /// Russian.
+    public static func size(_ bytes: Int, _ texts: Texts) -> String {
+        let (value, unit): (Double, String) = switch bytes {
+        case 1_000_000_000...: (Double(bytes) / 1e9, texts.sizeGigabytes)
+        case 1_000_000...: (Double(bytes) / 1e6, texts.sizeMegabytes)
+        case 1_000...: (Double(bytes) / 1e3, texts.sizeKilobytes)
+        default: (Double(max(0, bytes)), texts.sizeBytes)
+        }
+        // .NET's Math.Round rounds half to even; one decimal is cut, not rounded (12.49 MB is "12.4 MB").
+        let number = value >= 100 || bytes < 1_000
+            ? String(Int(value.rounded(.toNearestOrEven)))
+            : trimmed((value * 10).rounded(.down) / 10)
+        return Texts.format(unit, texts.language == .ru ? number.replacingOccurrences(of: ".", with: ",") : number)
+    }
+
     public static func percent(_ value: Double) -> String {
         String(Int(min(max(value, 0), 100).rounded(.toNearestOrAwayFromZero))) + "%"
     }

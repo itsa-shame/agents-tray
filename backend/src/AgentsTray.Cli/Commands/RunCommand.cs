@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using AgentsTray.Cli.Runner;
+using AgentsTray.Cli.Runner.Remote;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Processes;
@@ -9,12 +10,16 @@ using AgentsTray.Core.Services.Installations.Freeze;
 using AgentsTray.Core.Services.Launch.Ide;
 using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Launch.Run;
+using AgentsTray.Core.Services.Launch.Terminals;
+using AgentsTray.Core.Services.Remote.Models;
+using AgentsTray.Core.Services.ServerSessions;
 using AgentsTray.Core.Services.Sessions.Helpers;
 using AgentsTray.Core.Services.Sessions.Models;
 using AgentsTray.Core.Services.Subscriptions.Protection;
 using AgentsTray.Domain;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Processes;
 using AgentsTray.Persistence.Mapping;
@@ -30,7 +35,9 @@ namespace AgentsTray.Cli.Commands;
 ///     writes a launch marker; a Codex or Antigravity subscription besides the main one runs on its own
 ///     folder (CODEX_HOME; --gemini_dir with the login in a file there). While the agent runs it is the session's runner
 ///     (<see cref="RunnerSession" />): attached to the backend, which asks it to bring the tab forward or stop the session.
-///     A stop the backend asked for ends the run as a success, so the terminal closes the tab.
+///     A stop the backend asked for ends the run as a success, so the terminal closes the tab. With --machine it is the
+///     local runner of a server's session (<see cref="ServerSessionRun" />); with --server-launch it is the server's run
+///     inside that session's tmux, which protects tokens with the data folder's key file (a server has no key ring).
 /// </summary>
 internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Command
 {
@@ -38,26 +45,37 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
 
     public override string Usage =>
         """
-        run [--cwd <folder>] [--agent claude|codex|antigravity] [--account <id>] [--resume <id>] [--sign-in] [--config <id>]
-            [--launch <id>]
+        run [--cwd <folder>] [--agent claude|codex|antigravity] [--account <id>] [--resume <id>] [--sign-in [--device-auth]]
+            [--config <id>] [--launch <id>] [--machine <id> [--new --server-cwd <folder>]] [--server-launch <id>]
             Starts the agent in the folder (default: the current one) and waits for it; --account picks the
-            subscription (default: the main one), --sign-in runs codex login instead (Codex only), --config adds the
+            subscription (default: the main one), --sign-in runs codex login instead (Codex only; --device-auth: its
+            remote flow, a code typed in a browser on another machine), --config adds the
             flags and variables of a launch configuration (the tray app's settings), --launch names the IDE launch
             request the run came from (the IDE helpers pass it); its one-time pass is used up, so a terminal the IDE
-            restores and runs again starts nothing.
+            restores and runs again starts nothing. --machine runs the agent on that server instead (the tray passes it
+            with the launch, whose pass it uses up too): ssh -t attaches this terminal to the launch's session there,
+            --new creates it in the server's folder --server-cwd. --server-launch is the server's own run inside that
+            session (started by attach).
         """;
 
     public override CommandWindow Window => CommandWindow.AgentTab;
 
     protected override IReadOnlyCollection<string> Options =>
-        ["--cwd", "--agent", "--account", "--resume", "--config", IdeRequest.LaunchOption];
+    [
+        "--cwd", "--agent", "--account", "--resume", "--config", IdeRequest.LaunchOption, AttachCommands.MachineOption,
+        AttachCommands.ServerFolderOption, AttachCommands.ServerLaunchOption
+    ];
 
-    protected override IReadOnlyCollection<string> Flags => ["--sign-in"];
+    protected override IReadOnlyCollection<string> Flags =>
+        ["--sign-in", TerminalCommands.DeviceAuthOption, AttachCommands.NewFlag];
 
     protected override async Task<int> RunAsync(Arguments arguments, ILogger logger)
     {
         var request = ReadRequest(arguments);
         var launch = arguments.Optional(IdeRequest.LaunchOption, IdeRequest.IsId, "a launch request id");
+        if (arguments.Optional(AttachCommands.MachineOption, MachineIds.IsServerId, "a server's id") is { } machine)
+            return await OnServerAsync(arguments, request, machine, launch, logger);
+
         if (launch is not null && !new IdeLaunchPasses(paths).TakePass(launch, DateTimeOffset.UtcNow))
         {
             // An IDE restored a terminal of an earlier launch and ran its command again: that agent is not started twice.
@@ -65,7 +83,10 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
             return ExitCodes.Ok;
         }
 
-        var planner = new RunPlanner(agents, paths, TokenProtectors.ForCurrentHost,
+        var serverLaunch =
+            arguments.Optional(AttachCommands.ServerLaunchOption, IdeRequest.IsId, "a server session's launch id");
+        if (serverLaunch is not null) UseServerPath();
+        var planner = new RunPlanner(agents, paths, serverLaunch is null ? TokenProtectors.ForCurrentHost : ServerTokens,
             UserEnvironments.For(Host.Current, Host.HomeDirectory()), logger);
         ProcessStartSpec spec;
         try
@@ -89,7 +110,7 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
 
             var attach = new RunnerAttach(RunnerProtocol.Version, Environment.ProcessId, process.Id, request.Agent,
                 request.AccountId, request.Folder, platform.Can, DateTimeOffset.UtcNow, BackendBuild.Current,
-                platform.Tty, launch);
+                platform.Tty, launch, ServerLaunch: serverLaunch);
             await using var runner = new RunnerSession(Path.Combine(paths.DataDir, BackendProtocol.InstanceFolder),
                 attach, platform, runnerLogger);
             runner.Start();
@@ -106,6 +127,39 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
                 markers?.Delete(process.Id);
             }
         }
+    }
+
+    /// <summary>The local runner of a server's session: the launch's id and, for a new one, the server's folder.</summary>
+    private async Task<int> OnServerAsync(Arguments arguments, RunRequest request, string machine, string? launch,
+        ILogger logger)
+    {
+        if (launch is null) throw arguments.BadValue(IdeRequest.LaunchOption, "the launch id that --machine needs");
+        if (request.SignIn) throw new CommandFailure("--sign-in does not go with --machine.", ExitCodes.Usage);
+
+        var serverFolder = arguments.Has(AttachCommands.NewFlag)
+            ? arguments.Optional(AttachCommands.ServerFolderOption, FolderMapping.IsServerFolder,
+                  "the full path of the folder on the server")
+              ?? throw arguments.BadValue(AttachCommands.ServerFolderOption, "the server's folder that --new needs")
+            : null;
+        return await new ServerSessionRun(paths, logger).RunAsync(request, machine, launch, serverFolder);
+    }
+
+    /// <summary>
+    ///     A server's tokens (docs/protocol/relay.md, The server mode): the data folder's key file, and a refusal instead
+    ///     of an abort where OpenSSL is missing.
+    /// </summary>
+    private ITokenProtector ServerTokens()
+    {
+        return OpenSsl.IsAvailable(Host.Current)
+            ? TokenProtectors.ForServer(paths)
+            : new RefusingTokenProtector(OpenSsl.MissingMessage);
+    }
+
+    /// <summary>The agents the tray installed on a server come first on PATH, as for its backend.</summary>
+    private static void UseServerPath()
+    {
+        Environment.SetEnvironmentVariable("PATH",
+            ServerLayout.PathWithBin(Host.HomeDirectory(), Environment.GetEnvironmentVariable("PATH")));
     }
 
     /// <summary>
@@ -132,7 +186,10 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
             arguments.Optional("--cwd", value => Path.IsPathFullyQualified(value) && Directory.Exists(value),
                 "the full path of an existing folder") ?? Environment.CurrentDirectory,
             arguments.Has("--sign-in"),
-            arguments.Optional("--config", LaunchConfigs.IsId, "a launch configuration id"));
+            arguments.Optional("--config", LaunchConfigs.IsId, "a launch configuration id"))
+        {
+            DeviceAuth = arguments.Has(TerminalCommands.DeviceAuthOption)
+        };
     }
 
     /// <summary>The agent in this terminal, with the variables of its plan.</summary>

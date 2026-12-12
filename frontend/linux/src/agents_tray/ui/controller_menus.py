@@ -10,7 +10,7 @@ import logging
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from agents_tray.domain import history, launch
+from agents_tray.domain import history, machine_views
 from agents_tray.presentation.card.view_model import CardViewModel
 from agents_tray.presentation.menu import MenuEntry
 from agents_tray.presentation.settings.page_ids import SettingsPageId
@@ -35,40 +35,43 @@ class CardMenus:
         model.view_menu_requested.connect(self._view_menu)
         model.folders_menu_requested.connect(self._folders_menu)
         model.tile_menu_requested.connect(self._tile_menu)
-        model.config_menu_requested.connect(lambda account_id: self._show(self.tile_config(account_id)))
+        model.config_menu_requested.connect(lambda key: self._show(self.tile_config(key)))
         model.search.tab_menu_requested.connect(self._history_tab_menu)
 
-    def tile_config(self, account_id: str) -> tuple[MenuEntry, ...]:
-        """A tile's "Configuration" entries: its own choice of its agent's configurations, saved at once."""
+    def tile_config(self, key: str) -> tuple[MenuEntry, ...]:
+        """A tile's "Configuration" entries: its own choice of its agent's configurations (a server's subscription among
+        the server's), saved at once; `key` is the tile's subscription key."""
         controller = self._controller
         backend, model, actions = controller.backend, controller.model, controller.actions
-        if backend is None or model is None or actions is None:
+        tile = model.tile_of(key) if model is not None else None
+        if backend is None or actions is None or tile is None:
             return ()
-        agent = next((item.row.agent for item in model.accounts if item.row.id == account_id), AgentKind.CLAUDE)
-        configs = launch.configs_for(backend.state.config.launch_configs, agent)
+        state = backend.state
+        configs = machine_views.launch_configs_of(state.config, state.servers, tile.machine_id, tile.agent)
         return tray_menus.tile_config(
-            state_texts(backend.state),
+            state_texts(state),
             configs,
-            account_id,
-            lambda choice: actions.set_subscription_config(agent, account_id, choice),
+            tile.id,
+            lambda choice: actions.set_subscription_config(tile.agent, tile.id, choice, tile.machine_id),
             lambda: controller.panels.show_settings_page(SettingsPageId.CONFIGURATIONS),
         )
 
-    def tile_launch(self, account_id: str) -> tuple[MenuEntry, ...] | None:
-        """A tile's "Launch in" entries: its own launch method, saved at once; None while the apps are not known."""
+    def tile_launch(self, key: str) -> tuple[MenuEntry, ...] | None:
+        """A tile's "Launch in" entries: its own launch method (by its key), saved at once; None while the apps are
+        not known."""
         controller = self._controller
         backend, model, actions = controller.backend, controller.model, controller.actions
-        if backend is None or model is None or actions is None or model.launch_apps is None:
+        tile = model.tile_of(key) if model is not None else None
+        if backend is None or model is None or actions is None or model.launch_apps is None or tile is None:
             return None
-        agent = next((item.row.agent for item in model.accounts if item.row.id == account_id), AgentKind.CLAUDE)
         return tray_menus.tile_launch(
             state_texts(backend.state),
             model.launch_apps,
             backend.state.config.launch_methods,
-            agent,
-            account_id,
-            lambda choice: actions.set_subscription_launch(agent, account_id, choice),
-            lambda: controller.panels.show_methods_of(agent, account_id),
+            tile.agent,
+            tile.key,
+            lambda choice: actions.set_subscription_launch(tile.agent, tile.id, choice, tile.machine_id),
+            lambda: controller.panels.show_methods_of(tile.agent, tile.key),
         )
 
     def _show(self, menu: Sequence[MenuEntry], in_history: bool = False) -> None:
@@ -91,7 +94,11 @@ class CardMenus:
         signed_in = last.signed_in if last is not None else (AgentKind.CLAUDE,)
         self._show(
             tray_menus.add_subscription(
-                installed, signed_in, model.start_add, controller.panels.show_add_folder, actions.sign_in
+                installed,
+                signed_in,
+                model.start_add,
+                controller.panels.show_add_folder,
+                lambda agent: actions.sign_in(None, agent),
             )
         )
 
@@ -133,29 +140,29 @@ class CardMenus:
                 choose,
                 actions.pin_folder,
                 choose_pin,
-                self.tile_config(tile.id),
-                self.tile_launch(tile.id),
+                self.tile_config(tile.key),
+                self.tile_launch(tile.key),
             ),
         )
         self._show(menu)
 
-    def _tile_menu(self, account_id: str) -> None:
+    def _tile_menu(self, key: str) -> None:
         model = self._controller.model
         if model is None:
             return
 
         def background(color: TileColor) -> None:
-            model.set_tile_color(account_id, color)
+            model.set_tile_color(key, color)
 
         self._show(
             tray_menus.tile(
                 model.t,
-                model.look_of(account_id),
-                lambda: model.hide_tile(account_id),
+                model.look_of(key),
+                lambda: model.hide_tile(key),
                 background,
                 self._tile_settings,
-                self.tile_config(account_id),
-                self.tile_launch(account_id),
+                self.tile_config(key),
+                self.tile_launch(key),
             )
         )
 

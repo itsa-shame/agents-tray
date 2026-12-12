@@ -11,8 +11,12 @@
 #   Xvfb); every package waits for it.
 # - package: the release archive (package-<os> script: app + install script; on macOS only the app,
 #   its helper inside), a smoke install into a scratch home (macOS: a check of the bundle, its
-#   signature and its helper), and the archive as the run artifact release-<os>. The repository keeps
-#   only the newest artifact of each name (prune-artifacts.ps1).
+#   signature and its helper), and the archive as the run artifact release-<os>. Every package carries
+#   the server part of remote agents (docs/remote-agents/PLAN.md, decision 23: package-linux-server.sh,
+#   backend + CLI, x64 and arm64, in server/ beside the backend; macOS: Contents/Resources/server); each
+#   package job checks both archives and their tar listing (the executables 0755, owner 0), and Linux's
+#   that the x64 one answers hello through relay. The repository keeps only the newest artifact of each
+#   name (prune-artifacts.ps1).
 # - publish (tags): every archive with a .sha256 goes to the release vX.Y.Z (publish-release.ps1: it
 #   creates the release on this run's commit when the version has none, else adds to it, replacing an
 #   archive of the same name); after a failed job, "Re-run failed jobs" finishes that chain.
@@ -196,7 +200,7 @@ jobs:
   windows-package:
     needs: [windows-tests, plugins]
     runs-on: windows-2025
-    timeout-minutes: 30
+    timeout-minutes: 40   # the server part: four self-contained publishes for Linux beside the client's
     env: { MAUI_WORKLOAD: '' }   # NativeAOT links with the image's MSVC tools
     permissions:
       contents: read
@@ -215,19 +219,52 @@ jobs:
         name: Node 22 (the VS Code extension, plugins/vscode)
         uses: actions/setup-node@v6
         with: { node-version: '22' }
-      - name: Release archive
+      - name: Release archive   # publish-windows.ps1 builds the server part through Git for Windows' bash (the image's)
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -OutDir out
       - name: Smoke install
         run: |
           $ErrorActionPreference = 'Stop'
           $x = Join-Path $env:RUNNER_TEMP 'archive'; $target = Join-Path $env:RUNNER_TEMP 'installed'
           Expand-Archive (Get-ChildItem out\*.zip).FullName $x
+          # For the next step (UTF-8 without a BOM: Windows PowerShell's Out-File would write one).
+          [IO.File]::AppendAllText($env:GITHUB_ENV, "SERVER_DIR=$x\app\server`n")
           powershell -NoProfile -ExecutionPolicy Bypass -File "$x\install.ps1" -Target $target -NoStart
           if ($LASTEXITCODE) { throw "install.ps1 failed ($LASTEXITCODE)" }
           if (-not (Test-Path "$target\agents-tray.exe")) { throw 'agents-tray.exe was not installed' }
+          if (@(Get-ChildItem "$target\server" -Filter 'agents-tray-server-*.tar.gz').Count -ne 2) { throw 'server\ with both archives was not installed' }
+          # Mutagen's ssh and scp (the CLI's hosts under those names): a folder mapping needs both.
+          foreach ($shim in 'ssh.exe', 'scp.exe') { if (-not (Test-Path "$target\mutagen-ssh\$shim")) { throw "mutagen-ssh\$shim was not installed" } }
           if (-not (Select-String -Quiet 'agents-tray-cli' "$env:USERPROFILE\.claude\settings.json")) { throw 'the status line was not registered' }
           powershell -NoProfile -ExecutionPolicy Bypass -File "$x\install.ps1" -Uninstall -Target $target
           if (Test-Path $target) { throw 'install.ps1 -Uninstall left the folder behind' }
+      # The server part in the package (decision 23): both archives of this version, the three executables 0755, every
+      # entry 0755 or 0644 and owned by 0 (the tar listing: GNU tar's "0/0", bsdtar's "0 0"). SERVER_DIR: the folder the
+      # smoke step unpacked. On Windows through Git for Windows' bash (GNU tar).
+      - &check-server
+        name: Check the server part in the package
+        shell: bash
+        run: |
+          dir="$SERVER_DIR"
+          if command -v cygpath > /dev/null; then dir="$(cygpath -u "$dir")"; fi
+          version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' common/Directory.Build.props | head -n 1)"
+          ls -l "$dir"
+          test "$(find "$dir" -mindepth 1 -maxdepth 1 | wc -l)" -eq 2 || { echo "::error::the package's server folder does not hold exactly the two archives"; exit 1; }
+          for arch in x64 arm64; do
+            archive="$dir/agents-tray-server-$version-linux-$arch.tar.gz"
+            test -f "$archive" || { echo "::error::no agents-tray-server-$version-linux-$arch.tar.gz in the package"; exit 1; }
+            listing="$(tar -tvzf "$archive")"
+            for exe in agents-tray-cli agents-tray-backend createdump; do
+              line="$(grep -E "/$exe\$" <<< "$listing" || true)"
+              echo "$line"
+              grep -Eq '^-rwxr-xr-x +(0/0 |[0-9]+ +0 +0 )' <<< "$line" ||
+                { echo "::error::$exe in the $arch archive is not mode 0755 owned by 0"; exit 1; }
+            done
+            test "$(grep -c '^-rwxr-xr-x' <<< "$listing")" -eq 3 || { echo "::error::the $arch archive has other executables"; exit 1; }
+            other="$(grep -Ev '^(drwxr-xr-x|-rw-r--r--|-rwxr-xr-x) +(0/0 |[0-9]+ +0 +0 )' <<< "$listing" || true)"
+            if [[ -n "$other" ]]; then
+              echo "$other"; echo "::error::the $arch archive has entries of other modes or owners"; exit 1
+            fi
+          done
       - id: upload
         uses: actions/upload-artifact@v7
         with:
@@ -311,7 +348,7 @@ jobs:
       - *setup-java
       - *gradle-cache
       - *setup-node
-      - name: Release archive
+      - name: Release archive   # the server part too, x64 and arm64, in app/server
         run: bash scripts/package-linux.sh out x64
       - name: Smoke install   # into a scratch home, with the client's packages; no display, so the app is not started
         run: |
@@ -319,13 +356,29 @@ jobs:
           sudo apt-get install -y -qq python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1
           home="$(mktemp -d)"; mkdir "$home/x"
           tar -xzf out/*.tar.gz -C "$home/x"
-          HOME="$home" bash "$home"/x/*/install.sh --no-start
+          pkg="$(echo "$home"/x/agents-tray-*-linux-x64)"
+          echo "SERVER_DIR=$pkg/app/server" >> "$GITHUB_ENV"
+          HOME="$home" bash "$pkg/install.sh" --no-start
           test -x "$home/.local/lib/agents-tray/current/agents-tray" || { echo "::error::agents-tray was not installed"; exit 1; }
           test -f "$home/.local/lib/agents-tray/current/agents_tray/app.py" || { echo "::error::the client package is missing"; exit 1; }
           python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import agents_tray.startup' \
             "$home/.local/lib/agents-tray/current" || { echo "::error::the client package does not import"; exit 1; }
+          test "$(find "$home/.local/lib/agents-tray/current/server" -maxdepth 1 -name 'agents-tray-server-*.tar.gz' | wc -l)" -eq 2 ||
+            { echo "::error::server/ with both archives was not installed"; exit 1; }
           test -f "$home/.local/share/applications/agents-tray.desktop" || { echo "::error::no desktop entry"; exit 1; }
           grep -q agents-tray-cli "$home/.claude/settings.json" || { echo "::error::the status line was not registered"; exit 1; }
+      - *check-server
+      - name: Server smoke test   # the package's x64 server part, unpacked in a scratch home, answers hello through relay
+        run: |
+          home="$(mktemp -d)"; mkdir -p "$home/.local/lib/agents-tray"
+          tar -xzf "$SERVER_DIR"/agents-tray-server-*-linux-x64.tar.gz -C "$home/.local/lib/agents-tray"
+          cli="$(echo "$home"/.local/lib/agents-tray/agents-tray-server-*-linux-x64/agents-tray-cli)"
+          hello='{"jsonrpc":"2.0","id":1,"method":"hello","params":{"protocol":0,"client":"ci"}}'
+          # relay ends when its input does: the input stays open long enough for the backend's first start.
+          answer="$( (printf '%s\n' "$hello"; sleep 10) | env -u XDG_DATA_HOME HOME="$home" "$cli" relay | head -n 1 )"
+          echo "$answer"
+          grep -q '"result":{"protocol":' <<< "$answer" || { echo "::error::the server part did not answer hello through relay"; exit 1; }
+          test "$(stat -c %a "$home/.local/share/AgentsTray")" = 700 || { echo "::error::the server's data folder is not 0700"; exit 1; }
       - id: upload
         uses: actions/upload-artifact@v7
         with:
@@ -402,21 +455,24 @@ jobs:
       - *setup-node
       - name: Release archive
         run: bash scripts/package-macos.sh out arm64
-      - name: Check the archive   # only the app, its helpers inside, a sealed signature; the helper runs (in a scratch home)
+      - name: Check the archive   # only the app, its helpers and server part inside, a sealed signature; the helper runs (in a scratch home)
         run: |
           home="$(mktemp -d)"; mkdir "$home/x"
           tar -xzf out/*.tar.gz -C "$home/x"
           test "$(ls -A "$home/x")" == "Agents Tray.app" || { echo "::error::the archive holds more than Agents Tray.app:"; ls -A "$home/x"; exit 1; }
           app="$home/x/Agents Tray.app"
+          echo "SERVER_DIR=$app/Contents/Resources/server" >> "$GITHUB_ENV"
           exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
           test -x "$app/Contents/MacOS/$exe" || { echo "::error::the bundle has no executable $exe"; exit 1; }
           helper="$app/Contents/Helpers/agents-tray-cli"
           test -x "$helper" || { echo "::error::the bundle has no helper Contents/Helpers/agents-tray-cli"; exit 1; }
           test -x "$app/Contents/Helpers/agents-tray-backend" || { echo "::error::the bundle has no backend Contents/Helpers/agents-tray-backend"; exit 1; }
+          test ! -e "$app/Contents/Helpers/server" || { echo "::error::the server part belongs in Contents/Resources/server, not among the helpers"; exit 1; }
           codesign --verify --deep --strict --verbose=2 "$app" || { echo "::error::the bundle's signature does not verify"; exit 1; }
           HOME="$home" "$helper" install-statusline --command-path "$home/Library/Application Support/AgentsTray/bin/agents-tray-cli" ||
             { echo "::error::the helper did not run"; exit 1; }
           grep -q agents-tray-cli "$home/.claude/settings.json" || { echo "::error::the helper wrote no status line"; exit 1; }
+      - *check-server
       - id: upload
         uses: actions/upload-artifact@v7
         with:

@@ -66,6 +66,41 @@ public sealed record AppPaths(string DataDir)
     /// </summary>
     public string IdeLaunchesDir => Path.Combine(IdeDir, "launches");
 
+    /// <summary>
+    ///     The tray's own SSH files (docs/remote-agents/PLAN.md, decision 8): the configuration every <c>ssh</c> it starts
+    ///     reads (<see cref="SshConfigFile" />) and the host keys it was told to trust (<see cref="KnownHostsFile" />).
+    /// </summary>
+    public string SshDir => Path.Combine(DataDir, "ssh");
+
+    public string SshConfigFile => Path.Combine(SshDir, "config");
+
+    public string KnownHostsFile => Path.Combine(SshDir, "known_hosts");
+
+    /// <summary>
+    ///     A server-mode backend's subscription token key (mode 0600): a server has no key ring, so the key lives here
+    ///     with the same protection the agents' own sign-in files have there.
+    /// </summary>
+    public string TokenKeyFile => Path.Combine(DataDir, "token.key");
+
+    /// <summary>
+    ///     This tray install's id (32 hex digits, written once): the owner every install record on a server names
+    ///     (docs/remote-agents/PLAN.md, decision 20).
+    /// </summary>
+    public string InstallIdFile => Path.Combine(DataDir, "install-id");
+
+    /// <summary>
+    ///     Mutagen (docs/remote-agents/PLAN.md, decision 16), downloaded on first use: its pinned build in
+    ///     <c>&lt;version&gt;/</c>, its own data folder <c>data/</c> (<c>MUTAGEN_DATA_DIRECTORY</c>: its daemon and sessions),
+    ///     the download in <c>staging/</c>, and on macOS and Linux the ssh shim in <c>ssh/</c>.
+    /// </summary>
+    public string MutagenDir => Path.Combine(DataDir, "mutagen");
+
+    /// <summary>
+    ///     The folder mappings' own files: what a conflict's resolution moved aside (<c>aside/</c>), and an empty folder
+    ///     every git of the history exchange takes as its hooks folder (<c>no-hooks/</c>).
+    /// </summary>
+    public string FoldersDir => Path.Combine(DataDir, "folders");
+
     public const string FolderName = "AgentsTray";
 
     /// <summary>The Codex folder of a Codex subscription; the main one has none here (it is Codex's own folder).</summary>

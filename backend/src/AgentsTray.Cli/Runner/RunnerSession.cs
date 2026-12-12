@@ -18,6 +18,9 @@ namespace AgentsTray.Cli.Runner;
 /// </summary>
 internal sealed class RunnerSession : IAsyncDisposable
 {
+    /// <summary>Whether a backend has the runner attached now.</summary>
+    public bool IsAttached => Volatile.Read(ref _attached) is not null;
+
     /// <summary>How long a backend has to answer the attach.</summary>
     private static readonly TimeSpan AttachTimeout = TimeSpan.FromSeconds(5);
 

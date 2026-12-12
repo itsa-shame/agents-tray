@@ -36,6 +36,7 @@ settings, selected_tile, recent_folders.
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 
 from agents_tray.domain import config, history, sessions, tile_looks
@@ -43,11 +44,13 @@ from agents_tray.domain.text import distinct_ignore_case
 from agents_tray.presentation.card import card_rows, recent_list
 from agents_tray.presentation.card.items import RowCommands, SessionItem
 from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
+from agents_tray.presentation.card.recent_places import RecentPlaces
 from agents_tray.presentation.card.settings_port import CardSettings, PublishedState
 from agents_tray.presentation.card.view_model_launching import LaunchingMixin
+from agents_tray.presentation.card.view_model_machines import MachinesMixin, attach_key
 from agents_tray.presentation.card.view_model_panels import PanelsMixin
 from agents_tray.presentation.card.view_model_state import RECENT_FOLDER_COUNT, RECENT_SESSION_COUNT
-from agents_tray.presentation.card.view_model_tiles import TilesMixin, account_rows
+from agents_tray.presentation.card.view_model_tiles import account_rows
 from agents_tray.presentation.history.items import RecentItem
 from agents_tray.presentation.history.view_model import SessionSearchViewModel
 from agents_tray.presentation.shell.actions import CardActions
@@ -60,7 +63,7 @@ __all__ = ["RECENT_FOLDER_COUNT", "RECENT_SESSION_COUNT", "CardViewModel"]
 _log = logging.getLogger(__name__)
 
 
-class CardViewModel(TilesMixin, PanelsMixin, LaunchingMixin):
+class CardViewModel(MachinesMixin, PanelsMixin, LaunchingMixin):
     def __init__(
         self,
         actions: CardActions,
@@ -86,6 +89,7 @@ class CardViewModel(TilesMixin, PanelsMixin, LaunchingMixin):
             tile_menu=self.tile_menu_requested.emit,
             config_menu=self.config_menu_requested.emit,
             toggle_pin=actions.toggle_pinned_session,
+            resolve=self._request_folder,
         )
         self._search = SessionSearchViewModel(self._rows, texts, self.close_search)
         self._search.folders_read.connect(lambda: self._settings.set_known_folders(self._known_folders()))
@@ -103,11 +107,12 @@ class CardViewModel(TilesMixin, PanelsMixin, LaunchingMixin):
         self._set("folder_pinned", state.config.pinned_folder is not None)
         self._view = state.config.subscription_view
         self._looks = state.config.tiles
-        rows = account_rows(snapshot, state, texts, show_agent, self._launch_apps)
-        shown = [row for row in rows if not tile_looks.is_hidden(self._looks, row.id)]
+        rows = account_rows(snapshot, state, texts, show_agent, self._launch_apps, self._machines)
+        shown = [row for row in rows if not tile_looks.is_hidden(self._looks, row.key)]
         self._show_accounts(shown)
         self._set_hidden_tile_count(len(rows) - len(shown))
         self.changed("all_tiles_hidden")
+        self._attaching = self._fresh_attaches(snapshot)
         self._show_sessions(snapshot, texts, subscriptions, show_agent)
         if snapshot.detailed:
             self._recent_sessions = snapshot.recent
@@ -116,13 +121,14 @@ class CardViewModel(TilesMixin, PanelsMixin, LaunchingMixin):
         self._search.apply_config(state.config.history, state.config.pinned_sessions, subscriptions)
         self._settings.set_known_folders(self._known_folders())
 
-        # The settings list every subscription, hidden tiles too (that is where they come back).
-        self._settings.apply(state, rows, snapshot.installed, snapshot.signed_in)
+        # The settings list every subscription, hidden tiles too (that is where they come back); each page takes the
+        # machines it shows.
+        self._settings.apply(state, rows, snapshot)
 
     def new_agent(self) -> None:
-        """ "New agent": starts the selected tile's agent in the default folder."""
+        """ "New agent": starts the selected tile's agent in the default folder, while its machine can be reached."""
         tile = self.selected_tile
-        if tile is not None:
+        if tile is not None and tile.is_available:
             self._actions.new_agent_on(tile, None)
 
     def show_folders_menu(self) -> None:
@@ -133,8 +139,25 @@ class CardViewModel(TilesMixin, PanelsMixin, LaunchingMixin):
         self, snapshot: SessionsSnapshot, texts: Texts, subscriptions: AccountsState, show_agent: bool
     ) -> None:
         """Active sessions, their count and the title strip's summary; the scan's error."""
+        mappings = self._folder_mappings
         items = tuple(
-            SessionItem(card_rows.session(active, texts, subscriptions, show_agent, snapshot.now), self._rows, texts)
+            SessionItem(
+                dataclasses.replace(
+                    card_rows.session(
+                        active,
+                        texts,
+                        subscriptions,
+                        show_agent,
+                        snapshot.now,
+                        mappings,
+                        self._machine_name_of(active.machine_id),
+                    ),
+                    attaching=sessions.is_detached(active)
+                    and attach_key(active.machine_id, active.pid) in self._attaching,
+                ),
+                self._rows,
+                texts,
+            )
             for active in snapshot.sessions
         )
         if self._set("sessions", items):
@@ -148,12 +171,15 @@ class CardViewModel(TilesMixin, PanelsMixin, LaunchingMixin):
     def _show_recent(self, snapshot: SessionsSnapshot, state: PublishedState, texts: Texts, show_agent: bool) -> None:
         """Pinned sessions first, in the places of the newest others (a running one shows under Active sessions)."""
         running = {active.session_id for active in snapshot.sessions}
+        places = RecentPlaces(self._folder_mappings, self._machines)
         entries = recent_list.compose(
             self._recent_sessions, state.config.pinned_sessions, running, RECENT_SESSION_COUNT
         )
         recent = tuple(
             RecentItem(
-                card_rows.recent(entry.session, texts, snapshot.now, show_agent, entry.is_pinned, state.accounts),
+                card_rows.recent(
+                    entry.session, texts, snapshot.now, show_agent, entry.is_pinned, state.accounts, places
+                ),
                 self._rows,
                 texts,
             )
@@ -168,9 +194,6 @@ class CardViewModel(TilesMixin, PanelsMixin, LaunchingMixin):
 
     def _remove_account(self, row: AccountRow) -> None:
         spawn(self._actions.remove_account(row), _log, "removing a subscription")
-
-    def _focus(self, row: SessionRow) -> None:
-        spawn(self._actions.focus(row), _log, "focusing a session")
 
     def _stop(self, row: SessionRow) -> None:
         spawn(self._actions.stop(row), _log, "stopping a session")

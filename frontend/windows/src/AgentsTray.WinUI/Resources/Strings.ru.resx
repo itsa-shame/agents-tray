@@ -294,6 +294,30 @@
     <data name="OpenFolder" xml:space="preserve">
     <value>Открыть папку</value>
   </data>
+    <data name="Detached" xml:space="preserve">
+    <value>отключена</value>
+  </data>
+    <data name="FilesPaused" xml:space="preserve">
+    <value>файлы: пауза</value>
+  </data>
+    <data name="FilesProblem" xml:space="preserve">
+    <value>файлы: ошибка</value>
+  </data>
+    <data name="FilesConflicts" xml:space="preserve">
+    <value>файлы: конфликты</value>
+  </data>
+    <data name="FilesPreparing" xml:space="preserve">
+    <value>файлы: подготовка</value>
+  </data>
+    <data name="FilesFirstPass" xml:space="preserve">
+    <value>файлы: копирование</value>
+  </data>
+    <data name="FilesStopped" xml:space="preserve">
+    <value>файлы: остановлены</value>
+  </data>
+    <data name="FolderMapRefused" xml:space="preserve">
+    <value>Не удалось подготовить папку на сервере: {0}</value>
+  </data>
     <data name="StopSession" xml:space="preserve">
     <value>Остановить</value>
   </data>
@@ -1361,5 +1385,809 @@
   </data>
     <data name="SearchWordsMethod" xml:space="preserve">
     <value>способ запуска терминал среда разработки иде плагин консоль</value>
+  </data>
+    <data name="SettingsMachines" xml:space="preserve">
+    <value>Машины</value>
+  </data>
+    <data name="MachinesField" xml:space="preserve">
+    <value>Машины:</value>
+  </data>
+    <data name="MachinesHelp" xml:space="preserve">
+    <value>Агенты работают на этом компьютере или на сервере Debian или Ubuntu, добавленном здесь. У сервера свои подписки и CLI агентов; трей подключается к нему по SSH вашим ключом.</value>
+  </data>
+    <data name="AddMachine" xml:space="preserve">
+    <value>Добавить машину…</value>
+  </data>
+    <data name="RemoveMachine" xml:space="preserve">
+    <value>Убрать из трея…</value>
+  </data>
+    <data name="RenameMachine" xml:space="preserve">
+    <value>Переименовать</value>
+  </data>
+    <data name="ColumnAddress" xml:space="preserve">
+    <value>Адрес</value>
+  </data>
+    <data name="ColumnState" xml:space="preserve">
+    <value>Состояние</value>
+  </data>
+    <data name="ThisComputer" xml:space="preserve">
+    <value>Этот компьютер</value>
+  </data>
+    <data name="ThisComputerOption" xml:space="preserve">
+    <value>Этот компьютер ({0})</value>
+  </data>
+    <data name="ThisComputerHelp" xml:space="preserve">
+    <value>Подписки этого компьютера — в Агенты › Подписки, CLI его агентов — в Агенты › Установки.</value>
+  </data>
+    <data name="StateConnecting" xml:space="preserve">
+    <value>подключение…</value>
+  </data>
+    <data name="StateConnected" xml:space="preserve">
+    <value>подключён</value>
+  </data>
+    <data name="StateUnreachable" xml:space="preserve">
+    <value>недоступен</value>
+  </data>
+    <data name="StateNeedsUpdate" xml:space="preserve">
+    <value>нужно обновить</value>
+  </data>
+    <data name="StateNotChecked" xml:space="preserve">
+    <value>ещё не проверен</value>
+  </data>
+    <data name="MachineConnectionField" xml:space="preserve">
+    <value>Соединение:</value>
+  </data>
+    <data name="MachineAddressField" xml:space="preserve">
+    <value>Адрес:</value>
+  </data>
+    <data name="MachineKeyField" xml:space="preserve">
+    <value>Ключ:</value>
+  </data>
+    <data name="MachineKeyAgent" xml:space="preserve">
+    <value>SSH-агент или ваша конфигурация SSH</value>
+  </data>
+    <data name="MachineBuildField" xml:space="preserve">
+    <value>Серверная часть:</value>
+  </data>
+    <data name="MachineBuildUnknown" xml:space="preserve">
+    <value>ещё не известна</value>
+  </data>
+    <data name="RetryAt" xml:space="preserve">
+    <value>повтор в {0}</value>
+  </data>
+    <data name="MachineSubscriptionsLink" xml:space="preserve">
+    <value>Подписки на {0}</value>
+  </data>
+    <data name="MachineInstallsLink" xml:space="preserve">
+    <value>CLI агентов на {0}</value>
+  </data>
+    <data name="UpdateMachine" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+    <data name="CleanMachine" xml:space="preserve">
+    <value>Очистить…</value>
+  </data>
+    <data name="UpdateHelp" xml:space="preserve">
+    <value>На сервере сборка {0}; у трея — {1}. «Обновить» ставит туда сборку трея.</value>
+  </data>
+    <data name="CleanHelp" xml:space="preserve">
+    <value>«Очистить» удаляет установленное треем на сервере; «Убрать» только забывает сервер.</value>
+  </data>
+    <data name="RemoveMachineTitle" xml:space="preserve">
+    <value>Убрать {0}?</value>
+  </data>
+    <data name="RemoveMachineText" xml:space="preserve">
+    <value>Трей забудет сервер и его сопоставления папок. На сервере ничего не изменится: серверная часть, агенты и копии останутся. Чтобы удалить и их, используйте «Очистить…».</value>
+  </data>
+    <data name="RemoveMachineConfirm" xml:space="preserve">
+    <value>Убрать</value>
+  </data>
+    <data name="MachineNameInvalid" xml:space="preserve">
+    <value>Имя — от 1 до 40 символов в одну строку.</value>
+  </data>
+    <data name="MachineSelectField" xml:space="preserve">
+    <value>Машина:</value>
+  </data>
+    <data name="MachineNotConnected" xml:space="preserve">
+    <value>{0} не подключён: {1}</value>
+  </data>
+    <data name="SearchWordsMachines" xml:space="preserve">
+    <value>машина машины сервер серверы ssh удалённый хост vps debian ubuntu добавить очистить обновить папка папки синхронизация сопоставление копия конфликты</value>
+  </data>
+    <data name="ProblemSshMissing" xml:space="preserve">
+    <value>На этом компьютере нет клиента ssh. Установите клиент OpenSSH (Параметры › Система › Дополнительные компоненты).</value>
+  </data>
+    <data name="ProblemHostKeyUnknown" xml:space="preserve">
+    <value>Ключ хоста сервера не доверенный. Уберите машину и добавьте её снова, чтобы подтвердить ключ.</value>
+  </data>
+    <data name="ProblemHostKeyChanged" xml:space="preserve">
+    <value>Сервер предъявляет другой ключ хоста, чем раньше. Если сервер переустановлен, уберите машину и добавьте её снова; иначе между вами может быть кто-то ещё.</value>
+  </data>
+    <data name="ProblemAuthenticationFailed" xml:space="preserve">
+    <value>Сервер не принял ключ. Проверьте, что файл ключа на месте, или настройте сервер заново.</value>
+  </data>
+    <data name="ProblemUnreachable" xml:space="preserve">
+    <value>Сервер не отвечает. Проверьте, что он работает и что этот компьютер видит его адрес и порт.</value>
+  </data>
+    <data name="ProblemNotInstalled" xml:space="preserve">
+    <value>На сервере больше нет серверной части этого трея. Уберите машину здесь или добавьте её снова.</value>
+  </data>
+    <data name="ProblemOtherBuild" xml:space="preserve">
+    <value>На сервере другая сборка серверной части ({0}). Обновите её.</value>
+  </data>
+    <data name="ProblemFailed" xml:space="preserve">
+    <value>Соединение не удалось.</value>
+  </data>
+    <data name="MachineTip" xml:space="preserve">
+    <value>Работает на {0}</value>
+  </data>
+    <data name="AttachSession" xml:space="preserve">
+    <value>Подключить терминал</value>
+  </data>
+    <data name="Attaching" xml:space="preserve">
+    <value>подключение…</value>
+  </data>
+    <data name="ConflictsTip" xml:space="preserve">
+    <value>Разрешить в Настройки › Машины</value>
+  </data>
+    <data name="LaunchCopying" xml:space="preserve">
+    <value>Копирование на {0}: {1}</value>
+  </data>
+    <data name="LaunchPreparing" xml:space="preserve">
+    <value>Подготовка копии на {0}…</value>
+  </data>
+    <data name="AddMachineTitle" xml:space="preserve">
+    <value>Добавление машины</value>
+  </data>
+    <data name="StepServer" xml:space="preserve">
+    <value>Сервер</value>
+  </data>
+    <data name="StepHostKey" xml:space="preserve">
+    <value>Ключ хоста</value>
+  </data>
+    <data name="StepAccess" xml:space="preserve">
+    <value>Доступ</value>
+  </data>
+    <data name="StepCheck" xml:space="preserve">
+    <value>Проверка</value>
+  </data>
+    <data name="StepInstall" xml:space="preserve">
+    <value>Установка</value>
+  </data>
+    <data name="AddressField" xml:space="preserve">
+    <value>Адрес:</value>
+  </data>
+    <data name="AddressHint" xml:space="preserve">
+    <value>имя хоста или IP-адрес</value>
+  </data>
+    <data name="PortField" xml:space="preserve">
+    <value>Порт:</value>
+  </data>
+    <data name="LoginField" xml:space="preserve">
+    <value>Логин:</value>
+  </data>
+    <data name="LoginHelp" xml:space="preserve">
+    <value>root или пользователь, которому разрешён sudo. Нужен только для установки и не сохраняется.</value>
+  </data>
+    <data name="AuthField" xml:space="preserve">
+    <value>Вход:</value>
+  </data>
+    <data name="AuthPassword" xml:space="preserve">
+    <value>Пароль</value>
+  </data>
+    <data name="AuthKeyFile" xml:space="preserve">
+    <value>Файл ключа</value>
+  </data>
+    <data name="AuthSshConfig" xml:space="preserve">
+    <value>Как в моей конфигурации SSH</value>
+  </data>
+    <data name="PasswordField" xml:space="preserve">
+    <value>Пароль:</value>
+  </data>
+    <data name="SudoPasswordField" xml:space="preserve">
+    <value>Пароль sudo (если sudo его спросит):</value>
+  </data>
+    <data name="PasswordHelp" xml:space="preserve">
+    <value>Хранится в памяти только на время установки: не сохраняется, не пишется в журнал и не показывается.</value>
+  </data>
+    <data name="KeyFileField" xml:space="preserve">
+    <value>Закрытый ключ:</value>
+  </data>
+    <data name="Browse" xml:space="preserve">
+    <value>Выбрать…</value>
+  </data>
+    <data name="Next" xml:space="preserve">
+    <value>Далее</value>
+  </data>
+    <data name="AddressInvalid" xml:space="preserve">
+    <value>Введите имя хоста или IP-адрес.</value>
+  </data>
+    <data name="PortInvalid" xml:space="preserve">
+    <value>Порт — число от 1 до 65535.</value>
+  </data>
+    <data name="LoginInvalid" xml:space="preserve">
+    <value>Введите логин.</value>
+  </data>
+    <data name="KeyFileMissing" xml:space="preserve">
+    <value>Выберите файл закрытого ключа.</value>
+  </data>
+    <data name="ReadingHostKey" xml:space="preserve">
+    <value>Чтение ключа хоста сервера…</value>
+  </data>
+    <data name="HostKeyText" xml:space="preserve">
+    <value>Сервер предъявляет этот ключ хоста. Прежде чем доверять ему, сравните его с тем, что показывает сам сервер (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub на нём).</value>
+  </data>
+    <data name="HostKeyTypeField" xml:space="preserve">
+    <value>Тип:</value>
+  </data>
+    <data name="FingerprintField" xml:space="preserve">
+    <value>Отпечаток:</value>
+  </data>
+    <data name="HostKeyTrusted" xml:space="preserve">
+    <value>Этому ключу уже доверяют.</value>
+  </data>
+    <data name="TrustHostKey" xml:space="preserve">
+    <value>Доверять и продолжить</value>
+  </data>
+    <data name="HostKeyMoved" xml:space="preserve">
+    <value>Сервер предъявляет уже другой ключ: сравните снова.</value>
+  </data>
+    <data name="MachineNameField" xml:space="preserve">
+    <value>Имя в трее:</value>
+  </data>
+    <data name="PublicKeyField" xml:space="preserve">
+    <value>Ключ для учётной записи агентов:</value>
+  </data>
+    <data name="PublicKeyHelp" xml:space="preserve">
+    <value>Дальше трей входит на сервер этим ключом. Он остаётся в вашем ~/.ssh; на сервер уходит только открытая часть.</value>
+  </data>
+    <data name="NewKeyPair" xml:space="preserve">
+    <value>Новая пара ключей</value>
+  </data>
+    <data name="NoPublicKeys" xml:space="preserve">
+    <value>В ~/.ssh пока нет ключей: создайте новую пару.</value>
+  </data>
+    <data name="KeyInAgent" xml:space="preserve">
+    <value>{0} (в SSH-агенте)</value>
+  </data>
+    <data name="AgentsToInstallField" xml:space="preserve">
+    <value>Установить агентов:</value>
+  </data>
+    <data name="AgentsNote" xml:space="preserve">
+    <value>Сервер — для ваших собственных агентов. Условия провайдеров — кто может пользоваться учётной записью и откуда — действуют там так же, как на этом компьютере.</value>
+  </data>
+    <data name="CheckServer" xml:space="preserve">
+    <value>Проверить сервер</value>
+  </data>
+    <data name="PublicKeyRequired" xml:space="preserve">
+    <value>Выберите ключ или создайте новую пару.</value>
+  </data>
+    <data name="Checking" xml:space="preserve">
+    <value>Проверка сервера…</value>
+  </data>
+    <data name="FindingSystem" xml:space="preserve">
+    <value>Система:</value>
+  </data>
+    <data name="FindingRoot" xml:space="preserve">
+    <value>Права администратора:</value>
+  </data>
+    <data name="FindingSpace" xml:space="preserve">
+    <value>Свободно в /home:</value>
+  </data>
+    <data name="FindingInstall" xml:space="preserve">
+    <value>Будет установлено:</value>
+  </data>
+    <data name="RootRoot" xml:space="preserve">
+    <value>вход как root</value>
+  </data>
+    <data name="RootSudoNoPassword" xml:space="preserve">
+    <value>sudo без пароля</value>
+  </data>
+    <data name="RootSudoPassword" xml:space="preserve">
+    <value>sudo с паролем</value>
+  </data>
+    <data name="InstallPackages" xml:space="preserve">
+    <value>пакеты: {0}</value>
+  </data>
+    <data name="InstallServerPart" xml:space="preserve">
+    <value>серверная часть трея (учётная запись agents-tray)</value>
+  </data>
+    <data name="SetUp" xml:space="preserve">
+    <value>Установить</value>
+  </data>
+    <data name="CheckRefused" xml:space="preserve">
+    <value>Этот сервер нельзя настроить как есть:</value>
+  </data>
+    <data name="ExistingTitle" xml:space="preserve">
+    <value>Серверная часть уже установлена</value>
+  </data>
+    <data name="ExistingCurrent" xml:space="preserve">
+    <value>Она от этого трея и этой сборки. Повторная установка восстановит её и добавит выбранных агентов.</value>
+  </data>
+    <data name="ExistingOlder" xml:space="preserve">
+    <value>Она от этого трея, но старой сборки ({0}). Обновите её на месте: подписки, входы и копии сохранятся.</value>
+  </data>
+    <data name="ExistingIncomplete" xml:space="preserve">
+    <value>Она от этого трея, но установка или очистка не закончилась. Повторная установка доведёт её до конца.</value>
+  </data>
+    <data name="ExistingNewer" xml:space="preserve">
+    <value>Она новее ({0}), чем этот трей ({1}). Обновите трей или очистите сервер, чтобы поставить эту сборку.</value>
+  </data>
+    <data name="ExistingForeign" xml:space="preserve">
+    <value>Она принадлежит другой установке трея. Два трея не могут делить одну серверную часть: сначала очистите её, затем настройте сервер для этого трея.</value>
+  </data>
+    <data name="ExistingBroken" xml:space="preserve">
+    <value>Её запись об установке не читается. Очистите её, затем настройте сервер заново.</value>
+  </data>
+    <data name="UpdateInPlace" xml:space="preserve">
+    <value>Обновить на месте</value>
+  </data>
+    <data name="SetUpAgain" xml:space="preserve">
+    <value>Установить заново</value>
+  </data>
+    <data name="CleanFirst" xml:space="preserve">
+    <value>Сначала очистить…</value>
+  </data>
+    <data name="RunStepProbe" xml:space="preserve">
+    <value>Осмотр сервера</value>
+  </data>
+    <data name="RunStepPrepare" xml:space="preserve">
+    <value>Подготовка</value>
+  </data>
+    <data name="RunStepPackages" xml:space="preserve">
+    <value>Пакеты</value>
+  </data>
+    <data name="RunStepServiceUser" xml:space="preserve">
+    <value>Учётная запись агентов и ключ</value>
+  </data>
+    <data name="RunStepLinger" xml:space="preserve">
+    <value>Работа после выхода из системы</value>
+  </data>
+    <data name="RunStepHelper" xml:space="preserve">
+    <value>Помощник обслуживания</value>
+  </data>
+    <data name="RunStepUpload" xml:space="preserve">
+    <value>Серверная часть</value>
+  </data>
+    <data name="RunStepAgent" xml:space="preserve">
+    <value>Установка {0}</value>
+  </data>
+    <data name="RunStepRecord" xml:space="preserve">
+    <value>Запись об установке</value>
+  </data>
+    <data name="RunStepVerify" xml:space="preserve">
+    <value>Проверка соединения</value>
+  </data>
+    <data name="RunStepClean" xml:space="preserve">
+    <value>Очистка</value>
+  </data>
+    <data name="RunStepConfirm" xml:space="preserve">
+    <value>Проверка удаления</value>
+  </data>
+    <data name="StepSkipped" xml:space="preserve">
+    <value>не нужно</value>
+  </data>
+    <data name="StepUnavailable" xml:space="preserve">
+    <value>недоступно на этом сервере</value>
+  </data>
+    <data name="ShowOutput" xml:space="preserve">
+    <value>Показать вывод</value>
+  </data>
+    <data name="HideOutput" xml:space="preserve">
+    <value>Скрыть вывод</value>
+  </data>
+    <data name="RunTakesMinutes" xml:space="preserve">
+    <value>Это займёт несколько минут: пакеты и установщики агентов скачиваются из интернета.</value>
+  </data>
+    <data name="Cancelling" xml:space="preserve">
+    <value>Остановка…</value>
+  </data>
+    <data name="RunStopped" xml:space="preserve">
+    <value>Остановлено на шаге «{0}»:</value>
+  </data>
+    <data name="Retry" xml:space="preserve">
+    <value>Повторить</value>
+  </data>
+    <data name="RetryNeedsPassword" xml:space="preserve">
+    <value>Чтобы повторить, введите пароль снова.</value>
+  </data>
+    <data name="SetUpDone" xml:space="preserve">
+    <value>{0} настроен.</value>
+  </data>
+    <data name="UpdateDone" xml:space="preserve">
+    <value>{0} обновлён.</value>
+  </data>
+    <data name="Close" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+    <data name="FailSshMissing" xml:space="preserve">
+    <value>На этом компьютере нет клиента ssh. Установите клиент OpenSSH (Параметры › Система › Дополнительные компоненты) и повторите.</value>
+  </data>
+    <data name="FailHostKeyUnknown" xml:space="preserve">
+    <value>Ключ хоста сервера ещё не доверенный. Вернитесь и подтвердите его.</value>
+  </data>
+    <data name="FailHostKeyChanged" xml:space="preserve">
+    <value>Сервер предъявляет другой ключ хоста, чем доверенный. Если сервер переустановлен, удалите его старый ключ из known_hosts; иначе между вами может быть кто-то ещё.</value>
+  </data>
+    <data name="FailAuthenticationFailed" xml:space="preserve">
+    <value>Логин или пароль не приняты. Проверьте их и повторите.</value>
+  </data>
+    <data name="FailPasswordExpired" xml:space="preserve">
+    <value>Срок пароля истёк. Войдите один раз через ssh в терминале, чтобы сменить его, и повторите.</value>
+  </data>
+    <data name="FailUnreachable" xml:space="preserve">
+    <value>Сервер не отвечает. Проверьте адрес, порт и что сервер работает.</value>
+  </data>
+    <data name="FailSudoMissing" xml:space="preserve">
+    <value>Это не root, а sudo на сервере нет. Войдите как root.</value>
+  </data>
+    <data name="FailSudoPasswordNeeded" xml:space="preserve">
+    <value>sudo спрашивает пароль. Введите его в поле пароля sudo.</value>
+  </data>
+    <data name="FailWrongPassword" xml:space="preserve">
+    <value>sudo не принял пароль. Проверьте его и повторите.</value>
+  </data>
+    <data name="FailNotAllowed" xml:space="preserve">
+    <value>Этому логину sudo не разрешён. Войдите как root или как пользователь из группы sudo.</value>
+  </data>
+    <data name="FailRequireTty" xml:space="preserve">
+    <value>sudo на этом сервере требует терминал (requiretty). Войдите как root или уберите requiretty из sudoers.</value>
+  </data>
+    <data name="FailUnsupportedOs" xml:space="preserve">
+    <value>Трей настраивает только Debian 12 и новее и Ubuntu 22.04 и новее.</value>
+  </data>
+    <data name="FailUnsupportedArchitecture" xml:space="preserve">
+    <value>Процессор сервера — не x86-64 и не ARM64.</value>
+  </data>
+    <data name="FailOldGlibc" xml:space="preserve">
+    <value>Библиотека C на сервере старше 2.34. Сначала обновите систему.</value>
+  </data>
+    <data name="FailLowSpace" xml:space="preserve">
+    <value>В /home свободно меньше 2 ГБ. Освободите место и повторите.</value>
+  </data>
+    <data name="FailServiceUserTaken" xml:space="preserve">
+    <value>На сервере есть учётная запись agents-tray, созданная не этим треем. Удалите или переименуйте её и повторите.</value>
+  </data>
+    <data name="FailForeignInstall" xml:space="preserve">
+    <value>Серверная часть принадлежит другой установке трея. Сначала очистите её.</value>
+  </data>
+    <data name="FailNewerInstall" xml:space="preserve">
+    <value>Серверная часть новее этого трея. Обновите трей или очистите сервер.</value>
+  </data>
+    <data name="FailBrokenInstall" xml:space="preserve">
+    <value>Запись об установке серверной части не читается. Сначала очистите её.</value>
+  </data>
+    <data name="FailNotInstalled" xml:space="preserve">
+    <value>На сервере нет серверной части этого трея. Добавьте машину заново.</value>
+  </data>
+    <data name="FailArchiveMissing" xml:space="preserve">
+    <value>У этого трея нет серверной части для процессора сервера. Установите трей из пакета выпуска.</value>
+  </data>
+    <data name="FailArchiveDamaged" xml:space="preserve">
+    <value>Серверная часть пришла повреждённой. Повторите.</value>
+  </data>
+    <data name="FailStepFailed" xml:space="preserve">
+    <value>Шаг на сервере не удался. Его вывод ниже: исправьте то, что в нём названо, и повторите.</value>
+  </data>
+    <data name="FailBuildMismatch" xml:space="preserve">
+    <value>Сервер ответил другой сборкой, чем отправленная. Повторите.</value>
+  </data>
+    <data name="FailVerifyFailed" xml:space="preserve">
+    <value>Проверка после установки не прошла: трей не смог войти на сервер с ключом. Подробности ниже.</value>
+  </data>
+    <data name="FailHelperRefused" xml:space="preserve">
+    <value>Помощник обслуживания не запустился без пароля. Очистите сервер через «Добавить машину» с логином установки.</value>
+  </data>
+    <data name="FailSessionExpired" xml:space="preserve">
+    <value>Сеанс установки истёк через 30 минут. Проверьте сервер снова.</value>
+  </data>
+    <data name="FailBusy" xml:space="preserve">
+    <value>Сейчас с этим сервером работает другая установка, обновление или очистка. Дождитесь её конца.</value>
+  </data>
+    <data name="FailCancelled" xml:space="preserve">
+    <value>Отменено. Шаг, уже начатый на сервере, дойдёт до конца; следующий запуск подхватит его.</value>
+  </data>
+    <data name="FailFailed" xml:space="preserve">
+    <value>Что-то не удалось. Подробности ниже.</value>
+  </data>
+    <data name="CleanTitle" xml:space="preserve">
+    <value>Очистка {0}</value>
+  </data>
+    <data name="CleanIntro" xml:space="preserve">
+    <value>Очистка останавливает сессии агентов на {0} и удаляет то, что установил там трей: серверную часть, CLI агентов, помощник обслуживания с его правилом sudo и пакеты, добавленные установкой (пакет, который стал нужен чему-то ещё, остаётся).</value>
+  </data>
+    <data name="CleanDataField" xml:space="preserve">
+    <value>Также удалить:</value>
+  </data>
+    <data name="CleanSignIns" xml:space="preserve">
+    <value>Входы агентов и подписки сервера</value>
+  </data>
+    <data name="CleanTranscripts" xml:space="preserve">
+    <value>Сессии и их записи</value>
+  </data>
+    <data name="CleanProjects" xml:space="preserve">
+    <value>Копии локальных папок (~/projects)</value>
+  </data>
+    <data name="CleanAllNote" xml:space="preserve">
+    <value>Если отмечено всё, удаляется и учётная запись агентов (agents-tray).</value>
+  </data>
+    <data name="CleanKeepNote" xml:space="preserve">
+    <value>Неотмеченное остаётся в учётной записи agents-tray на сервере; при повторной установке оно найдётся там.</value>
+  </data>
+    <data name="CleanButton" xml:space="preserve">
+    <value>Очистить {0}</value>
+  </data>
+    <data name="CleanDone" xml:space="preserve">
+    <value>{0} очищен. Трей его забыл.</value>
+  </data>
+    <data name="CleanKeptPackages" xml:space="preserve">
+    <value>Оставлены, потому что нужны другому: {0}</value>
+  </data>
+    <data name="CleanDoneContinue" xml:space="preserve">
+    <value>Сервер очищен. Продолжайте установку.</value>
+  </data>
+    <data name="MachineFoldersField" xml:space="preserve">
+    <value>Папки:</value>
+  </data>
+    <data name="MachineFoldersHelp" xml:space="preserve">
+    <value>Локальные папки и их копии на этом сервере. Файлы синхронизируются в обе стороны, ветки и теги — через git. Новый агент на сервере в локальной папке добавляет её сюда.</value>
+  </data>
+    <data name="ColumnLocalFolder" xml:space="preserve">
+    <value>Папка здесь</value>
+  </data>
+    <data name="ColumnServerFolder" xml:space="preserve">
+    <value>Копия на сервере</value>
+  </data>
+    <data name="AddFolderMapping" xml:space="preserve">
+    <value>Скопировать папку на этот сервер…</value>
+  </data>
+    <data name="UnmapFolder" xml:space="preserve">
+    <value>Перестать синхронизировать…</value>
+  </data>
+    <data name="ExchangeNow" xml:space="preserve">
+    <value>Синхронизировать сейчас</value>
+  </data>
+    <data name="NoFolders" xml:space="preserve">
+    <value>На этот сервер ещё не скопировано ни одной папки.</value>
+  </data>
+    <data name="FolderPreparingDownload" xml:space="preserve">
+    <value>загрузка Mutagen: {0}</value>
+  </data>
+    <data name="FolderPreparingConnecting" xml:space="preserve">
+    <value>подключение</value>
+  </data>
+    <data name="FolderPreparingHistory" xml:space="preserve">
+    <value>отправка истории</value>
+  </data>
+    <data name="FolderFirstPass" xml:space="preserve">
+    <value>копирование: {0}</value>
+  </data>
+    <data name="FolderCopying" xml:space="preserve">
+    <value>копирование</value>
+  </data>
+    <data name="FolderInStep" xml:space="preserve">
+    <value>синхронизирована</value>
+  </data>
+    <data name="FolderSyncing" xml:space="preserve">
+    <value>синхронизация</value>
+  </data>
+    <data name="FolderPausedState" xml:space="preserve">
+    <value>пауза: сервер недоступен</value>
+  </data>
+    <data name="FolderStoppedState" xml:space="preserve">
+    <value>остановлена</value>
+  </data>
+    <data name="FolderProblemState" xml:space="preserve">
+    <value>проблема</value>
+  </data>
+    <data name="ConflictsOne" xml:space="preserve">
+    <value>конфликт</value>
+  </data>
+    <data name="ConflictsFew" xml:space="preserve">
+    <value>конфликта</value>
+  </data>
+    <data name="ConflictsMany" xml:space="preserve">
+    <value>конфликтов</value>
+  </data>
+    <data name="ProgressFiles" xml:space="preserve">
+    <value>файлы: {0} из {1}</value>
+  </data>
+    <data name="ProgressFilesSoFar" xml:space="preserve">
+    <value>файлы: {0}</value>
+  </data>
+    <data name="ProgressBytes" xml:space="preserve">
+    <value>{0} из {1}</value>
+  </data>
+    <data name="HistoryExchanged" xml:space="preserve">
+    <value>история синхронизирована {0} назад</value>
+  </data>
+    <data name="LineEndingsLf" xml:space="preserve">
+    <value>Окончания строк: переведены на LF.</value>
+  </data>
+    <data name="LineEndingsCrlf" xml:space="preserve">
+    <value>Окончания строк: здесь CRLF, git на сервере преобразует.</value>
+  </data>
+    <data name="ConflictsField" xml:space="preserve">
+    <value>Конфликты:</value>
+  </data>
+    <data name="ConflictsHelp" xml:space="preserve">
+    <value>Эти пути изменены с обеих сторон. Оставьте одну сторону: версия другой стороны переносится в сторону на своей машине и не удаляется.</value>
+  </data>
+    <data name="ColumnConflict" xml:space="preserve">
+    <value>Конфликт</value>
+  </data>
+    <data name="ConflictBothChanged" xml:space="preserve">
+    <value>изменён с обеих сторон</value>
+  </data>
+    <data name="ConflictBothCreated" xml:space="preserve">
+    <value>создан с обеих сторон</value>
+  </data>
+    <data name="ConflictKindsDiffer" xml:space="preserve">
+    <value>файл с одной стороны, папка с другой</value>
+  </data>
+    <data name="ConflictOther" xml:space="preserve">
+    <value>различается</value>
+  </data>
+    <data name="KeepLocal" xml:space="preserve">
+    <value>Оставить с этого компьютера</value>
+  </data>
+    <data name="KeepServer" xml:space="preserve">
+    <value>Оставить с сервера</value>
+  </data>
+    <data name="DivergedField" xml:space="preserve">
+    <value>История:</value>
+  </data>
+    <data name="DivergedText" xml:space="preserve">
+    <value>{0} изменилась с обеих сторон; пока вы не выберете, ничего не двигается. Чтобы слить, слейте {1} здесь: следующая синхронизация продвинет сервер.</value>
+  </data>
+    <data name="ProblemsField" xml:space="preserve">
+    <value>Проблемы:</value>
+  </data>
+    <data name="FolderProblemDownload" xml:space="preserve">
+    <value>Не удалось скачать с GitHub Mutagen — программу синхронизации файлов. Проверьте соединение; попытка повторится.</value>
+  </data>
+    <data name="FolderProblemUnsupported" xml:space="preserve">
+    <value>У Mutagen нет сборки для этой системы.</value>
+  </data>
+    <data name="FolderProblemDaemon" xml:space="preserve">
+    <value>Фоновый процесс Mutagen не запустился. Причина — в журнале бэкенда.</value>
+  </data>
+    <data name="FolderProblemSession" xml:space="preserve">
+    <value>Синхронизация не запустилась. Попытка повторится.</value>
+  </data>
+    <data name="FolderProblemConnection" xml:space="preserve">
+    <value>Сервер недоступен; изменения ждут на каждой стороне.</value>
+  </data>
+    <data name="FolderProblemScan" xml:space="preserve">
+    <value>Не удалось прочитать {0}.</value>
+  </data>
+    <data name="FolderProblemTransition" xml:space="preserve">
+    <value>Не удалось записать {0}.</value>
+  </data>
+    <data name="FolderProblemHalted" xml:space="preserve">
+    <value>Синхронизация остановлена: папку на одной из сторон очистили, удалили или заменили. Проверьте обе стороны, затем перестаньте синхронизировать и скопируйте папку заново.</value>
+  </data>
+    <data name="FolderProblemGitMissing" xml:space="preserve">
+    <value>Здесь не установлен git: файлы синхронизируются, история — нет.</value>
+  </data>
+    <data name="FolderProblemHistory" xml:space="preserve">
+    <value>Не удалось синхронизировать историю; попытка повторится.</value>
+  </data>
+    <data name="FolderProblemDiverged" xml:space="preserve">
+    <value>{0} изменилась с обеих сторон.</value>
+  </data>
+    <data name="FolderProblemHistoryWaits" xml:space="preserve">
+    <value>На одной из сторон идёт rebase, merge или cherry-pick: история ждёт его окончания.</value>
+  </data>
+    <data name="IgnoresField" xml:space="preserve">
+    <value>Также не копировать (по шаблону в строке):</value>
+  </data>
+    <data name="IgnoresHelp" xml:space="preserve">
+    <value>Как в .gitignore; строка с ! в начале копирует то, что исключил шаблон выше. Сначала действуют правила git.</value>
+  </data>
+    <data name="SaveIgnores" xml:space="preserve">
+    <value>Сохранить шаблоны</value>
+  </data>
+    <data name="IgnoreInvalid" xml:space="preserve">
+    <value>Это не шаблон: {0}</value>
+  </data>
+    <data name="GitRulesField" xml:space="preserve">
+    <value>Правила git — не копируются:</value>
+  </data>
+    <data name="GitRulesNone" xml:space="preserve">
+    <value>нет</value>
+  </data>
+    <data name="UnmapTitle" xml:space="preserve">
+    <value>Перестать синхронизировать {0}?</value>
+  </data>
+    <data name="UnmapText" xml:space="preserve">
+    <value>Папка здесь останется как есть. Копию на {0} можно оставить или удалить.</value>
+  </data>
+    <data name="UnmapKeepCopy" xml:space="preserve">
+    <value>Оставить копию</value>
+  </data>
+    <data name="UnmapDeleteCopy" xml:space="preserve">
+    <value>Удалить копию</value>
+  </data>
+    <data name="ReviewTitle" xml:space="preserve">
+    <value>Копирование папки на {0}</value>
+  </data>
+    <data name="ReviewIntro" xml:space="preserve">
+    <value>{0} ещё нет на {1}. Перед первым копированием проверьте, что останется на этом компьютере.</value>
+  </data>
+    <data name="ReviewRepository" xml:space="preserve">
+    <value>Репозиторий git: ветки и теги синхронизирует git, сама папка .git не копируется.</value>
+  </data>
+    <data name="ReviewPlainFolder" xml:space="preserve">
+    <value>Не репозиторий git: файлы копируются, кроме подходящих под шаблоны ниже.</value>
+  </data>
+    <data name="ReviewIgnoredNow" xml:space="preserve">
+    <value>Git сейчас игнорирует:</value>
+  </data>
+    <data name="ReviewIgnoredMore" xml:space="preserve">
+    <value>и другие (показаны первые {0})</value>
+  </data>
+    <data name="ReviewOwnHelp" xml:space="preserve">
+    <value>Файл, который git не игнорирует, копируется на сервер — и .env с секретами тоже, если его нет в этом списке.</value>
+  </data>
+    <data name="ReviewCrlfTitle" xml:space="preserve">
+    <value>Окончания строк</value>
+  </data>
+    <data name="ReviewCrlfText" xml:space="preserve">
+    <value>Файлов с окончаниями CRLF, которые git хранит как LF: {0}. Если скопировать их как есть, git на сервере покажет их все изменёнными.</value>
+  </data>
+    <data name="ReviewCrlfLf" xml:space="preserve">
+    <value>Перевести репозиторий на LF (рекомендуется)</value>
+  </data>
+    <data name="ReviewCrlfLfDetail" xml:space="preserve">
+    <value>Задаёт в этом репозитории core.autocrlf=false и core.eol=lf и заново извлекает файлы.</value>
+  </data>
+    <data name="ReviewCrlfKeep" xml:space="preserve">
+    <value>Оставить CRLF здесь</value>
+  </data>
+    <data name="ReviewCrlfKeepDetail" xml:space="preserve">
+    <value>Репозиторий на сервере преобразует окончания (core.autocrlf=true); скрипты с CRLF могут там не запуститься.</value>
+  </data>
+    <data name="ReviewCrlfUncommitted" xml:space="preserve">
+    <value>В репозитории есть незакоммиченные изменения: закоммитьте их перед переводом на LF.</value>
+  </data>
+    <data name="ReviewConfirmLaunch" xml:space="preserve">
+    <value>Скопировать и запустить</value>
+  </data>
+    <data name="ReviewConfirmMap" xml:space="preserve">
+    <value>Скопировать</value>
+  </data>
+    <data name="ReviewFirstPassNote" xml:space="preserve">
+    <value>Первое копирование большой папки занимает время; плитка показывает ход.</value>
+  </data>
+    <data name="RefusalFolderMissing" xml:space="preserve">
+    <value>Папки больше нет.</value>
+  </data>
+    <data name="RefusalLineEndingsNeeded" xml:space="preserve">
+    <value>Выберите, что делать с окончаниями строк.</value>
+  </data>
+    <data name="RefusalUncommittedChanges" xml:space="preserve">
+    <value>В репозитории есть незакоммиченные изменения: закоммитьте или спрячьте их (stash), затем переведите на LF.</value>
+  </data>
+    <data name="RefusalGitFailed" xml:space="preserve">
+    <value>git завершился с ошибкой: {0}</value>
+  </data>
+    <data name="SizeBytes" xml:space="preserve">
+    <value>{0} Б</value>
+  </data>
+    <data name="SizeKilobytes" xml:space="preserve">
+    <value>{0} КБ</value>
+  </data>
+    <data name="SizeMegabytes" xml:space="preserve">
+    <value>{0} МБ</value>
+  </data>
+    <data name="SizeGigabytes" xml:space="preserve">
+    <value>{0} ГБ</value>
+  </data>
+  <data name="InstallsFieldOn" xml:space="preserve">
+    <value>Найдено на {0}:</value>
+  </data>
+  <data name="ResumeNotMapped" xml:space="preserve">
+    <value>Папка сессии {0} больше не синхронизируется с папкой на этом компьютере: свяжите её снова на странице «Машины», чтобы продолжить сессию отсюда.</value>
   </data>
 </root>

@@ -12,7 +12,6 @@ public interface ICardActions : ISettingsActions
 
     void Resume(RecentRow row);
     Task FocusAsync(SessionRow row);
-    void OpenFolder(string? folder);
     Task StopAsync(SessionRow row);
 
     /// <summary>
@@ -22,7 +21,7 @@ public interface ICardActions : ISettingsActions
     void SetSubscriptionView(TileMode view);
 
     /// <summary>A tile's menu: hides the tile or changes its background (saved at once).</summary>
-    void SetTileLook(string id, TileLook look);
+    void SetTileLook(string? machineId, string id, TileLook look);
 
     /// <summary>"Show hidden tiles" in the view menu: every hidden tile back in the card.</summary>
     void ShowAllTiles();

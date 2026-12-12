@@ -2,6 +2,7 @@ using AgentsTray.Domain.Launch;
 using AgentsTray.Persistence.Entities.Accounts;
 using AgentsTray.Persistence.Entities.Launch;
 using Microsoft.Data.Sqlite;
+using AgentsTray.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 namespace AgentsTray.Persistence.Tests;
@@ -34,8 +35,12 @@ public class SchemaConstraintTests
         Assert.Contains("ck_history_folders_kind", error.Message);
     }
 
+    /// <summary>
+    ///     Schema 5: a default may name a server's subscription, which accounts never hold, so the row has no foreign key;
+    ///     a default naming a subscription of this computer that is gone reads as the agent's main one.
+    /// </summary>
     [Fact]
-    public void Removing_a_subscription_removes_it_as_the_default()
+    public void A_default_naming_a_removed_subscription_reads_as_the_main_one()
     {
         using var dir = new TempDir();
         var database = Migrated(dir);
@@ -51,7 +56,9 @@ public class SchemaConstraintTests
             context.Accounts.Where(row => row.AccountId == "work").ExecuteDelete();
         }
 
-        Assert.Equal(0, SqliteProbe.Count(database.FilePath, "default_accounts"));
+        Assert.Equal(1, SqliteProbe.Count(database.FilePath, "default_accounts"));
+        Assert.Equal(Domain.Accounts.AccountsState.MainId,
+            AppStorage.ReadAccounts(new UnitOfWorkFactory(database), Now).Default.Id);
     }
 
     [Fact]

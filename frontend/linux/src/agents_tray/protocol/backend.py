@@ -20,10 +20,14 @@ from agents_tray.protocol.models import (
     AppConfig,
     BackendInfo,
     BackendWelcome,
+    FoldersChange,
     HelperSilence,
     LaunchSettled,
+    MachineProgress,
+    MachinesChange,
     PublishedState,
     ScriptFailure,
+    ServerSettings,
 )
 from agents_tray.protocol.rpc import BackendError, BackendErrorCode, RpcConnection
 
@@ -36,6 +40,7 @@ class BackendState:
     def __init__(self, welcome: BackendWelcome) -> None:
         self._state = welcome.state
         self._info = welcome.info
+        self._build = welcome.build
         self.changed = Signal()
 
     @property
@@ -44,16 +49,30 @@ class BackendState:
 
     @property
     def accounts(self) -> AccountsState:
+        """This computer's subscriptions, then every server's the backend has, each with its machine."""
         return self._state.accounts
+
+    @property
+    def servers(self) -> tuple[ServerSettings, ...]:
+        """The own settings of each server whose subscriptions are listed."""
+        return self._state.servers
 
     @property
     def info(self) -> BackendInfo:
         return self._info
 
-    def publish(self, state: PublishedState, info: BackendInfo | None = None) -> None:
+    @property
+    def build(self) -> str | None:
+        """The backend's build (its welcome's): what an update puts on a server (the archives it carries are of it);
+        None from a backend that did not say."""
+        return self._build
+
+    def publish(self, state: PublishedState, info: BackendInfo | None = None, build: str | None = None) -> None:
         self._state = state
         if info is not None:
             self._info = info
+        if build is not None:
+            self._build = build
         self.changed.emit()
 
 
@@ -67,13 +86,21 @@ class RemoteBackend:
         self.script_failed = Event[ScriptFailure]()
         self.helper_silent = Event[HelperSilence]()
         self.launch_settled = Event[LaunchSettled]()
+        self.machines_progress = Event[MachineProgress]()
+        """A step of a server's setup, update or clean as it goes (IMachinesApi.Progress)."""
+        self.machines_changed = Event[MachinesChange]()
+        """The stored servers changed (IMachinesApi.Changed)."""
+        self.folders_changed = Event[FoldersChange]()
+        """A folder mapping's state changed: every mapping, as folders.list gives them (IFoldersApi.Changed)."""
         self.reconnected = Signal()
         """A backend that had gone was connected again: what the old one was doing (its launches) is gone with it."""
+        self.machines = api.MachinesApi(self._call)
         self.sessions = api.SessionsApi(self._call)
         self.subscriptions = api.SubscriptionsApi(self._call)
         self.settings = api.SettingsApi(self._call)
         self.installations = api.InstallationsApi(self._call)
         self.launch = api.LaunchApi(self._call)
+        self.folders = api.FoldersApi(self._call)
 
     @classmethod
     async def connect(cls, options: BackendClientOptions, connector: BackendConnector | None = None) -> RemoteBackend:
@@ -119,7 +146,7 @@ class RemoteBackend:
             _log.warning("backend: the connection was lost; connecting again")
             connection, welcome = await self._connector.connect(self.on_notification)
             self._connection = connection
-            self.state.publish(welcome.state, welcome.info)
+            self.state.publish(welcome.state, welcome.info, welcome.build)
             self.reconnected.emit()
             return connection
 
@@ -133,5 +160,11 @@ class RemoteBackend:
                 self.helper_silent.emit(from_json(obj(HelperSilence), params))
             elif method == api.LAUNCH_SETTLED:
                 self.launch_settled.emit(from_json(obj(LaunchSettled), params))
+            elif method == api.MACHINES_PROGRESS:
+                self.machines_progress.emit(from_json(obj(MachineProgress), params))
+            elif method == api.MACHINES_CHANGED:
+                self.machines_changed.emit(from_json(obj(MachinesChange), params))
+            elif method == api.FOLDERS_CHANGED:
+                self.folders_changed.emit(from_json(obj(FoldersChange), params))
         except WireError:
             _log.exception("backend: a %s notification does not read", method)

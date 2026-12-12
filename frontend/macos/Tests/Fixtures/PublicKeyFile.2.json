@@ -1,0 +1,5 @@
+{
+  "path": "/home/user/.ssh/agent.pub",
+  "type": "ssh-ed25519",
+  "fingerprint": "SHA256:0123456789abcdefghijklmnopqrstuvwxyzABCDE"
+}

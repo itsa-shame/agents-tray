@@ -8,38 +8,46 @@ namespace AgentsTray.Client.Api;
 
 internal sealed class RemoteSubscriptionsApi(RemoteBackend backend) : ISubscriptionsApi
 {
-    public Task<AccountsChange> RenameAsync(string id, string name)
+    public Task<AccountsChange> RenameAsync(string? machineId, string id, string name)
     {
-        return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsRename, RpcArgs.Of("id", id, "name", name));
+        return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsRename,
+            RpcArgs.Of("machineId", machineId, "id", id, "name", name));
     }
 
-    public Task<AccountsChange> SetDefaultAsync(string id)
+    public Task<AccountsChange> SetDefaultAsync(string? machineId, string id)
     {
-        return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsSetDefault, RpcArgs.Of("id", id));
+        return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsSetDefault,
+            RpcArgs.Of("machineId", machineId, "id", id));
     }
 
-    public Task<AccountsChange> RemoveAsync(string id)
+    public Task<AccountsChange> RemoveAsync(string? machineId, string id)
     {
-        return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsRemove, RpcArgs.Of("id", id));
+        return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsRemove,
+            RpcArgs.Of("machineId", machineId, "id", id));
     }
 
-    public Task DeleteFolderAsync(AgentKind agent, string id)
+    public Task DeleteFolderAsync(string? machineId, AgentKind agent, string id)
     {
-        return backend.CallAsync(BackendProtocol.SubscriptionsDeleteFolder, RpcArgs.Of("agent", agent, "id", id));
+        return backend.CallAsync(BackendProtocol.SubscriptionsDeleteFolder,
+            RpcArgs.Of("machineId", machineId, "agent", agent, "id", id));
     }
 
-    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(AgentKind agent)
+    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent)
     {
-        return backend.CallAsync<IReadOnlyList<SeedItem>>(BackendProtocol.SubscriptionsSeedChoices, RpcArgs.Of("agent", agent));
+        return backend.CallAsync<IReadOnlyList<SeedItem>>(BackendProtocol.SubscriptionsSeedChoices,
+            RpcArgs.Of("machineId", machineId, "agent", agent));
     }
 
-    public Task<AccountsChange> AddWithFolderAsync(AgentKind agent, string name, IReadOnlyCollection<SeedItem> items)
+    public Task<AccountsChange> AddWithFolderAsync(string? machineId, AgentKind agent, string name,
+        IReadOnlyCollection<SeedItem> items)
     {
-        return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsAddWithFolder, RpcArgs.Of("agent", agent, "name", name, "items", items));
+        return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsAddWithFolder,
+            RpcArgs.Of("machineId", machineId, "agent", agent, "name", name, "items", items));
     }
 
-    public Task<AccountsChange> AddWithTokenAsync(string name, string token)
+    public Task<AccountsChange> AddWithTokenAsync(string? machineId, string name, string token)
     {
-        return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsAddWithToken, RpcArgs.Of("name", name, "token", token));
+        return backend.CallAsync<AccountsChange>(BackendProtocol.SubscriptionsAddWithToken,
+            RpcArgs.Of("machineId", machineId, "name", name, "token", token));
     }
 }

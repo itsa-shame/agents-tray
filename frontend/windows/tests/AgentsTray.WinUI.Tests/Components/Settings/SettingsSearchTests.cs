@@ -158,9 +158,10 @@ public class SettingsSearchTests
     {
         var match = Find("folders");
 
-        // The history's project folders say "folders" too.
-        Assert.Equal([SettingsPageId.Launch, SettingsPageId.Folders, SettingsPageId.History], match.Pages);
-        Assert.Equal([SettingsPageId.Folders, SettingsPageId.History], match.Hits);
+        // The history's project folders say "folders" too, and so do a server's folders on the Machines page.
+        Assert.Equal([SettingsPageId.Machines, SettingsPageId.Launch, SettingsPageId.Folders, SettingsPageId.History],
+            match.Pages);
+        Assert.Equal([SettingsPageId.Machines, SettingsPageId.Folders, SettingsPageId.History], match.Hits);
     }
 
     [Fact]
@@ -181,5 +182,13 @@ public class SettingsSearchTests
             SettingsSearch.Title(Texts.For(Language.Ru), SettingsPageId.Appearance));
         Assert.Equal("Язык", SettingsSearch.Title(Texts.For(Language.Ru), SettingsPageId.Language));
         Assert.All(AllPages, page => Assert.NotEmpty(SettingsSearch.Title(En, page)));
+    }
+
+    [Fact]
+    public void Server_words_find_the_machines_page_in_either_language()
+    {
+        Assert.Equal([SettingsPageId.Machines], Find("ssh").Hits);
+        Assert.Equal([SettingsPageId.Machines], Find("сервер").Hits);
+        Assert.Contains(SettingsPageId.Machines, Find("машины").Hits);
     }
 }

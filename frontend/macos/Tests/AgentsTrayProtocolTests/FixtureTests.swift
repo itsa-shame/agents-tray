@@ -38,6 +38,26 @@ struct FixtureTests {
         #expect(snapshot.installed == [.claude, .codex])
     }
 
+    @Test func machinesAndMachineIdsReadAsTheBackendWritesThem() throws {
+        let local = try read(Machine.self, "Machine.1.json")
+        let server = try read(Machine.self, "Machine.2.json")
+        let snapshot = try read(SessionsSnapshot.self, "SessionsSnapshot.1.json")
+
+        #expect(local.isLocal)
+        #expect(local.id == MachineIds.local)
+        #expect(local.endpoint == nil)
+        #expect(!server.isLocal)
+        #expect(server.endpoint?.address == "203.0.113.10")
+        #expect(server.endpoint?.port == 22)
+        #expect(server.endpoint?.user == "agents-tray")
+        #expect(snapshot.sessions[0].machineId == nil)
+        #expect(snapshot.sessions[1].machineId == "build-server")
+        #expect(MachineIds.isLocal(snapshot.sessions[0].machineId))
+        #expect(try read(SessionStop.self, "SessionStop.2.json").machineId == "build-server")
+        #expect(!String(decoding: try WireJSON.encoder().encode(snapshot.sessions[0]), as: UTF8.self)
+            .contains("machineId"))
+    }
+
     @Test func flagsReadFromTheirNames() throws {
         let welcome = try read(BackendWelcome.self, "BackendWelcome.1.json")
         let hotkey = try #require(welcome.state.config.hotkeys.toggleCard)

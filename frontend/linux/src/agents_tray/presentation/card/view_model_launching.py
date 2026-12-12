@@ -32,7 +32,12 @@ class LaunchingMixin(CardState):
         self._show_launches(self._launches.started(launch_id, now))
 
     def launch_settled(self, launch_id: str, now: datetime) -> None:
+        """A launch settled, or a server's launch call returned: "New agent" and the first copy's bar let it go."""
         self._show_launches(self._launches.settled(launch_id, now))
+        self._clear_launch_wait(launch_id)
+
+    def _clear_launch_wait(self, launch_id: str) -> None:
+        """A server's launch the card waited on returned (view_model_machines)."""
 
     def expire_launches(self, now: datetime) -> None:
         """Lets go of launches the backend never settled (pending_launches.MAX_AGE)."""

@@ -28,7 +28,14 @@ select_tile_row(id)), `has_tile_rows`, `has_no_tile_rows`, `tile_swatches` (Tile
 
 System: `data_folder`; open_data_folder().
 
-Subscriptions: `agent_type_options` (SelectOption[AgentKind]), `selected_agent_type`, `rows` (SubscriptionRow:
+Machines (shown on Subscriptions and Installations once a server is stored): `has_servers`, `machine_options`
+(SelectOption[str]: machine ids, "local" first as "This computer (host)"). Settings › Machines: `is_machines_page`,
+`machines` (presentation.machines.machines_view_model.MachinesViewModel). The controller calls show_machines(machines),
+show_folders(folders), show_folder(machine_id, local_folder) and show_page(page, machine_id).
+
+Subscriptions: `selected_subscriptions_machine` (a machine id), `subscriptions_machine_note`,
+`has_subscriptions_machine_note`; choose_subscriptions_machine(id). `agent_type_options` (SelectOption[AgentKind]),
+`selected_agent_type`, `rows` (SubscriptionRow, id = the subscription key, `machine/id` on a server:
 choose_default(id), select_row(id), start_rename(id); the row being renamed has `editor`, a RenameEditor: `name`,
 `error`, `has_error`, save(), cancel()), `has_rows`, `has_no_rows`, `empty_text`, `can_add_row`, `add_tip`,
 `can_remove_row`, `can_rename_row`, `show_add_form`, `show_folder_add_form`; choose_agent_type(agent), add_row(),
@@ -37,7 +44,9 @@ remove_row(), rename_row(). `add` (AddSubscriptionEditor: `name`, `token`, `erro
 `has_warning`, `copy_field`, `nothing_text`, `name`, `choices` (SeedChoice: `text`, `is_checked`, toggle()),
 `has_choices`, `has_no_choices`, `error`, `has_error`, `busy`, `can_confirm`; confirm(), cancel()).
 
-Versions: `version_agent_options`, `selected_version_agent`, `install_rows` (InstallRow: choose_install(executable),
+Versions: `selected_version_machine`, `versions_machine_note`, `has_versions_machine_note`, `installs_field_text`;
+choose_version_machine(id). `version_agent_options`, `selected_version_agent`, `install_rows` (InstallRow:
+choose_install(executable),
 select_install(executable)), `has_no_install_rows`, `target_version_options` (SelectOption[str]),
 `selected_target_version`, `install_method_options` (SelectOption[InstallMethod]), `selected_install_method`,
 `versions_view` (VersionsPageView: has_installs, feed_status, has_feed_status, is_feed_error, can_switch,
@@ -79,8 +88,8 @@ Shortcuts: `shortcut_rows` (ShortcutRow: toggle_shortcut_group(group), select_sh
 `can_remove_shortcut`; expand_all_shortcuts(), collapse_all_shortcuts(), edit_shortcut(), remove_shortcut(),
 find_shortcut().
 
-The card and the controller call apply(), closed(), show_page(), begin_add_folder(), cancel_editing(), set_taken()
-and set_known_folders() (presentation.card.settings_port.CardSettings).
+The card and the controller call apply(), closed(), show_page(), begin_add_folder(), cancel_editing(), set_taken(),
+set_known_folders(), show_machines(), show_folders() and show_folder() (presentation.card.settings_port.CardSettings).
 """
 
 from __future__ import annotations
@@ -95,9 +104,11 @@ from agents_tray.presentation.card.models import AccountRow
 from agents_tray.presentation.card.settings_port import PublishedState
 from agents_tray.presentation.settings.page_ids import TerminalSetting
 from agents_tray.presentation.settings.select_option import SelectOption
+from agents_tray.presentation.settings.vm_base import NO_SERVER_VERSIONS
 from agents_tray.presentation.settings.vm_config_commands import ConfigCommandsPart
 from agents_tray.presentation.settings.vm_history import HistoryPart
 from agents_tray.presentation.settings.vm_hotkeys import NO_PROBLEMS, HotkeysPart
+from agents_tray.presentation.settings.vm_machines import MachinesPart
 from agents_tray.presentation.settings.vm_methods import MethodsPart
 from agents_tray.presentation.settings.vm_navigation import NavigationPart
 from agents_tray.presentation.settings.vm_subscriptions import SubscriptionsPart
@@ -106,7 +117,7 @@ from agents_tray.presentation.settings.vm_tiles import TilesPart
 from agents_tray.presentation.settings.vm_versions import VersionsPart
 from agents_tray.presentation.shell.actions import SettingsActions
 from agents_tray.presentation.texts import Texts, texts_for
-from agents_tray.protocol.models import AgentKind, FolderPin, Language, TerminalTarget
+from agents_tray.protocol.models import FolderPin, Language, SessionsSnapshot, TerminalTarget
 
 _log = logging.getLogger(__name__)
 
@@ -120,6 +131,7 @@ class SettingsViewModel(
     VersionsPart,
     ConfigCommandsPart,
     MethodsPart,
+    MachinesPart,
 ):
     def __init__(
         self,
@@ -152,6 +164,7 @@ class SettingsViewModel(
         self._init_versions()
         self._init_configurations()
         self._init_methods()
+        self._init_machines()
         self._update_search()
 
     @property
@@ -212,21 +225,20 @@ class SettingsViewModel(
             start(self._find_automatic_terminal_async(), _log, "finding the automatic terminal")
         return ""
 
-    def apply(
-        self,
-        state: PublishedState,
-        tiles: Sequence[AccountRow],
-        installed: Sequence[AgentKind],
-        signed_in: Sequence[AgentKind],
-    ) -> None:
-        """Shows the current settings: called on every refresh and every settings change. `tiles`: the card's tiles
-        (Claude subscriptions, then the signed-in Codex and Antigravity logins); `installed`: the agents found on this
-        machine; `signed_in`: the ones signed in."""
+    def apply(self, state: PublishedState, tiles: Sequence[AccountRow], scan: SessionsSnapshot) -> None:
+        """Shows the current settings: called on every refresh and every settings change. `tiles`: every subscription
+        of every machine (hidden tiles too: this computer's, then each server's; each page takes the ones it lists);
+        `scan`: the card's last scan, the agents installed and signed in on each machine."""
+        self._state = state
         self._config = state.config
         self._tiles = tuple(tiles)
-        self._installed = tuple(installed)
-        self._signed_in = tuple(signed_in)
-        self._set("t", texts_for(state.config.language))
+        self._scan = scan
+        self._installed = tuple(scan.installed)
+        self._signed_in = tuple(scan.signed_in)
+        texts = texts_for(state.config.language)
+        if texts is not self._t:
+            self._machines_model.show_texts(texts)
+        self._set("t", texts)
         self._set("data_folder", state.info.data_dir)
         self._draft = drafts.against(self._draft, state.config, self._saved_default_id)
         self._show_settings()
@@ -241,7 +253,8 @@ class SettingsViewModel(
         self._stop_recording()
         self._problems = NO_PROBLEMS
         self._draft = drafts.NONE
-        self._selected_row_id = None
+        self._server_versions = NO_SERVER_VERSIONS
+        self._selected_row_key = None
         self._selected_tile_id = None
         self._added_folders = ()
         self._selected_shortcut = None
@@ -292,9 +305,14 @@ class SettingsViewModel(
             return
         self._stop_recording()
         pending = self._draft
+        servers = self._server_versions
         self._draft = drafts.NONE
+        self._server_versions = NO_SERVER_VERSIONS
         if not drafts.is_empty(pending):
             self._actions.apply_settings(pending)
+        # A server's choices are its own settings: written there, each with the call that changes it.
+        for machine_id, choices in servers.items():
+            start(self._apply_server_versions_async(machine_id, choices), _log, "applying a server's version choices")
         versions = pending.versions
         if versions is not None and len(version_choices.freezes_of(versions)) > 0:
             # Shown as applied at once; read back from the agents' files once written.

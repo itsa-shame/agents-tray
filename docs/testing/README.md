@@ -44,6 +44,7 @@ Every OS folder has the same files; a feature that an OS lacks is simply absent 
 | `07-installations.md` | Agents › Installations: installs, the tray's install, installing a missing agent, version switch, freeze | `VER` |
 | `08-launch-configurations.md` | Agents › Configurations: presets, flags, variables, checks, per subscription, launches | `CFG` |
 | `11-launch-methods.md` | Launch › Method: terminals and IDEs, the default and per subscription, tile icons, IDE plugins, launches in IDEs | `LCH` |
+| `12-remote-agents.md` | remote agents: Settings › Machines, Add machine, a server's subscriptions and CLIs, tiles and sessions, folders, update, clean; each plan's "Automated" table lists what `e2e/specs/12-remote-agents` covers on that OS | `REM` |
 | `09-cli.md` | `agents-tray-cli` commands, and the status-line payloads other files use | `CLI` |
 | `10-robustness.md` | broken input, missing folders, secrets, environment leaks, performance, language, themes, displays | `ROB` |
 

@@ -12,7 +12,16 @@ namespace AgentsTray.Protocol.Models;
 /// <param name="Tty">The runner's terminal device on macOS and Linux (<c>/dev/ttys003</c>, <c>/dev/pts/2</c>); null on Windows.</param>
 /// <param name="Launch">
 ///     The IDE launch request it came from (<c>run --launch</c>: an IDE helper's terminal), so the backend asks that helper to
-///     show it; null in a terminal.
+///     show it; null in a terminal. The local runner of a server's session (<paramref name="Machine" />) names that
+///     session's launch here, in a terminal too.
+/// </param>
+/// <param name="Machine">
+///     The server whose session the run shows (<c>run --machine</c>: the local runner wraps the <c>ssh</c> that attaches to
+///     the session's tmux); null for an agent of this computer.
+/// </param>
+/// <param name="ServerLaunch">
+///     On a server, the launch of the tray's tmux session the run serves (<c>run --server-launch</c>, started by
+///     <c>attach</c>): the server's backend names it on the session (<c>ActiveSession.Launch</c>); null elsewhere.
 /// </param>
 public sealed record RunnerAttach(
     int Protocol,
@@ -25,4 +34,6 @@ public sealed record RunnerAttach(
     DateTimeOffset StartedAt,
     string? Build = null,
     string? Tty = null,
-    string? Launch = null);
+    string? Launch = null,
+    string? Machine = null,
+    string? ServerLaunch = null);

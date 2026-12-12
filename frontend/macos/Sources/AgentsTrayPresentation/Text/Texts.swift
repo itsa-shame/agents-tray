@@ -6,8 +6,12 @@ import AgentsTrayProtocol
 /// Every text the app shows, from frontend/maui/src/AgentsTray.UI/Resources/Strings*.resx: English, and Russian where
 /// the app's language setting asks for it.
 public struct Texts: Sendable {
-    public static let english = Texts(language: .en, table: englishTexts)
-    public static let russian = Texts(language: .ru, table: russianTexts)
+    /// Every English text: the app's, then remote agents' (RemoteTexts.swift).
+    private static let englishTable = englishTexts.merging(remoteEnglishTexts) { own, _ in own }
+    private static let russianTable = russianTexts.merging(remoteRussianTexts) { own, _ in own }
+
+    public static let english = Texts(language: .en, table: englishTable)
+    public static let russian = Texts(language: .ru, table: russianTable)
 
     public let language: Language
     private let table: [String: String]
@@ -23,7 +27,7 @@ public struct Texts: Sendable {
 
     /// A text by its resource name; the English one where this language has none.
     public func text(_ name: String) -> String {
-        table[name] ?? englishTexts[name] ?? name
+        table[name] ?? Self.englishTable[name] ?? name
     }
 
     public var appTitle: String { text("AppTitle") }
@@ -208,6 +212,9 @@ public struct Texts: Sendable {
     public var goToWindow: String { text("GoToWindow") }
 
     public var openFolder: String { text("OpenFolder") }
+
+    /// A server's session line: no terminal here shows it now.
+    public var detached: String { text("Detached") }
 
     public var stopSession: String { text("StopSession") }
 
@@ -942,12 +949,20 @@ private let englishTexts: [String: String] = [
     "Ago": "{0} ago",
     "GoToWindow": "Go to window",
     "OpenFolder": "Open folder",
+    "Detached": "detached",
+    "FilesPaused": "files: paused",
+    "FilesProblem": "files: problem",
+    "FilesConflicts": "files: conflicts",
+    "FilesPreparing": "files: preparing",
+    "FilesFirstPass": "files: copying",
+    "FilesStopped": "files: stopped",
     "StopSession": "Stop",
     "StopTitle": "Stop session?",
     "StopText": "“{0}” will be terminated together with its tools. Unsaved work in it is lost.",
     "Cancel": "Cancel",
     "ReadError": "Couldn't read the sessions",
     "LaunchError": "Couldn't start the agent",
+    "FolderMapRefused": "The folder could not be prepared on the server: {0}",
     "ActionError": "That didn't work",
     "WindowNotFound": "Couldn't find the window of this session",
     "ClaudeNotFound": "Claude Code was not found",
@@ -1392,12 +1407,20 @@ private let russianTexts: [String: String] = [
     "Ago": "{0} назад",
     "GoToWindow": "Перейти к окну",
     "OpenFolder": "Открыть папку",
+    "Detached": "отключена",
+    "FilesPaused": "файлы: пауза",
+    "FilesProblem": "файлы: ошибка",
+    "FilesConflicts": "файлы: конфликты",
+    "FilesPreparing": "файлы: подготовка",
+    "FilesFirstPass": "файлы: копирование",
+    "FilesStopped": "файлы: остановлены",
     "StopSession": "Остановить",
     "StopTitle": "Остановить сессию?",
     "StopText": "Сессия «{0}» будет завершена вместе с её инструментами. Несохранённая работа пропадёт.",
     "Cancel": "Отмена",
     "ReadError": "Не удалось прочитать сессии",
     "LaunchError": "Не удалось запустить агента",
+    "FolderMapRefused": "Не удалось подготовить папку на сервере: {0}",
     "ActionError": "Не получилось",
     "WindowNotFound": "Не удалось найти окно этой сессии",
     "ClaudeNotFound": "Claude Code не найден",

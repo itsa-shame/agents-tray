@@ -19,7 +19,7 @@ from agents_tray.presentation.history.view_model import SessionSearchViewModel
 from agents_tray.presentation.platform import CardDirection
 from agents_tray.presentation.shell.actions import CardActions
 from agents_tray.presentation.texts import Texts
-from agents_tray.protocol.models import LaunchAppsSnapshot, RecentSession, TileLook, TileMode
+from agents_tray.protocol.models import FolderState, LaunchAppsSnapshot, RecentSession, TileLook, TileMode
 
 RECENT_SESSION_COUNT = 5
 """The recent finished sessions the card lists (pins included)."""
@@ -44,6 +44,7 @@ class CardState(Bindable):
     _default_folder: str = ""
     _direction: CardDirection = CardDirection.UPWARD
     _error: str | None = None
+    _folder_mappings: tuple[FolderState, ...] = ()
     _folder_pinned: bool = False
     _has_agents: bool = True
     _hidden_tile_count: int = 0
@@ -57,7 +58,7 @@ class CardState(Bindable):
     _recent_folders: tuple[str, ...] = ()
     _recent_sessions: tuple[RecentSession, ...] = ()
     _searching: bool = False
-    _selected_account_id: str | None = None
+    _selected_key: str | None = None
     _session_count: str = ""
     _session_summary: str = ""
     _sessions: tuple[SessionItem, ...] = ()
@@ -110,6 +111,10 @@ class CardState(Bindable):
         self._launch_apps: LaunchAppsSnapshot | None = None
         self.page_turned = Event[int]()
         """The tiles turned to another page: +1 forward, -1 back (the view slides the new page in from that side)."""
+        self.folder_requested = Event[FolderState]()
+        """A server's session's Resolve: the settings open on that mapping (view_model_machines)."""
+        self.machine_requested = Event[str]()
+        """A tile's machine mark: Settings › Machines opens on that machine (its id)."""
 
     @property
     def t(self) -> Texts:

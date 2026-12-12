@@ -108,3 +108,33 @@ def test_flags_are_names_joined_in_ascending_order() -> None:
     assert to_json(codec, HotkeyModifiers.SHIFT | HotkeyModifiers.CTRL) == "ctrl, shift"
     assert to_json(codec, HotkeyModifiers.NONE) == "none"
     assert from_json(codec, "win, alt") == HotkeyModifiers.WIN | HotkeyModifiers.ALT
+
+
+def test_a_machine_id_is_written_only_for_another_machine() -> None:
+    local = models.AccountUsage(account_id="main", windows=(), observed_at=datetime(2026, 12, 7, 15, 0, tzinfo=UTC))
+    remote = models.AccountUsage(
+        account_id="main",
+        windows=(),
+        observed_at=datetime(2026, 12, 7, 15, 0, tzinfo=UTC),
+        machine_id="build-server",
+    )
+    configs = models.AgentLaunchConfigs(items=(), subscriptions={}, machine_id="build-server")
+
+    assert "machineId" not in cast(dict[str, object], to_json(obj(models.AccountUsage), local))
+    assert cast(dict[str, object], to_json(obj(models.AccountUsage), remote))["machineId"] == "build-server"
+    assert from_json(obj(models.AgentLaunchConfigs), to_json(obj(models.AgentLaunchConfigs), configs)) == configs
+    sessions = from_json(obj(models.SessionsSnapshot), FIXTURES["sessions"]["value"]).sessions
+    assert [session.machine_id for session in sessions] == [None, "build-server"]
+
+
+def test_this_computer_is_the_machine_whose_id_is_local() -> None:
+    machines = from_json(list_of(obj(models.Machine)), FIXTURES["machines"]["value"])
+
+    assert [machine.is_local for machine in machines] == [True, False]
+    assert machines[0].endpoint is None
+    assert machines[1].endpoint == models.SshEndpoint(
+        address="203.0.113.10", port=22, user="agents-tray", identity_file="/home/user/.ssh/id_ed25519"
+    )
+    assert models.is_local_machine(None)
+    assert models.is_local_machine(models.LOCAL_MACHINE_ID)
+    assert not models.is_local_machine("build-server")

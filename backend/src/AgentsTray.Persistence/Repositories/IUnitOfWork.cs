@@ -3,6 +3,7 @@ using AgentsTray.Domain.Launch;
 using AgentsTray.Persistence.Repositories.Accounts;
 using AgentsTray.Persistence.Repositories.History;
 using AgentsTray.Persistence.Repositories.Launch;
+using AgentsTray.Persistence.Repositories.Machines;
 using AgentsTray.Persistence.Repositories.Settings;
 using AgentsTray.Persistence.Repositories.Versions;
 
@@ -38,6 +39,10 @@ public interface IUnitOfWork : IDisposable
     IAccountRepository Accounts { get; }
 
     IDefaultAccountRepository DefaultAccounts { get; }
+
+    IMachineRepository Machines { get; }
+
+    IFolderMappingRepository FolderMappings { get; }
 
     void Commit();
 }

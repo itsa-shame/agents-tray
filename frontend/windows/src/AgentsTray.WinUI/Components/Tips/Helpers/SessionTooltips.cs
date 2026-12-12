@@ -21,7 +21,7 @@ public static class SessionTooltips
     public static SessionTip Active(ActiveSession session, Texts texts, AccountsState accounts, DateTimeOffset now,
         TimeZoneInfo? zone = null)
     {
-        var who = Who(session.Agent, session.AccountId, accounts, texts);
+        var who = Who(session.Agent, session.MachineId, session.AccountId, accounts, texts);
         who.Add(session.Status switch
         {
             SessionStatus.Busy => texts.Working,
@@ -38,7 +38,7 @@ public static class SessionTooltips
         AccountsState? accounts = null, TimeZoneInfo? zone = null)
     {
         var prompts = session.PromptText.Split('\n').Select(Cut).Where(prompt => prompt.Length > 0).ToList();
-        return Tip(texts, session.Title, Who(session.Agent, session.AccountId, accounts, texts), session.ContextPercent,
+        return Tip(texts, session.Title, Who(session.Agent, session.MachineId, session.AccountId, accounts, texts), session.ContextPercent,
             session.UsedTokens,
             session.WindowTokens, prompts,
             Facts(session.Model, (texts.TooltipLastActive, When(session.LastActivity, texts, now, zone)), texts),
@@ -62,11 +62,13 @@ public static class SessionTooltips
     }
 
     /// <summary>The agent, and the subscription's name when the agent has subscriptions and the session's is known.</summary>
-    private static List<string> Who(AgentKind agent, string? accountId, AccountsState? accounts, Texts texts)
+    private static List<string> Who(AgentKind agent, string? machineId, string? accountId, AccountsState? accounts,
+        Texts texts)
     {
         var who = new List<string> { AgentKinds.DisplayName(agent) };
-        if (AgentKinds.HasSubscriptions(agent) && accountId is not null && accounts?.Find(accountId) is { } account &&
-            account.Agent == agent) who.Add(texts.AccountName(account));
+        if (AgentKinds.HasSubscriptions(agent) && accountId is not null &&
+            accounts?.Find(machineId, accountId) is { } account && account.Agent == agent)
+            who.Add(texts.AccountName(account));
 
         return who;
     }

@@ -13,11 +13,31 @@ final class AppActions: CardActions {
     /// Opens the settings on the Method page of a subscription.
     var showMethods: ((AgentKind, String) -> Void)?
     var showHistory: (() -> Void)?
-    var focusSession: ((SessionRow) async -> Bool)?
+    /// Brings the terminal of a process here forward (its tty's tab); true when one was.
+    var focusTerminal: ((Int) async -> Bool)?
     /// The launch methods the app knows (names in the messages).
     var launchApps: (() -> LaunchAppsSnapshot?)?
-    /// An agent's launch was answered as started, with its id: the card waits for `launch.settled`.
+    /// An agent's launch was answered as started, with its id: the card waits for `launch.settled`. A server's launch
+    /// call is marked so too while it is pending, under a placeholder id (ServerLaunch).
     var onLaunchStarted: ((String) -> Void)?
+    /// A server's launch call returned: its placeholder (the id `onLaunchStarted` had) is no longer waited on.
+    var onLaunchAnswered: ((String) -> Void)?
+    /// A launch on a server is on its way under its placeholder: the card shows its folder's first copy meanwhile.
+    var onLaunchWaiting: ((String, LaunchRequest) -> Void)?
+    /// Settings › Machines on a server, or on one of its folders (set by the tray).
+    var showMachine: ((String) -> Void)?
+    var showFolder: ((String, String) -> Void)?
+
+    // Remote agents (AppActions+Machines, AppActions+Folders).
+    /// Every run's steps as `machines.progress` reports them.
+    let progress = RunProgressFeed()
+    /// The windows of their own: Add machine, Clean, a folder's review (set by the tray's windows).
+    var openAddMachineWindow: (() -> Void)?
+    var openCleanWindow: ((Machine) -> Void)?
+    /// Shows a review in its window and waits for the answers; nil when it was cancelled. `forLaunch`: "Copy and start".
+    var reviewFolder: ((FolderReview, Bool) async -> FolderAnswers?)?
+    /// The machines as the backend last told them (names in questions and messages).
+    var machines: (() -> [Machine])?
 
     init(backend: RemoteBackend) {
         self.backend = backend
@@ -29,13 +49,22 @@ final class AppActions: CardActions {
 
     // MARK: Terminals and folders
 
+    /// "New agent" with a tile selected; a server that cannot be reached now says why instead (the folder menu's
+    /// entries come here too).
     func newAgent(_ tile: AccountRow, folder: String?) {
+        guard tile.isAvailable else {
+            let texts = texts
+            Task { await Dialogs.shared.alert(texts.launchError, tile.unavailableText) }
+            return
+        }
         launch(tile.newAgentRequest(folder: folder ?? config.defaultFolder))
     }
 
+    /// The agent on its default subscription, on that subscription's machine.
     func newAgent(folder: String?, agent: AgentKind) {
-        let account = backend.state.accounts.defaultFor(agent)?.id ?? AppActions.mainId(agent)
-        launch(LaunchRequest(folder: folder ?? config.defaultFolder, accountId: account, agent: agent))
+        let account = backend.state.accounts.defaultFor(agent)
+        launch(LaunchRequest(folder: folder ?? config.defaultFolder, accountId: account?.id ?? AppActions.mainId(agent),
+                             agent: agent, machineId: account?.machineId))
     }
 
     func chooseFolderAndStart(_ tile: AccountRow?) {
@@ -49,35 +78,70 @@ final class AppActions: CardActions {
         }
     }
 
+    /// A Claude session resumes on the default subscription when that is on the session's machine, else on that
+    /// machine's main one; a Codex or Antigravity one in the folder of the subscription that holds it.
     func resume(_ recent: RecentRow) {
-        let accounts = backend.state.accounts
+        guard let folder = recent.resumeFolder else {
+            // A server's session whose folder is no longer mapped: there is no local folder to start it through (U20).
+            let texts = texts
+            Task { await Dialogs.shared.alert(texts.launchError, Texts.format(texts.resumeNotMapped, recent.cwd)) }
+            return
+        }
+        let claude = backend.state.accounts.defaultFor(.claude)
         let account = recent.agent.hasFolders
             ? recent.accountId ?? AppActions.mainId(recent.agent)
-            : accounts.defaultFor(.claude)?.id ?? AppActions.mainId(.claude)
-        launch(LaunchRequest(folder: recent.cwd, accountId: account, resumeSessionId: recent.sessionId,
-                             agent: recent.agent))
+            : claude.flatMap { SubscriptionKeys.sameMachine($0.machineId, recent.machineId) ? $0.id : nil }
+            ?? AppActions.mainId(.claude)
+        launch(LaunchRequest(folder: folder, accountId: account, resumeSessionId: recent.sessionId,
+                             agent: recent.agent, machineId: recent.machineId))
     }
 
-    /// The session's runner first (`sessions.focus`: it brings its own terminal forward where it can), else the tab is
-    /// looked for here (AgentActions.FocusAsync).
+    /// A click on a session's line (SessionFocusPlan): a server's detached session gets a terminal attached again;
+    /// otherwise the backend is asked first (`sessions.focus`: the session's runner brings its terminal forward where it
+    /// can), then the tab of this computer's session, or of the local runner showing a server's, is looked for here.
     func focus(_ session: SessionRow) {
-        Task {
-            let handled = await runnerFocused(session.pid)
-            var focused = handled
-            if !focused { focused = await focusSession?(session) ?? false }
-            ClientLog.shared.information("focus: pid \(session.pid) \(focused ? "brought forward" : "not found") "
-                + "through \(handled ? "its runner" : "a window search")")
+        switch SessionFocusPlan.first(session) {
+        case .attach:
+            ClientLog.shared.information("focus: \(Self.name(session)) is detached: attaching a terminal")
+            startLaunch { [backend] in
+                try await backend.api.sessions.attach(machineId: session.machineId, pid: session.pid)
+            }
+        case .askBackend:
+            Task {
+                let outcome = await askBackend(session)
+                await follow(SessionFocusPlan.after(outcome, row: session), session)
+            }
+        }
+    }
+
+    private func askBackend(_ session: SessionRow) async -> SessionFocusOutcome? {
+        do {
+            return try await backend.api.sessions.focus(machineId: session.machineId, pid: session.pid)
+        } catch {
+            ClientLog.shared.warning("focus: the runner of \(Self.name(session)) could not be asked: "
+                + error.localizedDescription)
+            return nil
+        }
+    }
+
+    private func follow(_ next: SessionFocusPlan.FollowUp, _ session: SessionRow) async {
+        switch next {
+        case .done:
+            ClientLog.shared.information("focus: \(Self.name(session)) brought forward through its runner")
+        case .nothing:
+            ClientLog.shared.information("focus: \(Self.name(session)) is shown by no terminal here")
+        case .findTerminal(let pid):
+            let focused = await focusTerminal?(pid) ?? false
+            let through = pid == session.pid ? "a window search" : "a window search for local pid \(pid)"
+            ClientLog.shared.information("focus: \(Self.name(session)) \(focused ? "brought forward" : "not found") "
+                + "through \(through)")
             if !focused { await Dialogs.shared.alert(texts.windowNotFound, session.title) }
         }
     }
 
-    private func runnerFocused(_ pid: Int) async -> Bool {
-        do {
-            return try await backend.api.sessions.focus(pid: pid).handled
-        } catch {
-            ClientLog.shared.warning("focus: the runner of pid \(pid) could not be asked: \(error.localizedDescription)")
-            return false
-        }
+    /// A session as the log names it: its pid, after its server.
+    private static func name(_ session: SessionRow) -> String {
+        session.isLocal ? "pid \(session.pid)" : "server \(session.machineId ?? "") pid \(session.pid)"
     }
 
     func stop(_ session: SessionRow) {
@@ -105,13 +169,13 @@ final class AppActions: CardActions {
         run(texts.actionError) { [backend] in try await backend.api.launch.openDataFolder() }
     }
 
-    func signIn(_ agent: AgentKind) {
+    func signIn(_ agent: AgentKind, machineId: String?) {
         launch(LaunchRequest(folder: config.defaultFolder, accountId: AppActions.mainId(agent), agent: agent,
-                             signIn: true))
+                             signIn: true, machineId: MachineIds.isLocal(machineId) ? nil : machineId))
     }
 
-    func openSetupToken() {
-        run(texts.launchError) { [backend] in try await backend.api.launch.setupToken() }
+    func openSetupToken(machineId: String?) {
+        run(texts.launchError) { [backend] in try await backend.api.launch.setupToken(machineId: machineId) }
     }
 
     // MARK: Settings changed from the card
@@ -134,23 +198,27 @@ final class AppActions: CardActions {
         change { [backend] in try await backend.api.settings.togglePinnedSession(session: recent.session) }
     }
 
-    func setTileLook(_ id: String, _ look: TileLook) {
-        change { [backend] in try await backend.api.settings.setTileLook(id: id, look: look) }
+    func setTileLook(_ tile: AccountRow, _ look: TileLook) {
+        change { [backend] in
+            try await backend.api.settings.setTileLook(machineId: tile.machineId, id: tile.id, look: look)
+        }
     }
 
     func showAllTiles() {
         change { [backend] in try await backend.api.settings.showAllTiles() }
     }
 
-    func setTileConfig(agent: AgentKind, accountId: String, choice: String?) {
+    func setTileConfig(machineId: String?, agent: AgentKind, accountId: String, choice: String?) {
         change { [backend] in
-            try await backend.api.settings.setSubscriptionConfig(agent: agent, accountId: accountId, choice: choice)
+            try await backend.api.settings.setSubscriptionConfig(machineId: machineId, agent: agent,
+                                                                 accountId: accountId, choice: choice)
         }
     }
 
-    func setTileLaunch(agent: AgentKind, accountId: String, appId: String?) {
+    func setTileLaunch(machineId: String?, agent: AgentKind, accountId: String, appId: String?) {
         change { [backend] in
-            try await backend.api.settings.setSubscriptionLaunch(agent: agent, accountId: accountId, appId: appId)
+            try await backend.api.settings.setSubscriptionLaunch(machineId: machineId, agent: agent,
+                                                                 accountId: accountId, appId: appId)
         }
     }
 
@@ -162,9 +230,9 @@ final class AppActions: CardActions {
         change { [backend] in try await backend.api.settings.setHistoryFolders(folders: folders) }
     }
 
-    func addClaude(name: String, token: String) async -> String? {
+    func addClaude(name: String, token: String, machineId: String?) async -> String? {
         do {
-            let change = try await backend.api.subscriptions.addWithToken(name: name, token: token)
+            let change = try await backend.api.subscriptions.addWithToken(machineId: machineId, name: name, token: token)
             return change.error.map(texts.errorText)
         } catch {
             ClientLog.shared.error("subscriptions: add failed: \(error.localizedDescription)")
@@ -212,6 +280,16 @@ final class AppActions: CardActions {
         showHistory?()
     }
 
+    func showMachine(_ machineId: String) {
+        hideCard?()
+        showMachine?(machineId)
+    }
+
+    func showFolder(machineId: String, localFolder: String) {
+        hideCard?()
+        showFolder?(machineId, localFolder)
+    }
+
     func showMenu(_ entries: [MenuEntry], window: String) {
         MenuPresenter.shared.show(entries, window: window)
     }
@@ -231,12 +309,30 @@ final class AppActions: CardActions {
         }
     }
 
-    /// Every agent's launch (New agent, its folders, a tile's menu, the tray menu, Resume): one answered as started
-    /// with an id is waited on until its agent opens.
+    /// Every agent's launch (New agent, its folders, a tile's menu, the tray menu, Resume). A server's call may wait
+    /// for its folder's first pass: "New agent" looks busy meanwhile, through a placeholder launch.
     private func launch(_ request: LaunchRequest) {
-        run(texts.launchError) { [backend, weak self] in
-            let outcome = try await backend.api.launch.launch(request: request)
-            if case .started(let started) = outcome, let id = started.launchId { self?.onLaunchStarted?(id) }
+        let placeholder = ServerLaunch.waitsOnServer(request) ? ServerLaunch.placeholderId() : nil
+        if let placeholder {
+            onLaunchStarted?(placeholder)
+            onLaunchWaiting?(placeholder, request)
+        }
+        startLaunch(placeholder: placeholder) { [weak self] in
+            guard let self else { return nil }
+            return try await launchMappingTheFolder(request)
+        }
+    }
+
+    /// A launch, or a terminal attached again to a server's session: one answered as started with an id is waited on
+    /// until its agent opens; what went wrong is told as a launch's. A placeholder the call was marked under is settled
+    /// once it returns, after its own launch is marked.
+    private func startLaunch(placeholder: String? = nil,
+                             _ request: @escaping @MainActor () async throws -> LaunchOutcome?)
+    {
+        run(texts.launchError) { [weak self] in
+            defer { if let placeholder { self?.onLaunchAnswered?(placeholder) } }
+            let outcome = try await request()
+            if case .started(let started)? = outcome, let id = started.launchId { self?.onLaunchStarted?(id) }
             return outcome
         }
     }
@@ -253,16 +349,17 @@ final class AppActions: CardActions {
         }
     }
 
-    /// A terminal or file-manager request; what went wrong, if anything, is told.
-    private func run(_ errorTitle: String, _ request: @escaping @MainActor () async throws -> LaunchOutcome) {
+    /// A terminal or file-manager request; what went wrong, if anything, is told. Nil: nothing was asked (a review was
+    /// cancelled), nothing to tell.
+    private func run(_ errorTitle: String, _ request: @escaping @MainActor () async throws -> LaunchOutcome?) {
         Task {
-            let outcome: LaunchOutcome
+            let outcome: LaunchOutcome?
             do {
                 outcome = try await request()
             } catch {
                 outcome = .failed(LaunchOutcome.Failed(error: error.localizedDescription))
             }
-            await tell(outcome, errorTitle: errorTitle)
+            if let outcome { await tell(outcome, errorTitle: errorTitle) }
         }
     }
 
@@ -305,6 +402,7 @@ final class AppActions: CardActions {
         case .folderMissing(let missing): (errorTitle, missing.folder)
         case .cliMissing(let missing): (errorTitle, missing.path)
         case .failed(let failed): (errorTitle, failed.error)
+        case .folderNotMapped(let missing): (errorTitle, missing.review.localFolder)
         case .appMissing, .helperMissing: ("", "")
         }
         guard !title.isEmpty else { return }
