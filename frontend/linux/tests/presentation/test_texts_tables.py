@@ -19,7 +19,8 @@ TABLES: Mapping[Language, Mapping[str, str]] = {Language.EN: ENGLISH, Language.R
 _PLACEHOLDER = re.compile(r"\{\d+[^{}]*\}")
 # The descriptions of the agents' known flags and variables, looked up by a key the Domain builds (not properties).
 _HELP_KEY = re.compile(
-    rf"(Flag({'|'.join(agents.display_name(agent) for agent in agents.ALL)})|Env|TrayVariable)[A-Z][A-Za-z]*"
+    rf"(Flag({'|'.join(agents.display_name(agent) for agent in agents.ALL)})|Env|TrayVariable|Telemetry(Claude|Codex))"
+    r"[A-Z][A-Za-z]*"
 )
 
 

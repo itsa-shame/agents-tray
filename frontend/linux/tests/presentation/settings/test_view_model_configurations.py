@@ -208,3 +208,24 @@ def test_an_echo_of_the_name_while_the_editors_fill_is_not_an_edit() -> None:
         assert [row.name for row in view_model.config_rows][1:] == ["Plan", "Auto"]
 
     run(scenario)
+
+
+def test_the_agent_s_telemetry_is_ticked_off_until_one_is_left_on() -> None:
+    async def scenario() -> None:
+        opened = configurations_page()
+        view_model = opened.view_model
+
+        assert [(row.id, row.setting, row.is_off) for row in view_model.telemetry_rows] == [
+            ("claude-telemetry", "DISABLE_TELEMETRY=1", True),
+            ("claude-error-reports", "DISABLE_ERROR_REPORTING=1", True),
+        ]
+        assert view_model.telemetry_rows[1].label == "Error reports"
+        assert view_model.has_telemetry_rows and not view_model.has_telemetry_note
+
+        view_model.toggle_telemetry("claude-error-reports")
+
+        assert [row.is_off for row in view_model.telemetry_rows] == [True, False]
+        view_model.apply_draft()
+        assert opened.actions.applied[-1].telemetry == ("claude-error-reports",)
+
+    run(scenario)

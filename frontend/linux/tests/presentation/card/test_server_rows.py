@@ -307,6 +307,8 @@ def test_a_launch_waiting_for_its_first_copy_shows_it_on_its_tile_and_the_launch
     tile = next(item for item in view_model.accounts if item.row.key == "build-box/main")
     assert tile.progress == pytest.approx(40.0)
     assert view_model.launch_note == "Copying to build box: files: 120 of 300"
+    assert view_model.is_launch_copying and not view_model.is_launch_copy_unmeasured
+    assert view_model.launch_copy_fraction == pytest.approx(0.4)
     view_model.launch_settled("client-1", NOW)
     tile = next(item for item in view_model.accounts if item.row.key == "build-box/main")
     assert tile.progress is None
@@ -328,3 +330,21 @@ def test_resolve_on_a_row_asks_for_its_folder_in_the_settings() -> None:
 
     assert asked == [folder]
     assert settings.folders == [folder]
+
+
+def test_cancel_gives_up_every_launch_the_card_waits_on_and_drops_the_copy_s_bar() -> None:
+    view_model, actions, _, published = server_card()
+    view_model.apply(scan_with_server(), published)
+    request = LaunchRequest(folder=LOCAL, account_id="main", agent=AgentKind.CLAUDE, sign_in=False, machine_id=BOX)
+    view_model.launch_started("client-1", NOW)
+    view_model.launch_waiting("client-1", request)
+    view_model.folder_mappings = (mapping(activity=FolderActivity.FIRST_PASS, progress=None),)
+    assert view_model.is_launching and view_model.is_launch_copying and view_model.is_launch_copy_unmeasured
+
+    view_model.cancel_launches()
+
+    assert not view_model.is_launching
+    assert not view_model.is_launch_copying
+    assert ("cancel_launches", (("client-1",),)) in actions.calls
+    tile = next(item for item in view_model.accounts if item.row.key == "build-box/main")
+    assert tile.progress is None

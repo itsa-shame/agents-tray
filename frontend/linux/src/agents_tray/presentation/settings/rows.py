@@ -8,6 +8,7 @@ replaced only when a row changed, so rows under the pointer are not rebuilt for 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from agents_tray.presentation.settings.editors import RenameEditor
 from agents_tray.presentation.settings.models import ShortcutGroup
@@ -112,6 +113,23 @@ class HistoryFolderRow:
     folder: str
     is_pinned: bool
     is_shown: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LaunchFolderRow:
+    """A row of Settings › Launch › Folders: shown in "New agent in" (unticked = hidden; toggle_launch_folder(folder)),
+    the folder, when an agent last started there as far as the tray knows ("—" when it does not). The default folder is
+    always shown."""
+
+    folder: str
+    is_default: bool
+    is_shown: bool
+    last_used: datetime | None
+    last_used_text: str
+
+    @property
+    def can_hide(self) -> bool:
+        return not self.is_default
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -230,6 +248,17 @@ class TrayVariableRow:
     value: str
     help: str
     tag: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TelemetryRow:
+    """One of the agent's telemetry switches at the bottom of the configurations page: ticked = turned off at launch
+    (the default), with what the tray passes for it."""
+
+    id: str
+    label: str
+    setting: str
+    is_off: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

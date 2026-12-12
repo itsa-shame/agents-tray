@@ -286,3 +286,53 @@ def test_a_placeholder_settled_after_its_launch_s_own_id_keeps_the_card_busy() -
     assert launches.is_busy
     assert not launches.settled(LAUNCH, NOW).is_busy
     assert not pending_launches.NONE.started(placeholder, NOW).fresh(NOW + timedelta(minutes=5)).is_busy
+
+
+def test_a_launch_cancelled_during_its_review_maps_nothing_and_says_nothing() -> None:
+    async def scenario() -> None:
+        shell, watched = server_shell()
+        answer_in_turn(shell, NOT_MAPPED, STARTED)
+        shell.backend.answers[api.FOLDERS_MAP] = returns(MAPPED)
+        shell.backend.answers[api.LAUNCH_CANCEL] = returns(True)
+
+        async def cancelled_meanwhile(review: FolderReview, for_launch: bool) -> FolderAnswers | None:
+            watched.reviews.append((review, for_launch))
+            shell.actions.cancel_launches([watched.started[0]])
+            return ANSWERS
+
+        shell.actions.review_folder = cancelled_meanwhile
+        launch_on_server(shell)
+        await settle()
+
+        (request,) = shell.backend.launched()
+        assert request.call_id == watched.started[0]
+        assert shell.backend.methods() == [api.LAUNCH_LAUNCH, api.LAUNCH_CANCEL]
+        assert shell.backend.params_of(api.LAUNCH_CANCEL) == [{"id": request.call_id}]
+        assert shell.dialogs.told() == []
+        assert watched.returned == [request.call_id]
+
+    asyncio.run(scenario())
+
+
+def test_a_launch_cancelled_while_its_folder_was_mapped_unmaps_it_and_keeps_the_copy() -> None:
+    async def scenario() -> None:
+        shell, watched = server_shell()
+        answer_in_turn(shell, NOT_MAPPED, STARTED)
+        shell.backend.answers[api.LAUNCH_CANCEL] = returns(True)
+        shell.backend.answers[api.FOLDERS_UNMAP] = returns(None)
+
+        def mapped_while_cancelled(_: Params) -> object:
+            shell.actions.cancel_launches([watched.started[0]])
+            return MAPPED
+
+        shell.backend.answers[api.FOLDERS_MAP] = mapped_while_cancelled
+        launch_on_server(shell)
+        await settle()
+
+        assert api.LAUNCH_LAUNCH not in shell.backend.methods()[2:]
+        assert shell.backend.params_of(api.FOLDERS_UNMAP) == [
+            {"machineId": SERVER, "folder": SITE, "deleteCopy": False}
+        ]
+        assert shell.dialogs.told() == []
+
+    asyncio.run(scenario())

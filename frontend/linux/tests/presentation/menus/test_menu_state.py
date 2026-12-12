@@ -8,7 +8,7 @@ import math
 
 from agents_tray.design import icons
 from agents_tray.presentation.menu import MenuCommand, MenuEntry, MenuSeparator, SubMenu
-from agents_tray.presentation.menus import menu_rows
+from agents_tray.presentation.menus import folder_menu, menu_rows
 from agents_tray.presentation.menus.menu_rows import MenuRowKind
 from agents_tray.presentation.menus.menu_state import CHROME, EDGE, MenuState
 from agents_tray.presentation.menus.models import MenuFrame
@@ -159,3 +159,66 @@ def test_without_an_area_or_a_pointer_seen_the_menu_falls_back() -> None:
         state.dismiss()
 
     asyncio.run(run())
+
+
+def _folders(hidden: list[str], started: list[str]) -> folder_menu.FolderMenu:
+    rows = tuple(
+        folder_menu.FolderMenuRow(
+            folder,
+            index == 0,
+            lambda folder=folder: started.append(folder),
+            None if index == 0 else (lambda folder=folder: hidden.append(folder)),
+        )
+        for index, folder in enumerate(("/home/user", "/home/user/site", "/home/user/shop"))
+    )
+    return folder_menu.FolderMenu(rows, (LIST, COLORS), "Search folders", "Hide folder", "No folder matches")
+
+
+def test_the_folder_menu_searches_hides_and_starts_the_first_match() -> None:
+    async def scenario() -> None:
+        hidden: list[str] = []
+        started: list[str] = []
+        state = MenuState()
+        pending = state.show_folders(_folders(hidden, started), 800, 600)
+        built = state.built
+        assert built is not None and state.folder_search is not None
+        assert [row.automation_id for row in built.rows[:3]] == ["folder:0", "folder:1", "folder:2"]
+        assert [row.hide_id for row in built.rows[:3]] == [None, "folder-hide:1", "folder-hide:2"]
+
+        state.hide_folder(built.rows[1])
+        assert hidden == ["/home/user/site"] and state.is_open
+        assert [row.text for row in state.built.rows[:2]] == ["/home/user", "/home/user/shop"]  # type: ignore[union-attr]
+
+        state.search("SITE")
+        assert state.built is not None and state.built.rows[0].text == "No folder matches"
+        assert not state.built.rows[0].tappable
+        state.search("shop")
+        frame = state.frame()
+        assert frame is not None and frame.width == folder_menu.WIDTH + CHROME
+        state.start_first()
+
+        chosen = await pending
+        assert chosen is not None
+        chosen.run()
+        assert started == ["/home/user/shop"] and not state.is_open and state.folder_search is None
+
+    asyncio.run(scenario())
+
+
+def test_a_submenu_of_the_folder_menu_has_no_search_and_comes_back_to_it() -> None:
+    async def scenario() -> None:
+        state = MenuState()
+        pending = state.show_folders(_folders([], []), 800, 600)
+        built = state.built
+        assert built is not None
+        submenu = next(row for row in built.rows if row.kind is MenuRowKind.SUBMENU)
+
+        state.activate(submenu)
+        assert state.folder_search is None and state.depth == 2
+        state.back()
+        assert state.folder_search is not None and state.built is not None
+        assert state.built.rows[0].automation_id == "folder:0"
+        state.dismiss()
+        assert await pending is None
+
+    asyncio.run(scenario())

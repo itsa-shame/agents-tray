@@ -79,6 +79,7 @@ class AddMachineBase(NotifyingModel):
     _keys_read: bool = False
     _selected_key: str | None = None
     _agent_choices: tuple[AgentChoice, ...] = ()
+    _agents_sudo: bool = False
     # Check.
     _findings: tuple[ProbeFinding, ...] = ()
     _refusal_text: str = ""

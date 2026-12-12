@@ -4,6 +4,7 @@ no tests of TrayMenus; these cover the menus' shapes and what their commands do.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 from collections.abc import Sequence
 from types import MappingProxyType
 
@@ -355,3 +356,30 @@ def test_a_tile_menu_checks_its_background() -> None:
     )
     _choose(menu, T.tile_background_menu, T.tile_color_name(TileColor.GREEN))
     assert picked == [TileColor.GREEN]
+
+
+def test_the_card_s_folder_menu_hides_every_folder_but_the_default_one() -> None:
+    config = dataclasses.replace(
+        make_config(pinned_folder=HOME + "/pinned", last_folder=HOME + "/last"), hidden_folders=(HOME + "/old",)
+    )
+    started: list[str] = []
+    hidden: list[str] = []
+    actions = FolderMenuActions(started.append, _noop, _noop_pin, _noop)
+    menu = tray_menus.folder_menu(config, (HOME + "/a", HOME + "/old"), T, actions, hidden.append)
+
+    assert [(row.folder, row.is_default, row.hide is not None) for row in menu.folders] == [
+        (HOME + "/pinned", True, False),
+        (HOME + "/last", False, True),
+        (HOME + "/a", False, True),
+    ]
+    assert menu.rest[0] == _command(T.choose_folder, id="choose-folder")
+    assert (menu.search_placeholder, menu.hide_tip, menu.no_match) == (
+        T.search_folders,
+        T.hide_folder,
+        T.no_folder_matches,
+    )
+    menu.folders[2].start()
+    hide = menu.folders[1].hide
+    assert hide is not None
+    hide()
+    assert (started, hidden) == ([HOME + "/a"], [HOME + "/last"])

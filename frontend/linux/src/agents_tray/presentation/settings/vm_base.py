@@ -183,6 +183,7 @@ class SettingsBase(NotifyingModel):
         self._update_subscriptions()
         self._update_tiles()
         self._update_history()
+        self._update_launch_folders()
         self._update_versions()
         self._update_configurations()
         self._update_hotkeys()
@@ -221,6 +222,9 @@ class SettingsBase(NotifyingModel):
         raise NotImplementedError
 
     def _update_versions(self) -> None:
+        raise NotImplementedError
+
+    def _update_launch_folders(self) -> None:
         raise NotImplementedError
 
     def _update_configurations(self) -> None:

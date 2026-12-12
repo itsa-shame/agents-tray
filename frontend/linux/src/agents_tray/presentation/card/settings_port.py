@@ -6,7 +6,8 @@ the settings are ported apart. presentation.settings.view_model.SettingsViewMode
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from datetime import datetime
 from typing import Protocol
 
 from agents_tray.presentation.card.models import AccountRow
@@ -42,6 +43,11 @@ class PublishedState(Protocol):
 class CardSettings(Protocol):
     def set_known_folders(self, folders: Sequence[str]) -> None:
         """The folders the history and the card know, offered by the history folders page."""
+        ...
+
+    def set_launch_folders(self, recent: Sequence[str], uses: Mapping[str, datetime]) -> None:
+        """The recent folders "New agent in" offers and when an agent last started in each on this computer, by
+        folder key (Settings › Launch › Folders)."""
         ...
 
     def apply(self, state: PublishedState, tiles: Sequence[AccountRow], scan: SessionsSnapshot) -> None:

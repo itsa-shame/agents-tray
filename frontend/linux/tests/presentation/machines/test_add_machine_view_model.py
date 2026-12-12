@@ -294,6 +294,7 @@ def test_the_setup_sends_name_key_and_agents_reports_its_steps_and_ends_its_sess
         assert request == SetupRequest(
             name="build box", public_key="/home/user/.ssh/id_ed25519.pub", agents=(AgentKind.CLAUDE,)
         )
+        assert request.agents_sudo is None
         assert model.run.is_running
         assert model.run.rows[0].is_done
 
@@ -378,5 +379,24 @@ def test_back_steps_through_the_flow_but_not_from_the_server_or_the_install() ->
         assert model.step is AddMachineStep.SERVER
         assert not model.can_go_back
         assert [item.is_current for item in model.steps] == [True, False, False, False, False]
+
+    asyncio.run(scenario())
+
+
+def test_full_sudo_for_the_agents_is_asked_only_when_ticked() -> None:
+    async def scenario() -> None:
+        actions = FakeMachineActions()
+        actions.run = asyncio.get_running_loop().create_future()
+        model = at_access(actions, Box())
+        assert not model.agents_sudo
+
+        model.toggle_agents_sudo()
+        model.check()
+        model.set_up()
+
+        assert model.agents_sudo
+        assert actions.set_ups[0][2].agents_sudo is True
+        actions.run.set_result(ok())
+        await turn()
 
     asyncio.run(scenario())

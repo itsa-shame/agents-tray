@@ -62,6 +62,16 @@ class AccessPart(AddMachineBase):
         agent = agents.display_name(self._embedding.required_agent)
         return self._texts.format_with(self._texts.agent_required_note, agent)
 
+    @property
+    def agents_sudo(self) -> bool:
+        """The agents may run anything as root without a password (the setup's sudoers rule): off unless ticked.
+        Packages from the server's repositories they install either way, through the helper."""
+        return self._agents_sudo
+
+    def toggle_agents_sudo(self) -> None:
+        self._agents_sudo = not self._agents_sudo
+        self.changed("agents_sudo")
+
     def toggle_agent(self, agent: AgentKind) -> None:
         if self._embedding is not None and agent == self._embedding.required_agent:
             return

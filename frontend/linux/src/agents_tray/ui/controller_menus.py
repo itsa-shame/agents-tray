@@ -10,9 +10,10 @@ import logging
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from agents_tray.domain import history, machine_views
+from agents_tray.domain import hidden_folders, history, machine_views
 from agents_tray.presentation.card.view_model import CardViewModel
 from agents_tray.presentation.menu import MenuEntry
+from agents_tray.presentation.menus.folder_menu import FolderMenu
 from agents_tray.presentation.settings.page_ids import SettingsPageId
 from agents_tray.presentation.shell import tray_menus
 from agents_tray.presentation.shell.tray_menus import FolderMenuActions
@@ -117,7 +118,12 @@ class CardMenus:
         def choose_pin() -> None:
             spawn(actions.choose_pinned_folder(), _log, "choose pinned folder")
 
-        menu = tray_menus.folders(
+        def hide(folder: str) -> None:
+            state = controller.backend
+            if state is not None:
+                actions.set_hidden_folders(hidden_folders.hide(state.state.config.hidden_folders, folder))
+
+        menu = tray_menus.folder_menu(
             backend.state.config,
             model.recent_folders,
             state_texts(backend.state),
@@ -129,8 +135,14 @@ class CardMenus:
                 self.tile_config(tile.key),
                 self.tile_launch(tile.key),
             ),
+            hide,
         )
-        self._show(menu)
+        spawn(self._show_folders_async(menu), _log, "folder menu")
+
+    async def _show_folders_async(self, menu: FolderMenu) -> None:
+        chosen = await self._controller.menus.show_folders(menu)
+        if chosen is not None:
+            chosen.run()
 
     def _tile_menu(self, key: str) -> None:
         model = self._controller.model

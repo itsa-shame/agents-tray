@@ -291,6 +291,10 @@ class AgentActions(FolderActions):
         """A history tab's menu (history_folders): pins, unpins or hides a project folder."""
         self._change(lambda: self._backend.settings.set_history_folders(folders))
 
+    def set_hidden_folders(self, folders: tuple[str, ...]) -> None:
+        """The card's folder menu (settings.setHiddenFolders): a folder left out of "New agent in"."""
+        self._change(lambda: self._backend.settings.set_hidden_folders(folders))
+
     def show_all_tiles(self) -> None:
         """The view menu's "Show hidden tiles": every hidden tile back, backgrounds kept."""
         self._change(self._backend.settings.show_all_tiles)

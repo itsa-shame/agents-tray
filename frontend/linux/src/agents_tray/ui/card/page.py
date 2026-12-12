@@ -76,7 +76,14 @@ class CardPage(Gtk.Overlay):
         self._launch_note = label("", "at-caption", "at-caution", wrap=True, name="card-launch-note")
         # Wraps at the width the launch line gives it: a long reason must not cut New agent's text.
         self._launch_note.set_max_width_chars(1)
-        where = vbox(0, self._launch_name, hbox(0, self._pin, self._default_folder), self._launch_note)
+        # The first copy's progress under the note (pulsing while its size is not known yet).
+        self._launch_progress = Gtk.ProgressBar()
+        self._launch_progress.set_name("card-launch-progress")
+        margins(self._launch_progress, top=4)
+        self._launch_progress.set_visible(False)
+        where = vbox(
+            0, self._launch_name, hbox(0, self._pin, self._default_folder), self._launch_note, self._launch_progress
+        )
         where.set_hexpand(True)
         where.set_valign(Gtk.Align.CENTER)
         self._new_agent = CardButton(
@@ -87,7 +94,13 @@ class CardPage(Gtk.Overlay):
         self._folders = CardButton(
             ButtonKind.ACCENT, icon=icons.CHEVRON_DOWN, name="card-new-agent-folders", on_click=model.show_folders_menu
         )
-        self._launch = hbox(10, where, hbox(2, self._new_agent, self._folders))
+        # While an agent is on its way: gives its launch up.
+        self._cancel_launch = CardButton(
+            ButtonKind.ICON, icon=icons.CLOSE, name="card-cancel-launch", on_click=model.cancel_launches
+        )
+        self._cancel_launch.set_valign(Gtk.Align.CENTER)
+        self._cancel_launch.set_visible(False)
+        self._launch = hbox(10, where, hbox(2, self._new_agent, self._folders, self._cancel_launch))
         margins(self._launch, 10, 0, 10, 0)
         self._error = label("", "at-caption", "at-critical", wrap=True)
 
@@ -144,6 +157,8 @@ class CardPage(Gtk.Overlay):
                      "new_agent_button_tip", "is_launching", "can_start_agent", "launch_note",
                      "has_launch_note"):  # fmt: skip
             model.watch(name, self._launch_line)
+        for name in ("is_launch_copying", "launch_copy_fraction", "is_launch_copy_unmeasured"):
+            model.watch(name, self._show_launch_progress)
         for name in ("error", "has_error"):
             model.watch(name, self._show_error)
         for name in ("sessions", "has_no_sessions", "session_count"):
@@ -185,6 +200,7 @@ class CardPage(Gtk.Overlay):
         self._open_installations.set_text(t.open_installations)
         self._new_agent.set_text(t.new_agent)
         self._folders.set_tooltip_text(t.new_agent_in)
+        self._cancel_launch.set_tooltip_text(t.cancel_launch)
         self._sessions_title.set_label(t.active_sessions)
         self._no_sessions.set_label(t.no_sessions)
         self._recent_title.set_label(t.recent_sessions)
@@ -229,7 +245,18 @@ class CardPage(Gtk.Overlay):
         self._new_agent.set_busy(model.is_launching)
         self._new_agent.set_sensitive(model.can_start_agent)
         self._launch_note.set_label(model.launch_note)
+        self._launch_note.set_tooltip_text(model.launch_note or None)
         self._launch_note.set_visible(model.has_launch_note)
+        self._cancel_launch.set_visible(model.is_launching)
+
+    def _show_launch_progress(self) -> None:
+        """The first copy's bar: its fraction, or a pulse while the copy has not measured itself."""
+        model = self._model
+        self._launch_progress.set_visible(model.is_launch_copying)
+        if model.is_launch_copy_unmeasured:
+            self._launch_progress.pulse()
+        else:
+            self._launch_progress.set_fraction(model.launch_copy_fraction)
 
     def _show_error(self) -> None:
         self._error.set_label(self._model.error or "")

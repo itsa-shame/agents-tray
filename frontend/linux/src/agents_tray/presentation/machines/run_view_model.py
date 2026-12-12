@@ -85,6 +85,14 @@ class RunViewModel(NotifyingModel):
         return self._texts.hide_output if self._output_shown else self._texts.show_output
 
     @property
+    def copy_output_tip(self) -> str:
+        return self._texts.copy_output
+
+    @property
+    def copy_error_tip(self) -> str:
+        return self._texts.copy_error
+
+    @property
     def failure_title(self) -> str | None:
         """ "Stopped at “Packages”:" (or the reason worded when no step is named); None while nothing failed."""
         return self._failure_title
@@ -162,7 +170,7 @@ class RunViewModel(NotifyingModel):
 
     def show_texts(self, texts: Texts) -> None:
         self._texts = texts
-        self.changed("output_toggle_text")
+        self.changed("output_toggle_text", "copy_output_tip", "copy_error_tip")
         self._show()
 
     def _set_running(self, value: bool) -> None:

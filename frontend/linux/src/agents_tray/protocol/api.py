@@ -109,6 +109,7 @@ SETTINGS_SET_SUBSCRIPTION_VIEW = "settings.setSubscriptionView"
 SETTINGS_PIN_FOLDER = "settings.pinFolder"
 SETTINGS_SET_DEFAULT_AGENT = "settings.setDefaultAgent"
 SETTINGS_SET_HISTORY_FOLDERS = "settings.setHistoryFolders"
+SETTINGS_SET_HIDDEN_FOLDERS = "settings.setHiddenFolders"
 SETTINGS_TOGGLE_PINNED_SESSION = "settings.togglePinnedSession"
 SETTINGS_SET_SUBSCRIPTION_CONFIG = "settings.setSubscriptionConfig"
 SETTINGS_SET_VERSION_PREF = "settings.setVersionPref"
@@ -123,6 +124,7 @@ INSTALLATIONS_PLAN_SWITCH = "installations.planSwitch"
 INSTALLATIONS_PLAN_UNINSTALL = "installations.planUninstall"
 INSTALLATIONS_SET_FREEZE = "installations.setFreeze"
 LAUNCH_LAUNCH = "launch.launch"
+LAUNCH_CANCEL = "launch.cancel"
 LAUNCH_SETUP_TOKEN = "launch.setupToken"
 LAUNCH_INSTALL = "launch.install"
 LAUNCH_SWITCH = "launch.switch"
@@ -225,6 +227,7 @@ _SETTINGS_SET_SUBSCRIPTION_VIEW_PARAMS: Params = (("view", enum_of(TileMode)),)
 _SETTINGS_PIN_FOLDER_PARAMS: Params = (("folder", opt(STR)),)
 _SETTINGS_SET_DEFAULT_AGENT_PARAMS: Params = (("agent", enum_of(AgentKind)),)
 _SETTINGS_SET_HISTORY_FOLDERS_PARAMS: Params = (("folders", obj(HistoryFolders)),)
+_SETTINGS_SET_HIDDEN_FOLDERS_PARAMS: Params = (("folders", list_of(STR)),)
 _SETTINGS_TOGGLE_PINNED_SESSION_PARAMS: Params = (("session", obj(RecentSession)),)
 _SETTINGS_SET_SUBSCRIPTION_CONFIG_PARAMS: Params = (
     ("machineId", opt(STR)),
@@ -287,6 +290,8 @@ _INSTALLATIONS_SET_FREEZE_PARAMS: Params = (
 _INSTALLATIONS_SET_FREEZE_RESULT: Codec[AgentInstalls] = obj(AgentInstalls)
 _LAUNCH_LAUNCH_PARAMS: Params = (("request", obj(LaunchRequest)),)
 _LAUNCH_LAUNCH_RESULT: Codec[LaunchOutcome] = LAUNCH_OUTCOME_CODEC
+_LAUNCH_CANCEL_PARAMS: Params = (("id", STR),)
+_LAUNCH_CANCEL_RESULT: Codec[bool] = BOOL
 _LAUNCH_SETUP_TOKEN_PARAMS: Params = (("machineId", opt(STR)),)
 _LAUNCH_SETUP_TOKEN_RESULT: Codec[LaunchOutcome] = LAUNCH_OUTCOME_CODEC
 _LAUNCH_INSTALL_PARAMS: Params = (
@@ -638,6 +643,12 @@ class SettingsApi:
             SETTINGS_SET_HISTORY_FOLDERS, encode_params(_SETTINGS_SET_HISTORY_FOLDERS_PARAMS, folders), NONE
         )
 
+    async def set_hidden_folders(self, folders: tuple[str, ...]) -> None:
+        """The folders left out of "New agent in" as a whole, saved at once (the card's folder menu hides one)."""
+        return await self._call(
+            SETTINGS_SET_HIDDEN_FOLDERS, encode_params(_SETTINGS_SET_HIDDEN_FOLDERS_PARAMS, folders), NONE
+        )
+
     async def toggle_pinned_session(self, session: RecentSession) -> None:
         return await self._call(
             SETTINGS_TOGGLE_PINNED_SESSION, encode_params(_SETTINGS_TOGGLE_PINNED_SESSION_PARAMS, session), NONE
@@ -741,6 +752,12 @@ class LaunchApi:
 
     async def launch(self, request: LaunchRequest) -> LaunchOutcome:
         return await self._call(LAUNCH_LAUNCH, encode_params(_LAUNCH_LAUNCH_PARAMS, request), _LAUNCH_LAUNCH_RESULT)
+
+    async def cancel(self, launch_or_call: str) -> bool:
+        """Gives a launch up: a waiting call by its request's call_id, or a launch whose agent has not opened by its id."""
+        return await self._call(
+            LAUNCH_CANCEL, encode_params(_LAUNCH_CANCEL_PARAMS, launch_or_call), _LAUNCH_CANCEL_RESULT
+        )
 
     async def setup_token(self, machine_id: str | None) -> LaunchOutcome:
         return await self._call(

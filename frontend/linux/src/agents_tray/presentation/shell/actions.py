@@ -148,6 +148,10 @@ class CardActions(SettingsActions, Protocol):
         """Starts the tile's agent (Claude on that subscription) in the folder (the default folder when None)."""
         ...
 
+    def cancel_launches(self, ids: Sequence[str]) -> None:
+        """Gives up launches the card waits on: a server's call by its call id, a launch not opened yet by its id."""
+        ...
+
     def resume(self, row: RecentRow) -> None: ...
 
     async def focus(self, row: SessionRow) -> None: ...
@@ -178,4 +182,8 @@ class CardActions(SettingsActions, Protocol):
 
     def set_history_folders(self, folders: HistoryFolders) -> None:
         """A history tab's menu: pins, unpins or hides a project folder (saved at once)."""
+        ...
+
+    def set_hidden_folders(self, folders: tuple[str, ...]) -> None:
+        """The card's folder menu: a folder left out of "New agent in" (saved at once)."""
         ...

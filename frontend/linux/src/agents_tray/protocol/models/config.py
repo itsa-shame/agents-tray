@@ -36,6 +36,10 @@ class AppConfig:
     launch_configs: Mapping[AgentKind, AgentLaunchConfigs]
     launch_methods: LaunchMethods
     stop_action: StopAction = StopAction.CLOSE_TAB
+    hidden_folders: tuple[str, ...] = ()
+    """Folders left out of "New agent in"; the default folder never is."""
+    telemetry: tuple[str, ...] = ()
+    """The telemetry switches left on, by id; every other one is off at launch."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -129,6 +133,8 @@ class SettingsDraft:
     terminal_app: TerminalAppChoice | None = None
     methods: LaunchMethods | None = None
     stop: StopAction | None = None
+    hidden: tuple[str, ...] | None = None
+    telemetry: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -181,6 +187,8 @@ register(
         Field("launch_configs", "launchConfigs", dict_of(enum_of(AgentKind), obj(AgentLaunchConfigs))),
         Field("launch_methods", "launchMethods", obj(LaunchMethods)),
         Field("stop_action", "stopAction", enum_of(StopAction)),
+        Field("hidden_folders", "hiddenFolders", list_of(STR)),
+        Field("telemetry", "telemetry", list_of(STR)),
     ),
 )
 
@@ -299,6 +307,8 @@ register(
         Field("terminal_app", "terminalApp", opt(obj(TerminalAppChoice))),
         Field("methods", "methods", opt(obj(LaunchMethods))),
         Field("stop", "stop", opt(enum_of(StopAction))),
+        Field("hidden", "hidden", opt(list_of(STR))),
+        Field("telemetry", "telemetry", opt(list_of(STR))),
     ),
 )
 

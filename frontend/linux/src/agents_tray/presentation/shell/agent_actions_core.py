@@ -9,6 +9,7 @@ AgentActions.Versions.cs), the machines' (agent_actions_machines.py, AgentAction
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import uuid
 from collections.abc import Awaitable, Callable, Sequence
@@ -89,6 +90,8 @@ class AgentActionsCore:
         self._host = host
         self._dialogs = dialogs
         self._installed_agents = installed_agents
+        self._cancelled_calls: set[str] = set()
+        """The server calls the card gave up while they waited (their call ids), until they return."""
         self.open_method_settings: Callable[[], None] = lambda: None
         """Opens Settings › Launch › Method (the controller sets it)."""
         self.launch_started = Event[str]()
@@ -208,9 +211,29 @@ class AgentActionsCore:
             await self._watch_launch(self._backend.launch.launch(request))
             return
         placeholder = f"{PLACEHOLDER_PREFIX}{uuid.uuid4().hex}"
+        # The call's id is the placeholder's, so the card's cancel names the call that waits on the server.
+        request = dataclasses.replace(request, call_id=placeholder)
         self.launch_started.emit(placeholder)
         self.launch_waiting.emit((placeholder, request))
         await self._watch_launch(self._launch_mapping_first(request), placeholder)
+
+    def cancel_launches(self, ids: Sequence[str]) -> None:
+        """Gives up the launches the card waits on: a server's call that waits (its call id) or a launch whose agent
+        has not opened (its id)."""
+        for launch_id in ids:
+            self._cancelled_calls.add(launch_id)
+            spawn(self._cancel_launch(launch_id), _log, "cancel a launch")
+
+    async def _cancel_launch(self, launch_id: str) -> None:
+        """One launch given up; the backend may not know it any more (it opened meanwhile), which needs no word."""
+        try:
+            cancelled = await self._backend.launch.cancel(launch_id)
+            _log.info("launch: %s %s", launch_id, "cancelled" if cancelled else "not waiting any more")
+        except BackendError:
+            _log.exception("launch: %s could not be cancelled", launch_id)
+
+    def _is_cancelled(self, request: LaunchRequest) -> bool:
+        return request.call_id is not None and request.call_id in self._cancelled_calls
 
     async def _launch_mapping_first(self, request: LaunchRequest) -> LaunchOutcome | None:
         """The launch, and once more after the folder was reviewed and mapped; None when the review was cancelled."""
@@ -234,10 +257,16 @@ class AgentActionsCore:
         stays busy)."""
         try:
             outcome = await _outcome_of(launch)
+            if placeholder is not None and placeholder in self._cancelled_calls:
+                # Cancelled while it answered: a terminal it opened runs nothing once its launch is cancelled too.
+                if isinstance(outcome, LaunchOutcomeStarted) and outcome.launch_id is not None:
+                    await self._cancel_launch(outcome.launch_id)
+                return
             if isinstance(outcome, LaunchOutcomeStarted) and outcome.launch_id is not None:
                 self.launch_started.emit(outcome.launch_id)
         finally:
             if placeholder is not None:
+                self._cancelled_calls.discard(placeholder)
                 self.launch_call_returned.emit(placeholder)
         if outcome is not None:
             await self._tell_outcome(outcome, self._texts.launch_error)

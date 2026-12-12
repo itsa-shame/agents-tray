@@ -73,7 +73,10 @@ class InstallPart(AddMachineBase):
         self.run.start(run, run_steps.set_up(chosen))
         self.changed("can_retry")
         try:
-            outcome = await self._actions.set_up(run, session, SetupRequest(name=name, public_key=key, agents=chosen))
+            request = SetupRequest(
+                name=name, public_key=key, agents=chosen, agents_sudo=True if self._agents_sudo else None
+            )
+            outcome = await self._actions.set_up(run, session, request)
         except BackendError as error:
             outcome = failed_outcome(error)
         finally:

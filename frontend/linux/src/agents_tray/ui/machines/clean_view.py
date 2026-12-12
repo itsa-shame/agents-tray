@@ -87,7 +87,7 @@ class CleanView(Gtk.Box):
         model = self.model
         self._result = spaced(wrapped("at-body", "at-success", name="clean-result"), RUN_RESULT_MARGIN)
         self._kept = spaced(wrapped("at-body", name="clean-kept"), RUN_RESULT_MARGIN)
-        self._steps = RunStepsView(self._binder, model.run)
+        self._steps = RunStepsView(self._binder, model.run, fills_height=True)
         self._cancel = CardButton(ButtonKind.STANDARD, name="clean-cancel-run", on_click=model.cancel_run)
         self._cancel.set_halign(Gtk.Align.START)
         spaced(self._cancel, FORM_BUTTONS_MARGIN)

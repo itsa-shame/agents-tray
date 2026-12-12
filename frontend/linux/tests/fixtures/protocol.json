@@ -266,7 +266,13 @@
           }
         ]
       },
-      "stopAction": "closeWindow"
+      "stopAction": "closeWindow",
+      "hiddenFolders": [
+        "/home/user/Downloads"
+      ],
+      "telemetry": [
+        "codex-analytics"
+      ]
     }
   },
   "accounts": {
@@ -699,7 +705,13 @@
           }
         ]
       },
-      "stop": "closeWindow"
+      "stop": "closeWindow",
+      "hidden": [
+        "/tmp"
+      ],
+      "telemetry": [
+        "claude-error-reports"
+      ]
     }
   },
   "apps": {
@@ -1284,7 +1296,13 @@
             }
           ]
         },
-        "stopAction": "closeWindow"
+        "stopAction": "closeWindow",
+        "hiddenFolders": [
+          "/home/user/Downloads"
+        ],
+        "telemetry": [
+          "codex-analytics"
+        ]
       },
       "accounts": {
         "accounts": [

@@ -36,9 +36,11 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+from collections.abc import Sequence
+from datetime import datetime
 
 from agents_tray.domain import config, history, sessions, tile_looks
-from agents_tray.domain.text import distinct_ignore_case
+from agents_tray.domain.text import distinct_ignore_case, fold
 from agents_tray.presentation.card import card_rows, recent_list
 from agents_tray.presentation.card.items import RowCommands, SessionItem
 from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
@@ -54,7 +56,7 @@ from agents_tray.presentation.history.view_model import SessionSearchViewModel
 from agents_tray.presentation.shell.actions import CardActions
 from agents_tray.presentation.tasks import spawn
 from agents_tray.presentation.texts import Texts, state_texts
-from agents_tray.protocol.models import AccountsState, SessionsSnapshot
+from agents_tray.protocol.models import AccountsState, RecentSession, SessionsSnapshot, is_local_machine
 
 __all__ = ["RECENT_FOLDER_COUNT", "RECENT_SESSION_COUNT", "CardViewModel"]
 
@@ -115,6 +117,7 @@ class CardViewModel(MachinesMixin, PanelsMixin, LaunchingMixin):
         if snapshot.detailed:
             self._recent_sessions = snapshot.recent
             self._recent_folders = snapshot.recent_folders
+            self._settings.set_launch_folders(self._recent_folders, _folder_uses(snapshot.recent))
         self._show_recent(snapshot, state, texts, show_agent)
         self._search.apply_config(state.config.history, state.config.pinned_sessions, subscriptions)
         self._settings.set_known_folders(self._known_folders())
@@ -199,3 +202,16 @@ class CardViewModel(MachinesMixin, PanelsMixin, LaunchingMixin):
     def _resume(self, row: RecentRow) -> None:
         self.close_search()
         self._actions.resume(row)
+
+
+def _folder_uses(recent: Sequence[RecentSession]) -> dict[str, datetime]:
+    """When an agent last started in each folder of this computer, as the recent sessions tell, by folder key."""
+    uses: dict[str, datetime] = {}
+    for session in recent:
+        if not is_local_machine(session.machine_id):
+            continue
+        key = fold(history.key(session.cwd))
+        known = uses.get(key)
+        if known is None or session.last_activity > known:
+            uses[key] = session.last_activity
+    return uses

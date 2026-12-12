@@ -18,6 +18,7 @@ from agents_tray.domain import draft, launch, tile_looks
 from agents_tray.domain import launch_methods as methods_rules
 from agents_tray.domain.config import ALL_LANGUAGES
 from agents_tray.presentation.menu import MenuCommand, MenuEntry, MenuSeparator, SubMenu
+from agents_tray.presentation.menus.folder_menu import FolderMenu, FolderMenuRow
 from agents_tray.presentation.settings import methods_page
 from agents_tray.presentation.shell.agent_actions import AgentActions
 from agents_tray.presentation.tasks import spawn
@@ -113,16 +114,52 @@ def build(
 def folders(
     config: AppConfig, recent_folders: Sequence[str], texts: Texts, actions: FolderMenuActions
 ) -> tuple[MenuEntry, ...]:
-    """ "New agent in…": the default folder (in bold), the last and the other recent folders, "Choose folder…", and
-    "Default folder" to pin one. The tray menu starts the default agent there, the card's arrow the selected tile's."""
-    configurations = actions.configurations
-    methods = actions.launch_methods
+    """ "New agent in…" in the tray icon's menu: the default folder (in bold), the last and the other recent folders
+    (the hidden ones left out), "Choose folder…", and "Default folder" to pin one. It starts the default agent there."""
     return (
         *(
             MenuCommand(folder, partial(actions.start_in, folder), is_default=index == 0)
             for index, folder in enumerate(draft.start_in(config, recent_folders))
         ),
         MenuSeparator(),
+        *_folders_rest(config, recent_folders, texts, actions),
+    )
+
+
+def folder_menu(
+    config: AppConfig,
+    recent_folders: Sequence[str],
+    texts: Texts,
+    actions: FolderMenuActions,
+    hide: Callable[[str], None],
+) -> FolderMenu:
+    """The card's "New agent in" (the arrow next to "New agent"): the same folders with a search box over them and a
+    hide button on each but the default one, then the rest; it starts the selected tile's agent."""
+    rows = tuple(
+        FolderMenuRow(
+            folder,
+            index == 0,
+            partial(actions.start_in, folder),
+            None if index == 0 else partial(hide, folder),
+        )
+        for index, folder in enumerate(draft.start_in(config, recent_folders))
+    )
+    return FolderMenu(
+        rows,
+        _folders_rest(config, recent_folders, texts, actions),
+        texts.search_folders,
+        texts.hide_folder,
+        texts.no_folder_matches,
+    )
+
+
+def _folders_rest(
+    config: AppConfig, recent_folders: Sequence[str], texts: Texts, actions: FolderMenuActions
+) -> tuple[MenuEntry, ...]:
+    """ "New agent in" after its folders: Choose folder…, the default folder, a tile's configuration and method."""
+    configurations = actions.configurations
+    methods = actions.launch_methods
+    return (
         MenuCommand(texts.choose_folder, actions.choose, id="choose-folder"),
         MenuSeparator(),
         SubMenu(texts.default_folder_menu, _default_folder(config, recent_folders, texts, actions)),
