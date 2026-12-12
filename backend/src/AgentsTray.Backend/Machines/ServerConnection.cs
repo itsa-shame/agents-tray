@@ -11,8 +11,10 @@ namespace AgentsTray.Backend.Machines;
 ///     again with growing pauses while the server cannot be reached (at once after a loss), slowly while its server part
 ///     is of another build (<c>machines.update</c> wakes it), closed when the server is forgotten or the backend exits.
 ///     It keeps what the server published and its last scans (<see cref="Data" />) so that an answer about this computer
-///     never waits for a server: the server's part is taken as it stands, and a scan only starts the next read of it.
-///     Its events are raised on whatever thread made the change (the loop's, or the link's reading thread).
+///     never waits for a server: the server's part is taken as it stands, and a scan only starts the next read of it; an
+///     answer that brings news (its first on a link, other agents there) raises <see cref="DataChanged" />, so clients
+///     scan again rather than wait for their next scan. Its events are raised on whatever thread made the change (the
+///     loop's, the link's reading thread, or a scan's).
 /// </summary>
 public sealed class ServerConnection : IAsyncDisposable
 {
@@ -28,7 +30,11 @@ public sealed class ServerConnection : IAsyncDisposable
     /// <summary>The state changed (<c>machines.changed</c>).</summary>
     public event Action<ServerConnection>? StateChanged;
 
-    /// <summary>What the server publishes changed (<c>state.changed</c>): it connected, its subscriptions or settings changed, it went.</summary>
+    /// <summary>
+    ///     What the server publishes changed (<c>state.changed</c>): it connected, its subscriptions or settings changed, it
+    ///     went; or a scan of it brought news (<see cref="ServerData.IsNews" />: its first answer on a link, other agents
+    ///     installed or signed in), which a client then reads with its next scan.
+    /// </summary>
     public event Action<ServerConnection>? DataChanged;
 
     /// <summary>How long one scan of the server may take before its part is left as it was.</summary>
@@ -61,6 +67,10 @@ public sealed class ServerConnection : IAsyncDisposable
     private Task? _loop;
     private Task? _scan;
     private Task? _detailedScan;
+
+    /// <summary>The link the last scan answer came on (a new link's first answer is news).</summary>
+    private ServerLink? _scannedOn;
+
     private ServerMachine _server;
     private MachineConnection _state;
     private CancellationTokenSource _wake = new();
@@ -256,10 +266,16 @@ public sealed class ServerConnection : IAsyncDisposable
         try
         {
             var snapshot = await link.Backend.Sessions.ScanAsync(query, limit.Token).ConfigureAwait(false);
+            bool news;
             lock (_gate)
             {
+                var before = ReferenceEquals(_scannedOn, link) ? _data.Scan : null;
+                _scannedOn = link;
                 _data = _data.Scanned(snapshot, _time.GetUtcNow());
+                news = ServerData.IsNews(before, _data.Scan!);
             }
+
+            if (news) DataChanged?.Invoke(this);
         }
         catch (OperationCanceledException) when (!_stop.IsCancellationRequested)
         {

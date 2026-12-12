@@ -22,8 +22,8 @@ for its first pass; S4 and S5 measured; verified in Debian 12 and Ubuntu 26.04 c
 machine), R7 done (the Windows client's screens: Settings › Machines with the folders, Add machine, Clean, the folder
 review, the machine select, a server's tiles and sessions on the card; `machines.rename`; verified on a Windows 11 VM
 against an Ubuntu 26.04 VM), R10's first part done (the sandbox's remote stand-ins, a workflow for the integration
-tests), R10's second part in progress (the e2e specs of the remote screens, green on Windows; the server scripts' last
-fix and the Linux runs still to check); see [State of the stages](#state-of-the-stages). R8 and R9 are on their own
+tests), R10's second part done (the e2e specs of the remote screens, green on Windows; the fixes they found, checked on
+Linux too); see [State of the stages](#state-of-the-stages). R8 and R9 are on their own
 branches (`feature/remote-agents-r8`: done; `feature/remote-agents-r9`: in progress), not merged yet.
 This file is the hand-over: it holds every decision, what was measured, and the order of work. `AGENTS.md` holds the
 repository's conventions and applies to all of it.
@@ -1396,7 +1396,7 @@ Open for later:
   would let them run there (two rows of remote.yml's `pick` table).
 - A user's `Host` alias as a setup login's address (above).
 
-### R10, second part (Windows) — in progress (written 2026-12-12; Linux checks open)
+### R10, second part (Windows) — done 2026-12-12
 
 The end-to-end specs of the remote screens (docs/remote-agents/ui.md) against the sandbox's fake server, written and
 green for the Windows client and shaped so the macOS and Linux clients run the same specs once their screens expose the
@@ -1449,34 +1449,51 @@ Found and fixed:
   functions run by the system's sh on scratch folders, macOS and Linux) and the Docker test
   `SetupRecoveryTests.A_setup_right_after_a_clean_keeps_its_jobs_through_the_clean_s_late_tidy` (debian:12-slim; setup
   servers' containers now run with 2 CPUs and 2 GiB).
+- The integration test project did not compile (`SetupServer`'s container limits dereferenced a nullable `HostConfig`).
+- Reported by the Linux client's run of these specs (its screens are on another branch): REM-12's sign-in test chose
+  Codex about 300 ms after the server connected, before any scan had brought the server's agents ("has no option
+  'Codex'"). The spec now waits for the agent select's options, as REM-12's other test does; REM-13's freeze test has no
+  such race (Installations lists every agent on every client).
+- Behind it, in the backend: a server's scan answers raised no notification, so a client learnt the server's agents
+  only at its own next scan (the Windows client: 2 s later with the card open, 10 s with it closed; the Linux client had
+  added rescans 1 s and 3 s after a connection). Now an answer that brings news raises `state.changed`: the first on a
+  link, other agents installed or signed in, another Claude plan, a read error come or gone (`ServerData.IsNews`,
+  `ServerConnection`). Sessions and usage alone do not: a notice for them would start a client's scan, and so the
+  server's next read, without end. The Windows and Linux clients scan again on `state.changed` (the Linux client's
+  timers can go); the macOS client applies its last scan and waits for its timer. Tests: two in `MachineLinksTests`;
+  docs/protocol/README.md says when `state.changed` comes.
 
-Verified (Windows):
+Verified:
 
-- **The whole e2e suite three times in a row** on a Windows 11 VM (the test build, one worker): 77 passed, 2 skipped
-  each time (49 existing specs, the 6 smoke checks, 22 of the 24 new tests; the 2 skipped are REM-12's sign-in and
-  REM-13's installs, which need the real server-mode backend), 15.7 – 16.1 min a run. The tray installed on that VM
-  kept running through the runs, and the agents' folders there were as before them.
-- **The .NET suites** on this branch: Domain 258, Core 1042 (`JobFilesTests` return at once on Windows), Persistence 102,
-  Backend 132, Protocol 29, CLI 100, Sandbox 156, WinUI 360; `AgentsTray.Backend.slnx` with Core.Tests and
-  Remote.IntegrationTests builds with 0 warnings and 0 errors. The integration test project did not compile at first
-  (`SetupServer`'s container limits dereferenced a nullable `HostConfig`): fixed.
+- **Windows e2e**, on a Windows 11 VM (the test build, one worker): the whole suite three times in a row, 77 passed and 2
+  skipped each time (49 existing specs, the 6 smoke checks, 22 of the 24 new tests; the 2 skipped are REM-12's sign-in
+  and REM-13's installs, which need the real server-mode backend), 15.7 – 16.1 min a run; after the backend's
+  notification fix, the smoke checks and the remote specs once more: 28 passed, 2 skipped (6.8 min; REM-07 9.8 s
+  instead of 15.0, REM-12 13.1 s instead of 16.9). The agents' folders on that VM were as before the runs.
+- **.NET on Windows**: Domain 258, Core 1042 (`JobFilesTests` return at once there), Persistence 102, Backend 134 (with
+  the fix), Protocol 29, CLI 100, Sandbox 156, WinUI 360; `AgentsTray.Backend.slnx` with Core.Tests and
+  Remote.IntegrationTests builds with 0 warnings and 0 errors; the e2e project's typecheck is clean.
+- **.NET on Linux** (a container of the harness's Ubuntu 26.04 image, 4 CPUs, 8 GB, a non-root user, `/bin/sh` is dash;
+  CI's `Paths!=Windows` for Domain, Core, Persistence and Backend): Domain 254, Core 1005 (the four `JobFilesTests`
+  ran and passed), Persistence 100, Backend 131 (before the notification fix), Protocol 29, CLI 100, Sandbox 156.
+- **shellcheck** 0.11.0 of the scripts as the tray composes them (each step with lib.sh, the helper with lib.sh in
+  place of `# @lib`), compared with the scripts before this work: no warning or error added (the same two SC2154
+  warnings, `rc` in upload.sh and wrapper.sh, on both sides); the new functions only get SC2329 notes (called through
+  `at_job_locked`, as lib.sh's other shared functions are).
+- **Docker** (from Windows, Ryuk off): `SetupRecoveryTests.A_setup_right_after_a_clean_keeps_its_jobs_through_the_clean_s_late_tidy`
+  on debian:12-slim (3 min 52 s) and `SetupFlowTests`' whole setup, update and clean on ubuntu:24.04 (5 min 8 s) and
+  debian:12-slim (7 min 31 s): all pass. With Ryuk off the setup servers' containers and images stay after the run.
+- **Linux e2e** (the same container, Xvfb and a D-Bus session, the real server-mode backend): the 6 smoke checks pass;
+  the 24 new tests fail, each at a screen, id or model value this tree's Linux client lacks (19 at
+  `settings-nav:Machines`, the others at `tile-machine`, `menu-item:choose-folder`, `session-detached`, a tile's
+  `model.Opacity`, a row's `Row.CanOpenFolder`); none for another reason.
 
-Not run yet, in this order:
-
-1. shellcheck of the server scripts as the tray composes them (lib.sh's `at_job_locked`, `at_job_files`, `at_job_tidy`;
-   agents-tray-remote.sh's `at_job_after`), in a Linux container.
-2. Core's unit tests on Linux with CI's filter (`--filter "Paths!=Windows"`, as a non-root user), so that `JobFilesTests`
-   really run lib.sh under `/bin/sh` (dash).
-3. The Docker test `SetupRecoveryTests.A_setup_right_after_a_clean_keeps_its_jobs_through_the_clean_s_late_tidy`
-   (debian:12-slim) and one neighbour of its class, with the containers' new CPU and memory limits.
-4. The Linux e2e run of `specs/harness/remote-server.spec.ts` and `specs/12-remote-agents/` (the Linux client has no
-   remote screens yet: sort the failures into missing screens or ids and other causes, and fix the latter).
-5. macOS: the Sandbox suite and the six smoke checks after the played backend's and the stand-ins' changes.
+Not run: macOS (the Sandbox suite and the smoke checks after the stand-ins' changes), the remote workflow on GitHub.
 
 Left for macOS and Linux and for R10's final part: their clients' screens expose the ids listed in remote.md and run
 `specs/12-remote-agents/` (with the real server-mode backend there, the sign-in, installs and freeze tests too); the
-test plans of the other OSes (R8, R9) get the same "Automated" table; README, CHANGELOG, wiki; the full runs on the
-three OSes and CI (the e2e workflow runs by hand).
+macOS run of the Sandbox suite and the smoke checks; the test plans of the other OSes (R8, R9) get the same "Automated"
+table; README, CHANGELOG, wiki; the full runs on the three OSes and CI (the e2e workflow runs by hand).
 
 ### For R2, from S7
 

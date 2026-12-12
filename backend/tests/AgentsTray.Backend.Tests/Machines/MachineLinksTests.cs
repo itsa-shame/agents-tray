@@ -197,6 +197,54 @@ public sealed class MachineLinksTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_link_s_first_scan_answer_is_published_and_the_same_answer_again_is_not()
+    {
+        Store(Build);
+        _links.Start();
+        await Until(() => _links.Find("build")?.State.IsConnected == true);
+        var server = _links.Find("build")!;
+        var changes = 0;
+        _published.Changed += (_, _) => Interlocked.Increment(ref changes);
+        var query = new SessionsQuery(false, 0, 0);
+
+        await server.RefreshScanAsync(query);
+        Assert.Equal(1, Volatile.Read(ref changes));
+        Assert.NotEmpty(server.Data.Scan!.Installed);
+
+        await server.RefreshScanAsync(query);
+        Assert.Equal(1, Volatile.Read(ref changes));
+
+        // A new link: its first answer is news again (the clients' scans had the server's part without sessions).
+        var first = server.Link;
+        _servers.Drop("build");
+        await Until(() => server.Link is { } link && !ReferenceEquals(link, first) && server.State.IsConnected);
+        var connected = Volatile.Read(ref changes);
+        await server.RefreshScanAsync(query);
+        Assert.Equal(connected + 1, Volatile.Read(ref changes));
+    }
+
+    [Fact]
+    public void A_scan_answer_is_news_on_a_new_link_or_with_other_agents_plan_or_error_not_for_sessions_alone()
+    {
+        var first = new DemoData(Host.Current, DateTimeOffset.UtcNow).Scan(new SessionsQuery(false, 0, 0)) with
+        {
+            Installed = [AgentKind.Claude], SignedIn = [AgentKind.Claude], MainPlan = "max", Error = null
+        };
+        var later = first with
+        {
+            Sessions = first.Sessions.Skip(1).ToList(), Usage = new Dictionary<string, AccountUsage>(),
+            Now = first.Now.AddSeconds(2)
+        };
+
+        Assert.True(ServerData.IsNews(null, first));
+        Assert.False(ServerData.IsNews(first, later));
+        Assert.True(ServerData.IsNews(first, first with { Installed = [AgentKind.Claude, AgentKind.Codex] }));
+        Assert.True(ServerData.IsNews(first, first with { SignedIn = [] }));
+        Assert.True(ServerData.IsNews(first, first with { MainPlan = "pro" }));
+        Assert.True(ServerData.IsNews(first, first with { Error = "the transcripts could not be read" }));
+    }
+
+    [Fact]
     public async Task A_server_that_never_answers_holds_back_no_scan_of_this_computer()
     {
         _servers.Hanging.Add("build");

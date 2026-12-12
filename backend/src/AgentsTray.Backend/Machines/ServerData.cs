@@ -58,6 +58,20 @@ public sealed record ServerData(
         };
     }
 
+    /// <summary>
+    ///     Whether a scan the server answered tells the clients what they would otherwise learn only at their next scan
+    ///     (<c>state.changed</c>): the first answer on a link (<paramref name="before" /> null), or other agents installed
+    ///     or signed in there, another main plan, a read error come or gone. Sessions and usage change with nearly every
+    ///     answer and are left to the clients' own scans: a notice for them would start a scan, and so the server's next
+    ///     read, without end.
+    /// </summary>
+    public static bool IsNews(SessionsSnapshot? before, SessionsSnapshot after)
+    {
+        return before is null || !before.Installed.SequenceEqual(after.Installed) ||
+               !before.SignedIn.SequenceEqual(after.SignedIn) || before.MainPlan != after.MainPlan ||
+               before.Error != after.Error;
+    }
+
     public ServerData WithHistory(IReadOnlyList<RecentSession> history)
     {
         return this with { History = ServerStamps.Stamp(history, MachineId) };

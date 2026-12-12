@@ -12,7 +12,8 @@ namespace AgentsTray.Backend.Api;
 ///     and fires Changed), with every server's subscriptions and own settings after them as the server last published
 ///     them in this run (<see cref="ServerData" />), also while it is unreachable; a server forgotten here goes with its
 ///     data. Changed fires after a local change and when a server's published state changes (re-stamped, as this
-///     backend's own <c>state.changed</c>).
+///     backend's own <c>state.changed</c>), and when a scan of a server brought news for the scans' answers
+///     (<see cref="ServerData.IsNews" />): the state is the same then, a client's next scan is not.
 /// </summary>
 public sealed class MergedState : IBackendState
 {

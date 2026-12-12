@@ -66,6 +66,10 @@ test.describe('Remote agents: a server\'s subscriptions and CLIs', () => {
       await machines.selectRow(machine.id);
       await machines.subscriptionsLink.click();
       await subscriptions.machine.waitFor({ match: { selectedValue: machine.id } });
+      // The agent select lists the server's agents once a scan has brought the server's part, which can follow the
+      // connection by a moment.
+      await expect.poll(async () => selectOptions(await subscriptions.agent.query()).map((option) => option.value))
+        .toEqual(['Claude', 'Codex']);
       await subscriptions.chooseAgent('Codex');
       const terminals = hub.terminalRequests().length;
       await subscriptions.add.click();

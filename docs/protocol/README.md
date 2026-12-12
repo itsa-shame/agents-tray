@@ -104,7 +104,9 @@ once, then with growing pauses (1 s up to 60 s) while the server cannot be reach
   settings (`servers`: its launch configurations and version choices). A server's `state.changed` comes as the local
   backend's own. A scan ([SessionsSnapshot](types.md#sessionssnapshot)) holds the servers' sessions, usage (by key),
   recent sessions and each server's part (`servers`: its installed and signed-in agents, its Claude plan, its error).
-  `installed`, `signedIn`, `mainPlan`, `error` and `recentFolders` stay this computer's.
+  `installed`, `signedIn`, `mainPlan`, `error` and `recentFolders` stay this computer's. A scan never waits for a
+  server: it starts the server's next read and answers with the part as it stands; a read that brings news (the first
+  on a connection, other agents there) is followed by `state.changed`, so a client's next scan has it.
 - **Never waited for.** This computer's part of an answer is never held back for a server: each scan and history read
   starts the next read of every connected server and takes the server's part as it stands when this computer's is ready
   (`readAt`, `stale` in its part). A call that names a server waits for that server only, at most 60 s.
@@ -226,7 +228,7 @@ Messages without an `id`, from the backend to every client. `params` is the valu
 
 | Method | `params` | When |
 |---|---|---|
-| `state.changed` | [PublishedState](types.md#publishedstate) | After every change to the settings or the subscriptions is saved, before the call that made it is answered; also when a server's published state changes, it connects or its connection is lost |
+| `state.changed` | [PublishedState](types.md#publishedstate) | After every change to the settings or the subscriptions is saved, before the call that made it is answered; also when a server's published state changes, it connects or its connection is lost, and when a scan of a server brings news to the next scan's answer: its first answer on a connection, or other installed or signed-in agents, Claude plan or error in its part (the state itself may be the same: scan again). Sessions and usage alone never raise it |
 | `launch.scriptFailed` | [ScriptFailure](types.md#scriptfailure) | macOS: the terminal could not be opened (osascript) for a launch already answered as started |
 | `launch.helperSilent` | [HelperSilence](types.md#helpersilence) | An IDE launch no helper picked up within 3 minutes: the request was withdrawn, the agent did not start |
 | `launch.settled` | [LaunchSettled](types.md#launchsettled) | A `launch.launch` answered `started` came out: its agent's runner attached (`opened`), its IDE launch was withdrawn (`dropped`, after or with `launch.helperSilent`), or no runner came in time (`timedOut`: 1 minute for a terminal, 3½ for an IDE). The clients show the launch as going on until then |
