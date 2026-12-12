@@ -11,7 +11,17 @@ from typing import Protocol
 
 from agents_tray.presentation.card.models import AccountRow
 from agents_tray.presentation.settings.page_ids import SettingsPageId
-from agents_tray.protocol.models import AccountsState, AgentKind, AppConfig, BackendInfo, HotkeyAction, ServerSettings
+from agents_tray.protocol.models import (
+    AccountsState,
+    AgentKind,
+    AppConfig,
+    BackendInfo,
+    FolderState,
+    HotkeyAction,
+    Machine,
+    ServerSettings,
+    SessionsSnapshot,
+)
 
 
 class PublishedState(Protocol):
@@ -35,21 +45,33 @@ class CardSettings(Protocol):
         """The folders the history and the card know, offered by the history folders page."""
         ...
 
-    def apply(
-        self,
-        state: PublishedState,
-        tiles: Sequence[AccountRow],
-        installed: Sequence[AgentKind],
-        signed_in: Sequence[AgentKind],
-    ) -> None:
-        """The saved settings, the subscriptions as the card shows them and what is installed and signed in."""
+    def apply(self, state: PublishedState, tiles: Sequence[AccountRow], scan: SessionsSnapshot) -> None:
+        """The saved settings and every subscription of every machine as the card shows them (hidden tiles too: this
+        computer's, then each server's; each page takes the ones it lists); `scan`: the card's last scan, the agents
+        installed and signed in on each machine."""
+        ...
+
+    def show_machines(self, machines: Sequence[Machine]) -> None:
+        """The machines as machines.list / machines.changed gave them, this computer first (Settings › Machines, the
+        machine selects)."""
+        ...
+
+    def show_folders(self, folders: Sequence[FolderState]) -> None:
+        """The folder mappings as folders.list / folders.changed gave them (Settings › Machines' folders)."""
+        ...
+
+    def show_folder(self, machine_id: str, local_folder: str) -> None:
+        """Settings › Machines on one of a server's folders (a session row's Resolve)."""
         ...
 
     def closed(self) -> None:
         """The settings were closed: drafts and forms are dropped."""
         ...
 
-    def show_page(self, page: SettingsPageId) -> None: ...
+    def show_page(self, page: SettingsPageId, machine_id: str | None = None) -> None:
+        """The settings on `page`; with a machine, the Subscriptions or Installations page shows it, the Machines page
+        selects it."""
+        ...
 
     def begin_add_folder(self, agent: AgentKind) -> None:
         """Opens the form for a Codex or Antigravity subscription in a folder of its own."""

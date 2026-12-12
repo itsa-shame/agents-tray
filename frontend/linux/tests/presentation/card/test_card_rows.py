@@ -438,7 +438,7 @@ def test_a_detached_server_session_says_so_after_its_folder() -> None:
     assert not card_rows.session(active_session(), EN, accounts.initial(NOW)).detached
 
 
-def test_a_server_session_says_how_its_folder_s_files_stand_after_the_detached_mark() -> None:
+def test_a_server_session_says_how_its_folder_s_files_stand_first_where_a_narrow_card_still_shows_it() -> None:
     copy = "/home/agents-tray/projects/site-0a1b2c3d"
     server = dataclasses.replace(active_session(cwd=copy), machine_id="build-server", detached=True)
     problem = FolderProblem(kind=FolderProblemKind.CONNECTION, detail="unexpected EOF")
@@ -453,10 +453,12 @@ def test_a_server_session_says_how_its_folder_s_files_stand_after_the_detached_m
     def details(mappings: tuple[FolderState, ...], texts: Texts = EN, active: ActiveSession = server) -> str:
         return card_rows.session(active, texts, state, False, NOW, mappings).details
 
-    assert details((mapped,)) == "412k of 1M · working · site-0a1b2c3d · detached · files: paused"
-    assert details((mapped,), RU) == "412k из 1M · работает · site-0a1b2c3d · отключена · файлы: пауза"
-    assert details((first_pass,)).endswith("· detached · files: copying")
-    assert details((failing,), RU).endswith("· файлы: ошибка")
+    # The mark comes right after the server's name (none told here), "detached" stays last (U19).
+    assert details((mapped,)) == "files: paused · 412k of 1M · working · site-0a1b2c3d · detached"
+    assert details((mapped,), RU) == "файлы: пауза · 412k из 1M · работает · site-0a1b2c3d · отключена"
+    assert details((first_pass,)).startswith("files: copying · ")
+    assert details((first_pass,)).endswith("· detached")
+    assert details((failing,), RU).startswith("файлы: ошибка · ")
     assert details((in_step,)) == "412k of 1M · working · site-0a1b2c3d · detached"
     assert details(()) == details((in_step,))
     assert details((mapped,), EN, dataclasses.replace(server, machine_id=None, detached=None)) == (

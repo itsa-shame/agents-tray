@@ -21,6 +21,7 @@ _PAGE_FLAGS: tuple[tuple[str, SettingsPageId], ...] = (
     ("is_subscriptions_page", SettingsPageId.SUBSCRIPTIONS),
     ("is_versions_page", SettingsPageId.VERSIONS),
     ("is_configurations_page", SettingsPageId.CONFIGURATIONS),
+    ("is_machines_page", SettingsPageId.MACHINES),
     ("is_method_page", SettingsPageId.METHOD),
     ("is_folders_page", SettingsPageId.FOLDERS),
     ("is_terminal_page", SettingsPageId.TERMINAL),
@@ -116,6 +117,10 @@ class NavigationPart(SettingsBase):
         return self._is_page(SettingsPageId.CONFIGURATIONS)
 
     @property
+    def is_machines_page(self) -> bool:
+        return self._is_page(SettingsPageId.MACHINES)
+
+    @property
     def is_method_page(self) -> bool:
         return self._is_page(SettingsPageId.METHOD)
 
@@ -138,10 +143,6 @@ class NavigationPart(SettingsBase):
     @property
     def is_shortcuts_page(self) -> bool:
         return self._is_page(SettingsPageId.SHORTCUTS)
-
-    def show_page(self, page: SettingsPageId) -> None:
-        """The settings open on `page` ("Tile settings…" in the card's menus)."""
-        self._select_page(page)
 
     def select_page(self, page: SettingsPageId) -> None:
         """A tap on a row, a tab, a link or a breadcrumb: the page shows, and its sections open."""

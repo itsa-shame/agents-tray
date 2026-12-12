@@ -19,7 +19,7 @@ from gi.repository import Gdk, GLib, Gtk
 
 from agents_tray.testengine.element_props import element_props
 from agents_tray.testengine.gtk.tree import TEXT_FIELDS, GtkTree, TextField, automation_id
-from agents_tray.testengine.journal import ActionJournal, JournalEntry, JournalOrigin
+from agents_tray.testengine.journal import HIDDEN_TEXT, ActionJournal, JournalEntry, JournalOrigin
 from agents_tray.testengine.tree import path_of, window_name_of
 
 _log = logging.getLogger(__name__)
@@ -79,9 +79,12 @@ class InputRecorder:
         self._opened[key] = name
         self._journal.append(JournalEntry(origin=JournalOrigin.APP, kind="window", action="opened", window=name))
 
-    def _on_event(self, controller: Gtk.EventControllerLegacy, event: Gdk.Event) -> bool:
+    def _on_event(self, controller: Gtk.EventControllerLegacy, event: Gdk.Event | None) -> bool:
         try:
             window = controller.get_widget()
+            # GTK hands the legacy controller no event for some synthetic input.
+            if event is None:
+                return Gdk.EVENT_PROPAGATE
             if isinstance(window, Gtk.Window) and not self._acting():
                 if isinstance(event, Gdk.ButtonEvent) and event.get_event_type() == Gdk.EventType.BUTTON_RELEASE:
                     self._released(window, event)
@@ -125,6 +128,10 @@ class InputRecorder:
         if text == before:
             return
         self._texts[id(field)] = text
+        if isinstance(field, Gtk.PasswordEntry):
+            # Typed into a password box: journaled, its text never.
+            self._write(field, "fill", {"text": HIDDEN_TEXT}, {"isEmpty": not before})
+            return
         self._write(field, "fill", {"text": text}, {"text": before})
 
     def _write(

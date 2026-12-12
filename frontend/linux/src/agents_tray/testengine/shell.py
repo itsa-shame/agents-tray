@@ -125,6 +125,17 @@ class EngineShell:
         self._note("picker", "cancelled" if folder is None else "answered", {"folder": folder}, JournalOrigin.ENGINE)
         return folder
 
+    async def pick_file(self, owner: object | None) -> str | None:
+        """A file picker's answer comes the folder picker's way (`shell.answerPicker`): a path, or None
+        (EngineShell.PickFileAsync)."""
+        args: dict[str, object] = {"kind": "file"}
+        self._note("picker", "requested", args)
+        if self._native:
+            return await self._platform.pick_file(owner)
+        file = await self.folders.request(args)
+        self._note("picker", "cancelled" if file is None else "answered", {"file": file}, JournalOrigin.ENGINE)
+        return file
+
     async def record_hotkey(self) -> KeyChord | None:
         self._note("hotkey", "recording")
         if self._native:

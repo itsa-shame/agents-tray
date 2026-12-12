@@ -178,7 +178,7 @@ def test_hidden_tiles_leave_the_card_but_not_the_settings() -> None:
     assert actions.calls == [
         ("set_tile_look", (None, "main", TileLook(hidden=True, color=TileColor.NONE))),
         ("set_tile_look", (None, "main", TileLook(hidden=False, color=TileColor.TEAL))),
-        ("show_all_tiles", None),
+        ("show_all_tiles", ()),
     ]
 
 
@@ -257,7 +257,7 @@ def test_a_chosen_view_switches_once_when_the_number_grows_past_its_limit() -> N
     view_model.apply(snapshot(), state(5, view=TileMode.ROW))
 
     assert view_model.tile_mode is TileMode.TWO_ROWS
-    assert actions.calls == [("set_subscription_view", TileMode.TWO_ROWS)]
+    assert actions.calls == [("set_subscription_view", (TileMode.TWO_ROWS,))]
 
 
 def test_the_view_menu_chooses_the_list_and_its_search_filters_the_lines() -> None:
@@ -272,7 +272,7 @@ def test_the_view_menu_chooses_the_list_and_its_search_filters_the_lines() -> No
     assert view_model.show_tile_list
     assert view_model.tile_rows == ()
     assert [item.row.id for item in view_model.list_tiles] == ["w2"]
-    assert actions.calls == [("set_subscription_view", TileMode.LIST)]
+    assert actions.calls == [("set_subscription_view", (TileMode.LIST,))]
     assert {"tile_mode", "show_tile_list", "show_tile_rows", "view_icon", "tile_query", "list_tiles"} <= set(names)
 
 
@@ -301,7 +301,7 @@ def test_the_add_form_adds_a_subscription_and_closes() -> None:
         assert task is not None
         await task
 
-        assert actions.calls == [("add_account", ("Work", "sk-ant-token"))]
+        assert actions.calls == [("add_account", (None, "Work", "sk-ant-token"))]
         assert not view_model.adding
         assert view_model.show_main
         assert (view_model.account_name, view_model.account_token) == ("", "")
@@ -366,7 +366,7 @@ def test_resuming_a_session_closes_the_search_first() -> None:
     item.commands.resume(item.row)
 
     assert not view_model.searching
-    assert actions.calls == [("resume", "a")]
+    assert actions.calls == [("resume", ("a",))]
 
 
 def test_the_folders_the_history_reads_go_to_the_settings() -> None:

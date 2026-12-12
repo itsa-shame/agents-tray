@@ -12,6 +12,7 @@ from agents_tray.domain import agents, folders, sessions
 from agents_tray.domain.folders import FolderMark
 from agents_tray.presentation import formatting
 from agents_tray.presentation.card.models import AccountRow, LimitLevel, LimitRow, RecentRow, SessionRow
+from agents_tray.presentation.card.recent_places import RecentPlaces
 from agents_tray.presentation.texts import Texts
 from agents_tray.presentation.tips import tooltips
 from agents_tray.protocol.models import (
@@ -42,26 +43,33 @@ def session(
     show_agent: bool = False,
     now: datetime | None = None,
     mappings: Iterable[FolderState] = (),
+    machine_name: str = "",
 ) -> SessionRow:
     """A running session's row.
 
     show_agent: whether to name the agent (more than one is installed).
     now: the moment the tooltip's "started … ago" counts from; None = now.
     mappings: the folder mappings; a server's session in a mapping's copy says how its files stand.
+    machine_name: a server's name: the row's first detail and its mark; "" for this computer.
     """
+    mapping = folders.mapping_of(mappings, active)
     parts: list[str] = []
+    if machine_name:
+        parts.append(machine_name)
+    # Right after the server: the row's details end in "…" on a narrow card, and this one asks for something (U19).
+    parts.append(_files_mark(mapping, texts))
     if show_agent:
         parts.append(agents.display_name(active.agent))
     parts.append(tooltips.tokens_text(active.used_tokens, active.window_tokens, texts) or texts.no_context)
     parts.append(tooltips.state_word(active.status, active.agent, texts))
     parts.append(sessions.folder_name(active))
-    if sessions.is_detached(active):
-        parts.append(texts.detached)
-    parts.append(_files_mark(active, mappings, texts))
     if agents.has_subscriptions(active.agent) and len(account_rules.of(accounts, active.agent)) > 1:
         account = account_rules.find(accounts, active.account_id, active.machine_id)
         if account is not None and account.agent == active.agent:
             parts.append(texts.account_name(account))
+    # Last: "detached" says what a click does (U19), also after a subscription's name.
+    if sessions.is_detached(active):
+        parts.append(texts.detached)
 
     percent = active.context_percent
     return SessionRow(
@@ -82,6 +90,9 @@ def session(
         tip=tooltips.active(active, texts, accounts, now if now is not None else datetime.now(UTC)),
         machine_id=active.machine_id,
         detached=sessions.is_detached(active),
+        machine_name=machine_name,
+        local_folder=mapping.local_folder if mapping is not None else None,
+        has_conflicts=folders.needs_resolving(mapping),
     )
 
 
@@ -93,11 +104,13 @@ def account(
     texts: Texts,
     now: datetime,
     show_agent: bool = False,
+    machine_name: str = "",
 ) -> AccountRow:
     """A subscription of any agent.
 
     plan_label: the plan: Claude's main one from its credentials, a Codex or Antigravity one as the agent reports it.
     show_agent: whether to put the agent before the plan (other agents are listed too).
+    machine_name: a server's name, after the plan and in the tooltip; "" for this computer.
     """
     if plan_label is not None:
         plan = plan_label
@@ -106,11 +119,8 @@ def account(
     else:
         plan = texts.token_badge
     limits = _limits(usage, texts, now)
-    shown_plan = (
-        _SEPARATOR.join(part for part in (agents.display_name(subscription.agent), plan) if part)
-        if show_agent
-        else plan
-    )
+    agent = agents.display_name(subscription.agent) if show_agent else ""
+    shown_plan = _SEPARATOR.join(part for part in (agent, plan, machine_name) if part)
     if limits:
         no_data = None
     elif subscription.agent == AgentKind.ANTIGRAVITY:
@@ -129,6 +139,8 @@ def account(
         agent=subscription.agent,
         plan_name=plan,
         machine_id=subscription.machine_id,
+        machine_name=machine_name,
+        machine_tip=texts.format_with(texts.machine_tip, machine_name) if machine_name else "",
     )
 
 
@@ -139,16 +151,24 @@ def recent(
     show_agent: bool = False,
     pinned: bool = False,
     accounts: AccountsState | None = None,
+    places: RecentPlaces | None = None,
 ) -> RecentRow:
     """A finished session's row.
 
     show_agent: whether to name the agent (more than one is installed). pinned: pinned to the top of Recent.
     accounts: the subscriptions, so the tip can name a Codex or Antigravity session's.
+    places: a server's session: its server's name first, the local folder its copy is of (U20).
     """
+    machine_name = places.machine_name(finished.machine_id) if places is not None else ""
+    mapping = places.mapping_of(finished) if places is not None else None
     parts: list[str] = []
+    if machine_name:
+        parts.append(machine_name)
     if show_agent:
         parts.append(agents.display_name(finished.agent))
-    parts.append(sessions.folder_name(finished))
+    parts.append(
+        sessions.folder_name_of(mapping.local_folder) if mapping is not None else sessions.folder_name(finished)
+    )
     parts.append(texts.format_with(texts.ago, formatting.duration(now - finished.last_activity, texts.language)))
     return RecentRow(
         session_id=finished.session_id,
@@ -161,12 +181,12 @@ def recent(
         is_pinned=pinned,
         tip=tooltips.recent(finished, texts, now, accounts),
         machine_id=finished.machine_id,
+        local_folder=mapping.local_folder if mapping is not None else None,
     )
 
 
-def _files_mark(active: ActiveSession, mappings: Iterable[FolderState], texts: Texts) -> str:
+def _files_mark(mapping: FolderState | None, texts: Texts) -> str:
     """How the files of the session's folder mapping stand; empty without a mapping, in step or syncing."""
-    mapping = folders.mapping_of(mappings, active)
     mark = folders.mark_of(mapping) if mapping is not None else None
     match mark:
         case FolderMark.PAUSED:

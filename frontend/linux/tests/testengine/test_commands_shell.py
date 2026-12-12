@@ -186,3 +186,44 @@ def test_a_person_driving_gets_the_native_picker_and_focus(tmp_path: Path) -> No
 
     assert asyncio.run(run()) == ("/native/folder", False)
     assert test_rig.platform.focused == [42]
+
+
+def test_the_key_file_picker_is_answered_the_folder_picker_s_way(tmp_path: Path) -> None:
+    test_rig, _tray = tray_rig(tmp_path, None, [])
+    shell = test_rig.engine.shell
+
+    async def run() -> tuple[object, str | None]:
+        picking = asyncio.ensure_future(shell.pick_file(None))
+        await asyncio.sleep(0)
+        pending = (await test_rig.call("pending"))["result"]
+        await test_rig.call("picker.answer", {"folder": "/home/user/.ssh/id_ed25519"})
+        return pending, await picking
+
+    pending, file = asyncio.run(run())
+
+    assert pending == {"picker": {"kind": "file"}}
+    assert file == "/home/user/.ssh/id_ed25519"
+    pickers = [(entry["action"], entry.get("args")) for entry in test_rig.entries() if entry["kind"] == "picker"]
+    assert pickers == [("requested", {"kind": "file"}), ("answered", {"file": "/home/user/.ssh/id_ed25519"})]
+
+
+def test_a_choice_s_message_is_journaled_with_it(tmp_path: Path) -> None:
+    test_rig, _tray = tray_rig(tmp_path, None, [])
+    dialogs = test_rig.engine.dialogs
+
+    async def run() -> tuple[object, str | None]:
+        asking = asyncio.ensure_future(
+            dialogs.choose(
+                None, "Stop keeping site in step?", "Cancel", "Delete the copy", ("Keep the copy",), "On it."
+            )
+        )
+        await asyncio.sleep(0)
+        pending = (await test_rig.call("pending"))["result"]
+        await test_rig.call("dialog.answer", {"button": "Keep the copy"})
+        return pending, await asking
+
+    pending, chosen = asyncio.run(run())
+
+    assert pending == {"dialog": {"dialog": "choose", "title": "Stop keeping site in step?", "message": "On it.",
+                                  "buttons": ["Keep the copy", "Delete the copy", "Cancel"]}}  # fmt: skip
+    assert chosen == "Keep the copy"

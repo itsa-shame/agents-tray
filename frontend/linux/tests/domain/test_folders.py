@@ -1,4 +1,5 @@
-"""The folder mappings' rules: a review answered unattended, the mapping a server's session works in, and its mark."""
+"""The folder mappings' rules: the mapping a server's session works in, its mark, what wants resolving, which own
+patterns read."""
 
 from __future__ import annotations
 
@@ -11,18 +12,14 @@ from agents_tray.domain.folders import FolderMark
 from agents_tray.protocol.models import (
     ActiveSession,
     AgentKind,
-    CrlfFacts,
     FolderActivity,
-    FolderAnswers,
     FolderConflict,
     FolderConflictKind,
     FolderEntryKind,
     FolderProblem,
     FolderProblemKind,
-    FolderReview,
     FolderSide,
     FolderState,
-    LineEndingChoice,
     SessionStatus,
 )
 from presentation.card.fakes import NOW
@@ -36,6 +33,7 @@ CONFLICT = FolderConflict(
     server=FolderSide(kind=FolderEntryKind.FILE, digest="4109cd55"),
 )
 PROBLEM = FolderProblem(kind=FolderProblemKind.SCAN, detail="invalid symbolic link", path="link-abs")
+DIVERGED = FolderProblem(kind=FolderProblemKind.DIVERGED, detail="", ref="refs/heads/main")
 
 
 def mapping(activity: FolderActivity = FolderActivity.IN_STEP, **changes: object) -> FolderState:
@@ -59,22 +57,6 @@ def session(machine_id: str | None = SERVER, cwd: str = COPY) -> ActiveSession:
     )
 
 
-def test_a_review_is_answered_with_its_patterns_and_crlf_kept_when_the_tree_has_crlf() -> None:
-    review = FolderReview(
-        machine_id=SERVER,
-        local_folder="/home/user/Projects/site",
-        repository=True,
-        git_ignores=("bin/",),
-        ignores=("!/.env.example",),
-        crlf=CrlfFacts(files=4550, uncommitted=True),
-    )
-
-    assert folders.default_answers(review) == FolderAnswers(
-        ignores=("!/.env.example",), line_endings=LineEndingChoice.CRLF
-    )
-    assert folders.default_answers(dataclasses.replace(review, crlf=None)).line_endings is LineEndingChoice.NONE
-
-
 def test_a_server_session_works_in_the_mapping_whose_copy_is_its_folder() -> None:
     site = mapping()
     other = mapping(server_folder="/home/agents-tray/projects/notes-12345678")
@@ -94,6 +76,7 @@ def test_a_server_session_works_in_the_mapping_whose_copy_is_its_folder() -> Non
         (mapping(FolderActivity.IN_STEP, problems=(PROBLEM,), conflicts=(CONFLICT,)), FolderMark.PROBLEM),
         (mapping(FolderActivity.STOPPED, problems=(PROBLEM,)), FolderMark.PROBLEM),
         (mapping(FolderActivity.SYNCING, conflicts=(CONFLICT,)), FolderMark.CONFLICTS),
+        (mapping(FolderActivity.IN_STEP, problems=(DIVERGED,)), FolderMark.CONFLICTS),
         (mapping(FolderActivity.PREPARING), FolderMark.PREPARING),
         (mapping(FolderActivity.FIRST_PASS), FolderMark.FIRST_PASS),
         (mapping(FolderActivity.STOPPED), FolderMark.STOPPED),
@@ -105,6 +88,7 @@ def test_a_server_session_works_in_the_mapping_whose_copy_is_its_folder() -> Non
         "problem",
         "stopped-problem",
         "conflicts",
+        "diverged",
         "preparing",
         "first-pass",
         "stopped",
@@ -116,3 +100,34 @@ def test_a_mapping_is_marked_by_pause_then_problems_then_conflicts_then_activity
     state: FolderState, mark: FolderMark | None
 ) -> None:
     assert folders.mark_of(state) is mark
+
+
+def test_conflicts_and_a_diverged_branch_want_resolving_and_other_problems_do_not() -> None:
+    history = FolderProblem(kind=FolderProblemKind.HISTORY, detail="fetch failed")
+
+    assert folders.needs_resolving(mapping(conflicts=(CONFLICT,)))
+    assert folders.needs_resolving(mapping(problems=(DIVERGED,)))
+    assert not folders.needs_resolving(mapping(problems=(history,)))
+    assert not folders.needs_resolving(None)
+    assert folders.to_resolve(mapping(conflicts=(CONFLICT,), problems=(DIVERGED, history))) == 2
+
+
+@pytest.mark.parametrize(
+    ("pattern", "valid"),
+    [
+        ("bin/", True),
+        ("/web/**/dist", True),
+        ("!/.env.example", True),
+        ("a\\[b", True),
+        ("", False),
+        ("!", False),
+        ("/", False),
+        ("//", False),
+        ("[unclosed", False),
+        ("{a,b", False),
+        ("two\nlines", False),
+        ("   ", False),
+    ],
+)
+def test_a_pattern_is_one_mutagen_reads(pattern: str, valid: bool) -> None:
+    assert folders.is_valid_ignore(pattern) is valid

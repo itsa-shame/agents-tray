@@ -22,9 +22,16 @@ class Dialogs(Protocol):
     async def confirm(self, owner: object, title: str, message: str, accept: str, cancel: str) -> bool: ...
 
     async def choose(
-        self, owner: object, title: str, cancel: str, destruction: str | None, buttons: Sequence[str]
+        self,
+        owner: object,
+        title: str,
+        cancel: str,
+        destruction: str | None,
+        buttons: Sequence[str],
+        message: str = "",
     ) -> str | None:
-        """The chosen button's text; `cancel` or None when dismissed."""
+        """The chosen button's text; `cancel` or None when dismissed. `message`: what the choice is about, under the
+        title; "" for none."""
         ...
 
 
@@ -54,6 +61,10 @@ class PlatformActions(Protocol):
 
     async def pick_folder(self, owner: object | None, initial: str) -> str | None:
         """A folder the user picks, or None when they cancel."""
+        ...
+
+    async def pick_file(self, owner: object | None) -> str | None:
+        """A file the user picks (Add machine's private key, starting in ~/.ssh), or None when they cancel."""
         ...
 
     async def record_hotkey(self) -> KeyChord | None:

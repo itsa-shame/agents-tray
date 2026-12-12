@@ -72,12 +72,26 @@ class SelectDropDown(Gtk.DropDown):
     def __init__(self) -> None:
         super().__init__()
         self.option_keys: tuple[str, ...] = ()
+        _blank_empty_value(self)
 
     def choose_key(self, key: str) -> bool:
         if key not in self.option_keys:
             return False
         self.set_selected(self.option_keys.index(key))
         return True
+
+
+def _blank_empty_value(widget: Gtk.Widget) -> None:
+    """GTK's box shows "(None)" (in the system's language) while nothing is chosen; the WinUI box shows nothing (a
+    server not connected yet has no agents to offer)."""
+    child = widget.get_first_child()
+    while child is not None:
+        if isinstance(child, Gtk.Stack):
+            empty = child.get_child_by_name("empty")
+            if isinstance(empty, Gtk.Label):
+                empty.set_label("")
+        _blank_empty_value(child)
+        child = child.get_next_sibling()
 
 
 class Select[T]:
@@ -388,12 +402,18 @@ class DoubleTap:
     def __init__(self) -> None:
         self._key: object = None
         self._at = 0
+        self._double_at = 0
 
     def is_double(self, key: object) -> bool:
         now = GLib.get_monotonic_time()
-        double = key == self._key and now - self._at <= _double_click_ms() * 1000
-        self._key, self._at = (None, 0) if double else (key, now)
-        return double
+        window = _double_click_ms() * 1000
+        if key == self._key and now - self._at <= window:
+            self._key, self._at, self._double_at = None, 0, now
+            return True
+        # A tap right after a double click is that click's own last press (or a triple click's), not a new first tap.
+        if now - self._double_at > window:
+            self._key, self._at = key, now
+        return False
 
 
 def _double_click_ms() -> int:

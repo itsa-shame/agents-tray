@@ -622,14 +622,23 @@ frontend\linux            the Linux client (docs/native-clients/linux.md; its co
                           and waited for; hello; one of another protocol or build retired; variables the client set for
                           itself kept from it), backend.py (the API's areas, the state mirror, the notifications)
     domain\               the C# Domain's rules over the protocol's models (accounts, tile looks, history folders, launch
-                          configurations and rules, hotkeys, versions…)
+                          configurations and rules, hotkeys, versions…; machines.py: a server's name, address, port and
+                          login checks; folders.py: the folder marks, what wants resolving, the own patterns' check)
     presentation\         what the UI library computes without drawing: view models (card, history, settings, shell
-                          actions), card rows, menus and their placement, tips, texts (strings_en/ru.py: by the resx keys),
-                          formatting; no gi
+                          actions), card rows, menus and their placement, tips, texts (strings_en/ru.py: by the resx keys;
+                          text_machines.py, text_folders.py word remote agents' kinds), formatting; no gi. Remote agents
+                          (R9, ports of the WinUI client's R7, docs/remote-agents/ui.md): machines\ (Settings › Machines,
+                          Add machine as a flow in mixins, a run's steps, Clean; MachinesActions), folders\ (the review,
+                          a mapping's details, states; FoldersActions), card\view_model_machines.py + recent_places.py
+                          (a server's tiles, sessions and Recent rows), settings\vm_machines.py (the machine select),
+                          shell\agent_actions_machines.py + _folders.py (the calls, the review before a first copy)
     design\               palette, tile tints, ring arcs, agent and robot marks, icons, the tray icon's raster, PNG
-    ui\                   GTK: TrayApplication (Adw.Application, NON_UNIQUE), TrayController (+ menus, panels), LinuxShell,
-                          CardWindow, PanelWindow, the card and settings views, history, MenuLayer and TipLayer
-                          (overlays), AdwDialogs, the theme's CSS
+    ui\                   GTK: TrayApplication (Adw.Application, NON_UNIQUE), TrayController (+ menus, panels,
+                          controller_machines.py: the machines, the runs' progress and the windows `add-machine`,
+                          `clean-machine`, `folder-review`), LinuxShell (+ the key file picker), CardWindow, PanelWindow,
+                          the card and settings views (settings\pages_machines.py, machine_select.py), machines\ (Add
+                          machine, Clean, a run's steps, their CSS), folders\ (the review, a mapping's details), history,
+                          MenuLayer and TipLayer (overlays), AdwDialogs, the theme's CSS
     tray\                 StatusNotifierItem + DBusMenu over Gio.DBus; layout.py (stable menu ids), menu_properties.py
     platform\             placement.py (top_left, direction, panel_is_light, prefers_x11), x11.py (work area,
                           USPosition + XMoveWindow, wait until managed, skip hints: ctypes on GTK's display),
@@ -1372,6 +1381,16 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 - **A start with --show on Linux** showed the card before the new window's first activation and deactivation had
   passed, which hid it again; the Linux client shows it 500 ms later (`STARTUP_SHOW_DELAY`, as the MAUI client's
   `StartupShowDelay`).
+- **GTK selects a selectable label whole when the focus passes through it** (a step of a window that hides the focused
+  control moves the focus on to the next one): the Linux client's selectable texts stay out of the focus chain and drop
+  a click's selection when the focus leaves (`ui/machines/form.unselect_on_blur`); each Add machine step focuses what
+  it asks for.
+- **A widget's own drawing (Gtk.WidgetPaintable) starts where it first draws something**, so a capture of a window's
+  page lost its top padding and background; the Linux engine draws the window and cuts it to the page, and draws a
+  control whole over the page's colour (`testengine/gtk/driver.py`). A widget that changed since its last frame has no
+  drawing until the next one: the capture waits a few frames.
+- **A Gtk.Entry takes no `gtk_widget_activate`** (its inner Gtk.Text does), so the Linux engine's `fill` with `submit`
+  emits the entry's own `activate` when `activate()` does nothing.
 - **Reinstall pruning (Linux).** `cp -a` gives every timestamped install folder the archive's mtime, so pruning by time
   removed the folder just installed; the installer keeps the two newest by name and never the one `current` points at.
 - **Archives packed on Windows** (GNU tar in Git Bash) lose the executables' mode bits (the CLI, the backend, the
@@ -1633,6 +1652,12 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   the launch method **Console window** (Windows Terminal starts its tabs outside the sandbox), and a throwaway sudo login
   on the server. A server's session gets a row only once its agent has written a transcript: an agent on its sign-in or
   first-run screen has none, here as on this computer.
+- The Linux client's remote screens (`docs/testing/linux/12-remote-agents.md`): a test build staged by
+  `e2e/scripts/build-app.mjs` and started in the harness's sandbox (`test.use({ remote: true })` for the fake server; for
+  a real one the sandbox's own home, `AGENTS_TRAY_SERVER_PACKAGES` and `AGENTS_TRAY_MUTAGEN_ARCHIVES` in the app's
+  environment, and a terminal app set that runs its command with the caller's environment, Ptyxis on Ubuntu: the
+  sandbox's xdg-terminal-exec only records it). This computer can be the server through `localhost`; SSH dropped on the
+  loopback makes it unreachable for the tray only, with `iptables` and `ip6tables` both (`localhost` is `::1` too).
 - Setting a server up from a Debug run (the IDE, `dotnet run`, a clone's build, a debug macOS bundle): the backend has
   no `server/` beside it, so `machines.setUp` fails before any step (`machines.update` after its probe step) with
   `archiveMissing` (step `upload`; the detail names the archive the server's architecture needs, e.g.

@@ -77,6 +77,11 @@ class AccountRow:
     terminal): the tile's corner shows its icon; None until the apps are known, or when the chosen app is gone.
     launch_tip: the tooltip's line naming the launch method ("Starts in: Rider 2026.3"); "" while it is not known.
     machine_id: the machine of the subscription; None = this computer. Calls about it name it.
+    machine_name: a server's name (the tile's machine mark, its tooltip, the launch line); "" for this computer.
+    is_available: the machine can be reached now (this computer, or a connected server); a server's tile that is not is
+    drawn faint and "New agent" waits for it (`unavailable_text` says why).
+    unavailable_text: "build box is not connected: unreachable"; "" while it is available.
+    machine_tip: "Runs on build box" in the tooltip; "" for this computer.
     """
 
     id: str
@@ -94,6 +99,10 @@ class AccountRow:
     launch_app: LaunchApp | None = None
     launch_tip: str = ""
     machine_id: str | None = None
+    machine_name: str = ""
+    is_available: bool = True
+    unavailable_text: str = ""
+    machine_tip: str = ""
 
     @property
     def key(self) -> str:
@@ -106,14 +115,25 @@ class AccountRow:
         return is_local_machine(self.machine_id)
 
     @property
+    def is_server(self) -> bool:
+        return not self.is_local
+
+    @property
+    def list_name(self) -> str:
+        """The name the settings' lists show: a server's with its machine, "Main (build box)"."""
+        return f"{self.name} ({self.machine_name})" if self.machine_name else self.name
+
+    @property
     def has_config(self) -> bool:
         return bool(self.config_name)
 
     @property
     def launch_name(self) -> str:
-        """What "New agent" starts with this tile selected: "Claude · Work" (· the configuration when there is one)."""
+        """What "New agent" starts with this tile selected: "Claude · Work" (· the configuration when there is one,
+        · the server's name for a server's)."""
         tail = _SEPARATOR + self.config_name if self.has_config else ""
-        return agents.display_name(self.agent) + _SEPARATOR + self.name + tail
+        machine = _SEPARATOR + self.machine_name if self.machine_name else ""
+        return agents.display_name(self.agent) + _SEPARATOR + self.name + tail + machine
 
     @property
     def five_hour(self) -> LimitRow | None:
@@ -159,7 +179,8 @@ class AccountRow:
 
     @property
     def tooltip(self) -> str:
-        """The tile's tooltip: name and plan, then what both rings show, then the configuration."""
+        """The tile's tooltip: name and plan, then what both rings show, the machine and why it cannot be reached,
+        then the configuration and the launch method."""
         title = self.name + _SEPARATOR + self.plan if self.has_plan else self.name
         rings = _SEPARATOR.join(
             f"{ring.label} {ring.percent_text}"
@@ -169,6 +190,8 @@ class AccountRow:
             if ring is not None
         )
         tip = title + "\n" + rings if rings else title
+        tip = tip + "\n" + self.machine_tip if self.machine_tip else tip
+        tip = tip + "\n" + self.unavailable_text if self.unavailable_text else tip
         tip = tip + "\n" + self.config_tip if self.config_tip else tip
         return tip + "\n" + self.launch_tip if self.launch_tip else tip
 
@@ -215,6 +238,7 @@ class RecentRow:
     last_activity: when the session was last active: a pin remembers it.
     is_pinned: pinned to the top of Recent (config pinned_sessions): a pin replaces the history glyph.
     machine_id: the machine the session ran on (resuming runs there); None = this computer.
+    local_folder: a server's session: the local folder its copy is of (recent_places); None when none.
     """
 
     session_id: str
@@ -227,6 +251,7 @@ class RecentRow:
     tip: SessionTip = EMPTY_TIP
     is_pinned: bool = False
     machine_id: str | None = None
+    local_folder: str | None = None
 
     @property
     def is_not_pinned(self) -> bool:
@@ -235,6 +260,12 @@ class RecentRow:
     @property
     def is_local(self) -> bool:
         return is_local_machine(self.machine_id)
+
+    @property
+    def resume_folder(self) -> str | None:
+        """Where Resume starts the agent: this computer's folder, or for a server's session the local folder its copy is
+        of (the launch finds the copy through the mapping); None when no mapping is left."""
+        return self.cwd if self.is_local else self.local_folder
 
     def to_session(self) -> RecentSession:
         """The session back from the row, for a pin."""
@@ -256,6 +287,10 @@ class SessionRow:
 
     machine_id: the machine the session runs on; None = this computer. With pid it names the session.
     detached: a server's session in the tray's tmux that no terminal here shows now: a click attaches one again.
+    machine_name: the server's name, the row's machine mark; "" for this computer.
+    attaching: a terminal is being attached to this detached session (asked, no terminal shows it yet).
+    local_folder: the local folder mapped to a server's session's folder (Open folder opens it); None when none.
+    has_conflicts: the session's folder has conflicts or a diverged branch: Resolve opens their place in the settings.
     """
 
     pid: int
@@ -275,10 +310,36 @@ class SessionRow:
     tip: SessionTip = EMPTY_TIP
     machine_id: str | None = None
     detached: bool = False
+    machine_name: str = ""
+    attaching: bool = False
+    local_folder: str | None = None
+    has_conflicts: bool = False
 
     @property
     def is_local(self) -> bool:
-        """A session of this computer: its window and its folder are here. A server's session is shown by a local
-        runner's terminal, if any, and its folder is the server's: the row offers only Stop, a click on it attaches a
-        terminal again or brings that one forward."""
+        """A session of this computer: its window and its folder are here."""
         return is_local_machine(self.machine_id)
+
+    @property
+    def is_server(self) -> bool:
+        """A server's session: the row carries its machine's mark."""
+        return not self.is_local
+
+    @property
+    def show_focus(self) -> bool:
+        """ "Go to window": this computer's session, or a server's that a terminal here shows."""
+        return self.is_local or not self.detached
+
+    @property
+    def show_attach(self) -> bool:
+        """ "Attach a terminal": a server's session no terminal here shows, while no attach is on its way."""
+        return self.is_server and self.detached and not self.attaching
+
+    @property
+    def can_open_folder(self) -> bool:
+        """Open folder: this computer's folder, or the local folder a server's session's copy is of."""
+        return self.is_local or self.local_folder is not None
+
+    @property
+    def folder_to_open(self) -> str | None:
+        return self.cwd if self.is_local else self.local_folder

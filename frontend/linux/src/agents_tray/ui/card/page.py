@@ -73,12 +73,18 @@ class CardPage(Gtk.Overlay):
         margins(self._pin, 0, 0, 4, 0)
         self._default_folder = label("", "at-caption", ellipsize=Pango.EllipsizeMode.MIDDLE)
         self._default_folder.set_hexpand(True)
-        where = vbox(0, self._launch_name, hbox(0, self._pin, self._default_folder))
+        # A launch on a server copying its folder there, or why the selected server cannot be reached.
+        self._launch_note = label("", "at-caption", "at-caution", wrap=True, name="card-launch-note")
+        # Wraps at the width the launch line gives it: a long reason must not cut New agent's text.
+        self._launch_note.set_max_width_chars(1)
+        where = vbox(0, self._launch_name, hbox(0, self._pin, self._default_folder), self._launch_note)
         where.set_hexpand(True)
         where.set_valign(Gtk.Align.CENTER)
         self._new_agent = CardButton(
             ButtonKind.ACCENT, icon=icons.PLUS, name="card-new-agent", on_click=model.new_agent
         )
+        # As WinUI's Auto column: the launch line's texts give way, not the button's.
+        self._new_agent.keep_whole()
         self._folders = CardButton(
             ButtonKind.ACCENT, icon=icons.CHEVRON_DOWN, name="card-new-agent-folders", on_click=model.show_folders_menu
         )
@@ -137,7 +143,8 @@ class CardPage(Gtk.Overlay):
         for name in ("direction", "opens_downward", "title_strip_at_bottom"):
             model.watch(name, self._arrange)
         for name in ("has_agents", "no_agents", "launch_name", "has_launch_name", "default_folder", "folder_pinned",
-                     "new_agent_button_tip", "is_launching"):  # fmt: skip
+                     "new_agent_button_tip", "is_launching", "can_start_agent", "launch_note",
+                     "has_launch_note"):  # fmt: skip
             model.watch(name, self._launch_line)
         for name in ("error", "has_error"):
             model.watch(name, self._show_error)
@@ -233,6 +240,9 @@ class CardPage(Gtk.Overlay):
         self._launch.set_tooltip_text(model.default_folder)
         self._new_agent.set_tooltip_text(model.new_agent_button_tip)
         self._new_agent.set_busy(model.is_launching)
+        self._new_agent.set_sensitive(model.can_start_agent)
+        self._launch_note.set_label(model.launch_note)
+        self._launch_note.set_visible(model.has_launch_note)
 
     def _show_error(self) -> None:
         self._error.set_label(self._model.error or "")

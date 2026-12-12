@@ -19,6 +19,10 @@ from typing import TextIO
 from agents_tray.events import Unsubscribe
 from agents_tray.testengine import rpc_json
 
+HIDDEN_TEXT = "(hidden)"
+"""What the journal says was typed into a password box, whose text the engine never reports (a setup login's
+password: docs/remote-agents/ui.md U6)."""
+
 _log = logging.getLogger(__name__)
 
 FILE_NAME = "ui-actions.jsonl"

@@ -44,6 +44,7 @@ from agents_tray.ui.settings.layout import (
     table_line,
     toggle_class,
 )
+from agents_tray.ui.settings.machine_select import MachineSelect
 from agents_tray.ui.widgets import fill, hbox, label, vbox
 
 _PATH_MARK_SPACING = 6
@@ -53,6 +54,12 @@ class VersionsPage(Gtk.Box):
     def __init__(self, model: SettingsViewModel, binder: Binder) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self._model = model
+        self._machine = MachineSelect(
+            "versions",
+            lambda: model.machine_options,
+            lambda: model.selected_version_machine,
+            model.choose_version_machine,
+        )
         self._agent_field = label("", "at-body")
         self._agent = Select(
             lambda: model.version_agent_options,
@@ -62,7 +69,7 @@ class VersionsPage(Gtk.Box):
             width=SELECT_WIDTH,
         )
         # The label and "scan again" on one line: the page has to fit the window without scrolling.
-        self._installs_label = match_label("at-body")
+        self._installs_label = match_label("at-body", name="versions-installs-field")
         self._installs_label.set_valign(Gtk.Align.CENTER)
         self._installs_label.set_hexpand(True)
         self._rescan = CardButton(ButtonKind.ICON, icon=icons.REFRESH, on_click=model.rescan, name="versions-rescan")
@@ -72,6 +79,7 @@ class VersionsPage(Gtk.Box):
         self._rows.set_name("versions-installs")
         self._not_installed = empty_note("versions-not-installed")
         self._installs_help = match_caption(TABLE_HELP_MARGIN, "versions-installs-help")
+        self.append(self._machine.widget)
         self.append(field_row(self._agent_field, self._agent.widget))
         self.append(hbox(0, self._installs_label, self._rescan))
         self.append(table(self._header.widget, self._header_line, self._rows, self._not_installed))
@@ -81,6 +89,13 @@ class VersionsPage(Gtk.Box):
         self.append(self._build_switch())
         self.append(self._build_updates())
         binder.watch(model, "t", self._texts)
+        binder.watch(model, ("machine_options", "selected_version_machine"), self._machine.refresh)
+        binder.watch(
+            model,
+            ("has_servers", "versions_machine_note", "has_versions_machine_note"),
+            lambda: self._machine.show(model.has_servers, model.versions_machine_note),
+        )
+        binder.watch(model, "installs_field_text", lambda: self._installs_label.set_label(model.installs_field_text))
         binder.watch(model, ("version_agent_options", "selected_version_agent"), self._agent.refresh)
         binder.watch(model, ("install_method_options", "selected_install_method"), self._method.refresh)
         binder.watch(model, ("target_version_options", "selected_target_version"), self._target.refresh)
@@ -160,8 +175,9 @@ class VersionsPage(Gtk.Box):
 
     def _texts(self) -> None:
         t = self._model.t
+        self._machine.set_texts(t.machine_select_field)
         self._agent_field.set_label(t.agent_field)
-        self._installs_label.set_label(t.installs_field)
+        self._installs_label.set_label(self._model.installs_field_text)
         self._rescan.set_tooltip_text(t.rescan_tip)
         self._header.set_texts(t.column_tray, t.column_method, t.column_version, t.column_path)
         self._not_installed.set_label(t.agent_not_installed)

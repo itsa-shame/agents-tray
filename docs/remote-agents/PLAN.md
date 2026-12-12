@@ -21,10 +21,12 @@ exchanged by git, the ignore list from git's rules, line endings, conflicts and 
 for its first pass; S4 and S5 measured; verified in Debian 12 and Ubuntu 26.04 containers and on an Ubuntu 26.04
 machine), R7 done (the Windows client's screens: Settings › Machines with the folders, Add machine, Clean, the folder
 review, the machine select, a server's tiles and sessions on the card; `machines.rename`; verified on a Windows 11 VM
-against an Ubuntu 26.04 VM), R10's first part done (the sandbox's remote stand-ins, a workflow for the integration
-tests), R10's second part done (the e2e specs of the remote screens, green on Windows; the fixes they found, checked on
-Linux too); see [State of the stages](#state-of-the-stages). R8 and R9 are on their own
-branches (`feature/remote-agents-r8`: done; `feature/remote-agents-r9`: in progress), not merged yet.
+against an Ubuntu 26.04 VM), R8 done (the same screens in the macOS client, walked against the sandbox's fake server;
+the agents' screens in tmux measured through Terminal.app), R9 done (the same screens in the Linux client, walked
+against the fake server and an Ubuntu 26.04 machine as a real server), R10's first part done (the sandbox's remote
+stand-ins, a workflow for the integration tests), R10's second part done (the e2e specs of the remote screens, green on
+Windows; the fixes they found, checked on Linux too); see [State of the stages](#state-of-the-stages). R10's last part
+is left: the shared specs against the macOS and Linux clients, README, CHANGELOG, the wiki, the full runs, CI.
 This file is the hand-over: it holds every decision, what was measured, and the order of work. `AGENTS.md` holds the
 repository's conventions and applies to all of it.
 
@@ -1319,6 +1321,102 @@ the model), REM-17's Recent row of a server session (the stand-in writes no tran
 (a person), a real Linux server (the fake one gives the protocol's answers, not real sshd, sudo, apt, tmux and Mutagen
 timing, nor an agent's screen over `ssh -t` in Terminal), keys and the pointer in Terminal through tmux (the Mac's
 screen was locked).
+
+### R9 — done 2026-12-12
+
+The Linux client's screens (`frontend/linux`, Python on GTK 4 + libadwaita): R7's screens ported with their view
+models, helpers and tests, the same element ids and texts; the Linux notes in [ui.md](ui.md) (The Linux client, with
+`docs/screenshots/linux-remote-*.png`); the test plan `docs/testing/linux/12-remote-agents.md` (REM-01 … REM-25).
+What is in place:
+
+- **Presentation** (no gi): `presentation/machines/` (Settings › Machines, Add machine as a flow in mixins, a run's
+  steps, Clean, the helpers MachineStates, RunSteps, ProbeFindings, ExistingInstallChoices; MachinesActions),
+  `presentation/folders/` (the review, a mapping's details, FolderStates, IgnoreLines; FoldersActions), the card's
+  servers (`card/view_model_machines.py`, `recent_places.py`: the server mark, the tile faint and New agent waiting with
+  the reason while its machine is not connected, the first copy on the tile and the launch line, detached with Attach
+  and a busy row, Open folder of the mapping, Resolve, Recent and Resume through the mapping), the settings' machine
+  select (`settings/vm_machines.py`: subscription keys on the Subscriptions, Tiles and Method pages, a server's version
+  choices drafted apart and written by OK / Apply), the shell's calls (`shell/agent_actions_machines.py`,
+  `_folders.py`: the review before a server folder's first copy, Unmap's question, rename, remove); `domain/machines.py`
+  and `domain/folders.py` (R7's rules: a diverged branch counts with the conflicts); texts: 268 keys in English and
+  Russian (`text_machines.py`, `text_folders.py`; sizes in decimal units).
+- **Views** (GTK): `ui/settings/pages_machines.py` (+ `machine_select.py` on Subscriptions and Installations),
+  `ui/machines/` (Add machine, Clean, a run's steps, their CSS), `ui/folders/` (the review, a mapping's details), the
+  card's tiles and session rows, `ui/controller_machines.py` (the machines, the runs' progress, the windows
+  `add-machine`, `clean-machine`, `folder-review`; a scan as soon as a server connects); the key file picker in
+  `LinuxShell`; `Dialogs.choose` with a message; Update in accent while the server part needs it.
+- **Test engine**: a password box reports `isEmpty`, never its text, its `type` as WinUI's `PasswordBox`, and a fill of
+  it is journaled `(hidden)`; every card button reports its `kind` (`Accent`, `Standard`, …); `fill` takes a
+  multi-line box (a `Gtk.TextView`, read as its `text`), and its `submit` reaches a `Gtk.Entry`'s `activate` (the
+  entry itself takes no `gtk_widget_activate`); a capture of a window's page is cut from the window's drawing, a
+  control's is drawn whole over the page's colour, and a capture waits a few frames for a widget not drawn yet.
+- **Harness**: the Linux client's profile lists the Machines page (`e2e/services/clients/linux/linux-client.ts`).
+- **Corrections from the coordinator** (the Windows specs' findings): the ids `add-machine-step:<Step>` (with
+  `isCurrent`, `isDone`), `add-machine-password-label`, `machine-name-error`, `versions-installs-field`,
+  `menu-item:choose-folder`; the host key trusted before Access opens (Back shows it trusted); "detached" last also
+  after a subscription's name.
+
+Found and fixed during the walks and the specs on the Ubuntu VM: captures without the window's top padding or cut by a
+scroll; the fingerprint, git's rules and a run's output shown selected when the focus passed through them; the Machines
+table's name cut to "…"; the review and Clean scrolled to the focused control; in Russian, Sync now cut to "Син…"
+beside a long copy path and New agent to "Новый …" beside the reason a server is not connected (both keep their text,
+`CardButton.keep_whole`); an empty select showed GTK's own "(None)" in the system's language; a tap within the
+double-click time after a double click started a rename again (`DoubleTap` now takes it as that click's last press);
+a just-connected server's agents waited for the timer's next scan.
+
+Verified:
+
+- Linux client: pytest 1399 passed, 3 skipped on Windows (1237 at 7b16b3f), 1411 passed on the Ubuntu VM with GTK and a
+  display (the engine's GTK tests with them); ruff check and ruff format clean; pyright strict 0 errors.
+- The main branch's remote screen specs (`e2e/specs/12-remote-agents`, R10 at ff81a1c) with this client on the Ubuntu
+  VM, the tree being the main branch with this branch's `frontend/linux` (the merge as it will be): 23 of 24 passed; the
+  one left, REM-12's sign-in through `ssh -t`, chose an agent before the server's first scan answer, fixed in that spec
+  on the main branch (bca5163) together with `state.changed` on a server's scan news.
+- The whole e2e suite once with this client on the same tree: 74 passed, 3 skipped, 2 failed: SET-10 (the profile
+  above, then passed with SET-14) and that REM-12 test; inside it the earlier suite's 46 + 3 skipped and the harness's
+  6 remote checks (`@harness`) all passed.
+- The fake-server walk (a Playwright spec outside the repository), English and Russian, light and dark, 27 captures
+  each, every one looked at: REM-01 – 07, 11, 12's way in, 14 – 16, 18 – 24; the repository's images come from it.
+- The real-server walk on the same VM through `localhost` (a throwaway sudo login made and removed by root; the client
+  in the harness's sandbox with Ptyxis as terminal; the merged tree's server part 0.10.0 and the pinned Mutagen archive
+  through `AGENTS_TRAY_SERVER_PACKAGES` / `AGENTS_TRAY_MUTAGEN_ARCHIVES`), one pass from end to end (14 min): REM-10
+  (a part an earlier pass left, another install's now: Clean first in place, then a new Add), Add machine with all
+  nine steps → connected; REM-13 (Claude switched 2.1.346 → 2.1.332 through `ssh -t`); REM-12's way in
+  (`claude setup-token` running on the server, closed where a person signs in); REM-15 (review, first copy, the agent
+  in tmux; Claude's folder-trust answered through tmux, `hasCompletedOnboarding` set in the service account); REM-16
+  (terminal closed → detached, Attach, Stop from the row's hover actions); REM-18 (an edit reached the server copy; a
+  file conflict made with the server's Mutagen agent paused, kept this computer's; a diverged branch, kept the
+  server's); REM-20 with IPv4 and IPv6 dropped on the loopback (unreachable with the reason, the server's tile at
+  0.45, New agent disabled with the reason as its tooltip, this computer's tiles at 1; back to connected by itself);
+  REM-23 (Clean with Copies unticked: the record `cleaned`, the copy kept; Add again: "Set up again", the copy still
+  there); REM-24 (Remove: the machine gone here, the account and record kept there); Add again as this tray's own part;
+  REM-21 (an older-looking part as `RealRun.UpdateAsync` makes it: Update's four steps, `current` on 0.10.0, the old
+  build's folder gone, the record's build 0.10.0); the full Clean (the account, record, helper, linger and tmux package
+  gone). In an earlier pass, REM-08's Retry (the password asked again) after the backend race below.
+- After it the server's snapshot (accounts, groups, packages, sudoers.d, `/usr/local/lib`, linger, the record, homes,
+  units, sshd, iptables, ip6tables) equals the one before except `packagekit.service` now loaded (apt's purge starts
+  it); the checksums of `user`'s `~/.local/share/AgentsTray`, `~/.claude`, `~/.gemini` and `~/.claude.json` are
+  unchanged; `~/.codex` changed under that user's own Codex app-server daemon (`HOME=/home/user`, started with the
+  desktop session, not by the harness's sandbox); nothing of this branch is left on the VM.
+
+Not verified: REM-17 (Open folder, Resume through the mapping) and REM-19 (Unmap) on a real server; REM-09 and REM-25's
+existing-part choices beyond those above; Codex and Antigravity on a server; GNOME scale 150 %; a person's sign-in on
+a server; CI.
+
+Known problems and notes for the merge:
+
+- `ui/controller_machines.py` `_fallback_rescans` (two more scans 1 s and 3 s after a server connects) is for a backend
+  without `state.changed` on a server's scan news (this branch's); with the main branch's backend (bca5163) it can go in
+  one edit (the function, its call, `FALLBACK_RESCAN_DELAYS`). The scan at the connection stays: it starts the
+  backend's read of the server.
+- A setup started within 20 s of a clean lost its jobs folder ("Install record": `cp: cannot create regular file
+  '/run/agents-tray-remote/jobs/update.sh'`; Retry sets it up): fixed on the main branch; walks wait 30 s after a clean.
+- Retry shows "Enter the password again to retry." twice, under the box and as the step's error, as WinUI does (R7).
+- A capture right after a click can catch GTK's 200 ms check-box animation (an unticked box still filled).
+- The real walk's helper scripts (the root steps, the checkpoints) stay outside the repository; their shape: the
+  harness's sandbox with a terminal app set that keeps the caller's environment, a throwaway sudo login, checkpoints at
+  which root pauses the service user's Mutagen agent, commits in its copy, drops SSH on the loopback for both
+  families, answers an agent's question through the service user's tmux, makes the part look older.
 
 ### R10, first part — done 2026-12-12
 

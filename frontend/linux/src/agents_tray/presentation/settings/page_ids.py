@@ -17,6 +17,7 @@ class SettingsPageId(enum.Enum):
     SUBSCRIPTIONS = "subscriptions"
     VERSIONS = "versions"
     CONFIGURATIONS = "configurations"
+    MACHINES = "machines"
     LAUNCH = "launch"
     METHOD = "method"
     FOLDERS = "folders"

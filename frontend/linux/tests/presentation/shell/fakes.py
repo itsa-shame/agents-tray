@@ -120,6 +120,7 @@ class ScriptedBackend(RemoteBackend):
         self.reconnected = Signal()
         self.calls: list[tuple[str, Params]] = []
         self.answers: dict[str, Answer] = {}
+        self.machines = api.MachinesApi(self._call)
         self.sessions = api.SessionsApi(self._call)
         self.subscriptions = api.SubscriptionsApi(self._call)
         self.settings = api.SettingsApi(self._call)
@@ -231,10 +232,16 @@ class FakeDialogs:
         return self.confirm_answer
 
     async def choose(
-        self, owner: object, title: str, cancel: str, destruction: str | None, buttons: Sequence[str]
+        self,
+        owner: object,
+        title: str,
+        cancel: str,
+        destruction: str | None,
+        buttons: Sequence[str],
+        message: str = "",
     ) -> str | None:
         self.questions.append(
-            Question(owner, title, "", "", cancel, destruction, tuple(buttons), held=self._host.holding > 0)
+            Question(owner, title, message, "", cancel, destruction, tuple(buttons), held=self._host.holding > 0)
         )
         return self.choose_answer
 
@@ -248,6 +255,8 @@ class FakePlatform:
         self.picks: list[tuple[object | None, str, bool]] = []
         self.chord: KeyChord | None = None
         self.cancelled = 0
+        self.file_answer: str | None = None
+        self.file_picks: list[tuple[object | None, bool]] = []
 
     async def focus_session(self, pid: int) -> bool:
         self.focused.append(pid)
@@ -258,6 +267,10 @@ class FakePlatform:
     async def pick_folder(self, owner: object | None, initial: str) -> str | None:
         self.picks.append((owner, initial, self._host.holding > 0))
         return self.pick_answer
+
+    async def pick_file(self, owner: object | None) -> str | None:
+        self.file_picks.append((owner, self._host.holding > 0))
+        return self.file_answer
 
     async def record_hotkey(self) -> KeyChord | None:
         return self.chord

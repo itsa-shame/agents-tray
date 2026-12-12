@@ -10,11 +10,13 @@ import asyncio
 import dataclasses
 from collections.abc import Callable, Coroutine, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 
 from agents_tray.domain import config as config_rules
 from agents_tray.domain import installations
 from agents_tray.domain.hotkeys import KeyChord
+from agents_tray.events import Event
 from agents_tray.presentation.card.models import AccountRow
 from agents_tray.presentation.settings.page_ids import TerminalSetting
 from agents_tray.presentation.settings.view_model import SettingsViewModel
@@ -26,14 +28,27 @@ from agents_tray.protocol.models import (
     AgentKind,
     AppConfig,
     BackendInfo,
+    CleanData,
+    FolderResolution,
+    FolderState,
     HelperInstallOutcome,
+    HostKeyOffer,
     InstallMethod,
     Language,
     LaunchAppsSnapshot,
     LaunchHelperState,
+    Machine,
+    MachineProbe,
+    MachineProgress,
+    MachineRunOutcome,
+    PublicKeyFile,
     SeedItem,
+    ServerScan,
     ServerSettings,
+    SessionsSnapshot,
     SettingsDraft,
+    SetupLogin,
+    SetupRequest,
     SwitchBlock,
     SwitchPlan,
     SwitchPlanUnsupported,
@@ -44,6 +59,7 @@ from agents_tray.protocol.rpc import BackendError, BackendErrorCode
 
 HOME = "/home/user"
 DATA_DIR = "/home/user/.local/share/AgentsTray"
+NOW = datetime(2026, 11, 17, 12, 0, tzinfo=UTC)
 
 
 async def settle() -> None:
@@ -86,6 +102,8 @@ def tile(
     is_default: bool = False,
     can_remove: bool = True,
     plan_name: str = "",
+    machine_id: str | None = None,
+    machine_name: str = "",
 ) -> AccountRow:
     return AccountRow(
         id=account_id,
@@ -98,6 +116,8 @@ def tile(
         updated_text="",
         agent=agent,
         plan_name=plan_name,
+        machine_id=machine_id,
+        machine_name=machine_name,
     )
 
 
@@ -136,6 +156,8 @@ class FakeSettingsActions:
         default_factory=lambda: HelperInstallOutcome(state=LaunchHelperState.INSTALLED, restart_needed=True)
     )
     _chord: asyncio.Future[KeyChord | None] | None = None
+    progress: Event[MachineProgress] = field(default_factory=Event[MachineProgress])
+    this_build: str = "1.0.0+test"
 
     def named(self, name: str) -> list[tuple[object, ...]]:
         """The arguments of each call of `name`, in order."""
@@ -158,8 +180,8 @@ class FakeSettingsActions:
         await asyncio.sleep(0)
         return self.folder
 
-    async def rename_account(self, account_id: str, name: str) -> str | None:
-        self.calls.append(("rename_account", (account_id, name)))
+    async def rename_account(self, machine_id: str | None, account_id: str, name: str) -> str | None:
+        self.calls.append(("rename_account", (machine_id, account_id, name)))
         await asyncio.sleep(0)
         return self.rename_error
 
@@ -167,25 +189,28 @@ class FakeSettingsActions:
         self.calls.append(("remove_account", (row,)))
         await asyncio.sleep(0)
 
-    async def add_account(self, name: str, token: str) -> str | None:
-        self.calls.append(("add_account", (name, token)))
+    async def add_account(self, machine_id: str | None, name: str, token: str) -> str | None:
+        self.calls.append(("add_account", (machine_id, name, token)))
         await asyncio.sleep(0)
         return self.add_error
 
-    async def seed_choices(self, agent: AgentKind) -> tuple[SeedItem, ...]:
+    async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
+        self.calls.append(("seed_choices", (machine_id, agent)))
         await asyncio.sleep(0)
         return self.seeds
 
-    async def add_folder_account(self, agent: AgentKind, name: str, items: Sequence[SeedItem]) -> str | None:
-        self.calls.append(("add_folder_account", (agent, name, tuple(items))))
+    async def add_folder_account(
+        self, machine_id: str | None, agent: AgentKind, name: str, items: Sequence[SeedItem]
+    ) -> str | None:
+        self.calls.append(("add_folder_account", (machine_id, agent, name, tuple(items))))
         await asyncio.sleep(0)
         return self.add_error
 
-    def open_setup_token(self) -> None:
-        self.calls.append(("open_setup_token", ()))
+    def open_setup_token(self, machine_id: str | None) -> None:
+        self.calls.append(("open_setup_token", (machine_id,)))
 
-    def sign_in(self, agent: AgentKind) -> None:
-        self.calls.append(("sign_in", (agent,)))
+    def sign_in(self, machine_id: str | None, agent: AgentKind) -> None:
+        self.calls.append(("sign_in", (machine_id, agent)))
 
     def open_data_folder(self) -> None:
         self.calls.append(("open_data_folder", ()))
@@ -214,19 +239,20 @@ class FakeSettingsActions:
         if self._chord is not None:
             self.press(None)
 
-    async def scan_versions(self) -> VersionsSnapshot:
+    async def scan_versions(self, machine_id: str | None) -> VersionsSnapshot:
         self.scans += 1
+        self.calls.append(("scan_versions", (machine_id,)))
         await asyncio.sleep(0)
         return self.snapshot
 
-    async def version_feed(self, agent: AgentKind, refresh: bool) -> AgentFeed:
-        self.calls.append(("version_feed", (agent, refresh)))
+    async def version_feed(self, machine_id: str | None, agent: AgentKind, refresh: bool) -> AgentFeed:
+        self.calls.append(("version_feed", (machine_id, agent, refresh)))
         await asyncio.sleep(0)
         if self.feed_error is not None:
             raise BackendError(BackendErrorCode.NETWORK, self.feed_error)
         return self.feeds[agent]
 
-    async def cached_version_feed(self, agent: AgentKind) -> AgentFeed | None:
+    async def cached_version_feed(self, machine_id: str | None, agent: AgentKind) -> AgentFeed | None:
         await asyncio.sleep(0)
         return None
 
@@ -237,19 +263,20 @@ class FakeSettingsActions:
     def switch_version(self, install: AgentInstall, version: str) -> None:
         self.calls.append(("switch_version", (install, version)))
 
-    def pin_version(self, agent: AgentKind, version: str) -> None:
-        self.calls.append(("pin_version", (agent, version)))
+    def pin_version(self, machine_id: str | None, agent: AgentKind, version: str) -> None:
+        self.calls.append(("pin_version", (machine_id, agent, version)))
 
-    async def install_methods(self, agent: AgentKind) -> tuple[InstallMethod, ...]:
+    async def install_methods(self, machine_id: str | None, agent: AgentKind) -> tuple[InstallMethod, ...]:
+        self.calls.append(("install_methods", (machine_id, agent)))
         await asyncio.sleep(0)
         return self.methods.get(agent, ())
 
-    async def plan_install(self, agent: AgentKind, method: InstallMethod) -> SwitchPlan:
+    async def plan_install(self, machine_id: str | None, agent: AgentKind, method: InstallMethod) -> SwitchPlan:
         await asyncio.sleep(0)
         return self.install_plan
 
-    def install_agent(self, agent: AgentKind, method: InstallMethod) -> None:
-        self.calls.append(("install_agent", (agent, method)))
+    def install_agent(self, machine_id: str | None, agent: AgentKind, method: InstallMethod) -> None:
+        self.calls.append(("install_agent", (machine_id, agent, method)))
 
     async def plan_uninstall(self, install: AgentInstall) -> SwitchPlan:
         await asyncio.sleep(0)
@@ -262,6 +289,86 @@ class FakeSettingsActions:
     async def apply_freezes(self, choices: VersionChoices) -> None:
         self.calls.append(("apply_freezes", (choices,)))
         await asyncio.sleep(0)
+
+    async def apply_server_versions(self, machine_id: str, choices: VersionChoices) -> None:
+        self.calls.append(("apply_server_versions", (machine_id, choices)))
+        await asyncio.sleep(0)
+
+    # The Machines page's actions: recorded; the setup calls are not used by the settings' tests.
+
+    async def host_key(self, address: str, port: int) -> HostKeyOffer:
+        raise NotImplementedError
+
+    async def trust_host_key(self, address: str, port: int, fingerprint: str) -> HostKeyOffer:
+        raise NotImplementedError
+
+    async def public_keys(self) -> tuple[PublicKeyFile, ...]:
+        raise NotImplementedError
+
+    async def create_key(self) -> PublicKeyFile:
+        raise NotImplementedError
+
+    async def probe(self, login: SetupLogin) -> MachineProbe:
+        raise NotImplementedError
+
+    async def set_up(self, run: str, session: str, request: SetupRequest) -> MachineRunOutcome:
+        raise NotImplementedError
+
+    async def update_machine(self, run: str, machine_id: str) -> MachineRunOutcome:
+        raise NotImplementedError
+
+    async def clean_machine(
+        self, run: str, machine_id: str | None, session: str | None, data: CleanData
+    ) -> MachineRunOutcome:
+        raise NotImplementedError
+
+    async def cancel_run(self, run: str) -> bool:
+        return False
+
+    def end_session(self, session: str) -> None:
+        self.calls.append(("end_session", (session,)))
+
+    async def rename_machine(self, machine_id: str, name: str) -> str | None:
+        self.calls.append(("rename_machine", (machine_id, name)))
+        await asyncio.sleep(0)
+        return None
+
+    async def remove_machine(self, machine: Machine) -> None:
+        self.calls.append(("remove_machine", (machine.id,)))
+        await asyncio.sleep(0)
+
+    async def pick_key_file(self) -> str | None:
+        return None
+
+    def open_add_machine(self) -> None:
+        self.calls.append(("open_add_machine", ()))
+
+    def open_clean(self, machine: Machine) -> None:
+        self.calls.append(("open_clean", (machine.id,)))
+
+    async def map_folder(self, machine_id: str) -> None:
+        self.calls.append(("map_folder", (machine_id,)))
+        await asyncio.sleep(0)
+
+    async def unmap_folder(self, folder: FolderState) -> None:
+        self.calls.append(("unmap_folder", (folder.local_folder,)))
+        await asyncio.sleep(0)
+
+    async def set_folder_ignores(self, folder: FolderState, ignores: Sequence[str]) -> str | None:
+        self.calls.append(("set_folder_ignores", (folder.local_folder, tuple(ignores))))
+        await asyncio.sleep(0)
+        return None
+
+    async def resolve_folder(self, folder: FolderState, resolution: FolderResolution) -> None:
+        self.calls.append(("resolve_folder", (folder.local_folder, resolution)))
+        await asyncio.sleep(0)
+
+    async def exchange_folder(self, folder: FolderState) -> None:
+        self.calls.append(("exchange_folder", (folder.local_folder,)))
+        await asyncio.sleep(0)
+
+    def open_folder(self, folder: str | None) -> None:
+        self.calls.append(("open_folder", (folder,)))
 
 
 @dataclass
@@ -287,12 +394,35 @@ def open_settings(
     return Opened(view_model, fake, closes)
 
 
+def scan_of(
+    installed: Sequence[AgentKind] = (AgentKind.CLAUDE,),
+    signed_in: Sequence[AgentKind] = (),
+    servers: Sequence[ServerScan] = (),
+) -> SessionsSnapshot:
+    """The card's last scan as the settings read it: what is installed and signed in here and on each server."""
+    return SessionsSnapshot(
+        sessions=(),
+        usage={},
+        recent=(),
+        recent_folders=(),
+        detailed=False,
+        now=NOW,
+        installed=tuple(installed),
+        signed_in=tuple(signed_in),
+        servers=tuple(servers),
+    )
+
+
 def show(
     opened: Opened,
     config: AppConfig | None = None,
     tiles: Sequence[AccountRow] = (MAIN, WORK),
     installed: Sequence[AgentKind] = (AgentKind.CLAUDE,),
     signed_in: Sequence[AgentKind] = (),
+    *,
+    servers: Sequence[ServerScan] = (),
+    server_settings: Sequence[ServerSettings] = (),
 ) -> None:
     """The card hands the settings the backend's state and its tiles (CardSettings.apply)."""
-    opened.view_model.apply(State(config if config is not None else saved_config()), tiles, installed, signed_in)
+    state = State(config if config is not None else saved_config(), servers=tuple(server_settings))
+    opened.view_model.apply(state, tiles, scan_of(installed, signed_in, servers))

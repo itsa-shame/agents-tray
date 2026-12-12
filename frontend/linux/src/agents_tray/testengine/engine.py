@@ -11,7 +11,7 @@ from agents_tray.testengine.driver import AppPort, UiDriver
 from agents_tray.testengine.element_props import element_props
 from agents_tray.testengine.errors import EngineError, RpcErrorCode
 from agents_tray.testengine.finder import find
-from agents_tray.testengine.journal import ActionJournal, JournalEntry, JournalOrigin
+from agents_tray.testengine.journal import HIDDEN_TEXT, ActionJournal, JournalEntry, JournalOrigin
 from agents_tray.testengine.options import EngineOptions
 from agents_tray.testengine.rpc_params import UiTarget
 from agents_tray.testengine.shell import EngineShell
@@ -64,7 +64,9 @@ class Engine[N]:
             do(node)
         await self.driver.next_turn()
         after = element_props(tree, node)
-        self.journal_action(action, args, before, after)
+        # A password box reports `isEmpty`, never its text: what was typed into it is not journaled either.
+        journaled = {**args, "text": HIDDEN_TEXT} if action == "fill" and "isEmpty" in before else args
+        self.journal_action(action, journaled, before, after)
         return after
 
     def ensure_actionable(self, node: N, action: str) -> None:

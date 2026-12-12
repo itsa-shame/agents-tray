@@ -1,7 +1,8 @@
 """Runs the tray app (UI/Common/Shell/TrayController.cs): one card window (hidden until the tray icon is clicked), a
 refresh every 10 s (2 s while the card is open), the tray icon and its menu, theme changes, the exit.
 
-The card's menus are in controller_menus.py, the history and settings windows in controller_panels.py.
+The card's menus are in controller_menus.py, the history and settings windows in controller_panels.py, remote agents'
+machines and windows in controller_machines.py.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from agents_tray.protocol.rpc import BackendError
 from agents_tray.startup import StartupOptions
 from agents_tray.ui.card.page import CardPage
 from agents_tray.ui.controller_launch import LaunchMethodsLink
+from agents_tray.ui.controller_machines import MachinesLink
 from agents_tray.ui.controller_menus import CardMenus
 from agents_tray.ui.controller_panels import Panels
 from agents_tray.ui.dialogs import AdwDialogs
@@ -115,6 +117,7 @@ class TrayController:
         self.tips = TipLayer(theme)
         self.panels = Panels(self)
         self.card_menus = CardMenus(self)
+        self.machines = MachinesLink(self)
         self._launch: LaunchMethodsLink | None = None
         self.folders: FolderMappings | None = None
         shell.card.connect("notify::is-active", self._on_active_changed)
@@ -154,6 +157,7 @@ class TrayController:
         folders = FolderMappings(backend)
         self.folders = folders
         folders.changed.connect(self._on_folders_changed)
+        self.machines.start()
         backend.state.changed.connect(self._on_state_changed)
         self.shell.tray_activated.connect(self._toggle_card)
         self.shell.tray_menu_requested.connect(self._tray_menu_soon)
@@ -239,6 +243,10 @@ class TrayController:
 
     @property
     def picker_owner(self) -> object | None:
+        """A picker belongs to the Add machine window while it is the active one (its key file), else to the settings
+        window while it is open, else to the card."""
+        if self.machines.add_window_active:
+            return self.machines.add_window
         return self.panels.settings_window or self.shell.card
 
     def dialog_owner(self) -> object:
@@ -276,8 +284,12 @@ class TrayController:
 
     # Inside.
 
-    def _installed_agents(self) -> Sequence[AgentKind]:
+    def installed_agents(self) -> Sequence[AgentKind]:
+        """The agents the last scan found here (every agent until the first scan)."""
         return self.last.installed if self.last is not None else agents.ALL
+
+    def _installed_agents(self) -> Sequence[AgentKind]:
+        return self.installed_agents()
 
     def _close_settings(self) -> None:
         if self.model is not None:
@@ -324,6 +336,7 @@ class TrayController:
             self.model.apply(self.last, self.backend.state)
         self._update_tray_icon(force=True)
         self.panels.rename()
+        self.machines.retext()
         spawn(self._refresh(), _log, "refresh")
 
     def _on_folders_changed(self) -> None:
@@ -333,6 +346,10 @@ class TrayController:
         self.model.folder_mappings = self.folders.folders
         if self.last is not None:
             self.model.apply(self.last, self.backend.state)
+
+    def refresh_now(self) -> None:
+        """A scan before the timer's next one (a server just connected: its agents and subscriptions)."""
+        spawn(self._refresh(), _log, "refresh")
 
     async def _refresh(self) -> None:
         if self._refreshing or self._exiting or self.backend is None or self.model is None:

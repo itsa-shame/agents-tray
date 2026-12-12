@@ -52,10 +52,17 @@ class AdwDialogs:
         return await _ask(dialog, owner) == _ACCEPT
 
     async def choose(
-        self, owner: object, title: str, cancel: str, destruction: str | None, buttons: Sequence[str]
+        self,
+        owner: object,
+        title: str,
+        cancel: str,
+        destruction: str | None,
+        buttons: Sequence[str],
+        message: str = "",
     ) -> str | None:
-        """The chosen button's text; `cancel` when dismissed, as MAUI's action sheet answers."""
-        dialog = Adw.AlertDialog(heading=title)
+        """The chosen button's text; `cancel` when dismissed, as MAUI's action sheet answers. `message`: what the
+        choice is about, under the title (Unmap's question)."""
+        dialog = Adw.AlertDialog(heading=title, body=message)
         dialog.add_response(_CANCEL, cancel)
         ids = {f"button-{index}": text for index, text in enumerate(buttons)}
         for response, text in ids.items():

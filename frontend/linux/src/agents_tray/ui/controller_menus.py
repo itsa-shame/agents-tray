@@ -71,7 +71,7 @@ class CardMenus:
             tile.agent,
             tile.key,
             lambda choice: actions.set_subscription_launch(tile.agent, tile.id, choice, tile.machine_id),
-            lambda: controller.panels.show_methods_of(tile.agent, tile.id),
+            lambda: controller.panels.show_methods_of(tile.agent, tile.key),
         )
 
     def _show(self, menu: Sequence[MenuEntry], in_history: bool = False) -> None:
@@ -94,7 +94,11 @@ class CardMenus:
         signed_in = last.signed_in if last is not None else (AgentKind.CLAUDE,)
         self._show(
             tray_menus.add_subscription(
-                installed, signed_in, model.start_add, controller.panels.show_add_folder, actions.sign_in
+                installed,
+                signed_in,
+                model.start_add,
+                controller.panels.show_add_folder,
+                lambda agent: actions.sign_in(None, agent),
             )
         )
 

@@ -74,7 +74,7 @@ class TilesPart(SettingsBase):
         """The selected row, else the first one: the colours always belong to a row."""
         if self._selected_tile_id is not None and self._tile(self._selected_tile_id) is not None:
             return self._selected_tile_id
-        return self._tiles[0].id if self._tiles else None
+        return self._tiles[0].key if self._tiles else None
 
     def show_all_tiles(self) -> None:
         """ "Show all": every hidden tile shown, drafted."""
@@ -108,9 +108,9 @@ class TilesPart(SettingsBase):
     def _showing_all(self, current: SettingsDraft) -> SettingsDraft:
         looks: Mapping[str, TileLook] = current.tiles if current.tiles is not None else tile_looks.NONE
         for tile in self._tiles:
-            look = self._shown_look(tile.id)
+            look = self._shown_look(tile.key)
             if look.hidden:
-                looks = tile_looks.with_look(looks, tile.id, dataclasses.replace(look, hidden=False))
+                looks = tile_looks.with_look(looks, tile.key, dataclasses.replace(look, hidden=False))
         return dataclasses.replace(current, tiles=looks)
 
     def _change_tile(self, account_id: str, look: TileLook) -> None:
@@ -149,18 +149,18 @@ class TilesPart(SettingsBase):
             ),
         )
         selected_tile = self._tile(selected) if selected is not None else None
-        self._set("tile_background_label", t.tile_background_for(selected_tile.name) if selected_tile else "")
+        self._set("tile_background_label", t.tile_background_for(selected_tile.list_name) if selected_tile else "")
         self.changed("has_tile_rows", "has_no_tile_rows", "has_selected_tile_row", "can_show_all_tiles")
 
     def _tile_row(self, tile: AccountRow, selected: str | None) -> TileSettingsRow:
-        look = self._shown_look(tile.id)
+        look = self._shown_look(tile.key)
         return TileSettingsRow(
-            id=tile.id,
-            name=tile.name,
+            id=tile.key,
+            name=tile.list_name,
             agent=tile.agent,
             agent_name=agents.display_name(tile.agent),
             is_shown=not look.hidden,
             color=look.color,
-            is_selected=tile.id == selected,
-            is_match=keys.tile(tile.id) in self._match.keys,
+            is_selected=tile.key == selected,
+            is_match=keys.tile(tile.key) in self._match.keys,
         )

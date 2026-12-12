@@ -73,12 +73,12 @@ def test_the_page_reads_pass_through_to_the_installations_area() -> None:
         for method, value in answers.items():
             shell.backend.answers[method] = returns(value)
 
-        assert await shell.actions.scan_versions() == snapshot
-        assert await shell.actions.version_feed(AgentKind.CODEX, True) == FEED
-        assert await shell.actions.cached_version_feed(AgentKind.CODEX) is None
+        assert await shell.actions.scan_versions(None) == snapshot
+        assert await shell.actions.version_feed(None, AgentKind.CODEX, True) == FEED
+        assert await shell.actions.cached_version_feed(None, AgentKind.CODEX) is None
         assert await shell.actions.plan_switch(CODEX, "0.170.0") == PLAN
-        assert await shell.actions.install_methods(AgentKind.CLAUDE) == (InstallMethod.NATIVE, InstallMethod.NPM)
-        assert await shell.actions.plan_install(AgentKind.CLAUDE, InstallMethod.NATIVE) == PLAN
+        assert await shell.actions.install_methods(None, AgentKind.CLAUDE) == (InstallMethod.NATIVE, InstallMethod.NPM)
+        assert await shell.actions.plan_install(None, AgentKind.CLAUDE, InstallMethod.NATIVE) == PLAN
         assert await shell.actions.plan_uninstall(CODEX) == PLAN
 
         sent: list[tuple[str, Params]] = shell.backend.calls
@@ -96,7 +96,7 @@ def test_install_opens_a_terminal_and_tells_why_it_did_not_open() -> None:
     async def scenario() -> None:
         shell = make_shell()
         shell.backend.answers[api.LAUNCH_INSTALL] = returns(LaunchOutcomeFailed(error="no terminal"))
-        shell.actions.install_agent(AgentKind.CODEX, InstallMethod.NPM)
+        shell.actions.install_agent(None, AgentKind.CODEX, InstallMethod.NPM)
         await settle()
 
         assert shell.backend.calls == [(api.LAUNCH_INSTALL, {"agent": "codex", "method": "npm"})]
@@ -151,9 +151,9 @@ def test_a_switch_moves_a_pinned_version_along_once_the_terminal_opened() -> Non
 def test_pin_version_keeps_a_version_the_semantic_way_or_none() -> None:
     async def scenario() -> None:
         shell = make_shell(make_config(versions={AgentKind.CLAUDE: AgentVersionPref(install=CLAUDE.executable)}))
-        shell.actions.pin_version(AgentKind.CLAUDE, "v2.1.330")
+        shell.actions.pin_version(None, AgentKind.CLAUDE, "v2.1.330")
         await settle()
-        shell.actions.pin_version(AgentKind.CODEX, "latest")
+        shell.actions.pin_version(None, AgentKind.CODEX, "latest")
         await settle()
 
         assert _prefs(shell.backend) == [

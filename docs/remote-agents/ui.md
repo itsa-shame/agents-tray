@@ -244,3 +244,40 @@ model). Views in `Sources/AgentsTrayApp/Machines/`, `Folders/`, `Settings/Machin
 - Terminals opened for a server (sign-in, setup-token, attach) come from the backend; nothing new in the clients.
 - The Windows client copies the CLI's `mutagen-ssh\ssh.exe` and `scp.exe` beside its Debug build (the build fails
   without either); macOS and Linux have no shim to copy (the backend writes sh scripts).
+
+## The Linux client (R9)
+
+The same screens, ids and texts in `frontend/linux` (Python, GTK 4 + libadwaita): view models and helpers in
+`presentation/machines/`, `presentation/folders/`, `presentation/card/view_model_machines.py` (+ `recent_places.py`),
+`presentation/settings/vm_machines.py`, the shell's `agent_actions_machines.py` and `agent_actions_folders.py`; views in
+`ui/machines/`, `ui/folders/`, `ui/settings/pages_machines.py` and `machine_select.py`; the windows in
+`ui/controller_machines.py`. Where Linux differs, and why:
+
+- The three windows are libadwaita windows (`PanelWindow`, named `add-machine`, `clean-machine`, `folder-review`) that
+  GNOME places, as it does the settings and the history: the client cannot place a window on Wayland.
+- The password is a `Gtk.PasswordEntry` without its peek icon; the test engine reports a password box's `isEmpty`, never
+  its text, and journals a fill of it as `(hidden)`.
+- A selectable text (the fingerprint, git's rules, a run's output) is left out of the keyboard's focus chain and drops
+  its selection when it loses the focus a click gave it: GTK selects such a text whole when the focus passes through
+  it, which showed the fingerprint highlighted. Each Add machine step puts the focus on what it asks for (Address,
+  Trust, Check, Set up); the review on Copy and start.
+- A select with nothing to offer (the Agent select of a server not connected yet) is blank, as WinUI's is: GTK's box
+  would show its own "(None)" in the system's language. Sync now keeps its whole text; the copy's path beside it wraps.
+- A server that becomes connected starts a scan at once (it starts the backend's read of the server; the answer that
+  brings the server's agents raises `state.changed`, on which the card scans again) instead of waiting for the timer's
+  next one (10 s with the card closed). For a backend that does not raise it yet, `_fallback_rescans` in
+  `ui/controller_machines.py` scans twice more, 1 s and 3 s later: one edit removes it.
+- The test engine reports what the specs compare as WinUI's engine does: a card button's `kind` (`Accent`, `Standard`,
+  …; Update is `Accent` while the server part needs it), the password box's `type` as `PasswordBox`; it fills a
+  multi-line box (own patterns, a `Gtk.TextView`) through its buffer and reads it as the box's `text`.
+- Unmap's question is an `Adw.AlertDialog` with the question's text under its title and three responses (Delete the
+  copy as the destructive one, Keep the copy, Cancel), as the client's other questions.
+- The card's attaching ring is a `Gtk.Spinner`; the detached mark and the server mark are the same stroke icons
+  (`design/icons.py`: `SERVER`, `DETACHED`, `PENDING`).
+- No `--screenshots` run on Linux: the `linux-remote-*.png` images are the test engine's captures of the windows in a
+  sandbox against the harness's fake server (made-up data: build box at 203.0.113.10).
+
+![machines](../screenshots/linux-remote-machines-dark.png) ![folder](../screenshots/linux-remote-folder-dark.png)
+![card](../screenshots/linux-remote-card-dark.png) ![unreachable](../screenshots/linux-remote-card-unreachable-dark.png)
+![access](../screenshots/linux-remote-add-access-dark.png) ![check](../screenshots/linux-remote-add-check-ru.png)
+![review](../screenshots/linux-remote-review-dark.png) ![clean](../screenshots/linux-remote-clean-done-ru.png)

@@ -18,7 +18,9 @@ if not Gtk.init_check():
 from agents_tray.testengine.driver import SelectOutcome  # noqa: E402
 from agents_tray.testengine.gtk.driver import GtkDriver  # noqa: E402
 from agents_tray.testengine.gtk.tree import GtkTree, automation_id  # noqa: E402
-from agents_tray.ui.automation import tag_model  # noqa: E402
+from agents_tray.ui.automation import state_of, tag_model  # noqa: E402
+from agents_tray.ui.controls import ButtonKind, CardButton  # noqa: E402
+from agents_tray.ui.settings.controls import DoubleTap  # noqa: E402
 from agents_tray.ui.widgets import on_click  # noqa: E402
 
 
@@ -84,3 +86,65 @@ def test_a_drop_down_takes_an_option_by_its_value() -> None:
 
     assert driver.select(drop_down, "Русский") is SelectOutcome.LISTED
     assert drop_down.get_selected() == 1
+
+
+def test_a_password_box_reads_as_winuis_password_box_empty_or_not_never_its_text() -> None:
+    tree = make_tree()
+    driver = GtkDriver(tree)
+    box = Gtk.PasswordEntry()
+
+    assert tree.facts(box).type_name == "PasswordBox"
+    assert tree.facts(box).state["isEmpty"] is True
+    driver.fill(box, "made-up secret", False)
+    facts = tree.facts(box)
+    assert facts.state["isEmpty"] is False
+    assert facts.text is None
+
+
+def test_enter_after_a_fill_runs_the_boxs_activate_handler() -> None:
+    driver = GtkDriver(make_tree())
+    entry = Gtk.Entry()
+    submitted: list[str] = []
+
+    def on_activate(box: Gtk.Entry) -> None:
+        submitted.append(box.get_text())
+
+    entry.connect("activate", on_activate)
+
+    driver.fill(entry, "builder", True)
+
+    assert submitted == ["builder"]
+
+
+def test_a_multi_line_box_is_filled_and_read_through_its_buffer() -> None:
+    tree = make_tree()
+    driver = GtkDriver(tree)
+    patterns = Gtk.TextView()
+
+    driver.fill(patterns, "*.log\n!keep.log", True)
+
+    buffer = patterns.get_buffer()
+    assert buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False) == "*.log\n!keep.log"
+    assert tree.facts(patterns).text == "*.log\n!keep.log"
+
+
+def test_a_card_button_reports_its_kind_and_takes_another() -> None:
+    button = CardButton(ButtonKind.STANDARD, text="Update")
+    assert state_of(button)["kind"] == "Standard"
+
+    button.set_kind(ButtonKind.ACCENT)
+
+    assert state_of(button)["kind"] == "Accent"
+    assert button.has_css_class(ButtonKind.ACCENT.value)
+    assert not button.has_css_class(ButtonKind.STANDARD.value)
+    assert state_of(CardButton(ButtonKind.ICON_ACCENT))["kind"] == "IconAccent"
+
+
+def test_a_tap_right_after_a_double_click_starts_no_new_one() -> None:
+    taps = DoubleTap()
+
+    assert not taps.is_double("build-box")
+    assert taps.is_double("build-box")
+    # The double click's own last press, then the next single tap a moment later: neither renames again.
+    assert not taps.is_double("build-box")
+    assert not taps.is_double("build-box")
