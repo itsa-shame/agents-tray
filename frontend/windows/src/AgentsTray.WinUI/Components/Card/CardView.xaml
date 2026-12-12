@@ -5,8 +5,8 @@
   launch line ("New agent", its arrow opens the "new agent in…" folder menu), subscriptions (SubscriptionsView), active
   sessions (their number in the header), recent sessions ("History" in the header), and a footer with the gear for the
   settings. Opened downward from a tray at the top of the screen (OpensDownward), the rows move and the sections
-  reverse (ReversibleStack), each with its divider on the far side. The add-subscription panel takes the content's
-  place. The same layout as the MAUI client's CardPage.
+  reverse (ReversibleStack), each with its divider on the far side. Adding a subscription opens its own window
+  (AddSubscriptionView).
 -->
 <UserControl x:Class="AgentsTray.WinUI.Components.Card.CardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -270,38 +270,6 @@
                     </Grid>
                 </controls:ReversibleStack>
             </Grid>
-
-            <!-- Add a subscription from a claude setup-token token. -->
-            <StackPanel Visibility="{x:Bind ViewModel.Adding, Mode=OneWay}" Padding="{StaticResource SectionInset}">
-                <TextBlock Text="{x:Bind ViewModel.T.AddTitle, Mode=OneWay}" Style="{StaticResource TypeSubtitle}" />
-                <TextBlock Text="{x:Bind ViewModel.T.AddHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
-                           Margin="0,12,0,0" />
-                <TextBlock Text="{x:Bind ViewModel.T.AddName, Mode=OneWay}" Style="{StaticResource TypeBody}"
-                           Margin="0,16,0,4" />
-                <TextBox x:Name="NameBox" Text="{x:Bind ViewModel.AccountName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                         MaxLength="32" Style="{StaticResource Field}"
-                         AutomationProperties.AutomationId="card-add-name" />
-                <Grid Margin="0,12,0,4">
-                    <TextBlock Text="{x:Bind ViewModel.T.AddToken, Mode=OneWay}" Style="{StaticResource TypeBody}" />
-                    <controls:CardButton Kind="Text" Text="{x:Bind ViewModel.T.AddGetToken, Mode=OneWay}"
-                                         HorizontalAlignment="Right" AutomationProperties.AutomationId="card-add-get-token"
-                                         Command="{x:Bind ViewModel.GetTokenCommand}" />
-                </Grid>
-                <PasswordBox Password="{x:Bind ViewModel.AccountToken, Mode=TwoWay}"
-                             AutomationProperties.AutomationId="card-add-token" />
-                <TextBlock Text="{x:Bind ViewModel.AddError, Mode=OneWay}"
-                           Visibility="{x:Bind ViewModel.HasAddError, Mode=OneWay}"
-                           AutomationProperties.AutomationId="card-add-error" Style="{StaticResource TypeWrap}"
-                           Foreground="{StaticResource CriticalBrush}" Margin="0,12,0,0" />
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,20,0,0">
-                    <controls:CardButton Kind="Accent" Text="{x:Bind ViewModel.T.AddButton, Mode=OneWay}"
-                                         AutomationProperties.AutomationId="card-add-confirm"
-                                         Command="{x:Bind ViewModel.ConfirmAddCommand}" MinWidth="96" />
-                    <controls:CardButton Kind="Standard" Text="{x:Bind ViewModel.T.Cancel, Mode=OneWay}"
-                                         AutomationProperties.AutomationId="card-add-cancel"
-                                         Command="{x:Bind ViewModel.CancelAddCommand}" MinWidth="96" />
-                </StackPanel>
-            </StackPanel>
         </Grid>
     </Grid>
 </UserControl>

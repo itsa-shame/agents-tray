@@ -132,19 +132,6 @@ public sealed partial class SettingsViewModel
             ? tile
             : null;
 
-    /// <summary>
-    ///     The card's "+" → Codex or Antigravity once its main subscription is signed in: the agents page with its form
-    ///     open.
-    /// </summary>
-    public void BeginAddFolder(AgentKind agent)
-    {
-        SelectPage(SettingsPageId.Subscriptions);
-        _subsMachine = null;
-        _agentType = agent;
-        _selectedRowKey = null;
-        StartAddFolder(agent);
-    }
-
     /// <summary>Esc in the settings: stops a rename or an add in progress first. True when there was one.</summary>
     public bool CancelEditing()
     {

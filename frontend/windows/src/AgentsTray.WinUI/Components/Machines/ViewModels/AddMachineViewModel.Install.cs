@@ -22,9 +22,15 @@ public sealed partial class AddMachineViewModel
         get => _succeeded;
         private set
         {
-            if (Set(ref _succeeded, value)) Raise(nameof(CanRetry));
+            if (!Set(ref _succeeded, value)) return;
+
+            Raise(nameof(CanRetry));
+            Raise(nameof(CanContinue));
         }
     }
+
+    /// <summary>Inside another flow, once the server is set up: Next goes on there with it.</summary>
+    public bool CanContinue => IsEmbedded && Succeeded && _added is not null;
 
     public string DoneText
     {
@@ -39,6 +45,10 @@ public sealed partial class AddMachineViewModel
     public ICommand RetryCommand { get; }
     public ICommand CloseCommand { get; }
 
+    /// <summary>Next after the setup inside another flow (<see cref="CanContinue" />).</summary>
+    public ICommand ContinueCommand { get; }
+
+    private Domain.Config.Machines.Machine? _added;
     private string _doneText = "";
     private bool _succeeded;
 
@@ -68,10 +78,17 @@ public sealed partial class AddMachineViewModel
         }
 
         Run.End(outcome.Failure);
+        _added = outcome.Succeeded ? outcome.Machine : null;
         Succeeded = outcome.Succeeded;
         DoneText = outcome.Succeeded ? Texts.Fill(T.SetUpDone, outcome.Machine?.Name ?? name) : "";
         Raise(nameof(CanRetry));
+        Raise(nameof(CanContinue));
         if (outcome.Machine is { } machine) MachineAdded?.Invoke(this, machine);
+    }
+
+    private void Continue()
+    {
+        if (CanContinue && _added is { } machine) _embedding?.Continue(machine);
     }
 
     private async Task CancelRunAsync()

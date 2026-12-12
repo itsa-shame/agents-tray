@@ -15,6 +15,7 @@ servers laid over it: `Common/Shell/Demo/DemoMachines.cs`) and live beside the R
 |---|---|
 | Settings › Machines | `Components/Machines/MachinesPage.xaml`, `ViewModels/MachinesViewModel(.Folders).cs`, `MachineRow`, `FolderRow` |
 | Add machine | `Components/Machines/AddMachineView.xaml`, `ViewModels/AddMachineViewModel(.Server, .Access, .Check, .Install).cs` |
+| Add subscription | `Components/Subscriptions/AddSubscriptionView.xaml`, `ViewModels/AddSubscriptionViewModel(.Machine, .Install, .Form).cs`, `Helpers/WizardMachines.cs`; Add machine inside it through `Machines/ViewModels/AddMachineEmbedding.cs` |
 | A run's steps | `Components/Machines/RunStepsView.xaml`, `ViewModels/RunViewModel.cs`, `RunStepRow.cs`, `Helpers/RunSteps.cs`, `Models/RunStep.cs` |
 | Clean | `Components/Machines/CleanMachineView.xaml` (+ `CleanWindowView.xaml`), `ViewModels/CleanMachineViewModel.cs` |
 | Folder review | `Components/Folders/FolderReviewView.xaml`, `ViewModels/FolderReviewViewModel.cs` |
@@ -22,7 +23,7 @@ servers laid over it: `Common/Shell/Demo/DemoMachines.cs`) and live beside the R
 | Words for kinds | `Components/Machines/Helpers/MachineStates.cs`, `ProbeFindings.cs`, `ExistingInstallChoices.cs`; `Components/Folders/Helpers/FolderStates.cs`, `IgnoreLines.cs`; `Resources/Texts.Machines.cs`, `Texts.Folders.cs` |
 | The card | `Components/Card/ViewModels/CardViewModel.Machines.cs`, `Models/AccountRow.cs`, `SessionRow.cs`, `Helpers/CardRows.cs`, `FolderMarks.cs`, `CardView.xaml`, `SubscriptionsView.xaml` |
 | Settings' machine select | `Components/Settings/ViewModels/SettingsViewModel.Machines.cs`, `.Subscriptions.cs`, `.Versions.cs` |
-| Shell | `Common/Shell/AgentActions.Machines.cs`, `AgentActions.Folders.cs`, `TrayController.Machines.cs` (the windows), `TrayController.Screenshots.Machines.cs` |
+| Shell | `Common/Shell/AgentActions.Machines.cs`, `AgentActions.Folders.cs`, `TrayController.Machines.cs` (the windows), `TrayController.Subscriptions.cs` (Add subscription), `TrayController.Screenshots.Machines.cs`, `TrayController.Screenshots.Subscriptions.cs` |
 
 Each view model is plain .NET (no XAML types) and has unit tests in `AgentsTray.WinUI.Tests` (`Components/Machines`,
 `Components/Folders`, `Components/Card/ServerRowsTests`, `Resources/RemoteTextsTests`): port them with the code.
@@ -156,6 +157,59 @@ detail `add-machine-error`; Back `add-machine-back`. Closing the window (Esc, ×
 session (`machines.endSession`) and empties the password box; a run in progress keeps the window (Esc does nothing) and
 goes on in the backend if the window is closed by its ×.
 
+## Add subscription (window `add-subscription`)
+
+![machine](../screenshots/add-subscription-dark.png) ![new server](../screenshots/add-subscription-server-dark.png)
+![token](../screenshots/add-subscription-token-dark.png)
+
+Opened for one agent by the card's "+" and by the tray menu's **Add subscription ▸**: both list Claude, Codex and
+Antigravity whatever is installed ("Claude…", ids `menu-item:claude`, `codex`, `antigravity`). One window at a time: the
+same agent's request brings it forward, another agent's replaces it unless a new server's setup runs there. Opening it
+hides the card. The title is `AddClaudeSubscription` / `AddCodexSubscription` / `AddAntigravitySubscription`. While it
+is open the shell scans as often as for an open card (2 s) and gives it every scan and every `machines.changed`
+(`Show(MachineFacts)`): the waits below end on what a scan shows.
+
+The header (`add-subscription-steps`, items `add-subscription-step:<step>` with `model.IsCurrent`, `model.IsDone`)
+shows the path the choice takes, numbered along it:
+
+| Path | Steps |
+|---|---|
+| the agent is there | Machine → Subscription |
+| the agent is missing there | Machine → Agent ("Install Codex") → Subscription |
+| a new server | Machine → Server → HostKey → Access → Check → Install → Subscription |
+
+| Step | Elements | Calls | Ids |
+|---|---|---|---|
+| Machine | `MachineStepHelp`; a radio row each: **This computer (host)** (`ThisComputerOption`; `ThisComputer` before the machines are read), each stored server by name, **A new server…** (`NewServerOption`); under each a detail: the agent there (`AgentThere`, `AgentMissing`, or `ReadingMachine` while the scan has not said), for a server after its address (`user@host[:port] · …`); a server that is not connected is disabled with `MachineNotConnected`'s reason; the new server's `NewServerNote`. Until the person picks one, the first available machine with the agent is chosen, else this computer. Next is enabled for a new server, or for a machine that can be asked and whose agents are known | none | `add-subscription-machine:<id>` (`local` for this computer), `add-subscription-new-server`, `add-subscription-next` |
+| Agent | `InstallAgentIntro` (the agent, the place: `OnThisComputer` / `OnMachine`); `InstallField`; the methods as radio rows (the first `InstallRecommended`, as Settings › Installations offers them: `InstallPicks`); the line under them (`InstallCommandHelp` with the command, or why it cannot run); **Install…**; then `WaitingForInstall` until the scan finds the agent there, and the window goes on by itself. Install can be pressed again. `ReadingInstallMethods` while they are read; `InstallMethodsFailed` (with the detail) or `InstallNoMethod` | `installations.installMethods`, `installations.planInstall`, `launch.install` (a terminal; a server's through `ssh -t`) | `add-subscription-install-intro`, `add-subscription-method:<InstallMethod>`, `add-subscription-install-help`, `add-subscription-install` |
+| Server … Install | Add machine's own view model and view inside the window (`AddMachineEmbedding`): its header hidden (this window's names the steps), Back on Server returns to Machine, the window's agent ticked and disabled with `AgentRequiredNote`, and after "build box is set up." **Next** goes on to the subscription (Settings › Machines does not open). Everything else as in Add machine (U5–U9, U21): the password box, the session, Close / Cancel, Esc doing nothing while the setup runs. The steps are kept while the person goes back to Machine and returns; once the server is set up they are not (it is a stored server then) | Add machine's | Add machine's (`add-machine-*`), plus `add-machine-required-agent`, `add-machine-continue` |
+| Subscription | first, while a server connects or its part of the scan has not come: `WaitingForMachine`. Then **Claude**: `AddHelp`, on a server `TokenOnServerNote`, Name, Token (a password box), **Get a token…**, the form's error, **Add**. **Codex / Antigravity signed in there**: the folder form (the agent's help, Antigravity's warning, Name, what to copy), **Add and sign in**. **Not signed in there**: `SignInIntro`, **Sign in**, then `WaitingForSignIn` until the scan sees the login, then `SignedInDone` and the last button reads Close. A subscription added closes the window (the card shows its tile) | `subscriptions.addWithToken`, `launch.setupToken`, `subscriptions.seedChoices`, `subscriptions.addWithFolder` (then its sign-in), a sign-in's `launch.launch` — each with the machine | `add-subscription-name`, `-token`, `-get-token`, `-token-note`, `-token-error`; `add-subscription-folder-name`, `-folder-warning`, `-folder-error`, `seed:<key>`; `add-subscription-sign-in-intro`, `-sign-in`, `-signed-in`; `add-subscription-add` |
+
+The bottom row: **Back** (`add-subscription-back`; from Agent and Subscription to Machine), the step's action (Next,
+Install…, Add / Add and sign in, Sign in) and **Cancel** / **Close** (`add-subscription-close`). The busy line with a
+ring is `add-subscription-busy`, a step's error with its detail `add-subscription-error`. Closing the window ends a new
+server's unused session and empties its password box, as Add machine's close does, and drops the token typed.
+
+Decisions taken with it (the user's: a window with steps; a missing agent installed from the window; the tray menu's
+entry the same window; every agent in "+"):
+
+| # | Choice | Why |
+|---|---|---|
+| U22 | A **window of its own** with Add machine's size; a new server's steps are **Add machine's view model and view** inside it (`AddMachineEmbedding`), this window drawing the header for the whole path | One implementation of the setup's rules, texts and ids; the person sees one path from the agent to the subscription |
+| U23 | "+" and the tray menu list **every agent**; the Machine step says where each is installed, and a missing one is **installed from the window** (this computer as a server) with the method Settings › Installations would pick | Adding a subscription for an agent that is only on a server, or nowhere yet, needs no detour through the settings |
+| U24 | Signed in means **the scan's signed-in list** of that machine (Claude always); a main tile does not count | The main Codex and Antigravity tiles show before their sign-in (SUB-22): the old "+" read the scan too |
+| U25 | The card's **inline Claude form is removed**; the tray menu's **Add subscription ▸** opens the same window; the card hides when it opens | One place to add a subscription for any machine; the card is a flyout and the window takes the focus |
+| U26 | A **subscription added closes the window**; a **sign-in** shows its result and waits for Close; the setup's **Next** is the only way from a new server to its subscription | The terminal of a sign-in may still be finishing; a new server's result is worth reading before going on |
+| U27 | While the window is open the scan runs **every 2 s** (an open card's rate) | Its waits (an install, a sign-in, a server connecting) end on a scan |
+
+In the Windows client: `Components/Subscriptions/` (`AddSubscriptionView.xaml`, `ViewModels/AddSubscriptionViewModel(.Machine,
+.Install, .Form).cs`, `MachineOption`, `MethodOption`, `WizardStepItem`, `Helpers/WizardMachines.cs`,
+`Models/MachineFacts.cs`, `AddSubscriptionStep.cs`, `SubscriptionForm.cs`), `Components/Machines/ViewModels/AddMachineEmbedding.cs`,
+`Components/Settings/Helpers/InstallPicks.cs` (the methods and the command, shared with Installations), the shell's
+`TrayController.Subscriptions.cs` and `TrayMenus.AddSubscription`, the texts in `Resources/Texts.Subscriptions.cs`;
+tests in `AgentsTray.WinUI.Tests/Components/Subscriptions`. The e2e page object is
+`e2e/pages/subscriptions/add-subscription-window.ts` (its `server` is the Add machine page object over this window).
+
 ## Clean (window `clean-machine`)
 
 ![clean](../screenshots/remote-clean-dark.png) ![done](../screenshots/remote-clean-done-dark.png)
@@ -198,6 +252,7 @@ Every text is in `Strings.resx` / `Strings.ru.resx` under the key named here; `T
 | `FolderProblemText(FolderProblem)` | `FolderProblemDownload` … `FolderProblemHistoryWaits` (a scan / transition problem names its path, a diverged one its ref) |
 | `ConflictText(FolderConflictKind)` | `ConflictBothChanged`, `ConflictBothCreated`, `ConflictKindsDiffer`, `ConflictOther` |
 | `RefusalText(FolderRefusal, detail)` | `RefusalFolderMissing`, `RefusalLineEndingsNeeded`, `RefusalUncommittedChanges`, `IgnoreInvalid`, `RefusalGitFailed` |
+| `AddSubscriptionFor(agent)` | the window's title per agent (`Texts.Subscriptions.cs` holds the window's other texts) |
 | `ConflictCount(n)` | `ConflictsOne`, `ConflictsFew`, `ConflictsMany` (Russian plurals) |
 | `Formatting.Size(bytes)` | `SizeBytes`, `SizeKilobytes`, `SizeMegabytes`, `SizeGigabytes` (decimal units, a comma in Russian) |
 
@@ -242,6 +297,10 @@ model). Views in `Sources/AgentsTrayApp/Machines/`, `Folders/`, `Settings/Machin
   (macOS `NSSecureTextField`, GTK `Gtk.PasswordEntry` without its peek icon).
 - The key file picker: an open panel (macOS) / `Gtk.FileDialog` (Linux), starting in `~/.ssh`.
 - Terminals opened for a server (sign-in, setup-token, attach) come from the backend; nothing new in the clients.
+- Add subscription: port `AddSubscriptionViewModel` (machine, install, embedded Add machine, form) with its tests; Add
+  machine's own model and view go inside the window unchanged but for `AddMachineEmbedding` (no header of its own, Back
+  on Server, the agent locked, Next after the setup). The card's inline Claude form goes; "+" and the tray menu list
+  every agent. The same ids and texts (`Texts.Subscriptions.cs`'s keys).
 - The Windows client copies the CLI's `mutagen-ssh\ssh.exe` and `scp.exe` beside its Debug build (the build fails
   without either); macOS and Linux have no shim to copy (the backend writes sh scripts).
 

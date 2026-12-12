@@ -2190,4 +2190,70 @@
   <data name="ResumeNotMapped" xml:space="preserve">
     <value>The session's folder {0} is not kept in step with a folder on this computer any more: map it again on the Machines page to resume the session from here.</value>
   </data>
+  <data name="StepMachine" xml:space="preserve">
+    <value>Machine</value>
+  </data>
+  <data name="StepAgent" xml:space="preserve">
+    <value>Install {0}</value>
+  </data>
+  <data name="StepSubscription" xml:space="preserve">
+    <value>Subscription</value>
+  </data>
+  <data name="MachineStepHelp" xml:space="preserve">
+    <value>Which machine the {0} subscription is for. A server keeps its own subscriptions, and its agents run there.</value>
+  </data>
+  <data name="NewServerOption" xml:space="preserve">
+    <value>A new server…</value>
+  </data>
+  <data name="NewServerNote" xml:space="preserve">
+    <value>A Debian or Ubuntu server set up over SSH, with {0} on it</value>
+  </data>
+  <data name="AgentThere" xml:space="preserve">
+    <value>{0} is installed</value>
+  </data>
+  <data name="AgentMissing" xml:space="preserve">
+    <value>{0} is not installed: the next step installs it</value>
+  </data>
+  <data name="ReadingMachine" xml:space="preserve">
+    <value>Reading what is installed…</value>
+  </data>
+  <data name="OnThisComputer" xml:space="preserve">
+    <value>on this computer</value>
+  </data>
+  <data name="OnMachine" xml:space="preserve">
+    <value>on {0}</value>
+  </data>
+  <data name="InstallAgentIntro" xml:space="preserve">
+    <value>{0} is not installed {1}. Install runs the command below {1} in a terminal; the window goes on once {0} is found.</value>
+  </data>
+  <data name="ReadingInstallMethods" xml:space="preserve">
+    <value>Reading how {0} can be installed…</value>
+  </data>
+  <data name="WaitingForInstall" xml:space="preserve">
+    <value>Waiting for {0} to appear {1}…</value>
+  </data>
+  <data name="InstallMethodsFailed" xml:space="preserve">
+    <value>Could not read how {0} can be installed.</value>
+  </data>
+  <data name="InstallNoMethod" xml:space="preserve">
+    <value>{0} has no install method {1}: install it by hand, then go back and choose the machine again.</value>
+  </data>
+  <data name="TokenOnServerNote" xml:space="preserve">
+    <value>The subscription is kept {0}, in the server's own list; Get a token… runs claude setup-token there.</value>
+  </data>
+  <data name="SignInIntro" xml:space="preserve">
+    <value>{0} is not signed in {1} yet: this adds its main subscription. Sign in runs the sign-in {1} in a terminal; finish it in the browser.</value>
+  </data>
+  <data name="WaitingForSignIn" xml:space="preserve">
+    <value>Waiting for the sign-in in the terminal…</value>
+  </data>
+  <data name="SignedInDone" xml:space="preserve">
+    <value>{0} is signed in {1}.</value>
+  </data>
+  <data name="WaitingForMachine" xml:space="preserve">
+    <value>Waiting for {0} to connect…</value>
+  </data>
+  <data name="AgentRequiredNote" xml:space="preserve">
+    <value>{0} stays ticked: the new subscription needs it.</value>
+  </data>
 </root>

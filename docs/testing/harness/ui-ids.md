@@ -18,8 +18,9 @@ needs carries one.
 - Composite controls (`CardButton`, `SelectBox`, `RadioRow`) take the id on the control itself; the engine finds the
   tap inside it. Parts with no id of their own are never targets.
 - Renaming an id changes the specs that use it in the same commit.
-- Windows are named after their page: `card`, `history`, `settings`, and remote agents' `add-machine`, `clean-machine`,
-  `folder-review` (`VisualTree.WindowName`; the Windows client registers them in `OpenWindows`).
+- Windows are named after their page: `card`, `history`, `settings`, `add-subscription`, and remote agents'
+  `add-machine`, `clean-machine`, `folder-review` (`VisualTree.WindowName`; the Windows client registers them in
+  `OpenWindows`).
 
 ## Ids
 
@@ -33,12 +34,19 @@ needs carries one.
 | card | `tile:<subscription id>` | a subscription's tile, icon or list row (`tile:main`, `tile:codex`, `tile:antigravity`…; `model`: `Row.Id`, `Row.Name`, `Row.Plan`, `Row.PlanName`, `Row.IsDefault`, `Row.LaunchName`, `Row.Tooltip`, `IsSelected`, `RingsText`); a click picks its agent for New agent |
 | card | `details:<subscription id>` | the selected tile's details (name, plan, configuration, the windows with their resets; `texts`) |
 | card | `card-launch-name` | the launch line's name (`Claude · Main · Plan`) |
-| card | `card-add-subscription`, `card-view-menu` | "+" and the view button over the tiles |
-| card | `card-add-name`, `card-add-token`, `card-add-get-token`, `card-add-error`, `card-add-confirm`, `card-add-cancel` | Claude's form in the card ("+" → Claude) |
+| card | `card-add-subscription`, `card-view-menu` | "+" (a menu of the three agents, each opening the Add subscription window) and the view button over the tiles |
 | card, history | `recent:<session id>` | a finished session's row in Recent (card) and the session history, with its buttons `resume` (card) and `pin` (shown while hovered), and in the history `open`, the row's text, whose click resumes (`model`: `Row.Title`, `Row.IsPinned`…) |
 | history | `history-search`, `history-loading`, `history-results` | the query box; "Reading sessions…"; the rows' container |
 | history | `history-tab:<folder>` | a folder's tab; `history-tab:all` is All |
 | card, history | `menu-item:<id>` | a row of a menu the app draws, by its entry's `MenuCommand.Id` (the "+" menu: `claude`, `codex`, `antigravity`) |
+| add-subscription | `add-subscription-steps`, `add-subscription-step:<AddSubscriptionStep>` | the header and a step of the path (`Machine`, `Agent`, `Server`, `HostKey`, `Access`, `Check`, `Install`, `Subscription`; `model`: `IsCurrent`, `IsDone`) |
+| add-subscription | `add-subscription-machine:<machine id>` (`local` for this computer), `add-subscription-new-server`, `add-subscription-next` | Machine: the rows (`model`: `Value`, `Text`, `Detail`, `IsChecked`, `IsEnabled`; the new server's `Value` is `+new`) and Next |
+| add-subscription | `add-subscription-install-intro`, `add-subscription-method:<InstallMethod>`, `add-subscription-install-help`, `add-subscription-install` | Agent: the agent's install where it is missing |
+| add-subscription | `add-subscription-name`, `add-subscription-token`, `add-subscription-get-token`, `add-subscription-token-note`, `add-subscription-token-error` | Subscription: Claude's token |
+| add-subscription | `add-subscription-folder-name`, `add-subscription-folder-warning`, `add-subscription-folder-error`, `seed:<item>` | Subscription: another Codex or Antigravity folder |
+| add-subscription | `add-subscription-sign-in-intro`, `add-subscription-sign-in`, `add-subscription-signed-in` | Subscription: the main subscription's sign-in and its result |
+| add-subscription | `add-subscription-add`, `add-subscription-back`, `add-subscription-close`, `add-subscription-busy`, `add-subscription-error` | Add (or Add and sign in), Back, Cancel / Close, the wait or call on its way, the step's problem |
+| add-subscription | the `add-machine-*` ids below, `add-machine-required-agent`, `add-machine-continue` | a new server's steps inside the window: Add machine's own controls, the agent ticked for good, Next after the setup |
 | settings | `settings-close` | close (×) in the header |
 | settings | `settings-search` | search field |
 | settings | `settings-nav:<SettingsPageId>` | a page in the tree (window) or tabs (card) |

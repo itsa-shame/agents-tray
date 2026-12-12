@@ -9,12 +9,13 @@ import { MachinesPage } from '../pages/settings/machines-page';
 import { MethodPage } from '../pages/settings/method-page';
 import { SettingsWindow } from '../pages/settings/settings-window';
 import { SubscriptionsPage } from '../pages/settings/subscriptions-page';
+import { AddSubscriptionWindow } from '../pages/subscriptions/add-subscription-window';
 import { harnessTest } from './harness';
 
 /**
  * The app's windows and settings pages as page objects bound to the test's app. Each is only a handle: nothing opens
- * until the test calls its `open()` (the card: a click on the tray icon; the settings: the tray menu); remote agents'
- * windows of their own (Add machine, Clean, a folder's review) open from the screens that ask for them.
+ * until the test calls its `open()` (the card: a click on the tray icon; the settings: the tray menu); the windows of
+ * their own (Add subscription, Add machine, Clean, a folder's review) open from the screens that ask for them.
  */
 export interface PageFixtures {
   card: CardWindow;
@@ -26,6 +27,7 @@ export interface PageFixtures {
   method: MethodPage;
   machines: MachinesPage;
   addMachine: AddMachineWindow;
+  addSubscription: AddSubscriptionWindow;
   cleanMachine: CleanMachineWindow;
   folderReview: FolderReviewWindow;
 }
@@ -40,6 +42,7 @@ export const test = harnessTest.extend<PageFixtures>({
   method: async ({ app }, use) => use(new MethodPage(app)),
   machines: async ({ app }, use) => use(new MachinesPage(app)),
   addMachine: async ({ app }, use) => use(new AddMachineWindow(app)),
+  addSubscription: async ({ app }, use) => use(new AddSubscriptionWindow(app)),
   cleanMachine: async ({ app }, use) => use(new CleanMachineWindow(app)),
   folderReview: async ({ app }, use) => use(new FolderReviewWindow(app)),
 });

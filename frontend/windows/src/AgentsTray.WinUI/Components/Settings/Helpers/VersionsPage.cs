@@ -33,7 +33,9 @@ public static class VersionsPage
         var (canSwitch, switchHelp) = Switch(selected, target, input.Plan, t);
         var frozen = input.DraftFreeze ?? input.Freeze.IsFrozen;
         var drift = Drift(input, tray);
-        var install = installs.IsEmpty ? Install(input) : InstallPick.None;
+        var install = installs.IsEmpty
+            ? InstallPicks.Pick(input.InstallMethods, input.InstallChoice, input.InstallPlan, t)
+            : InstallPick.None;
         var (canUninstall, uninstallHelp) = Uninstall(selected, input.UninstallPlan, t);
         var view = new VersionsPageView(
             !installs.IsEmpty,
@@ -71,31 +73,6 @@ public static class VersionsPage
             SwitchPlan.RemoveFiles remove => (true, t.FormatWith(t.UninstallRemovesHelp, remove.Display)),
             SwitchPlan.Unsupported blocked => (false, t.UninstallBlockText(blocked.Reason, blocked.Tool)),
             _ => (false, "")
-        };
-    }
-
-    /// <summary>
-    ///     An agent without installs: the methods to install it with (its own installer marked as recommended), the picked one
-    ///     (else the first), and the line under them: the command it runs in a terminal, or why it cannot.
-    /// </summary>
-    private static InstallPick Install(VersionsPageInput input)
-    {
-        if (input.InstallMethods is not { Count: > 0 } methods || input.InstallPlan is not { } plan)
-            return InstallPick.None;
-
-        var t = input.T;
-        var options = methods
-            .Select((method, index) => new InstallOption(method,
-                index == 0 ? t.FormatWith(t.InstallRecommended, t.MethodName(method)) : t.MethodName(method)))
-            .ToList();
-        var picked = input.InstallChoice is { } chosen && methods.Contains(chosen) ? chosen : methods[0];
-        return plan(picked) switch
-        {
-            SwitchPlan.Run run => new InstallPick(options, picked, true,
-                t.FormatWith(t.InstallCommandHelp, run.Display)),
-            SwitchPlan.Unsupported blocked => new InstallPick(options, picked, false,
-                t.SwitchBlockText(blocked.Reason, blocked.Tool)),
-            _ => new InstallPick(options, picked, false, "")
         };
     }
 
@@ -176,14 +153,5 @@ public static class VersionsPage
             now == pinned) return ("", null, null);
 
         return (input.T.FormatWith(input.T.FrozenDrift, pinned, now), pinned, now);
-    }
-
-    private sealed record InstallPick(
-        IReadOnlyList<InstallOption> Options,
-        InstallMethod? Method,
-        bool CanInstall,
-        string Help)
-    {
-        public static readonly InstallPick None = new([], null, false, "");
     }
 }

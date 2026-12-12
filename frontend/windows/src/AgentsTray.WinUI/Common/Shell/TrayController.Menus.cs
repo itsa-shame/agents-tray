@@ -13,12 +13,9 @@ internal sealed partial class TrayController
     /// <summary>Hooks the card's menu requests; called once the card exists.</summary>
     private void WireCard()
     {
-        _viewModel.AddingChanged += (_, _) => ResizeLater();
         _viewModel.SettingsRequested += (_, _) => ShowSettings();
         _viewModel.InstallationsRequested += (_, _) => ShowSettingsPage(SettingsPageId.Versions);
-        _viewModel.AddMenuRequested += (_, _) => ShowCardMenu(
-            TrayMenus.AddSubscription(_last?.Installed ?? AgentKinds.All, _last?.SignedIn ?? [AgentKind.Claude],
-                () => _viewModel.StartAddCommand.Execute(null), ShowAddFolder, agent => _actions.SignIn(null, agent)));
+        _viewModel.AddMenuRequested += (_, _) => ShowCardMenu(TrayMenus.AddSubscription(OpenAddSubscriptionWindow));
         _viewModel.ViewMenuRequested += (_, _) => ShowCardMenu(
             TrayMenus.SubscriptionViews(_state.Texts, _viewModel.TileMode, _viewModel.ChooseView,
                 _viewModel.HiddenTileCount, _viewModel.ShowAllTiles, ShowTileSettings));
@@ -40,13 +37,6 @@ internal sealed partial class TrayController
     private void ShowTileSettings()
     {
         ShowSettingsPage(SettingsPageId.Tiles);
-    }
-
-    /// <summary>A Codex or Antigravity subscription's form lives in the settings (agents page).</summary>
-    private void ShowAddFolder(AgentKind agent)
-    {
-        ShowSettings();
-        _viewModel.Settings.BeginAddFolder(agent);
     }
 
     /// <summary>The arrow next to "New agent": the folders to start the selected tile's agent in.</summary>

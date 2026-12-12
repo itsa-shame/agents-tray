@@ -14,6 +14,7 @@ using AgentsTray.WinUI.Common.Platform;
 using AgentsTray.WinUI.Components.Card.Helpers;
 using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Card.ViewModels;
+using AgentsTray.WinUI.Components.Subscriptions.ViewModels;
 using AgentsTray.WinUI.Resources;
 using Microsoft.Extensions.Logging;
 
@@ -29,7 +30,7 @@ public sealed partial class AgentActions(
     ICardHost host,
     IDialogs dialogs,
     ILoggerFactory loggers)
-    : ICardActions
+    : ICardActions, IAddSubscriptionActions
 {
     private Texts T => State.Texts;
 

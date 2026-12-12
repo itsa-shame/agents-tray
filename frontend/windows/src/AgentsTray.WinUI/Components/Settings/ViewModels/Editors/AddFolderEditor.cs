@@ -96,11 +96,17 @@ public sealed class AddFolderEditor : ObservableObject
     public void Reset(AgentKind agent, Texts texts, IReadOnlyList<SeedChoice> choices)
     {
         Agent = agent;
-        _texts = texts.FolderForm(agent);
         Name = "";
         Error = null;
         Choices = choices;
         Raise(nameof(Agent));
+        ShowTexts(texts);
+    }
+
+    /// <summary>The language changed: the agent's texts in it, the name and the choices kept.</summary>
+    public void ShowTexts(Texts texts)
+    {
+        _texts = texts.FolderForm(Agent);
         Raise(nameof(Title));
         Raise(nameof(Help));
         Raise(nameof(Warning));

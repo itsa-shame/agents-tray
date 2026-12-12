@@ -5,6 +5,14 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 
 ## Next release — version and date are set when it is tagged
 
+### Adding a subscription
+
+- "+" on the card and the tray menu's **Add subscription ▸** list Claude, Codex and Antigravity, installed or not, and
+  open the **Add subscription** window: first the machine — this computer, a server, or a new server, whose setup
+  (Add machine's steps) runs in the same window with the agent ticked — then, where the agent is missing, its install
+  in a terminal, then the subscription there: Claude's setup token, another Codex or Antigravity folder, or the main
+  subscription's sign-in, which the window waits to see. The form that took the card's place is gone.
+
 ### Agents on a server
 
 - An agent can run on a Debian 12+ or Ubuntu 22.04+ server (x64, arm64) reached over SSH: its CLI, its sign-in and

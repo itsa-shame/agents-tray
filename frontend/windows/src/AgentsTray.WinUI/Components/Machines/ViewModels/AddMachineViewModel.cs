@@ -95,7 +95,18 @@ public sealed partial class AddMachineViewModel : ObservableObject
 
     public bool HasErrorDetail => ErrorDetail.Length > 0;
 
-    public bool CanGoBack => !IsBusy && Step is not AddMachineStep.Server and not AddMachineStep.Install;
+    /// <summary>Back: to the step before; on the Server step only inside another flow (its step before).</summary>
+    public bool CanGoBack => !IsBusy && Step switch
+    {
+        AddMachineStep.Server => IsEmbedded,
+        AddMachineStep.Install => false,
+        _ => true
+    };
+
+    /// <summary>The steps run inside another flow (<see cref="AddMachineEmbedding" />), which draws the step header.</summary>
+    public bool IsEmbedded => _embedding is not null;
+
+    public bool ShowStepHeader => !IsEmbedded;
 
     public ICommand BackCommand { get; }
 
@@ -106,6 +117,7 @@ public sealed partial class AddMachineViewModel : ObservableObject
     public event EventHandler<Domain.Config.Machines.Machine>? MachineAdded;
 
     private readonly IMachinesActions _actions;
+    private readonly AddMachineEmbedding? _embedding;
     private string _busyText = "";
     private string? _error;
     private string _errorDetail = "";
@@ -115,11 +127,15 @@ public sealed partial class AddMachineViewModel : ObservableObject
     private Texts _texts;
 
     /// <param name="agentsHere">The agents installed on this computer: the ones the form offers to install, ticked.</param>
-    public AddMachineViewModel(IMachinesActions actions, Texts texts, IReadOnlyList<AgentKind> agentsHere)
+    /// <param name="embedding">The flow the steps run inside; null for the Add machine window of its own.</param>
+    public AddMachineViewModel(IMachinesActions actions, Texts texts, IReadOnlyList<AgentKind> agentsHere,
+        AddMachineEmbedding? embedding = null)
     {
         _actions = actions;
         _texts = texts;
+        _embedding = embedding;
         _chosenAgents = agentsHere.Count > 0 ? agentsHere.ToHashSet() : [AgentKind.Claude];
+        if (embedding is not null) _chosenAgents.Add(embedding.RequiredAgent);
         Run = new RunViewModel(texts);
         BackCommand = new RelayCommand(GoBack);
         ChooseAuthCommand = new RelayCommand<SetupAuth>(ChooseAuth);
@@ -135,6 +151,7 @@ public sealed partial class AddMachineViewModel : ObservableObject
         CancelRunCommand = new RelayCommand(() => _ = CancelRunAsync());
         RetryCommand = new RelayCommand(() => _ = RetryAsync());
         CloseCommand = new RelayCommand(() => CloseRequested?.Invoke(this, EventArgs.Empty));
+        ContinueCommand = new RelayCommand(Continue);
         actions.Progress += Run.Apply;
         ShowAgents();
         RaiseSteps();
@@ -172,6 +189,12 @@ public sealed partial class AddMachineViewModel : ObservableObject
     private void GoBack()
     {
         if (!CanGoBack) return;
+
+        if (Step == AddMachineStep.Server)
+        {
+            _embedding?.Leave();
+            return;
+        }
 
         Step = Step switch
         {

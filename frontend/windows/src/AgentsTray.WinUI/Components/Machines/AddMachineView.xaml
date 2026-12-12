@@ -21,8 +21,9 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- The steps: "1 Server  2 Host key  3 Access  4 Check  5 Install". -->
+        <!-- The steps: "1 Server  2 Host key  3 Access  4 Check  5 Install"; inside another flow, that flow's header. -->
         <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Steps), Mode=OneWay}" Margin="{StaticResource WizardPadding}"
+                      Visibility="{x:Bind ViewModel.ShowStepHeader}"
                       AutomationProperties.AutomationId="add-machine-steps">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -198,11 +199,15 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="machinesvm:AgentChoice">
                                     <controls:RadioRow IsCheckBox="True" Text="{x:Bind Name}" IsChecked="{x:Bind IsChecked}"
+                                                       IsEnabled="{x:Bind IsEnabled}"
                                                        AutomationProperties.AutomationId="{x:Bind Id}"
                                                        Run="{x:Bind Toggle}" Parameter="{x:Bind machines:MachinesUi.AgentName(Agent)}" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <TextBlock Text="{x:Bind ViewModel.RequiredAgentNote, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                   Visibility="{x:Bind ViewModel.HasRequiredAgentNote}"
+                                   AutomationProperties.AutomationId="add-machine-required-agent" />
                         <Border Style="{StaticResource TreeForm}" AutomationProperties.AutomationId="add-machine-note">
                             <TextBlock Text="{x:Bind ViewModel.T.AgentsNote, Mode=OneWay}" Style="{StaticResource TypeWrap}" />
                         </Border>
@@ -317,6 +322,10 @@
                     <controls:CardButton Kind="Accent" AutomationProperties.AutomationId="add-machine-retry"
                                          Visibility="{x:Bind ViewModel.CanRetry, Mode=OneWay}"
                                          Text="{x:Bind ViewModel.T.Retry, Mode=OneWay}" Command="{x:Bind ViewModel.RetryCommand}"
+                                         MinWidth="{StaticResource FooterButtonWidth}" />
+                    <controls:CardButton Kind="Accent" AutomationProperties.AutomationId="add-machine-continue"
+                                         Visibility="{x:Bind ViewModel.CanContinue, Mode=OneWay}"
+                                         Text="{x:Bind ViewModel.T.Next, Mode=OneWay}" Command="{x:Bind ViewModel.ContinueCommand}"
                                          MinWidth="{StaticResource FooterButtonWidth}" />
                     <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="add-machine-close"
                                          Visibility="{x:Bind controls:Ui.Collapsed(ViewModel.Run.IsRunning), Mode=OneWay}"

@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.WinUI.Common.Platform;
 using AgentsTray.WinUI.Common.Shell;
@@ -5,7 +6,7 @@ using AgentsTray.WinUI.Resources;
 
 namespace AgentsTray.WinUI.Tests.Common.Shell;
 
-/// <summary>The folders menu: "Choose folder…" carries its id for the test engine and asks for a folder.</summary>
+/// <summary>The menus: "Choose folder…" carries its id for the test engine; "Add subscription" offers every agent.</summary>
 public class TrayMenusTests
 {
     [Fact]
@@ -22,5 +23,18 @@ public class TrayMenusTests
         Assert.Equal("choose-folder", TrayMenus.ChooseFolderId);
         Assert.Equal(Texts.For(Language.En).ChooseFolder, choose.Text);
         Assert.Equal(1, chosen);
+    }
+
+    [Fact]
+    public void Add_subscription_offers_every_agent_installed_or_not_each_opening_the_window_for_it()
+    {
+        var opened = new List<AgentKind>();
+
+        var menu = TrayMenus.AddSubscription(opened.Add).OfType<MenuCommand>().ToList();
+        foreach (var command in menu) command.Run();
+
+        Assert.Equal(["claude", "codex", "antigravity"], menu.Select(command => command.Id));
+        Assert.Equal(["Claude…", "Codex…", "Antigravity…"], menu.Select(command => command.Text));
+        Assert.Equal([AgentKind.Claude, AgentKind.Codex, AgentKind.Antigravity], opened);
     }
 }

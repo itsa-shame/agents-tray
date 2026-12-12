@@ -1,0 +1,73 @@
+using AgentsTray.Domain.Accounts;
+using AgentsTray.Domain.Agents;
+using AgentsTray.Domain.Installations;
+using AgentsTray.Domain.Processes;
+using AgentsTray.WinUI.Components.Subscriptions.ViewModels;
+
+namespace AgentsTray.WinUI.Tests.Components.Subscriptions;
+
+/// <summary>The Add subscription window's calls recorded and answered from what a test sets.</summary>
+internal sealed class FakeSubscriptionActions : IAddSubscriptionActions
+{
+    public string? AddError { get; set; }
+
+    public IReadOnlyList<InstallMethod> Methods { get; set; } = [InstallMethod.Native, InstallMethod.Npm];
+
+    public IReadOnlyList<SeedItem> Seeds { get; set; } = [new("config", "config.toml", false)];
+
+    public List<(string? Machine, string Name, string Token)> Tokens { get; } = [];
+
+    public List<(string? Machine, AgentKind Agent, string Name, int Items)> Folders { get; } = [];
+
+    public List<string?> SetupTokens { get; } = [];
+
+    public List<(string? Machine, AgentKind Agent)> SignIns { get; } = [];
+
+    public List<(string? Machine, AgentKind Agent, InstallMethod Method)> Installs { get; } = [];
+
+    public Task<string?> AddAccountAsync(string? machineId, string name, string token)
+    {
+        Tokens.Add((machineId, name, token));
+        return Task.FromResult(AddError);
+    }
+
+    public void OpenSetupToken(string? machineId)
+    {
+        SetupTokens.Add(machineId);
+    }
+
+    public void SignIn(string? machineId, AgentKind agent)
+    {
+        SignIns.Add((machineId, agent));
+    }
+
+    public Task<IReadOnlyList<SeedItem>> SeedChoicesAsync(string? machineId, AgentKind agent)
+    {
+        return Task.FromResult(Seeds);
+    }
+
+    public Task<string?> AddFolderAccountAsync(string? machineId, AgentKind agent, string name,
+        IReadOnlyCollection<SeedItem> items)
+    {
+        Folders.Add((machineId, agent, name, items.Count));
+        return Task.FromResult(AddError);
+    }
+
+    public Task<IReadOnlyList<InstallMethod>> InstallMethodsAsync(string? machineId, AgentKind agent)
+    {
+        return Task.FromResult(Methods);
+    }
+
+    public Task<SwitchPlan> PlanInstallAsync(string? machineId, AgentKind agent, InstallMethod method)
+    {
+        SwitchPlan plan = method == InstallMethod.Native
+            ? new SwitchPlan.Run(new ProcessStartSpec("sh", ["-c", "install.sh"], ProcessStartSpec.NoEnvironment, null))
+            : new SwitchPlan.Unsupported(SwitchBlock.ToolMissing, "npm");
+        return Task.FromResult(plan);
+    }
+
+    public void InstallAgent(string? machineId, AgentKind agent, InstallMethod method)
+    {
+        Installs.Add((machineId, agent, method));
+    }
+}

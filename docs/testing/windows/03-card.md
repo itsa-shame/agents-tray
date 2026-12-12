@@ -36,15 +36,15 @@ menu ([02-tray.md](02-tray.md)).
 **Expect:**
 - The card hides at once; the next click on the tray icon opens it again.
 
-### CARD-03 · Esc closes the card, an open form first
+### CARD-03 · Esc closes the card
 `P2` · `safe`
 
 1. Open the card; press Esc.
-2. Open the card; tray menu → **Add subscription…** (the Claude form opens in the card); press Esc; press Esc again.
+2. Open the card; "+" → **Claude…** (the Add subscription window opens); press Esc there.
 
 **Expect:**
 - Step 1: the card hides.
-- Step 2: the first Esc closes the form and shows the card's main view; the second hides the card.
+- Step 2: the card hides when the window opens; Esc closes the window (nothing is saved), and the card stays hidden.
 
 ### CARD-04 · "New agent" starts the selected tile's agent
 `P1` · `agent` `config`

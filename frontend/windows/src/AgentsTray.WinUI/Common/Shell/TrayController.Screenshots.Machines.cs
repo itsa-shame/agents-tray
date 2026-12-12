@@ -44,6 +44,7 @@ internal sealed partial class TrayController
         }
 
         SelectTileKey("main");
+        await CaptureAddSubscriptionAsync(folder, name, full, machines, DemoMachines.Scan(_last!, now));
         await CaptureMachinesPageAsync(folder, name, full);
         await CaptureAddMachineAsync(folder, name, full);
         if (full || name == "ru")

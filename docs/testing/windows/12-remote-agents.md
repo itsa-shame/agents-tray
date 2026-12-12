@@ -51,6 +51,8 @@ is played). What stays for a person is what only a real server, a real terminal 
 | REM-23 | ✅ `clean` | the real server's snapshot (accounts, packages, sudoers.d) |
 | REM-24 | ✅ `machines-page` | — |
 | REM-25 | ✅ `language` (Russian on the main path) | themes, 150 %, text cut or overlapping |
+| REM-26 | ✅ `add-subscription`: the server's row, the install path, Claude's form there | adding the token there: macOS and Linux only (real server backend; skipped on Windows) |
+| REM-27 | ✅ `add-subscription` | a real server's setup through the window |
 
 ## Settings › Machines
 
@@ -412,12 +414,54 @@ REM-09).
 - The machine, its tiles, its sessions and its folders leave the tray; on the server the `agents-tray` account and the
   copies stay (clean them with REM-23's Add machine route).
 
+## Add subscription with servers
+
+### REM-26 · A stored server in the Add subscription window
+`P2` · `account` `config`
+
+**Needs:** set-up server with Claude only (REM-07 with Codex unticked); a token from `claude setup-token` of a second
+account.
+
+1. Open the card; "+" → **Codex…**. Read build box's row; choose it.
+2. **Cancel**. "+" → **Claude…**; choose build box; **Next**. Read the step; click **Get a token…** and get a token
+   there; name it `Team`, paste it, **Add**.
+3. Make build box unreachable (stop its `sshd`, REM-20) and open "+" → **Claude…** again; then start `sshd`.
+
+**Expect:**
+- Step 1: build box's row reads "<login>@<server> · Codex is not installed: the next step installs it"; chosen, the
+  header shows "Machine, Install Codex, Subscription".
+- Step 2: "The subscription is kept on build box, in the server's own list; Get a token… runs claude setup-token there."
+  **Get a token…** opens a terminal running `ssh -t … claude setup-token` on the server. **Add** closes the window; a
+  "Team" tile with the server mark appears on the card; Settings › Subscriptions on build box lists it; this computer's
+  `accounts` has no `team` row.
+- Step 3: build box's row is greyed with "build box is not connected: unreachable" and cannot be chosen.
+
+### REM-27 · A new server set up from the Add subscription window
+`P2` · `system` `net` `config`
+
+**Needs:** **server** (not set up yet); Codex not signed in anywhere on it.
+
+1. Right-click the tray icon, **Add subscription ▸ Codex…** (with no agent on this computer the card offers only
+   Installations); choose **A new server…**; **Next**.
+2. Go through Server, Host key and Access (REM-02…REM-04), reading the agents; **Check the server**; **Set up**.
+3. When "build box is set up." shows, click **Next**.
+
+**Expect:**
+- The window's header lists "Machine, Server, Host key, Access, Check, Install, Subscription" and marks each step as it
+  goes; Add machine's own header is not shown; **Back** on Server returns to the machine step.
+- Access: **Codex** is ticked and greyed, with "Codex stays ticked: the new subscription needs it."; the other agents as
+  Add machine ticks them.
+- The setup installs Codex (its step in the run); Settings › Machines does not open by itself.
+- **Next** shows the Subscription step: "Waiting for build box to connect…" briefly, then "Codex is not signed in on
+  build box yet: …" with **Sign in**, which runs the sign-in on the server through `ssh -t` (REM-12).
+
 ## Look
 
 ### REM-25 · Russian, themes and scale
 `P2` · `safe`
 
-1. Switch the language to Русский; open Settings › Машины, Add machine's steps, Clean, the review.
+1. Switch the language to Русский; open Settings › Машины, Add machine's steps, the Add subscription window, Clean,
+   the review.
 2. Switch light / dark; set the display to 150 %.
 
 **Expect:**

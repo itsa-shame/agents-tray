@@ -18,20 +18,21 @@ test.describe('Subscriptions: a Claude token subscription', () => {
   test.use({ agents: ['claude'] });
 
   test('SUB-26 · a token subscription is added from the card, its token protected and given to its agent only',
-    cases('SUB-26', 'SUB-24', 'SUB-27'), async ({ card, hub, sandbox }) => {
+    cases('SUB-26', 'SUB-24', 'SUB-27'), async ({ addSubscription: wizard, card, hub, sandbox }) => {
       await card.open();
 
-      await test.step('"+" lists the installed agents only (as in SUB-28)', async () => {
-        await card.addSubscription.click();
-        await card.menuItem('claude').waitFor({ state: 'visible' });
-        expect(await card.menuItem('codex').query()).toBeNull();
-        expect(await card.menuItem('antigravity').query()).toBeNull();
-        await card.menuItem('claude').click();
-        await card.addForm.name.waitFor({ state: 'visible' });
+      await test.step('"+" → Claude: the window on this computer, where Claude is, then the token\'s form', async () => {
+        await card.addSubscriptionFor('claude');
+        await wizard.waitOpen();
+        expect(await wizard.path()).toEqual(['Machine', 'Subscription']);
+        await wizard.next.click();
+        await wizard.waitForStep('Subscription');
+        await wizard.name.waitFor({ state: 'visible' });
+        expect((await wizard.tokenNote.query())?.visible ?? false).toBe(false);
       });
 
       await test.step('SUB-24: Get a token… opens a terminal running the tray\'s Claude with setup-token', async () => {
-        await card.addForm.getToken.click();
+        await wizard.getToken.click();
         await expect.poll(() => hub.terminalRequests().length).toBe(1);
         const [setup] = hub.terminalRequests();
         expect(path.resolve(setup.program)).toBe(nativeClaude(sandbox));
@@ -40,7 +41,9 @@ test.describe('Subscriptions: a Claude token subscription', () => {
 
       const token = setupToken();
       await test.step('SUB-26: named and pasted, the subscription is added at once, its token protected', async () => {
-        await card.addForm.add('Work', token);
+        await wizard.addToken('Work', token);
+        await wizard.waitClosed();
+        await card.open();
         await card.tile('work').waitFor({ state: 'visible', timeoutMs: 15_000 });
         const work = await card.tileModel('work');
         expect(work?.['Row.Name']).toBe('Work');

@@ -67,6 +67,7 @@ internal sealed partial class TrayController
         _viewModel.Machines = machines;
         _viewModel.Settings.ShowMachines(machines);
         if (_last is not null) _viewModel.Apply(_last, _state);
+        ShowFactsToAddSubscription();
     }
 
     /// <summary>The settings opened (or brought forward) on <paramref name="page" /> with a machine chosen there.</summary>

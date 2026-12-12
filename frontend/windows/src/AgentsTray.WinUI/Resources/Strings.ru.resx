@@ -2190,4 +2190,70 @@
   <data name="ResumeNotMapped" xml:space="preserve">
     <value>Папка сессии {0} больше не синхронизируется с папкой на этом компьютере: свяжите её снова на странице «Машины», чтобы продолжить сессию отсюда.</value>
   </data>
+  <data name="StepMachine" xml:space="preserve">
+    <value>Машина</value>
+  </data>
+  <data name="StepAgent" xml:space="preserve">
+    <value>Установка {0}</value>
+  </data>
+  <data name="StepSubscription" xml:space="preserve">
+    <value>Подписка</value>
+  </data>
+  <data name="MachineStepHelp" xml:space="preserve">
+    <value>На какой машине будет подписка {0}. У сервера свой список подписок, и его агенты работают на нём.</value>
+  </data>
+  <data name="NewServerOption" xml:space="preserve">
+    <value>Новый сервер…</value>
+  </data>
+  <data name="NewServerNote" xml:space="preserve">
+    <value>Сервер Debian или Ubuntu, настроенный по SSH, с {0}</value>
+  </data>
+  <data name="AgentThere" xml:space="preserve">
+    <value>{0} установлен</value>
+  </data>
+  <data name="AgentMissing" xml:space="preserve">
+    <value>{0} не установлен: его установит следующий шаг</value>
+  </data>
+  <data name="ReadingMachine" xml:space="preserve">
+    <value>Читаю, что установлено…</value>
+  </data>
+  <data name="OnThisComputer" xml:space="preserve">
+    <value>на этом компьютере</value>
+  </data>
+  <data name="OnMachine" xml:space="preserve">
+    <value>на {0}</value>
+  </data>
+  <data name="InstallAgentIntro" xml:space="preserve">
+    <value>{0} не установлен {1}. «Установить…» выполнит команду ниже {1} в терминале; окно продолжит, когда {0} найдётся.</value>
+  </data>
+  <data name="ReadingInstallMethods" xml:space="preserve">
+    <value>Читаю, как можно установить {0}…</value>
+  </data>
+  <data name="WaitingForInstall" xml:space="preserve">
+    <value>Жду, когда {0} появится {1}…</value>
+  </data>
+  <data name="InstallMethodsFailed" xml:space="preserve">
+    <value>Не удалось узнать, как установить {0}.</value>
+  </data>
+  <data name="InstallNoMethod" xml:space="preserve">
+    <value>Для {0} нет способа установки {1}: установите его вручную, затем вернитесь и выберите машину снова.</value>
+  </data>
+  <data name="TokenOnServerNote" xml:space="preserve">
+    <value>Подписка хранится {0}, в собственном списке сервера; «Получить токен…» запускает claude setup-token там.</value>
+  </data>
+  <data name="SignInIntro" xml:space="preserve">
+    <value>Вход в {0} {1} ещё не выполнен: добавляется основная подписка. «Войти» запустит вход {1} в терминале; завершите его в браузере.</value>
+  </data>
+  <data name="WaitingForSignIn" xml:space="preserve">
+    <value>Жду входа в терминале…</value>
+  </data>
+  <data name="SignedInDone" xml:space="preserve">
+    <value>Вход в {0} {1} выполнен.</value>
+  </data>
+  <data name="WaitingForMachine" xml:space="preserve">
+    <value>Жду подключения к {0}…</value>
+  </data>
+  <data name="AgentRequiredNote" xml:space="preserve">
+    <value>{0} отмечен всегда: он нужен новой подписке.</value>
+  </data>
 </root>

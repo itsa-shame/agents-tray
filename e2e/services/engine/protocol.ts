@@ -39,7 +39,8 @@ export interface WindowInfo {
   readonly height?: number;
 }
 
-export type WindowName = 'card' | 'history' | 'settings' | 'add-machine' | 'clean-machine' | 'folder-review';
+export type WindowName =
+  'card' | 'history' | 'settings' | 'add-machine' | 'add-subscription' | 'clean-machine' | 'folder-review';
 
 /** A global shortcut's action (HotkeyAction). */
 export type HotkeyAction = 'toggleCard' | 'newAgent' | 'history';

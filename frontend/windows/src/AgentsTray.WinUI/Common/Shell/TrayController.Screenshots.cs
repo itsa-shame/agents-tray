@@ -11,8 +11,9 @@ namespace AgentsTray.WinUI.Common.Shell;
 /// <summary>
 ///     <c>--screenshots &lt;folder&gt;</c>: renders the card with made-up data (the backend's demo) in dark and light (also
 ///     with the Antigravity tile selected), the session history, the settings (the subscriptions, tiles, history, launch
-///     method, versions and configurations pages, and a search), the add-subscription panel and the tray icons into PNGs for the README,
-///     and remote agents' screens over made-up servers (remote-*.png, docs/remote-agents/ui.md), then quits. The windows open off-screen; nothing is read from or written to the user's data. The MAUI client's card-tip
+///     method, versions and configurations pages, and a search) and the tray icons into PNGs for the README, and remote
+///     agents' screens over made-up servers (remote-*.png and the Add subscription window, docs/remote-agents/ui.md), then
+///     quits. The windows open off-screen; nothing is read from or written to the user's data. The MAUI client's card-tip
 ///     image is left out: WinUI shows a session's tip as a tooltip outside the card.
 /// </summary>
 internal sealed partial class TrayController
@@ -35,7 +36,6 @@ internal sealed partial class TrayController
             foreach (var (name, light) in new[] { ("dark", false), ("light", true) })
             {
                 ApplyColors(new ThemeInfo(light, false, ScreenshotAccent, light));
-                _viewModel.CloseAdd();
                 await CaptureCardAsync(Path.Combine(folder, $"card-{name}.png"));
                 SelectTile("antigravity");
                 await CaptureCardAsync(Path.Combine(folder, $"card-antigravity-{name}.png"));
@@ -59,9 +59,6 @@ internal sealed partial class TrayController
                 _viewModel.Settings.Query = "folder";
                 await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"settings-search-{name}.png"));
                 _viewModel.CloseSettings();
-                _viewModel.StartAddCommand.Execute(null);
-                await CaptureCardAsync(Path.Combine(folder, $"add-subscription-{name}.png"));
-                _viewModel.CloseAdd();
                 await CaptureRemoteAsync(folder, name, !light);
             }
 

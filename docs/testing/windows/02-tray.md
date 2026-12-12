@@ -114,7 +114,7 @@ is no session).
 
 **Expect:**
 - A native menu in the current theme (dark menu on dark app mode) with, in this order: **New agent ▸**, **New agent
-  in ▸**, a separator, **Add subscription…**, **Settings…**, **Language ▸**, **Open data folder**, a separator, **Exit**.
+  in ▸**, a separator, **Add subscription ▸**, **Settings…**, **Language ▸**, **Open data folder**, a separator, **Exit**.
 - Esc or a click elsewhere closes it without doing anything.
 
 ### TRAY-10 · New agent with one agent installed
@@ -161,15 +161,15 @@ folders), nothing pinned (arrow → **Default folder ▸** → **Last used**).
   separator and **Choose folder…**.
 - Step 2 starts the default agent in that folder; `general_settings.last_folder` becomes that folder.
 
-### TRAY-13 · Add subscription… opens Claude's form in the card
+### TRAY-13 · Add subscription ▸ opens the Add subscription window
 `P2` · `safe`
 
-1. Right-click the icon; click **Add subscription…**.
+1. Right-click the icon; open **Add subscription ▸**; click **Codex…**.
 
 **Expect:**
-- The card opens showing **Add a Claude subscription** with **Name**, **Token**, **Get a token…**, **Add** and
-  **Cancel** (whatever agents are installed: Codex and Antigravity are added from the card's "+" or the settings).
-- **Cancel** returns to the card; nothing is saved.
+- The submenu lists **Claude…**, **Codex…** and **Antigravity…**, whatever agents are installed.
+- **Codex…** opens the window **Add Codex subscription** on its machine step (SUB-41), as the card's "+" does.
+- **Cancel** closes it; nothing is saved.
 
 ### TRAY-14 · Settings… opens the settings window
 `P2` · `safe`

@@ -11,31 +11,33 @@ test.describe('Subscriptions: an Antigravity subscription', () => {
   test.use({ agents: ['claude', 'codex', 'agy'] });
 
   test('SUB-32 · an Antigravity subscription gets its own folder, the status line and its own login',
-    cases('SUB-32', 'SUB-29'), async ({ card, hub, sandbox, subscriptions }) => {
+    cases('SUB-32', 'SUB-29'), async ({ addSubscription: wizard, card, hub, sandbox }) => {
       // agy leaves mcp_config.json empty; the form offers items with content only.
       const main = path.join(sandbox.home, '.gemini');
       fs.mkdirSync(path.join(main, 'config'), { recursive: true });
       fs.writeFileSync(path.join(main, 'config', 'mcp_config.json'), EMPTY_MCP);
       const mainToken = fs.readFileSync(agyTokenFile(sandbox), 'utf8');
       const folder = path.join(sandbox.dataDir, 'agy', 'second');
-      const form = subscriptions.folderForm;
 
-      await test.step('SUB-29: once signed in, "+" opens the settings\' form for the agent', async () => {
+      await test.step('SUB-29: once signed in, "+" opens the window\'s form for another subscription', async () => {
         await card.open();
         await card.tile('antigravity').waitFor({ state: 'visible', timeoutMs: 20_000 });
         await card.addSubscriptionFor('antigravity');
-        await subscriptions.attach();
-        await form.name.waitFor({ state: 'visible' });
-        expect((await form.warning.query())?.text).toMatch(/^Risk to your Google account/);
-        expect((await form.seed('agy-settings').query())?.text).toMatch(
+        await wizard.waitOpen();
+        await wizard.next.click();
+        await wizard.folderName.waitFor({ state: 'visible' });
+        expect((await wizard.folderWarning.query())?.text).toMatch(/^Risk to your Google account/);
+        await wizard.seed('agy-settings').waitFor({ state: 'visible' });
+        expect((await wizard.seed('agy-settings').query())?.text).toMatch(
           /^Settings \(settings\.json\): trusted folders, model; the status line is set either way/);
-        expect((await form.seed('agy-mcp').query())?.text).toMatch(/^MCP servers \(mcp_config\.json\)/);
+        expect((await wizard.seed('agy-mcp').query())?.text).toMatch(/^MCP servers \(mcp_config\.json\)/);
       });
 
       await test.step('the folder: the status line set anyway, the MCP servers copied', async () => {
-        await form.seed('agy-settings').click();
-        await form.seed('agy-settings').waitFor({ match: { isChecked: false } });
-        await form.add('Second');
+        await wizard.seed('agy-settings').click();
+        await wizard.seed('agy-settings').waitFor({ match: { isChecked: false } });
+        await wizard.addFolder('Second');
+        await wizard.waitClosed();
 
         const cliSettings = path.join(folder, 'antigravity-cli', 'settings.json');
         await expect.poll(() => fs.existsSync(cliSettings), { timeout: 15_000 }).toBe(true);
@@ -55,6 +57,7 @@ test.describe('Subscriptions: an Antigravity subscription', () => {
       });
 
       await test.step('the main tile\'s agent still runs on the main folder, signed in as before', async () => {
+        await card.open();
         await card.newAgentOn('antigravity');
         const mainAgy = await hub.nthAgent('agy', 1);
         expect(path.resolve(mainAgy.info.geminiDir ?? '')).toBe(main);
