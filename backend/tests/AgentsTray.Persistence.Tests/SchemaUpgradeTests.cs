@@ -1,3 +1,4 @@
+using System.Globalization;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Machines;
@@ -87,7 +88,8 @@ public class SchemaUpgradeTests
 
         new AppDatabase(file).Migrate();
 
-        Assert.Equal(["5"], SqliteProbe.Strings(file, "select cast(user_version as text) from pragma_user_version"));
+        Assert.Equal([AppDatabase.SchemaVersion.ToString(CultureInfo.InvariantCulture)],
+            SqliteProbe.Strings(file, "select cast(user_version as text) from pragma_user_version"));
         Assert.Equal(["local"], SqliteProbe.Strings(file, "select distinct machine_id from tile_looks"));
         Assert.Equal(["local"], SqliteProbe.Strings(file, "select distinct machine_id from launch_methods"));
         Assert.Equal(["local"], SqliteProbe.Strings(file, "select distinct machine_id from pinned_sessions"));

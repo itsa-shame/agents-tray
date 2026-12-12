@@ -412,6 +412,33 @@ not runnable there, and note that the usual order (CARD-26) holds with the taskb
 - Step 2: with a left or right taskbar, and back at the bottom, the card has the usual order (CARD-26): the tray of a
   side taskbar is at its bottom. The order changes on the next opening, without restarting the app.
 
+### CARD-39 · New agent in: search, hide, the Folders table
+`P2` · `config`
+
+**Needs:** the **finished sessions** fixture (sessions in at least four folders on this computer).
+
+1. Open the card, select a tile, click the arrow beside **New agent**.
+2. Type part of one folder's name into **Search folders**; press Enter.
+3. Open the arrow again; click the struck-through eye beside a folder that is not the first one.
+4. Open the arrow again. Open Settings › Launch › **Folders**.
+5. Click the **Folder** header, then again; click the **Last used** header, then again.
+6. Tick the hidden folder's **Shown** box; **Apply**; open the arrow again.
+
+**Expect:**
+- Step 1: the search box has the focus; the folders follow it (the default one first, in bold, without an eye), then a
+  line, **Choose folder…**, **Default folder ▸** and, for a tile, **Configuration ▸** and **Launch in ▸** (their submenus
+  open beside them).
+- Step 2: only folders holding the text stay; Enter starts the tile's agent in the first of them and the menu closes.
+  A text no folder holds shows "No folder matches".
+- Step 3: the row goes at once; the menu stays open.
+- Step 4: the hidden folder is not in the menu, nor in the tray menu's **New agent in ▸** and **Default folder ▸**. The
+  table lists the menu's folders and the hidden one unticked and faint; the default folder's box is ticked and faint and
+  does not change; **Last used** reads like "2h ago" from the recent sessions, "—" where none is known.
+- Step 5: by folder A→Z, then Z→A (▲/▼ by the header); by last use newest first, then oldest first, the folders without a
+  known use after the others.
+- Step 6: **Apply** becomes available with the tick; after it the folder is back in the menu. **Cancel** instead drops
+  the change.
+
 ### CARD-27 · The gear opens the settings
 `P2` · `safe`
 

@@ -91,6 +91,8 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(AgentKind))]
 [JsonSerializable(typeof(AgentVersionPref))]
 [JsonSerializable(typeof(HistoryFolders))]
+[JsonSerializable(typeof(HiddenFolders))]
+[JsonSerializable(typeof(TelemetryChoices))]
 [JsonSerializable(typeof(Hotkey))]
 [JsonSerializable(typeof(HotkeyAction))]
 [JsonSerializable(typeof(Language))]

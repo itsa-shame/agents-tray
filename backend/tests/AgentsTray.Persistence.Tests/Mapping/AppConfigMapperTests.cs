@@ -176,6 +176,8 @@ public class AppConfigMapperTests
             SubscriptionView = TileMode.List,
             Tiles = TileLooks.None.With("work", new TileLook(true, TileColor.Teal)).With("codex", new TileLook(Color: TileColor.Pink)),
             History = new HistoryFolders([db.Dir.Combine("b"), db.Dir.Combine("a")], [db.Dir.Combine("hidden")]),
+            HiddenFolders = new HiddenFolders([db.Dir.Combine("old"), db.Dir.Combine("downloads")]),
+            Telemetry = new TelemetryChoices(["codex-analytics", "claude-error-reports"]),
             PinnedSessions = new PinnedSessions([Pin(db, "second"), Pin(db, "first")]),
             Versions = AgentVersionPrefs.None.With(AgentKind.Codex, new AgentVersionPref(db.Dir.Combine("codex"), "1.2.3")),
             LaunchConfigs = LaunchConfigs.None.With(AgentKind.Claude, claude).FillFrom(LaunchPresets.All),

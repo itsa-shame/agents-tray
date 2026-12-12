@@ -164,8 +164,7 @@ internal sealed partial class FolderSync : IFolderSync, IAsyncDisposable
         var now = _context.Time.GetUtcNow();
         foreach (var worker in workers)
         {
-            worker.Observe(sessions?.FirstOrDefault(session => session.Name == worker.SessionName),
-                _context.Connected(worker.Key.MachineId));
+            worker.Observe(sessions?.FirstOrDefault(worker.Owns), _context.Connected(worker.Key.MachineId));
             worker.Schedule(now);
         }
 
@@ -191,16 +190,19 @@ internal sealed partial class FolderSync : IFolderSync, IAsyncDisposable
         }
     }
 
-    /// <summary>Sessions of the tray's daemon that no mapping has (an earlier run's, a mapping removed meanwhile): ended.</summary>
+    /// <summary>
+    ///     Sessions of the tray's daemon that no mapping owns (an earlier run's, a mapping removed meanwhile, an earlier
+    ///     mapping of a folder mapped again: the name alone does not tell, the copy does): ended by their ids.
+    /// </summary>
     private void EndStrays(IReadOnlyList<MutagenSession> sessions, IReadOnlyList<FolderWorker> workers)
     {
-        var names = workers.Select(worker => worker.SessionName).ToHashSet(StringComparer.Ordinal);
-        foreach (var stray in sessions.Where(session => !names.Contains(session.Name)))
+        foreach (var stray in sessions.Where(session => !workers.Any(worker => worker.Owns(session))))
         {
             try
             {
-                _context.Host.Cli?.Terminate(stray.Name);
-                _context.Logger.LogInformation("folders: ended session {Session}: no mapping has it", stray.Name);
+                _context.Host.Cli?.Terminate(stray.Identifier.Length > 0 ? stray.Identifier : stray.Name);
+                _context.Logger.LogInformation("folders: ended session {Session} ({Id}): no mapping has it", stray.Name,
+                    stray.Identifier);
             }
             catch (MutagenException error)
             {

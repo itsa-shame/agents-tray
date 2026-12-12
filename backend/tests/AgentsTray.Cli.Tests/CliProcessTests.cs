@@ -11,6 +11,7 @@ using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Telemetry;
 using AgentsTray.Persistence;
 using AgentsTray.Transport;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -114,8 +115,12 @@ public sealed class CliProcessTests : IDisposable
     public async Task Run_takes_the_settings_from_the_running_backend_without_opening_the_database()
     {
         var agent = FakeAgent();
+        // Codex's analytics left on in the app: no option for it reaches the agent.
         await using var backend = new FakeBackend(_paths.DataDir, _home.Path,
-            new LaunchSettings(new AgentVersionPref(agent, null), Work, [Plan]));
+            new LaunchSettings(new AgentVersionPref(agent, null), Work, [Plan])
+            {
+                Telemetry = TelemetryChoices.None.With(TelemetrySwitches.CodexAnalytics, false)
+            });
 
         var result = await RunAsync(null, RunWorkWithPlan);
 
@@ -143,7 +148,7 @@ public sealed class CliProcessTests : IDisposable
         var result = await RunAsync(null, RunWorkWithPlan);
 
         Assert.Equal(new CliResult(0, "", ""), result);
-        Assert.Equal(["--model gpt-5", _paths.FolderFor(AgentKind.Codex, "work")], AgentSaw());
+        Assert.Equal(["-c analytics.enabled=false --model gpt-5", _paths.FolderFor(AgentKind.Codex, "work")], AgentSaw());
     }
 
     [Fact]
@@ -158,7 +163,7 @@ public sealed class CliProcessTests : IDisposable
         var first = await RunAsync(null, [.. RunWorkWithPlan, "--launch", launch]);
 
         Assert.Equal(new CliResult(0, "", ""), first);
-        Assert.Equal(["--model gpt-5", _paths.FolderFor(AgentKind.Codex, "work")], AgentSaw());
+        Assert.Equal(["-c analytics.enabled=false --model gpt-5", _paths.FolderFor(AgentKind.Codex, "work")], AgentSaw());
         Assert.Empty(Directory.GetFiles(_paths.IdeLaunchesDir));
 
         File.Delete(_home.Combine("agent.txt"));

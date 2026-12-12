@@ -84,6 +84,7 @@ internal sealed class ServerLike(IBackend inner, string launch) : IBackend
         public Task<LaunchOutcome> OpenFolderAsync(string folder) => launch.OpenFolderAsync(folder);
         public Task<LaunchOutcome> OpenDataFolderAsync() => launch.OpenDataFolderAsync();
         public Task<string> AutomaticTerminalAsync() => launch.AutomaticTerminalAsync();
+        public Task<bool> CancelAsync(string id) => launch.CancelAsync(id);
         public Task<LaunchAppsSnapshot> AppsAsync(bool fresh) => launch.AppsAsync(fresh);
         public Task<HelperInstallOutcome> InstallHelperAsync(string appId) => launch.InstallHelperAsync(appId);
         public Task<LaunchCommand> SetupTokenCommandAsync() => launch.SetupTokenCommandAsync();

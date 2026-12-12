@@ -11,6 +11,7 @@ using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Machines;
+using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Machines;
@@ -145,6 +146,27 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
+    public async Task A_launch_cancelled_while_its_folder_is_copied_opens_nothing_and_drops_the_unfinished_copy()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "Big Site")).FullName;
+        var copying = new CopyingFolders();
+        var launches = new ServerLaunches(new MachineRouter(() => _state.Config.Machines, _links), _links, _state,
+            _launches, new IdeLaunchPasses(_paths), _watch, copying, NullLogger<ServerLaunches>.Instance);
+        using var cancel = new CancellationTokenSource();
+        var request = new LaunchRequest(folder, AccountsState.MainId, null) { MachineId = Build.Id };
+
+        var launch = launches.LaunchAsync(request, cancel.Token);
+        await copying.Waiting.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await cancel.CancelAsync();
+        var error = await Assert.ThrowsAsync<BackendException>(() => launch);
+
+        Assert.Equal(BackendErrorCode.Failed, error.Code);
+        Assert.Equal(ServerLaunches.CancelledMessage, error.Message);
+        Assert.Equal([(Build.Id, folder)], copying.Dropped);
+        Assert.Empty(_launches.OnServer);
+    }
+
+    [Fact]
     public async Task Nothing_opens_for_a_server_that_is_not_set_up_or_a_folder_that_is_not_here()
     {
         var unknown = await Assert.ThrowsAsync<BackendException>(() => _serverLaunches.LaunchAsync(
@@ -223,6 +245,32 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
         }
 
         throw new TimeoutException("The server's session did not come.");
+    }
+
+    /// <summary>A folder whose first copy never ends: the launch waits until it is cancelled.</summary>
+    private sealed class CopyingFolders : IFolderSync
+    {
+        public TaskCompletionSource Waiting { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public List<(string, string)> Dropped { get; } = [];
+
+        public async Task<FolderMapping?> ReadyAsync(string machineId, string localFolder, CancellationToken cancel)
+        {
+            Waiting.TrySetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancel);
+            return null;
+        }
+
+        public Task<FolderReview> ReviewAsync(string machineId, string localFolder, CancellationToken cancel)
+        {
+            return Task.FromResult(new FolderReview(machineId, localFolder, false));
+        }
+
+        public Task<bool> DropUnfinishedAsync(string machineId, string localFolder)
+        {
+            Dropped.Add((machineId, localFolder));
+            return Task.FromResult(true);
+        }
     }
 
     private static RunnerAttach LocalRunner(IReadOnlyList<string> can)

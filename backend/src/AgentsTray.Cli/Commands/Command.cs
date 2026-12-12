@@ -47,6 +47,9 @@ internal abstract class Command
     /// <summary>How many values without a name the command takes (askpass's prompt).</summary>
     protected virtual int MaxPositionals => 0;
 
+    /// <summary>Whether the command hands on what follows <c>--</c> (<see cref="Arguments.Passed" />).</summary>
+    protected virtual bool Passes => false;
+
     /// <param name="args">The arguments after the command's name.</param>
     public async Task<int> RunAsync(IReadOnlyList<string> args, ILogger logger)
     {
@@ -58,7 +61,7 @@ internal abstract class Command
         var failed = false;
         try
         {
-            code = await RunAsync(Arguments.Read(args, Options, Flags, MaxPositionals), logger);
+            code = await RunAsync(Arguments.Read(args, Options, Flags, MaxPositionals, Passes), logger);
         }
         catch (CommandFailure failure)
         {

@@ -17,7 +17,8 @@ namespace AgentsTray.Core.Instance.Protocol;
 ///     <c>{"agent": "codex", "account": "work", "config": "plan" | null}</c>):
 ///     <c>
 ///         {"status": "ok", "pref": {"install", "pinned"}, "account": {"id", "agent", "name", "main", "token",
-///         "created"} | null, "configs": [{"id", "name", "args": [{"flag", "value"}], "env": [{"name", "value"}]}] | null}
+///         "created"} | null, "configs": [{"id", "name", "args": [{"flag", "value"}], "env": [{"name", "value"}]}] | null,
+///         "telemetry": ["codex-analytics"]}
 ///     </c>
 ///     or <c>{"status": "unavailable"}</c> while the app is starting. The token is the protected one, as stored. The
 ///     values are read the way the database rows are (an install that is not a full path reads as none, a subscription
@@ -46,6 +47,9 @@ public static class LaunchWire
                 WriteAccount(writer, settings.Account);
                 writer.WritePropertyName("configs");
                 WriteConfigs(writer, settings.Configs);
+                writer.WriteStartArray("telemetry");
+                foreach (var id in settings.Telemetry.Allowed) writer.WriteStringValue(id);
+                writer.WriteEndArray();
             }
 
             writer.WriteEndObject();
@@ -80,7 +84,11 @@ public static class LaunchWire
         if (!TryReadConfigs(root, out var configs) || (configs is null) != (query.ConfigId is null))
             return LaunchAnswer.Bad("the configurations");
 
-        return new LaunchAnswer(new LaunchSettings(versionPref, account, configs), null);
+        // Missing (an app of an earlier version): all of it off, as the app's own default.
+        var telemetry = new TelemetryChoices(Array(root, "telemetry")
+            .Where(item => item.ValueKind == JsonValueKind.String)
+            .Select(item => item.GetString()!));
+        return new LaunchAnswer(new LaunchSettings(versionPref, account, configs) { Telemetry = telemetry }, null);
     }
 
     private static void WriteAccount(Utf8JsonWriter writer, Account? account)

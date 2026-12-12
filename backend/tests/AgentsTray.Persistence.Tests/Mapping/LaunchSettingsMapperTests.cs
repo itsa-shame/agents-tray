@@ -30,7 +30,8 @@ public class LaunchSettingsMapperTests
         {
             Versions = Defaults.Versions.With(AgentKind.Codex, new AgentVersionPref(SampleLaunch.Install, "1.2.3")),
             LaunchConfigs = Defaults.LaunchConfigs.With(AgentKind.Codex,
-                new AgentLaunchConfigs([SampleLaunch.Plan, SampleLaunch.Review], "plan"))
+                new AgentLaunchConfigs([SampleLaunch.Plan, SampleLaunch.Review], "plan")),
+            Telemetry = new TelemetryChoices(["claude-error-reports"])
         };
         var team = new Account("team", "Team", false, "protected-token", Now);
         var accounts = AccountsState.Initial(Now) with

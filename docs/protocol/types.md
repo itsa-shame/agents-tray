@@ -667,6 +667,8 @@ The app's settings, stored in the settings database (AgentsTray.Persistence): th
 | `subscriptionView` | [TileMode](#tilemode) | yes |  |
 | `tiles` | map&lt;string, [TileLook](#tilelook)&gt; |  | By the subscription's key: its id, `<machineId>/<id>` for a server's ([README](README.md#machines)). |
 | `history` | [HistoryFolders](#historyfolders) |  |  |
+| `hiddenFolders` | string[] |  | Folders left out of "New agent in" (the card's folder menu, the tray's submenu, the default folder's choices) and unticked in Settings › Launch › Folders; the default folder itself never is. |
+| `telemetry` | string[] |  | The agents' telemetry switches left on, by id: `claude-telemetry` (`DISABLE_TELEMETRY`), `claude-error-reports` (`DISABLE_ERROR_REPORTING`), `codex-analytics` (`-c analytics.enabled=false`). Every switch not listed is off: a launch from the tray sets the variable or passes the option. Unknown ids are dropped. |
 | `pinnedSessions` | [PinnedSession](#pinnedsession)[] |  |  |
 | `versions` | map&lt;[AgentKind](#agentkind), [AgentVersionPref](#agentversionpref)&gt; |  |  |
 | `launchConfigs` | map&lt;[AgentKind](#agentkind), [AgentLaunchConfigs](#agentlaunchconfigs)&gt; |  |  |
@@ -1152,6 +1154,7 @@ Start an agent in `Folder`, optionally resuming a session. The subscription (`Ac
 | `signIn` | boolean |  | Run the agent's sign-in instead (Codex: `codex login`; Antigravity: `agy`, which asks itself). |
 | `configId` | string | yes | The agent's launch configuration (flags, variables) the CLI looks up in the settings; null = none. |
 | `machineId` | string | yes | The machine the agent runs on (the subscription's); left out for this computer. |
+| `callId` | string | yes | The client's id of this call, which [`launch.cancel`](methods.md#launchcancel) names while the call waits (a server's launch, for its folder's first copy); left out for a call that is not cancelled. |
 
 ### Machine
 
@@ -1450,6 +1453,8 @@ Settings changed in the settings window and not saved yet, like an IDE's: Apply 
 | `terminalApp` | [TerminalAppChoice](#terminalappchoice) | yes |  |
 | `methods` | [LaunchMethods](#launchmethods) | yes |  |
 | `stop` | [StopAction](#stopaction) | yes |  |
+| `hidden` | string[] | yes | The hidden folders as a whole ([AppConfig](#appconfig) `hiddenFolders`). |
+| `telemetry` | string[] | yes | The telemetry switches left on, as a whole ([AppConfig](#appconfig) `telemetry`). |
 
 ### SetupFailure
 
@@ -1483,6 +1488,7 @@ What the Add machine form asks of a setup beyond its session's login.
 | `name` | string |  | The machine's name (at most 40). |
 | `publicKey` | string |  | The `.pub` file to authorize (`machines.publicKeys`). |
 | `agents` | [AgentKind](#agentkind)[] |  | The agents' CLIs to install. |
+| `agentsSudo` | boolean | yes | The agents may use sudo without a password (`NOPASSWD: ALL` for the service user, `docs/remote-agents/PLAN.md` decision 24); left out or false: only the root helper's `packages`. |
 
 ### SshEndpoint
 

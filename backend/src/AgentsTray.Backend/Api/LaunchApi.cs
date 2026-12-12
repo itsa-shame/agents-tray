@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using AgentsTray.Backend.Errors;
 using AgentsTray.Backend.Launch;
 using AgentsTray.Backend.Machines;
@@ -5,6 +6,7 @@ using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.Launch;
 using AgentsTray.Core.Services.Launch.Commands;
 using AgentsTray.Core.Services.Launch.Helpers;
+using AgentsTray.Core.Services.Launch.Ide;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Installations;
@@ -20,21 +22,29 @@ namespace AgentsTray.Backend.Api;
 ///     failures come with what macOS answers about the permission. On a server a sign-in, <c>claude setup-token</c> and a
 ///     CLI's install, switch or uninstall run in a terminal here through <c>ssh -t</c> (<see cref="ServerTerminals" />);
 ///     an agent there starts in the launch method here, attached to its tmux session there (<see cref="ServerLaunches" />).
+///     A server's launch with a <c>callId</c> can be cancelled while it waits for its folder's first copy; a started launch
+///     until its agent opened.
 /// </summary>
 public sealed class LaunchApi : ILaunchApi
 {
+    /// <summary>The server launches that wait, by their request's call id.</summary>
+    private readonly ConcurrentDictionary<string, CancellationTokenSource> _calls = new(StringComparer.Ordinal);
+
     private readonly MachineCommands _commands;
     private readonly string _dataDir;
     private readonly ILaunchService _launches;
+    private readonly IdeLaunchPasses? _passes;
     private readonly MachineRouter _router;
     private readonly ServerTerminals _servers;
     private readonly ServerLaunches? _serverLaunches;
     private readonly LaunchWatch _watch;
 
+    /// <param name="passes">The launches' passes, taken back when a launch is cancelled; null: none are written.</param>
     internal LaunchApi(ILaunchService launches, string dataDir, LaunchWatch watch, MachineRouter router,
-        ServerTerminals servers, MachineCommands commands, ServerLaunches? serverLaunches)
+        ServerTerminals servers, MachineCommands commands, ServerLaunches? serverLaunches, IdeLaunchPasses? passes)
     {
         _serverLaunches = serverLaunches;
+        _passes = passes;
         _launches = launches;
         _dataDir = dataDir;
         _watch = watch;
@@ -180,7 +190,40 @@ public sealed class LaunchApi : ILaunchApi
         if (_serverLaunches is null)
             throw new BackendException(BackendErrorCode.Unsupported, "This backend starts no agents on servers.");
 
-        return await _serverLaunches.LaunchAsync(request).ConfigureAwait(false);
+        if (request.CallId is not { } callId) return await _serverLaunches.LaunchAsync(request).ConfigureAwait(false);
+
+        using var cancel = new CancellationTokenSource();
+        if (!_calls.TryAdd(callId, cancel))
+            throw new BackendException(BackendErrorCode.InvalidArgument, $"A launch with the call id {callId} waits already.");
+        try
+        {
+            return await _serverLaunches.LaunchAsync(request, cancel.Token).ConfigureAwait(false);
+        }
+        finally
+        {
+            _calls.TryRemove(callId, out _);
+        }
+    }
+
+    public Task<bool> CancelAsync(string id)
+    {
+        if (_calls.TryGetValue(id, out var call))
+        {
+            try
+            {
+                call.Cancel();
+                return Task.FromResult(true);
+            }
+            catch (ObjectDisposedException)
+            {
+                // The call answered meanwhile: what it started is a launch now, cancelled below by its id if watched.
+            }
+        }
+
+        if (!_watch.Cancel(id)) return Task.FromResult(false);
+
+        _passes?.DropPass(id);
+        return Task.FromResult(true);
     }
 
     private void OnHelperSilent(HelperSilence silence)

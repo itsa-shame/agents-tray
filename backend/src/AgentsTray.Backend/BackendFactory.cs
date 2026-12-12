@@ -139,8 +139,8 @@ public static class BackendFactory
             server
                 ? new ServerLaunchApi(commands, new ServerProjects(Host.HomeDirectory()))
                 : new LaunchApi(launches, state.Paths.DataDir, launchWatch, router,
-                    new ServerTerminals(router, remote, launches, loggers.CreateLogger<ServerTerminals>()), commands,
-                    serverLaunches),
+                    new ServerTerminals(router, remote, launches, cli, loggers.CreateLogger<ServerTerminals>()), commands,
+                    serverLaunches, launchApps.Passes),
             state, opened.Saved, sessionSource, installations, runners, runnerActions, ideHelpers, launchWatch, remote,
             options.Mode, sshConfig, links, agents, cli, setup,
             server ? new ServerFoldersApi(ServerCopiesOf(state.Paths, loggers)) : new FoldersApi(folderSync), folderSync);

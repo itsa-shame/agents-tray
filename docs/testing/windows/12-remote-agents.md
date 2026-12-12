@@ -16,7 +16,8 @@ mappings (the review, the first copy, conflicts), connection states, update, cle
   (`-Base debian:12-slim` and others) with SSH on `127.0.0.1:2222`, a login `admin` in the sudo group and a new random
   password, and prints them with the host key's fingerprint; each run replaces the previous one, `-Remove` deletes it.
   It has no systemd: the setup reports linger as unavailable and starts its jobs without `systemd-run`, so the cases
-  about systemd and logind still need a real machine.
+  about systemd and logind still need a real machine. It runs without Docker's seccomp profile, which would refuse the
+  namespaces of Codex's sandbox (bubblewrap).
 - **set-up server**: the server set up by REM-07 and connected (Settings › Machines says **connected**).
 - **repo**: `<work>\remote-repo`, a small git repository with a `.gitignore` (`bin/`, `.env`), a `bin\app.dll`, a `.env`
   and a few text files with CRLF endings (Git for Windows' default `core.autocrlf=true`), all committed.
@@ -59,6 +60,7 @@ is played). What stays for a person is what only a real server, a real terminal 
 | REM-25 | ✅ `language` (Russian on the main path) | themes, 150 %, text cut or overlapping |
 | REM-26 | ✅ `add-subscription`: the server's row, the install path, Claude's form there | adding the token there: macOS and Linux only (real server backend; skipped on Windows) |
 | REM-27 | ✅ `add-subscription` | a real server's setup through the window |
+| REM-28 | — | all of it: a real server, the agents' own requests |
 
 ## Settings › Machines
 
@@ -460,6 +462,27 @@ account.
 - The setup installs Codex (its step in the run); Settings › Machines does not open by itself.
 - **Next** shows the Subscription step: "Waiting for build box to connect…" briefly, then "Codex is not signed in on
   build box yet: …" with **Sign in**, which runs the sign-in on the server through `ssh -t` (REM-12).
+
+### REM-28 · Agents install packages; the agents' sudo
+`P2` · `system` `net`
+
+**Needs:** **server** (not set up yet).
+
+1. Add machine (REM-02…REM-07) with **Agents may use sudo without a password** left unticked; start Codex on the
+   server in a folder of a PDF file and ask it to read the file's text.
+2. When Codex asks to run `sudo /usr/local/lib/agents-tray-remote/agents-tray-remote packages poppler-utils` outside
+   its sandbox, allow it.
+3. Ask Codex to run `sudo true`.
+4. Add machine again on the same server (a setup in place), this time with **Agents may use sudo without a password**
+   ticked; start Codex again and ask it to run `sudo true` (allow it outside the sandbox).
+
+**Expect:**
+- On the server, `~/.codex/AGENTS.md` of the account `agents-tray` holds the block between `<!-- agents-tray: begin`
+  and `<!-- agents-tray: end -->`, its other lines kept; Codex runs with `--sandbox workspace-write --ask-for-approval
+  on-request` (its `/status`).
+- Step 2 installs poppler-utils without asking for a password; Codex reads the PDF afterwards.
+- Step 3 fails ("a password is required"); after step 4 it works, and the block says `sudo` takes no password.
+- A full clean (REM-23) removes the rule with its second line; packages the agents installed stay.
 
 ## Look
 

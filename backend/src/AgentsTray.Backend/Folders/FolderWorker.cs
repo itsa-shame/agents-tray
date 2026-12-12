@@ -24,6 +24,17 @@ internal sealed partial class FolderWorker(FolderContext context, FolderMapping 
     /// <summary>The copy's folder name on the server.</summary>
     public string CopyName => Path.GetFileName(Mapping.ServerFolder);
 
+    /// <summary>
+    ///     A session of the daemon is this mapping's: its name and its copy's label. A session of the same name with another
+    ///     copy is an earlier mapping's of this folder (each mapping gets a copy of its own): left alone it would resume
+    ///     against what it no longer knows, so it is ended.
+    /// </summary>
+    public bool Owns(MutagenSession session)
+    {
+        return session.Name == SessionName &&
+               session.Labels.TryGetValue(SessionNames.CopyLabel, out var copy) && copy == CopyName;
+    }
+
     /// <summary>The first pass and, for a repository, the first exchange are done: a launch may go on.</summary>
     public bool Ready
     {
@@ -45,9 +56,11 @@ internal sealed partial class FolderWorker(FolderContext context, FolderMapping 
             {
                 return _setup is { Kind: FolderProblemKind.Unsupported or FolderProblemKind.Download or FolderProblemKind.Daemon or FolderProblemKind.Session } setup
                     ? setup
-                    : _session is not null && SessionStates.Of(_session).Problems.FirstOrDefault(p => p.Kind == FolderProblemKind.Halted) is { } halted
-                        ? halted
-                        : null;
+                    : _guard is not null
+                        ? _guard
+                        : _session is not null && SessionStates.Of(_session).Problems.FirstOrDefault(p => p.Kind == FolderProblemKind.Halted) is { } halted
+                            ? halted
+                            : null;
             }
         }
     }
@@ -57,6 +70,9 @@ internal sealed partial class FolderWorker(FolderContext context, FolderMapping 
 
     private readonly Lock _gate = new();
     private bool _connected = context.Connected(mapping.MachineId);
+    private long? _firstScanFiles;
+    private FolderProblem? _guard;
+    private bool _guardPaused;
     private bool _ended;
     private DateTimeOffset? _exchangedAt;
     private IReadOnlyList<string> _gitRules = [];
@@ -78,7 +94,42 @@ internal sealed partial class FolderWorker(FolderContext context, FolderMapping 
         {
             _session = session;
             _connected = connected;
+            GuardFirstPass(session);
         }
+    }
+
+    /// <summary>
+    ///     The last line of defence against losing the local folder: until the session's first cycle has ended, the local
+    ///     side's files as its first scan counted them are the baseline; a drop to under half of them (5 files at least) or
+    ///     to none pauses the session, and the mapping shows why and holds its launch back. A first pass only copies to a
+    ///     new copy, so nothing should leave this side while it runs. Call under the gate.
+    /// </summary>
+    private void GuardFirstPass(MutagenSession? session)
+    {
+        if (session is null || _guard is not null) return;
+        if (session.SuccessfulCycles > 0)
+        {
+            _firstScanFiles = null;
+            return;
+        }
+
+        if (!session.Alpha.Scanned) return;
+
+        var files = session.Alpha.Files;
+        if (_firstScanFiles is not { } baseline)
+        {
+            _firstScanFiles = files;
+            return;
+        }
+
+        var lost = baseline - files;
+        if (!FirstPassGuard.Lost(baseline, files)) return;
+
+        _guard = new FolderProblem(FolderProblemKind.Halted,
+            $"The local folder lost {lost} of its {baseline} files while the first copy ran: synchronization is paused. " +
+            "Check the folder, then unmap it and map it again.");
+        context.Logger.LogWarning("folders: {Folder}: {Lost} of {Baseline} local files went during the first pass; session paused",
+            Key.LocalFolder, lost, baseline);
     }
 
     /// <summary>The next piece of work started when one is due and none runs.</summary>
@@ -86,7 +137,24 @@ internal sealed partial class FolderWorker(FolderContext context, FolderMapping 
     {
         lock (_gate)
         {
-            if (_ended || !_work.IsCompleted || !_connected) return;
+            if (_ended || !_work.IsCompleted) return;
+
+            if (_guard is not null)
+            {
+                if (!_guardPaused && _session is { } paused)
+                {
+                    _guardPaused = true;
+                    var identifier = paused.Identifier;
+                    _work = Task.Run(() =>
+                    {
+                        if (context.Host.Cli is { } cli) Try(() => cli.Pause(identifier));
+                    });
+                }
+
+                return;
+            }
+
+            if (!_connected) return;
 
             if (_session is null)
             {
@@ -116,6 +184,7 @@ internal sealed partial class FolderWorker(FolderContext context, FolderMapping 
         {
             var current = Mapping;
             var problems = new List<FolderProblem>();
+            if (_guard is not null) problems.Add(_guard);
             if (_setup is not null) problems.Add(_setup);
             var activity = FolderActivity.Preparing;
             FolderProgress? progress = null;
@@ -165,13 +234,49 @@ internal sealed partial class FolderWorker(FolderContext context, FolderMapping 
         }
 
         await running.ConfigureAwait(false);
-        if (context.Host.Cli is not { } cli) return;
+        var cli = context.Host.Cli;
+        if (cli is null)
+        {
+            // The daemon has not run in this process, yet a session of this mapping may be stored in its data folder: it
+            // would resume with the next daemon, against a copy it no longer knows. The daemon is started to end it.
+            if (!context.Host.IsInstalled) return;
+            try
+            {
+                await context.Host.EnsureReadyAsync(() => { }, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (MutagenException error)
+            {
+                context.Logger.LogWarning("folders: {Folder}: its session could not be ended (Mutagen did not start): {Message}",
+                    Key.LocalFolder, error.Message);
+                return;
+            }
+
+            cli = context.Host.Cli;
+            if (cli is null) return;
+        }
 
         await Task.Run(() =>
         {
-            if (flush) Try(() => cli.Flush(SessionName));
-            Try(() => cli.Terminate(SessionName));
+            var named = Named(cli);
+            if (flush)
+                foreach (var own in named.Where(Owns)) Try(() => cli.Flush(own.Identifier));
+            foreach (var session in named) Try(() => cli.Terminate(session.Identifier));
+            if (named.Count == 0) Try(() => cli.Terminate(SessionName));
         }).ConfigureAwait(false);
+    }
+
+    /// <summary>The daemon's sessions of this mapping's name: its own, and earlier mappings' of this folder.</summary>
+    private List<MutagenSession> Named(MutagenCli cli)
+    {
+        try
+        {
+            return cli.List().Where(session => session.Name == SessionName).ToList();
+        }
+        catch (MutagenException error)
+        {
+            context.Logger.LogWarning("folders: {Folder}: the session list failed: {Message}", Key.LocalFolder, error.Message);
+            return [];
+        }
     }
 
     /// <summary>Runs a piece of work after the running one, and waits for it.</summary>

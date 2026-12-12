@@ -77,6 +77,8 @@ sharing one server, other server OSes, a server that reaches the local machine.
 | 21 | Cleaning stops the sessions and removes the backend, the agents' CLIs, the helper, the `sudoers` rule and the packages the installer added (by its record). Data is listed with checkboxes, all ticked by default: sign-ins, transcripts, project copies. With all ticked, the service user is removed too | Nothing is left behind by default, and nothing the installer did not add is removed |
 | 22 | The Add machine form carries a short note: the server is for the user's own agents, and the providers' terms (who may use the account, from where) apply to it as they do locally | The providers bind their terms to the person and their location, not to the server |
 | 23 | The server part's archives (x64 and arm64) ship inside each of the tray's packages, in `server/` beside the backend; setup sends the one for the server's architecture through ssh | Setup needs no network on the local side beyond the server itself, the product holds no address of the project, and the server part is always the tray's own build; the cost is about 80 MB a package |
+| 24 | Agents install what they need after their own request for more rights, without a root password: the root helper's `packages <name>...` installs packages from the server's repositories (names only, no apt options) for the service user, always; Add machine's **Agents may use sudo without a password** (off by default) adds `NOPASSWD: ALL` to the service user's rule. Each launch on a server writes a block between marker lines into the agent's global instructions (Claude's `~/.claude/CLAUDE.md`, Codex's `AGENTS.md` in its folder, Antigravity's `GEMINI.md`) naming both; Codex without a configuration of its subscription starts with `--sandbox workspace-write --ask-for-approval on-request`, so its request to leave the sandbox reaches the person | The agents' own approval is the person's consent; a password nobody can type in an agent's terminal would make that consent useless. A bare `sudo apt-get` is root (its `-o` options run commands), so the narrow way goes through the helper; full root is the person's choice for a machine that serves agents only. The helper replaces itself only with a setup (decision 12): a server set up before gets `packages` from Add machine's setup in place |
+| 25 | A folder mapping owns exactly one Mutagen session: its name and its copy's label. Ending a mapping ends its sessions by id, starting the daemon for it when this backend has not run one yet; a session nobody owns is ended before a mapping makes or uses its own. Every new mapping gets a copy of its own on the server (`<slug>-<8 random hex>`), and a first pass that takes most of the local folder's files away is paused and shown as halted, holding its launch back | A session left by a removed server was resumed by the next daemon against a new, empty copy of the same name and emptied the local folder: Mutagen's own guards (halting on one-sided root emptying and on a missing root) did not stop it while a second session filled that copy. A fresh copy name makes a left session meet a missing root, and the first-pass check covers what the other two miss |
 
 ## Shape
 
@@ -897,8 +899,9 @@ What is in place:
   otherwise), puts `~/.local/bin` first on PATH, and attaches with `serverLaunch`; the server's backend names that launch
   on the session it scans (`ActiveSession.launch`, from the runner above the session's process). `launch.prepareFolder`
   (`ServerLaunchApi` over `ServerProjects`): `~/projects/<name>` of the service user, 0700, the name
-  `ServerFolders.NameFor` (the folder's own name as a slug, `-`, FNV-1a of its full path in 8 hex digits, lower-cased
-  first where the file system ignores case).
+  `ServerFolders.NewName` (the folder's own name as a slug, `-`, 8 random hex digits: each mapping a copy of its own,
+  decision 25); mappings made before keep `ServerFolders.NameFor` (FNV-1a of the folder's full path in 8 hex digits,
+  lower-cased first where the file system ignores case).
 - **The local side.** `launch.launch` of a server's subscription (not a sign-in) goes to `ServerLaunches`: the server
   connected or `machineUnavailable` before anything; the local folder must be here (`folderMissing`); the agent must be in
   the server's last scan (`agentNotFound`); the folder's `FolderMapping` found or made (the server answers the copy's full
@@ -1058,7 +1061,12 @@ What is in place:
   backend is stopped at the next start; the daemon stops with the last mapping and with the backend. The deploy scripts
   (install and uninstall) end a daemon of the tray's own that a killed backend left. Sessions: `--mode two-way-safe
   --ignore-vcs --no-global-configuration`, the ignores in a configuration file, the name `at-` + 16 hex digits of the
-  machine and folder, labels with the machine and the copy.
+  machine and folder, labels with the machine and the copy. A mapping owns the session of its name **and** its copy's
+  label (decision 25): every other session of the tray's daemon is ended by id, at each list and before a mapping makes
+  its own; ending a mapping ends its sessions by id and starts the daemon for that when this backend has not run one
+  (Mutagen installed). Until a session's first cycle ends, the local side's file count of its first scan is the
+  baseline: under half of it (5 files at least gone) or none pauses the session and shows a `halted` problem
+  (`FirstPassGuard`).
 - **The ssh shim**: on macOS and Linux two sh scripts in `<data>/mutagen/ssh` (`exec ssh -F <the tray's config> -o
   BatchMode=yes "$@"`, scp the same); on Windows the CLI itself under the names `ssh.exe` and `scp.exe` in its
   `mutagen-ssh` folder (application hosts the CLI's build makes; the WinUI client copies them next to itself): the

@@ -1,4 +1,6 @@
+using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Launch;
+using AgentsTray.Core.Services.Launch.Models;
 using AgentsTray.Core.Services.Remote;
 using AgentsTray.Core.Services.Remote.Models;
 using AgentsTray.Domain.Agents;
@@ -14,11 +16,15 @@ namespace AgentsTray.Backend.Machines;
 ///     The local side of a sign-in, <c>claude setup-token</c> or a CLI's install, switch or uninstall on a server
 ///     (docs/remote-agents/PLAN.md, Launching): the server's backend says what it would run (absolute paths, its
 ///     variables), and a terminal here runs that through <c>ssh -t</c> with the tray's SSH configuration. When the
-///     terminal's command is done the server's next scan shows what changed.
+///     terminal's command is done the server's next scan shows what changed. On Windows the CLI's <c>ssh</c> runs it,
+///     which ends with the server's code (Windows' ssh crashes as it exits): the tab closes after a sign-in that worked.
 /// </summary>
 public sealed class ServerTerminals(MachineRouter router, IRemoteService remote, ILaunchService launches,
-    ILogger<ServerTerminals> logger)
+    TrayCli cli, ILogger<ServerTerminals> logger)
 {
+    private const string CliSsh = "ssh";
+    private const string KeepFlag = "--keep";
+
     /// <param name="what">The log's prefix (sign-in, install…).</param>
     /// <param name="ask">The server's command, asked of its launch API.</param>
     /// <param name="keepWindow">The window stays after the command ended (setup-token's token is read from it).</param>
@@ -54,6 +60,16 @@ public sealed class ServerTerminals(MachineRouter router, IRemoteService remote,
         }
 
         logger.LogInformation("{What}: {Agent} on server {Id} through ssh -t", what, AgentKinds.Code(agent), machineId);
-        return launches.OpenCommand(what, agent, ssh, keepWindow, subscriptionKey);
+        return launches.OpenCommand(what, agent, Through(cli, ssh, keepWindow), keepWindow, subscriptionKey);
+    }
+
+    /// <summary>On Windows the CLI's <c>ssh</c> around ssh's arguments; elsewhere ssh itself.</summary>
+    public static ProcessStartSpec Through(TrayCli cli, ProcessStartSpec ssh, bool keepWindow)
+    {
+        if (cli.Os != HostOs.Windows) return ssh;
+
+        string[] keep = keepWindow ? [KeepFlag] : [];
+        return new ProcessStartSpec(cli.Path, [CliSsh, .. keep, "--", .. ssh.Arguments], ssh.Environment,
+            ssh.WorkingDirectory);
     }
 }

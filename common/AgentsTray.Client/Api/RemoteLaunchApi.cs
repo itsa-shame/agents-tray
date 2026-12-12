@@ -60,6 +60,11 @@ internal sealed class RemoteLaunchApi(RemoteBackend backend) : ILaunchApi
         return backend.CallAsync<string>(BackendProtocol.LaunchAutomaticTerminal, null);
     }
 
+    public Task<bool> CancelAsync(string id)
+    {
+        return backend.CallAsync<bool>(BackendProtocol.LaunchCancel, RpcArgs.Of("id", id));
+    }
+
     public Task<LaunchAppsSnapshot> AppsAsync(bool fresh)
     {
         return backend.CallAsync<LaunchAppsSnapshot>(BackendProtocol.LaunchApps, RpcArgs.Of("fresh", fresh));

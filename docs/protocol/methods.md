@@ -446,6 +446,17 @@ Result: `null`.
 
 Result: `null`.
 
+### `settings.setHiddenFolders`
+
+The folders left out of "New agent in" as a whole ([AppConfig](types.md#appconfig) `hiddenFolders`), saved at once: the
+card's folder menu hides one, Settings › Launch › Folders sends them with its draft instead.
+
+| Parameter | Type |
+|---|---|
+| `folders` | string[] |
+
+Result: `null`.
+
 ### `settings.togglePinnedSession`
 
 | Parameter | Type |
@@ -606,7 +617,8 @@ agent runs on (the subscription's). On a server a sign-in (`signIn`) runs in a t
 (`docs/remote-agents/PLAN.md`, Launching): the local folder's mapping to that server is found ([Folders](#folders)); a
 folder without one is answered `folderNotMapped` with its review and nothing starts (the client answers the review with
 `folders.map`, then launches again); the call then waits for the mapping's first pass and its first history exchange
-(`folders.changed` carries the progress meanwhile; a large folder takes its time once), the server's own launch
+(`folders.changed` carries the progress meanwhile; a large folder takes its time once; a request with a `callId` can be
+given up meanwhile with [`launch.cancel`](#launchcancel)), the server's own launch
 configuration of the subscription is taken when the request names none, and the subscription's launch method here (by its key,
 `<machineId>/<id>`) opens the local runner, `run --machine <id> --launch <launch id> --new --server-cwd <copy>`
 ([runner.md](runner.md#a-servers-session)), which attaches to the launch's new tmux session there. Answered `started`
@@ -712,6 +724,22 @@ a jar the running IDE holds open on Windows fails until the IDE is closed). Take
 
 Result: [HelperInstallOutcome](types.md#helperinstalloutcome).
 
+### `launch.cancel`
+
+A launch given up. A [`launch.launch`](#launchlaunch) call that still waits, named by its request's `callId` (a server's
+launch waiting for its folder's first pass): the wait ends, a mapping whose first pass has not ended goes as with
+`folders.unmap` without deleting the copy (the synchronization stops, the part copied stays on the server), and the call
+fails `failed` with "The launch was cancelled." (the client that cancelled it shows nothing). A launch answered
+`started` whose agent has not opened, named by its launch id: its pass is taken back, so a terminal that starts its
+runner late runs nothing ([runner.md](runner.md)), and `launch.settled` says `dropped`. A client may cancel a call and
+the launch it answered with, in either order.
+
+| Parameter | Type |
+|---|---|
+| `id` | string: a request's `callId` or a launch id |
+
+Result: boolean: false when neither is known (the call answered, or the launch settled, before the cancel came).
+
 ### Terminals on a server
 
 A sign-in, `claude setup-token` and a CLI's install, switch or uninstall on a server run in a terminal on this computer
@@ -721,8 +749,11 @@ key; the others: the default method; an IDE or a method that is not here: the sy
 `ssh -F <the tray's SSH configuration> -t agents-tray-<id> -- <the command>`, the command POSIX-quoted: `cd` into the
 service user's home, `env` with the command's variables, then the program by its absolute path (never the login shell's
 PATH). The command's PATH puts the tray's `~/.local/bin` first, the Antigravity CLI's commands carry its freeze, and
-Codex signs in through its remote flow (`run --sign-in --device-auth`). The server's next scan shows the result. A
-refusal of the server (no claude, no CLI, the agent not found, a bad request) is the launch's outcome; a server that is
+Codex signs in through its remote flow (`run --sign-in --device-auth`). On Windows the terminal runs that ssh through
+the CLI, `agents-tray-cli ssh [--keep] -- <ssh's arguments>`, which ends with the server's exit code read from ssh's
+log (Windows' own ssh crashes as it exits): the tab closes after a command that worked, stays until Enter after one
+that failed, and with `--keep` (setup-token, whose token is read from it) always. The server's next scan shows the
+result. A refusal of the server (no claude, no CLI, the agent not found, a bad request) is the launch's outcome; a server that is
 not connected or does not answer is `machineUnavailable`.
 
 Each answers a [LaunchCommand](types.md#launchcommand): `spec` (the program, its arguments, its variables, its folder) or
@@ -744,7 +775,7 @@ Also asked of a server's backend only, before an agent starts there:
 
 | Method | Parameters | Result |
 |---|---|---|
-| `launch.prepareFolder` | `name` string: a copy's name, `<the folder's own name as a slug>-<8 hex digits of its path>` | string: the copy's full path, `~/projects/<name>` of the service user, made (0700) when missing; `invalidArgument` for another name. A desktop's backend refuses it as `unsupported` |
+| `launch.prepareFolder` | `name` string: a copy's name, `<the folder's own name as a slug>-<8 hex digits>` | string: the copy's full path, `~/projects/<name>` of the service user, made (0700) when missing; `invalidArgument` for another name. A desktop's backend refuses it as `unsupported` |
 
 ## Folders
 

@@ -36,6 +36,15 @@ internal sealed partial class FolderSync
         }
     }
 
+    public async Task<bool> DropUnfinishedAsync(string machineId, string localFolder)
+    {
+        var worker = Worker(new FolderMappingKey(machineId, LocalFolder(localFolder)));
+        if (worker is null || worker.Ready) return false;
+
+        await UnmapAsync(machineId, localFolder, false, CancellationToken.None).ConfigureAwait(false);
+        return true;
+    }
+
     public Task<FolderReview> ReviewAsync(string machineId, string localFolder, CancellationToken cancel)
     {
         return Task.Run(() => FolderReviews.Of(machineId, localFolder, _context.Git(false)), cancel);
@@ -56,7 +65,8 @@ internal sealed partial class FolderSync
             return new FolderMapOutcome.Refused(FolderRefusal.InvalidIgnore, invalid);
         if (await LineEndingsAsync(review, answers, local, cancel).ConfigureAwait(false) is { } refused) return refused;
 
-        var name = ServerFolders.NameFor(local, _context.Os != Core.Platform.HostOs.Linux);
+        // A copy of its own: an earlier mapping's session of this folder can never meet this one's copy.
+        var name = ServerFolders.NewName(local);
         var setup = new CopySetup(false, answers.LineEndings);
         var serverFolder = await MachineRouter.OnServerAsync(link,
             (backend, c) => backend.Folders.PrepareCopyAsync(name, setup, c), MachineRouter.CallTimeout).ConfigureAwait(false);

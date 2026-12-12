@@ -76,7 +76,9 @@ The plan's decisions stand; these are the UI's own, each chosen as the nearest e
 | Server tile | `Row.IsServer`: the server mark top-left (12 px), plan "Max 5x · build box", tooltip line "Runs on build box" (`MachineTip`) | `tile:<machine>/<id>`, its mark `tile-machine` |
 | Unavailable tile | `Row.IsAvailable` false (the machine is not `connected`): opacity 0.45; details line `UnavailableText` ("build box is not connected: unreachable", `MachineNotConnected`) | `details-unavailable` |
 | New agent | disabled while the selected tile is unavailable; tooltip = the reason | `card-new-agent` |
-| Launch note | under the launch line: the first copy's progress (`LaunchCopying`, `LaunchPreparing`), else the unavailable reason | `card-launch-note` |
+| Launch note | under the launch line: the first copy's progress (`LaunchCopying`, `LaunchPreparing`), else the unavailable reason; cut with "…", the whole text in its tooltip | `card-launch-note` |
+| Launch bar | under the note while the launch waits for the first copy: 0–100 by bytes, else files; without a value while it prepares or no total is known (Windows) | `card-launch-progress` |
+| Cancel launch | ✕ beside New agent while any launch is pending: the card stops waiting at once and calls `launch.cancel` for each (the call's `callId`, a started launch's id); on a server during the first copy the backend drops that unfinished mapping, the part copied stays (Windows) | `card-cancel-launch` |
 | First-copy bar | a thin bar at the bottom of the launching tile, 0–100 by bytes, else files | `tile-progress` |
 | Session row of a server | the server mark; details "build box · files: conflicts · Codex · … · detached" | `session:<id>` with `session-machine`, `session-detached`, `session-attaching` |
 | Attach | detached rows: the console icon (`AttachSession`); a click on the row does the same; calls `sessions.attach`, then waits for `launch.settled` like a launch | `attach` |
@@ -88,7 +90,9 @@ The plan's decisions stand; these are the UI's own, each chosen as the nearest e
 
 The launch: `launch.launch` → `folderNotMapped` → the review window → `folders.map` with the answers → `launch.launch`
 again → `started` (the call returns after the first pass). A refusal of `folders.map` is told with its reason
-(`RefusalText`).
+(`RefusalText`). A server's launch carries its placeholder id as the request's `callId`; cancelled, its answer (the
+`failed` "The launch was cancelled.", or a `started` launch, which is cancelled in turn) is not told. Cancelled while
+the review window was open nothing is mapped; while `folders.map` ran, the new mapping is unmapped (copy kept).
 
 ## Settings › Machines
 
@@ -309,6 +313,13 @@ model). Views in `Sources/AgentsTrayApp/Machines/`, `Folders/`, `Settings/Machin
   every agent. The same ids and texts (`Texts.Subscriptions.cs`'s keys).
 - The Windows client copies the CLI's `mutagen-ssh\ssh.exe` and `scp.exe` beside its Debug build (the build fails
   without either); macOS and Linux have no shim to copy (the backend writes sh scripts).
+- Ported to macOS and Linux with the Windows client's ids and texts: the hidden folders of "New agent in" (the card's
+  folder menu with a search and a hide button: a popover of its own on macOS, the app-drawn menu's search row on Linux;
+  Settings › Launch › Folders' table with its search and sorts), Add machine's **Agents may use sudo without a
+  password**, the card's cancel of a launch and the first copy's bar, the run's output box (the window's free height,
+  `OutputColorizer`, the copy buttons) and the telemetry check boxes at the bottom of Settings › Configurations.
+  Windows' ssh crash at exit (the tab kept with "press Enter to restart") is Windows' only: the CLI's `ssh` command and
+  the runner's log read are not needed elsewhere.
 
 ## The Linux client (R9)
 

@@ -8,14 +8,19 @@ namespace AgentsTray.Remote.IntegrationTests;
 /// <summary>
 ///     Stage R3's done-when (docs/remote-agents/PLAN.md): a fresh Debian or Ubuntu set up from address + login + password,
 ///     updated and cleaned back to its first state, all through the backend's API. On the way: the decision-20 data of a
-///     server set up already and a second setup in place, an update from an older-looking build, a partial clean that
-///     keeps exactly what was left unticked, and a full clean through a setup login afterwards.
+///     server set up already and a second setup in place (with the agents' sudo, decision 24), an update from an
+///     older-looking build, a partial clean that keeps exactly what was left unticked, and a full clean through a setup
+///     login afterwards.
 /// </summary>
 [Trait("Needs", "Docker")]
 [Collection(ServerCollection.Name)]
 public sealed class SetupFlowTests(ServerPackage package, ITestOutputHelper output)
 {
     private const string Home = "/home/agents-tray";
+
+    private const string AsService = "runuser -u agents-tray -- ";
+
+    private const string Helper = "/usr/local/lib/agents-tray-remote/agents-tray-remote";
 
     [Theory]
     [InlineData("debian:12-slim")]
@@ -51,15 +56,21 @@ public sealed class SetupFlowTests(ServerPackage package, ITestOutputHelper outp
         Assert.Equal([SetupStep.Linger], backend.StepsOf(driver.LastRun, StepState.Unavailable));
         Assert.Contains(await backend.Client.Machines.ListAsync(), item => item.Id == machine.Id);
         Assert.DoesNotContain(password, string.Join("\n", backend.Progress.Select(item => item.Output)));
+        Assert.False(await server.HoldsAsync(AsService + "sudo -n true"), "the agents got sudo without asking for it");
 
-        await SetUpAgainAsync(driver, machine);
+        await SetUpAgainAsync(driver, server, machine);
         await UpdateFromAnOlderBuildAsync(driver, server, machine);
         await KeepWhatWasLeftUntickedAsync(driver, server, backend, machine, first);
         await CleanTheRestAsync(driver, server, first);
     }
 
-    /// <summary>A set-up server seen again by Add machine: this install's, current; a setup again repairs it in place.</summary>
-    private static async Task SetUpAgainAsync(SetupDriver driver, Domain.Config.Machines.Machine machine)
+    /// <summary>
+    ///     A set-up server seen again by Add machine: this install's, current; a setup again repairs it in place, this time
+    ///     with the agents' sudo; the helper's packages takes a name (one installed already: the server stays as it was)
+    ///     and refuses an option.
+    /// </summary>
+    private static async Task SetUpAgainAsync(SetupDriver driver, SetupServer server,
+        Domain.Config.Machines.Machine machine)
     {
         var again = await driver.ProbeOkAsync(SetupServer.Admin);
         Assert.Equal(ExistingInstallKind.Current, again.Existing?.Kind);
@@ -67,9 +78,12 @@ public sealed class SetupFlowTests(ServerPackage package, ITestOutputHelper outp
         Assert.Contains("tmux", again.Existing.PackagesAdded);
         Assert.Empty(again.MissingPackages);
 
-        var repaired = await driver.SetUpAsync(again.Session!, "Test server");
+        var repaired = await driver.SetUpAsync(again.Session!, "Test server", true);
         Assert.Null(repaired.Failure);
         Assert.Equal(machine.Id, repaired.Machine!.Id);
+        Assert.True(await server.HoldsAsync(AsService + "sudo -n true"), "the agents' sudo asks for a password");
+        Assert.Contains("installed: tmux", await server.RunAsync(AsService + $"sudo -n {Helper} packages tmux"));
+        Assert.False(await server.HoldsAsync(AsService + $"sudo -n {Helper} packages -oDebug::x=1"));
     }
 
     /// <summary>The server part made to look older (build folder, link and record), then updated with the key alone.</summary>

@@ -19,4 +19,10 @@ public sealed class NoFolderSync(AppState state) : IFolderSync
     {
         return Task.FromResult(new FolderReview(machineId, localFolder, false) { Ignores = FolderIgnores.Default });
     }
+
+    /// <summary>A stored mapping is ready at once: its first copy has always ended.</summary>
+    public Task<bool> DropUnfinishedAsync(string machineId, string localFolder)
+    {
+        return Task.FromResult(false);
+    }
 }

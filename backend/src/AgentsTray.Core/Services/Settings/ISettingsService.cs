@@ -50,6 +50,8 @@ public interface ISettingsService
     /// <summary>The history's project folders: pinned, hidden.</summary>
     void SetHistoryFolders(HistoryFolders folders);
 
+    void SetHiddenFolders(HiddenFolders folders);
+
     /// <summary>Pins a recent session to the top of Recent, or unpins it.</summary>
     void TogglePinnedSession(RecentSession session);
 

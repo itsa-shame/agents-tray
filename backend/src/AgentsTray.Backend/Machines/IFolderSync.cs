@@ -21,4 +21,11 @@ public interface IFolderSync
 
     /// <summary>What a mapping of the folder would do (<c>folders.map</c> without answers).</summary>
     Task<FolderReview> ReviewAsync(string machineId, string localFolder, CancellationToken cancel);
+
+    /// <summary>
+    ///     A launch that waited for the folder's first copy was cancelled: while that copy has not ended, the mapping goes
+    ///     (its synchronization stops, the part copied stays on the server); a mapping whose first copy ended stays. False
+    ///     when nothing went.
+    /// </summary>
+    Task<bool> DropUnfinishedAsync(string machineId, string localFolder);
 }

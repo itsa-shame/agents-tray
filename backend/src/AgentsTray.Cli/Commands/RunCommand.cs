@@ -87,7 +87,8 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
             arguments.Optional(AttachCommands.ServerLaunchOption, IdeRequest.IsId, "a server session's launch id");
         if (serverLaunch is not null) UseServerPath();
         var planner = new RunPlanner(agents, paths, serverLaunch is null ? TokenProtectors.ForCurrentHost : ServerTokens,
-            UserEnvironments.For(Host.Current, Host.HomeDirectory()), logger);
+            UserEnvironments.For(Host.Current, Host.HomeDirectory()), logger,
+            serverLaunch is null ? null : new ServerAgentNotes(Host.HomeDirectory(), SudoTakesNoPassword(logger)));
         ProcessStartSpec spec;
         try
         {
@@ -153,6 +154,40 @@ internal sealed class RunCommand(AppPaths paths, IAgentsService agents) : Comman
         return OpenSsl.IsAvailable(Host.Current)
             ? TokenProtectors.ForServer(paths)
             : new RefusingTokenProtector(OpenSsl.MissingMessage);
+    }
+
+    /// <summary>How long the check of the service user's sudo may take.</summary>
+    private static readonly TimeSpan SudoCheckTime = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    ///     Whether the service user may run anything as root without a password (Add machine's choice): <c>sudo -n true</c>
+    ///     ends with 0. Its one rule otherwise names the helper only, and <c>-n</c> never asks.
+    /// </summary>
+    private static bool SudoTakesNoPassword(ILogger logger)
+    {
+        try
+        {
+            var info = new ProcessStartInfo("sudo")
+            {
+                UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
+                RedirectStandardInput = true
+            };
+            info.ArgumentList.Add("-n");
+            info.ArgumentList.Add("true");
+            using var sudo = Process.Start(info);
+            if (sudo is null) return false;
+
+            sudo.StandardInput.Close();
+            if (sudo.WaitForExit(SudoCheckTime)) return sudo.ExitCode == 0;
+
+            sudo.Kill(true);
+            return false;
+        }
+        catch (Exception error) when (error is Win32Exception or InvalidOperationException)
+        {
+            logger.LogDebug(error, "run: sudo could not be asked");
+            return false;
+        }
     }
 
     /// <summary>The agents the tray installed on a server come first on PATH, as for its backend.</summary>

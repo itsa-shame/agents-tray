@@ -75,6 +75,11 @@ public sealed class SettingsApi(ISettingsService settings, MachineRouter router)
         return Change(() => settings.SetHistoryFolders(folders));
     }
 
+    public Task SetHiddenFoldersAsync(HiddenFolders folders)
+    {
+        return Change(() => settings.SetHiddenFolders(folders));
+    }
+
     /// <summary>A pin keeps its session's machine.</summary>
     public Task TogglePinnedSessionAsync(RecentSession session)
     {

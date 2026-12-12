@@ -299,7 +299,8 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
                           RunStreamingAsync: a setup step, stdin written, stdout line by line, the exit code from its last
                           line: SshRun; logged stderr scrubbed) +
                           SshProcessStream (the process as one two-way stream), RemoteExit (a reporting command's exit
-                          code from its last line), SshFailures (exit code and messages -> SshFailureKind); HostKeys\:
+                          code from its last line), SshExitLog (Windows: ssh's log in a file at DEBUG1, the server's
+                          "Exit status N" when ssh crashed at its exit), SshFailures (exit code and messages -> SshFailureKind); HostKeys\:
                           HostKeyScanner (the key ssh
                           negotiates, read with -F none, accept-new into a throwaway file, every login method off; not
                           ssh-keyscan), HostKeyLines (known_hosts lines, the blob checked against its type,
@@ -442,7 +443,8 @@ backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|an
                           --server-launch; the tmux server in a systemd-run --user --scope where it can; exit 4 for a
                           session that is gone; errors on stderr only), AskpassCommand (ssh's SSH_ASKPASS: Program comes here whenever
                           AGENTS_TRAY_ASKPASS is set and no command is named; prints the backend's password for that
-                          reference, nothing else)
+                          reference, nothing else), SshCommand (Windows: a server's terminal command, ssh run with
+                          SshExitLog, the tab closed after it worked and kept until Enter after a failure or with --keep)
   Shim\                   Windows: the CLI as Mutagen's and git's ssh and scp, started from its mutagen-ssh\ folder
                           (ssh.exe and scp.exe there are application hosts the project makes with the SDK's CreateAppHost
                           task, running ..\agents-tray-cli.dll): WindowsSshShim (the system's ssh with -F and BatchMode,

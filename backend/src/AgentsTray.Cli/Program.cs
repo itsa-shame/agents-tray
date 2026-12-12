@@ -24,6 +24,7 @@ Command[] commands =
     new StatusLineSettingsCommand(false, paths, agents),
     new RelayCommand(paths),
     new AttachCommand(paths),
+    new SshCommand(),
     askpass
 ];
 

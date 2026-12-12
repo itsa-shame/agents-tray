@@ -44,4 +44,16 @@ public sealed class ServerFoldersTests
     {
         Assert.Equal(valid, ServerFolders.IsName(name));
     }
+
+    [Fact]
+    public void A_new_mapping_s_copy_is_named_after_its_folder_with_a_random_id_each_time()
+    {
+        var first = ServerFolders.NewName(@"D:\Projects\My Site\");
+        var second = ServerFolders.NewName(@"D:\Projects\My Site");
+
+        Assert.True(ServerFolders.IsName(first));
+        Assert.StartsWith("my-site-", first, StringComparison.Ordinal);
+        Assert.NotEqual(first, second);
+        Assert.StartsWith("folder-", ServerFolders.NewName("/home/user/Проект"), StringComparison.Ordinal);
+    }
 }

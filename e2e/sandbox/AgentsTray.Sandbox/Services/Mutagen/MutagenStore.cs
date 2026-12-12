@@ -63,9 +63,13 @@ public sealed class MutagenStore(string dataDirectory)
         SharedFile.WriteAllTextAtomic(SessionFile(session.Name), JsonSerializer.Serialize(session, Json));
     }
 
-    /// <summary>The session changed under its lock; null when it is gone.</summary>
-    public SyncSession? Update(string name, Func<SyncSession, SyncSession> change)
+    /// <summary>
+    ///     The session changed under its lock; null when it is gone. Named by its name or its identifier, as Mutagen's own
+    ///     commands take either (the tray names a session by its identifier).
+    /// </summary>
+    public SyncSession? Update(string nameOrId, Func<SyncSession, SyncSession> change)
     {
+        var name = Find(nameOrId)?.Name ?? nameOrId;
         using var held = FileLock.For(SessionFile(name));
         if (Read(SessionFile(name)) is not { } session) return null;
 

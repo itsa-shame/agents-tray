@@ -26,6 +26,13 @@ internal sealed class MutagenHost(
     /// <summary>The download's bytes so far and the total, while one goes on.</summary>
     public (long Bytes, long Total)? Download { get; private set; }
 
+    /// <summary>
+    ///     Mutagen is in place (an earlier run downloaded it): only then can a session of an earlier run be stored in the
+    ///     data folder, to resume with the next daemon.
+    /// </summary>
+    public bool IsInstalled =>
+        MutagenRelease.ForThisComputer() is { } archive && new MutagenFiles(mutagenDir, archive).IsInstalled();
+
     /// <summary>The CLI with the tray's environment; null before the first <see cref="EnsureReadyAsync" />.</summary>
     public MutagenCli? Cli { get; private set; }
 

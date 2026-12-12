@@ -13,6 +13,38 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   in a terminal, then the subscription there: Claude's setup token, another Codex or Antigravity folder, or the main
   subscription's sign-in, which the window waits to see. The form that took the card's place is gone.
 
+### Agents on a server: packages and sudo
+
+- Agents install the system packages they need after asking you (their own request to leave the sandbox), without a
+  root password: the tray's helper on the server installs packages from the server's repositories for them, and each
+  agent finds how in its instructions. **Add machine** can also let the agents use `sudo` without a password, for a
+  server that serves agents only (off by default). A server set up before gets this with **Add machine** on it again.
+- Codex on a server starts in its sandbox and asks before it leaves it, unless its subscription has a configuration.
+
+### Launching and settings
+
+- The agents' telemetry is off by default. The bottom of Settings › Agents › **Configurations** lists what the tray turns
+  off at each launch, ticked: Claude Code's usage telemetry (`DISABLE_TELEMETRY`) and error reports
+  (`DISABLE_ERROR_REPORTING`), Codex's analytics (`-c analytics.enabled=false`). Unticking one leaves it on. The
+  Antigravity CLI keeps this choice with the account, so its page says to use the CLI's `/config`. Agents on a server
+  always start with it off.
+- **New agent in** (the arrow beside **New agent**) has a search box, and each folder but the default one an eye to
+  hide it from the list. Settings › Launch › **Folders** lists those folders in a table: shown or hidden, the folder,
+  when an agent last started there; it is searched and sorted by a header's click.
+- A launch can be cancelled from the card (✕ beside **New agent**) while its agent is on its way. On a server, during
+  the folder's first copy, cancelling also stops that copy and drops the folder's mapping (what was copied stays on the
+  server); a terminal opened for the launch starts nothing.
+- A launch on a server shows the first copy's progress under its note, with the note's whole text in its tooltip.
+- A setup's, update's or clean's output fills the window's height, colours errors, warnings and successes, and has copy
+  buttons for the output and the error.
+- On macOS **New agent in** opens as a popover of its own (a native menu has no search box); its submenus stay menus.
+
+### Windows
+
+- A sign-in, `claude setup-token` or an install on a server no longer leaves its tab open with "press Enter to restart"
+  after it worked: Windows' own ssh crashes as it exits, and the tray now reads the server's exit code from ssh's log.
+  The same crash made an agent's tab on a server report a lost connection when the agent ended.
+
 ### Agents on a server
 
 - An agent can run on a Debian 12+ or Ubuntu 22.04+ server (x64, arm64) reached over SSH: its CLI, its sign-in and
@@ -45,6 +77,10 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   underlines; other terminals show that text without them.
 - The Add machine form says that a server is for your own agents and that the providers' terms apply there as they do
   on this computer.
+- Folder copies are safer: removing a server ends its folders' synchronization even when the tray has not reached it
+  since it started, every folder mapped again gets a new copy on the server, and a first copy that takes most of the
+  local folder's files away is paused and shown as halted instead of going on. Before, a server removed and set up
+  again could empty a local folder it had been keeping in step.
 
 ### All systems
 

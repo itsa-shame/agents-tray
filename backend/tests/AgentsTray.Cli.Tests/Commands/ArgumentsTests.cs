@@ -103,6 +103,23 @@ public class ArgumentsTests
             Fails(() => Arguments.Read(["--nosuch"], Options, Flags, 1)));
     }
 
+    [Fact]
+    public void A_command_that_passes_hands_on_everything_after_the_mark_as_it_is()
+    {
+        var arguments = Arguments.Read(["--sign-in", "--", "-F", "config", "-t", "host", "--", "codex login"], Options,
+            Flags, passes: true);
+
+        Assert.True(arguments.Has("--sign-in"));
+        Assert.Equal(["-F", "config", "-t", "host", "--", "codex login"], arguments.Passed);
+        Assert.Empty(Read("--sign-in").Passed);
+    }
+
+    [Fact]
+    public void The_mark_is_unexpected_where_the_command_passes_nothing_on()
+    {
+        Assert.Equal("Unexpected argument: --", Fails(() => Read("--", "-F", "config")));
+    }
+
     private static Arguments Read(params string[] args)
     {
         return Arguments.Read(args, Options, Flags);

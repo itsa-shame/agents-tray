@@ -18,6 +18,9 @@ public static class LaunchSettingsMapper
             work.Accounts.FindById(query.AccountId),
             query.ConfigId is null
                 ? null
-                : AppConfigMapper.ReadLaunchConfigs(work, LaunchPresets.All).For(query.Agent).Items);
+                : AppConfigMapper.ReadLaunchConfigs(work, LaunchPresets.All).For(query.Agent).Items)
+        {
+            Telemetry = AppConfigMapper.ReadTelemetry(work)
+        };
     }
 }

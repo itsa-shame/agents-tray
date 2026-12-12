@@ -28,6 +28,7 @@ needs carries one.
 |---|---|---|
 | card | `card-new-agent` | New agent |
 | card | `card-new-agent-folders` | the arrow beside it (New agent in…) |
+| card | `card-cancel-launch` | beside them while an agent is on its way: cancels its launch (Windows) |
 | card | `session:<session id>` | a running session's row (`model`: `Row.Title`, `Row.Working`, `Row.PercentText`, `Row.Details`…); a Codex process without a rollout yet is `session:codex-<pid>`; its buttons `focus`, `open-folder`, `stop` show while the row is hovered (`hover`) |
 | card | `card-session-count`, `card-no-sessions` | the number in the Active sessions header; "No active sessions" |
 | card | `card-history`, `card-settings` | History in the Recent header; the gear in the footer |
@@ -54,6 +55,7 @@ needs carries one.
 | settings | `settings-language` | Language › language select |
 | settings | `tiles-view:<TileMode>` | Tiles › how the card shows the subscriptions: `tiles-view:auto` (by their number), `tiles-view:Row`, `tiles-view:TwoRows` (icons), `tiles-view:List` |
 | settings | `folders-last`, `folders-pinned`, `folders-choose` | Folders › the last used folder, Always this folder (its `detail` is the folder), Choose… |
+| settings | `folders-search`, `folders-sort-folder`, `folders-sort-used`, `launch-folder:<folder>` with `shown` | Folders › the table of New agent in's folders: its search, the sorting headers, a row and its Shown cell (Windows) |
 | settings | `history-folder:<folder>` | Session history › a folder's row (`model`: `Folder`, `IsPinned`, `IsShown`) with its cells `pinned` and `shown` |
 | settings | `shortcut:<HotkeyAction>` | Keyboard shortcuts › an action's row (`shortcut:ToggleCard`; `model`: `Title`, `Keys`, `IsSet`, `IsRecording`); a double click records; `shortcuts-filter` filters |
 | settings | `settings-ok`, `settings-cancel`, `settings-apply` | OK / Cancel / Apply |
@@ -66,6 +68,7 @@ needs carries one.
 | settings | `configurations-agent`, `configurations-new`, `configurations-remove`, `configurations-copy` | Configurations › Agent: select; New configuration… (options: `empty` and the presets' ids), −, copy |
 | settings | `configurations-rows` | the table's rows; each row `config:<id>` (`config:none` for No configuration; `model`: `Key`, `Name`, `Arguments`, `IsDefault`, `IsSelected`) with its cells `default`, `name`, `arguments` |
 | settings | `configurations-help`, `configurations-subscriptions`, `configurations-tray-variables` | the help; the subscriptions' rows `subscription-config:<id>` with their select `choice`; what the tray sets itself |
+| settings | `configurations-telemetry`, `configurations-telemetry-help`, `configurations-telemetry-note` | the agent's telemetry switches, rows `telemetry:<id>` (`claude-telemetry`, `claude-error-reports`, `codex-analytics`) with the check `off`; their help; the note shown instead for the Antigravity CLI |
 | settings | `config-name`, `config-add-variable`, `config-remove-variable`, `config-preview`, `config-problems` | the selected configuration's editor |
 | settings | `env:<name>` | a variable's row in the editor, with its `value` box (a typed name's row follows the name) |
 | settings | `versions-agent` | Installations › Agent: select (options `Claude`, `Codex`, `Antigravity`) |
@@ -81,6 +84,7 @@ needs carries one.
 | settings | `versions-drift`, `versions-drift-text`, `versions-switch-back`, `versions-keep` | a frozen agent that moved on: the warning, **Switch back to …**, **Keep …** |
 | card | `tile:<machine>/<id>` | a server's subscription's tile (its key); its mark `tile-machine`, a launch's first-copy bar `tile-progress`; the details' `details-unavailable` (why its machine cannot be reached) |
 | card | `card-launch-note` | under the launch line: a first copy's progress, or why the selected server cannot be reached |
+| card | `card-launch-progress` | under the note: the first copy's bar, without a value until a total is known (Windows) |
 | card | `session:<id>` of a server | also `session-machine` (the server mark), `session-detached`, `session-attaching` (the ring), and the hover buttons `attach` (detached) and `resolve` (conflicts or a diverged branch) |
 | settings | `settings-nav:Machines` | Settings › Machines |
 | settings | `machines-add`, `machines-remove`, `machines-rename` | the machines table's "+ − ✎" |
@@ -99,12 +103,13 @@ needs carries one.
 | settings | `machine-name-error` | the rename editor's refusal |
 | settings | `versions-installs-field` | Installations › the installs table's label ("Found on build box:") |
 | card | `menu-item:choose-folder` | "Choose folder…" in the folders menu (the arrow beside New agent) |
+| card | `folder-search`, `folder:<n>`, `folder-hide:<n>` | the folders menu's search, a folder's row and its hide button, by its place in the whole list (Windows) |
 | add-machine | `add-machine-address`, `add-machine-port`, `add-machine-login`, `add-machine-auth:<SetupAuth>`, `add-machine-key-file`, `add-machine-browse`, `add-machine-password`, `add-machine-password-again`, `add-machine-next` | Server |
 | add-machine | `add-machine-key-type`, `add-machine-fingerprint`, `add-machine-key-trusted`, `add-machine-key-moved`, `add-machine-trust` | Host key |
-| add-machine | `add-machine-name`, `add-machine-key`, `add-machine-new-key`, `add-machine-no-keys`, `add-machine-agent:<AgentKind>`, `add-machine-note`, `add-machine-check` | Access |
+| add-machine | `add-machine-name`, `add-machine-key`, `add-machine-new-key`, `add-machine-no-keys`, `add-machine-agent:<AgentKind>`, `add-machine-note`, `add-machine-agents-sudo` (Windows), `add-machine-check` | Access |
 | add-machine | `add-machine-findings`, `add-machine-refusal`, `add-machine-existing`, `add-machine-setup`, `add-machine-clean-first` | Check |
 | add-machine | `add-machine-cancel-run`, `add-machine-retry`, `add-machine-done`, `add-machine-close` | Install |
-| add-machine, clean-machine, settings | `run-steps`, `run-step:<step>[:<agent>]` (`model`: `Name`, `State`, `IsCurrent`), `run-output`, `run-output-toggle`, `run-failure` | a run's steps (`run-step:agent:Codex`), its output and its failure |
+| add-machine, clean-machine, settings | `run-steps`, `run-step:<step>[:<agent>]` (`model`: `Name`, `State`, `IsCurrent`), `run-output`, `run-output-toggle`, `run-failure`, `run-output-copy`, `run-failure-copy` | a run's steps (`run-step:agent:Codex`), its output and its failure, the copy buttons of the output and of the failure's detail (Windows) |
 | clean-machine, add-machine | `clean-intro`, `clean-sign-ins`, `clean-transcripts`, `clean-projects`, `clean-all-note`, `clean-keep-note`, `clean-confirm`, `clean-cancel-run`, `clean-result`, `clean-kept`, `clean-close` | the clean's choices, run and result |
 | folder-review | `review-intro`, `review-git-rules`, `review-ignored-now`, `review-patterns`, `review-crlf`, `review-crlf:Lf`, `review-crlf:Crlf`, `review-crlf-uncommitted`, `review-error`, `review-confirm`, `review-cancel` | a folder's review before its first copy |
 | any | `select-option:<value>` | an option's row in an open select's list (`SelectOption.IdOf`) |

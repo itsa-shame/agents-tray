@@ -148,6 +148,18 @@ namespace AgentsTray.Persistence.Migrations
                     b.ToTable("pinned_sessions", (string)null);
                 });
 
+            modelBuilder.Entity("AgentsTray.Persistence.Entities.Launch.HiddenFolderEntity", b =>
+                {
+                    b.Property<string>("Folder")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("folder");
+
+                    b.HasKey("Folder")
+                        .HasName("pk_hidden_folders");
+
+                    b.ToTable("hidden_folders", (string)null);
+                });
+
             modelBuilder.Entity("AgentsTray.Persistence.Entities.Launch.LaunchAgentEntity", b =>
                 {
                     b.Property<string>("Agent")
@@ -235,6 +247,18 @@ namespace AgentsTray.Persistence.Migrations
                         .HasName("pk_launch_methods");
 
                     b.ToTable("launch_methods", (string)null);
+                });
+
+            modelBuilder.Entity("AgentsTray.Persistence.Entities.Launch.TelemetryAllowanceEntity", b =>
+                {
+                    b.Property<string>("SwitchId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("switch_id");
+
+                    b.HasKey("SwitchId")
+                        .HasName("pk_telemetry_allowed");
+
+                    b.ToTable("telemetry_allowed", (string)null);
                 });
 
             modelBuilder.Entity("AgentsTray.Persistence.Entities.Machines.FolderMappingEntity", b =>

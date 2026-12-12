@@ -40,6 +40,19 @@ public sealed class LaunchWatchTests : IDisposable
     }
 
     [Fact]
+    public void A_cancelled_launch_settles_as_dropped_once_and_an_unknown_one_is_not_cancelled()
+    {
+        var id = _watch.Watch(Request(), null);
+
+        Assert.True(_watch.Cancel(id));
+        Assert.False(_watch.Cancel(id));
+        Assert.False(_watch.Cancel("0123456789abcdef0123456789abcdef"));
+        _watch.RunnerAttached(Runner(AgentKind.Claude, "main", Folder));
+
+        Assert.Equal([new LaunchSettled(id, LaunchSettlement.Dropped)], _settled);
+    }
+
+    [Fact]
     public void An_ide_launch_opens_only_by_its_launch_id()
     {
         var id = _watch.Watch(Request(), "0123456789abcdef0123456789abcdef");

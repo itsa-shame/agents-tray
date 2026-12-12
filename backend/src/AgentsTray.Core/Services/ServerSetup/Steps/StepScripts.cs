@@ -57,9 +57,10 @@ public static class StepScripts
     }
 
     /// <summary>The helper's install step: its preamble and library, the step, then the installed helper's text.</summary>
-    public static string InstallHelperStep(string owner)
+    /// <param name="agentsSudo">The rule also lets the service user run anything as root (the agents' sudo).</param>
+    public static string InstallHelperStep(string owner, bool agentsSudo = false)
     {
-        return Step(InstallHelper, StepParameter.Owner(owner)) + InstalledHelper();
+        return Step(InstallHelper, StepParameter.Owner(owner), StepParameter.AgentsSudo(agentsSudo)) + InstalledHelper();
     }
 
     private static string HelperText(string arguments)

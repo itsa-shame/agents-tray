@@ -25,6 +25,9 @@ internal sealed partial class FolderWorker
         {
             SetPreparing(FolderPreparation.Download, null);
             await context.Host.EnsureReadyAsync(() => { }, CancellationToken.None).ConfigureAwait(false);
+            // First of all: the daemon may just have resumed an earlier mapping's session of this folder.
+            if (await EndLeftoversAsync().ConfigureAwait(false)) return;
+
             SetPreparing(FolderPreparation.Connecting, null);
             await PrepareCopyAsync().ConfigureAwait(false);
             await CreateSessionAsync().ConfigureAwait(false);
@@ -75,6 +78,27 @@ internal sealed partial class FolderWorker
         }
     }
 
+    /// <summary>
+    ///     Sessions of this mapping's name the mapping does not own (an earlier mapping's of this folder, which the daemon
+    ///     resumed) ended by their ids; true when the mapping's own session is there after all (the next tick observes it).
+    /// </summary>
+    private async Task<bool> EndLeftoversAsync()
+    {
+        var cli = context.Host.Cli!;
+        return await Task.Run(() =>
+        {
+            var named = Named(cli);
+            foreach (var leftover in named.Where(session => !Owns(session)))
+            {
+                Try(() => cli.Terminate(leftover.Identifier));
+                context.Logger.LogInformation("folders: {Folder}: ended session {Id} of an earlier mapping", Key.LocalFolder,
+                    leftover.Identifier);
+            }
+
+            return named.Any(Owns);
+        }).ConfigureAwait(false);
+    }
+
     private async Task CreateSessionAsync()
     {
         var current = Mapping;
@@ -114,7 +138,7 @@ internal sealed partial class FolderWorker
             if (_repository == false) return;
 
             var git = context.Git(true) ?? throw new GitException("git was not found on this computer");
-            await Task.Run(() => context.Host.Cli!.Flush(SessionName)).ConfigureAwait(false);
+            await Task.Run(() => context.Host.Cli!.Flush(OwnSession)).ConfigureAwait(false);
             await FollowRulesAsync(git).ConfigureAwait(false);
             var result = await new HistoryExchange(git, context.Router, context.Time)
                 .RunAsync(Mapping, first, CancellationToken.None).ConfigureAwait(false);
@@ -190,7 +214,7 @@ internal sealed partial class FolderWorker
     /// <summary>A flush now (a conflict's resolution carried over); a failure is only logged.</summary>
     public void TryFlush()
     {
-        if (context.Host.Cli is { } cli) Try(() => cli.Flush(SessionName));
+        if (context.Host.Cli is { } cli) Try(() => cli.Flush(OwnSession));
     }
 
     /// <summary>The session made again (new ignores): flushed, ended, made; both sides keep what they have.</summary>
@@ -199,8 +223,8 @@ internal sealed partial class FolderWorker
         var cli = context.Host.Cli ?? throw new MutagenException(MutagenFailureKind.Daemon, "Mutagen is not running.");
         await Task.Run(() =>
         {
-            Try(() => cli.Flush(SessionName));
-            cli.Terminate(SessionName);
+            Try(() => cli.Flush(OwnSession));
+            foreach (var session in Named(cli)) cli.Terminate(session.Identifier);
         }).ConfigureAwait(false);
         lock (_gate)
         {
@@ -208,6 +232,18 @@ internal sealed partial class FolderWorker
         }
 
         await CreateSessionAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>The own session by its id, as last observed; its name before one was.</summary>
+    private string OwnSession
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _session is { Identifier.Length: > 0 } session ? session.Identifier : SessionName;
+            }
+        }
     }
 
     private void SetPreparing(FolderPreparation preparing, FolderProblem? problem)

@@ -81,6 +81,7 @@ public static class BackendProtocol
     public const string SettingsPinFolder = "settings.pinFolder";
     public const string SettingsSetDefaultAgent = "settings.setDefaultAgent";
     public const string SettingsSetHistoryFolders = "settings.setHistoryFolders";
+    public const string SettingsSetHiddenFolders = "settings.setHiddenFolders";
     public const string SettingsTogglePinnedSession = "settings.togglePinnedSession";
     public const string SettingsSetSubscriptionConfig = "settings.setSubscriptionConfig";
     public const string SettingsSetVersionPref = "settings.setVersionPref";
@@ -108,6 +109,7 @@ public static class BackendProtocol
     public const string LaunchAutomaticTerminal = "launch.automaticTerminal";
     public const string LaunchApps = "launch.apps";
     public const string LaunchInstallHelper = "launch.installHelper";
+    public const string LaunchCancel = "launch.cancel";
 
     // ILaunchApi: what a server's backend would run in a terminal; the local backend asks, clients do not.
     public const string LaunchSetupTokenCommand = "launch.setupTokenCommand";

@@ -29,6 +29,20 @@ public class FolderChoicesTests
     }
 
     [Fact]
+    public void Hidden_folders_leave_the_lists_but_the_default_and_the_pinned_one_never_do()
+    {
+        var config = Defaults with
+        {
+            PinnedFolder = Shop, LastFolder = Importer,
+            HiddenFolders = HiddenFolders.None.Hide(Shop).Hide(@"d:\projects\IMPORTER\").Hide(Site)
+        };
+
+        Assert.Equal([Shop], FolderChoices.StartIn(config, [Site, Shop]));
+        Assert.Equal([Shop], FolderChoices.ToPin(config, [Site]));
+        Assert.Equal([Shop, Importer, Site], FolderChoices.Known(config, [Site]));
+    }
+
+    [Fact]
     public void Without_any_folder_the_start_list_is_home()
     {
         Assert.Equal([Home], FolderChoices.StartIn(Defaults, []));

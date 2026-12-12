@@ -73,6 +73,12 @@ a change to a sample changes them by hand, in the same change.
       "/tmp/scratch"
     ]
   },
+  "hiddenFolders": [
+    "/home/user/Downloads"
+  ],
+  "telemetry": [
+    "codex-analytics"
+  ],
   "pinnedSessions": [
     {
       "id": "11111111-2222-4333-8444-555555555568",
@@ -773,7 +779,13 @@ a change to a sample changes them by hand, in the same change.
       }
     ]
   },
-  "stop": "closeWindow"
+  "stop": "closeWindow",
+  "hidden": [
+    "/tmp"
+  ],
+  "telemetry": [
+    "claude-error-reports"
+  ]
 }
 ```
 
@@ -1060,6 +1072,12 @@ a change to a sample changes them by hand, in the same change.
         "/tmp/scratch"
       ]
     },
+    "hiddenFolders": [
+      "/home/user/Downloads"
+    ],
+    "telemetry": [
+      "codex-analytics"
+    ],
     "pinnedSessions": [
       {
         "id": "11111111-2222-4333-8444-555555555568",

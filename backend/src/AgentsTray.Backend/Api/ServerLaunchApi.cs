@@ -81,6 +81,12 @@ public sealed class ServerLaunchApi(MachineCommands commands, ServerProjects pro
         return Refused<string>("there is no terminal to pick.");
     }
 
+    /// <summary>A server's backend starts no launches of its own: nothing to cancel.</summary>
+    public Task<bool> CancelAsync(string id)
+    {
+        return Task.FromResult(false);
+    }
+
     public Task<LaunchAppsSnapshot> AppsAsync(bool fresh)
     {
         return Refused<LaunchAppsSnapshot>("there are no terminals or IDEs to launch agents in.");

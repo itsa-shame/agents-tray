@@ -6,6 +6,7 @@ using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Installations;
 using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
+using AgentsTray.Domain.Launch.Telemetry;
 using AgentsTray.Domain.Machines;
 using AgentsTray.Domain.Processes;
 using AgentsTray.Domain.Sessions;
@@ -53,6 +54,8 @@ internal static class Samples
         Tiles = TileLooks.None.With("work", new TileLook(Color: TileColor.Teal)).With("main", new TileLook(Hidden: true))
             .With(Server + "/main", new TileLook(Color: TileColor.Blue)),
         History = HistoryFolders.None.Pin("/home/user/Projects/site").Hide("/tmp/scratch"),
+        HiddenFolders = HiddenFolders.None.Hide("/home/user/Downloads"),
+        Telemetry = TelemetryChoices.None.With(TelemetrySwitches.CodexAnalytics, false),
         PinnedSessions = PinnedSessions.None
             .Pin(new PinnedSession("11111111-2222-4333-8444-555555555569", AgentKind.Codex, "codex", "Port the importer",
                 "/home/agents-tray/projects/importer", Now.AddHours(-1)) { MachineId = Server })
@@ -182,7 +185,8 @@ internal static class Samples
         HistoryFolders.None.Pin("/x"), VersionChoices.None.WithInstall(AgentKind.Claude, "/c").WithFreeze(AgentKind.Codex, true),
         LaunchConfigs.None, TerminalAppChoice.From("alacritty"),
         LaunchMethods.None.WithDefault("vscode").WithSubscription(AgentKind.Claude, "work", "foot"),
-        StopAction.CloseWindow);
+        StopAction.CloseWindow, HiddenFolders.None.Hide("/tmp"),
+        TelemetryChoices.None.With(TelemetrySwitches.ClaudeErrorReports, false));
 
     /// <summary>A server's host key offered for confirmation, and one that could not be read.</summary>
     public static IReadOnlyList<HostKeyOffer> HostKeys { get; } =

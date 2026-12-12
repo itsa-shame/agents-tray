@@ -50,6 +50,13 @@ public interface ILaunchApi
     /// <summary>The tray's helper (VS Code extension, JetBrains plugin) installed into the IDE <paramref name="appId" />.</summary>
     Task<HelperInstallOutcome> InstallHelperAsync(string appId);
 
+    /// <summary>
+    ///     A launch given up: a call that still waits (by its request's <c>callId</c>; a server's launch, whose folder's
+    ///     unfinished first copy ends with it) or a started launch whose agent has not opened (by its launch id: its pass is
+    ///     taken back, so a terminal that starts late runs nothing, and it settles as dropped). False when neither is known.
+    /// </summary>
+    Task<bool> CancelAsync(string id);
+
     // What this backend's machine would run in a terminal, without opening one: a server's backend answers these, and the
     // local backend runs the command in a local terminal through ssh -t (docs/remote-agents/PLAN.md, Launching). Clients
     // call the methods above instead.

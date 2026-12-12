@@ -30,12 +30,19 @@ internal sealed class ServerLaunches(
     IFolderSync folders,
     ILogger<ServerLaunches> logger)
 {
+    /// <summary>What a cancelled launch's call ends with (<c>launch.cancel</c>); the client that cancelled it shows nothing.</summary>
+    public const string CancelledMessage = "The launch was cancelled.";
+
     /// <summary>A new agent (or a resume) of a server's subscription, in a folder of this computer.</summary>
+    /// <param name="cancel">
+    ///     The client gave the launch up (<c>launch.cancel</c>): the wait for the folder's first copy ends, and a mapping
+    ///     whose first copy had not ended goes with it (<see cref="IFolderSync.DropUnfinishedAsync" />).
+    /// </param>
     /// <exception cref="BackendException">
     ///     <see cref="BackendErrorCode.MachineUnavailable" />: the server is not connected or did not answer; the server's own
-    ///     refusal of the folder.
+    ///     refusal of the folder; <see cref="BackendErrorCode.Failed" /> with <see cref="CancelledMessage" />: cancelled.
     /// </exception>
-    public async Task<LaunchOutcome> LaunchAsync(LaunchRequest request)
+    public async Task<LaunchOutcome> LaunchAsync(LaunchRequest request, CancellationToken cancel = default)
     {
         var machine = request.MachineId!;
         router.Connected(machine);
@@ -45,7 +52,20 @@ internal sealed class ServerLaunches(
         if (links.Find(machine)?.Data.Scan is { } scan && !scan.Installed.Contains(request.Agent))
             return new LaunchOutcome.AgentNotFound(request.Agent, AgentKinds.Code(request.Agent));
 
-        var mapping = await folders.ReadyAsync(machine, folder, CancellationToken.None).ConfigureAwait(false);
+        FolderMapping? mapping;
+        try
+        {
+            mapping = await folders.ReadyAsync(machine, folder, cancel).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            var dropped = await folders.DropUnfinishedAsync(machine, folder).ConfigureAwait(false);
+            logger.LogInformation("launch: cancelled while {Folder} was copied to {Machine}{Dropped}", folder, machine,
+                dropped ? "; its unfinished copy's mapping went" : "");
+            throw new BackendException(BackendErrorCode.Failed, CancelledMessage);
+        }
+
+        if (cancel.IsCancellationRequested) throw new BackendException(BackendErrorCode.Failed, CancelledMessage);
         if (mapping is null)
             return new LaunchOutcome.FolderNotMapped(await folders.ReviewAsync(machine, folder, CancellationToken.None)
                 .ConfigureAwait(false));

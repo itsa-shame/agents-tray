@@ -44,5 +44,9 @@ public interface IUnitOfWork : IDisposable
 
     IFolderMappingRepository FolderMappings { get; }
 
+    IHiddenFolderRepository HiddenFolders { get; }
+
+    ITelemetryAllowanceRepository TelemetryAllowed { get; }
+
     void Commit();
 }

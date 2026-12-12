@@ -106,9 +106,11 @@ Invoke-Docker 'build the image' @('build', '--tag', $image, '--build-arg', "BASE
     (Join-Path $PSScriptRoot 'test-server'))
 
 Write-Host "Starting $Name..."
+# Docker's default seccomp profile refuses new namespaces, which Codex's sandbox (bubblewrap) makes for every command
+# it runs: without it Codex says its commands are blocked by the environment.
 Invoke-Docker 'start the container (is the port taken?)' @('run', '--detach', '--name', $Name,
     '--hostname', 'test-server', '--publish', "${Listen}:${Port}:22", '--cpus', $Cpus, '--memory', $Memory,
-    $image) | Out-Null
+    '--security-opt', 'seccomp=unconfined', $image) | Out-Null
 
 $probeHost = if ($Listen -eq '0.0.0.0') { '127.0.0.1' } else { $Listen }
 $password = New-Password

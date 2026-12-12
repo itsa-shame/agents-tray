@@ -125,6 +125,8 @@ public sealed class BackendMethods
             (p, _) => settings.SetDefaultAgentAsync(p.Get<AgentKind>("agent")));
         AddVoid(BackendProtocol.SettingsSetHistoryFolders,
             (p, _) => settings.SetHistoryFoldersAsync(p.Get<HistoryFolders>("folders")));
+        AddVoid(BackendProtocol.SettingsSetHiddenFolders,
+            (p, _) => settings.SetHiddenFoldersAsync(p.Get<HiddenFolders>("folders")));
         AddVoid(BackendProtocol.SettingsTogglePinnedSession,
             (p, _) => settings.TogglePinnedSessionAsync(p.Get<RecentSession>("session")));
         AddVoid(BackendProtocol.SettingsSetSubscriptionConfig, (p, _) => settings.SetSubscriptionConfigAsync(
@@ -161,6 +163,7 @@ public sealed class BackendMethods
     {
         var launch = _backend.Launch;
         Add(BackendProtocol.LaunchLaunch, (p, _) => launch.LaunchAsync(p.Get<LaunchRequest>("request")));
+        Add(BackendProtocol.LaunchCancel, (p, _) => launch.CancelAsync(p.Get<string>("id")));
         Add(BackendProtocol.LaunchSetupToken, (p, _) => launch.SetupTokenAsync(MachineOf(p)));
         Add(BackendProtocol.LaunchInstall,
             (p, _) => launch.InstallAsync(MachineOf(p), p.Get<AgentKind>("agent"), p.Get<InstallMethod>("method")));
