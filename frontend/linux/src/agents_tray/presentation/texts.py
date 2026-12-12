@@ -6,7 +6,7 @@ language is the app's own setting, not the system's: `texts_for(language)` gives
 `state_texts(state)` the one the backend's settings choose. A text holding `{0}` is a .NET composite format: fill it
 with `format_with`, or use the method of the same area that does. The areas of C#'s partial class are mixins here:
 `ConfigurationTexts` (text_configurations.py), `VersionTexts` (text_versions.py), `MethodTexts` (text_methods.py),
-`MachineTexts` (text_machines.py) and `FolderTexts` (text_folders.py).
+`MachineTexts` (text_machines.py), `FolderTexts` (text_folders.py) and `SubscriptionTexts` (text_subscriptions.py).
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from agents_tray.presentation.text_configurations import ConfigurationTexts
 from agents_tray.presentation.text_folders import FolderTexts
 from agents_tray.presentation.text_machines import MachineTexts
 from agents_tray.presentation.text_methods import MethodTexts
+from agents_tray.presentation.text_subscriptions import SubscriptionTexts
 from agents_tray.presentation.text_versions import VersionTexts
 from agents_tray.protocol.models import (
     Account,
@@ -58,7 +59,7 @@ class FolderFormTexts(NamedTuple):
     nothing: str
 
 
-class Texts(ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderTexts):
+class Texts(ConfigurationTexts, VersionTexts, MethodTexts, MachineTexts, FolderTexts, SubscriptionTexts):
     __slots__ = ()
 
     # The language's name in itself ("English", "Русский"), as language menus show it.

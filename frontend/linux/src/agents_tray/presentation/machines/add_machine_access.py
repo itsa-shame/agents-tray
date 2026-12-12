@@ -54,7 +54,17 @@ class AccessPart(AddMachineBase):
     def new_key(self) -> None:
         start(self._create_key(), _log, "add machine: make a key pair")
 
+    @property
+    def required_agent_note(self) -> str:
+        """Inside another flow: why its agent stays ticked ("Codex is installed for the new subscription"); else ""."""
+        if self._embedding is None:
+            return ""
+        agent = agents.display_name(self._embedding.required_agent)
+        return self._texts.format_with(self._texts.agent_required_note, agent)
+
     def toggle_agent(self, agent: AgentKind) -> None:
+        if self._embedding is not None and agent == self._embedding.required_agent:
+            return
         self._chosen = self._chosen - {agent} if agent in self._chosen else self._chosen | {agent}
         self._show_agents()
 
@@ -111,7 +121,12 @@ class AccessPart(AddMachineBase):
         return self._texts.format_with(self._texts.key_in_agent, text) if key.identity_file is None else text
 
     def _show_agents(self) -> None:
+        required = self._embedding.required_agent if self._embedding is not None else None
         self._set(
             "agent_choices",
-            tuple(AgentChoice(agent, agents.display_name(agent), agent in self._chosen) for agent in agents.ALL),
+            tuple(
+                AgentChoice(agent, agents.display_name(agent), agent in self._chosen, agent == required)
+                for agent in agents.ALL
+            ),
         )
+        self.changed("required_agent_note")

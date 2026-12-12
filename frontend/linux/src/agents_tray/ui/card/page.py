@@ -26,7 +26,6 @@ from agents_tray.ui.widgets import divider, fill, hbox, label, margins, reorder,
 
 CAPTION_HEIGHT = 32
 FOOTER_ICON_SIZE = 16
-NAME_MAX_LENGTH = 32
 _MIN_SCROLL = 96
 
 type RecentRowFactory = Callable[[RecentItem], Gtk.Widget]
@@ -134,8 +133,7 @@ class CardPage(Gtk.Overlay):
         self._footer_row = gear_row
 
         self._main = vbox(0)
-        self._add = self._build_add_form()
-        self._content = vbox(0, self._main, self._add)
+        self._content = vbox(0, self._main)
 
         for name in ("t",):
             model.watch(name, self._texts)
@@ -152,8 +150,7 @@ class CardPage(Gtk.Overlay):
             model.watch(name, self._rebuild_sessions)
         for name in ("recent", "has_recent"):
             model.watch(name, self._rebuild_recent)
-        for name in ("adding", "show_main", "add_error", "has_add_error", "busy"):
-            model.watch(name, self._show_panels)
+        model.watch("show_main", self._show_panels)
         theme.changed.connect(self._rebuild_sessions)
         self._texts()
         self._arrange()
@@ -178,9 +175,6 @@ class CardPage(Gtk.Overlay):
                 others += natural
         self._scroll.set_max_content_height(max(_MIN_SCROLL, int(max_height) - others - 32))
 
-    def focus_name(self) -> None:
-        self._name.grab_focus()
-
     # The parts' texts and states.
 
     def _texts(self) -> None:
@@ -197,13 +191,6 @@ class CardPage(Gtk.Overlay):
         self._history.set_text(t.history_button)
         self._history.set_tooltip_text(t.search_sessions)
         self._gear.set_tooltip_text(t.settings)
-        self._add_title.set_label(t.add_title)
-        self._add_help.set_label(t.add_help)
-        self._name_label.set_label(t.add_name)
-        self._token_label.set_label(t.add_token)
-        self._get_token.set_text(t.add_get_token)
-        self._confirm.set_text(t.add_button)
-        self._cancel.set_text(t.cancel)
         self._summary.set_label(self._model.session_summary)
         self._rebuild_sessions()
         self._rebuild_recent()
@@ -262,59 +249,3 @@ class CardPage(Gtk.Overlay):
     def _show_panels(self) -> None:
         model = self._model
         self._main.set_visible(model.show_main)
-        self._add.set_visible(model.adding)
-        self._add_error.set_label(model.add_error or "")
-        self._add_error.set_visible(model.has_add_error)
-        self._confirm.set_sensitive(not model.busy)
-        if model.adding and self._name.get_text() != model.account_name:
-            self._name.set_text(model.account_name)
-        if model.adding and self._token.get_text() != model.account_token:
-            self._token.set_text(model.account_token)
-
-    def _on_name(self, entry: Gtk.Editable) -> None:
-        if self._model.account_name != entry.get_text():
-            self._model.account_name = entry.get_text()
-
-    def _on_token(self, entry: Gtk.Editable) -> None:
-        if self._model.account_token != entry.get_text():
-            self._model.account_token = entry.get_text()
-
-    # The add-subscription form (a claude setup-token token).
-
-    def _build_add_form(self) -> Gtk.Box:
-        model = self._model
-        self._add_title = label("", "at-subtitle", wrap=True)
-        self._add_help = label("", "at-caption", wrap=True)
-        margins(self._add_help, top=12)
-        self._name_label = label("", "at-body")
-        margins(self._name_label, top=16, bottom=4)
-        self._name = Gtk.Entry(max_length=NAME_MAX_LENGTH)
-        self._name.set_name("card-add-name")
-        self._name.add_css_class("at-field")
-        self._name.connect("changed", self._on_name)
-        self._token_label = label("", "at-body")
-        self._token_label.set_hexpand(True)
-        self._get_token = CardButton(ButtonKind.TEXT, name="card-add-get-token", on_click=model.get_token)
-        token_head = hbox(0, self._token_label, self._get_token)
-        margins(token_head, top=12, bottom=4)
-        self._token = Gtk.PasswordEntry()
-        self._token.set_name("card-add-token")
-        self._token.add_css_class("at-field")
-        self._token.connect("changed", self._on_token)
-        self._add_error = label("", "at-caption", "at-critical", wrap=True, name="card-add-error")
-        margins(self._add_error, top=12)
-        self._confirm = CardButton(ButtonKind.ACCENT, name="card-add-confirm", on_click=lambda: _confirm(model))
-        self._confirm.set_size_request(96, -1)
-        self._cancel = CardButton(ButtonKind.STANDARD, name="card-add-cancel", on_click=model.cancel_add)
-        self._cancel.set_size_request(96, -1)
-        buttons = hbox(8, self._confirm, self._cancel)
-        buttons.set_halign(Gtk.Align.END)
-        margins(buttons, top=20)
-        form = vbox(0, self._add_title, self._add_help, self._name_label, self._name, token_head, self._token,
-                    self._add_error, buttons)  # fmt: skip
-        margins(form, 10, 0, 10, 0)
-        return form
-
-
-def _confirm(model: CardViewModel) -> None:
-    model.confirm_add()

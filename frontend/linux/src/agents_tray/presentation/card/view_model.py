@@ -2,17 +2,16 @@
 
 A tile per subscription and agent login (limit rings around the agent's mark, the selected tile's details below; "New
 agent" and the arrow's folder menu start the selected tile's agent), active and recent sessions, and panels in place of
-the whole card (add subscription; the session search and the settings where they do not open in windows of their own).
+the whole card (the session search and the settings where they do not open in windows of their own). "+" asks which
+agent the subscription is for; the shell opens the Add subscription window for it.
 
 The C# class is split: view_model_state.py (fields, events, the title strip's and the sessions' properties),
-view_model_tiles.py (tiles, pages, views, tile menus), view_model_panels.py (the add form, the search, the settings) and
+view_model_tiles.py (tiles, pages, views, tile menus), view_model_panels.py (the search, the settings) and
 this module (construction, `apply`, the launch line). C# made its SettingsViewModel; here it is handed in as `settings`
 (card.settings_port.CardSettings). C#'s commands are methods:
 
     NewAgentCommand -> new_agent()              FoldersMenuCommand -> show_folders_menu()
-    StartAddCommand -> start_add()              AddMenuCommand -> show_add_menu()
-    ViewMenuCommand -> show_view_menu()         CancelAddCommand -> cancel_add()
-    ConfirmAddCommand -> confirm_add()          GetTokenCommand -> get_token()
+    AddMenuCommand -> show_add_menu()           ViewMenuCommand -> show_view_menu()
     OpenSearchCommand -> open_search()          OpenSettingsCommand (the gear) -> request_settings()
     OpenInstallationsCommand -> request_installations()
     PreviousPageCommand / NextPageCommand -> previous_page() / next_page()   PageDot.Go -> go_to_page(index)
@@ -27,8 +26,7 @@ The property names a view must watch (each is raised through `changed(name)`):
     tiles: accounts, tile_rows, list_tiles, tile_mode, show_tile_rows, show_tile_list, view_icon, hidden_tile_count,
         all_tiles_hidden, page_dots, show_pager, can_go_to_previous_page, can_go_to_next_page, tile_query
     sessions: sessions, has_no_sessions, session_count, recent, has_recent, error, has_error
-    panels: searching, show_search_panel, settings_open, show_settings_panel, adding, show_main, account_name,
-        account_token, add_error, has_add_error, busy
+    panels: searching, show_search_panel, settings_open, show_settings_panel, show_main
 
 Never raised (read when needed): search_in_card, settings_in_card, caption_fixed_on_top, show_hotkeys, search,
 settings, selected_tile, recent_folders.

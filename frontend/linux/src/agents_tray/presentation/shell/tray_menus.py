@@ -62,13 +62,14 @@ def build(
     recent_folders: Sequence[str],
     agents: Sequence[AgentKind],
     actions: AgentActions,
-    show_add_account: Callable[[], None],
+    open_add_subscription: Callable[[AgentKind], None],
     show_settings: Callable[[], None],
     exit: Callable[[], None],
     open_card: Callable[[], None] | None = None,
 ) -> tuple[MenuEntry, ...]:
-    """The tray icon's menu. agents: the installed ones. open_card: the "Open card" entry at the top, for a tray whose
-    click opens this menu (GNOME); None = none."""
+    """The tray icon's menu. agents: the installed ones. open_add_subscription: "Add subscription ▸" an agent, the Add
+    subscription window for it. open_card: the "Open card" entry at the top, for a tray whose click opens this menu
+    (GNOME); None = none."""
     texts = state_texts(state)
     folder_menu = folders(
         state.config,
@@ -90,7 +91,7 @@ def build(
         _new_agent(state, agents, actions),
         SubMenu(texts.new_agent_in, folder_menu),
         MenuSeparator(),
-        MenuCommand(texts.add_subscription + "…", show_add_account),
+        SubMenu(texts.add_subscription, add_subscription(open_add_subscription)),
         MenuCommand(texts.settings_menu, show_settings),
         SubMenu(
             texts.language_menu,
@@ -190,23 +191,13 @@ def tile_launch(
     )
 
 
-def add_subscription(
-    installed: Sequence[AgentKind],
-    signed_in: Sequence[AgentKind],
-    add_claude: Callable[[], None],
-    add_folder: Callable[[AgentKind], None],
-    sign_in: Callable[[AgentKind], None],
-) -> tuple[MenuEntry, ...]:
-    """The card's "+": which installed agent to add a subscription for. Claude adds a setup-token subscription; Codex
-    and Antigravity sign their main subscription in, then add more (their form in the settings)."""
+def add_subscription(add: Callable[[AgentKind], None]) -> tuple[MenuEntry, ...]:
+    """The card's "+" and the tray menu's "Add subscription": which agent the subscription is for, every agent whether
+    installed or not. Each opens the Add subscription window for it, which asks for the machine and installs the agent
+    where it is missing."""
     return tuple(
-        MenuCommand(
-            agent_kinds.display_name(agent),
-            _add_command(agent, signed_in, add_claude, add_folder, sign_in),
-            id=agent_kinds.code(agent),
-        )
+        MenuCommand(agent_kinds.display_name(agent) + "…", partial(add, agent), id=agent_kinds.code(agent))
         for agent in agent_kinds.ALL
-        if agent in installed
     )
 
 
@@ -314,20 +305,6 @@ def _new_agent(state: BackendState, agents: Sequence[AgentKind], actions: AgentA
             for agent in agents
         ),
     )
-
-
-def _add_command(
-    agent: AgentKind,
-    signed_in: Sequence[AgentKind],
-    add_claude: Callable[[], None],
-    add_folder: Callable[[AgentKind], None],
-    sign_in: Callable[[AgentKind], None],
-) -> Callable[[], None]:
-    if agent == AgentKind.CLAUDE:
-        return add_claude
-    if agent in signed_in:
-        return partial(add_folder, agent)
-    return partial(sign_in, agent)
 
 
 def _later(work: Callable[[], Coroutine[Any, Any, None]], what: str) -> Callable[[], None]:

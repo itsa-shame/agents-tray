@@ -15,12 +15,18 @@ from agents_tray.domain import agents
 from agents_tray.domain import machines as machine_rules
 from agents_tray.presentation.machines.actions import MachinesActions
 from agents_tray.presentation.machines.clean_view_model import CleanMachineViewModel
-from agents_tray.presentation.machines.models import AddMachineStep, AddStepItem, AgentChoice, ProbeFinding
+from agents_tray.presentation.machines.models import (
+    AddMachineEmbedding,
+    AddMachineStep,
+    AddStepItem,
+    AgentChoice,
+    ProbeFinding,
+)
 from agents_tray.presentation.machines.run_view_model import RunViewModel
 from agents_tray.presentation.settings.select_option import SelectOption
 from agents_tray.presentation.settings.vm_support import NotifyingModel
 from agents_tray.presentation.texts import Texts
-from agents_tray.protocol.models import AgentKind, PublicKeyFile, SetupAuth, SetupFailure
+from agents_tray.protocol.models import AgentKind, Machine, PublicKeyFile, SetupAuth, SetupFailure
 
 _ORDER = tuple(AddMachineStep)
 
@@ -45,6 +51,8 @@ class AddMachineBase(NotifyingModel):
     _read_password: Callable[[], str]
     """The view's password box, read only when the probe's login is made (attach_password)."""
     _clear_password: Callable[[], None]
+    _embedding: AddMachineEmbedding | None
+    """The flow the steps run inside; None for the Add machine window of its own."""
 
     # The state, each value immutable and replaced whole (class-level values are the start).
     _step: AddMachineStep = AddMachineStep.SERVER
@@ -84,6 +92,7 @@ class AddMachineBase(NotifyingModel):
     # Install.
     _succeeded: bool = False
     _done_text: str = ""
+    _added: Machine | None = None
 
     @property
     def t(self) -> Texts:
@@ -146,7 +155,19 @@ class AddMachineBase(NotifyingModel):
 
     @property
     def can_go_back(self) -> bool:
-        return not self._is_busy and self._step not in (AddMachineStep.SERVER, AddMachineStep.INSTALL)
+        """Back: to the step before; on the Server step only inside another flow (its step before)."""
+        if self._is_busy or self._step == AddMachineStep.INSTALL:
+            return False
+        return self._step != AddMachineStep.SERVER or self.is_embedded
+
+    @property
+    def is_embedded(self) -> bool:
+        """The steps run inside another flow (AddMachineEmbedding), which draws the step header."""
+        return self._embedding is not None
+
+    @property
+    def shows_step_header(self) -> bool:
+        return not self.is_embedded
 
     @property
     def can_check(self) -> bool:

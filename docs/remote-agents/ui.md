@@ -347,6 +347,16 @@ The same screens, ids and texts in `frontend/linux` (Python, GTK 4 + libadwaita)
   reports the fake home's paths. Neutral paths need a screenshot mode of the client's own (a made-up backend, as
   `--screenshots` on Windows and macOS) or a harness run whose sandbox home is `/home/user` and whose played server
   names its home `/home/agents-tray` on Linux as on Windows.
+- Add subscription (`presentation/subscriptions/`: `view_model.py` composed of `wizard_machine.py`,
+  `wizard_install.py` and `wizard_form.py` over `wizard_base.py`, with `wizard_machines.py` and `models.py`;
+  `presentation/settings/install_picks.py`; views in `ui/subscriptions/`; the window in
+  `MachinesLink.open_add_subscription`) is a `PanelWindow` named `add-subscription`, 680 × 600, placed by GNOME as the
+  other windows. A new server's Add machine is the same `AddMachineView` in the window's stack, so its controls keep
+  their `add-machine-*` ids inside `add-subscription`. While the window is open the client scans every 2 s, as with the
+  card open: the install, the sign-in and a new server's connection are waited for through the scan. The card it hides
+  opens again at the next click on the tray icon: the 0.4 s guard against reopening is for a card that lost the focus
+  to that click. The test engine reads a radio row (a `Gtk.CheckButton` holding its texts) as its first text, as WinUI
+  reads a radio's content.
 
 ![machines](../screenshots/linux-remote-machines-dark.png) ![folder](../screenshots/linux-remote-folder-dark.png)
 ![card](../screenshots/linux-remote-card-dark.png) ![unreachable](../screenshots/linux-remote-card-unreachable-dark.png)

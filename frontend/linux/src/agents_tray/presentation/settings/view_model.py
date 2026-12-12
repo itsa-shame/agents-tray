@@ -88,7 +88,7 @@ Shortcuts: `shortcut_rows` (ShortcutRow: toggle_shortcut_group(group), select_sh
 `can_remove_shortcut`; expand_all_shortcuts(), collapse_all_shortcuts(), edit_shortcut(), remove_shortcut(),
 find_shortcut().
 
-The card and the controller call apply(), closed(), show_page(), begin_add_folder(), cancel_editing(), set_taken(),
+The card and the controller call apply(), closed(), show_page(), cancel_editing(), set_taken(),
 set_known_folders(), show_machines(), show_folders() and show_folder() (presentation.card.settings_port.CardSettings).
 """
 

@@ -49,6 +49,18 @@ def test_a_stack_page_not_shown_is_not_visible() -> None:
     assert not tree.visible_self(Gtk.Box())
 
 
+def test_a_radio_row_reads_as_its_first_text_as_a_winui_radio_reads_its_content() -> None:
+    tree = make_tree()
+    row = Gtk.CheckButton()
+    texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    texts.append(Gtk.Label(label="standalone installer (recommended)"))
+    texts.append(Gtk.Label(label="admin@203.0.113.10"))
+    row.set_child(texts)
+
+    assert tree.facts(row).text == "standalone installer (recommended)"
+    assert tree.facts(Gtk.CheckButton(label="Codex")).text == "Codex"
+
+
 def test_a_tagged_row_and_its_labels_are_read() -> None:
     tree = make_tree()
     row = Gtk.Box()

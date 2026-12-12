@@ -13,7 +13,6 @@ from agents_tray.presentation.card.models import AccountRow
 from agents_tray.presentation.settings.page_ids import SettingsPageId
 from agents_tray.protocol.models import (
     AccountsState,
-    AgentKind,
     AppConfig,
     BackendInfo,
     FolderState,
@@ -71,10 +70,6 @@ class CardSettings(Protocol):
     def show_page(self, page: SettingsPageId, machine_id: str | None = None) -> None:
         """The settings on `page`; with a machine, the Subscriptions or Installations page shows it, the Machines page
         selects it."""
-        ...
-
-    def begin_add_folder(self, agent: AgentKind) -> None:
-        """Opens the form for a Codex or Antigravity subscription in a folder of its own."""
         ...
 
     def cancel_editing(self) -> bool:

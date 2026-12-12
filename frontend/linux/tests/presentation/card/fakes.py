@@ -35,8 +35,8 @@ SITE = "/home/user/projects/site"
 
 
 class FakeActions(FakeSettingsActions):
-    """CardActions that record what the card asked for; `add_error` is what adding a subscription answers. The
-    settings' part is the settings tests' fake (its calls carry their arguments as tuples)."""
+    """CardActions that record what the card asked for. The settings' part is the settings tests' fake (its calls carry
+    their arguments as tuples)."""
 
     def names(self) -> list[str]:
         return [name for name, _ in self.calls]
@@ -109,9 +109,6 @@ class FakeSettings:
 
     def show_page(self, page: SettingsPageId, machine_id: str | None = None) -> None:
         self.shown.append((page, machine_id))
-
-    def begin_add_folder(self, agent: AgentKind) -> None:
-        pass
 
     def cancel_editing(self) -> bool:
         return False

@@ -18,7 +18,7 @@ from agents_tray.presentation.shell import tray_menus
 from agents_tray.presentation.shell.tray_menus import FolderMenuActions
 from agents_tray.presentation.tasks import spawn
 from agents_tray.presentation.texts import state_texts
-from agents_tray.protocol.models import AgentKind, TileColor
+from agents_tray.protocol.models import TileColor
 
 if TYPE_CHECKING:
     from agents_tray.ui.controller import TrayController
@@ -85,22 +85,8 @@ class CardMenus:
             chosen.run()
 
     def _add_menu(self) -> None:
-        """The agents to add a subscription for."""
-        controller = self._controller
-        model, actions, last = controller.model, controller.actions, controller.last
-        if model is None or actions is None:
-            return
-        installed = last.installed if last is not None else (AgentKind.CLAUDE, AgentKind.CODEX, AgentKind.ANTIGRAVITY)
-        signed_in = last.signed_in if last is not None else (AgentKind.CLAUDE,)
-        self._show(
-            tray_menus.add_subscription(
-                installed,
-                signed_in,
-                model.start_add,
-                controller.panels.show_add_folder,
-                lambda agent: actions.sign_in(None, agent),
-            )
-        )
+        """The agents to add a subscription for: each opens the Add subscription window for it."""
+        self._show(tray_menus.add_subscription(self._controller.machines.open_add_subscription))
 
     def _view_menu(self) -> None:
         model = self._controller.model

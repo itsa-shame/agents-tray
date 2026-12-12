@@ -288,55 +288,6 @@ def test_a_refresh_that_changes_nothing_raises_nothing_about_the_tiles() -> None
     assert "sessions" not in names
 
 
-def test_the_add_form_adds_a_subscription_and_closes() -> None:
-    async def run() -> None:
-        view_model, actions, _ = card()
-        view_model.start_add()
-        view_model.account_name = "Work"
-        view_model.account_token = "sk-ant-token"
-
-        task = view_model.confirm_add()
-        assert view_model.busy
-        assert view_model.confirm_add() is None
-        assert task is not None
-        await task
-
-        assert actions.calls == [("add_account", (None, "Work", "sk-ant-token"))]
-        assert not view_model.adding
-        assert view_model.show_main
-        assert (view_model.account_name, view_model.account_token) == ("", "")
-        assert not view_model.busy
-
-    asyncio.run(run())
-
-
-def test_a_refused_subscription_keeps_the_form_and_the_token() -> None:
-    async def run() -> None:
-        view_model, actions, _ = card()
-        actions.add_error = "taken"
-        changes: list[str] = []
-        view_model.adding_changed.connect(lambda: changes.append("adding"))
-        view_model.start_add()
-        view_model.account_token = "sk-ant-token"
-
-        task = view_model.confirm_add()
-        assert task is not None
-        await task
-
-        assert view_model.adding
-        assert not view_model.show_main
-        assert view_model.add_error == "taken"
-        assert view_model.has_add_error
-        assert view_model.account_token == "sk-ant-token"
-
-        view_model.cancel_add()
-
-        assert (view_model.adding, view_model.add_error, view_model.account_token) == (False, None, "")
-        assert changes == ["adding", "adding"]
-
-    asyncio.run(run())
-
-
 def test_history_opens_the_search_afresh_and_brings_an_open_one_forward() -> None:
     view_model, _, _ = card(search_in_card=True)
     events: list[str] = []
@@ -438,11 +389,10 @@ def test_buttons_raise_their_requests_and_rows_their_actions() -> None:
         session.commands.stop(session.row)
         session.commands.open_folder(session.row.cwd)
         tile.commands.remove_account(tile.row)
-        view_model.get_token()
         await asyncio.sleep(0)
 
         assert requested == ["add", "view", "folders", "main", "config:main"]
-        assert sorted(actions.names()) == ["focus", "open_folder", "open_setup_token", "remove_account", "stop"]
+        assert sorted(actions.names()) == ["focus", "open_folder", "remove_account", "stop"]
 
     asyncio.run(run())
 

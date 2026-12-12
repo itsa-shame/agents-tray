@@ -35,12 +35,7 @@ class CardState(Bindable):
 
     # The state, each value immutable and replaced whole: these class-level values are the start, and the first change
     # stores the instance's own.
-    _account_name: str = ""
-    _account_token: str = ""
     _accounts: tuple[AccountItem, ...] = ()
-    _add_error: str | None = None
-    _adding: bool = False
-    _busy: bool = False
     _default_folder: str = ""
     _direction: CardDirection = CardDirection.UPWARD
     _error: str | None = None
@@ -88,7 +83,6 @@ class CardState(Bindable):
         self._show_hotkeys = show_hotkeys
         self._caption_fixed_on_top = caption_fixed_on_top
 
-        self.adding_changed = Signal()
         self.searching_changed = Signal()
         """The search opened (the shell reads the sessions for it) or closed."""
         self.search_shown_again = Signal()

@@ -13,10 +13,10 @@ from dataclasses import dataclass
 from agents_tray.domain import installations, semver
 from agents_tray.domain.installations import UpdateOwner
 from agents_tray.domain.semver import SemanticVersion
+from agents_tray.presentation.settings import install_picks
 from agents_tray.presentation.settings.versions_models import (
     FeedView,
     InstallLine,
-    InstallOption,
     VersionChoice,
     VersionsPageInput,
     VersionsPageModel,
@@ -26,7 +26,6 @@ from agents_tray.presentation.texts import Texts
 from agents_tray.protocol.models import (
     AgentInstall,
     AgentInstalls,
-    InstallMethod,
     SwitchPlan,
     SwitchPlanRemoveFiles,
     SwitchPlanReplaceAgy,
@@ -36,17 +35,6 @@ from agents_tray.protocol.models import (
 )
 
 _NEW_LINE = "\n"  # Environment.NewLine where the client runs
-
-
-@dataclass(frozen=True, slots=True)
-class _InstallPick:
-    options: tuple[InstallOption, ...]
-    method: InstallMethod | None
-    can_install: bool
-    help: str
-
-
-_NO_INSTALL = _InstallPick((), None, False, "")
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,7 +75,11 @@ def build(page: VersionsPageInput) -> VersionsPageModel:
     can_switch, switch_help = _switch(selected, target, page.plan, t)
     frozen = page.draft_freeze if page.draft_freeze is not None else page.freeze.is_frozen
     drift = _drift(page, tray)
-    install = _install(page) if installations.is_empty(installs) else _NO_INSTALL
+    install = (
+        install_picks.pick(page.install_methods, page.install_choice, page.install_plan, page.t)
+        if installations.is_empty(installs)
+        else install_picks.NO_INSTALL
+    )
     can_uninstall, uninstall_help = _uninstall(selected, page.uninstall_plan, t)
     places = page.freeze.places
     view = VersionsPageView(
@@ -148,34 +140,6 @@ def _uninstall(
             return False, t.uninstall_block_text(blocked.reason, blocked.tool)
         case _:
             return False, ""
-
-
-def _install(page: VersionsPageInput) -> _InstallPick:
-    """An agent without installs: the methods to install it with (its own installer marked as recommended), the picked
-    one (else the first), and the line under them: the command it runs in a terminal, or why it cannot."""
-    methods = page.install_methods
-    plan = page.install_plan
-    if not methods or plan is None:
-        return _NO_INSTALL
-    t = page.t
-    options = tuple(
-        InstallOption(
-            method=method,
-            text=t.format_with(t.install_recommended, t.method_name(method)) if index == 0 else t.method_name(method),
-        )
-        for index, method in enumerate(methods)
-    )
-    chosen = page.install_choice
-    picked = chosen if chosen is not None and chosen in methods else methods[0]
-    match plan(picked):
-        case SwitchPlanRun() as run:
-            return _InstallPick(
-                options, picked, True, t.format_with(t.install_command_help, installations.run_display(run))
-            )
-        case SwitchPlanUnsupported() as blocked:
-            return _InstallPick(options, picked, False, t.switch_block_text(blocked.reason, blocked.tool))
-        case _:
-            return _InstallPick(options, picked, False, "")
 
 
 def _choices(install: AgentInstall | None, feed: VersionList | None, t: Texts) -> tuple[VersionChoice, ...]:

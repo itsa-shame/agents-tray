@@ -344,37 +344,39 @@ installed with its native installer.
 
 **Expect:**
 - Before signing in the Codex "Main" tile is there already, and the settings' Codex table reads "Not signed in";
-  "+" → **Codex** opens the sign-in terminal (SUB-28). **New agent** on that tile starts `codex`, which asks for the
+  "+" → **Codex…** → **Next** offers the sign-in (SUB-28). **New agent** on that tile starts `codex`, which asks for the
   sign-in itself.
-- After `codex login` finishes (`<home>/.codex/auth.json` exists again) "+" → **Codex** opens the settings' form instead
-  (SUB-29).
-- Step 3: no Claude tile is left, whatever Claude subscriptions exist; "+" lists only **Codex** (and **Antigravity**
-  when it is installed); the tray menu's **New agent** starts Codex (with one agent it is a plain command), and the
+- After `codex login` finishes (`<home>/.codex/auth.json` exists again) "+" → **Codex…** → **Next** shows the form for
+  another subscription instead (SUB-29).
+- Step 3: no Claude tile is left, whatever Claude subscriptions exist; "+" still lists every agent, and **Claude…**
+  offers to install Claude first (SUB-42); the tray menu's **New agent** starts Codex (with one agent it is a plain command), and the
   Codex tile carries the default mark even when `general_settings.default_agent` is `claude`. Once moved back, the Claude
   tiles return within a minute with their subscriptions.
 - The same holds for Antigravity: its main tile shows as soon as `agy` is found, signed in or not.
 
-### SUB-23 · The "+" menu and Claude's form in the card
+### SUB-23 · The "+" menu opens the Add subscription window
 `P2` · `safe`
 
 **Needs:** **three agents**.
 
-1. Click "+" in the section header. Choose **Claude**. Click outside the card. Click **Cancel**, open the form again.
+1. Click "+" in the section header. Choose **Claude**. Click **Next**. Click **Cancel**, then "+" → **Claude**, **Next**
+   again.
 
 **Expect:**
-- A menu at the pointer: **Claude**, **Codex**, **Antigravity** (the installed agents only, SUB-22).
-- **Claude** replaces the card's content with the form **Add a Claude subscription**: the help ("“Get a token” runs
-  claude setup-token in a terminal…"), **Name**, **Token** (masked) with **Get a token…** beside its label, **Add**,
-  **Cancel**. The card stays open while the form is up, even when another window takes the focus.
-- **Cancel** closes the form; reopened, both boxes are empty. The tray menu's **Add subscription…** opens the card
-  straight on this form.
-- **Codex** / **Antigravity**: a sign-in terminal while its main subscription is not signed in (SUB-28), else the
-  settings' form for another subscription (SUB-29).
+- A menu at the pointer: **Claude…**, **Codex…**, **Antigravity…** (every agent, installed or not: SUB-41).
+- **Claude…** hides the card and opens the window **Add Claude subscription**: the header "1 Machine 2 Subscription",
+  **This computer (<host>)** chosen ("Claude is installed"), **A new server…**, then **Back** (greyed), **Cancel** and
+  **Next**.
+- **Next** shows the form: the help ("“Get a token” runs claude setup-token in a terminal…"), **Name**, **Token**
+  (masked) with **Get a token…**, and **Add** at the bottom; **Back** returns to the machine.
+- **Cancel** closes the window; opened again, both boxes are empty.
+- **Codex…** / **Antigravity…**: after **Next**, the main subscription's sign-in while it is not signed in (SUB-28),
+  else the form for another subscription (SUB-29).
 
 ### SUB-24 · Get a token
 `P2` · `agent`
 
-1. In Claude's form, click **Get a token…**.
+1. In the window's Claude form (SUB-23), click **Get a token…**.
 
 **Expect:**
 - A terminal window opens in the home folder running
@@ -401,11 +403,12 @@ installed with its native installer.
 
 **Needs:** a token from `claude setup-token` of a second account, entered by the person.
 
-1. "+" → **Claude**. Name `Work`, paste the token, **Add**.
+1. "+" → **Claude…**, **Next**. Name `Work`, paste the token, **Add**.
 2. Read `sqlite3 <data>/agents-tray.db "select account_id, name, protected_token from accounts"` and the newest `<data>/logs/app-*.log`.
 
 **Expect:**
-- The form closes; a "Work" tile appears after Claude's other tiles, plan "token", no limit data yet.
+- The window closes; open the card: a "Work" tile appears after Claude's other tiles, plan "token", no limit data
+  yet.
 - `accounts` has a row with `account_id` `work`, `name` `Work` and a `protected_token` that is
   `v1:` followed by base64 and does not contain `sk-ant-`.
 - The Secret Service holds the key: `secret-tool lookup service AgentsTray account token-key` prints it.
@@ -433,29 +436,66 @@ installed with its native installer.
 **Needs:** Codex installed but not signed in (as in SUB-22); `<work>/site-b` pinned and `<work>/site-a` the last
 folder, so a change of `lastFolder` would show.
 
-1. "+" → **Codex**. Cancel the sign-in (Ctrl+C).
+1. "+" → **Codex…**, **Next**, **Sign in**. Cancel the sign-in (Ctrl+C). Then sign in for real (or put the
+   moved `auth.json` back) and watch the window.
 
 **Expect:**
-- A terminal opens in the default folder running `codex login` (through
-  `<cli> run --agent codex --sign-in`), for the main Codex folder.
+- The step says "Codex is not signed in on this computer yet: this adds its main subscription. …".
+- **Sign in** opens a terminal in the default folder running `codex login` (through
+  `<cli> run --agent codex --sign-in`), for the main Codex folder; the window says "Waiting for the sign-in in the terminal…",
+  and once the login is there "Codex is signed in on this computer." with **Close**.
 - `general_settings.last_folder` does not change (sign-ins do not count).
 - For Antigravity (its traces in `<home>/.gemini` moved away, so it has no tile) the terminal runs `agy`; it asks to
   sign in only when agy has no login in the system's credential store, since hiding its folder hides only the tile.
-- With the agent not installed, the alert "Codex was not found" (with `codex`) appears and no terminal opens.
+- With the agent not installed, **Next** leads to its install first (SUB-42).
 
-### SUB-29 · "+" opens the settings' form once signed in
+### SUB-29 · "+" opens the form for another subscription once signed in
 `P2` · `safe`
 
 **Needs:** **three agents**.
 
-1. "+" → **Codex**. Close it with **Cancel**. Then "+" → **Antigravity**.
+1. "+" → **Codex…**, **Next**. Close the window with **Cancel**. Then "+" → **Antigravity…**, **Next**.
 
 **Expect:**
-- The settings open in their window on **Agents › Subscriptions**, agent **Codex**, with the form
-  **Add a Codex subscription** open under the table and scrolled into sight.
-- For Antigravity the form **Add an Antigravity subscription** opens the same way.
+- The window's Subscription step shows the form for another Codex subscription: its help, **Name**, what to copy from
+  the main folder (only the items it has), **Add and sign in**.
+- For Antigravity the same form with the risk to the Google account in the caution colour.
 
-## Codex and Antigravity forms
+### SUB-41 · Every agent in "+" and the tray menu; the window asks for the machine
+`P2` · `safe`
+
+**Needs:** the **claude only** fixture.
+
+1. "+" → **Codex…**. Read the machine step; choose **A new server…**; **Next**; **Back**; **Cancel**.
+2. Open the tray menu, **Add subscription ▸ Claude…**.
+
+**Expect:**
+- "+" lists **Claude…**, **Codex…**, **Antigravity…** whatever is installed. The window's title is
+  **Add Codex subscription**.
+- The machine step: **This computer (<host>)** chosen, "Codex is not installed: the next step installs it"; **A new
+  server…** "A Debian or Ubuntu server set up over SSH, with Codex on it"; a stored server that is not connected shows
+  greyed with why (REM-26). The header shows the path: "Machine, Install Codex, Subscription" for this computer,
+  "Machine, Server, Host key, Access, Check, Install, Subscription" for a new server.
+- **Next** on a new server shows Add machine's Server step under the window's header; **Back** there returns to the
+  machine step.
+- Step 2: **Add subscription ▸** lists the same three agents; **Claude…** opens **Add Claude subscription** with the
+  path "Machine, Subscription".
+
+### SUB-42 · An agent missing here is installed from the window
+`P2` · `agent` `net` `system`
+
+**Needs:** the **claude only** fixture; network.
+
+1. "+" → **Codex…**, **Next** (this computer).
+2. Read the step; click **Install…**; let the terminal finish.
+
+**Expect:**
+- The step **Install Codex**: "Codex is not installed on this computer. …", the methods with the recommended one chosen
+  (the same as Settings › Installations offers), and "Opens a terminal running: …" with the command.
+- **Install…** opens a terminal that runs `<cli> install --agent codex --method <method>`; the window says "Waiting for
+  Codex to appear on this computer…" and, once the agent is found (within a few seconds of the install's end), goes on
+  to the subscription: the sign-in (Codex is not signed in yet).
+- The card shows Codex's main tile afterwards.
 
 ### SUB-30 · Add a Codex subscription
 `P1` · `account` `agent` `config`

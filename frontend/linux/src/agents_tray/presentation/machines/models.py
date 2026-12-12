@@ -10,11 +10,12 @@ find the same controls: an enum's C# name where an id carries one (`add-machine-
 from __future__ import annotations
 
 import enum
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from agents_tray.presentation.settings.editors import RenameEditor
 from agents_tray.presentation.state_level import StateLevel
-from agents_tray.protocol.models import AgentKind, MachineProgress, SetupFailure, SetupStep, StepState
+from agents_tray.protocol.models import AgentKind, Machine, MachineProgress, SetupFailure, SetupStep, StepState
 
 
 def csharp_name(value: str) -> str:
@@ -102,15 +103,32 @@ class AddStepItem:
 
 @dataclass(frozen=True, slots=True)
 class AgentChoice:
-    """An agent the Add machine window can install on the server: a check box (its toggle: toggle_agent(agent))."""
+    """An agent the Add machine window can install on the server: a check box (its toggle: toggle_agent(agent)).
+    is_locked: the agent another flow needs (Add subscription's), ticked and not to be unticked."""
 
     agent: AgentKind
     name: str
     is_checked: bool
+    is_locked: bool = False
 
     @property
     def id(self) -> str:
         return "add-machine-agent:" + csharp_name(self.agent.value)
+
+    @property
+    def is_enabled(self) -> bool:
+        return not self.is_locked
+
+
+@dataclass(frozen=True, slots=True)
+class AddMachineEmbedding:
+    """Add machine's steps inside another flow (the Add subscription window, docs/remote-agents/ui.md; the Windows
+    client's AddMachineEmbedding.cs): the host draws the step header, Back on the first step leaves the steps (`leave`),
+    a set-up server goes on with Next (`go_on`, the server as stored), and `required_agent` stays ticked."""
+
+    required_agent: AgentKind
+    leave: Callable[[], None]
+    go_on: Callable[[Machine], None]
 
 
 @dataclass(frozen=True, slots=True)
