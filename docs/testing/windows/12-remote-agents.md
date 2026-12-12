@@ -11,6 +11,12 @@ mappings (the review, the first copy, conflicts), connection states, update, cle
   made for the run: `sudo useradd -m -s /bin/bash -G sudo <login>` and a random password; removed after the run).
   The server must not carry another tray's server part (no account `agents-tray`). Note its state first (accounts,
   `dpkg -l | wc -l`, `/etc/sudoers.d`, `/usr/local/lib`): REM-23 compares.
+
+  A quick server without a virtual machine: `scripts\test-server.ps1` starts a new Ubuntu 24.04 container in Docker
+  (`-Base debian:12-slim` and others) with SSH on `127.0.0.1:2222`, a login `admin` in the sudo group and a new random
+  password, and prints them with the host key's fingerprint; each run replaces the previous one, `-Remove` deletes it.
+  It has no systemd: the setup reports linger as unavailable and starts its jobs without `systemd-run`, so the cases
+  about systemd and logind still need a real machine.
 - **set-up server**: the server set up by REM-07 and connected (Settings › Machines says **connected**).
 - **repo**: `<work>\remote-repo`, a small git repository with a `.gitignore` (`bin/`, `.env`), a `bin\app.dll`, a `.env`
   and a few text files with CRLF endings (Git for Windows' default `core.autocrlf=true`), all committed.
