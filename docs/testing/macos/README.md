@@ -12,7 +12,7 @@ blocks most later cases — record it and stop.
 [01-install](01-install.md) · [02-tray](02-tray.md) · [03-card](03-card.md) · [04-subscriptions](04-subscriptions.md) ·
 [05-sessions](05-sessions.md) · [06-settings](06-settings.md) · [07-installations](07-installations.md) ·
 [08-launch-configurations](08-launch-configurations.md) · [09-cli](09-cli.md) · [10-robustness](10-robustness.md) ·
-[11-launch-methods](11-launch-methods.md)
+[11-launch-methods](11-launch-methods.md) · [12-remote-agents](12-remote-agents.md)
 
 ## Placeholders
 
@@ -27,6 +27,7 @@ blocks most later cases — record it and stop.
 | `<archive>` | `agents-tray-<version>-macos-arm64.tar.gz` with its `.sha256`; it holds only `Agents Tray.app` |
 | `<folder>` | the folder the archive was unpacked into (it holds `Agents Tray.app`), for `deploy-macos.sh --source` |
 | `<clone>` | a checkout of this repository at the tested version (its `scripts/deploy-macos.sh`) |
+| `<server>`, `<login>`, `<password>` | a Debian or Ubuntu test server's address, a throwaway sudo login made for the run and its password ([12-remote-agents](12-remote-agents.md)) |
 
 Shell for the steps: zsh in Terminal.app. Quote paths with spaces (`"$HOME/Library/Application Support/AgentsTray"`).
 
@@ -158,6 +159,7 @@ light).
 | **finished sessions** | at least 3 finished sessions per agent across `site-a`, `site-b` and `folder with spaces` (Claude and Codex keep a session only once it had a prompt) |
 | **prompt history** | Claude prompts in `site-a`, `site-b`, `folder with spaces`, `проект` and a missing folder, without spending quota: see the recipe above |
 | **many subscriptions** | 17 or more subscriptions in total (Claude tokens can repeat under different names) |
+| **server** | a Debian 12+ or Ubuntu 22.04+ machine with systemd, reachable over SSH, with a throwaway sudo login (`<login>`, `<password>`) and no other tray's server part; [12-remote-agents](12-remote-agents.md) sets it up and cleans it back |
 | **demo data** | `<app> --screenshots <folder>` renders the README images from made-up data |
 
 Limits and states can be fed without spending quota: [09-cli.md](09-cli.md#payloads).

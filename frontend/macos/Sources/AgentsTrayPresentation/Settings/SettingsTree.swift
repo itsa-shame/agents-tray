@@ -17,6 +17,7 @@ public enum SettingsTree {
         (.system, .appearance, false),
         (.agents, nil, true), (.subscriptions, .agents, false), (.versions, .agents, false),
         (.configurations, .agents, false),
+        (.machines, nil, false),
         (.launch, nil, true), (.method, .launch, false), (.folders, .launch, false),
         (.history, nil, false), (.shortcuts, nil, false)
     ]
@@ -58,6 +59,7 @@ public enum SettingsTree {
         case .subscriptions: t.subscriptions
         case .versions: t.settingsVersions
         case .configurations: t.settingsConfigurations
+        case .machines: t.settingsMachines
         case .launch: t.settingsLaunch
         case .method: t.settingsMethod
         case .folders: t.settingsFolders
@@ -81,6 +83,7 @@ public enum SettingsKey {
     public static let freeze = "freeze"
     public static let configurations = "configurations"
     public static let methods = "methods"
+    public static let machines = "machines"
 
     public static func agent(_ id: String) -> String { "agent:" + id }
     public static func tile(_ id: String) -> String { "tile:" + id }
@@ -153,6 +156,10 @@ public enum SettingsSearch {
         case .configurations:
             add(SettingsKey.configurations) {
                 "\($0.configurationsField) \($0.configurationsHelp) \($0.argumentsField) \($0.environmentField) \($0.addFlag) \($0.searchWordsConfigurations)"
+            }
+        case .machines:
+            add(SettingsKey.machines) {
+                "\($0.machinesField) \($0.machinesHelp) \($0.addMachine) \($0.cleanMachine) \($0.updateMachine) \($0.machineFoldersField) \($0.searchWordsMachines)"
             }
         case .method:
             add(SettingsKey.methods) {

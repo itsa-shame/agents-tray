@@ -61,6 +61,9 @@ func tileModel(_ tile: TileItem) -> [String: ControlValue] {
         "Row.PlanName": .string(row.planName), "Row.IsDefault": .bool(row.isDefault),
         "Row.LaunchName": .string(row.launchName), "Row.Tooltip": .string(row.tooltip),
         "Row.NoDataText": .of(row.noDataText), "IsSelected": .bool(tile.isSelected),
+        "Row.MachineId": .of(row.machineId), "Row.MachineName": .string(row.machineName),
+        "Row.IsAvailable": .bool(row.isAvailable), "Row.UnavailableText": .string(row.unavailableText),
+        "Progress": tile.progress.map(ControlValue.of) ?? .null,
         "RingsText": .string("\(row.fiveHourRing?.percentText ?? "—") · \(row.longRing?.percentText ?? "—")")
     ]
 }
@@ -98,6 +101,24 @@ struct TileView: View {
                     .control("tile-launch", text: app.name)
             }
         }
+        // A server's mark in the corner opposite the launch method's icon (U14); a click opens Settings › Machines on it.
+        .overlay(alignment: .topLeading) {
+            if tile.row.isServer && !tile.isIcon, let machineId = tile.row.machineId {
+                ServerMark(size: 12, help: tile.row.machineTip)
+                    .onTapGesture { model.showMachine(machineId) }
+                    .control("tile-machine", text: tile.row.machineName,
+                             actions: ControlActions(click: { model.showMachine(machineId) }))
+            }
+        }
+        // A launch waiting for its folder's first copy (U17): a thin bar along the tile's bottom.
+        .overlay(alignment: .bottom) {
+            if let progress = tile.progress {
+                ProgressView(value: progress, total: 100).progressViewStyle(.linear).controlSize(.mini)
+                    .frame(width: tile.isIcon ? 30 : CardStyle.rings)
+                    .control("tile-progress", state: ["value": .of(progress)])
+            }
+        }
+        .opacity(tile.row.isAvailable ? 1 : CardStyle.unavailableOpacity)
         .contentShape(Rectangle())
         .onTapGesture { model.select(tile.id) }
         .contextMenu { MenuEntriesView(entries: model.tileMenu(tile.id)) }
@@ -194,6 +215,11 @@ struct TileDetails: View {
                     Text(texts.defaultBadge).font(CardStyle.caption).fontWeight(.semibold)
                         .foregroundStyle(Color.accentColor)
                 }
+            }
+            if !row.unavailableText.isEmpty {
+                Text(row.unavailableText).font(CardStyle.caption).foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .control("details-unavailable", text: row.unavailableText)
             }
             if let noData = row.noDataText {
                 Text(noData).font(CardStyle.caption).foregroundStyle(.secondary)

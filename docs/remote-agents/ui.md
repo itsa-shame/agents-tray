@@ -203,6 +203,37 @@ Every text is in `Strings.resx` / `Strings.ru.resx` under the key named here; `T
 
 The settings search finds the Machines page by `SearchWordsMachines` in both languages.
 
+## The macOS client (R8)
+
+The same screens, ids and texts in `frontend/macos` (Swift, AppKit + SwiftUI). Models and helpers in
+`Sources/AgentsTrayPresentation/` (no AppKit): `Machines/` (`MachinesPageModel(+Folders)`,
+`AddMachineModel(+Server, +Access, +Check, +Install)`, `RunModel`, `RunSteps`, `CleanMachineModel`, `MachineStates`,
+`ProbeFindings`), `Folders/` (`FolderDetailsModel`, `FolderReviewModel`, `FolderStates`), `Card/CardModel+Machines.swift`
+and `RecentPlaces.swift`, `Settings/SettingsModel+Machines.swift`, `Domain/MachineRules.swift` and `FolderIgnores.swift`,
+`Text/RemoteTexts(+Russian).swift` (the 268 keys of `Strings.resx` under the same names), `Texts+Machines.swift`,
+`Texts+FolderScreens.swift`; their tests in `Tests/AgentsTrayPresentationTests/` (`MachineFakes.swift` and a file per
+model). Views in `Sources/AgentsTrayApp/Machines/`, `Folders/`, `Settings/MachineSelect.swift`,
+`Design/ServerMark.swift`; the windows in `Windows/MachineWindows.swift`; the shell in `Tray/AppActions+Machines.swift`,
+`AppActions+Folders.swift`, `TrayController+Machines.swift`; screenshots in `Screenshots/DemoMachines.swift` and
+`Screenshots+Machines.swift` (`macos-remote-*.png`). Where macOS differs, and why:
+
+- The password is an `NSSecureTextField` owned by the Add machine window's holder, not by the SwiftUI view: SwiftUI drops
+  the Server step's view when the flow moves on, and a field it owned went with its text before the probe read it. The
+  model only gets a read and a clear function; the test engine reports the box's `isEmpty`, never its text.
+- Remove, Unmap and Stop ask with an `NSAlert` (Remove and Delete the copy as its destructive button); the key file is an
+  open panel starting in `~/.ssh` with hidden files shown.
+- The bottom row is in macOS order: Back at the leading edge, Cancel / Close, then the step's action at the trailing
+  edge as the default button.
+- The server mark is the SF Symbol `server.rack` (on the session row and in a tile's corner; the icons view has no room
+  for it, the tooltip names the machine there), the detached mark `powerplug` in the caution colour; the attaching ring
+  is a small `ProgressView`.
+- Rename edits in place of the name and address columns: the name column alone left its field too narrow.
+- The folder review window is 640 × 780 so that the line-endings box shows without scrolling; Add machine is
+  680 × 600, Clean 600 × 560.
+- A run's result and failure are kept as what happened and worded when shown, so a language change rewords them.
+- The test engine's `windows` reports each window's `number`: the engine's own `screenshot` draws a window's content
+  without its background, so the walk captured windows with `screencapture -l <number>`.
+
 ## For the macOS and Linux clients
 
 - Port the view models and helpers with their tests; the views are each toolkit's own (an `NSWindow` / `Adw.Window` per

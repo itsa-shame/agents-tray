@@ -20,10 +20,14 @@ enum Screenshots {
             try render(CardView(model: model), appearance: .aqua, to: folder.appendingPathComponent("card-light.png"))
             try render(CardView(model: model), appearance: .darkAqua, to: folder.appendingPathComponent("card-dark.png"))
             try await renderWindows(backend, snapshot: snapshot, apps: apps, to: folder)
+            try await renderRemote(backend, snapshot: snapshot, apps: apps, name: "dark", full: true, to: folder)
+            try await renderRemote(backend, snapshot: snapshot, apps: apps, name: "light", full: true, to: folder)
 
             try await backend.api.settings.setLanguage(language: .ru)
-            model.apply(try await scan(backend), state: backend.state)
+            let russian = try await scan(backend)
+            model.apply(russian, state: backend.state)
             try render(CardView(model: model), appearance: .darkAqua, to: folder.appendingPathComponent("card-ru.png"))
+            try await renderRemote(backend, snapshot: russian, apps: apps, name: "ru", full: true, to: folder)
             try renderIcons(to: folder.appendingPathComponent("tray-icons.png"))
             ClientLog.shared.information("screenshots: written to \(folder.path)")
         } catch {
@@ -49,7 +53,8 @@ enum Screenshots {
         try render(HistoryView(model: history), appearance: .darkAqua, size: AppWindows.historySize,
                    to: folder.appendingPathComponent("history-dark.png"))
 
-        let settings = SettingsModel(actions: NoActions(), api: backend.api)
+        let none = NoActions()
+        let settings = SettingsModel(actions: none, api: backend.api, machines: none, folders: none)
         settings.apply(backend.state, info: backend.info, snapshot: snapshot)
         settings.showLaunchApps(apps)
         for page in [SettingsPage.subscriptions, .versions, .configurations, .tiles, .method] {
@@ -61,7 +66,7 @@ enum Screenshots {
         }
     }
 
-    private static func render(_ view: some View, appearance: NSAppearance.Name, size fixed: NSSize? = nil,
+    static func render(_ view: some View, appearance: NSAppearance.Name, size fixed: NSSize? = nil,
                                to file: URL) throws
     {
         let host = NSHostingView(rootView: view.background(Color(nsColor: .windowBackgroundColor)))
@@ -116,9 +121,9 @@ enum Screenshots {
     }
 }
 
-/// The screenshots' card: its buttons do nothing.
+/// The screenshots' card and windows: their buttons do nothing.
 @MainActor
-private final class NoActions: CardActions {
+final class NoActions: CardActions, MachinesActions, FoldersActions {
     func newAgent(_ tile: AccountRow, folder: String?) {}
     func newAgent(folder: String?, agent: AgentKind) {}
     func chooseFolderAndStart(_ tile: AccountRow?) {}
@@ -127,8 +132,8 @@ private final class NoActions: CardActions {
     func stop(_ session: SessionRow) {}
     func openFolder(_ path: String) {}
     func openDataFolder() {}
-    func signIn(_ agent: AgentKind) {}
-    func openSetupToken() {}
+    func signIn(_ agent: AgentKind, machineId: String?) {}
+    func openSetupToken(machineId: String?) {}
     func setSubscriptionView(_ view: TileMode) {}
     func pinFolder(_ folder: String?) {}
     func choosePinnedFolder() {}
@@ -139,7 +144,7 @@ private final class NoActions: CardActions {
     func setTileLaunch(machineId: String?, agent: AgentKind, accountId: String, appId: String?) {}
     func setLanguage(_ language: Language) {}
     func setHistoryFolders(_ folders: HistoryFolders) {}
-    func addClaude(name: String, token: String) async -> String? { nil }
+    func addClaude(name: String, token: String, machineId: String?) async -> String? { nil }
     func alert(_ title: String, _ message: String) async {}
     func confirm(_ title: String, _ message: String, accept: String, cancel: String) async -> Bool { false }
     func choose(_ title: String, _ message: String, buttons: [String], cancel: String) async -> String? { nil }
@@ -148,6 +153,40 @@ private final class NoActions: CardActions {
     func openMethods(agent: AgentKind, accountId: String) {}
     func openFolderForm(_ agent: AgentKind) {}
     func openHistory() {}
+    func showMachine(_ machineId: String) {}
+    func showFolder(machineId: String, localFolder: String) {}
     func showMenu(_ entries: [MenuEntry], window: String) {}
     func exit() {}
+
+    // The machines' screens.
+    let progress = RunProgressFeed()
+    var thisBuild: String { "0.11.0+0000000" }
+    func hostKey(address: String, port: Int) async throws -> HostKeyOffer { throw BackendError(.unsupported, "") }
+    func trustHostKey(address: String, port: Int, fingerprint: String) async throws -> HostKeyOffer {
+        throw BackendError(.unsupported, "")
+    }
+    func publicKeys() async throws -> [PublicKeyFile] { [] }
+    func createKey() async throws -> PublicKeyFile { throw BackendError(.unsupported, "") }
+    func probe(_ login: SetupLogin) async throws -> MachineProbe { MachineProbe() }
+    func setUp(run: String, session: String, request: SetupRequest) async throws -> MachineRunOutcome {
+        MachineRunOutcome()
+    }
+    func update(run: String, machineId: String) async throws -> MachineRunOutcome { MachineRunOutcome() }
+    func clean(run: String, machineId: String?, session: String?, data: CleanData) async throws -> MachineRunOutcome {
+        MachineRunOutcome()
+    }
+    func cancel(run: String) async -> Bool { false }
+    func endSession(_ session: String) {}
+    func rename(machineId: String, name: String) async -> String? { nil }
+    func remove(_ machine: Machine) async {}
+    func pickKeyFile() async -> String? { nil }
+    func openAddMachine() {}
+    func openClean(_ machine: Machine) {}
+
+    // The folder screens.
+    func mapFolder(machineId: String) async {}
+    func unmap(_ folder: FolderState) async {}
+    func setIgnores(_ folder: FolderState, _ ignores: [String]) async -> String? { nil }
+    func resolve(_ folder: FolderState, _ resolution: FolderResolution) async {}
+    func exchange(_ folder: FolderState) async {}
 }

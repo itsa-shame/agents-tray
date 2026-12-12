@@ -22,6 +22,22 @@ final class AppActions: CardActions {
     var onLaunchStarted: ((String) -> Void)?
     /// A server's launch call returned: its placeholder (the id `onLaunchStarted` had) is no longer waited on.
     var onLaunchAnswered: ((String) -> Void)?
+    /// A launch on a server is on its way under its placeholder: the card shows its folder's first copy meanwhile.
+    var onLaunchWaiting: ((String, LaunchRequest) -> Void)?
+    /// Settings › Machines on a server, or on one of its folders (set by the tray).
+    var showMachine: ((String) -> Void)?
+    var showFolder: ((String, String) -> Void)?
+
+    // Remote agents (AppActions+Machines, AppActions+Folders).
+    /// Every run's steps as `machines.progress` reports them.
+    let progress = RunProgressFeed()
+    /// The windows of their own: Add machine, Clean, a folder's review (set by the tray's windows).
+    var openAddMachineWindow: (() -> Void)?
+    var openCleanWindow: ((Machine) -> Void)?
+    /// Shows a review in its window and waits for the answers; nil when it was cancelled. `forLaunch`: "Copy and start".
+    var reviewFolder: ((FolderReview, Bool) async -> FolderAnswers?)?
+    /// The machines as the backend last told them (names in questions and messages).
+    var machines: (() -> [Machine])?
 
     init(backend: RemoteBackend) {
         self.backend = backend
@@ -33,7 +49,14 @@ final class AppActions: CardActions {
 
     // MARK: Terminals and folders
 
+    /// "New agent" with a tile selected; a server that cannot be reached now says why instead (the folder menu's
+    /// entries come here too).
     func newAgent(_ tile: AccountRow, folder: String?) {
+        guard tile.isAvailable else {
+            let texts = texts
+            Task { await Dialogs.shared.alert(texts.launchError, tile.unavailableText) }
+            return
+        }
         launch(tile.newAgentRequest(folder: folder ?? config.defaultFolder))
     }
 
@@ -58,12 +81,18 @@ final class AppActions: CardActions {
     /// A Claude session resumes on the default subscription when that is on the session's machine, else on that
     /// machine's main one; a Codex or Antigravity one in the folder of the subscription that holds it.
     func resume(_ recent: RecentRow) {
+        guard let folder = recent.resumeFolder else {
+            // A server's session whose folder is no longer mapped: there is no local folder to start it through (U20).
+            let texts = texts
+            Task { await Dialogs.shared.alert(texts.launchError, Texts.format(texts.resumeNotMapped, recent.cwd)) }
+            return
+        }
         let claude = backend.state.accounts.defaultFor(.claude)
         let account = recent.agent.hasFolders
             ? recent.accountId ?? AppActions.mainId(recent.agent)
             : claude.flatMap { SubscriptionKeys.sameMachine($0.machineId, recent.machineId) ? $0.id : nil }
             ?? AppActions.mainId(.claude)
-        launch(LaunchRequest(folder: recent.cwd, accountId: account, resumeSessionId: recent.sessionId,
+        launch(LaunchRequest(folder: folder, accountId: account, resumeSessionId: recent.sessionId,
                              agent: recent.agent, machineId: recent.machineId))
     }
 
@@ -140,13 +169,13 @@ final class AppActions: CardActions {
         run(texts.actionError) { [backend] in try await backend.api.launch.openDataFolder() }
     }
 
-    func signIn(_ agent: AgentKind) {
+    func signIn(_ agent: AgentKind, machineId: String?) {
         launch(LaunchRequest(folder: config.defaultFolder, accountId: AppActions.mainId(agent), agent: agent,
-                             signIn: true))
+                             signIn: true, machineId: MachineIds.isLocal(machineId) ? nil : machineId))
     }
 
-    func openSetupToken() {
-        run(texts.launchError) { [backend] in try await backend.api.launch.setupToken() }
+    func openSetupToken(machineId: String?) {
+        run(texts.launchError) { [backend] in try await backend.api.launch.setupToken(machineId: machineId) }
     }
 
     // MARK: Settings changed from the card
@@ -201,9 +230,9 @@ final class AppActions: CardActions {
         change { [backend] in try await backend.api.settings.setHistoryFolders(folders: folders) }
     }
 
-    func addClaude(name: String, token: String) async -> String? {
+    func addClaude(name: String, token: String, machineId: String?) async -> String? {
         do {
-            let change = try await backend.api.subscriptions.addWithToken(name: name, token: token)
+            let change = try await backend.api.subscriptions.addWithToken(machineId: machineId, name: name, token: token)
             return change.error.map(texts.errorText)
         } catch {
             ClientLog.shared.error("subscriptions: add failed: \(error.localizedDescription)")
@@ -251,6 +280,16 @@ final class AppActions: CardActions {
         showHistory?()
     }
 
+    func showMachine(_ machineId: String) {
+        hideCard?()
+        showMachine?(machineId)
+    }
+
+    func showFolder(machineId: String, localFolder: String) {
+        hideCard?()
+        showFolder?(machineId, localFolder)
+    }
+
     func showMenu(_ entries: [MenuEntry], window: String) {
         MenuPresenter.shared.show(entries, window: window)
     }
@@ -274,30 +313,13 @@ final class AppActions: CardActions {
     /// for its folder's first pass: "New agent" looks busy meanwhile, through a placeholder launch.
     private func launch(_ request: LaunchRequest) {
         let placeholder = ServerLaunch.waitsOnServer(request) ? ServerLaunch.placeholderId() : nil
-        if let placeholder { onLaunchStarted?(placeholder) }
-        let texts = texts
-        startLaunch(placeholder: placeholder) { [backend] in
-            try await Self.launchMappingTheFolder(request, backend: backend, texts: texts)
+        if let placeholder {
+            onLaunchStarted?(placeholder)
+            onLaunchWaiting?(placeholder, request)
         }
-    }
-
-    /// `launch.launch`; a folder without a copy on the server is mapped first with the review's defaults, unattended,
-    /// then launched again once (that call waits for the first pass).
-    private static func launchMappingTheFolder(_ request: LaunchRequest, backend: RemoteBackend, texts: Texts)
-        async throws -> LaunchOutcome
-    {
-        let first = try await backend.api.launch.launch(request: request)
-        guard let review = ServerLaunch.review(in: first) else { return first }
-
-        ClientLog.shared.information("launch: \(review.localFolder) has no copy on \(review.machineId): mapping it")
-        let mapped = try await backend.api.folders.map(machineId: review.machineId, folder: review.localFolder,
-                                                       answers: ServerLaunch.answers(to: review))
-        switch ServerLaunch.afterMap(mapped, review: review, texts: texts) {
-        case .launchAgain:
-            ClientLog.shared.information("launch: \(review.localFolder) mapped on \(review.machineId): launching again")
-            return try await backend.api.launch.launch(request: request)
-        case .tell(let outcome):
-            return outcome
+        startLaunch(placeholder: placeholder) { [weak self] in
+            guard let self else { return nil }
+            return try await launchMappingTheFolder(request)
         }
     }
 
@@ -305,12 +327,12 @@ final class AppActions: CardActions {
     /// until its agent opens; what went wrong is told as a launch's. A placeholder the call was marked under is settled
     /// once it returns, after its own launch is marked.
     private func startLaunch(placeholder: String? = nil,
-                             _ request: @escaping @MainActor () async throws -> LaunchOutcome)
+                             _ request: @escaping @MainActor () async throws -> LaunchOutcome?)
     {
         run(texts.launchError) { [weak self] in
             defer { if let placeholder { self?.onLaunchAnswered?(placeholder) } }
             let outcome = try await request()
-            if case .started(let started) = outcome, let id = started.launchId { self?.onLaunchStarted?(id) }
+            if case .started(let started)? = outcome, let id = started.launchId { self?.onLaunchStarted?(id) }
             return outcome
         }
     }
@@ -327,16 +349,17 @@ final class AppActions: CardActions {
         }
     }
 
-    /// A terminal or file-manager request; what went wrong, if anything, is told.
-    private func run(_ errorTitle: String, _ request: @escaping @MainActor () async throws -> LaunchOutcome) {
+    /// A terminal or file-manager request; what went wrong, if anything, is told. Nil: nothing was asked (a review was
+    /// cancelled), nothing to tell.
+    private func run(_ errorTitle: String, _ request: @escaping @MainActor () async throws -> LaunchOutcome?) {
         Task {
-            let outcome: LaunchOutcome
+            let outcome: LaunchOutcome?
             do {
                 outcome = try await request()
             } catch {
                 outcome = .failed(LaunchOutcome.Failed(error: error.localizedDescription))
             }
-            await tell(outcome, errorTitle: errorTitle)
+            if let outcome { await tell(outcome, errorTitle: errorTitle) }
         }
     }
 

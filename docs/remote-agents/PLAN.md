@@ -259,6 +259,7 @@ Windows 11 client, Ubuntu 26.04 server, local network.
 | S1b | [measurements/s1b-s6.md](measurements/s1b-s6.md), parts A and B. A password reaches `sudo` through `ssh` without a terminal on Debian 12 / 13 and Ubuntu 22.04 / 24.04 / 26.04, with classic sudo and with sudo-rs, when one ssh call carries the password line and the script on stdin and a fixed wrapper reads exactly one line and exactly N bytes, then feeds the line to `sudo -k -S -p ''` only: 42 of 42 runs right from the Windows client (password sudo, passwordless sudo, root login, not in sudoers, wrong password, a password with quotes, `$`, a backslash and Cyrillic, no sudo), the password in no process's arguments or environment. The plain form (`sudo -S sh -s` with password + script) is unsafe: with a passwordless rule the shell runs the password line as a command and prints it, and a wrong password eats script lines. A validated timestamp does not carry over to the next ssh call. Windows `ssh.exe` 9.5p2 delivered stdin whole up to 1 MB (110 of 110) and crashed at exit in 98 of those runs: the exit code stays in-band. Once a 20 s session from Windows ended early and stopped the remote script with it |
 | S6, the parts without a sign-in | the same file, parts C and D, on Ubuntu 26.04 with logind. tmux survives the last logout without linger while `KillUserProcesses=no` (the default); with `KillUserProcesses=yes` only linger plus `systemd-run --user --scope` survives. `/run/user/<uid>` goes when nothing of the user runs. The three vendors' installers run without a terminal as the service user (33 s, 10 s, 6 s; 1.1 GB in all; no node or unzip), each into `~/.local/bin`, which a plain ssh command does not have on its PATH. Codex's sandbox works there without a sign-in and uses the system `bwrap`. One name, `libssl3`, installs the right library on all five releases. The archive built on Windows had no executable bits |
 | S3, without macOS Terminal | [measurements/s3-tmux.md](measurements/s3-tmux.md); the tray's `tmux.conf` follows it. Windows Terminal 1.25 (OpenSSH for Windows 9.5p2) and Ptyxis 50.1 (VTE 0.84) over `ssh -t` into tmux 3.6 on Ubuntu 26.04, with Claude Code, Codex and Antigravity; tmux 3.2a, 3.3a, 3.4, 3.5a, 3.6 and 3.7c in a pty matrix, the final file also in the five real images. The file loads silently on all six; colours (truecolor via `RGB`), unicode (needs `-u` or a UTF-8 `LANG`, else `_`), titles, focus, bracketed paste, resize, detach and attach again with the same screen work. Shift+Enter is Enter in both terminals whatever tmux does: the agents' newline keys are Ctrl+J (all), `\` + Enter and Alt+Enter (Claude; Alt+Enter is WT's full screen), Ctrl+Enter in WT. Claude and agy ask for modifyOtherKeys and read tmux's xterm form (Ctrl+C, Shift+Tab measured); Codex asks for none. No tmux answers the kitty protocol. OSC 52 reaches the Windows clipboard (from the pane and from tmux's mouse copy), never a VTE terminal. The wheel scrolls tmux's history over Claude and goes to Codex. Right-click opened tmux's pane menu with Kill: unbound. A local `TERM` without terminfo on the server (Ghostty, kitty, Alacritty, foot, WezTerm) makes tmux refuse to start. Once WT's answer to tmux's DA1 query was typed into Claude's input (3.6, 1 of 15 clients, cause open); 3.4 and 3.5a type a split answer whenever its pieces are further apart than `escape-time`: 50 ms now |
+| S3, macOS Terminal | the same file, parts G and G2: Terminal.app 2.15 on macOS 26.6, alone and over `ssh -t` into tmux 3.6 on the Ubuntu 26.04 VM with the tray's `tmux.conf`, with Claude Code, Codex and Antigravity. Truecolor (Terminal sets `COLORTERM=truecolor`), unicode, titles, focus, bracketed paste, resize, detach and attach again with the same screen work. Shift+Enter is Enter, and Ctrl+Enter and Option+Enter send nothing (Meta on): the newline keys are Ctrl+J (Claude, Codex measured) and `\` + Enter. Esc, Ctrl+C, arrows reach the agents; the wheel scrolls tmux's history over Claude and Codex's own. No OSC 52, and every drag (Option-drag too) goes to tmux: nothing reaches the Mac's clipboard from a pane. Its answers to tmux 3.6's queries come 0.1 – 0.2 ms apart. A pane's curly underline (`usstyle`: `ESC[4::3m`) shows as a yellow background: proposed to drop `usstyle` from `tmux.conf` (G2). The tray's `ssh -F` does not read macOS's `SendEnv LANG LC_*` |
 | S4 | [measurements/s4-s5-folders.md](measurements/s4-s5-folders.md). Mutagen 0.18.1 (still the latest): six archives' SHA-256 checked against its `SHA256SUMS`. `MUTAGEN_SSH_PATH` names the only folder searched for `ssh`/`scp`; what it passes and expects (exit 127 → install the agent; `uname`, `chmod`, the copy and `install` fail on any other code) measured through a shim. Its own `MUTAGEN_DATA_DIRECTORY` (a random pipe on Windows), `MUTAGEN_DISABLE_AUTOSTART=1` (else any command starts a daemon), `daemon run` as a child (0.6 s), a second daemon refused by the lock, a crash leaving nothing that blocks. `sync list` in JSON; `flush`; ignores change only by a new session (both sides keep what they had; what stops being ignored merges, a difference becomes a conflict). Files from Windows 0600 without the executable bit. A frozen server noticed in 12 s, back 12 s after; a network cut noticed in 20 s, back 5 s after; a restart back in 15 s; idle 0 CPU. 30,000 files and 1 GB in 178 s. Linux and macOS as the local side with two sh scripts as the shim (macOS: here → there 82 ms, there → here 41 ms, idle 0 CPU, 26 MB). Not measured: a laptop's sleep, an IDE on the tree |
 | S5 | The same file. Each side's own `.git`, refs by push/fetch through the shim: a commit each way, a branch made and switched each way, an amend, both at once (diverged, nothing moved), staged work becoming untracked after a move, tags, a rebase open (waited for), hooks never run, CRLF with `core.autocrlf=true` there (clean; LF stored), the switch to LF, a shallow clone of django (first push 1.35 s, `receive.shallowUpdate`), a submodule (with `.git` ignored as a file), a worktree, LFS (modified there), the identity copied. Git's ignored paths are not enough (decision 18 above); git's rules alone hide tracked files they match (found with django on the real machine in R6: exceptions follow the rules) |
 | S2 | Both Windows clients, started windowless from the interactive session: 200 round trips of a 200-byte JSON line through `ssh … cat` without a loss, 1.5 – 2.2 ms each, 0.2 – 0.35 s to connect; exit 0 at once when stdin closes, when the remote command ends with stdin open, and when the server ends first. Started from inside an SSH session of the same Windows machine (no desktop) the client hangs after the channel closes: the relay keeps a kill timeout, and tests on a Windows guest run through an interactive scheduled task |
@@ -285,7 +286,7 @@ arrive within 60 s (not seen again). Not tested: git on both sides at once, `git
 
 | Id | Question | Needed by |
 |---|---|---|
-| S3, what is left | macOS Terminal (and iTerm2) as the outer terminal of the same tmux session: keys (Option+Enter, Shift+Enter), colours, mouse and scrollback, OSC 52, the title, resize. Also open: IDE terminals (VS Code, JetBrains), a terminal that sends Shift+Enter apart (kitty, Ghostty, WezTerm), the agents' streaming and scrolling once signed in on the server (S6), the cause of the DA1 answer typed into Claude on tmux 3.6 | R7 – R9 (the macOS client) |
+| S3, what is left | macOS Terminal with "Use Option as Meta key" off and its ⌘R selection (S3's part G2 measured the rest); iTerm2; dropping `usstyle` from `tmux.conf` (G2's proposal) to be applied and checked in WT and VTE. Also open: IDE terminals (VS Code, JetBrains), a terminal that sends Shift+Enter apart (kitty, Ghostty, WezTerm), the agents' streaming and scrolling once signed in on the server (S6), the cause of the DA1 answer typed into Claude on tmux 3.6 | R7 – R9 (the macOS client) |
 | S4, what is left | a laptop's sleep, idle CPU with an IDE open on the watched folder | R7 – R9 |
 | S6 | What is left of it, each needing a sign-in: Claude's sign-in in tmux over SSH, `codex login --device-auth`, agy's file token, the status line with the server CLI's path. Also not measured: Debian on a real logind system (a container has none) | R4, R5 |
 
@@ -1269,6 +1270,55 @@ Open for later stages:
   `add-machine`, `clean-machine`, `folder-review`), with a server stand-in.
 - An older server part to update (REM-09, REM-21) needs another build's archive; a person's sign-in on a server (REM-12)
   and an agent's real replies there.
+
+### R8 — done 2026-12-12
+
+The macOS client's screens (`frontend/macos`, Swift: AppKit + SwiftUI), a port of R7's: the same screens, element ids
+and texts ([ui.md](ui.md); its part "The macOS client (R8)" lists the files and where macOS differs), the test plan
+`docs/testing/macos/12-remote-agents.md` (REM-01 … REM-25). What is in place:
+
+- Settings › Machines with the folders, the machine select on Subscriptions and Installations (a server's version
+  choices drafted, written by OK / Apply), Add machine, Clean, the folder review, a server's tiles and sessions on the
+  card, as R7 has them (U1 – U21), with U19 (the folder mark after the server's name, "detached" last, also after a
+  subscription's name), U20 (Recent and Resume through the mapping) and U21 (a run's result above its steps).
+- Models and helpers in `AgentsTrayPresentation` (no AppKit) with the WinUI client's tests ported; views, the three
+  windows (`add-machine`, `clean-machine`, `folder-review`) and the shell's calls in `AgentsTrayApp`. The password is an
+  `NSSecureTextField` the window's holder owns: the model gets a read and a clear function only, the test engine reports
+  `isEmpty`.
+- Texts: the 268 remote keys of `Strings.resx` / `Strings.ru.resx` under the same names (`RemoteTexts(+Russian).swift`),
+  worded by `Texts+Machines.swift` and `Texts+FolderScreens.swift`; sizes in decimal units, a comma in Russian. A run's
+  result and failure are worded when shown, so a language change rewords them.
+- No protocol change: `BackendAPI` already took the machine everywhere; `RemoteBackend` keeps the backend's build from
+  its welcome (Update's "this tray's build"). The test engine's `windows` gives each window's number; its picker answer
+  takes a file too.
+- Screenshots: 24 `macos-remote-*.png` in `docs/screenshots` (`--screenshots`, made-up data: `DemoMachines.swift`).
+- S3's macOS Terminal part: [measurements/s3-tmux.md](measurements/s3-tmux.md), part G.
+
+Found and fixed during the walk: the password was gone before the probe read it (the SwiftUI view owned the secure
+field, and the Server step's view went when the flow moved on); the Access step's key select pushed the window wider;
+the review's line-endings box was below the fold; the rename field was too narrow; the results stayed in English after
+a switch to Russian. From the coordinator's review: Back from Access after a trust asked about the host key again; the
+ids `add-machine-step:<step>`, `add-machine-password-label`, `machine-name-error`, `versions-installs-field`.
+
+Verified, on a Mac (macOS 26.6.2, Apple silicon):
+
+- `swift build` debug and release from clean: no warnings; `swift test`: protocol 55, presentation 145 (65 before).
+- The walk: this branch's e2e test bundle in the harness's sandbox (its own home and data folder) against the fake
+  server (203.0.113.10) with its tmux, ssh and Mutagen stand-ins, driven through the test engine, English and Russian:
+  REM-01 – 07, 08 (Cancel at Packages, Retry back to Server for the password), 09 and 10 (this build's part found: Set
+  up again; Clean first in place, then the setup on the same session), 11 (the password in no log, database or file of
+  the sandbox but the fake server's own), 13 (the server's CLIs, Freeze written on the server), 14, 15 (CRLF: switched
+  to LF), 16 (detached through the stand-in, Attach with its ring, Stop), 18 (a file conflict and a diverged branch,
+  Resolve, Keep), 19 (patterns refused and saved, a folder added from the page, unmapped keeping the copy), 20 (the
+  connection cut: unreachable with the reason, the tile faint, New agent disabled with the reason, the pages' note;
+  back), 21 (another build: needs update, Update inline), 22, 23 (a clean keeping the copies), 24, 25. The rendered
+  screenshots looked at in dark, light and Russian.
+
+Not verified: Focus and Open folder clicked (they would drive the person's Terminal and Finder; their targets checked in
+the model), REM-17's Recent row of a server session (the stand-in writes no transcript; unit tests), REM-12's sign-in
+(a person), a real Linux server (the fake one gives the protocol's answers, not real sshd, sudo, apt, tmux and Mutagen
+timing, nor an agent's screen over `ssh -t` in Terminal), keys and the pointer in Terminal through tmux (the Mac's
+screen was locked).
 
 ### R10, first part — done 2026-12-12
 

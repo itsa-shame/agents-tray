@@ -27,7 +27,7 @@ extension EngineCommands {
         case "hotkey.press", "hotkey.record":
             throw EngineError(code: EngineError.wrongState, message: "The macOS client has no global shortcuts.")
         case "picker.answer":
-            return ["delivered": answerPicker(p["folder"] as? String, engine)]
+            return ["delivered": answerPicker(p["folder"] as? String ?? p["file"] as? String, engine)]
         case "dialog.answer":
             guard let button = p["button"] as? String else {
                 throw EngineError(code: EngineError.badParams, message: "'button' is missing.")
@@ -126,7 +126,8 @@ extension EngineCommands {
             ["dialog": pending.question.kind, "title": pending.question.title, "message": pending.question.message,
              "buttons": pending.question.buttons] as [String: Any]
         } ?? NSNull()
-        let picker: Any = engine.pendingPicker.map { ["title": $0.title] as [String: Any] } ?? NSNull()
+        let picker: Any = engine.pendingPicker.map { ["title": $0.title, "kind": engine.pendingPickerKind] as [String: Any] }
+            ?? NSNull()
         return ["dialog": dialog, "picker": picker, "hotkey": NSNull()]
     }
 }

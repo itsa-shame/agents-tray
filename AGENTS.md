@@ -585,7 +585,11 @@ frontend\macos            the macOS client: a Swift package (tools 6.0, macOS 14
                           UI's resx keys), Design\ (Marks: the marks' paths), Domain\ (the rules over the protocol's
                           models; LaunchData: the agents' known flags, the presets), Card\ (CardModel, rows, tiles, tips, CardActions: what the card asks of the app),
                           Menus\ (menus as data: MenuEntry, CardMenus), History\, Settings\ (SettingsModel: the tree,
-                          the draft, OK / Apply / Cancel, each page; launch and version rules)
+                          the draft, OK / Apply / Cancel, each page; launch and version rules), Machines\ (remote
+                          agents: Settings › Machines, Add machine, a run's steps, Clean; MachinesActions: what they ask
+                          of the app), Folders\ (the review before a first copy, a mapping's details), Text\RemoteTexts
+                          (+Russian: remote agents' keys of Strings.resx), Texts+Machines / +FolderScreens
+                          (docs/remote-agents/ui.md)
   AgentsTrayApp           the app: AppDelegate (single instance over a socket in the data folder, --show / --exit, the
                           helper and status lines from the bundle, the backend), Tray\ (TrayController: NSStatusItem, the
                           scan loop; AppActions), Card\ (CardPanel, an NSPanel with SwiftUI content), Windows\
@@ -594,9 +598,14 @@ frontend\macos            the macOS client: a Swift package (tools 6.0, macOS 14
                           AutomationRequest, HelperSetup, SingleInstance), TestEngine\ (debug builds only,
                           AGENTS_TRAY_TEST_ENGINE: the MAUI engine's protocol over the registry), Screenshots
                           (--screenshots, made-up data)
+                          Remote agents: Machines\ and Folders\ (the views; PasswordBox: the password's
+                          NSSecureTextField, owned by the window's holder, never by a model), Windows\MachineWindows
+                          (Add machine, Clean, the folder review), Tray\AppActions+Machines / +Folders,
+                          TrayController+Machines, Screenshots\ (DemoMachines: made-up servers for macos-remote-*.png)
   Tests\                  AgentsTrayProtocolTests (Fixtures\: the protocol's samples, round-tripped; JSON-RPC against a
                           socket server),
-                          AgentsTrayPresentationTests (texts, plurals, the card's rows)
+                          AgentsTrayPresentationTests (texts, plurals, the card's rows; remote agents' models over
+                          MachineFakes)
 frontend\linux            the Linux client (docs/native-clients/linux.md; its conventions in frontend\linux\README.md): Python
                           ≥ 3.12 on GTK 4 + libadwaita through PyGObject ≥ 3.50 (asyncio on GLib's loop), distribution
                           packages only, a client of agents-tray-backend like the others; each module a port of the C#
@@ -1586,6 +1595,7 @@ agents-tray --show                                           # open the card of 
 agents-tray --screenshots docs\screenshots                   # regenerate the Windows README images; the macOS app's
                                                              # run into a scratch folder, its card-*.png kept as
                                                              # macos-card-*.png
+                                                             # (macos-remote-*.png: a selection, named as written)
 ```
 
 ```bash

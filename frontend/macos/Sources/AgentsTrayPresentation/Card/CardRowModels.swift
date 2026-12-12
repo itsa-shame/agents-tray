@@ -54,12 +54,27 @@ public struct AccountRow: Sendable, Hashable, Identifiable {
     public var launchApp: LaunchApp?
     /// The tip's line naming the launch method ("Starts in: WebStorm 2026.3"); "" while it is not known.
     public var launchTip = ""
+    /// A server's name (the tile's machine mark, its tooltip, the launch line); "" for this computer.
+    public var machineName = ""
+    /// "Runs on build box" in the tooltip; "" for this computer.
+    public var machineTip = ""
+    /// The machine can be reached now: this computer, or a connected server. A server's tile that is not is drawn faint
+    /// and "New agent" waits for it (`unavailableText` says why).
+    public var isAvailable = true
+    /// "build box is not connected: unreachable"; "" while it is available.
+    public var unavailableText = ""
 
     public var hasConfig: Bool { !configName.isEmpty }
+    public var isServer: Bool { !isLocal }
 
-    /// What "New agent" starts with this tile selected: "Claude · Work", with the configuration after it.
+    /// The name the settings' lists show: a server's with its machine, "Main (build box)".
+    public var listName: String { machineName.isEmpty ? name : "\(name) (\(machineName))" }
+
+    /// What "New agent" starts with this tile selected: "Claude · Work", with the configuration and a server's name
+    /// after it.
     public var launchName: String {
         agent.displayName + Self.separator + name + (hasConfig ? Self.separator + configName : "")
+            + (machineName.isEmpty ? "" : Self.separator + machineName)
     }
 
     /// The outer ring: the busiest 5-hour window, of any model pool.
@@ -87,9 +102,8 @@ public struct AccountRow: Sendable, Hashable, Identifiable {
         let rings = [fiveHourRing, longRing].compactMap { $0 }
             .map { ring in ring.group.map { "\(ring.label) \(ring.percentText) (\($0))" } ?? "\(ring.label) \(ring.percentText)" }
             .joined(separator: Self.separator)
-        let tip = rings.isEmpty ? title : title + "\n" + rings
-        let configured = configTip.isEmpty ? tip : tip + "\n" + configTip
-        return launchTip.isEmpty ? configured : configured + "\n" + launchTip
+        let lines = [rings, machineTip, unavailableText, configTip, launchTip].filter { !$0.isEmpty }
+        return ([title] + lines).joined(separator: "\n")
     }
 
     /// "New agent" with this tile selected: its agent, on this subscription.
@@ -123,14 +137,30 @@ public struct SessionRow: Sendable, Hashable, Identifiable {
     public var waiting = false
     /// A server's session that no terminal here shows now: a click attaches one again (`sessions.attach`).
     public var detached = false
+    /// A terminal is being attached to this detached session (its attach was asked, no terminal shows it yet).
+    public var attaching = false
+    /// The server's name, the row's machine mark; "" for this computer.
+    public var machineName = ""
+    /// The local folder mapped to a server's session's folder (Open folder opens it); nil when there is none.
+    public var localFolder: String?
+    /// The session's folder has conflicts or a diverged branch: Resolve opens their place in the settings.
+    public var hasConflicts = false
     /// The hover tip (SessionTips).
     public var tip = ""
 
     public var id: String { "\(machineId.map { $0 + "/" } ?? "")\(pid)/\(sessionId)" }
 
-    /// A session of this computer: its window and folder are here. A server's folder is the server's and its terminal
-    /// is found through the backend (SessionFocusPlan): the row offers only Stop.
+    /// A session of this computer: its window and folder are here.
     public var isLocal: Bool { MachineIds.isLocal(machineId) }
+    /// A server's session: the row carries its machine's mark; its terminal is found through the backend.
+    public var isServer: Bool { !isLocal }
+    /// "Go to window": this computer's session, or a server's that a terminal here shows.
+    public var showFocus: Bool { isLocal || !detached }
+    /// "Attach a terminal": a server's session no terminal here shows, while no attach is on its way.
+    public var showAttach: Bool { isServer && detached && !attaching }
+    /// Open folder: this computer's folder, or the local folder a server's session's copy is of.
+    public var folderToOpen: String? { isLocal ? cwd : localFolder }
+    public var canOpenFolder: Bool { folderToOpen != nil }
 
     /// What stopping it names: the machine, the process, its start (so a reused pid is not hit) and the session.
     public var stop: SessionStop {
@@ -152,12 +182,18 @@ public struct RecentRow: Sendable, Hashable, Identifiable {
     public var lastActivity = Date.distantPast
     /// Pinned to the top of Recent: a pin replaces the history glyph.
     public var isPinned = false
+    /// A server's session: the local folder its copy is of (RecentPlaces); nil when none.
+    public var localFolder: String?
     /// The hover tip (SessionTips).
     public var tip = ""
 
     public var id: String { SubscriptionKeys.of(machineId, sessionId) }
 
     public var isLocal: Bool { MachineIds.isLocal(machineId) }
+
+    /// Where Resume starts the agent: this computer's folder, or for a server's session the local folder its copy is of
+    /// (the launch finds the copy through the mapping); nil when no mapping is left.
+    public var resumeFolder: String? { isLocal ? cwd : localFolder }
 
     /// The session back from the row, for a pin.
     public var session: RecentSession {

@@ -1,7 +1,7 @@
 import AgentsTrayProtocol
 import Foundation
 
-/// A subscription's row of the table.
+/// A subscription's row of the table; `id` is its subscription key (its id here, `machine/id` on a server).
 public struct SubscriptionRow: Sendable, Hashable, Identifiable {
     public let id: String
     public let name: String
@@ -12,28 +12,46 @@ public struct SubscriptionRow: Sendable, Hashable, Identifiable {
     public let isEditing: Bool
 }
 
-/// The Subscriptions page: an agent type, its subscriptions' table (the default's radio, rename, add, remove), Claude's
-/// form (name, setup token) and Codex's or Antigravity's (name, what the new folder starts with).
+/// The Subscriptions page: a select picks the machine (shown once a server is added: this computer or a server,
+/// decision 4: a server has its own subscriptions), a select the agent type (the ones installed there), the table lists
+/// its subscriptions there (the default's radio drafts a subscription key, rename, add, remove: at once, on the machine
+/// shown), Claude's form (name, setup token) and Codex's or Antigravity's (name, what the new folder starts with). A
+/// search hit on another type's or machine's row switches the selects. A server that is not connected shows its last
+/// subscriptions with a note; a change there is refused by the backend and told.
 extension SettingsModel {
     static let agentOrder: [AgentKind] = [.claude, .codex, .antigravity]
 
+    /// The server the page shows while it is stored; nil for this computer.
+    public var shownSubscriptionsMachine: String? { storedServer(subsMachine) }
+
+    /// The machine select's value: `local`, or a server's id.
+    public var selectedSubscriptionsMachine: String { shownSubscriptionsMachine ?? MachineIds.local }
+
+    /// The machine shown is a server that is not connected: why, and that changes wait for it.
+    public var subscriptionsMachineNote: String { machineNote(shownSubscriptionsMachine) }
+
+    /// The agent types the select offers: installed on the machine shown, or with a subscription saved there.
     public var agentTypes: [AgentKind] {
-        Self.agentOrder.filter { agent in installed.contains(agent) || tiles.contains { $0.agent == agent } }
+        let machine = shownSubscriptionsMachine
+        let here = machine == nil ? installed : scan?.installed(on: machine) ?? []
+        return Self.agentOrder.filter { agent in
+            here.contains(agent) || shownTiles.contains { $0.agent == agent }
+        }
     }
 
     public var shownAgentType: AgentKind {
         let types = agentTypes
         if let agentType, types.contains(agentType) { return agentType }
-        if let saved = tiles.first(where: { $0.id == savedDefaultId })?.agent, types.contains(saved) { return saved }
+        if let saved = shownTiles.first(where: { $0.key == savedDefaultId })?.agent, types.contains(saved) { return saved }
         return types.first ?? .claude
     }
 
     public var subscriptionRows: [SubscriptionRow] {
         let agent = shownAgentType
-        return tiles.filter { $0.agent == agent }.map { tile in
-            SubscriptionRow(id: tile.id, name: tile.name, plan: tile.planName.isEmpty ? texts.signedIn : tile.planName,
-                            isDefault: tile.id == shownDefaultId, isSelected: tile.id == selectedRowId,
-                            isMatch: isHit(SettingsKey.agent(tile.id)), isEditing: tile.id == renamingId)
+        return shownTiles.filter { $0.agent == agent }.map { tile in
+            SubscriptionRow(id: tile.key, name: tile.name, plan: tile.planName.isEmpty ? texts.signedIn : tile.planName,
+                            isDefault: tile.key == shownDefaultId, isSelected: tile.key == selectedRowId,
+                            isMatch: isHit(SettingsKey.agent(tile.key)), isEditing: tile.key == renamingId)
         }
     }
 
@@ -52,8 +70,14 @@ extension SettingsModel {
         }
     }
 
+    /// The subscriptions of the machine shown.
+    var shownTiles: [AccountRow] {
+        let machine = shownSubscriptionsMachine
+        return tiles.filter { SubscriptionKeys.sameMachine($0.machineId, machine) }
+    }
+
     var selectedSubscription: AccountRow? {
-        selectedRowId.flatMap { id in tiles.first { $0.id == id && $0.agent == shownAgentType } }
+        selectedRowId.flatMap { key in shownTiles.first { $0.key == key && $0.agent == shownAgentType } }
     }
 
     public var canRemoveRow: Bool { selectedSubscription?.canRemove ?? false }
@@ -67,15 +91,23 @@ extension SettingsModel {
         cancelEditing()
     }
 
-    public func selectRow(_ id: String) {
-        selectedRowId = id
+    /// The machine select: another machine's agents and subscriptions.
+    public func chooseSubscriptionsMachine(_ machineId: String) {
+        subsMachine = MachineIds.isLocal(machineId) ? nil : machineId
+        agentType = nil
+        selectedRowId = nil
+        cancelEditing()
     }
 
-    /// The default's radio: drafted.
-    public func chooseDefault(_ id: String) {
-        guard let tile = tiles.first(where: { $0.id == id }) else { return }
-        selectedRowId = id
-        change { $0.with(defaultChoice: DefaultChoice(id: tile.id, agent: tile.agent)) }
+    public func selectRow(_ key: String) {
+        selectedRowId = key
+    }
+
+    /// The default's radio: drafted, as the subscription's key.
+    public func chooseDefault(_ key: String) {
+        guard let tile = tiles.first(where: { $0.key == key }) else { return }
+        selectedRowId = key
+        change { $0.with(defaultChoice: DefaultChoice(id: tile.key, agent: tile.agent)) }
     }
 
     public func addRow() {
@@ -83,9 +115,9 @@ extension SettingsModel {
         if agent == .claude {
             startAddClaude()
         } else if !isSignedIn(agent) {
-            actions?.signIn(agent)
+            actions?.signIn(agent, machineId: shownSubscriptionsMachine)
         } else {
-            beginAddFolder(agent)
+            startAddFolder(agent)
         }
     }
 
@@ -95,25 +127,27 @@ extension SettingsModel {
     }
 
     public func renameRow() {
-        if let tile = selectedSubscription { startRename(tile.id) }
+        if let tile = selectedSubscription { startRename(tile.key) }
     }
 
-    public func startRename(_ id: String) {
-        guard let tile = tiles.first(where: { $0.id == id }) else { return }
+    public func startRename(_ key: String) {
+        guard let tile = tiles.first(where: { $0.key == key }) else { return }
         cancelAddClaude()
         cancelAddFolder()
-        selectedRowId = id
-        renamingId = id
+        selectedRowId = key
+        renamingId = key
         renameText = tile.name
         renameError = nil
     }
 
     public func saveRename() {
-        guard let id = renamingId else { return }
+        guard let key = renamingId, let tile = tiles.first(where: { $0.key == key }) else { return }
         let name = renameText
         Task {
-            let error = await subscriptionChange { try await self.api.subscriptions.rename(id: id, name: name) }
-            guard renamingId == id else { return }
+            let error = await subscriptionChange {
+                try await self.api.subscriptions.rename(machineId: tile.machineId, id: tile.id, name: name)
+            }
+            guard renamingId == key else { return }
             renameError = error
             if error == nil { cancelRename() }
         }
@@ -136,8 +170,9 @@ extension SettingsModel {
     public func confirmAddClaude() {
         guard !addBusy, let actions else { return }
         addBusy = true
+        let machine = shownSubscriptionsMachine
         Task {
-            claudeError = await actions.addClaude(name: claudeName, token: claudeToken)
+            claudeError = await actions.addClaude(name: claudeName, token: claudeToken, machineId: machine)
             addBusy = false
             if claudeError == nil { cancelAddClaude() }
         }
@@ -150,22 +185,13 @@ extension SettingsModel {
         claudeError = nil
     }
 
-    public func getToken() { actions?.openSetupToken() }
+    public func getToken() { actions?.openSetupToken(machineId: shownSubscriptionsMachine) }
 
-    /// The settings opened from the card's "+" on Codex or Antigravity: their form.
+    /// The settings opened from the card's "+" on Codex or Antigravity: this computer's form.
     public func beginAddFolder(_ agent: AgentKind) {
         select(.subscriptions)
-        agentType = agent
-        selectedRowId = nil
-        Task {
-            let items = (try? await api.subscriptions.seedChoices(agent: agent)) ?? []
-            cancelRename()
-            cancelAddClaude()
-            seeds = items.map { (item: $0, text: texts.seedName($0), chosen: true) }
-            folderName = ""
-            folderError = nil
-            folderForm = agent
-        }
+        subsMachine = nil
+        startAddFolder(agent)
     }
 
     public func toggleSeed(_ key: String) {
@@ -177,16 +203,15 @@ extension SettingsModel {
         addBusy = true
         let name = folderName
         let items = seeds.filter(\.chosen).map(\.item)
+        let machine = shownSubscriptionsMachine
         Task {
             do {
-                let change = try await api.subscriptions.addWithFolder(agent: agent, name: name, items: items)
+                let change = try await api.subscriptions.addWithFolder(machineId: machine, agent: agent, name: name,
+                                                                       items: items)
                 if let error = change.error {
                     folderError = texts.errorText(error)
                 } else {
-                    let id = change.value?.accounts.last?.id ?? AppIds.main(agent)
-                    let folder = config?.defaultFolder ?? ""
-                    _ = try? await api.launch.launch(request: LaunchRequest(folder: folder, accountId: id, agent: agent,
-                                                                            signIn: true))
+                    await signInAdded(change, agent: agent, machine: machine)
                     cancelAddFolder()
                 }
             } catch {
@@ -210,19 +235,61 @@ extension SettingsModel {
     }
 
     func updateSubscriptions() {
-        if let renaming = renamingId, !tiles.contains(where: { $0.id == renaming }) { renamingId = nil }
-        if let selected = selectedRowId, tiles.first(where: { $0.id == selected })?.agent != shownAgentType {
+        if let renaming = renamingId, !tiles.contains(where: { $0.key == renaming }) { renamingId = nil }
+        if let selected = selectedRowId,
+           shownTiles.first(where: { $0.key == selected })?.agent != shownAgentType
+        {
             selectedRowId = nil
         }
     }
 
+    /// A search that finds rows only under another agent type or machine shows that one.
     func followSearchToSubscription() {
-        let found = tiles.filter { isHit(SettingsKey.agent($0.id)) }.map(\.agent)
-        if let first = found.first, !found.contains(shownAgentType) { agentType = first }
+        let found = tiles.filter { isHit(SettingsKey.agent($0.key)) }
+        guard let first = found.first, !found.contains(where: {
+            $0.agent == shownAgentType && SubscriptionKeys.sameMachine($0.machineId, shownSubscriptionsMachine)
+        }) else { return }
+        subsMachine = MachineIds.isLocal(first.machineId) ? nil : first.machineId
+        agentType = first.agent
     }
 
+    /// Opens the agent's form on the machine shown, offering what its main folder there has to copy.
+    private func startAddFolder(_ agent: AgentKind) {
+        agentType = agent
+        selectedRowId = nil
+        let machine = shownSubscriptionsMachine
+        Task {
+            let items = (try? await api.subscriptions.seedChoices(machineId: machine, agent: agent)) ?? []
+            cancelRename()
+            cancelAddClaude()
+            seeds = items.map { (item: $0, text: texts.seedName($0), chosen: true) }
+            folderName = ""
+            folderError = nil
+            folderForm = agent
+        }
+    }
+
+    /// A new folder subscription is signed in on its machine at once.
+    private func signInAdded(_ change: AccountsChange, agent: AgentKind, machine: String?) async {
+        let id = change.value?.accounts.last { SubscriptionKeys.sameMachine($0.machineId, machine) }?.id
+            ?? AppIds.main(agent)
+        let folder = config?.defaultFolder ?? ""
+        do {
+            _ = try await api.launch.launch(request: LaunchRequest(folder: folder, accountId: id, agent: agent,
+                                                                   signIn: true, machineId: machine))
+        } catch {
+            ClientLog.shared.error("subscriptions: the sign-in of \(id) did not start: \(error.localizedDescription)")
+            await actions?.alert(texts.launchError, error.localizedDescription)
+        }
+    }
+
+    /// The agent's own login on the machine shown: Claude always; the main Codex or Antigravity subscription (not the
+    /// others, which have folders of their own).
     private func isSignedIn(_ agent: AgentKind) -> Bool {
-        agent == .claude || signedIn.contains(agent) || tiles.contains { $0.agent == agent && $0.id == AppIds.main(agent) }
+        let machine = shownSubscriptionsMachine
+        let here = machine == nil ? signedIn : scan?.signedIn(on: machine) ?? []
+        return agent == .claude || here.contains(agent)
+            || shownTiles.contains { $0.agent == agent && $0.id == AppIds.main(agent) }
     }
 
     /// Removes a subscription after a question: a Claude one is removed; a Codex or Antigravity one keeps or deletes

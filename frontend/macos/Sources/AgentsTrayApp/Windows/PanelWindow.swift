@@ -11,6 +11,9 @@ final class PanelWindow: NSWindow, NSWindowDelegate {
     /// Which window of its kind this is: its controls carry it, so the controls of one closed before are not its own.
     let instance: String
     var onClose: (() -> Void)?
+    /// Whether Esc and Cmd+W may close it now (Add machine keeps its window while a setup runs; its close button still
+    /// closes it, and the run goes on in the backend).
+    var keysMayClose: () -> Bool = { true }
 
     init<Content: View>(name: String, instance: String, title: String, size: NSSize, content: Content) {
         self.name = name
@@ -39,14 +42,14 @@ final class PanelWindow: NSWindow, NSWindowDelegate {
     }
 
     override func cancelOperation(_ sender: Any?) {
-        close()
+        if keysMayClose() { close() }
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
            event.charactersIgnoringModifiers == "w"
         {
-            close()
+            if keysMayClose() { close() }
             return true
         }
         return super.performKeyEquivalent(with: event)

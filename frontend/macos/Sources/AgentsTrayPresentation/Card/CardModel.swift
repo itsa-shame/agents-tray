@@ -9,6 +9,8 @@ public struct TileItem: Sendable, Hashable, Identifiable {
     public let tint: TileColor
     /// Drawn as a small icon (two rows of icons) rather than a tile.
     public let isIcon: Bool
+    /// A launch from this tile waits for its folder's first copy to a server: how far, 0 to 100; nil for none.
+    public var progress: Double?
 
     /// The subscription's key: two machines' `main` are two tiles.
     public var id: String { row.key }
@@ -32,7 +34,7 @@ public final class CardModel {
     public private(set) var tilePage = 0
     public private(set) var pageCount = 1
     public private(set) var hiddenTileCount = 0
-    public private(set) var sessions: [SessionRow] = []
+    public internal(set) var sessions: [SessionRow] = []
     public private(set) var recent: [RecentRow] = []
     public private(set) var recentFolders: [String] = []
     public private(set) var sessionSummary = ""
@@ -47,6 +49,18 @@ public final class CardModel {
     public var folders: [FolderState] = []
     /// The agents' launches whose agent has not opened yet: "New agent" looks busy while there is any.
     public private(set) var launches = PendingLaunches.none
+    /// The machines as the backend last told them: a server's tile and rows name it (set by the app; the next apply
+    /// shows it).
+    public var machines: [Machine] = []
+    /// "New agent" can start the selected tile's agent: its machine can be reached.
+    public internal(set) var canStartAgent = true
+    /// Under the launch line while a launch on a server waits for its folder's first copy ("Copying to build box: files:
+    /// 120 of 300"); else why the selected server cannot be reached; "" otherwise.
+    public internal(set) var launchNote = ""
+    /// Detached sessions a terminal is being attached to (machine and pid), since when.
+    var attaching: [String: Date] = [:]
+    /// A launch on a server on its way (its placeholder id until the call returns).
+    var launchWait: LaunchWait?
 
     public var isLaunching: Bool { !launches.isEmpty }
 
@@ -71,7 +85,7 @@ public final class CardModel {
     public private(set) var state: PublishedState?
 
     public private(set) weak var actions: (any CardActions)?
-    private var rows: [AccountRow] = []
+    var rows: [AccountRow] = []
     private var looks: TileLooks = [:]
     private var selectedKey: String?
     private var chosenView: TileMode?
@@ -98,14 +112,18 @@ public final class CardModel {
         chosenView = state.config.subscriptionView
         looks = state.config.tiles
 
-        let all = CardTiles.rows(snapshot, state: state, texts: texts, showAgent: showAgent, apps: launchApps)
+        let all = CardTiles.rows(snapshot, state: state, texts: texts, showAgent: showAgent, apps: launchApps,
+                                 machines: machines)
         let shown = all.filter { !looks.isHidden($0.key) }
         hiddenTileCount = all.count - shown.count
         show(shown)
 
-        sessions = snapshot.sessions.map {
-            CardRows.session($0, texts: texts, accounts: accounts, showAgent: showAgent, now: snapshot.now,
-                             folders: folders)
+        attaching = freshAttaches(snapshot)
+        sessions = snapshot.sessions.map { session in
+            var row = CardRows.session(session, texts: texts, accounts: accounts, showAgent: showAgent,
+                                       now: snapshot.now, folders: folders, machineName: machineName(session.machineId))
+            row.attaching = session.isDetached && attaching[Self.attachKey(session.machineId, session.pid)] != nil
+            return row
         }
         let working = snapshot.sessions.filter(\.working).count
         sessionSummary = texts.sessionSummary(working: working, idle: snapshot.sessions.count - working)
@@ -120,7 +138,7 @@ public final class CardModel {
                                     count: Self.recentSessionCount)
             .map {
                 CardRows.recent($0.session, texts: texts, now: snapshot.now, showAgent: showAgent, pinned: $0.pinned,
-                                accounts: accounts)
+                                accounts: accounts, places: places)
             }
     }
 
@@ -149,12 +167,20 @@ public final class CardModel {
     }
 
     public func newAgent(folder: String? = nil) {
-        if let tile = selectedTile { actions?.newAgent(tile, folder: folder) }
+        if let tile = selectedTile, tile.isAvailable { actions?.newAgent(tile, folder: folder) }
     }
 
     public func resume(_ row: RecentRow) { actions?.resume(row) }
 
-    public func focus(_ row: SessionRow) { actions?.focus(row) }
+    /// A click on a session: a detached server's session gets a terminal attached (the row looks busy until one shows
+    /// it); any other is brought forward.
+    public func focus(_ row: SessionRow) {
+        if row.isServer && row.detached {
+            guard !row.attaching else { return }
+            markAttaching(row)
+        }
+        actions?.focus(row)
+    }
 
     public func stop(_ row: SessionRow) { actions?.stop(row) }
 
@@ -177,6 +203,7 @@ public final class CardModel {
     /// `launch.settled`: its agent opened, its IDE launch was dropped, or its time is up.
     public func launchSettled(_ id: String, now: Date = Date()) {
         launches = launches.settled(id, at: now)
+        clearLaunchWait(id)
         watchLaunchExpiry()
     }
 
@@ -269,13 +296,13 @@ public final class CardModel {
         adding = false
     }
 
-    public func getToken() { actions?.openSetupToken() }
+    public func getToken() { actions?.openSetupToken(machineId: nil) }
 
     public func confirmAdd() {
         guard let actions, !addBusy else { return }
         addBusy = true
         Task {
-            let error = await actions.addClaude(name: addName, token: addToken)
+            let error = await actions.addClaude(name: addName, token: addToken, machineId: nil)
             addBusy = false
             addError = error
             if error == nil { cancelAdd() }
@@ -284,7 +311,7 @@ public final class CardModel {
 
     /// Keeps the selected tile across refreshes; without one (or when it is gone) the default tile, else the first. The
     /// page moves to the selected tile's only when the selection or the view changes.
-    private func show(_ rows: [AccountRow]) {
+    func show(_ rows: [AccountRow]) {
         self.rows = rows
         let selected = rows.first { $0.key == selectedKey } ?? rows.first { $0.isDefault } ?? rows.first
         let selectionMoved = selected?.key != selectedKey
@@ -293,7 +320,7 @@ public final class CardModel {
         let layout = TileLayout.of(count: rows.count, view: viewFor(rows.count))
         tiles = rows.map {
             TileItem(row: $0, isSelected: $0.key == selectedKey, tint: looks.look(for: $0.key).color,
-                     isIcon: layout.mode == .twoRows)
+                     isIcon: layout.mode == .twoRows, progress: launchProgress(of: $0))
         }
         if selectionMoved || layout.mode != tileMode {
             tilePage = selected.flatMap { tile in rows.firstIndex { $0.key == tile.key } }.map(layout.pageOf) ?? 0
@@ -304,6 +331,8 @@ public final class CardModel {
         tileMode = layout.mode
         listTiles = layout.mode == .list ? tiles.filter { TileLayout.matches($0.row, query: tileQuery) } : []
         launchName = selected?.launchName ?? ""
+        canStartAgent = selected?.isAvailable == true
+        showLaunchNote(selected)
     }
 
     /// Wakes at the oldest launch's expiry to drop it (nothing waits while no launch is waited on).

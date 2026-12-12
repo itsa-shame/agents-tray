@@ -108,7 +108,8 @@ extension SettingsModel {
         let options: [(value: String, text: String)] = [(Self.inheritOption, texts.agentDefault(configs.defaultConfig?.name)),
                                                         (AgentLaunchConfigs.noneChoice, texts.noConfiguration)]
             + configs.items.map { ($0.id, $0.name) }
-        return tiles.filter { $0.agent == shownLaunchAgent }.map {
+        // This computer's configurations: a server's subscriptions choose among the server's own (decision 4).
+        return tiles.filter { $0.agent == shownLaunchAgent && $0.isLocal }.map {
             ($0.id, $0.name, options, configs.choiceOf($0.id) ?? Self.inheritOption)
         }
     }

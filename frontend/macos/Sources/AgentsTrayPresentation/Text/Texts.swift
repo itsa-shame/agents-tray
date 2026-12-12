@@ -6,8 +6,12 @@ import AgentsTrayProtocol
 /// Every text the app shows, from frontend/maui/src/AgentsTray.UI/Resources/Strings*.resx: English, and Russian where
 /// the app's language setting asks for it.
 public struct Texts: Sendable {
-    public static let english = Texts(language: .en, table: englishTexts)
-    public static let russian = Texts(language: .ru, table: russianTexts)
+    /// Every English text: the app's, then remote agents' (RemoteTexts.swift).
+    private static let englishTable = englishTexts.merging(remoteEnglishTexts) { own, _ in own }
+    private static let russianTable = russianTexts.merging(remoteRussianTexts) { own, _ in own }
+
+    public static let english = Texts(language: .en, table: englishTable)
+    public static let russian = Texts(language: .ru, table: russianTable)
 
     public let language: Language
     private let table: [String: String]
@@ -23,7 +27,7 @@ public struct Texts: Sendable {
 
     /// A text by its resource name; the English one where this language has none.
     public func text(_ name: String) -> String {
-        table[name] ?? englishTexts[name] ?? name
+        table[name] ?? Self.englishTable[name] ?? name
     }
 
     public var appTitle: String { text("AppTitle") }

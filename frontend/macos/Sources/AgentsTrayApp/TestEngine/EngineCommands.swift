@@ -44,8 +44,9 @@ enum EngineCommands {
 
     private static func windows() -> [[String: Any]] {
         EngineFinder.windows().sorted { $0.key < $1.key }.map { name, window in
+            // `number`: the window server's number, for a capture of this window alone (screencapture -l).
             ["name": name, "title": window.title, "page": name, "width": window.frame.width,
-             "height": window.contentLayoutRect.height]
+             "height": window.contentLayoutRect.height, "number": window.windowNumber]
         }
     }
 
