@@ -13,7 +13,7 @@ Systems:
 | Server VM | Ubuntu 26.04.1 desktop (GNOME, Wayland), OpenSSH 10.2p1, address 192.0.2.3 here. A second `sshd` on a spare port with a throwaway key (no real `~/.ssh` used); tmux 3.6a run from its extracted package on a scratch socket with the candidate file as `-f`, started the R5 way: `tmux -u -S <socket> -f <conf> new-session -s <id> -c <folder> -- <program>`, later `attach-session -t =<id>` |
 | Windows client | Windows 11 26300 VM, Windows Terminal 1.25.3131.0 running OpenSSH for Windows 9.5p2 (`ssh -t`), sends `TERM=xterm-256color` and no `LANG` |
 | Linux client | the server VM's own desktop: Ptyxis 50.1 (VTE 0.84.0, the Ubuntu 26.04 default terminal) running `ssh -t … localhost`, `TERM=xterm-256color` |
-| macOS client | a Mac on macOS 26.6 (Apple silicon), Terminal.app 2.15 (`TERM_PROGRAM_VERSION` 470.2), its own defaults but "Use Option as Meta key" on in the profile; measured directly, without tmux or ssh, with the screen locked (part G) |
+| macOS client | a Mac on macOS 26.6 (Apple silicon), Terminal.app 2.15 (`TERM_PROGRAM_VERSION` 470.2), its own defaults but "Use Option as Meta key" on in the profile; measured directly (part G, screen locked), then through `ssh -t` into the server VM's tmux (part G2) |
 | Agents | Claude Code 2.1.339 (its updater moved it to 2.1.345 during the run), Codex CLI 0.172.0 (the system-wide npm copy), Antigravity CLI 1.5.25. Only Codex was signed in for an SSH-started tmux: Claude said "Not logged in" outside tmux as well, agy said "not signed in" (its desktop sign-in is not seen from SSH); no sign-in was attempted |
 
 Each agent's own output was recorded with `pipe-pane` from its first byte (the pane's program waited on `wait-for`
@@ -189,17 +189,59 @@ time), driven by AppleScript; what passes through tmux is inferred from parts B 
 | OSC 0 / OSC 2 | the tab's title, shown in the window's title between the profile's own parts; OSC 1 adds a part of its own |
 | a resize by AppleScript (columns, then rows) | a `SIGWINCH` for each |
 
-Inferred for Terminal.app in front of the tray's tmux (not run):
+### G2. Terminal.app in front of the tray's tmux (measured 2026-12-12)
 
-- Terminal answers neither the modifyOtherKeys nor the kitty query: it sends neither, so Shift+Enter and Ctrl+Enter are
-  Enter, as in WT and VTE (B1). With "Use Option as Meta key" on, Option+Enter sends `ESC \r`, which tmux 3.5a+ hands
-  Claude as Alt+Enter, a newline (B2); off (Terminal's default), Option+Enter is Enter.
-- Its answers come together (above): the leak of part D needs a gap longer than `escape-time`, which only the network
-  could add.
-- No clipboard through tmux: neither the agents' OSC 52 nor tmux's mouse copy reach the Mac. Terminal's own selection
-  works with its mouse reporting off (View › Allow Mouse Reporting, ⌘R).
-- A pane's curly underline would show as a yellow background (above); part A records no styled underline from the
-  three agents, but it was not looked for.
+The Mac's screen unlocked; Terminal.app windows ran `ssh -t -o ServerAliveInterval=5 -o ServerAliveCountMax=3 … --
+'tmux -u -S <socket> attach-session -t =<session>'` (the runner's attach) into tmux 3.6 on the server VM (Ubuntu's
+package, extracted, on a socket of its own, the tray's `tmux.conf` as `-f`); the ssh configuration was the run's own
+`-F` file, as the tray's (no locale sent; the VM's login set `en_US.UTF-8`). Real key and mouse events (System Events,
+CGEvent); "Use Option as Meta key" on. Panes: two key loggers (one asking what Claude asks: modifyOtherKeys 2, kitty 5,
+focus, paste; one what Codex asks: the alternate screen, mouse 1000/1002/1003/1006, focus, paste) and the three agents
+in a folder Claude trusts. tmux saw the client as `xterm-256color` with
+`bpaste,ccolour,clipboard,hyperlinks,cstyle,extkeys,focus,RGB,title,usstyle`.
+
+| Key | Terminal.app alone (— not run) | through tmux 3.6, to a pane asking modifyOtherKeys 2 |
+|---|---|---|
+| Enter / **Shift+Enter** | `\r` / **`\r`** | `\r` / **`\r`** |
+| **Ctrl+Enter, Option+Enter** | **nothing at all** | nothing |
+| Ctrl+J / Ctrl+C / Ctrl+B | `\n` / `\x03` / — | `CSI 27;5;106~` / `CSI 27;5;99~` / `CSI 27;5;98~` |
+| Esc / Backspace / Tab | — | `ESC` / `\x7f` / `\t` |
+| Option+f / Option+b / Option+Backspace | `ESC f` / — / — | `CSI 27;3;102~` / `CSI 27;3;98~` / `CSI 27;3;127~` |
+| Up / Shift+Up / Option+Up / Shift+Tab | — / `CSI A` / — / — | `CSI A` / `CSI A` / `ESC CSI A` / `CSI 27;2;9~` |
+| focus (attach, another window in front, back) | — | `CSI I` / `CSI O` |
+| ⌘V of three lines | — | `ESC[200~one\rtwo\rthree ESC[201~` |
+
+| What was run | Result |
+|---|---|
+| Claude Code 2.1 (not signed in over SSH) | `abc`, Ctrl+J, `def`: two lines in the input; Option+Enter: nothing; Ctrl+C cleared the input ("ctrl+c again to exit"); the wheel: tmux's copy mode; the window's title `✳ Claude Code` |
+| Codex 0.172 (signed in) | Esc skipped its update offer; Ctrl+J a newline; Ctrl+C cleared; "Reply with one word: ready" answered `ready`; the wheel scrolled Codex's own transcript ("Back to bottom"), tmux stayed out of copy mode; title `Reply ready \| site-a` |
+| Antigravity (not signed in) | Up / Down moved in its menu |
+| wheel, click over the Codex-like pane | `CSI <64;x;y M` / `<65`; `<0 … M` and `m` |
+| a drag and an **Option-drag** over the Codex-like pane | **both went to the pane** (Option-drag as Meta: `<8`, `<40`): Terminal made no selection, ⌘C copied nothing |
+| OSC 52 from a pane, `set-clipboard on` | the Mac's clipboard did not change |
+| OSC 2 from a pane, `set-titles on` | the tab's title |
+| resize (100×28, 132×40, 120×30) | the pane followed |
+| the window closed while attached | Terminal asked "terminate running processes (ssh)?"; after Terminate the session stayed, a new window attached showed the same screen |
+| truecolor, unicode, `CSI 4 m`, a pane's `CSI 4:3 m` and `58:2::r:g:b` | drawn as in G; **the curly underline came out as a yellow background**, the underline colour was dropped |
+
+So in Terminal.app the newline keys are Ctrl+J (Claude, Codex) and `\` + Enter (Claude): Shift+Enter submits, and
+Ctrl+Enter and Option+Enter send nothing, so no tmux option can help. Copying out of a pane: no OSC 52, and every drag
+(Option-drag too) goes to tmux while `mouse on`; what is left is Terminal's own selection with its mouse reporting
+switched off (View › Allow Mouse Reporting, ⌘R; not run).
+
+Proposed change (not applied here; backend files are the main tree's): take `usstyle` out of the features claimed for
+every terminal in `tmux.conf`:
+
+```
+set -asq terminal-features ",*:RGB:clipboard:title:focus:extkeys:hyperlinks"
+```
+
+Evidence: Terminal.app draws tmux's `ESC[4::3m` as background colour 43 (measured alone and through tmux), and its
+`TERM` is `xterm-256color` like Windows Terminal's, so no pattern can single it out. Without `usstyle` tmux draws a
+styled underline as a plain one (inferred from tmux's fallback to SGR 4 without `Smulx`): WT and VTE lose only curly
+and coloured underlines. An attach could still give them back per terminal with tmux's client flag `-T usstyle` where
+the runner knows the terminal is WT or VTE (not measured). Nothing else in `tmux.conf` or the attach command needs to
+change for Terminal.app.
 
 ---
 
@@ -220,13 +262,13 @@ Inferred for Terminal.app in front of the tray's tmux (not run):
 - The first title is the server's host name until the agent sets one (agy sets none); R5 may set the pane's title
   itself (`select-pane -T`) when it creates the session.
 - The leak of a terminal answer into the agent's input (D) can still happen on 3.6 (once in 15 WT clients, cause open).
-- macOS Terminal (G): no OSC 52, so nothing reaches the Mac's clipboard through tmux; Option+Enter is a newline for
-  Claude only with "Use Option as Meta key" on. `usstyle` for every `TERM` turns a pane's curly underline into a yellow
-  background there; Terminal's `TERM` is `xterm-256color` like WT's, so the feature cannot be claimed for WT alone.
+- macOS Terminal (G, G2): no OSC 52 and every drag goes to tmux, so nothing reaches the Mac's clipboard from a pane;
+  the newline keys there are Ctrl+J and `\` + Enter (Ctrl+Enter and Option+Enter send nothing). `usstyle` for every
+  `TERM` turns a pane's curly underline into a yellow background there: drop it (G2).
 
 ## Not measured
 
-macOS Terminal's keys, mouse, focus and paste through tmux, and the agents' screens in it (G); iTerm2; other Linux
+macOS Terminal with "Use Option as Meta key" off, and its ⌘R selection (G2); iTerm2; other Linux
 emulators (GNOME Terminal and other VTE terminals inferred from Ptyxis; Konsole, xterm, kitty, Ghostty, WezTerm,
 Alacritty not run); IDE terminals (VS Code, JetBrains); a terminal that sends Shift+Enter apart (only simulated in the
 matrix); Claude Code's and Antigravity's answers streaming and their scrolling over a long history (not signed in for
