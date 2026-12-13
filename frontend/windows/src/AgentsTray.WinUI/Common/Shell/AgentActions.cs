@@ -249,6 +249,11 @@ public sealed partial class AgentActions(
         }
     }
 
+    public Task<string?> RenameMainAsync(string? machineId, AgentKind agent, string name)
+    {
+        return RenameAccountAsync(machineId, AccountsState.MainIdOf(agent), name);
+    }
+
     /// <summary>
     ///     Removes a subscription after asking; for a Codex or Antigravity one the answer also says whether its folder
     ///     goes too.

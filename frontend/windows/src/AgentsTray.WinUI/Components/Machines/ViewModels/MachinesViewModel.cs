@@ -3,7 +3,6 @@ using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Machines;
 using AgentsTray.WinUI.Common;
 using AgentsTray.WinUI.Common.Mvvm;
-using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Components.Machines.Helpers;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Editors;
@@ -15,9 +14,8 @@ namespace AgentsTray.WinUI.Components.Machines.ViewModels;
 ///     Settings › Machines (docs/remote-agents/ui.md), like an IDE's table settings: the machines table (this computer
 ///     first, each server with its address and state; "+ − ✎" add, remove and rename a server), then the selected
 ///     server's details — its connection with the problem worded and when it is tried again, address, key and build,
-///     Update (inline, its steps under it) and Clean…, links to its subscriptions and agents' CLIs on their pages — and
-///     its folders (<see cref="MachinesViewModel" />.Folders). Machines and folders come from the backend's
-///     notifications through the shell.
+///     Update (inline, its steps under it) and Clean…, and links to its subscriptions, agents' CLIs and folders on their
+///     pages. Machines come from the backend's notifications through the shell.
 /// </summary>
 public sealed partial class MachinesViewModel : ObservableObject
 {
@@ -71,12 +69,11 @@ public sealed partial class MachinesViewModel : ObservableObject
 
     public bool CanClean => IsServerSelected && !UpdateRun.IsRunning;
 
-    /// <summary>A folder can be copied to the selected server now: it is connected.</summary>
-    public bool CanMapFolder => IsServerSelected && Selected.Connection?.IsConnected == true;
-
     public string SubscriptionsLink => Texts.Fill(T.MachineSubscriptionsLink, Selected.Name);
 
     public string InstallsLink => Texts.Fill(T.MachineInstallsLink, Selected.Name);
+
+    public string FoldersLink => Texts.Fill(T.MachineFoldersLink, Selected.Name);
 
     /// <summary>An update of the selected server, its steps under the details.</summary>
     public RunViewModel UpdateRun { get; }
@@ -102,6 +99,7 @@ public sealed partial class MachinesViewModel : ObservableObject
     public ICommand CleanCommand { get; }
     public ICommand SubscriptionsCommand { get; }
     public ICommand InstallsCommand { get; }
+    public ICommand FoldersCommand { get; }
 
     private readonly IMachinesActions _actions;
     private readonly RenameEditor _renameEditor;
@@ -116,19 +114,17 @@ public sealed partial class MachinesViewModel : ObservableObject
     private string? _updateMachineId;
     private string _updateDoneText = "";
 
-    /// <param name="showPage">Opens another settings page with a machine chosen on it (Subscriptions, Installations).</param>
-    public MachinesViewModel(IMachinesActions actions, IFoldersActions folders, Texts texts,
-        Action<SettingsPageId, string?> showPage)
+    /// <param name="showPage">
+    ///     Opens another settings page with a machine chosen on it (Subscriptions, Installations, Folder sync).
+    /// </param>
+    public MachinesViewModel(IMachinesActions actions, Texts texts, Action<SettingsPageId, string?> showPage)
     {
         _actions = actions;
         _texts = texts;
         _showPage = showPage;
         UpdateRun = new RunViewModel(texts);
-        FolderDetails = new FolderDetailsViewModel(folders, texts);
-        _folders = folders;
         _select = new RelayCommand<string>(Select);
         _rename = new RelayCommand<string>(StartRename);
-        _selectFolder = new RelayCommand<string>(SelectFolder);
         _renameEditor = new RenameEditor(() => _ = SaveRenameAsync(), CancelRename);
         AddCommand = new RelayCommand(actions.OpenAddMachine);
         RemoveCommand = new RelayCommand(() =>
@@ -143,10 +139,7 @@ public sealed partial class MachinesViewModel : ObservableObject
         });
         SubscriptionsCommand = new RelayCommand(() => _showPage(SettingsPageId.Subscriptions, Selected.Id));
         InstallsCommand = new RelayCommand(() => _showPage(SettingsPageId.Versions, Selected.Id));
-        AddFolderCommand = new RelayCommand(() =>
-        {
-            if (IsServerSelected) _ = _folders.MapFolderAsync(Selected.Id);
-        });
+        FoldersCommand = new RelayCommand(() => _showPage(SettingsPageId.FolderSync, Selected.Id));
         actions.Progress += UpdateRun.Apply;
         UpdateRun.PropertyChanged += (_, _) =>
         {
@@ -169,7 +162,6 @@ public sealed partial class MachinesViewModel : ObservableObject
         if (_selectedId == machineId) return;
 
         _selectedId = machineId;
-        _selectedFolder = null;
         CancelRename();
         UpdateDoneText = "";
         Show();
@@ -198,7 +190,6 @@ public sealed partial class MachinesViewModel : ObservableObject
                 MachineStates.StateText(machine, T), LevelOf(machine), machine.Id == Selected.Id,
                 machine.Id == _renaming, machine.Id == _renaming ? _renameEditor : null, T, _select, _rename))
             .ToList();
-        ShowFolderRows();
         Raise(nameof(Selected));
         Raise(nameof(IsServerSelected));
         Raise(nameof(IsLocalSelected));
@@ -212,6 +203,7 @@ public sealed partial class MachinesViewModel : ObservableObject
         Raise(nameof(HasUpdateHelp));
         Raise(nameof(SubscriptionsLink));
         Raise(nameof(InstallsLink));
+        Raise(nameof(FoldersLink));
         Raise(nameof(ShowsUpdate));
         Raise(nameof(HasUpdateDone));
         RaiseActions();
@@ -223,7 +215,6 @@ public sealed partial class MachinesViewModel : ObservableObject
         Raise(nameof(CanRename));
         Raise(nameof(CanUpdate));
         Raise(nameof(CanClean));
-        Raise(nameof(CanMapFolder));
     }
 
     private static StateLevel LevelOf(Machine machine)

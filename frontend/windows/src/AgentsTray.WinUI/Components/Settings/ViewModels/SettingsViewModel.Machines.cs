@@ -1,6 +1,7 @@
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Folders;
 using AgentsTray.WinUI.Common.Controls;
+using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Components.Machines.Helpers;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Models;
@@ -8,7 +9,9 @@ using AgentsTray.WinUI.Components.Settings.Models;
 namespace AgentsTray.WinUI.Components.Settings.ViewModels;
 
 /// <summary>
-///     The settings' machines (docs/remote-agents/ui.md): the Machines page (<see cref="Machines" />), and the machine
+///     The settings' machines (docs/remote-agents/ui.md): the Machines page (<see cref="Machines" />) with the pages
+///     under it (<see cref="FolderSync" />: the servers' folders; <see cref="Mutagen" />: the tool that keeps their
+///     files in step), and the machine
 ///     select the Subscriptions and Installations pages show once a server is stored ("This computer (host)", then each
 ///     server by its name). A server's subscriptions and installs live there (decision 4): those pages ask the backend
 ///     about the machine shown; while it is not connected they say why.
@@ -21,6 +24,12 @@ public sealed partial class SettingsViewModel
 
     /// <summary>Settings › Machines.</summary>
     public MachinesViewModel Machines { get; }
+
+    /// <summary>Settings › Machines › Folder sync.</summary>
+    public FolderSyncViewModel FolderSync { get; }
+
+    /// <summary>Settings › Machines › Mutagen.</summary>
+    public MutagenViewModel Mutagen { get; }
 
     /// <summary>A server is stored: the Subscriptions and Installations pages show the machine select.</summary>
     public bool HasServers => _servers.Count > 0;
@@ -38,6 +47,8 @@ public sealed partial class SettingsViewModel
         _allMachines = machines;
         _servers = machines.Where(machine => !machine.IsLocal).ToList();
         Machines.ShowMachines(machines);
+        FolderSync.ShowMachines(machines);
+        Mutagen.ShowMachines(machines);
         Raise(nameof(HasServers));
         UpdateSubscriptions();
         if (IsVersionsPage) RefreshVersions(false);
@@ -47,12 +58,13 @@ public sealed partial class SettingsViewModel
     /// <summary>The folder mappings as <c>folders.list</c> / <c>folders.changed</c> gave them.</summary>
     public void ShowFolders(IReadOnlyList<FolderState> folders)
     {
-        Machines.ShowFolders(folders);
+        FolderSync.ShowFolders(folders);
     }
 
     /// <summary>
     ///     The settings open on <paramref name="page" /> with <paramref name="machineId" /> chosen there: the Subscriptions
-    ///     or Installations page shows that machine, the Machines page selects it.
+    ///     or Installations page shows that machine, the Machines page selects it, the Folder sync page shows its
+    ///     folders.
     /// </summary>
     public void ShowPage(SettingsPageId page, string? machineId)
     {
@@ -67,16 +79,19 @@ public sealed partial class SettingsViewModel
             case SettingsPageId.Machines when machineId is not null:
                 Machines.Select(machineId);
                 break;
+            case SettingsPageId.FolderSync when machineId is not null:
+                FolderSync.Select(machineId);
+                break;
         }
 
         SelectPage(page);
     }
 
-    /// <summary>The Machines page on one of a server's folders (a card's conflict mark).</summary>
+    /// <summary>The Folder sync page on one of a server's folders (a card's conflict mark).</summary>
     public void ShowFolder(string machineId, string localFolder)
     {
-        Machines.ShowFolder(machineId, localFolder);
-        SelectPage(SettingsPageId.Machines);
+        FolderSync.ShowFolder(machineId, localFolder);
+        SelectPage(SettingsPageId.FolderSync);
     }
 
     private IReadOnlyList<SelectOption> MachineChoices()
@@ -89,10 +104,8 @@ public sealed partial class SettingsViewModel
     /// <summary>A server that is not connected: "build box is not connected: unreachable" and why; empty otherwise.</summary>
     private string MachineNote(string? machineId)
     {
-        if (machineId is null || _servers.FirstOrDefault(server => server.Id == machineId) is not { } server ||
-            MachineStates.IsAvailable(server)) return "";
-
-        var note = MachineStates.UnavailableText(server, T);
-        return MachineStates.ProblemText(server, T, TimeZoneInfo.Local) is { } problem ? $"{note}. {problem}" : note;
+        return machineId is not null && _servers.FirstOrDefault(server => server.Id == machineId) is { } server
+            ? MachineStates.Note(server, T, TimeZoneInfo.Local)
+            : "";
     }
 }

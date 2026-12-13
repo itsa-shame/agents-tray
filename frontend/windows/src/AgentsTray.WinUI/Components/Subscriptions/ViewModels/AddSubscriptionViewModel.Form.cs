@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.WinUI.Components.Settings.ViewModels.Editors;
 using AgentsTray.WinUI.Components.Subscriptions.Helpers;
@@ -10,7 +11,8 @@ namespace AgentsTray.WinUI.Components.Subscriptions.ViewModels;
 /// <summary>
 ///     The subscription on the chosen machine: Claude's name and setup token (Get a token… runs <c>claude setup-token</c>
 ///     there); for Codex or Antigravity signed in there, another subscription with a folder of its own (then its
-///     sign-in); not signed in, the main subscription's sign-in in a terminal, then a wait until the scan sees it. A
+///     sign-in); not signed in, the main subscription's sign-in in a terminal (with the name it gets in the tray, when
+///     one is typed: it is "Main" otherwise), then a wait until the scan sees it. A
 ///     server that is still connecting (right after its setup) is waited for first. A subscription added closes the
 ///     window; the card shows its tile.
 /// </summary>
@@ -52,6 +54,34 @@ public sealed partial class AddSubscriptionViewModel
     /// <summary>"Codex is not signed in on build box yet: …"</summary>
     public string SignInIntro => Texts.Fill(T.SignInIntro, AgentName, Place(_target));
 
+    /// <summary>
+    ///     The name the main subscription gets in the tray before its sign-in starts; empty keeps the one it has
+    ///     (<see cref="SignInNameHint" /> on a machine where it was never renamed).
+    /// </summary>
+    public string SignInName
+    {
+        get => _signInName;
+        set
+        {
+            if (Set(ref _signInName, value ?? "")) SignInError = null;
+        }
+    }
+
+    /// <summary>What the name field shows while it is empty: the name a main subscription starts with.</summary>
+    public string SignInNameHint => Account.DefaultMainName;
+
+    /// <summary>Why the name was refused (taken, too long); null otherwise.</summary>
+    public string? SignInError
+    {
+        get => _signInError;
+        private set
+        {
+            if (Set(ref _signInError, value)) Raise(nameof(HasSignInError));
+        }
+    }
+
+    public bool HasSignInError => SignInError is not null;
+
     /// <summary>The sign-in was seen.</summary>
     public bool SignedIn
     {
@@ -82,6 +112,8 @@ public sealed partial class AddSubscriptionViewModel
     private SubscriptionForm _form = SubscriptionForm.Waiting;
     private bool _seedsRead;
     private bool _signedIn;
+    private string? _signInError;
+    private string _signInName = "";
     private bool _signInStarted;
 
     private void EnterSubscription()
@@ -90,6 +122,8 @@ public sealed partial class AddSubscriptionViewModel
         _seedsRead = false;
         _signInStarted = false;
         SignedIn = false;
+        SignInName = "";
+        SignInError = null;
         Form = SubscriptionForm.Waiting;
         GoTo(AddSubscriptionStep.Subscription);
         Raise(nameof(TokenNote));
@@ -184,9 +218,19 @@ public sealed partial class AddSubscriptionViewModel
         if (Folder.Error is null) RequestClose();
     }
 
-    private void SignIn()
+    /// <summary>The name first (a refusal stops here, shown under the field), then the sign-in's terminal.</summary>
+    private async Task SignInAsync()
     {
         if (!CanSignIn) return;
+
+        var machine = _target;
+        var name = SignInName.Trim();
+        if (name.Length > 0)
+        {
+            SignInError = await _actions.RenameMainAsync(machine, Agent, name);
+            // Refused, or the step was left while the backend saved it.
+            if (SignInError is not null || machine != _target || !CanSignIn) return;
+        }
 
         _actions.SignIn(_target, Agent);
         _signInStarted = true;

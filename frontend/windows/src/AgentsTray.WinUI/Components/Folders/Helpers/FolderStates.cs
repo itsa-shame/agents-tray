@@ -11,8 +11,8 @@ namespace AgentsTray.WinUI.Components.Folders.Helpers;
 /// <summary>
 ///     A folder mapping in words (docs/protocol/types.md, FolderState): a problem first, then the conflicts, then what
 ///     the synchronization does; the progress of a download or the first pass as files and bytes, and as a fraction for
-///     a bar. The Machines page's table, its details and the card's launch line use these; the same rules in the three
-///     clients.
+///     a bar. The Folder sync page's table, its details and the card's launch line use these; the same rules in the
+///     three clients.
 /// </summary>
 public static class FolderStates
 {
@@ -89,14 +89,6 @@ public static class FolderStates
     public static bool IsBeforeFirstPassEnd(FolderState folder)
     {
         return folder.Activity is FolderActivity.Preparing or FolderActivity.FirstPass;
-    }
-
-    /// <summary>"history synced 2m ago"; null before the first exchange.</summary>
-    public static string? ExchangedText(FolderState folder, Texts texts, DateTimeOffset now)
-    {
-        return folder.ExchangedAt is { } at
-            ? Texts.Fill(texts.HistoryExchanged, Formatting.Duration(now - at, texts.Language))
-            : null;
     }
 
     private static string Size(long bytes, Language language)

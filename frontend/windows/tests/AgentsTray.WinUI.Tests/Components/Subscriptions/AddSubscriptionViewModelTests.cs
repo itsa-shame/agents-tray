@@ -155,6 +155,34 @@ public class AddSubscriptionViewModelTests
     }
 
     [Fact]
+    public void A_name_typed_for_the_main_subscription_is_given_before_the_sign_in_and_a_refusal_stops_it()
+    {
+        var wizard = Wizard(AgentKind.Codex, Facts(serverSignedIn: [AgentKind.Claude]));
+        Choose(wizard, Build);
+        wizard.NextCommand.Execute(null);
+        Assert.Equal("Main", wizard.SignInNameHint);
+
+        // Left empty: the name stays, the sign-in starts.
+        wizard.SignInCommand.Execute(null);
+        Assert.Empty(_actions.Renames);
+        Assert.Single(_actions.SignIns);
+
+        _actions.RenameError = En.ErrNameTaken;
+        wizard.SignInName = " Work ";
+        wizard.SignInCommand.Execute(null);
+        Assert.Equal([(Build, AgentKind.Codex, "Work")], _actions.Renames);
+        Assert.Equal(En.ErrNameTaken, wizard.SignInError);
+        Assert.Single(_actions.SignIns);
+
+        _actions.RenameError = null;
+        wizard.SignInName = "Work 2";
+        Assert.False(wizard.HasSignInError);
+        wizard.SignInCommand.Execute(null);
+        Assert.Equal("Work 2", _actions.Renames[^1].Name);
+        Assert.Equal(2, _actions.SignIns.Count);
+    }
+
+    [Fact]
     public void Codex_signed_in_there_adds_another_subscription_with_a_folder_of_its_own()
     {
         var wizard = Wizard(AgentKind.Codex, Facts());

@@ -35,6 +35,7 @@ public sealed partial class Texts
     // The subscription.
     public string TokenOnServerNote => Get();
     public string SignInIntro => Get();
+    public string SignInNameHelp => Get();
     public string WaitingForSignIn => Get();
     public string SignedInDone => Get();
     public string WaitingForMachine => Get();

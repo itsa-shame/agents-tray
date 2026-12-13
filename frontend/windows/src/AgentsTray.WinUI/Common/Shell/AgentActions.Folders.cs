@@ -9,9 +9,10 @@ namespace AgentsTray.WinUI.Common.Shell;
 
 /// <summary>
 ///     Folder mappings (docs/remote-agents/ui.md): a launch on a server in a folder without a copy there asks the review
-///     first (the review window), maps the folder with the answers, then launches again; Settings › Machines maps a
-///     picked folder the same way, ends a mapping (keeping or deleting the copy), saves its own patterns, resolves a
-///     conflict, syncs now. Failures are told in a dialog, a pattern the backend refuses on the page.
+///     first (the review window), maps the folder with the answers, then launches again; Settings › Machines › Folder
+///     sync maps a picked folder the same way, ends a mapping (keeping or deleting the copy), saves its own patterns,
+///     resolves a conflict, syncs now; the Mutagen page reads the tool's facts. Failures are told in a dialog, a
+///     pattern the backend refuses and unread facts on the page.
 /// </summary>
 public sealed partial class AgentActions
 {
@@ -95,6 +96,11 @@ public sealed partial class AgentActions
     public Task ExchangeAsync(FolderState folder)
     {
         return FolderCallAsync(() => backend.Folders.ExchangeAsync(folder.MachineId, folder.LocalFolder), folder);
+    }
+
+    public Task<MutagenInfo> MutagenAsync()
+    {
+        return backend.Folders.MutagenAsync();
     }
 
     /// <summary>

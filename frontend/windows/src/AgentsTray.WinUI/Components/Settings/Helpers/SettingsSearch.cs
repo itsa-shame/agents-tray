@@ -25,6 +25,8 @@ public static class SettingsSearch
             SettingsPageId.Versions => t.SettingsVersions,
             SettingsPageId.Configurations => t.SettingsConfigurations,
             SettingsPageId.Machines => t.SettingsMachines,
+            SettingsPageId.FolderSync => t.SettingsFolderSync,
+            SettingsPageId.Mutagen => t.SettingsMutagen,
             SettingsPageId.Launch => t.SettingsLaunch,
             SettingsPageId.Method => t.SettingsMethod,
             SettingsPageId.Folders => t.SettingsFolders,
@@ -50,9 +52,12 @@ public static class SettingsSearch
 
         var hits = index.Where(entry => terms.All(Fold(entry.Text).Contains)).ToList();
         var hitPages = hits.Select(entry => entry.Page).ToHashSet();
-        // A section that matched brings its pages; every hit brings the sections above it.
+        // A section that matched brings its pages (a page with pages under it, like Machines, does not: each of them
+        // has settings of its own to match by); every hit brings the sections above it.
+        var sections = nodes.Where(node => node.IsGroup && hitPages.Contains(node.Page)).Select(node => node.Page)
+            .ToHashSet();
         var found = all
-            .Where(page => hitPages.Contains(page) || SettingsTree.Ancestors(nodes, page).Any(hitPages.Contains))
+            .Where(page => hitPages.Contains(page) || SettingsTree.Ancestors(nodes, page).Any(sections.Contains))
             .ToHashSet();
         var kept = found.Concat(found.SelectMany(page => SettingsTree.Ancestors(nodes, page))).ToHashSet();
         return new SettingsMatch(
@@ -109,7 +114,15 @@ public static class SettingsSearch
                 break;
             case SettingsPageId.Machines:
                 yield return new SettingsEntry(page, SettingsKeys.Machines, InEveryLanguage(t =>
-                    $"{t.MachinesField} {t.MachinesHelp} {t.AddMachine} {t.CleanMachine} {t.UpdateMachine} {t.MachineFoldersField} {t.SearchWordsMachines}"));
+                    $"{t.MachinesField} {t.MachinesHelp} {t.AddMachine} {t.CleanMachine} {t.UpdateMachine} {t.SearchWordsMachines}"));
+                break;
+            case SettingsPageId.FolderSync:
+                yield return new SettingsEntry(page, SettingsKeys.FolderSync, InEveryLanguage(t =>
+                    $"{t.MachineFoldersField} {t.MachineFoldersHelp} {t.AddFolderMapping} {t.UnmapFolder} {t.ExchangeNow} {t.ConflictsField} {t.IgnoresField} {t.SearchWordsFolderSync}"));
+                break;
+            case SettingsPageId.Mutagen:
+                yield return new SettingsEntry(page, SettingsKeys.Mutagen, InEveryLanguage(t =>
+                    $"{t.MutagenHelp} {t.MutagenSessionsField} {t.MutagenDaemonField} {t.SearchWordsMutagen}"));
                 break;
             case SettingsPageId.Method:
                 yield return new SettingsEntry(page, SettingsKeys.Methods, InEveryLanguage(t =>

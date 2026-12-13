@@ -87,6 +87,8 @@ public sealed partial class SettingsViewModel
                 UpdateNav();
                 if (value == SettingsPageId.Versions) RefreshVersions(false);
                 if (value == SettingsPageId.Method) RefreshLaunchApps(true);
+                if (value == SettingsPageId.FolderSync) FolderSync.Refresh();
+                if (value == SettingsPageId.Mutagen) Mutagen.Refresh();
             }
         }
     }
@@ -99,6 +101,8 @@ public sealed partial class SettingsViewModel
     public bool IsVersionsPage => IsShown(SelectedPage == SettingsPageId.Versions);
     public bool IsConfigurationsPage => IsShown(SelectedPage == SettingsPageId.Configurations);
     public bool IsMachinesPage => IsShown(SelectedPage == SettingsPageId.Machines);
+    public bool IsFolderSyncPage => IsShown(SelectedPage == SettingsPageId.FolderSync);
+    public bool IsMutagenPage => IsShown(SelectedPage == SettingsPageId.Mutagen);
     public bool IsMethodPage => IsShown(SelectedPage == SettingsPageId.Method);
     public bool IsFoldersPage => IsShown(SelectedPage == SettingsPageId.Folders);
     public bool IsTerminalPage => IsShown(SelectedPage == SettingsPageId.Terminal);
@@ -185,6 +189,8 @@ public sealed partial class SettingsViewModel
         Raise(nameof(IsVersionsPage));
         Raise(nameof(IsConfigurationsPage));
         Raise(nameof(IsMachinesPage));
+        Raise(nameof(IsFolderSyncPage));
+        Raise(nameof(IsMutagenPage));
         Raise(nameof(IsMethodPage));
         Raise(nameof(IsFoldersPage));
         Raise(nameof(IsTerminalPage));
@@ -219,9 +225,10 @@ public sealed partial class SettingsViewModel
 
     private SettingsNavItem Item(SettingsNode node, bool isExpanded)
     {
+        var hasPages = SettingsTree.HasPages(_nodes, node.Page);
         return new SettingsNavItem(
-            node.Page, SettingsSearch.Title(T, node.Page), node.Depth, node.IsGroup, isExpanded,
+            node.Page, SettingsSearch.Title(T, node.Page), node.Depth, node.IsGroup, hasPages, isExpanded,
             node.Page == SelectedPage,
-            _select, node.IsGroup ? _toggleSection : _select);
+            _select, hasPages ? _toggleSection : _select);
     }
 }

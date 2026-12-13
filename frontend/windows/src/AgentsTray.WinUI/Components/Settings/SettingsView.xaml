@@ -15,6 +15,7 @@
              xmlns:controls="using:AgentsTray.WinUI.Common.Controls"
              xmlns:design="using:AgentsTray.WinUI.Design"
              xmlns:editors="using:AgentsTray.WinUI.Components.Settings.ViewModels.Editors"
+             xmlns:folders="using:AgentsTray.WinUI.Components.Folders"
              xmlns:machines="using:AgentsTray.WinUI.Components.Machines"
              xmlns:rows="using:AgentsTray.WinUI.Components.Settings.ViewModels.Rows"
              xmlns:settings="using:AgentsTray.WinUI.Components.Settings">
@@ -59,7 +60,7 @@
                                                     controls:Tap.Command="{x:Bind ChevronTap}"
                                                     controls:Tap.Parameter="{x:Bind settings:SettingsUi.EnumName(Page)}">
                                                 <controls:Glyph Icon="{x:Bind settings:SettingsUi.Chevron(IsExpanded)}"
-                                                                Opacity="{x:Bind controls:Ui.Seen(IsGroup)}"
+                                                                Opacity="{x:Bind controls:Ui.Seen(HasPages)}"
                                                                 Margin="{x:Bind settings:SettingsUi.TreeIndent(Depth)}" />
                                             </Border>
                                             <Border Grid.Column="1" Background="{StaticResource HitFillBrush}"
@@ -1384,8 +1385,15 @@
                                        AutomationProperties.AutomationId="stop-action-help" />
                         </StackPanel>
 
-                        <!-- Machines: this computer and the servers, a server's details and folders (MachinesPage). -->
+                        <!-- Machines: this computer and the servers, a server's details (MachinesPage). -->
                         <machines:MachinesPage x:Name="Machines" Visibility="{x:Bind ViewModel.IsMachinesPage, Mode=OneWay}" />
+
+                        <!-- Machines › Folder sync: a server's folders and the selected one's details (FolderSyncPage). -->
+                        <folders:FolderSyncPage x:Name="FolderSync"
+                                                Visibility="{x:Bind ViewModel.IsFolderSyncPage, Mode=OneWay}" />
+
+                        <!-- Machines › Mutagen: the tool that keeps the folders' files in step (MutagenPage). -->
+                        <folders:MutagenPage x:Name="Mutagen" Visibility="{x:Bind ViewModel.IsMutagenPage, Mode=OneWay}" />
 
                         <!-- Folders: the default one. -->
                         <StackPanel Visibility="{x:Bind ViewModel.IsFoldersPage, Mode=OneWay}">

@@ -153,6 +153,23 @@
                     <StackPanel Visibility="{x:Bind ViewModel.ShowSignIn, Mode=OneWay}" Spacing="8">
                         <TextBlock Text="{x:Bind ViewModel.SignInIntro, Mode=OneWay}" Style="{StaticResource TypeWrap}"
                                    AutomationProperties.AutomationId="add-subscription-sign-in-intro" />
+                        <!-- The name the main subscription gets in the tray; empty keeps the one it has. -->
+                        <StackPanel Visibility="{x:Bind ViewModel.CanSignIn, Mode=OneWay}">
+                            <TextBlock Text="{x:Bind ViewModel.T.AddName, Mode=OneWay}" Style="{StaticResource TypeBody}"
+                                       Margin="{StaticResource SettingsFieldLabelMargin}" />
+                            <TextBox Text="{x:Bind ViewModel.SignInName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     PlaceholderText="{x:Bind ViewModel.SignInNameHint}"
+                                     MaxLength="32" Style="{StaticResource Field}"
+                                     controls:Submit.Command="{x:Bind ViewModel.SignInCommand}"
+                                     AutomationProperties.AutomationId="add-subscription-sign-in-name" />
+                            <TextBlock Text="{x:Bind ViewModel.T.SignInNameHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                       Margin="{StaticResource SettingsEditorMargin}" />
+                            <TextBlock Text="{x:Bind ViewModel.SignInError, Mode=OneWay}"
+                                       Visibility="{x:Bind ViewModel.HasSignInError, Mode=OneWay}"
+                                       Style="{StaticResource TypeWrap}" Foreground="{StaticResource CriticalBrush}"
+                                       Margin="{StaticResource SettingsEditorMargin}"
+                                       AutomationProperties.AutomationId="add-subscription-sign-in-name-error" />
+                        </StackPanel>
                         <TextBlock Text="{x:Bind ViewModel.DoneText, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}"
                                    Foreground="{StaticResource SuccessBrush}" Visibility="{x:Bind ViewModel.SignedIn, Mode=OneWay}"
                                    AutomationProperties.AutomationId="add-subscription-signed-in" />

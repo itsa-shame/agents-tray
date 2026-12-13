@@ -20,7 +20,6 @@ public sealed partial class MachinesPage : UserControl
         {
             _viewModel = value;
             UpdateSteps.ViewModel = value.UpdateRun;
-            FolderDetails.ViewModel = value.FolderDetails;
             Bindings.Update();
         }
     }

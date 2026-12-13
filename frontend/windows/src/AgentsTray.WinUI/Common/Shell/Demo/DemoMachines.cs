@@ -96,7 +96,11 @@ public static class DemoMachines
                 GitIgnores = ["/node_modules/", "/dist/", "*.log", "!/dist/keep.txt"],
                 Ignores = [".env.local"],
                 LineEndings = LineEndingChoice.Lf,
-                ExchangedAt = now.AddMinutes(-2)
+                ExchangedAt = now.AddMinutes(-2),
+                SyncedAt = now.AddMinutes(-4),
+                SyncedFrom = FolderSource.Server,
+                HistoryMovedAt = now.AddMinutes(-37),
+                HistoryMovedFrom = FolderSource.Local
             },
             new FolderState(BuildId, Docs, Projects + "docs-0c1d2e3f", FolderActivity.FirstPass)
             {
@@ -106,9 +110,47 @@ public static class DemoMachines
             {
                 Repository = true,
                 GitIgnores = ["/node_modules/", "/.next/", "*.log"],
-                ExchangedAt = now.AddMinutes(-1)
+                ExchangedAt = now.AddMinutes(-1),
+                SyncedAt = now.AddHours(-26),
+                SyncedFrom = FolderSource.Local
             }
         ];
+    }
+
+    /// <summary>Mutagen with the demo folders' sessions and one no mapping owns.</summary>
+    public static MutagenInfo Mutagen(string dataFolder)
+    {
+        var mutagen = Path.Combine(dataFolder, "mutagen");
+        return new MutagenInfo("0.18.1")
+        {
+            Installed = true,
+            Executable = Path.Combine(mutagen, "0.18.1", "mutagen.exe"),
+            DataFolder = Path.Combine(mutagen, "data"),
+            DaemonRunning = true,
+            Sessions =
+            [
+                new MutagenSessionInfo("at-5e6f7a8b0c1d2e3f", "sync_8Kq2mVd1Zx7Lr4Tn9Yb3Hc6Wf0Ps5Ug1Ej", "watching")
+                {
+                    MachineId = BuildId, LocalFolder = Api, ServerConnected = true, SuccessfulCycles = 128,
+                    Conflicts = 1, LocalFiles = 1204, LocalBytes = 18_402_117, ServerFiles = 1204,
+                    ServerBytes = 18_402_117
+                },
+                new MutagenSessionInfo("at-0c1d2e3f4a5b6c7d", "sync_Tz4Wn8Rb2Ky6Vd0Jm3Qx7Lc1Hs5Pf9Ug2Ea", "staging-beta")
+                {
+                    MachineId = BuildId, LocalFolder = Docs, ServerConnected = true, LocalFiles = 300,
+                    LocalBytes = 12_000_000, ServerFiles = 120, ServerBytes = 3_400_000
+                },
+                new MutagenSessionInfo("at-1a2b3c4d5e6f7a8b", "sync_Lc5Hs9Pf3Ug7Ea1Tz4Wn8Rb2Ky6Vd0Jm3Qx", "watching")
+                {
+                    MachineId = BuildId, LocalFolder = Site, ServerConnected = true, SuccessfulCycles = 46,
+                    LocalFiles = 2310, LocalBytes = 64_800_000, ServerFiles = 2310, ServerBytes = 64_800_000
+                },
+                new MutagenSessionInfo("at-9e8d7c6b5a4f3e2d", "sync_Vd0Jm3Qx7Lc1Hs5Pf9Ug2EaTz4Wn8Rb2Ky6", "connecting-beta")
+                {
+                    Paused = true, SuccessfulCycles = 7, LocalFiles = 52, LocalBytes = 410_000
+                }
+            ]
+        };
     }
 
     /// <summary>What the review asks before the first copy of a repository with a CRLF tree.</summary>

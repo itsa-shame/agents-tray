@@ -269,7 +269,13 @@
     <x:Double x:Key="OutputHeight">160</x:Double>
     <GridLength x:Key="TableAddressColumn">190</GridLength>
     <GridLength x:Key="TableStateColumn">140</GridLength>
-    <GridLength x:Key="TableCopyColumn">240</GridLength>
+    <!-- A folder's last synchronization ("2026-11-17 14:03, from this computer"); Mutagen's sessions: the server,
+         the cycles, and the line of details under a row. -->
+    <GridLength x:Key="TableSyncedColumn">250</GridLength>
+    <GridLength x:Key="TableServerColumn">110</GridLength>
+    <GridLength x:Key="TableSessionStateColumn">190</GridLength>
+    <GridLength x:Key="TableCyclesColumn">64</GridLength>
+    <Thickness x:Key="TableDetailPadding">8,0,8,6</Thickness>
     <GridLength x:Key="TableKeepColumn">320</GridLength>
     <GridLength x:Key="FormLabelColumn">170</GridLength>
     <x:Double x:Key="PortWidth">90</x:Double>

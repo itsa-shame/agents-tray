@@ -1528,7 +1528,7 @@
     <value>{0} is not connected: {1}</value>
   </data>
     <data name="SearchWordsMachines" xml:space="preserve">
-    <value>machine machines server servers ssh remote host vps debian ubuntu add clean update folder folders sync mapping copy conflicts</value>
+    <value>machine machines server servers ssh remote host vps debian ubuntu add clean update</value>
   </data>
     <data name="ProblemSshMissing" xml:space="preserve">
     <value>This computer has no ssh client. Install OpenSSH Client (Settings › System › Optional features).</value>
@@ -2049,14 +2049,11 @@
     <data name="ProgressBytes" xml:space="preserve">
     <value>{0} of {1}</value>
   </data>
-    <data name="HistoryExchanged" xml:space="preserve">
-    <value>history synced {0} ago</value>
-  </data>
     <data name="LineEndingsLf" xml:space="preserve">
-    <value>Line endings: switched to LF.</value>
+    <value>switched to LF</value>
   </data>
     <data name="LineEndingsCrlf" xml:space="preserve">
-    <value>Line endings: CRLF here; the server's git converts.</value>
+    <value>CRLF here; the server's git converts</value>
   </data>
     <data name="ConflictsField" xml:space="preserve">
     <value>Conflicts:</value>
@@ -2306,5 +2303,131 @@
   </data>
   <data name="AgentRequiredNote" xml:space="preserve">
     <value>{0} stays ticked: the new subscription needs it.</value>
+  </data>
+  <data name="SettingsFolderSync" xml:space="preserve">
+    <value>Folder sync</value>
+  </data>
+  <data name="SettingsMutagen" xml:space="preserve">
+    <value>Mutagen</value>
+  </data>
+  <data name="SearchWordsFolderSync" xml:space="preserve">
+    <value>folder folders sync synchronization synchronized mapping copy conflict conflicts history git branches ignore patterns line endings</value>
+  </data>
+  <data name="SearchWordsMutagen" xml:space="preserve">
+    <value>mutagen daemon session sessions version synchronization</value>
+  </data>
+  <data name="MachineFoldersLink" xml:space="preserve">
+    <value>Folders on {0}</value>
+  </data>
+  <data name="FolderSyncNoServers" xml:space="preserve">
+    <value>Folders are copied to a server, and no server is added yet.</value>
+  </data>
+  <data name="FolderSyncOpenMachines" xml:space="preserve">
+    <value>Open Machines</value>
+  </data>
+  <data name="ColumnSynced" xml:space="preserve">
+    <value>Synchronized</value>
+  </data>
+  <data name="FolderCopyField" xml:space="preserve">
+    <value>Copy on the server:</value>
+  </data>
+  <data name="FolderFilesField" xml:space="preserve">
+    <value>Files:</value>
+  </data>
+  <data name="FolderHistoryField" xml:space="preserve">
+    <value>Git history:</value>
+  </data>
+  <data name="FolderLineEndingsField" xml:space="preserve">
+    <value>Line endings:</value>
+  </data>
+  <data name="SyncSourceLocal" xml:space="preserve">
+    <value>from this computer</value>
+  </data>
+  <data name="SyncSourceServer" xml:space="preserve">
+    <value>from the server</value>
+  </data>
+  <data name="SyncSourceBoth" xml:space="preserve">
+    <value>from both sides</value>
+  </data>
+  <data name="WhenAgo" xml:space="preserve">
+    <value>{0} ({1} ago)</value>
+  </data>
+  <data name="FilesSynced" xml:space="preserve">
+    <value>{0}, changes came {1}</value>
+  </data>
+  <data name="FilesNotSyncedYet" xml:space="preserve">
+    <value>nothing has been synchronized yet</value>
+  </data>
+  <data name="HistoryMoved" xml:space="preserve">
+    <value>{0}, branches and tags came {1}</value>
+  </data>
+  <data name="HistoryNothingMoved" xml:space="preserve">
+    <value>no branch or tag has moved yet</value>
+  </data>
+  <data name="HistoryChecked" xml:space="preserve">
+    <value>checked {0} ago</value>
+  </data>
+  <data name="HistoryNotRepository" xml:space="preserve">
+    <value>not a git repository: only the files are kept in step</value>
+  </data>
+  <data name="MutagenHelp" xml:space="preserve">
+    <value>Mutagen keeps the files of the synchronized folders in step with their copies on the servers. The tray downloads its own Mutagen with the first folder and runs its daemon with a data folder of its own; a Mutagen you installed yourself is left alone.</value>
+  </data>
+  <data name="MutagenVersionField" xml:space="preserve">
+    <value>Version:</value>
+  </data>
+  <data name="MutagenNotDownloaded" xml:space="preserve">
+    <value>{0} (not downloaded yet)</value>
+  </data>
+  <data name="MutagenProgramField" xml:space="preserve">
+    <value>Program:</value>
+  </data>
+  <data name="MutagenDataField" xml:space="preserve">
+    <value>Data folder:</value>
+  </data>
+  <data name="MutagenDaemonField" xml:space="preserve">
+    <value>Daemon:</value>
+  </data>
+  <data name="MutagenDaemonRunning" xml:space="preserve">
+    <value>running</value>
+  </data>
+  <data name="MutagenDaemonStopped" xml:space="preserve">
+    <value>not running (it runs while a folder is synchronized)</value>
+  </data>
+  <data name="MutagenSessionsField" xml:space="preserve">
+    <value>Sessions:</value>
+  </data>
+  <data name="MutagenNoSessions" xml:space="preserve">
+    <value>No sessions.</value>
+  </data>
+  <data name="MutagenRefresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="ColumnServer" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="ColumnCycles" xml:space="preserve">
+    <value>Cycles</value>
+  </data>
+  <data name="MutagenSessionPaused" xml:space="preserve">
+    <value>{0}, paused</value>
+  </data>
+  <data name="MutagenServerOff" xml:space="preserve">
+    <value>{0}, server not connected</value>
+  </data>
+  <data name="MutagenNoMapping" xml:space="preserve">
+    <value>no folder in the tray</value>
+  </data>
+  <data name="MutagenSideHere" xml:space="preserve">
+    <value>here: {0} files, {1}</value>
+  </data>
+  <data name="MutagenSideServer" xml:space="preserve">
+    <value>server: {0} files, {1}</value>
+  </data>
+  <data name="MutagenError" xml:space="preserve">
+    <value>Mutagen's sessions could not be read: {0}</value>
+  </data>
+  <data name="SignInNameHelp" xml:space="preserve">
+    <value>The subscription's name in the tray. Left empty, it keeps the name it has.</value>
   </data>
 </root>

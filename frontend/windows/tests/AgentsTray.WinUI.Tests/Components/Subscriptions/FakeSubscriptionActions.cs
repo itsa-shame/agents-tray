@@ -23,6 +23,11 @@ internal sealed class FakeSubscriptionActions : IAddSubscriptionActions
 
     public List<(string? Machine, AgentKind Agent)> SignIns { get; } = [];
 
+    /// <summary>The main subscriptions renamed, in order; <see cref="RenameError" /> refuses them.</summary>
+    public List<(string? Machine, AgentKind Agent, string Name)> Renames { get; } = [];
+
+    public string? RenameError { get; set; }
+
     public List<(string? Machine, AgentKind Agent, InstallMethod Method)> Installs { get; } = [];
 
     public Task<string?> AddAccountAsync(string? machineId, string name, string token)
@@ -34,6 +39,12 @@ internal sealed class FakeSubscriptionActions : IAddSubscriptionActions
     public void OpenSetupToken(string? machineId)
     {
         SetupTokens.Add(machineId);
+    }
+
+    public Task<string?> RenameMainAsync(string? machineId, AgentKind agent, string name)
+    {
+        Renames.Add((machineId, agent, name));
+        return Task.FromResult(RenameError);
     }
 
     public void SignIn(string? machineId, AgentKind agent)

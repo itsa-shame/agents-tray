@@ -17,6 +17,12 @@ public interface IAddSubscriptionActions
     /// <summary>A terminal running <c>claude setup-token</c> there (a server's through ssh).</summary>
     void OpenSetupToken(string? machineId);
 
+    /// <summary>
+    ///     The agent's main subscription there under another name in the tray (before its sign-in); the error text, or
+    ///     null when it was renamed.
+    /// </summary>
+    Task<string?> RenameMainAsync(string? machineId, AgentKind agent, string name);
+
     /// <summary>The main Codex or Antigravity subscription's sign-in in a terminal there.</summary>
     void SignIn(string? machineId, AgentKind agent);
 
