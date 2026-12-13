@@ -26,7 +26,6 @@ from agents_tray.ui.widgets import divider, fill, hbox, label, margins, reorder,
 
 CAPTION_HEIGHT = 32
 FOOTER_ICON_SIZE = 16
-NAME_MAX_LENGTH = 32
 _MIN_SCROLL = 96
 
 type RecentRowFactory = Callable[[RecentItem], Gtk.Widget]
@@ -77,7 +76,14 @@ class CardPage(Gtk.Overlay):
         self._launch_note = label("", "at-caption", "at-caution", wrap=True, name="card-launch-note")
         # Wraps at the width the launch line gives it: a long reason must not cut New agent's text.
         self._launch_note.set_max_width_chars(1)
-        where = vbox(0, self._launch_name, hbox(0, self._pin, self._default_folder), self._launch_note)
+        # The first copy's progress under the note (pulsing while its size is not known yet).
+        self._launch_progress = Gtk.ProgressBar()
+        self._launch_progress.set_name("card-launch-progress")
+        margins(self._launch_progress, top=4)
+        self._launch_progress.set_visible(False)
+        where = vbox(
+            0, self._launch_name, hbox(0, self._pin, self._default_folder), self._launch_note, self._launch_progress
+        )
         where.set_hexpand(True)
         where.set_valign(Gtk.Align.CENTER)
         self._new_agent = CardButton(
@@ -88,7 +94,13 @@ class CardPage(Gtk.Overlay):
         self._folders = CardButton(
             ButtonKind.ACCENT, icon=icons.CHEVRON_DOWN, name="card-new-agent-folders", on_click=model.show_folders_menu
         )
-        self._launch = hbox(10, where, hbox(2, self._new_agent, self._folders))
+        # While an agent is on its way: gives its launch up.
+        self._cancel_launch = CardButton(
+            ButtonKind.ICON, icon=icons.CLOSE, name="card-cancel-launch", on_click=model.cancel_launches
+        )
+        self._cancel_launch.set_valign(Gtk.Align.CENTER)
+        self._cancel_launch.set_visible(False)
+        self._launch = hbox(10, where, hbox(2, self._new_agent, self._folders, self._cancel_launch))
         margins(self._launch, 10, 0, 10, 0)
         self._error = label("", "at-caption", "at-critical", wrap=True)
 
@@ -134,8 +146,7 @@ class CardPage(Gtk.Overlay):
         self._footer_row = gear_row
 
         self._main = vbox(0)
-        self._add = self._build_add_form()
-        self._content = vbox(0, self._main, self._add)
+        self._content = vbox(0, self._main)
 
         for name in ("t",):
             model.watch(name, self._texts)
@@ -146,14 +157,15 @@ class CardPage(Gtk.Overlay):
                      "new_agent_button_tip", "is_launching", "can_start_agent", "launch_note",
                      "has_launch_note"):  # fmt: skip
             model.watch(name, self._launch_line)
+        for name in ("is_launch_copying", "launch_copy_fraction", "is_launch_copy_unmeasured"):
+            model.watch(name, self._show_launch_progress)
         for name in ("error", "has_error"):
             model.watch(name, self._show_error)
         for name in ("sessions", "has_no_sessions", "session_count"):
             model.watch(name, self._rebuild_sessions)
         for name in ("recent", "has_recent"):
             model.watch(name, self._rebuild_recent)
-        for name in ("adding", "show_main", "add_error", "has_add_error", "busy"):
-            model.watch(name, self._show_panels)
+        model.watch("show_main", self._show_panels)
         theme.changed.connect(self._rebuild_sessions)
         self._texts()
         self._arrange()
@@ -178,9 +190,6 @@ class CardPage(Gtk.Overlay):
                 others += natural
         self._scroll.set_max_content_height(max(_MIN_SCROLL, int(max_height) - others - 32))
 
-    def focus_name(self) -> None:
-        self._name.grab_focus()
-
     # The parts' texts and states.
 
     def _texts(self) -> None:
@@ -191,19 +200,13 @@ class CardPage(Gtk.Overlay):
         self._open_installations.set_text(t.open_installations)
         self._new_agent.set_text(t.new_agent)
         self._folders.set_tooltip_text(t.new_agent_in)
+        self._cancel_launch.set_tooltip_text(t.cancel_launch)
         self._sessions_title.set_label(t.active_sessions)
         self._no_sessions.set_label(t.no_sessions)
         self._recent_title.set_label(t.recent_sessions)
         self._history.set_text(t.history_button)
         self._history.set_tooltip_text(t.search_sessions)
         self._gear.set_tooltip_text(t.settings)
-        self._add_title.set_label(t.add_title)
-        self._add_help.set_label(t.add_help)
-        self._name_label.set_label(t.add_name)
-        self._token_label.set_label(t.add_token)
-        self._get_token.set_text(t.add_get_token)
-        self._confirm.set_text(t.add_button)
-        self._cancel.set_text(t.cancel)
         self._summary.set_label(self._model.session_summary)
         self._rebuild_sessions()
         self._rebuild_recent()
@@ -242,7 +245,18 @@ class CardPage(Gtk.Overlay):
         self._new_agent.set_busy(model.is_launching)
         self._new_agent.set_sensitive(model.can_start_agent)
         self._launch_note.set_label(model.launch_note)
+        self._launch_note.set_tooltip_text(model.launch_note or None)
         self._launch_note.set_visible(model.has_launch_note)
+        self._cancel_launch.set_visible(model.is_launching)
+
+    def _show_launch_progress(self) -> None:
+        """The first copy's bar: its fraction, or a pulse while the copy has not measured itself."""
+        model = self._model
+        self._launch_progress.set_visible(model.is_launch_copying)
+        if model.is_launch_copy_unmeasured:
+            self._launch_progress.pulse()
+        else:
+            self._launch_progress.set_fraction(model.launch_copy_fraction)
 
     def _show_error(self) -> None:
         self._error.set_label(self._model.error or "")
@@ -262,59 +276,3 @@ class CardPage(Gtk.Overlay):
     def _show_panels(self) -> None:
         model = self._model
         self._main.set_visible(model.show_main)
-        self._add.set_visible(model.adding)
-        self._add_error.set_label(model.add_error or "")
-        self._add_error.set_visible(model.has_add_error)
-        self._confirm.set_sensitive(not model.busy)
-        if model.adding and self._name.get_text() != model.account_name:
-            self._name.set_text(model.account_name)
-        if model.adding and self._token.get_text() != model.account_token:
-            self._token.set_text(model.account_token)
-
-    def _on_name(self, entry: Gtk.Editable) -> None:
-        if self._model.account_name != entry.get_text():
-            self._model.account_name = entry.get_text()
-
-    def _on_token(self, entry: Gtk.Editable) -> None:
-        if self._model.account_token != entry.get_text():
-            self._model.account_token = entry.get_text()
-
-    # The add-subscription form (a claude setup-token token).
-
-    def _build_add_form(self) -> Gtk.Box:
-        model = self._model
-        self._add_title = label("", "at-subtitle", wrap=True)
-        self._add_help = label("", "at-caption", wrap=True)
-        margins(self._add_help, top=12)
-        self._name_label = label("", "at-body")
-        margins(self._name_label, top=16, bottom=4)
-        self._name = Gtk.Entry(max_length=NAME_MAX_LENGTH)
-        self._name.set_name("card-add-name")
-        self._name.add_css_class("at-field")
-        self._name.connect("changed", self._on_name)
-        self._token_label = label("", "at-body")
-        self._token_label.set_hexpand(True)
-        self._get_token = CardButton(ButtonKind.TEXT, name="card-add-get-token", on_click=model.get_token)
-        token_head = hbox(0, self._token_label, self._get_token)
-        margins(token_head, top=12, bottom=4)
-        self._token = Gtk.PasswordEntry()
-        self._token.set_name("card-add-token")
-        self._token.add_css_class("at-field")
-        self._token.connect("changed", self._on_token)
-        self._add_error = label("", "at-caption", "at-critical", wrap=True, name="card-add-error")
-        margins(self._add_error, top=12)
-        self._confirm = CardButton(ButtonKind.ACCENT, name="card-add-confirm", on_click=lambda: _confirm(model))
-        self._confirm.set_size_request(96, -1)
-        self._cancel = CardButton(ButtonKind.STANDARD, name="card-add-cancel", on_click=model.cancel_add)
-        self._cancel.set_size_request(96, -1)
-        buttons = hbox(8, self._confirm, self._cancel)
-        buttons.set_halign(Gtk.Align.END)
-        margins(buttons, top=20)
-        form = vbox(0, self._add_title, self._add_help, self._name_label, self._name, token_head, self._token,
-                    self._add_error, buttons)  # fmt: skip
-        margins(form, 10, 0, 10, 0)
-        return form
-
-
-def _confirm(model: CardViewModel) -> None:
-    model.confirm_add()

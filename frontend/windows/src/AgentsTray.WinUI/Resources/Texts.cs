@@ -40,6 +40,7 @@ public sealed partial class Texts
     public string NewAgent => Get();
     public string NewAgentIn => Get();
     public string NewAgentOpening => Get();
+    public string CancelLaunch => Get();
     public string ChooseFolder => Get();
     public string DefaultFolderMenu => Get();
     public string LastUsedFolder => Get();
@@ -219,6 +220,11 @@ public sealed partial class Texts
     public string PinTab => Get();
     public string UnpinTab => Get();
     public string HideFolder => Get();
+    public string SearchFolders => Get();
+    public string NoFolderMatches => Get();
+    public string LaunchFoldersTitle => Get();
+    public string LaunchFoldersHelp => Get();
+    public string ColumnLastUsed => Get();
     public string HistorySettingsMenu => Get();
     public string PinSession => Get();
     public string UnpinSession => Get();

@@ -1,11 +1,12 @@
 namespace AgentsTray.Remote.IntegrationTests;
 
 /// <summary>
-///     The tests against containers share one published server part (publishing it twice at once would collide in the
-///     projects' obj folders) and run one after another (each builds an image and runs sshd).
+///     The tests against a real server share that one machine, so they run one after another. The tests against
+///     containers are each a collection of their own (a class fixture of <see cref="ServerPackage" />): their classes
+///     run side by side, as many at once as xunit.runner.json allows, each case on a container of its own.
 /// </summary>
 [CollectionDefinition(Name)]
 public sealed class ServerCollection : ICollectionFixture<ServerPackage>
 {
-    public const string Name = "server part";
+    public const string Name = "real server";
 }

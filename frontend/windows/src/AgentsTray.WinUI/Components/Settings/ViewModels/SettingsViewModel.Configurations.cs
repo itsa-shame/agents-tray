@@ -379,6 +379,7 @@ public sealed partial class SettingsViewModel
                 .Select(spec => new SelectOption(spec.Name, $"{spec.Name}  ·  {T.EnvHelp(spec)}")),
             new SelectOption(OtherOption, T.OtherVariable)
         ];
+        UpdateTelemetry();
         RaiseConfigurations();
     }
 

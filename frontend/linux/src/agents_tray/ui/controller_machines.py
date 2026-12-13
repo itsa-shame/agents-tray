@@ -1,7 +1,7 @@
 """Remote agents' windows and data (the Windows client's Common/Shell/TrayController.Machines.cs;
 docs/remote-agents/ui.md): the machines from `machines.list` and `machines.changed` (the card's tiles and sessions, the
-settings), the runs' progress, and the windows of their own — Add machine (`add-machine`), Clean (`clean-machine`) and a
-folder's review (`folder-review`), each a panel window GNOME centres.
+settings), the runs' progress, and the windows of their own — Add machine (`add-machine`), Clean (`clean-machine`), a
+folder's review (`folder-review`) and Add subscription (`add-subscription`), each a panel window GNOME centres.
 
 A run in progress keeps its window on Esc (it goes on in the backend if the window is closed by its ×); closing Add
 machine ends its setup session and empties the password box.
@@ -20,16 +20,21 @@ from agents_tray.presentation.card.card_scans import connected_ids, newly_connec
 from agents_tray.presentation.folders.review_view_model import FolderReviewViewModel
 from agents_tray.presentation.machines.add_machine_view_model import AddMachineViewModel
 from agents_tray.presentation.machines.clean_view_model import CleanMachineViewModel
+from agents_tray.presentation.machines.models import AddMachineEmbedding
 from agents_tray.presentation.settings.page_ids import SettingsPageId
+from agents_tray.presentation.subscriptions.models import MachineFacts
+from agents_tray.presentation.subscriptions.view_model import AddSubscriptionViewModel
 from agents_tray.presentation.tasks import spawn
 from agents_tray.presentation.texts import Texts, state_texts
-from agents_tray.protocol.models import FolderAnswers, FolderReview, FolderState, LaunchRequest, Machine
+from agents_tray.protocol.models import AgentKind, FolderAnswers, FolderReview, FolderState, LaunchRequest, Machine
 from agents_tray.protocol.rpc import BackendError
 from agents_tray.ui.folders.review_view import REVIEW_WINDOW_SIZE, FolderReviewView
 from agents_tray.ui.machines.add_machine_view import WINDOW_SIZE, AddMachineView
 from agents_tray.ui.machines.clean_view import CLEAN_WINDOW_SIZE, CleanView
 from agents_tray.ui.panel_window import PanelWindow
 from agents_tray.ui.settings.controls import Binder
+from agents_tray.ui.subscriptions.add_subscription_view import WINDOW_SIZE as SUBSCRIPTION_WINDOW_SIZE
+from agents_tray.ui.subscriptions.add_subscription_view import AddSubscriptionView
 
 if TYPE_CHECKING:
     from agents_tray.ui.controller import TrayController
@@ -46,11 +51,14 @@ class MachinesLink:
         self._add_model: AddMachineViewModel | None = None
         self._clean_window: PanelWindow | None = None
         self._review_window: PanelWindow | None = None
+        self.subscription_window: PanelWindow | None = None
+        self._subscription_model: AddSubscriptionViewModel | None = None
 
     @property
     def add_window_active(self) -> bool:
-        """The Add machine window is the active one: its key file picker belongs to it."""
-        return self.add_window is not None and self.add_window.is_active()
+        """The Add machine or Add subscription window is the active one: its key file picker belongs to it."""
+        add = self.add_window is not None and self.add_window.is_active()
+        return add or (self.subscription_window is not None and self.subscription_window.is_active())
 
     def start(self) -> None:
         """Hooks the machines' notifications and windows; called once the card's view model exists."""
@@ -82,6 +90,18 @@ class MachinesLink:
             self._add_model.show_texts(texts)
         if self.add_window is not None:
             self.add_window.rename(texts.add_machine_title)
+        if self._subscription_model is not None:
+            self._subscription_model.show_texts(texts)
+            if self.subscription_window is not None:
+                self.subscription_window.rename(self._subscription_model.title)
+
+    def show_facts(self) -> None:
+        """A scan or the machines changed: the open Add subscription window sees it."""
+        if self._subscription_model is not None:
+            self._subscription_model.show(self._facts())
+
+    def _facts(self) -> MachineFacts:
+        return MachineFacts(self.machines, self._controller.last)
 
     async def _load(self) -> None:
         backend = self._controller.backend
@@ -104,6 +124,7 @@ class MachinesLink:
             settings.show_machines(self.machines)
         if controller.backend is not None and controller.model is not None and controller.last is not None:
             controller.model.apply(controller.last, controller.backend.state)
+        self.show_facts()
         # A server just connected: a scan now starts the backend's read of it (the answer brings the server's agents
         # and subscriptions with `state.changed`, on which the card scans again: CardScans), not the timer's next one.
         if newly_connected(self._connected, self.machines):
@@ -240,3 +261,51 @@ class MachinesLink:
         self._review_window = window
         view.focus_first()
         return await answer
+
+    def open_add_subscription(self, agent: AgentKind) -> None:
+        """Add subscription for `agent`, opened or brought forward. The same agent's request brings it forward;
+        another's replaces it unless a new server's setup runs there. Closing it ends a new server's unused setup
+        session."""
+        controller = self._controller
+        if self.subscription_window is not None and self._subscription_model is not None:
+            if self._subscription_model.agent == agent or self._subscription_model.is_running:
+                self.subscription_window.present()
+                return
+            self.subscription_window.close()
+        actions, texts = controller.actions, self._texts()
+        if actions is None or texts is None:
+            return
+
+        def new_server(embedding: AddMachineEmbedding) -> AddMachineViewModel:
+            return AddMachineViewModel(actions, self._texts() or texts, controller.installed_agents(), embedding)
+
+        model = AddSubscriptionViewModel(agent, actions, texts, new_server)
+        model.show(self._facts())
+        binder = Binder()
+        view = AddSubscriptionView(controller.theme, model, binder)
+        window = self._panel("add-subscription", model.title, SUBSCRIPTION_WINDOW_SIZE, view)
+
+        def dismissed() -> None:
+            if not model.is_running:
+                window.close()
+
+        def closed(_window: Adw.Window) -> bool:
+            model.closed()
+            view.release()
+            binder.release()
+            if self.subscription_window is window:
+                self.subscription_window = None
+                self._subscription_model = None
+                controller.adjust_refresh()
+            return False
+
+        model.close_requested.connect(window.close)
+        window.dismissed.connect(dismissed)
+        window.connect("close-request", closed)
+        self.subscription_window = window
+        self._subscription_model = model
+        controller.hide_card(reopen_guard=False)
+        # Its waits end on a scan: the scans come as for an open card while it is open.
+        controller.adjust_refresh()
+        controller.refresh_now()
+        view.focus_first()

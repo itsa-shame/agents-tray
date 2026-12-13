@@ -24,7 +24,8 @@ public sealed partial record StepParameter
         ["job_token"] = TokenPattern(),
         ["command"] = CommandPattern(),
         ["url"] = UrlPattern(),
-        ["runner"] = RunnerPattern()
+        ["runner"] = RunnerPattern(),
+        ["agents_sudo"] = YesNoPattern()
     };
 
     /// <exception cref="ArgumentException">A name no script reads, or a value its pattern refuses.</exception>
@@ -44,6 +45,9 @@ public sealed partial record StepParameter
     public static StepParameter Key(string key) => new("key", key);
 
     public static StepParameter JobToken(string token) => new("job_token", token);
+
+    /// <summary>Whether the service user may also run anything as root without a password: yes or no.</summary>
+    public static StepParameter AgentsSudo(bool allowed) => new("agents_sudo", allowed ? "yes" : "no");
 
     /// <summary>The install's owner: the tray install's id, 128 bits in hex.</summary>
     [GeneratedRegex(@"\A[0-9a-f]{32}\z")]
@@ -68,4 +72,7 @@ public sealed partial record StepParameter
     /// <summary>The shell an installer script is piped to.</summary>
     [GeneratedRegex(@"\A(bash|sh)\z")]
     private static partial Regex RunnerPattern();
+
+    [GeneratedRegex(@"\A(yes|no)\z")]
+    private static partial Regex YesNoPattern();
 }

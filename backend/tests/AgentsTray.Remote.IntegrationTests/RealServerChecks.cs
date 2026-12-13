@@ -30,7 +30,7 @@ internal static class RealServerChecks
         $"{Home}/.ssh/authorized_keys 600 agents-tray agents-tray",
         $"{Home}/.local/share/AgentsTray 700 agents-tray agents-tray",
         $"{Home}/.local/lib/agents-tray/current/agents-tray-cli 755 agents-tray agents-tray",
-        $"{Home}/.local/lib/agents-tray/current/agents-tray-backend 755 agents-tray agents-tray"
+        $"{Home}/.local/lib/agents-tray/current/agents-tray-server 755 agents-tray agents-tray"
     ];
 
     /// <summary>The snapshots leave out the homes of every account but the service user's, and the caches.</summary>

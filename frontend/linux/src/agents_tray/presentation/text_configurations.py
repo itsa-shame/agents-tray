@@ -31,6 +31,13 @@ class EnvLike(Protocol):
     def name(self) -> str: ...
 
 
+class TelemetryLike(Protocol):
+    """A telemetry switch (C#: TelemetrySwitch) by the key of its text."""
+
+    @property
+    def label_key(self) -> str: ...
+
+
 class TrayVariableLike(Protocol):
     """A variable the tray sets for a session (C#: TrayVariable), and when (TrayVariableWhen)."""
 
@@ -120,6 +127,13 @@ class ConfigurationTexts(TextsBase):
     tray_variable_when_always = Text("TrayVariableWhenAlways")
     tray_variable_when_frozen = Text("TrayVariableWhenFrozen")
     configuration_tip = Text("ConfigurationTip")
+    telemetry_field = Text("TelemetryField")
+    telemetry_help = Text("TelemetryHelp")
+    telemetry_antigravity_note = Text("TelemetryAntigravityNote")
+
+    def telemetry_label(self, item: TelemetryLike) -> str:
+        """What a telemetry switch turns off (its label key: Telemetry + its id in Pascal case)."""
+        return self.text(item.label_key)
 
     def agent_default(self, config_name: str | None) -> str:
         """ "Agent default (Plan)", or "Agent default (none)" while the agent has no default."""

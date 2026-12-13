@@ -124,6 +124,24 @@ public static class SettingsUi
         return "history-folder:" + folder;
     }
 
+    /// <summary>A row of Settings › Launch › Folders (docs/testing/harness/ui-ids.md).</summary>
+    public static string LaunchFolderId(string folder)
+    {
+        return "launch-folder:" + folder;
+    }
+
+    /// <summary>A telemetry switch's row on the configurations page.</summary>
+    public static string TelemetryId(string id)
+    {
+        return "telemetry:" + id;
+    }
+
+    /// <summary>A cell the row cannot change (the default folder's "shown") is drawn faint.</summary>
+    public static double LockedOpacity(bool canChange)
+    {
+        return canChange ? 1 : 0.4;
+    }
+
     public static string ShortcutId(HotkeyAction? action)
     {
         return "shortcut:" + action;

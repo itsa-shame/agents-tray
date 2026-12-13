@@ -36,7 +36,7 @@ public sealed class SetUpFlow(SetupContext context)
                                                          stored.Port == endpoint.Port)?.Id ??
                  MachineIds.For(name, servers.Items.Select(server => server.Id));
         return new SetUpPlan(Machine.Server(id, name, endpoint), PublicKeys.LineOf(request.PublicKey),
-            request.Agents.Distinct().ToList());
+            request.Agents.Distinct().ToList(), request.AgentsSudo == true);
     }
 
     public async Task<MachineRunOutcome> RunAsync(SetupRun run, SetupSession session, SetUpPlan plan)
@@ -55,7 +55,8 @@ public sealed class SetUpFlow(SetupContext context)
             StepParameter.Owner(owner), StepParameter.Key(plan.KeyLine))).ConfigureAwait(false);
         await RootAsync(run, setup, SetupStep.Linger, StepScripts.Step(StepScripts.Linger, StepParameter.Owner(owner)))
             .ConfigureAwait(false);
-        await RootAsync(run, setup, SetupStep.Helper, StepScripts.InstallHelperStep(owner)).ConfigureAwait(false);
+        await RootAsync(run, setup, SetupStep.Helper, StepScripts.InstallHelperStep(owner, plan.AgentsSudo))
+            .ConfigureAwait(false);
 
         var endpoint = plan.Machine.Endpoint!;
         var service = SetupTarget.OfServiceUser(context.Remote, endpoint.Address, endpoint.Port, endpoint.IdentityFile);

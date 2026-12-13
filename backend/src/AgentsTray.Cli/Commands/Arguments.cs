@@ -13,14 +13,21 @@ internal sealed class Arguments
     /// <summary>The values given on their own, in their order.</summary>
     public IReadOnlyList<string> Positionals { get; }
 
+    /// <summary>Everything after <c>--</c>, as it was given, for a command that hands it on (ssh's arguments).</summary>
+    public IReadOnlyList<string> Passed { get; }
+
+    public const string PassMark = "--";
+
     private const string AgentOption = "--agent";
 
     private readonly IReadOnlyDictionary<string, string?> _given;
 
-    private Arguments(IReadOnlyDictionary<string, string?> given, IReadOnlyList<string> positionals)
+    private Arguments(IReadOnlyDictionary<string, string?> given, IReadOnlyList<string> positionals,
+        IReadOnlyList<string> passed)
     {
         _given = given;
         Positionals = positionals;
+        Passed = passed;
     }
 
     /// <summary>Reads the arguments after the command's name.</summary>
@@ -28,14 +35,17 @@ internal sealed class Arguments
     /// <param name="options">The names that take a value.</param>
     /// <param name="flags">The names that stand on their own.</param>
     /// <param name="maxPositionals">How many values on their own the command takes (none: every value is a name's).</param>
+    /// <param name="passes">Whether the command takes <c>--</c> and hands on what follows it (<see cref="Passed" />).</param>
     public static Arguments Read(IReadOnlyList<string> args, IReadOnlyCollection<string> options,
-        IReadOnlyCollection<string> flags, int maxPositionals = 0)
+        IReadOnlyCollection<string> flags, int maxPositionals = 0, bool passes = false)
     {
         var given = new Dictionary<string, string?>(StringComparer.Ordinal);
         var positionals = new List<string>();
         var rest = new Queue<string>(args);
         while (rest.TryDequeue(out var name))
         {
+            if (passes && name == PassMark) return new Arguments(given, positionals, [.. rest]);
+
             string? value;
             if (flags.Contains(name))
             {
@@ -58,7 +68,7 @@ internal sealed class Arguments
             if (!given.TryAdd(name, value)) throw Problem($"{name} is given twice.");
         }
 
-        return new Arguments(given, positionals);
+        return new Arguments(given, positionals, []);
     }
 
     public bool Has(string flag)

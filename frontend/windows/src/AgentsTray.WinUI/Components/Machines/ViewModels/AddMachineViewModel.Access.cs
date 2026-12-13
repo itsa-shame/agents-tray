@@ -49,6 +49,25 @@ public sealed partial class AddMachineViewModel
 
     public bool CanCheck => !IsBusy && SelectedKey is not null;
 
+    /// <summary>Inside another flow: why its agent stays ticked ("Codex is installed for the new subscription"); else empty.</summary>
+    public string RequiredAgentNote => _embedding is { } embedding
+        ? Resources.Texts.Fill(T.AgentRequiredNote, AgentKinds.DisplayName(embedding.RequiredAgent))
+        : "";
+
+    public bool HasRequiredAgentNote => IsEmbedded;
+
+    /// <summary>
+    ///     The agents may run anything as root without a password (the setup's sudoers rule): off unless ticked. Packages
+    ///     from the server's repositories they install either way, through the helper.
+    /// </summary>
+    public bool AgentsSudo
+    {
+        get => _agentsSudo;
+        private set => Set(ref _agentsSudo, value);
+    }
+
+    public ICommand ToggleAgentsSudoCommand { get; }
+
     public ICommand ChooseKeyCommand { get; }
     public ICommand NewKeyCommand { get; }
 
@@ -58,6 +77,7 @@ public sealed partial class AddMachineViewModel
     private readonly HashSet<AgentKind> _chosenAgents;
     private readonly ICommand _toggleAgent;
     private IReadOnlyList<AgentChoice> _agentChoices = [];
+    private bool _agentsSudo;
     private IReadOnlyList<SelectOption> _keyOptions = [];
     private IReadOnlyList<PublicKeyFile> _keys = [];
     private bool _keysRead;
@@ -134,6 +154,8 @@ public sealed partial class AddMachineViewModel
 
     private void ToggleAgent(AgentKind agent)
     {
+        if (agent == _embedding?.RequiredAgent) return;
+
         if (!_chosenAgents.Remove(agent)) _chosenAgents.Add(agent);
         ShowAgents();
     }
@@ -142,7 +164,8 @@ public sealed partial class AddMachineViewModel
     {
         AgentChoices = AgentKinds.All
             .Select(agent => new AgentChoice(agent, AgentKinds.DisplayName(agent), _chosenAgents.Contains(agent),
-                _toggleAgent))
+                _toggleAgent) { IsLocked = agent == _embedding?.RequiredAgent })
             .ToList();
+        Raise(nameof(RequiredAgentNote));
     }
 }

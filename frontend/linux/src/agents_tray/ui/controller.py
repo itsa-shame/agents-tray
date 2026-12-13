@@ -154,7 +154,6 @@ class TrayController:
             backend, actions, settings, model, lambda: self.last, self.panels.show_settings_page
         )
         self.panels.connect(model)
-        model.adding_changed.connect(self.resize_soon)
         folders = FolderMappings(backend)
         self.folders = folders
         folders.changed.connect(self._on_folders_changed)
@@ -190,14 +189,17 @@ class TrayController:
         if self._launch is not None:
             self._launch.refresh()
 
-    def hide_card(self) -> None:
+    def hide_card(self, reopen_guard: bool = True) -> None:
+        """reopen_guard: a click on the icon right after does not reopen it (REOPEN_GUARD); False for a card hidden
+        for a window of the app's own (Add subscription), which a click on the icon may reopen at once."""
         if not self.card_visible:
             return
         self.card_visible = False
-        self._hidden_at = time.monotonic()
+        if reopen_guard:
+            self._hidden_at = time.monotonic()
         self.menus.dismiss()
         self.shell.hide_card()
-        self._set_refresh_interval(CLOSED_REFRESH)
+        self.adjust_refresh()
 
     def resize_soon(self) -> None:
         def resize() -> bool:
@@ -232,13 +234,10 @@ class TrayController:
                 self.model.open_search()
 
     def dismiss_card(self) -> None:
-        """Esc in the card: an open menu backs out first, then the add form closes, then the card hides."""
+        """Esc in the card: an open menu backs out first, then the card hides."""
         if self.menus.back():
             return
-        if self.model is not None and self.model.adding:
-            self.model.close_add()
-        else:
-            self.hide_card()
+        self.hide_card()
 
     # CardHost (presentation.shell.ports): where actions show their questions and errors.
 
@@ -307,8 +306,7 @@ class TrayController:
             self.show_card()
 
     def _on_active_changed(self, window: Gtk.Window, _param: object) -> None:
-        adding = self.model is not None and self.model.adding
-        if not window.is_active() and self.card_visible and self._holds == 0 and not adding:
+        if not window.is_active() and self.card_visible and self._holds == 0:
             _log.info("card: hidden, it lost the focus")
             self.hide_card()
 
@@ -317,6 +315,12 @@ class TrayController:
             return False
         self.dismiss_card()
         return True
+
+    def adjust_refresh(self) -> None:
+        """Scans every OPEN_REFRESH while the card or the Add subscription window is open (the window waits for an
+        install, a sign-in, a server connecting), else every CLOSED_REFRESH."""
+        waiting = self.card_visible or self.machines.subscription_window is not None
+        self._set_refresh_interval(OPEN_REFRESH if waiting else CLOSED_REFRESH)
 
     def _set_refresh_interval(self, seconds: int) -> None:
         """A new interval from now: the next tick comes `seconds` after this call."""
@@ -363,6 +367,7 @@ class TrayController:
             query = session_rules.sessions_query(self.card_visible, RECENT_SESSION_COUNT, RECENT_FOLDER_COUNT)
             self.last = await self.backend.sessions.scan(query)
             self.model.apply(self.last, self.backend.state)
+            self.machines.show_facts()
             self._update_tray_icon(force=False)
             self.resize_soon()
         except BackendError as error:
@@ -408,17 +413,12 @@ class TrayController:
                 folders,
                 installed,
                 self.actions,
-                self.show_add_account,
+                self.machines.open_add_subscription,
                 self.panels.show_settings,
                 self.exit_soon,
                 open_card,
             )
         )
-
-    def show_add_account(self) -> None:
-        self.show_card()
-        if self.model is not None:
-            self.model.start_add()
 
     def _apply_theme(self) -> None:
         self.theme.apply(self.shell.read_theme())

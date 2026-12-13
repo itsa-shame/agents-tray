@@ -2,17 +2,16 @@
 
 A tile per subscription and agent login (limit rings around the agent's mark, the selected tile's details below; "New
 agent" and the arrow's folder menu start the selected tile's agent), active and recent sessions, and panels in place of
-the whole card (add subscription; the session search and the settings where they do not open in windows of their own).
+the whole card (the session search and the settings where they do not open in windows of their own). "+" asks which
+agent the subscription is for; the shell opens the Add subscription window for it.
 
 The C# class is split: view_model_state.py (fields, events, the title strip's and the sessions' properties),
-view_model_tiles.py (tiles, pages, views, tile menus), view_model_panels.py (the add form, the search, the settings) and
+view_model_tiles.py (tiles, pages, views, tile menus), view_model_panels.py (the search, the settings) and
 this module (construction, `apply`, the launch line). C# made its SettingsViewModel; here it is handed in as `settings`
 (card.settings_port.CardSettings). C#'s commands are methods:
 
     NewAgentCommand -> new_agent()              FoldersMenuCommand -> show_folders_menu()
-    StartAddCommand -> start_add()              AddMenuCommand -> show_add_menu()
-    ViewMenuCommand -> show_view_menu()         CancelAddCommand -> cancel_add()
-    ConfirmAddCommand -> confirm_add()          GetTokenCommand -> get_token()
+    AddMenuCommand -> show_add_menu()           ViewMenuCommand -> show_view_menu()
     OpenSearchCommand -> open_search()          OpenSettingsCommand (the gear) -> request_settings()
     OpenInstallationsCommand -> request_installations()
     PreviousPageCommand / NextPageCommand -> previous_page() / next_page()   PageDot.Go -> go_to_page(index)
@@ -27,8 +26,7 @@ The property names a view must watch (each is raised through `changed(name)`):
     tiles: accounts, tile_rows, list_tiles, tile_mode, show_tile_rows, show_tile_list, view_icon, hidden_tile_count,
         all_tiles_hidden, page_dots, show_pager, can_go_to_previous_page, can_go_to_next_page, tile_query
     sessions: sessions, has_no_sessions, session_count, recent, has_recent, error, has_error
-    panels: searching, show_search_panel, settings_open, show_settings_panel, adding, show_main, account_name,
-        account_token, add_error, has_add_error, busy
+    panels: searching, show_search_panel, settings_open, show_settings_panel, show_main
 
 Never raised (read when needed): search_in_card, settings_in_card, caption_fixed_on_top, show_hotkeys, search,
 settings, selected_tile, recent_folders.
@@ -38,9 +36,11 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+from collections.abc import Sequence
+from datetime import datetime
 
 from agents_tray.domain import config, history, sessions, tile_looks
-from agents_tray.domain.text import distinct_ignore_case
+from agents_tray.domain.text import distinct_ignore_case, fold
 from agents_tray.presentation.card import card_rows, recent_list
 from agents_tray.presentation.card.items import RowCommands, SessionItem
 from agents_tray.presentation.card.models import AccountRow, RecentRow, SessionRow
@@ -56,7 +56,7 @@ from agents_tray.presentation.history.view_model import SessionSearchViewModel
 from agents_tray.presentation.shell.actions import CardActions
 from agents_tray.presentation.tasks import spawn
 from agents_tray.presentation.texts import Texts, state_texts
-from agents_tray.protocol.models import AccountsState, SessionsSnapshot
+from agents_tray.protocol.models import AccountsState, RecentSession, SessionsSnapshot, is_local_machine
 
 __all__ = ["RECENT_FOLDER_COUNT", "RECENT_SESSION_COUNT", "CardViewModel"]
 
@@ -117,6 +117,7 @@ class CardViewModel(MachinesMixin, PanelsMixin, LaunchingMixin):
         if snapshot.detailed:
             self._recent_sessions = snapshot.recent
             self._recent_folders = snapshot.recent_folders
+            self._settings.set_launch_folders(self._recent_folders, _folder_uses(snapshot.recent))
         self._show_recent(snapshot, state, texts, show_agent)
         self._search.apply_config(state.config.history, state.config.pinned_sessions, subscriptions)
         self._settings.set_known_folders(self._known_folders())
@@ -201,3 +202,16 @@ class CardViewModel(MachinesMixin, PanelsMixin, LaunchingMixin):
     def _resume(self, row: RecentRow) -> None:
         self.close_search()
         self._actions.resume(row)
+
+
+def _folder_uses(recent: Sequence[RecentSession]) -> dict[str, datetime]:
+    """When an agent last started in each folder of this computer, as the recent sessions tell, by folder key."""
+    uses: dict[str, datetime] = {}
+    for session in recent:
+        if not is_local_machine(session.machine_id):
+            continue
+        key = fold(history.key(session.cwd))
+        known = uses.get(key)
+        if known is None or session.last_activity > known:
+            uses[key] = session.last_activity
+    return uses

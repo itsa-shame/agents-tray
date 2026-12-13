@@ -1,9 +1,7 @@
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Machines;
-using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Machines;
 using AgentsTray.WinUI.Common;
-using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Models;
 using AgentsTray.WinUI.Resources;
@@ -27,12 +25,11 @@ public class MachinesViewModelTests
     };
 
     private readonly FakeMachineActions _actions = new();
-    private readonly FakeFolderActions _folders = new();
     private readonly List<(SettingsPageId Page, string? Machine)> _shown = [];
 
     private MachinesViewModel Page()
     {
-        var page = new MachinesViewModel(_actions, _folders, En, (page, machine) => _shown.Add((page, machine)));
+        var page = new MachinesViewModel(_actions, En, (page, machine) => _shown.Add((page, machine)));
         page.ShowMachines([Machine.Local("workstation"), Build, Lab]);
         return page;
     }
@@ -63,7 +60,13 @@ public class MachinesViewModelTests
         Assert.True(page.CanUpdate);
         page.SubscriptionsCommand.Execute(null);
         page.InstallsCommand.Execute(null);
-        Assert.Equal([(SettingsPageId.Subscriptions, "build-box"), (SettingsPageId.Versions, "build-box")], _shown);
+        page.FoldersCommand.Execute(null);
+        Assert.Equal("Folders on build box", page.FoldersLink);
+        Assert.Equal(
+        [
+            (SettingsPageId.Subscriptions, "build-box"), (SettingsPageId.Versions, "build-box"),
+            (SettingsPageId.FolderSync, "build-box")
+        ], _shown);
 
         page.Select("lab");
         Assert.True(page.HasProblem);
@@ -110,45 +113,5 @@ public class MachinesViewModelTests
         Assert.Equal("build box is updated.", page.UpdateDoneText);
         page.Select("lab");
         Assert.False(page.ShowsUpdate);
-    }
-
-    [Fact]
-    public void The_folders_of_the_selected_server_list_with_their_state_and_a_card_opens_one()
-    {
-        var page = Page();
-        page.ShowFolders(
-        [
-            new FolderState("build-box", @"D:\Projects\site", "/home/agents-tray/projects/site-1", FolderActivity.InStep),
-            new FolderState("build-box", @"D:\Projects\api", "/home/agents-tray/projects/api-2", FolderActivity.Paused),
-            new FolderState("lab", @"D:\Projects\docs", "/home/agents-tray/projects/docs-3", FolderActivity.InStep)
-        ]);
-
-        page.ShowFolder("build-box", @"D:\Projects\api");
-        Assert.True(page.CanUpdate);
-        Assert.True(page.CanMapFolder);
-
-        Assert.Equal([@"D:\Projects\site", @"D:\Projects\api"], page.FolderRows.Select(row => row.LocalFolder));
-        Assert.Equal(["in step", "paused: the server is unreachable"], page.FolderRows.Select(row => row.State));
-        Assert.True(page.FolderRows[1].IsSelected);
-        Assert.Equal(@"D:\Projects\api", page.FolderDetails.Folder?.LocalFolder);
-        page.Select("lab");
-        Assert.Equal([@"D:\Projects\docs"], page.FolderRows.Select(row => row.LocalFolder));
-    }
-
-    private sealed class FakeFolderActions : IFoldersActions
-    {
-        public Task MapFolderAsync(string machineId) => Task.CompletedTask;
-
-        public Task UnmapAsync(FolderState folder) => Task.CompletedTask;
-
-        public Task<string?> SetIgnoresAsync(FolderState folder, IReadOnlyList<string> ignores) => Task.FromResult<string?>(null);
-
-        public Task ResolveAsync(FolderState folder, FolderResolution resolution) => Task.CompletedTask;
-
-        public Task ExchangeAsync(FolderState folder) => Task.CompletedTask;
-
-        public void OpenFolder(string? folder)
-        {
-        }
     }
 }

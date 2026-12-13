@@ -1,0 +1,512 @@
+"""The Add subscription window (the Windows client's AddSubscriptionViewModelTests.cs): the machine step and its path,
+Claude's token, a sign-in waited for, another folder, an agent installed first, a new server set up inside."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Sequence
+from datetime import UTC, datetime
+
+from agents_tray.presentation.machines.add_machine_view_model import AddMachineViewModel
+from agents_tray.presentation.machines.models import AddMachineEmbedding
+from agents_tray.presentation.subscriptions.models import (
+    NEW_SERVER,
+    NO_FACTS,
+    AddSubscriptionStep,
+    MachineFacts,
+    SubscriptionForm,
+)
+from agents_tray.presentation.subscriptions.view_model import AddSubscriptionViewModel
+from agents_tray.presentation.texts import texts_for
+from agents_tray.protocol.models import (
+    AgentKind,
+    InstallMethod,
+    Language,
+    Machine,
+    MachineConnection,
+    MachineConnectionState,
+    MachineRunOutcome,
+    ProcessStartSpec,
+    SeedItem,
+    ServerProblem,
+    ServerScan,
+    SessionsSnapshot,
+    SshEndpoint,
+    SwitchBlock,
+    SwitchPlan,
+    SwitchPlanRun,
+    SwitchPlanUnsupported,
+)
+from presentation.machines.fakes import FakeMachineActions, settle, turn
+
+EN = texts_for(Language.EN)
+RU = texts_for(Language.RU)
+NOW = datetime(2026, 12, 12, 12, 0, 0, tzinfo=UTC)
+BUILD = "build-box"
+LAB = "lab"
+
+
+class FakeSubscriptionActions:
+    """The window's calls recorded and answered from what a test sets."""
+
+    def __init__(self) -> None:
+        self.add_error: str | None = None
+        self.methods: tuple[InstallMethod, ...] = (InstallMethod.NATIVE, InstallMethod.NPM)
+        self.seeds: tuple[SeedItem, ...] = (SeedItem(key="config", relative_path="config.toml", is_folder=False),)
+        self.tokens: list[tuple[str | None, str, str]] = []
+        self.folders: list[tuple[str | None, AgentKind, str, int]] = []
+        self.setup_tokens: list[str | None] = []
+        self.sign_ins: list[tuple[str | None, AgentKind]] = []
+        self.renames: list[tuple[str | None, AgentKind, str]] = []
+        self.rename_error: str | None = None
+        self.installs: list[tuple[str | None, AgentKind, InstallMethod]] = []
+
+    async def add_account(self, machine_id: str | None, name: str, token: str) -> str | None:
+        self.tokens.append((machine_id, name, token))
+        return self.add_error
+
+    def open_setup_token(self, machine_id: str | None) -> None:
+        self.setup_tokens.append(machine_id)
+
+    async def rename_main(self, machine_id: str | None, agent: AgentKind, name: str) -> str | None:
+        self.renames.append((machine_id, agent, name))
+        return self.rename_error
+
+    def sign_in(self, machine_id: str | None, agent: AgentKind) -> None:
+        self.sign_ins.append((machine_id, agent))
+
+    async def seed_choices(self, machine_id: str | None, agent: AgentKind) -> tuple[SeedItem, ...]:
+        return self.seeds
+
+    async def add_folder_account(
+        self, machine_id: str | None, agent: AgentKind, name: str, items: Sequence[SeedItem]
+    ) -> str | None:
+        self.folders.append((machine_id, agent, name, len(items)))
+        return self.add_error
+
+    async def install_methods(self, machine_id: str | None, agent: AgentKind) -> tuple[InstallMethod, ...]:
+        return self.methods
+
+    async def plan_install(self, machine_id: str | None, agent: AgentKind, method: InstallMethod) -> SwitchPlan:
+        if method == InstallMethod.NATIVE:
+            return SwitchPlanRun(spec=ProcessStartSpec(file_name="sh", arguments=("-c", "install.sh"), environment={}))
+        return SwitchPlanUnsupported(reason=SwitchBlock.TOOL_MISSING, tool="npm")
+
+    def install_agent(self, machine_id: str | None, agent: AgentKind, method: InstallMethod) -> None:
+        self.installs.append((machine_id, agent, method))
+
+
+class Box:
+    """A new server's password box: what is typed, read and cleared through attach_password."""
+
+    def __init__(self) -> None:
+        self.text = ""
+
+    def read(self) -> str:
+        return self.text
+
+    def clear(self) -> None:
+        self.text = ""
+
+
+def connected(machine: Machine) -> Machine:
+    return Machine(
+        id=machine.id,
+        name=machine.name,
+        endpoint=machine.endpoint,
+        connection=MachineConnection(state=MachineConnectionState.CONNECTED, since=NOW),
+    )
+
+
+def facts(
+    here: tuple[AgentKind, ...] = (AgentKind.CLAUDE, AgentKind.CODEX),
+    here_signed_in: tuple[AgentKind, ...] = (AgentKind.CLAUDE, AgentKind.CODEX),
+    server_signed_in: tuple[AgentKind, ...] = (AgentKind.CLAUDE, AgentKind.CODEX),
+    extra: Machine | None = None,
+    extra_scan: ServerScan | None = None,
+) -> MachineFacts:
+    """This computer ("host"), build box (connected, Claude and Codex installed) and lab (unreachable); the scan with
+    what is installed and signed in here and on build box."""
+    build = connected(
+        Machine(id=BUILD, name="build box", endpoint=SshEndpoint(address="203.0.113.10", port=22, user="admin"))
+    )
+    lab = Machine(
+        id=LAB,
+        name="lab",
+        endpoint=SshEndpoint(address="198.51.100.7", port=22, user="admin"),
+        connection=MachineConnection(
+            state=MachineConnectionState.UNREACHABLE, since=NOW, problem=ServerProblem.UNREACHABLE
+        ),
+    )
+    machines = (Machine(id="local", name="host"), build, lab, *((extra,) if extra is not None else ()))
+    servers = (
+        ServerScan(
+            machine_id=BUILD,
+            read_at=NOW,
+            installed=(AgentKind.CLAUDE, AgentKind.CODEX),
+            signed_in=server_signed_in,
+        ),
+        *((extra_scan,) if extra_scan is not None else ()),
+    )
+    scan = SessionsSnapshot(
+        sessions=(),
+        usage={},
+        recent=(),
+        recent_folders=(),
+        detailed=False,
+        now=NOW,
+        installed=here,
+        signed_in=here_signed_in,
+        servers=servers,
+    )
+    return MachineFacts(machines, scan)
+
+
+class Wizard:
+    def __init__(self, agent: AgentKind, start: MachineFacts) -> None:
+        self.actions = FakeSubscriptionActions()
+        self.machines = FakeMachineActions()
+        self.box = Box()
+        self.closed = 0
+        self.model = AddSubscriptionViewModel(agent, self.actions, EN, self._server)
+        self.model.close_requested.connect(self._close)
+        self.model.show(start)
+
+    def choose(self, value: str) -> None:
+        self.model.choose_machine(value)
+
+    def path(self) -> list[AddSubscriptionStep]:
+        return [item.step for item in self.model.steps]
+
+    def _server(self, embedding: AddMachineEmbedding) -> AddMachineViewModel:
+        form = AddMachineViewModel(self.machines, EN, (AgentKind.CLAUDE,), embedding)
+        form.address = "203.0.113.10"
+        form.login = "admin"
+        form.attach_password(self.box.read, self.box.clear)
+        return form
+
+    def _close(self) -> None:
+        self.closed += 1
+
+
+def test_the_machine_step_offers_this_computer_the_servers_and_a_new_one_saying_where_the_agent_is() -> None:
+    async def scenario() -> None:
+        options = Wizard(AgentKind.CODEX, facts(here=(AgentKind.CLAUDE,))).model.machine_options
+
+        assert [option.id for option in options] == [
+            "add-subscription-machine:local",
+            "add-subscription-machine:" + BUILD,
+            "add-subscription-machine:" + LAB,
+            "add-subscription-new-server",
+        ]
+        assert options[0].text == "This computer (host)"
+        assert options[0].detail == "Codex is not installed: the next step installs it"
+        assert options[1].detail == "admin@203.0.113.10 · Codex is installed"
+        assert not options[2].is_enabled
+        assert "lab is not connected" in options[2].detail
+        # The first machine that has the agent is chosen until the person picks one.
+        assert options[1].is_checked
+
+    asyncio.run(scenario())
+
+
+def test_the_header_shows_the_path_the_choice_takes() -> None:
+    async def scenario() -> None:
+        wizard = Wizard(AgentKind.CODEX, facts(here=(AgentKind.CLAUDE,)))
+        assert wizard.path() == [AddSubscriptionStep.MACHINE, AddSubscriptionStep.SUBSCRIPTION]
+
+        wizard.choose("local")
+        assert wizard.path() == [
+            AddSubscriptionStep.MACHINE,
+            AddSubscriptionStep.AGENT,
+            AddSubscriptionStep.SUBSCRIPTION,
+        ]
+        assert wizard.model.steps[1].name == "Install Codex"
+
+        wizard.choose(NEW_SERVER)
+        assert len(wizard.model.steps) == 7
+        assert next(item.id for item in wizard.model.steps if item.is_current) == "add-subscription-step:Machine"
+
+        # A server that is not connected cannot be chosen.
+        wizard.choose(LAB)
+        assert wizard.model.machine_options[-1].is_checked
+
+    asyncio.run(scenario())
+
+
+def test_claude_here_adds_its_token_subscription_on_this_computer_and_closes() -> None:
+    async def scenario() -> None:
+        wizard = Wizard(AgentKind.CLAUDE, facts())
+        wizard.choose("local")
+        wizard.model.next()
+
+        assert wizard.model.step == AddSubscriptionStep.SUBSCRIPTION
+        assert wizard.model.show_token_form
+        assert wizard.model.token_note == ""
+        wizard.model.token.get_token()
+        wizard.model.token.name = "Work"
+        wizard.model.token.token = "sk-ant-oat01-test"
+        wizard.model.add()
+        await settle()
+
+        assert wizard.actions.tokens == [(None, "Work", "sk-ant-oat01-test")]
+        assert wizard.actions.setup_tokens == [None]
+        assert wizard.closed == 1
+        assert wizard.model.token.token == ""
+
+    asyncio.run(scenario())
+
+
+def test_a_refused_token_stays_in_the_form_with_its_error() -> None:
+    async def scenario() -> None:
+        wizard = Wizard(AgentKind.CLAUDE, facts())
+        wizard.actions.add_error = "Name taken"
+        wizard.choose("local")
+        wizard.model.next()
+        wizard.model.token.name = "Work"
+        wizard.model.token.token = "sk-ant-oat01-test"
+        wizard.model.add()
+        await settle()
+
+        assert wizard.closed == 0
+        assert wizard.model.token.error == "Name taken"
+        assert wizard.model.token.token == "sk-ant-oat01-test"
+
+    asyncio.run(scenario())
+
+
+def test_claude_on_a_server_adds_there_and_says_where_the_subscription_is_kept() -> None:
+    async def scenario() -> None:
+        wizard = Wizard(AgentKind.CLAUDE, facts())
+        wizard.choose(BUILD)
+        wizard.model.next()
+        wizard.model.token.get_token()
+        wizard.model.token.name = "Team"
+        wizard.model.token.token = "sk-ant-oat01-test"
+        wizard.model.add()
+        await settle()
+
+        assert "on build box" in wizard.model.token_note
+        assert wizard.actions.setup_tokens == [BUILD]
+        assert wizard.actions.tokens == [(BUILD, "Team", "sk-ant-oat01-test")]
+
+    asyncio.run(scenario())
+
+
+def test_codex_not_signed_in_there_signs_its_main_subscription_in_and_waits_for_the_scan_to_see_it() -> None:
+    async def scenario() -> None:
+        wizard = Wizard(AgentKind.CODEX, facts(server_signed_in=(AgentKind.CLAUDE,)))
+        wizard.choose(BUILD)
+        wizard.model.next()
+
+        assert wizard.model.show_sign_in
+        assert not wizard.model.show_add_button
+        assert "not signed in on build box" in wizard.model.sign_in_intro
+        wizard.model.sign_in()
+        assert wizard.actions.sign_ins == [(BUILD, AgentKind.CODEX)]
+        assert wizard.model.busy_text == EN.waiting_for_sign_in
+        assert wizard.model.close_text == EN.cancel
+
+        wizard.model.show(facts(server_signed_in=(AgentKind.CLAUDE, AgentKind.CODEX)))
+
+        assert wizard.model.signed_in
+        assert wizard.model.done_text == "Codex is signed in on build box."
+        assert wizard.model.close_text == EN.close
+        assert not wizard.model.is_busy
+        assert not wizard.model.can_sign_in
+
+    asyncio.run(scenario())
+
+
+def test_a_name_typed_for_the_main_subscription_is_given_before_the_sign_in_and_a_refusal_stops_it() -> None:
+    async def scenario() -> None:
+        wizard = Wizard(AgentKind.CODEX, facts(server_signed_in=(AgentKind.CLAUDE,)))
+        wizard.choose(BUILD)
+        wizard.model.next()
+        assert wizard.model.sign_in_name_hint == "Main"
+
+        # Left empty: the name stays, the sign-in starts.
+        wizard.model.sign_in()
+        assert wizard.actions.renames == []
+        assert len(wizard.actions.sign_ins) == 1
+
+        wizard.actions.rename_error = EN.err_name_taken
+        wizard.model.sign_in_name = " Work "
+        wizard.model.sign_in()
+        await asyncio.sleep(0)
+        assert wizard.actions.renames == [(BUILD, AgentKind.CODEX, "Work")]
+        assert wizard.model.sign_in_error == EN.err_name_taken
+        assert len(wizard.actions.sign_ins) == 1
+
+        wizard.actions.rename_error = None
+        wizard.model.sign_in_name = "Work 2"
+        assert not wizard.model.has_sign_in_error
+        wizard.model.sign_in()
+        await asyncio.sleep(0)
+        assert wizard.actions.renames[-1][2] == "Work 2"
+        assert len(wizard.actions.sign_ins) == 2
+
+    asyncio.run(scenario())
+
+
+def test_codex_signed_in_there_adds_another_subscription_with_a_folder_of_its_own() -> None:
+    async def scenario() -> None:
+        wizard = Wizard(AgentKind.CODEX, facts())
+        wizard.choose(BUILD)
+        wizard.model.next()
+        await settle()
+
+        assert wizard.model.show_folder_form
+        assert wizard.model.add_text == EN.codex_add_button
+        assert len(wizard.model.folder.choices) == 1
+        wizard.model.folder.name = "Second"
+        wizard.model.add()
+        await settle()
+
+        assert wizard.actions.folders == [(BUILD, AgentKind.CODEX, "Second", 1)]
+        assert wizard.closed == 1
+
+    asyncio.run(scenario())
+
+
+def test_a_missing_agent_is_installed_with_the_recommended_method_then_the_window_goes_on_once_it_is_found() -> None:
+    async def scenario() -> None:
+        wizard = Wizard(AgentKind.CODEX, facts(here=(AgentKind.CLAUDE,)))
+        wizard.choose("local")
+        wizard.model.next()
+        await settle()
+
+        model = wizard.model
+        assert model.step == AddSubscriptionStep.AGENT
+        assert [option.id for option in model.method_options] == [
+            "add-subscription-method:Native",
+            "add-subscription-method:Npm",
+        ]
+        assert model.method_options[0].text == "native installer (recommended)"
+        assert model.method_options[0].is_checked
+        assert "sh -c install.sh" in model.install_help
+        assert "not installed on this computer" in model.install_intro
+
+        model.choose_method(InstallMethod.NPM)
+        await settle()
+        assert not model.can_install
+        model.choose_method(InstallMethod.NATIVE)
+        model.install()
+
+        assert wizard.actions.installs == [(None, AgentKind.CODEX, InstallMethod.NATIVE)]
+        assert model.busy_text == "Waiting for Codex to appear on this computer…"
+
+        model.show(facts(here=(AgentKind.CLAUDE, AgentKind.CODEX), here_signed_in=(AgentKind.CLAUDE,)))
+
+        assert model.step == AddSubscriptionStep.SUBSCRIPTION
+        assert model.show_sign_in
+
+    asyncio.run(scenario())
+
+
+def test_a_new_server_runs_add_machine_inside_with_the_agent_ticked_and_goes_on_to_the_subscription() -> None:
+    async def scenario() -> None:
+        wizard = Wizard(AgentKind.CODEX, facts())
+        model = wizard.model
+        wizard.choose(NEW_SERVER)
+        model.next()
+
+        server = model.server
+        assert server is not None
+        assert model.is_server_steps
+        assert not server.shows_step_header
+        assert model.step == AddSubscriptionStep.SERVER
+        assert server.can_go_back
+        server.go_back()
+        assert model.step == AddSubscriptionStep.MACHINE
+
+        model.next()
+        assert model.server is server
+        wizard.box.text = "pw"
+        server.next()
+        await turn()
+        server.trust()
+        await turn()
+        assert model.step == AddSubscriptionStep.ACCESS
+        codex = next(choice for choice in server.agent_choices if choice.agent == AgentKind.CODEX)
+        assert codex.is_checked and codex.is_locked
+        server.toggle_agent(AgentKind.CODEX)
+        assert next(choice for choice in server.agent_choices if choice.agent == AgentKind.CODEX).is_checked
+        assert server.required_agent_note == "Codex stays ticked: the new subscription needs it."
+
+        stored = Machine(id="new-box", name="new box", endpoint=SshEndpoint(address="203.0.113.20", port=22, user="u"))
+        wizard.machines.run = asyncio.get_running_loop().create_future()
+        server.check()
+        await turn()
+        server.set_up()
+        await turn()
+        assert model.is_running
+        wizard.machines.run.set_result(MachineRunOutcome(machine=stored, kept_packages=()))
+        await turn()
+
+        assert AgentKind.CODEX in wizard.machines.set_ups[0][2].agents
+        assert server.can_continue
+        server.go_on()
+
+        assert model.step == AddSubscriptionStep.SUBSCRIPTION
+        assert model.form == SubscriptionForm.WAITING
+        assert model.busy_text == "Waiting for new box to connect…"
+        assert all(item.is_done for item in model.steps if item.step != AddSubscriptionStep.SUBSCRIPTION)
+
+        new_scan = ServerScan(
+            machine_id="new-box",
+            read_at=NOW,
+            installed=(AgentKind.CLAUDE, AgentKind.CODEX),
+            signed_in=(AgentKind.CLAUDE,),
+        )
+        model.show(facts(extra=connected(stored), extra_scan=new_scan))
+        assert model.show_sign_in
+
+    asyncio.run(scenario())
+
+
+def test_closing_the_window_ends_a_new_server_s_setup_session_and_empties_the_password_box() -> None:
+    async def scenario() -> None:
+        wizard = Wizard(AgentKind.CODEX, facts())
+        wizard.choose(NEW_SERVER)
+        wizard.model.next()
+        server = wizard.model.server
+        assert server is not None
+        wizard.box.text = "pw"
+        server.next()
+        await turn()
+        server.trust()
+        await turn()
+        server.check()
+        await settle()
+
+        wizard.model.closed()
+
+        assert wizard.machines.ended == ["session-1"]
+        assert wizard.box.text == ""
+
+    asyncio.run(scenario())
+
+
+def test_nothing_can_go_on_before_the_scan_says_what_is_installed() -> None:
+    async def scenario() -> None:
+        model = Wizard(AgentKind.CODEX, NO_FACTS).model
+
+        assert model.machine_options[0].text == "This computer"
+        assert model.machine_options[0].detail == EN.reading_machine
+        assert not model.can_next
+
+    asyncio.run(scenario())
+
+
+def test_the_texts_follow_the_language() -> None:
+    async def scenario() -> None:
+        model = Wizard(AgentKind.ANTIGRAVITY, facts()).model
+
+        model.show_texts(RU)
+
+        assert model.title == "Добавить подписку Antigravity"
+        assert model.steps[0].name == "Машина"
+        assert model.machine_options[-1].text == "Новый сервер…"
+
+    asyncio.run(scenario())

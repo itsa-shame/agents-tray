@@ -7,8 +7,10 @@ namespace AgentsTray.Domain.Config.Machines;
 
 /// <summary>
 ///     Where a local folder's copy lives on a server (docs/remote-agents/PLAN.md, Server layout): the service user's
-///     <c>~/projects/&lt;name&gt;-&lt;id&gt;</c>. The name is the folder's own, made a slug; the id comes from the local
-///     folder's full path, so two folders of one name get two copies and the same folder always the same one.
+///     <c>~/projects/&lt;name&gt;-&lt;id&gt;</c>. The name is the folder's own, made a slug; a new mapping's id is random
+///     (<see cref="NewName" />), so a folder mapped again gets a new copy and an earlier mapping's session, should one be
+///     left, meets no copy it knows (Mutagen halts on a missing root). <see cref="NameFor" /> is the id of the local
+///     folder's path, which mappings made before had.
 /// </summary>
 public static partial class ServerFolders
 {
@@ -31,7 +33,16 @@ public static partial class ServerFolders
         return slug + "-" + Fnv1A(key).ToString("x8", CultureInfo.InvariantCulture);
     }
 
-    /// <summary>A copy's folder name as <see cref="NameFor" /> makes it: what a server accepts to create.</summary>
+    /// <summary>A new mapping's copy: the folder's own name as a slug and 8 random hex digits.</summary>
+    public static string NewName(string localFolder)
+    {
+        var trimmed = localFolder.TrimEnd('\\', '/');
+        var own = trimmed[(trimmed.LastIndexOfAny(['\\', '/']) + 1)..];
+        var slug = Ids.UniqueSlug(own, Fallback, MaxSlugLength, []);
+        return slug + "-" + Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(4));
+    }
+
+    /// <summary>A copy's folder name as <see cref="NameFor" /> or <see cref="NewName" /> makes it: what a server accepts to create.</summary>
     public static bool IsName([NotNullWhen(true)] string? name)
     {
         return name is not null && NamePattern().IsMatch(name);

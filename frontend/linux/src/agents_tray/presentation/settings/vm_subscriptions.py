@@ -18,7 +18,6 @@ from agents_tray.domain import agents
 from agents_tray.presentation.card.models import AccountRow
 from agents_tray.presentation.settings import settings_keys as keys
 from agents_tray.presentation.settings.editors import AddFolderEditor, AddSubscriptionEditor, RenameEditor, SeedChoice
-from agents_tray.presentation.settings.page_ids import SettingsPageId
 from agents_tray.presentation.settings.rows import SubscriptionRow
 from agents_tray.presentation.settings.select_option import SelectOption
 from agents_tray.presentation.settings.vm_base import AGENT_ORDER, SettingsBase
@@ -172,15 +171,6 @@ class SubscriptionsPart(SettingsBase):
         if tile is None or tile.agent != self._shown_agent_type:
             return None
         return tile if tile.machine_id == self._shown_subscriptions_machine else None
-
-    def begin_add_folder(self, agent: AgentKind) -> None:
-        """The card's "+" → Codex or Antigravity once its main subscription is signed in: the agents page with its form
-        open."""
-        self._select_page(SettingsPageId.SUBSCRIPTIONS)
-        self._subs_machine = None
-        self._agent_type = agent
-        self._selected_row_key = None
-        self._start_add_folder(agent)
 
     def cancel_editing(self) -> bool:
         """Esc in the settings: stops a rename or an add in progress first. True when there was one."""

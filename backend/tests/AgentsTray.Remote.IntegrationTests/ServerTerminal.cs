@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using AgentsTray.Core.Services.Remote.Ssh;
 using AgentsTray.Domain.Processes;
 
 namespace AgentsTray.Remote.IntegrationTests;
@@ -21,7 +22,12 @@ internal static class ServerTerminal
             Path.GetFileNameWithoutExtension(word).Equals("ssh", StringComparison.OrdinalIgnoreCase));
         if (start < 0) throw new InvalidOperationException("no ssh in " + string.Join(' ', words));
 
-        return (words[start], words.Skip(start + 1).ToList());
+        var rest = words.Skip(start + 1).ToList();
+        // On Windows the terminal runs the CLI's `ssh [--keep] -- <ssh's arguments>`: ssh's own arguments follow its --.
+        if (rest.Count > 0 && rest[0] == "--keep") rest.RemoveAt(0);
+        return rest.Count > 0 && rest[0] == "--"
+            ? (SshExecutable.Find("ssh") ?? "ssh", rest.Skip(1).ToList())
+            : (words[start], rest);
     }
 
     /// <summary>

@@ -5,12 +5,15 @@
 # It is the only root entry point after setup, so its arguments are a closed set, each checked:
 #   agents-tray-remote update <token>
 #   agents-tray-remote clean <token> [sign-ins] [transcripts] [projects]
+#   agents-tray-remote packages <name>...
 # (the token, 16 to 64 hex digits, names the tray's run: called again with it, the helper follows that run's job.)
 # update installs the tray's packages that are missing and records the build the service user's `current` names; clean
 # stops what runs as the service user, removes the server part, the agents' CLIs, the data of the kinds named, linger,
 # this helper, its rule and the packages the install added (by the install record); with all three kinds the service
 # user, its home and the record go too, else the record stays (state cleaned) so the account left is still this
-# install's. Both run as a job that survives the loss of the ssh session that started it.
+# install's. Both run as a job that survives the loss of the ssh session that started it. packages is the agents' own:
+# it installs packages from the server's repositories by their names only (no apt options, files or addresses), at once
+# in the caller's terminal, and records nothing (a clean leaves them).
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 # No inherited IFS (unset is the default: space, tab, newline).
@@ -20,8 +23,25 @@ umask 022
 # @args
 
 at_usage() {
-  echo "usage: agents-tray-remote update <token> | clean <token> [sign-ins] [transcripts] [projects]" >&2
+  echo "usage: agents-tray-remote update <token> | clean <token> [sign-ins] [transcripts] [projects] |" \
+    "packages <name>..." >&2
   exit 2
+}
+
+# The most names one packages call takes.
+AT_PACKAGES_MAX=50
+
+# An agent's packages: each a Debian package name (lower-case letters, digits, + . -, a letter or digit first), which
+# apt reads as nothing but a name; then the lists fetched and the packages installed as the setup installs its own.
+at_packages() {
+  [ $# -ge 1 ] && [ $# -le "$AT_PACKAGES_MAX" ] || at_usage
+  for at_p in "$@"; do
+    printf '%s' "$at_p" | grep -Eq '^[a-z0-9][a-z0-9+.-]{0,99}$' ||
+      { echo "agents-tray-remote: not a package name: $at_p" >&2; exit 2; }
+  done
+  echo "installing: $*"
+  at_install "$@" || { echo "agents-tray-remote: apt-get could not install: $*" >&2; exit 1; }
+  echo "installed: $*"
 }
 
 # The data kinds, checked, each once in a fixed order.
@@ -44,6 +64,11 @@ at_kinds() {
 at_step() {
   at_is_root || { echo "agents-tray-remote: it runs as root" >&2; exit 2; }
   at_verb=${1:-}
+  if [ "$at_verb" = packages ]; then
+    shift
+    at_packages "$@"
+    exit 0
+  fi
   [ $# -ge 2 ] && at_valid_token "$2" || at_usage
   at_token=$2
   shift 2

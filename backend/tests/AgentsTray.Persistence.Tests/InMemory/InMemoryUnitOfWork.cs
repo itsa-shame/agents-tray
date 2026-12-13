@@ -44,6 +44,10 @@ internal sealed class InMemoryUnitOfWork(InMemoryUnitOfWorkFactory factory) : IU
 
     public IFolderMappingRepository FolderMappings => _folderMappings;
 
+    public IHiddenFolderRepository HiddenFolders => _hiddenFolders;
+
+    public ITelemetryAllowanceRepository TelemetryAllowed => _telemetryAllowed;
+
     private readonly InMemoryGeneralSettingsRepository _generalSettings = new();
     private readonly InMemoryHotkeyRepository _hotkeys = new();
     private readonly InMemoryTileLookRepository _tileLooks = new();
@@ -58,6 +62,8 @@ internal sealed class InMemoryUnitOfWork(InMemoryUnitOfWorkFactory factory) : IU
     private readonly InMemoryDefaultAccountRepository _defaultAccounts = new();
     private readonly InMemoryMachineRepository _machines = new();
     private readonly InMemoryFolderMappingRepository _folderMappings = new();
+    private readonly InMemoryHiddenFolderRepository _hiddenFolders = new();
+    private readonly InMemoryTelemetryAllowanceRepository _telemetryAllowed = new();
 
     public void Dispose()
     {
@@ -85,5 +91,7 @@ internal sealed class InMemoryUnitOfWork(InMemoryUnitOfWorkFactory factory) : IU
         _defaultAccounts.CopyFrom(source._defaultAccounts);
         _machines.CopyFrom(source._machines);
         _folderMappings.CopyFrom(source._folderMappings);
+        _hiddenFolders.CopyFrom(source._hiddenFolders);
+        _telemetryAllowed.CopyFrom(source._telemetryAllowed);
     }
 }

@@ -5,7 +5,9 @@
         <Project Path="src/AgentsTray.Cli/AgentsTray.Cli.csproj" />
         <Project Path="src/AgentsTray.Core/AgentsTray.Core.csproj" />
         <Project Path="src/AgentsTray.Domain/AgentsTray.Domain.csproj" />
+        <Project Path="src/AgentsTray.MachineHost/AgentsTray.MachineHost.csproj" />
         <Project Path="src/AgentsTray.Persistence/AgentsTray.Persistence.csproj" />
+        <Project Path="src/AgentsTray.ServerHost/AgentsTray.ServerHost.csproj" />
     </Folder>
     <Folder Name="/tests/">
         <Project Path="tests/AgentsTray.Backend.Tests/AgentsTray.Backend.Tests.csproj" />

@@ -196,17 +196,24 @@ class AccessStep(Gtk.Grid):
         self._no_keys = wrapped("at-body", "at-caution", name="add-machine-no-keys", expand=True)
         self._agents_label = field_label(top=True)
         self._agents = vbox(0)
+        self._required = wrapped("at-caption", name="add-machine-required-agent", expand=True)
+        self._required.set_visible(model.is_embedded)
         self._note = wrapped("at-body")
         note_box = vbox(0, self._note)
         note_box.add_css_class("at-note-box")
         note_box.set_name("add-machine-note")
         note_box.set_margin_top(6)
+        self._rights_label = field_label(top=True)
+        self._sudo = check_button("add-machine-agents-sudo")
+        sudo = Check(self._sudo, lambda: model.agents_sudo, model.toggle_agents_sudo)
+        self._sudo_help = wrapped("at-caption", expand=True)
         rows: tuple[tuple[Gtk.Widget | None, Gtk.Widget], ...] = (
             (self._name_label, name),
             (self._key_label, hbox(FORM_BUTTON_SPACING, self._key.widget, self._new_key)),
             (None, self._key_help),
             (None, self._no_keys),
-            (self._agents_label, vbox(0, self._agents, note_box)),
+            (self._agents_label, vbox(0, self._agents, self._required, note_box)),
+            (self._rights_label, vbox(0, self._sudo, self._sudo_help)),
         )
         for index, (caption, control) in enumerate(rows):
             if caption is not None:
@@ -216,6 +223,8 @@ class AccessStep(Gtk.Grid):
         binder.watch(model, ("key_options", "selected_key"), self._key.refresh)
         binder.watch(model, "has_no_keys", lambda: self._no_keys.set_visible(model.has_no_keys))
         binder.watch(model, "agent_choices", self._show_agents)
+        binder.watch(model, "agents_sudo", sudo.refresh)
+        binder.watch(model, "required_agent_note", lambda: self._required.set_label(model.required_agent_note))
 
     def _texts(self) -> None:
         t = self._model.t
@@ -226,6 +235,9 @@ class AccessStep(Gtk.Grid):
         self._no_keys.set_label(t.no_public_keys)
         self._agents_label.set_label(t.agents_to_install_field)
         self._note.set_label(t.agents_note)
+        self._rights_label.set_label(t.agents_rights_field)
+        self._sudo.set_label(t.agents_sudo)
+        self._sudo_help.set_label(t.agents_sudo_help)
 
     def _show_agents(self) -> None:
         fill(self._agents, [self._agent(choice) for choice in self._model.agent_choices])
@@ -235,4 +247,6 @@ class AccessStep(Gtk.Grid):
         model = self._model
         button = check_button(choice.id, choice.name)
         Check(button, lambda: choice.is_checked, lambda: model.toggle_agent(choice.agent))
+        # The agent the Add subscription window is for stays ticked (AddMachineEmbedding).
+        button.set_sensitive(choice.is_enabled)
         return tag_model(button, choice)

@@ -217,8 +217,8 @@ public sealed class BackendProtocolTests : IAsyncLifetime
     [Fact]
     public void Every_method_of_the_protocol_is_served()
     {
-        var served = new BackendMethods(BackendFactory.Open(new BackendOptions(Host.Current, "cli", true),
-            NullLoggerFactory.Instance)).Names.Concat([BackendProtocol.Hello, BackendProtocol.Exit]);
+        var served = BackendFactory.Open(new BackendOptions(Host.Current, "cli", true), NullLoggerFactory.Instance)
+            .Endpoints.Names.Concat([BackendProtocol.Hello, BackendProtocol.Exit]);
         var notifications = new[]
         {
             BackendProtocol.StateChanged, BackendProtocol.ScriptFailed, BackendProtocol.HelperSilent,

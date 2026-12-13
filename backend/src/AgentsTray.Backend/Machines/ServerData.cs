@@ -1,3 +1,4 @@
+using AgentsTray.Backend.Sessions;
 using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Sessions;
@@ -30,14 +31,14 @@ public sealed record ServerData(
         return new ServerData(machineId, [], null, null, null, [], null);
     }
 
-    /// <summary>What the server's backend publishes now: its subscriptions and own settings.</summary>
-    public ServerData Published(AccountsState accounts, AppConfig config)
+    /// <summary>What the server publishes now: its subscriptions and own settings.</summary>
+    public ServerData Published(MachineState state)
     {
         return this with
         {
-            Accounts = accounts.Accounts.Select(account => ServerStamps.Stamp(account, MachineId)).ToList(),
-            Settings = new ServerSettings(MachineId, ServerStamps.Stamp(config.LaunchConfigs, MachineId),
-                config.Versions)
+            Accounts = state.Accounts.Select(account => ServerStamps.Stamp(account, MachineId)).ToList(),
+            Settings = new ServerSettings(MachineId, ServerStamps.Stamp(state.LaunchConfigs, MachineId),
+                state.Versions)
         };
     }
 

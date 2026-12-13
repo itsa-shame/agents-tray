@@ -22,7 +22,8 @@ namespace AgentsTray.Cli.Runner.Remote;
 ///     <c>ssh -t</c> with the tray's SSH configuration into the server's <c>attach</c> and wraps that ssh exactly as it
 ///     wraps a local agent: attached to the local backend with the server and the launch, so the card's Focus selects this
 ///     tab and Stop closes it; the Windows job or the Unix process group holds ssh. When ssh ends the session goes on in
-///     tmux on the server (detached), unless the server ended it.
+///     tmux on the server (detached), unless the server ended it. On Windows ssh logs into a file, where the server's exit
+///     code is read (<see cref="SshExitLog" />: Windows' ssh crashes as it exits, which looked like a lost connection).
 /// </summary>
 internal sealed class ServerSessionRun(AppPaths paths, ILogger logger)
 {
@@ -39,7 +40,10 @@ internal sealed class ServerSessionRun(AppPaths paths, ILogger logger)
             return ExitCodes.Ok;
         }
 
-        var spec = SshSpec(machine, launch, serverFolder, request);
+        var exitLog = OperatingSystem.IsWindows()
+            ? Path.Combine(Path.GetTempPath(), $"agents-tray-attach-{Guid.NewGuid():N}.log")
+            : null;
+        var spec = SshSpec(machine, launch, serverFolder, request, exitLog);
         using var runnerLog = RunnerLog.Create(paths.LogDir);
         var runnerLogger = runnerLog.CreateLogger(RunnerLog.Category);
         using var system = RunnerPlatforms.Prepare(Host.Current, runnerLogger);
@@ -54,7 +58,7 @@ internal sealed class ServerSessionRun(AppPaths paths, ILogger logger)
             platform, runnerLogger);
         runner.Start();
         await ssh.WaitForExitAsync();
-        var code = ssh.ExitCode;
+        var code = ExitCodeOf(ssh.ExitCode, exitLog);
         if (code != 0 && runner.IsAttached) await platform.WaitForStopAsync(StopGrace);
 
         var exitCode = platform.Stopped ? ExitCodes.Ok : code;
@@ -82,7 +86,30 @@ internal sealed class ServerSessionRun(AppPaths paths, ILogger logger)
         return exitCode;
     }
 
-    private ProcessStartSpec SshSpec(string machine, string launch, string? serverFolder, RunRequest request)
+    /// <summary>ssh's code, or the server's from the log when ssh crashed; ssh's messages shown when it failed.</summary>
+    private int ExitCodeOf(int sshCode, string? exitLog)
+    {
+        if (exitLog is null) return sshCode;
+
+        var lines = SshExitLog.Read(exitLog);
+        try
+        {
+            File.Delete(exitLog);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            logger.LogDebug(error, "runner: could not delete ssh's log {Log}", exitLog);
+        }
+
+        var code = SshExitLog.ExitCode(sshCode, lines);
+        if (code != 0)
+            foreach (var message in SshExitLog.Messages(lines)) logger.LogWarning("{Message}", message);
+        return code;
+    }
+
+    /// <param name="exitLog">Where ssh logs (Windows); null: ssh's own output.</param>
+    private ProcessStartSpec SshSpec(string machine, string launch, string? serverFolder, RunRequest request,
+        string? exitLog)
     {
         if (!File.Exists(paths.SshConfigFile))
             throw new CommandFailure(
@@ -92,7 +119,8 @@ internal sealed class ServerSessionRun(AppPaths paths, ILogger logger)
                   ?? throw new CommandFailure("OpenSSH's ssh is not installed on this computer.");
         var target = new SshTarget(paths.SshConfigFile, SshConfigText.HostOf(machine));
         var styled = StyledUnderlines.Drawn(Environment.GetEnvironmentVariable);
-        return SshCommandLine.Attach(ssh, target, AttachCommands.ForSsh(launch, serverFolder, request, styled));
+        var attach = SshCommandLine.Attach(ssh, target, AttachCommands.ForSsh(launch, serverFolder, request, styled));
+        return exitLog is null ? attach : attach with { Arguments = [.. SshExitLog.Options(exitLog), .. attach.Arguments] };
     }
 
     /// <summary>ssh in this terminal (its input, output and size are the session's).</summary>

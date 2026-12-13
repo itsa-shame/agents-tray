@@ -9,7 +9,7 @@ namespace AgentsTray.Sandbox.Services.ServerSetup;
 /// <summary>
 ///     The server part's upload (Core's upload.sh) on a fake server: exactly N bytes of stdin, their SHA-256 checked
 ///     (<c>agents-tray-refused: damaged</c>, 92), the archive read for <c>&lt;folder&gt;/agents-tray-cli</c> and
-///     <c>agents-tray-backend</c>, then the build installed as <c>~/.local/lib/agents-tray/&lt;build&gt;</c> and made
+///     <c>agents-tray-server</c>, then the build installed as <c>~/.local/lib/agents-tray/&lt;build&gt;</c> and made
 ///     <c>current</c> (<see cref="ServerPart" />); the old builds removed.
 /// </summary>
 public sealed class UploadPlayer(ServerSession session)
@@ -64,7 +64,7 @@ public sealed class UploadPlayer(ServerSession session)
             while (tar.GetNextEntry() is { } entry) names.Add(entry.Name.StartsWith("./", StringComparison.Ordinal) ? entry.Name[2..] : entry.Name);
         }
 
-        return names.Contains(folder + "/agents-tray-cli") && names.Contains(folder + "/agents-tray-backend");
+        return names.Contains(folder + "/agents-tray-cli") && names.Contains(folder + "/agents-tray-server");
     }
 
     private int Exit(int code)

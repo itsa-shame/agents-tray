@@ -2,6 +2,7 @@ using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Config.Draft;
 using AgentsTray.Domain.Launch.Methods;
+using AgentsTray.Domain.Launch.Telemetry;
 
 namespace AgentsTray.Domain.Tests.Config.Draft;
 
@@ -125,6 +126,30 @@ public class SettingsDraftTests
         Assert.True(same.Against(saved, "main").IsEmpty);
         Assert.Equal(hidden, hidden.Against(saved, "main"));
         Assert.Equal(HistoryFolders.None.Hide(@"D:\Temp"), hidden.ApplyTo(saved).History);
+    }
+
+    [Fact]
+    public void Hidden_folders_equal_to_the_saved_ones_are_no_change()
+    {
+        var saved = Saved with { HiddenFolders = HiddenFolders.None.Hide(@"D:\Downloads") };
+        var same = new SettingsDraft(Hidden: HiddenFolders.None.Hide(@"d:\downloads\"));
+        var more = new SettingsDraft(Hidden: HiddenFolders.None.Hide(@"D:\Downloads").Hide(@"D:\Temp"));
+
+        Assert.True(same.Against(saved, "main").IsEmpty);
+        Assert.Equal(more, more.Against(saved, "main"));
+        Assert.Equal(more.Hidden, more.ApplyTo(saved).HiddenFolders);
+    }
+
+    [Fact]
+    public void Telemetry_choices_equal_to_the_saved_ones_are_no_change()
+    {
+        var saved = Saved with { Telemetry = TelemetryChoices.None.With(TelemetrySwitches.CodexAnalytics, false) };
+        var same = new SettingsDraft(Telemetry: new TelemetryChoices(["codex-analytics"]));
+        var allOff = new SettingsDraft(Telemetry: TelemetryChoices.None);
+
+        Assert.True(same.Against(saved, "main").IsEmpty);
+        Assert.Equal(allOff, allOff.Against(saved, "main"));
+        Assert.Equal(TelemetryChoices.None, allOff.ApplyTo(saved).Telemetry);
     }
 
     [Fact]

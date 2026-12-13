@@ -15,6 +15,11 @@ internal sealed class RemoteFoldersApi(RemoteBackend backend) : IFoldersApi
         return backend.CallAsync<IReadOnlyList<FolderState>>(BackendProtocol.FoldersList, null, cancel);
     }
 
+    public Task<MutagenInfo> MutagenAsync(CancellationToken cancel = default)
+    {
+        return backend.CallAsync<MutagenInfo>(BackendProtocol.FoldersMutagen, null, cancel);
+    }
+
     public Task<FolderMapOutcome> MapAsync(string machineId, string folder, FolderAnswers? answers,
         CancellationToken cancel = default)
     {
@@ -46,35 +51,6 @@ internal sealed class RemoteFoldersApi(RemoteBackend backend) : IFoldersApi
     {
         return backend.CallAsync<FolderState>(BackendProtocol.FoldersExchange,
             RpcArgs.Of("machineId", machineId, "folder", folder), cancel);
-    }
-
-    public Task<string> PrepareCopyAsync(string name, CopySetup setup, CancellationToken cancel = default)
-    {
-        return backend.CallAsync<string>(BackendProtocol.FoldersPrepareCopy, RpcArgs.Of("name", name, "setup", setup),
-            cancel);
-    }
-
-    public Task<CopyRefs> CopyRefsAsync(string name, CancellationToken cancel = default)
-    {
-        return backend.CallAsync<CopyRefs>(BackendProtocol.FoldersCopyRefs, RpcArgs.Of("name", name), cancel);
-    }
-
-    public Task<RefMovesOutcome> MoveCopyRefsAsync(string name, IReadOnlyList<RefMove> moves,
-        CancellationToken cancel = default)
-    {
-        return backend.CallAsync<RefMovesOutcome>(BackendProtocol.FoldersMoveCopyRefs,
-            RpcArgs.Of("name", name, "moves", moves), cancel);
-    }
-
-    public Task<string> SetAsideInCopyAsync(string name, string path, CancellationToken cancel = default)
-    {
-        return backend.CallAsync<string>(BackendProtocol.FoldersSetAsideInCopy, RpcArgs.Of("name", name, "path", path),
-            cancel);
-    }
-
-    public Task RemoveCopyAsync(string name, CancellationToken cancel = default)
-    {
-        return backend.CallAsync(BackendProtocol.FoldersRemoveCopy, RpcArgs.Of("name", name), cancel);
     }
 
     internal void OnChanged(FoldersChange change)

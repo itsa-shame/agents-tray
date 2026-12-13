@@ -24,7 +24,9 @@ public sealed record SettingsDraft(
     LaunchConfigs? Launch = null,
     TerminalAppChoice? TerminalApp = null,
     LaunchMethods? Methods = null,
-    StopAction? Stop = null)
+    StopAction? Stop = null,
+    HiddenFolders? Hidden = null,
+    TelemetryChoices? Telemetry = null)
 {
     public bool IsEmpty => this == None;
 
@@ -46,7 +48,9 @@ public sealed record SettingsDraft(
             Launch == config.LaunchConfigs ? null : Launch,
             TerminalApp is { } app && app.App == config.TerminalApp ? null : TerminalApp,
             Methods == config.LaunchMethods ? null : Methods,
-            Stop == config.StopAction ? null : Stop);
+            Stop == config.StopAction ? null : Stop,
+            Hidden == config.HiddenFolders ? null : Hidden,
+            Telemetry == config.Telemetry ? null : Telemetry);
     }
 
     /// <summary>The config as saving the draft makes it (a Claude default subscription also changes the subscriptions).</summary>
@@ -66,7 +70,9 @@ public sealed record SettingsDraft(
             LaunchConfigs = Launch ?? config.LaunchConfigs,
             TerminalApp = TerminalApp is { } app ? app.App : config.TerminalApp,
             LaunchMethods = Methods ?? config.LaunchMethods,
-            StopAction = Stop ?? config.StopAction
+            StopAction = Stop ?? config.StopAction,
+            HiddenFolders = Hidden ?? config.HiddenFolders,
+            Telemetry = Telemetry ?? config.Telemetry
         };
     }
 

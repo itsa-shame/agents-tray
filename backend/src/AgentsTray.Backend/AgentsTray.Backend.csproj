@@ -13,6 +13,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\AgentsTray.Core\AgentsTray.Core.csproj"/>
+        <ProjectReference Include="..\AgentsTray.MachineHost\AgentsTray.MachineHost.csproj"/>
         <ProjectReference Include="..\AgentsTray.Persistence\AgentsTray.Persistence.csproj"/>
         <ProjectReference Include="..\..\..\common\AgentsTray.Protocol\AgentsTray.Protocol.csproj"/>
         <!-- A server's backend is reached as a client reaches this one: the C# client over an ssh relay (Machines\). -->

@@ -20,10 +20,6 @@ public sealed partial class CardView : UserControl
         AddHandler(PointerPressedEvent, new PointerEventHandler((_, e) => LastPointer = e.GetCurrentPoint(this).Position),
             true);
         AddHandler(RightTappedEvent, new RightTappedEventHandler((_, e) => LastPointer = e.GetPosition(this)), true);
-        viewModel.AddingChanged += (_, _) =>
-        {
-            if (viewModel.Adding) DispatcherQueue.TryEnqueue(() => NameBox.Focus(FocusState.Programmatic));
-        };
     }
 
     public CardViewModel ViewModel { get; }

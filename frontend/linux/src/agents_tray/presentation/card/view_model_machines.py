@@ -52,6 +52,9 @@ class MachinesMixin(TilesMixin):
     _attaching: Mapping[str, datetime] = _NO_ATTACHES
     _can_start_agent: bool = True
     _launch_note: str = ""
+    _is_launch_copying: bool = False
+    _launch_copy_fraction: float = 0.0
+    _is_launch_copy_unmeasured: bool = False
     _launch_wait: tuple[str, LaunchRequest] | None = None
     _machines: tuple[Machine, ...] = ()
 
@@ -94,6 +97,21 @@ class MachinesMixin(TilesMixin):
     @property
     def has_launch_note(self) -> bool:
         return bool(self._launch_note)
+
+    @property
+    def is_launch_copying(self) -> bool:
+        """A server's launch waits for its folder's first copy: the bar under the note shows it."""
+        return self._is_launch_copying
+
+    @property
+    def launch_copy_fraction(self) -> float:
+        """The first copy's progress, 0 to 1 (0 while it cannot be measured)."""
+        return self._launch_copy_fraction
+
+    @property
+    def is_launch_copy_unmeasured(self) -> bool:
+        """The copy has not counted its bytes yet (or is being prepared): the bar pulses."""
+        return self._is_launch_copy_unmeasured
 
     def launch_waiting(self, placeholder: str, request: LaunchRequest) -> None:
         """A launch on a server is on its way (the controller tells it): its folder's first copy shows on the tile."""
@@ -180,17 +198,23 @@ class MachinesMixin(TilesMixin):
         """The launch line's note: a first copy's progress, else why the selected server cannot be reached."""
         waited = self._waited_folder()
         t = self._t
-        if waited is not None and folder_states.is_before_first_pass_end(waited):
+        percent: float | None = None
+        copying = waited is not None and folder_states.is_before_first_pass_end(waited)
+        if waited is not None and copying:
             name = self._machine_name_of(waited.machine_id)
             if waited.activity == FolderActivity.FIRST_PASS:
                 progress = folder_states.progress(waited.progress, t)
                 note = t.format_with(t.launch_copying, name, progress if progress is not None else t.folder_copying)
+                percent = folder_states.percent(waited.progress)
             else:
                 note = t.format_with(t.launch_preparing, name)
         else:
             note = selected.unavailable_text if selected is not None and not selected.is_available else ""
         if self._set("launch_note", note):
             self.changed("has_launch_note")
+        self._set("launch_copy_fraction", percent / 100 if percent is not None else 0.0)
+        self._set("is_launch_copy_unmeasured", copying and percent is None)
+        self._set("is_launch_copying", copying)
 
     def _after_selection(self, selected: AccountRow | None) -> None:
         """ "New agent" waits for a server that cannot be reached; the note under the launch line says why."""
@@ -202,6 +226,9 @@ class MachinesMixin(TilesMixin):
             return
         self._launch_wait = None
         self._show_accounts([item.row for item in self._accounts])
+
+    def _forget_launch_wait(self) -> None:
+        self._launch_wait = None
 
 
 def _with_attaching(item: SessionItem, row: SessionRow) -> SessionItem:

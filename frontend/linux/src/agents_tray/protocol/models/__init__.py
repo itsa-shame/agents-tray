@@ -84,8 +84,11 @@ from .folders import (
     FolderReview,
     FoldersChange,
     FolderSide,
+    FolderSource,
     FolderState,
     LineEndingChoice,
+    MutagenInfo,
+    MutagenSessionInfo,
 )
 from .installs import (
     SWITCH_PLAN_CODEC,
@@ -213,6 +216,7 @@ __all__ = [
     "FolderResolution",
     "FolderReview",
     "FolderSide",
+    "FolderSource",
     "FolderState",
     "FoldersChange",
     "FreezeState",
@@ -257,6 +261,8 @@ __all__ = [
     "MachineProgress",
     "MachineRunOutcome",
     "MachinesChange",
+    "MutagenInfo",
+    "MutagenSessionInfo",
     "PinnedSession",
     "ProcessStartSpec",
     "PublicKeyFile",

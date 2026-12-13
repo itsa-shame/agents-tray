@@ -9,15 +9,16 @@ public struct SettingsNode: Sendable, Hashable {
     public let isGroup: Bool
 }
 
-/// The settings tree, like an IDE's: sections with pages under them, in navigation order. Pages macOS lacks (the
-/// terminal ones) are left out, and the shortcuts page where global shortcuts are not offered.
+/// The settings tree, like an IDE's: sections with pages under them, in navigation order. A page with settings of its
+/// own can have pages under it too (Machines). Pages macOS lacks (the terminal ones) are left out, and the shortcuts
+/// page where global shortcuts are not offered.
 public enum SettingsTree {
     private static let definitions: [(page: SettingsPage, parent: SettingsPage?, isGroup: Bool)] = [
         (.appearance, nil, true), (.language, .appearance, false), (.tiles, .appearance, false),
         (.system, .appearance, false),
         (.agents, nil, true), (.subscriptions, .agents, false), (.versions, .agents, false),
         (.configurations, .agents, false),
-        (.machines, nil, false),
+        (.machines, nil, false), (.folderSync, .machines, false), (.mutagen, .machines, false),
         (.launch, nil, true), (.method, .launch, false), (.folders, .launch, false),
         (.history, nil, false), (.shortcuts, nil, false)
     ]
@@ -60,6 +61,8 @@ public enum SettingsTree {
         case .versions: t.settingsVersions
         case .configurations: t.settingsConfigurations
         case .machines: t.settingsMachines
+        case .folderSync: t.settingsFolderSync
+        case .mutagen: t.settingsMutagen
         case .launch: t.settingsLaunch
         case .method: t.settingsMethod
         case .folders: t.settingsFolders
@@ -84,6 +87,8 @@ public enum SettingsKey {
     public static let configurations = "configurations"
     public static let methods = "methods"
     public static let machines = "machines"
+    public static let folderSync = "folderSync"
+    public static let mutagen = "mutagen"
 
     public static func agent(_ id: String) -> String { "agent:" + id }
     public static func tile(_ id: String) -> String { "tile:" + id }
@@ -115,8 +120,11 @@ public enum SettingsSearch {
 
         let hits = index.filter { entry in terms.allSatisfy { fold(entry.text).contains($0) } }
         let hitPages = Set(hits.map(\.page))
+        // A section that matched brings its pages (a page with pages under it, like Machines, does not: each of them
+        // has settings of its own to match by); every hit brings the sections above it.
+        let sections = Set(nodes.filter { $0.isGroup && hitPages.contains($0.page) }.map(\.page))
         let found = Set(all.filter { page in
-            hitPages.contains(page) || SettingsTree.ancestors(nodes, page).contains(where: hitPages.contains)
+            hitPages.contains(page) || SettingsTree.ancestors(nodes, page).contains(where: sections.contains)
         })
         let kept = found.union(found.flatMap { SettingsTree.ancestors(nodes, $0) })
         return SettingsMatch(pages: all.filter(kept.contains), hits: all.filter(found.contains),
@@ -159,7 +167,15 @@ public enum SettingsSearch {
             }
         case .machines:
             add(SettingsKey.machines) {
-                "\($0.machinesField) \($0.machinesHelp) \($0.addMachine) \($0.cleanMachine) \($0.updateMachine) \($0.machineFoldersField) \($0.searchWordsMachines)"
+                "\($0.machinesField) \($0.machinesHelp) \($0.addMachine) \($0.cleanMachine) \($0.updateMachine) \($0.searchWordsMachines)"
+            }
+        case .folderSync:
+            add(SettingsKey.folderSync) {
+                "\($0.machineFoldersField) \($0.machineFoldersHelp) \($0.addFolderMapping) \($0.unmapFolder) \($0.exchangeNow) \($0.conflictsField) \($0.ignoresField) \($0.searchWordsFolderSync)"
+            }
+        case .mutagen:
+            add(SettingsKey.mutagen) {
+                "\($0.mutagenHelp) \($0.mutagenSessionsField) \($0.mutagenDaemonField) \($0.searchWordsMutagen)"
             }
         case .method:
             add(SettingsKey.methods) {
@@ -216,7 +232,9 @@ extension SettingsDraft {
             launch: launch == config.launchConfigs ? nil : launch,
             terminalApp: terminalApp.flatMap { $0.app == config.terminalApp ? nil : $0 },
             methods: methods == config.launchMethods ? nil : methods,
-            stop: stop == config.stopAction ? nil : stop)
+            stop: stop == config.stopAction ? nil : stop,
+            hidden: hidden.flatMap { HiddenFolders.equal($0, config.hiddenFolders) ? nil : $0 },
+            telemetry: telemetry.flatMap { TelemetrySwitches.equal($0, config.telemetry) ? nil : $0 })
     }
 
     /// A tile's look as the settings show it: the drafted one, else the saved one.

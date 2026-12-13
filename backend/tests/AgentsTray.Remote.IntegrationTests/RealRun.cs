@@ -160,13 +160,12 @@ internal sealed partial class RealRun
         Assert.Contains($"700 agents-tray {Home}/.local/share/AgentsTray\n", said);
 
         await using var link = await Connector(machine).ConnectAsync(machine);
-        Assert.Equal($"{Home}/.local/share/AgentsTray", link.Backend.State.Info.DataDir);
-        var sessions = await link.Backend.Sessions.ScanAsync(new SessionsQuery(false));
+        var sessions = await link.Host.Scans.ScanAsync(new SessionsQuery(false), CancellationToken.None);
         Assert.Null(sessions.Error);
         _log.Line($"relay: hello passed the build check ({machine.KnownBuild}), {sessions.Sessions.Count} sessions");
         foreach (var agent in _agents)
         {
-            var installs = await link.Backend.Installations.ScanAsync(null, agent);
+            var installs = await link.Host.Installations.ScanAsync(agent, CancellationToken.None);
             _log.Line($"relay: {agent} installs: " +
                       string.Join(", ", installs.Installs.Select(item => $"{item.Method} {item.Executable} {item.Version}")) +
                       $"; on PATH: {installs.OnPath}");
@@ -186,9 +185,9 @@ internal sealed partial class RealRun
         Assert.Equal("0.9.0+old", older.Existing!.Build);
 
         await using var link = await Connector(machine).ConnectAsync(machine);
-        await link.Backend.Sessions.ScanAsync(new SessionsQuery(false));
+        await link.Host.Scans.ScanAsync(new SessionsQuery(false), CancellationToken.None);
         var oldBackend = (await _server.RunAsync(
-            "for p in /proc/[0-9]*; do case \"$(readlink $p/exe 2>/dev/null)\" in */0.9.0+old/agents-tray-backend) echo ${p#/proc/};; esac; done")).Trim();
+            "for p in /proc/[0-9]*; do case \"$(readlink $p/exe 2>/dev/null)\" in */0.9.0+old/agents-tray-server) echo ${p#/proc/};; esac; done")).Trim();
         _log.Line($"the old build's backend: pid {oldBackend}");
         Assert.NotEqual("", oldBackend);
 

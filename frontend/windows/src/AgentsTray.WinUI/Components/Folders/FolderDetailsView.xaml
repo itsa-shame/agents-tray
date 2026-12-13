@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <!--
-  The selected mapping under Settings › Machines' folders (FolderDetailsViewModel): its state (and a bar while the first
-  copy goes on), the copy's path, the line endings and the last history sync; Sync now, Open folder and "Stop keeping in
-  step…"; the conflicts and the branches that moved on both sides, each with "Keep this computer's" and "Keep the
-  server's"; the problems worded with their raw detail; the own patterns (editable, Save patterns) and git's rules.
+  The selected mapping on Settings › Machines › Folder sync (FolderDetailsViewModel): its state (and a bar while the
+  first copy goes on) with Sync now and Open folder; its facts (the copy's path, when the files were last synchronized
+  and from which side, when the git history last moved and from which side, the line endings); the conflicts and the
+  branches that moved on both sides, each with "Keep this computer's" and "Keep the server's"; the problems worded
+  with their raw detail; the own patterns (editable, Save patterns) and git's rules.
 -->
 <UserControl x:Class="AgentsTray.WinUI.Components.Folders.FolderDetailsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -25,8 +26,6 @@
                 <controls:Meter Percent="{x:Bind controls:Ui.OrZero(ViewModel.Percent), Mode=OneWay}"
                                 Visibility="{x:Bind ViewModel.HasPercent, Mode=OneWay}" Fill="{StaticResource AccentFillBrush}"
                                 Margin="0,4,0,4" />
-                <TextBlock Text="{x:Bind ViewModel.Facts, Mode=OneWay}" Style="{StaticResource TypeWrap}" IsTextSelectionEnabled="True"
-                           AutomationProperties.AutomationId="folder-facts" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
                 <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="folder-exchange"
@@ -35,6 +34,35 @@
                                      Command="{x:Bind ViewModel.OpenLocalCommand}"
                                      ToolTipService.ToolTip="{x:Bind ViewModel.T.OpenFolder, Mode=OneWay}" />
             </StackPanel>
+        </Grid>
+
+        <!-- The facts: where the copy is, when the files and the history last moved and from which side. -->
+        <Grid ColumnSpacing="{StaticResource FormLabelSpacing}" RowSpacing="4" Margin="{StaticResource SettingsFormMargin}"
+              AutomationProperties.AutomationId="folder-facts">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Text="{x:Bind ViewModel.T.FolderCopyField, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
+            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.ServerFolder, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       IsTextSelectionEnabled="True" AutomationProperties.AutomationId="folder-copy" />
+            <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.T.FolderFilesField, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.FilesText, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       AutomationProperties.AutomationId="folder-files" />
+            <TextBlock Grid.Row="2" Text="{x:Bind ViewModel.T.FolderHistoryField, Mode=OneWay}" Style="{StaticResource TypeCaption}" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind ViewModel.HistoryText, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       AutomationProperties.AutomationId="folder-history" />
+            <TextBlock Grid.Row="3" Text="{x:Bind ViewModel.T.FolderLineEndingsField, Mode=OneWay}" Style="{StaticResource TypeCaption}"
+                       Visibility="{x:Bind ViewModel.HasLineEndings, Mode=OneWay}" />
+            <TextBlock Grid.Row="3" Grid.Column="1" Text="{x:Bind ViewModel.LineEndingsText, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                       Visibility="{x:Bind ViewModel.HasLineEndings, Mode=OneWay}"
+                       AutomationProperties.AutomationId="folder-line-endings" />
         </Grid>
 
         <!-- Conflicts and diverged branches: keep one side, the other's version moved aside. -->

@@ -89,10 +89,12 @@ internal sealed partial class TrayController : ICardHost, ITrayState
     public DispatcherQueue Dispatcher { get; }
 
     /// <summary>
-    ///     A picker belongs to the Add machine window while it is the active one (its key file), else to the settings
-    ///     window while it is open, else to the card.
+    ///     A picker belongs to the Add machine or Add subscription window while it is the active one (a new server's key
+    ///     file), else to the settings window while it is open, else to the card.
     /// </summary>
-    public Window? PickerOwner => _addMachineWindow is { IsActive: true } add ? add : _settingsWindow ?? (Window?)_card;
+    public Window? PickerOwner => _addMachineWindow is { IsActive: true } add ? add
+        : _addSubscriptionWindow is { IsActive: true } subscription ? subscription
+        : _settingsWindow ?? (Window?)_card;
 
     /// <summary>The card showed or hid (<c>card-shown</c>, <c>card-hidden</c>): the test engine journals it.</summary>
     public event EventHandler<string>? WindowEvent;
@@ -192,7 +194,8 @@ internal sealed partial class TrayController : ICardHost, ITrayState
         _hiddenAtUtc = DateTime.UtcNow;
         _card.Hide();
         WindowEvent?.Invoke(this, "card-hidden");
-        SetRefreshInterval(ClosedRefresh);
+        // The Add subscription window waits for scans (an install, a sign-in) as an open card does.
+        SetRefreshInterval(_addSubscriptionWindow is null ? ClosedRefresh : OpenRefresh);
     }
 
     public void Exit()
@@ -225,20 +228,17 @@ internal sealed partial class TrayController : ICardHost, ITrayState
 
     private void OnDeactivated()
     {
-        if (_cardVisible && _holds == 0 && !_viewModel.Adding && !_options.IsScreenshotRun)
+        if (_cardVisible && _holds == 0 && !_options.IsScreenshotRun)
         {
             _logger.LogInformation("card: hidden, it lost the focus");
             HideCard();
         }
     }
 
-    /// <summary>Esc: closes the add panel first, else hides the card.</summary>
+    /// <summary>Esc hides the card.</summary>
     private void OnDismissed()
     {
-        if (_viewModel.Adding)
-            _viewModel.CloseAdd();
-        else
-            HideCard();
+        HideCard();
     }
 
     private void ToggleCard()
@@ -265,12 +265,14 @@ internal sealed partial class TrayController : ICardHost, ITrayState
     {
         if (_last is not null) _viewModel.Apply(_last, _state);
 
+        ShowFactsToAddSubscription();
         UpdateTrayIcon(true);
         ApplyHotkeys();
         if (_card is not null) _card.Title = _state.Texts.AppTitle;
         if (_historyWindow is not null) _historyWindow.Title = _state.Texts.SearchSessions;
         RenameSettingsWindow();
         RetextMachineWindows();
+        RetextAddSubscription();
         await RefreshAsync();
     }
 
@@ -285,6 +287,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
                 CardViewModel.RecentSessionCount, CardViewModel.RecentFolderCount));
             _last = snapshot;
             _viewModel.Apply(snapshot, _state);
+            ShowFactsToAddSubscription();
             UpdateTrayIcon(false);
             ResizeLater();
         }
@@ -326,13 +329,7 @@ internal sealed partial class TrayController : ICardHost, ITrayState
         }
 
         _shell.ShowTrayMenu(TrayMenus.Build(_state, folders, _last?.Installed ?? [AgentKind.Claude], _actions,
-            ShowAddAccount, ShowSettings, Exit, null));
-    }
-
-    private void ShowAddAccount()
-    {
-        ShowCard();
-        _viewModel.StartAddCommand.Execute(null);
+            OpenAddSubscriptionWindow, ShowSettings, Exit, null));
     }
 
     /// <summary>The card's height: what its content wants at its width, within the screen.</summary>

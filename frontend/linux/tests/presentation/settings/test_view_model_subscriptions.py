@@ -198,25 +198,6 @@ def test_codex_signs_in_first_then_adds_subscriptions_in_folders() -> None:
     run(scenario)
 
 
-def test_the_card_s_plus_opens_the_folder_form_on_the_agents_page() -> None:
-    async def scenario() -> None:
-        opened = open_settings()
-        show(opened, tiles=(MAIN, CODEX), installed=(AgentKind.CLAUDE, AgentKind.CODEX))
-        view_model = opened.view_model
-
-        view_model.begin_add_folder(AgentKind.CODEX)
-        await settle()
-
-        assert view_model.is_subscriptions_page
-        assert view_model.selected_agent_type == AgentKind.CODEX
-        assert view_model.show_folder_add_form
-        assert view_model.add_folder.has_no_choices
-        view_model.add_folder.cancel()
-        assert not view_model.show_folder_add_form
-
-    run(scenario)
-
-
 def test_a_search_hit_under_another_agent_type_shows_that_type() -> None:
     async def scenario() -> None:
         opened = open_settings()

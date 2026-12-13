@@ -30,13 +30,13 @@ public sealed class BackendLifetimeTests
     }
 
     [Fact]
-    public void The_server_switch_is_read_beside_the_others()
+    public void The_switches_are_read_in_any_order()
     {
-        var options = HostOptions.Parse(["--server", "--instance", "backend"]);
+        var options = HostOptions.Parse(["--demo", "--instance", "backend"]);
 
-        Assert.True(options.Server);
-        Assert.False(options.Demo);
+        Assert.True(options.Demo);
         Assert.Equal(Path.GetFullPath("backend"), options.InstanceDir);
-        Assert.False(HostOptions.Parse([]).Server);
+        Assert.Null(options.CliPath);
+        Assert.False(HostOptions.Parse([]).Demo);
     }
 }

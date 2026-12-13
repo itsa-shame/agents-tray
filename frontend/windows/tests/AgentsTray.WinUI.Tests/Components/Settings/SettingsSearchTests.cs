@@ -158,10 +158,16 @@ public class SettingsSearchTests
     {
         var match = Find("folders");
 
-        // The history's project folders say "folders" too, and so do a server's folders on the Machines page.
-        Assert.Equal([SettingsPageId.Machines, SettingsPageId.Launch, SettingsPageId.Folders, SettingsPageId.History],
-            match.Pages);
-        Assert.Equal([SettingsPageId.Machines, SettingsPageId.Folders, SettingsPageId.History], match.Hits);
+        // The history's project folders say "folders" too, and so do the pages about the servers' folders under
+        // Machines (Machines itself is kept as the page above them, without being a hit).
+        Assert.Equal(
+        [
+            SettingsPageId.Machines, SettingsPageId.FolderSync, SettingsPageId.Mutagen, SettingsPageId.Launch,
+            SettingsPageId.Folders, SettingsPageId.History
+        ], match.Pages);
+        Assert.Equal(
+            [SettingsPageId.FolderSync, SettingsPageId.Mutagen, SettingsPageId.Folders, SettingsPageId.History],
+            match.Hits);
     }
 
     [Fact]
@@ -188,7 +194,11 @@ public class SettingsSearchTests
     public void Server_words_find_the_machines_page_in_either_language()
     {
         Assert.Equal([SettingsPageId.Machines], Find("ssh").Hits);
-        Assert.Equal([SettingsPageId.Machines], Find("сервер").Hits);
+        Assert.Contains(SettingsPageId.Machines, Find("сервер").Hits);
+        // A page that matched does not bring the pages under it, as a section does.
+        Assert.Equal([SettingsPageId.Machines], Find("debian").Hits);
+        Assert.Equal([SettingsPageId.Mutagen], Find("mutagen").Hits);
+        Assert.Equal([SettingsPageId.FolderSync], Find("конфликты").Hits);
         Assert.Contains(SettingsPageId.Machines, Find("машины").Hits);
     }
 }

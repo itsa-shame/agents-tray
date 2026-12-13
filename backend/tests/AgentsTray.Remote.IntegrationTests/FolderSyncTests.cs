@@ -22,9 +22,8 @@ namespace AgentsTray.Remote.IntegrationTests;
 ///     arriving after its turn, then the machine removed or cleaned with every mapping.
 /// </summary>
 [Trait("Needs", "Docker")]
-[Collection(ServerCollection.Name)]
 [SupportedOSPlatform("windows")]
-public sealed class FolderSyncTests(ServerPackage package, ITestOutputHelper output)
+public sealed class FolderSyncTests(ServerPackage package, ITestOutputHelper output) : IClassFixture<ServerPackage>
 {
     /// <summary>A change here or there reaches the other side within this (Mutagen's 10 s poll of a Linux side included).</summary>
     private static readonly TimeSpan EditBound = TimeSpan.FromSeconds(20);
@@ -64,7 +63,10 @@ public sealed class FolderSyncTests(ServerPackage package, ITestOutputHelper out
             // The restarted backend serves another channel (see RestartedAsync): no local runner after this point.
             backend = await RestartedAsync(backend, local, loggers, machine, site);
             await LineEndingsAsync(backend, server, machine, local);
+            // Removal (not cleaning) runs the way stale sessions were once left: no link, no daemon in this backend.
+            if (!cleanAtEnd) backend = await RestartedOfflineAsync(backend, local, loggers, server);
             await EndAsync(backend, new SetupDriver(backend, server, password, output), machine, site, cleanAtEnd);
+            if (!cleanAtEnd) await server.UnpauseAsync();
         }
         finally
         {
@@ -86,6 +88,9 @@ public sealed class FolderSyncTests(ServerPackage package, ITestOutputHelper out
         output.WriteLine($"first pass and first exchange: {watch.Elapsed.TotalSeconds:0.0} s");
 
         Assert.True(state.Repository);
+        // The first pass only copies to the new copy: it is told as this computer's, with its time.
+        var first = await site.UntilAsync(s => s.SyncedAt is not null, FolderDriver.Wait);
+        Assert.Equal(FolderSource.Local, first.SyncedFrom);
         Assert.Equal("300", (await site.OnServerAsync("find src -type f | wc -l")).Trim());
         Assert.False(await site.ServerHasAsync("bin/app.dll"));
         Assert.False(await site.ServerHasAsync(".env"));
@@ -109,6 +114,9 @@ public sealed class FolderSyncTests(ServerPackage package, ITestOutputHelper out
         var here = await FolderDriver.EventuallyAsync(() => Task.FromResult(site.Repo.Has("src/new-there.txt")), EditBound,
             "a file made there reaching here");
         output.WriteLine($"edits: here → there {there.TotalMilliseconds:0} ms, there → here {here.TotalMilliseconds:0} ms");
+        // What this computer received names the server as the source (Mutagen's staging folder here got the file).
+        var fromServer = await site.UntilAsync(s => s.SyncedFrom == FolderSource.Server, FolderDriver.Wait);
+        Assert.NotNull(fromServer.SyncedAt);
 
         await site.ExchangeAsync();
         Assert.False(site.Repo.Has("bin/linux.out"));
@@ -122,6 +130,8 @@ public sealed class FolderSyncTests(ServerPackage package, ITestOutputHelper out
         site.Repo.Write("dist/bundle.js", "built here\n");
         site.Repo.Write("src/after-rule.txt", "synchronized\n");
         await FolderDriver.EventuallyAsync(() => site.ServerHasAsync("src/after-rule.txt"), EditBound, "a file after the rule");
+        var fromHere = await site.UntilAsync(s => s.SyncedFrom == FolderSource.Local, FolderDriver.Wait);
+        Assert.True(fromHere.SyncedAt >= fromServer.SyncedAt);
         await site.ExchangeAsync();
         Assert.False(await site.ServerHasAsync("dist/bundle.js"));
     }
@@ -133,11 +143,14 @@ public sealed class FolderSyncTests(ServerPackage package, ITestOutputHelper out
         await site.ExchangeAsync();
         Assert.Equal(here, (await site.ServerGitAsync("rev-parse HEAD")).Trim());
         Assert.Empty(await site.ServerStatusAsync());
+        Assert.Equal(FolderSource.Local, (await site.UntilAsync(s => s.HistoryMovedAt is not null, FolderDriver.Wait))
+            .HistoryMovedFrom);
 
         await site.OnServerAsync("echo agent > src/agent.txt && git -c core.hooksPath=/dev/null add -A && " +
                                  "git -c core.hooksPath=/dev/null commit -q -m \"made there\"");
         await site.ExchangeAsync();
         Assert.Equal("made there", site.Repo.Git("log", "-1", "--format=%s").Trim());
+        await site.UntilAsync(s => s.HistoryMovedFrom == FolderSource.Server, FolderDriver.Wait);
         await FolderDriver.EventuallyAsync(() => Task.FromResult(site.Repo.Status().Count == 0), EditBound,
             "a clean status here after the server's commit");
         Assert.Empty(await site.ServerStatusAsync());
@@ -176,6 +189,8 @@ public sealed class FolderSyncTests(ServerPackage package, ITestOutputHelper out
 
         state = await site.ResolveAsync(new FolderResolution(FolderKeep.Local) { Ref = "refs/heads/main" });
         Assert.DoesNotContain(state.Problems, problem => problem.Kind == FolderProblemKind.Diverged);
+        // The side kept is where the history came from last: this computer's main went to the server.
+        Assert.Equal(FolderSource.Local, state.HistoryMovedFrom);
         Assert.Equal(here, (await site.ServerGitAsync("rev-parse main")).Trim());
         Assert.Contains(there, await site.ServerGitAsync("for-each-ref --format=\"%(objectname)\" refs/agents-tray/kept/"));
         // The server's commit is no longer on main; its file stays, untracked, on both sides (nothing is lost).
@@ -257,10 +272,34 @@ public sealed class FolderSyncTests(ServerPackage package, ITestOutputHelper out
         var again = new FolderDriver(restarted, site.Server, machine.Id, site.Repo, output);
         again.UseCopy(site.Copy);
         await again.InStepAsync();
+        // The daemon resumed each mapping's own session: no second one of its name was made next to it.
+        await FolderDriver.EventuallyAsync(async () => (await restarted.Client.Folders.ListAsync())
+            .All(state => state.Activity == FolderActivity.InStep), FolderDriver.Wait, "every mapping in step again");
+        Assert.Equal((await restarted.Client.Folders.ListAsync()).Count,
+            Directory.GetFiles(Path.Combine(restarted.DataDir, "mutagen", "data", "sessions")).Length);
         site.Repo.Write("src/after-restart.txt", "after the restart\n");
         await FolderDriver.EventuallyAsync(() => again.ServerHasAsync("src/after-restart.txt"), EditBound,
             "a change after the backend's restart");
         return restarted;
+    }
+
+    /// <summary>
+    ///     The backend restarted while the server is frozen: no link, so no mapping starts Mutagen's daemon in it, while the
+    ///     data folder still holds the sessions. A machine removed now must end them all the same (a left session resumed
+    ///     later against a new empty copy once emptied a local folder).
+    /// </summary>
+    private async Task<TestBackend> RestartedOfflineAsync(TestBackend backend, TempDir local, ILoggerFactory loggers,
+        SetupServer server)
+    {
+        await server.PauseAsync();
+        await backend.DisposeAsync();
+        var offline = await TestBackend.StartAsync(local, package.Archives, loggers, "backend-offline");
+        await FolderDriver.EventuallyAsync(async () => (await offline.Client.Folders.ListAsync()).Count > 0 &&
+                                                       (await offline.Client.Folders.ListAsync()).All(state =>
+                                                           state.Activity == FolderActivity.Paused),
+            FolderDriver.Wait, "the mappings to wait for the link");
+        Assert.NotEmpty(Directory.GetFiles(Path.Combine(offline.DataDir, "mutagen", "data", "sessions")));
+        return offline;
     }
 
     /// <summary>A CRLF working tree: kept (the copy's git converts) or switched to LF (refused with uncommitted changes).</summary>

@@ -17,13 +17,13 @@ namespace AgentsTray.WinUI.Common.Shell;
 
 /// <summary>
 ///     <c>--screenshots</c>' remote agents (docs/remote-agents/ui.md): made-up servers laid over the demo backend
-///     (<see cref="DemoMachines" />), then the card with a server's tiles and sessions, Settings › Machines, the
-///     Subscriptions page on a server, each step of the Add machine window (with a server part there already and a failed
+///     (<see cref="DemoMachines" />), then the card with a server's tiles and sessions, Settings › Machines with its
+///     Folder sync and Mutagen pages, the Subscriptions page on a server, each step of the Add machine window (with a server part there already and a failed
 ///     step), the Clean window and a folder's review, into <c>remote-*.png</c>. Afterwards the card shows the demo again.
 /// </summary>
 internal sealed partial class TrayController
 {
-    /// <summary>The settings window tall enough for the whole Machines page with a folder's details.</summary>
+    /// <summary>The settings window tall enough for the whole Folder sync page with a folder's details.</summary>
     private static readonly Size TallSettings = new(820, 1320);
 
     /// <param name="full">Every screen (the dark run); else only the card, the page and the run (light) or the texts' (Russian).</param>
@@ -44,6 +44,7 @@ internal sealed partial class TrayController
         }
 
         SelectTileKey("main");
+        await CaptureAddSubscriptionAsync(folder, name, full, machines, DemoMachines.Scan(_last!, now));
         await CaptureMachinesPageAsync(folder, name, full);
         await CaptureAddMachineAsync(folder, name, full);
         if (full || name == "ru")
@@ -77,12 +78,20 @@ internal sealed partial class TrayController
     private async Task CaptureMachinesPageAsync(string folder, string name, bool full)
     {
         _viewModel.OpenSettings();
-        _viewModel.Settings.ShowFolder(DemoMachines.BuildId, DemoMachines.Api);
-        _settingsWindow!.ShowForCapture(TallSettings);
+        _viewModel.Settings.ShowPage(SettingsPageId.Machines, DemoMachines.BuildId);
+        _settingsWindow!.ShowForCapture(Components.Settings.SettingsView.WindowSize);
         await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"remote-machines-{name}.png"));
+        _viewModel.Settings.ShowFolder(DemoMachines.BuildId, DemoMachines.Api);
+        _settingsWindow.ShowForCapture(TallSettings);
+        await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"remote-folders-{name}.png"));
+        _settingsWindow.ShowForCapture(Components.Settings.SettingsView.WindowSize);
+        _viewModel.Settings.ShowPage(SettingsPageId.Mutagen, null);
+        // After the page's own read of the demo backend, which has no sessions.
+        await _viewModel.Settings.Mutagen.ReadAsync();
+        _viewModel.Settings.Mutagen.Show(DemoMachines.Mutagen(_state.Info.DataDir));
+        await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"remote-mutagen-{name}.png"));
         if (full)
         {
-            _settingsWindow.ShowForCapture(Components.Settings.SettingsView.WindowSize);
             _viewModel.Settings.ShowPage(SettingsPageId.Machines, DemoMachines.LabId);
             await CapturePanelAsync(() => _settingsView, Path.Combine(folder, $"remote-machines-unreachable-{name}.png"));
             _viewModel.Settings.ShowPage(SettingsPageId.Subscriptions, DemoMachines.BuildId);

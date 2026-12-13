@@ -1,7 +1,8 @@
 import AgentsTrayProtocol
 import Foundation
 
-/// The settings' machines (docs/remote-agents/ui.md): the Machines page (`machinesPage`), and the machine select the
+/// The settings' machines (docs/remote-agents/ui.md): the Machines page (`machinesPage`) with the pages under it
+/// (`folderSync`: the servers' folders; `mutagen`: the tool that keeps their files in step), and the machine select the
 /// Subscriptions and Installations pages show once a server is stored ("This computer (host)", then each server by its
 /// name). A server's subscriptions and installs live there (decision 4): those pages ask the backend about the machine
 /// shown; while it is not connected they say why (the Windows client's SettingsViewModel.Machines).
@@ -23,6 +24,8 @@ extension SettingsModel {
     public func showMachines(_ machines: [Machine]) {
         allMachines = machines
         machinesPage.showMachines(machines)
+        folderSync.showMachines(machines)
+        mutagen.showMachines(machines)
         updateSubscriptions()
         if selectedPage == .versions { refreshVersions(force: false) }
         updateVersions()
@@ -30,34 +33,32 @@ extension SettingsModel {
 
     /// The folder mappings as `folders.list` / `folders.changed` gave them.
     public func showFolders(_ folders: [FolderState]) {
-        machinesPage.showFolders(folders)
+        folderSync.showFolders(folders)
     }
 
     /// The settings open on `page` with `machineId` chosen there: the Subscriptions or Installations page shows that
-    /// machine, the Machines page selects it.
+    /// machine, the Machines page selects it, the Folder sync page shows its folders.
     public func showPage(_ page: SettingsPage, machineId: String?) {
         switch page {
         case .subscriptions: chooseSubscriptionsMachine(machineId ?? MachineIds.local)
         case .versions: chooseVersionMachine(machineId ?? MachineIds.local)
         case .machines: if let machineId { machinesPage.select(machineId) }
+        case .folderSync: if let machineId { folderSync.select(machineId) }
         default: break
         }
         select(page)
     }
 
-    /// The Machines page on one of a server's folders (a session's Resolve).
+    /// The Folder sync page on one of a server's folders (a session's Resolve).
     public func showFolder(machineId: String, localFolder: String) {
-        machinesPage.showFolder(machineId: machineId, localFolder: localFolder)
-        select(.machines)
+        folderSync.showFolder(machineId: machineId, localFolder: localFolder)
+        select(.folderSync)
     }
 
     /// A server that is not connected: "build box is not connected: unreachable" and why; "" otherwise.
     func machineNote(_ machineId: String?) -> String {
-        guard let machineId, let server = servers.first(where: { $0.id == machineId }),
-              !MachineStates.isAvailable(server)
-        else { return "" }
-        let note = MachineStates.unavailableText(server, texts)
-        return MachineStates.problemText(server, texts).map { "\(note). \($0)" } ?? note
+        guard let machineId, let server = servers.first(where: { $0.id == machineId }) else { return "" }
+        return MachineStates.note(server, texts)
     }
 
     /// A stored server's id, nil for this computer or a server no longer stored.

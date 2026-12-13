@@ -43,6 +43,10 @@ internal sealed class UnitOfWork : IUnitOfWork
 
     public IFolderMappingRepository FolderMappings { get; }
 
+    public IHiddenFolderRepository HiddenFolders { get; }
+
+    public ITelemetryAllowanceRepository TelemetryAllowed { get; }
+
     private readonly AppDbContext _context;
 
     public UnitOfWork(AppDbContext context)
@@ -62,6 +66,8 @@ internal sealed class UnitOfWork : IUnitOfWork
         DefaultAccounts = new DefaultAccountRepository(context);
         Machines = new MachineRepository(context);
         FolderMappings = new FolderMappingRepository(context);
+        HiddenFolders = new HiddenFolderRepository(context);
+        TelemetryAllowed = new TelemetryAllowanceRepository(context);
     }
 
     public void Dispose()

@@ -91,6 +91,12 @@ struct MachineTextsTests {
         #expect(SettingsSearch.match(nodes, index, query: "ssh").hits.contains(.machines))
         #expect(SettingsSearch.match(nodes, index, query: "сервер").hits.contains(.machines))
         #expect(SettingsTree.path(nodes, .machines) == [.machines])
+        // The pages under Machines: their own words find them, a hit on Machines does not bring them.
+        #expect(SettingsTree.path(nodes, .folderSync) == [.machines, .folderSync])
+        #expect(SettingsSearch.match(nodes, index, query: "debian").hits == [.machines])
+        #expect(SettingsSearch.match(nodes, index, query: "mutagen").hits == [.mutagen])
+        #expect(SettingsSearch.match(nodes, index, query: "конфликты").hits == [.folderSync])
+        #expect(SettingsSearch.match(nodes, index, query: "конфликты").pages == [.machines, .folderSync])
         #expect(nodes.map(\.page).firstIndex(of: .machines) == nodes.map(\.page).firstIndex(of: .configurations).map { $0 + 1 })
     }
 

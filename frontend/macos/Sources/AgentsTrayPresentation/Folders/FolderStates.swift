@@ -76,11 +76,6 @@ public enum FolderStates {
         folder.activity == .preparing || folder.activity == .firstPass
     }
 
-    /// "history synced 2m ago"; nil before the first exchange.
-    public static func exchangedText(_ folder: FolderState, _ texts: Texts, now: Date) -> String? {
-        folder.exchangedAt.map { Texts.format(texts.historyExchanged, Formatting.duration(from: $0, to: now, texts)) }
-    }
-
     private static func clamp(_ value: Double) -> Double {
         min(max(value, 0), 100)
     }

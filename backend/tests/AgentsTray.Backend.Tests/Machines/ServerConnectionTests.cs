@@ -11,16 +11,16 @@ namespace AgentsTray.Backend.Tests.Machines;
 public sealed class ServerConnectionTests
 {
     [Fact]
-    public void A_server_backend_of_this_protocol_and_build_is_one_to_talk_to()
+    public void A_server_part_of_this_machine_protocol_and_build_is_one_to_talk_to()
     {
-        Assert.Null(SshRelayConnector.Mismatch(Welcome(BackendProtocol.Version, BackendBuild.Current)));
+        Assert.Null(SshRelayConnector.Mismatch(MachineProtocol.Version, BackendBuild.Current));
     }
 
     [Fact]
     public void Another_protocol_or_build_needs_the_server_part_updated()
     {
-        var protocol = SshRelayConnector.Mismatch(Welcome(BackendProtocol.Version - 1, BackendBuild.Current));
-        var build = SshRelayConnector.Mismatch(Welcome(BackendProtocol.Version, "0.0.1+0000000"));
+        var protocol = SshRelayConnector.Mismatch(MachineProtocol.Version + 1, BackendBuild.Current);
+        var build = SshRelayConnector.Mismatch(MachineProtocol.Version, "0.0.1+0000000");
 
         Assert.Equal(ServerProblem.OtherProtocol, protocol?.Problem);
         Assert.Equal(ServerProblem.OtherBuild, build?.Problem);

@@ -11,6 +11,13 @@ mappings (the review, the first copy, conflicts), connection states, update, cle
   made for the run: `sudo useradd -m -s /bin/bash -G sudo <login>` and a random password; removed after the run).
   The server must not carry another tray's server part (no account `agents-tray`). Note its state first (accounts,
   `dpkg -l | wc -l`, `/etc/sudoers.d`, `/usr/local/lib`): REM-23 compares.
+
+  A quick server without a virtual machine: `scripts\test-server.ps1` starts a new Ubuntu 24.04 container in Docker
+  (`-Base debian:12-slim` and others) with SSH on `127.0.0.1:2222`, a login `admin` in the sudo group and a new random
+  password, and prints them with the host key's fingerprint; each run replaces the previous one, `-Remove` deletes it.
+  It has no systemd: the setup reports linger as unavailable and starts its jobs without `systemd-run`, so the cases
+  about systemd and logind still need a real machine. It runs without Docker's seccomp profile, which would refuse the
+  namespaces of Codex's sandbox (bubblewrap).
 - **set-up server**: the server set up by REM-07 and connected (Settings › Machines says **connected**).
 - **repo**: `<work>\remote-repo`, a small git repository with a `.gitignore` (`bin/`, `.env`), a `bin\app.dll`, a `.env`
   and a few text files with CRLF endings (Git for Windows' default `core.autocrlf=true`), all committed.
@@ -51,6 +58,11 @@ is played). What stays for a person is what only a real server, a real terminal 
 | REM-23 | ✅ `clean` | the real server's snapshot (accounts, packages, sudoers.d) |
 | REM-24 | ✅ `machines-page` | — |
 | REM-25 | ✅ `language` (Russian on the main path) | themes, 150 %, text cut or overlapping |
+| REM-26 | ✅ `add-subscription`: the server's row, the install path, Claude's form there | adding the token there: macOS and Linux only (real server backend; skipped on Windows) |
+| REM-27 | ✅ `add-subscription` | a real server's setup through the window |
+| REM-28 | — | all of it: a real server, the agents' own requests |
+| REM-29 | ✅ `folders` (REM-18's test): the row's and the details' time and side after edits both ways, the history's side after a branch kept | each side told apart on a real server, the marks after a restart |
+| REM-30 | ✅ `folders` (REM-18's test): the version, the daemon, the folder's session | a real Mutagen; the page without a mapping |
 
 ## Settings › Machines
 
@@ -316,7 +328,8 @@ is played). What stays for a person is what only a real server, a real terminal 
 1. Edit `README.md` here; on the server (`ssh` as the tray does: `ssh -F <data>\ssh\config agents-tray-build-box`) read it.
 2. Stop the server's sync agent (`pkill -STOP -f '[m]utagen-agent'`), change `conflict.txt` on both sides
    differently, resume it (`pkill -CONT …`).
-3. Settings › Machines › build box: select the folder. Click **Keep this computer's** on the conflict.
+3. Settings › Machines › Folder sync (or **Folders on build box** on Machines › build box): select the folder.
+   Click **Keep this computer's** on the conflict.
 4. Commit here and, differently, in the copy on the server on the same branch; click **Sync now**; resolve the branch
    with **Keep the server's**.
 
@@ -412,12 +425,110 @@ REM-09).
 - The machine, its tiles, its sessions and its folders leave the tray; on the server the `agents-tray` account and the
   copies stay (clean them with REM-23's Add machine route).
 
+## Add subscription with servers
+
+### REM-26 · A stored server in the Add subscription window
+`P2` · `account` `config`
+
+**Needs:** set-up server with Claude only (REM-07 with Codex unticked); a token from `claude setup-token` of a second
+account.
+
+1. Open the card; "+" → **Codex…**. Read build box's row; choose it.
+2. **Cancel**. "+" → **Claude…**; choose build box; **Next**. Read the step; click **Get a token…** and get a token
+   there; name it `Team`, paste it, **Add**.
+3. Make build box unreachable (stop its `sshd`, REM-20) and open "+" → **Claude…** again; then start `sshd`.
+
+**Expect:**
+- Step 1: build box's row reads "<login>@<server> · Codex is not installed: the next step installs it"; chosen, the
+  header shows "Machine, Install Codex, Subscription".
+- Step 2: "The subscription is kept on build box, in the server's own list; Get a token… runs claude setup-token there."
+  **Get a token…** opens a terminal running `ssh -t … claude setup-token` on the server. **Add** closes the window; a
+  "Team" tile with the server mark appears on the card; Settings › Subscriptions on build box lists it; this computer's
+  `accounts` has no `team` row.
+- Step 3: build box's row is greyed with "build box is not connected: unreachable" and cannot be chosen.
+
+### REM-27 · A new server set up from the Add subscription window
+`P2` · `system` `net` `config`
+
+**Needs:** **server** (not set up yet); Codex not signed in anywhere on it.
+
+1. Right-click the tray icon, **Add subscription ▸ Codex…** (with no agent on this computer the card offers only
+   Installations); choose **A new server…**; **Next**.
+2. Go through Server, Host key and Access (REM-02…REM-04), reading the agents; **Check the server**; **Set up**.
+3. When "build box is set up." shows, click **Next**.
+
+**Expect:**
+- The window's header lists "Machine, Server, Host key, Access, Check, Install, Subscription" and marks each step as it
+  goes; Add machine's own header is not shown; **Back** on Server returns to the machine step.
+- Access: **Codex** is ticked and greyed, with "Codex stays ticked: the new subscription needs it."; the other agents as
+  Add machine ticks them.
+- The setup installs Codex (its step in the run); Settings › Machines does not open by itself.
+- **Next** shows the Subscription step: "Waiting for build box to connect…" briefly, then "Codex is not signed in on
+  build box yet: …" with the **Name** box (SUB-28: a name typed is the server's main subscription's name, instead
+  of "Main") and **Sign in**, which runs the sign-in on the server through `ssh -t` (REM-12).
+
+### REM-28 · Agents install packages; the agents' sudo
+`P2` · `system` `net`
+
+**Needs:** **server** (not set up yet).
+
+1. Add machine (REM-02…REM-07) with **Agents may use sudo without a password** left unticked; start Codex on the
+   server in a folder of a PDF file and ask it to read the file's text.
+2. When Codex asks to run `sudo /usr/local/lib/agents-tray-remote/agents-tray-remote packages poppler-utils` outside
+   its sandbox, allow it.
+3. Ask Codex to run `sudo true`.
+4. Add machine again on the same server (a setup in place), this time with **Agents may use sudo without a password**
+   ticked; start Codex again and ask it to run `sudo true` (allow it outside the sandbox).
+
+**Expect:**
+- On the server, `~/.codex/AGENTS.md` of the account `agents-tray` holds the block between `<!-- agents-tray: begin`
+  and `<!-- agents-tray: end -->`, its other lines kept; Codex runs with `--sandbox workspace-write --ask-for-approval
+  on-request` (its `/status`).
+- Step 2 installs poppler-utils without asking for a password; Codex reads the PDF afterwards.
+- Step 3 fails ("a password is required"); after step 4 it works, and the block says `sudo` takes no password.
+- A full clean (REM-23) removes the rule with its second line; packages the agents installed stay.
+
+### REM-29 · When a folder last moved and from which side
+`P2` · `config` `agent`
+
+**Needs:** REM-15's mapping in step, a repository.
+
+1. Settings › Machines › Folder sync. Read the folder's row and, under it, **Files** and **Git history**.
+2. Edit a file on the server (as REM-18's step 1 reaches it); read them again. Then edit a file here.
+3. Commit here, click **Sync now**. Then commit in the copy on the server, click **Sync now**.
+4. Quit the tray and start it again; open the page.
+
+**Expect:**
+- The row's **Synchronized** cell and the **Files** line carry the time of the last pass that moved something (the date
+  too when it was not today) and its side: **from the server** after step 2's first edit, **from this computer** after
+  its second.
+- **Git history** reads "… branches and tags came from this computer; checked … ago" after the first commit and
+  "… from the server" after the second; a folder without a repository says only its files are kept in step.
+- After the restart the times and sides are the same as before it.
+
+### REM-30 · The Mutagen page
+`P3` · `safe`
+
+**Needs:** REM-15's mapping.
+
+1. Settings › Machines › Mutagen.
+2. Stop keeping the folder in step (REM-19's −, keep the copy), click the refresh button; map it again, refresh.
+
+**Expect:**
+- **Version** is the tray's pinned Mutagen, **Daemon** reads running, **Program** and **Data folder** are under the
+  tray's data folder.
+- The sessions table has a row for the folder: its path, **build box**, `watching`, a growing number of cycles, and
+  under it the session's name and id with what each side counted.
+- Without a mapping the table says there are no sessions and the daemon is not running; with the mapping back the row
+  returns. Nothing on the page starts, stops or changes Mutagen.
+
 ## Look
 
 ### REM-25 · Russian, themes and scale
 `P2` · `safe`
 
-1. Switch the language to Русский; open Settings › Машины, Add machine's steps, Clean, the review.
+1. Switch the language to Русский; open Settings › Машины, Add machine's steps, the Add subscription window, Clean,
+   the review.
 2. Switch light / dark; set the display to 150 %.
 
 **Expect:**

@@ -125,7 +125,7 @@ public class FolderViewModelsTests
         var diverged = new FolderProblem(FolderProblemKind.Diverged, "") { Ref = "refs/heads/main" };
         var halted = new FolderProblem(FolderProblemKind.Halted, "root emptied");
 
-        details.Show(Folder(FolderActivity.InStep) with { Conflicts = [conflict], Problems = [diverged, halted] }, En, Now);
+        details.Show(Folder(FolderActivity.InStep) with { Conflicts = [conflict], Problems = [diverged, halted] }, En, Now, TimeZoneInfo.Utc);
         details.Conflicts[0].KeepServer.Execute(details.Conflicts[0].Key);
         details.Conflicts[1].KeepLocal.Execute(details.Conflicts[1].Key);
 
@@ -145,10 +145,10 @@ public class FolderViewModelsTests
         var actions = new FakeFolderActions();
         var details = new FolderDetailsViewModel(actions, En);
         var folder = Folder(FolderActivity.InStep) with { Ignores = [".env"] };
-        details.Show(folder, En, Now);
+        details.Show(folder, En, Now, TimeZoneInfo.Utc);
 
         details.Ignores = ".env\n*.tmp";
-        details.Show(folder with { Activity = FolderActivity.Syncing }, En, Now);
+        details.Show(folder with { Activity = FolderActivity.Syncing }, En, Now, TimeZoneInfo.Utc);
         Assert.Equal(".env\n*.tmp", details.Ignores);
         Assert.True(details.IgnoresChanged);
 
@@ -160,34 +160,5 @@ public class FolderViewModelsTests
         details.Ignores = ".env\n*.tmp";
         details.SaveIgnoresCommand.Execute(null);
         Assert.Equal([".env", "*.tmp"], actions.Saved.Single());
-    }
-
-    private sealed class FakeFolderActions : IFoldersActions
-    {
-        public List<FolderResolution> Resolved { get; } = [];
-
-        public List<IReadOnlyList<string>> Saved { get; } = [];
-
-        public Task MapFolderAsync(string machineId) => Task.CompletedTask;
-
-        public Task UnmapAsync(FolderState folder) => Task.CompletedTask;
-
-        public Task<string?> SetIgnoresAsync(FolderState folder, IReadOnlyList<string> ignores)
-        {
-            Saved.Add(ignores);
-            return Task.FromResult<string?>(null);
-        }
-
-        public Task ResolveAsync(FolderState folder, FolderResolution resolution)
-        {
-            Resolved.Add(resolution);
-            return Task.CompletedTask;
-        }
-
-        public Task ExchangeAsync(FolderState folder) => Task.CompletedTask;
-
-        public void OpenFolder(string? folder)
-        {
-        }
     }
 }

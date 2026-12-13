@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -14,6 +15,7 @@ using AgentsTray.WinUI.Common.Platform;
 using AgentsTray.WinUI.Components.Card.Helpers;
 using AgentsTray.WinUI.Components.Card.Models;
 using AgentsTray.WinUI.Components.Card.ViewModels;
+using AgentsTray.WinUI.Components.Subscriptions.ViewModels;
 using AgentsTray.WinUI.Resources;
 using Microsoft.Extensions.Logging;
 
@@ -29,7 +31,7 @@ public sealed partial class AgentActions(
     ICardHost host,
     IDialogs dialogs,
     ILoggerFactory loggers)
-    : ICardActions
+    : ICardActions, IAddSubscriptionActions
 {
     private Texts T => State.Texts;
 
@@ -39,6 +41,9 @@ public sealed partial class AgentActions(
     public Func<IReadOnlyList<AgentKind>> InstalledAgents { get; init; } = () => AgentKinds.All;
 
     private readonly ILogger<AgentActions> _logger = loggers.CreateLogger<AgentActions>();
+
+    /// <summary>The launch calls the card gave up (their placeholder ids): their answer, an error included, is not told.</summary>
+    private readonly ConcurrentDictionary<string, bool> _cancelledCalls = new(StringComparer.Ordinal);
 
     /// <summary>An agent's launch started (on the UI thread): its id, until <c>launch.settled</c> names it.</summary>
     public event Action<string>? LaunchStarted;
@@ -244,6 +249,11 @@ public sealed partial class AgentActions(
         }
     }
 
+    public Task<string?> RenameMainAsync(string? machineId, AgentKind agent, string name)
+    {
+        return RenameAccountAsync(machineId, AccountsState.MainIdOf(agent), name);
+    }
+
     /// <summary>
     ///     Removes a subscription after asking; for a Codex or Antigravity one the answer also says whether its folder
     ///     goes too.
@@ -334,6 +344,12 @@ public sealed partial class AgentActions(
     public void SetHistoryFolders(HistoryFolders folders)
     {
         Change(() => backend.Settings.SetHistoryFoldersAsync(folders));
+    }
+
+    /// <summary>The folders left out of "New agent in", saved at once (the card's folder menu hides one).</summary>
+    public void SetHiddenFolders(HiddenFolders folders)
+    {
+        Change(() => backend.Settings.SetHiddenFoldersAsync(folders));
     }
 
     /// <summary>The view menu's "Show hidden tiles": every hidden tile back, backgrounds kept.</summary>
@@ -619,6 +635,8 @@ public sealed partial class AgentActions(
         var placeholder = request.MachineId is null ? null : "call-" + Guid.NewGuid().ToString("N");
         if (placeholder is not null)
         {
+            // The call's id is the placeholder's, so the card's cancel names the call that waits on the server.
+            request = request with { CallId = placeholder };
             LaunchStarted?.Invoke(placeholder);
             TellLaunchWaiting(placeholder, request);
         }
@@ -627,6 +645,13 @@ public sealed partial class AgentActions(
         {
             if (await LaunchMappingFirstAsync(request) is not { } launch) return;
 
+            if (placeholder is not null && _cancelledCalls.ContainsKey(placeholder))
+            {
+                // Cancelled while it answered: a terminal it opened runs nothing once its launch is cancelled too.
+                if (launch is LaunchOutcome.Started { LaunchId: { } opened }) await CancelLaunchAsync(opened);
+                return;
+            }
+
             if (!await TellAsync(Task.FromResult(launch), T.LaunchError) || launch is not LaunchOutcome.Started started)
                 return;
 
@@ -634,7 +659,34 @@ public sealed partial class AgentActions(
         }
         finally
         {
-            if (placeholder is not null) LaunchCallReturned?.Invoke(placeholder);
+            if (placeholder is not null)
+            {
+                _cancelledCalls.TryRemove(placeholder, out _);
+                LaunchCallReturned?.Invoke(placeholder);
+            }
+        }
+    }
+
+    public void CancelLaunches(IReadOnlyCollection<string> ids)
+    {
+        foreach (var id in ids)
+        {
+            _cancelledCalls[id] = true;
+            _ = CancelLaunchAsync(id);
+        }
+    }
+
+    /// <summary>One launch given up; the backend may not know it any more (it opened meanwhile), which needs no word.</summary>
+    private async Task CancelLaunchAsync(string id)
+    {
+        try
+        {
+            var cancelled = await backend.Launch.CancelAsync(id);
+            _logger.LogInformation("launch: {Id} {Result}", id, cancelled ? "cancelled" : "not waiting any more");
+        }
+        catch (BackendException error)
+        {
+            _logger.LogError(error, "launch: {Id} could not be cancelled", id);
         }
     }
 

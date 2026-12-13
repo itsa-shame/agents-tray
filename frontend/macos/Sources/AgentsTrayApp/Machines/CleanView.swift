@@ -52,7 +52,7 @@ struct CleanContentView: View {
                     .control("clean-result", text: model.resultText)
             }
             if model.hasKept { HelpText(id: "clean-kept", text: model.keptText) }
-            RunStepsView(run: model.run, texts: texts)
+            RunStepsView(run: model.run, texts: texts, fillsHeight: true)
             if model.run.isRunning {
                 Button(model.run.isCancelling ? texts.cancelling : texts.cancel, action: cancel)
                     .disabled(!model.run.canCancel)

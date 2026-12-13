@@ -1,0 +1,56 @@
+namespace AgentsTray.Protocol;
+
+/// <summary>
+///     The machine protocol's constants: what a backend asks of a machine it reaches (a server's part, through
+///     <c>ssh … relay</c>). JSON-RPC 2.0, one message per line, named parameters, the client protocol's JSON
+///     (<see cref="Json.ProtocolJson" />). No call names a machine: the other end is one, and its values carry no machine
+///     id. A backend says <see cref="Hello" /> first; a machine whose <see cref="Version" /> differs is not asked anything
+///     else.
+/// </summary>
+public static class MachineProtocol
+{
+    /// <summary>Changes when a method, a parameter or a type of this protocol changes.</summary>
+    public const int Version = 1;
+
+    public const string Hello = "machine.hello";
+
+    /// <summary>Notification, to every backend that said hello: the machine's published state, after it changed.</summary>
+    public const string StateChanged = "machine.state.changed";
+
+    public const string ScansScan = "machine.scans.scan";
+    public const string ScansHistory = "machine.scans.history";
+
+    public const string SessionsStop = "machine.sessions.stop";
+
+    public const string SubscriptionsRename = "machine.subscriptions.rename";
+    public const string SubscriptionsRemove = "machine.subscriptions.remove";
+    public const string SubscriptionsDeleteFolder = "machine.subscriptions.deleteFolder";
+    public const string SubscriptionsSeedChoices = "machine.subscriptions.seedChoices";
+    public const string SubscriptionsAddWithFolder = "machine.subscriptions.addWithFolder";
+    public const string SubscriptionsAddWithToken = "machine.subscriptions.addWithToken";
+
+    public const string InstallationsSnapshot = "machine.installations.snapshot";
+    public const string InstallationsScan = "machine.installations.scan";
+    public const string InstallationsCachedFeed = "machine.installations.cachedFeed";
+    public const string InstallationsFeed = "machine.installations.feed";
+    public const string InstallationsInstallMethods = "machine.installations.installMethods";
+    public const string InstallationsPlanInstall = "machine.installations.planInstall";
+    public const string InstallationsPlanSwitch = "machine.installations.planSwitch";
+    public const string InstallationsPlanUninstall = "machine.installations.planUninstall";
+    public const string InstallationsSetFreeze = "machine.installations.setFreeze";
+
+    public const string SettingsSetSubscriptionConfig = "machine.settings.setSubscriptionConfig";
+    public const string SettingsSetVersionPref = "machine.settings.setVersionPref";
+
+    public const string CommandsSetupToken = "machine.commands.setupToken";
+    public const string CommandsSignIn = "machine.commands.signIn";
+    public const string CommandsInstall = "machine.commands.install";
+    public const string CommandsSwitch = "machine.commands.switch";
+    public const string CommandsUninstall = "machine.commands.uninstall";
+
+    public const string CopiesPrepare = "machine.copies.prepare";
+    public const string CopiesRefs = "machine.copies.refs";
+    public const string CopiesMoveRefs = "machine.copies.moveRefs";
+    public const string CopiesSetAside = "machine.copies.setAside";
+    public const string CopiesRemove = "machine.copies.remove";
+}

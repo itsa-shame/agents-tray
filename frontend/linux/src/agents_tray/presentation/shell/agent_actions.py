@@ -214,6 +214,10 @@ class AgentActions(FolderActions):
             _log.exception("accounts: could not save")
             return f"{self._texts.action_error}: {error.message}"
 
+    async def rename_main(self, machine_id: str | None, agent: AgentKind, name: str) -> str | None:
+        """The agent's main subscription on the machine under another name; the error text, or None."""
+        return await self.rename_account(machine_id, accounts.main_id_of(agent), name)
+
     async def remove_account(self, row: AccountRow) -> None:
         """Removes a subscription after asking; for a Codex or Antigravity one the answer also says whether its folder
         goes too."""
@@ -290,6 +294,10 @@ class AgentActions(FolderActions):
     def set_history_folders(self, folders: HistoryFolders) -> None:
         """A history tab's menu (history_folders): pins, unpins or hides a project folder."""
         self._change(lambda: self._backend.settings.set_history_folders(folders))
+
+    def set_hidden_folders(self, folders: tuple[str, ...]) -> None:
+        """The card's folder menu (settings.setHiddenFolders): a folder left out of "New agent in"."""
+        self._change(lambda: self._backend.settings.set_hidden_folders(folders))
 
     def show_all_tiles(self) -> None:
         """The view menu's "Show hidden tiles": every hidden tile back, backgrounds kept."""

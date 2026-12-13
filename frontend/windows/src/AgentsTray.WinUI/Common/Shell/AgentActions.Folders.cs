@@ -9,9 +9,10 @@ namespace AgentsTray.WinUI.Common.Shell;
 
 /// <summary>
 ///     Folder mappings (docs/remote-agents/ui.md): a launch on a server in a folder without a copy there asks the review
-///     first (the review window), maps the folder with the answers, then launches again; Settings › Machines maps a
-///     picked folder the same way, ends a mapping (keeping or deleting the copy), saves its own patterns, resolves a
-///     conflict, syncs now. Failures are told in a dialog, a pattern the backend refuses on the page.
+///     first (the review window), maps the folder with the answers, then launches again; Settings › Machines › Folder
+///     sync maps a picked folder the same way, ends a mapping (keeping or deleting the copy), saves its own patterns,
+///     resolves a conflict, syncs now; the Mutagen page reads the tool's facts. Failures are told in a dialog, a
+///     pattern the backend refuses and unread facts on the page.
 /// </summary>
 public sealed partial class AgentActions
 {
@@ -97,6 +98,11 @@ public sealed partial class AgentActions
         return FolderCallAsync(() => backend.Folders.ExchangeAsync(folder.MachineId, folder.LocalFolder), folder);
     }
 
+    public Task<MutagenInfo> MutagenAsync()
+    {
+        return backend.Folders.MutagenAsync();
+    }
+
     /// <summary>
     ///     A launch on a server whose folder has no copy there yet (<c>folderNotMapped</c>): the review, then the mapping
     ///     with its answers, then the launch again; null when the review was cancelled (nothing starts, nothing to tell).
@@ -105,9 +111,19 @@ public sealed partial class AgentActions
     {
         if (await ReviewFolder(review, true) is not { } answers) return null;
 
+        // Cancelled while the review was open: no mapping, no launch.
+        if (request.CallId is { } call && _cancelledCalls.ContainsKey(call)) return null;
+
         var mapped = await backend.Folders.MapAsync(review.MachineId, review.LocalFolder, answers);
         if (mapped is FolderMapOutcome.Refused refused)
             return new LaunchOutcome.Failed(Texts.Fill(T.FolderMapRefused, T.RefusalText(refused.Reason, refused.Detail)));
+
+        // Cancelled while the mapping was made: its first copy has just begun, and goes with it (the part copied stays).
+        if (request.CallId is { } mappedCall && _cancelledCalls.ContainsKey(mappedCall))
+        {
+            await backend.Folders.UnmapAsync(review.MachineId, review.LocalFolder, false);
+            return null;
+        }
 
         var again = await backend.Launch.LaunchAsync(request);
         return again is LaunchOutcome.FolderNotMapped

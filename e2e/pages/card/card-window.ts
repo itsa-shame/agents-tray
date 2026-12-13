@@ -2,7 +2,6 @@ import { eventually } from '../../helpers/wait';
 import type { TrayClient } from '../../services/clients';
 import type { WindowInfo } from '../../services/engine/protocol';
 import type { AppWindow, ElementProps, Locator } from '../../services/engine/locator';
-import { AddClaudeForm } from './add-claude-form';
 
 /** A size counts as settled after this many equal reads in a row, this far apart. */
 const SETTLED_READS = 3;
@@ -29,7 +28,7 @@ export type TileId = 'main' | 'codex' | 'antigravity' | (string & {});
 /**
  * The card (the flyout of the tray icon), driven by the ids in docs/testing/harness/ui-ids.md: the tiles
  * (`tile:<subscription>`), the selected tile's details (`details:<subscription>`), the launch line, New agent, "+" and
- * its menu, the Claude form, the running sessions (`session:<id>`) and Recent (`recent:<id>`).
+ * its menu (which opens the Add subscription window), the running sessions (`session:<id>`) and Recent (`recent:<id>`).
  */
 export class CardWindow {
   readonly window: AppWindow;
@@ -43,7 +42,6 @@ export class CardWindow {
   readonly viewMenu: Locator;
   readonly history: Locator;
   readonly settings: Locator;
-  readonly addForm: AddClaudeForm;
 
   constructor(private readonly app: TrayClient) {
     this.window = app.window('card');
@@ -55,7 +53,6 @@ export class CardWindow {
     this.viewMenu = this.window.byId('card-view-menu');
     this.history = this.window.byId('card-history');
     this.settings = this.window.byId('card-settings');
-    this.addForm = new AddClaudeForm(this.window);
   }
 
   /** Opens the card the way a click on the tray icon does (a click while it is open hides it). */
@@ -131,7 +128,7 @@ export class CardWindow {
     await this.newAgent.click();
   }
 
-  /** "+" and the agent's entry of its menu. */
+  /** "+" and the agent's entry of its menu: the Add subscription window opens for the agent. */
   async addSubscriptionFor(agent: 'claude' | 'codex' | 'antigravity'): Promise<void> {
     await this.addSubscription.click();
     await this.menuItem(agent).click();

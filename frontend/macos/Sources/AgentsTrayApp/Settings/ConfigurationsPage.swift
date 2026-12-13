@@ -37,6 +37,7 @@ struct ConfigurationsPage: View {
             if model.selectedConfig != nil { editor }
             subscriptions
             trayVariables
+            telemetry
         }
     }
 
@@ -156,5 +157,27 @@ struct ConfigurationsPage: View {
             }
         }
         .control("configurations-tray-variables")
+    }
+
+    /// The agent's telemetry switches, ticked = off at launch; for the Antigravity CLI a note instead.
+    private var telemetry: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(model.texts.telemetryField).font(.headline)
+            if model.telemetryRows.isEmpty {
+                HelpText(id: "configurations-telemetry-note", text: model.telemetryNote)
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(model.telemetryRows, id: \.id) { row in
+                        VStack(alignment: .leading, spacing: 1) {
+                            CheckChoice(id: "off", text: row.label, isChecked: row.isOff) { model.toggleTelemetry(row.id) }
+                            Text(row.setting).font(.caption.monospaced()).foregroundStyle(.tertiary).padding(.leading, 20)
+                        }
+                        .control("telemetry:\(row.id)", text: row.label)
+                    }
+                }
+                .control("configurations-telemetry")
+                HelpText(id: "configurations-telemetry-help", text: model.texts.telemetryHelp)
+            }
+        }
     }
 }

@@ -33,6 +33,9 @@
     <data name="NewAgentOpening" xml:space="preserve">
     <value>Агент открывается…</value>
   </data>
+    <data name="CancelLaunch" xml:space="preserve">
+    <value>Отменить запуск</value>
+  </data>
     <data name="ChooseFolder" xml:space="preserve">
     <value>Выбрать папку…</value>
   </data>
@@ -705,6 +708,21 @@
     <data name="HideFolder" xml:space="preserve">
     <value>Скрыть папку</value>
   </data>
+    <data name="SearchFolders" xml:space="preserve">
+    <value>Поиск папок</value>
+  </data>
+    <data name="NoFolderMatches" xml:space="preserve">
+    <value>Ни одна папка не подходит</value>
+  </data>
+    <data name="LaunchFoldersTitle" xml:space="preserve">
+    <value>Папки в New agent in</value>
+  </data>
+    <data name="LaunchFoldersHelp" xml:space="preserve">
+    <value>Папки, которые предлагает «New agent in»: папка по умолчанию, последняя и недавние. Снимите галочку, чтобы убрать папку из списка (то же делает значок в меню стрелки); папка по умолчанию остаётся всегда.</value>
+  </data>
+    <data name="ColumnLastUsed" xml:space="preserve">
+    <value>Использовалась</value>
+  </data>
     <data name="HistorySettingsMenu" xml:space="preserve">
     <value>Настройки истории…</value>
   </data>
@@ -1042,7 +1060,7 @@
     <value>Изменить конфигурации…</value>
   </data>
     <data name="SearchWordsConfigurations" xml:space="preserve">
-    <value>конфигурация конфигурации флаг флаги аргумент аргументы опция опции переменная переменные окружение профиль</value>
+    <value>конфигурация конфигурации флаг флаги аргумент аргументы опция опции переменная переменные окружение профиль телеметрия аналитика приватность отчёты ошибки</value>
   </data>
     <data name="FlagClaudeModel" xml:space="preserve">
     <value>Модель сессии: псевдоним (fable, opus, sonnet) или полное имя модели.</value>
@@ -1272,6 +1290,24 @@
     <data name="TrayVariableAgyCliDisableAutoUpdate" xml:space="preserve">
     <value>Не даёт Antigravity CLI обновляться самому.</value>
   </data>
+    <data name="TelemetryField" xml:space="preserve">
+      <value>Телеметрия:</value>
+  </data>
+    <data name="TelemetryHelp" xml:space="preserve">
+      <value>Отмечено: трей отключает это при каждом запуске агента на этом компьютере. Всё отмечено, пока вы не снимете галочку; агенты на сервере всегда запускаются с отключённой телеметрией. Настройки самого агента и ваше окружение не меняются.</value>
+  </data>
+    <data name="TelemetryClaudeTelemetry" xml:space="preserve">
+      <value>Телеметрия использования, вместе с загрузкой feature flags и опросом «How is Claude doing?»</value>
+  </data>
+    <data name="TelemetryClaudeErrorReports" xml:space="preserve">
+      <value>Отчёты об ошибках</value>
+  </data>
+    <data name="TelemetryCodexAnalytics" xml:space="preserve">
+      <value>Аналитика (экспорт метрик, настроенный вами в otel, остаётся)</value>
+  </data>
+    <data name="TelemetryAntigravityNote" xml:space="preserve">
+      <value>Antigravity CLI хранит этот выбор в аккаунте, и трей не может передать его при запуске: откройте /config в CLI и выключите Enable Telemetry.</value>
+  </data>
     <data name="ConfigurationTip" xml:space="preserve">
     <value>Конфигурация: {0}</value>
   </data>
@@ -1492,7 +1528,7 @@
     <value>{0} не подключён: {1}</value>
   </data>
     <data name="SearchWordsMachines" xml:space="preserve">
-    <value>машина машины сервер серверы ssh удалённый хост vps debian ubuntu добавить очистить обновить папка папки синхронизация сопоставление копия конфликты</value>
+    <value>машина машины сервер серверы ssh удалённый хост vps debian ubuntu добавить очистить обновить</value>
   </data>
     <data name="ProblemSshMissing" xml:space="preserve">
     <value>На этом компьютере нет клиента ssh. Установите клиент OpenSSH (Параметры › Система › Дополнительные компоненты).</value>
@@ -1656,6 +1692,15 @@
     <data name="AgentsNote" xml:space="preserve">
     <value>Сервер — для ваших собственных агентов. Условия провайдеров — кто может пользоваться учётной записью и откуда — действуют там так же, как на этом компьютере.</value>
   </data>
+    <data name="AgentsRightsField" xml:space="preserve">
+    <value>Права агентов</value>
+  </data>
+    <data name="AgentsSudo" xml:space="preserve">
+    <value>Агенты могут использовать sudo без пароля</value>
+  </data>
+    <data name="AgentsSudoHelp" xml:space="preserve">
+    <value>Пакеты из репозиториев сервера агенты ставят в любом случае, через помощника трея, после вашего разрешения в их терминале. С этой галочкой они так же могут выполнить что угодно от root: для сервера, который служит только агентам.</value>
+  </data>
     <data name="CheckServer" xml:space="preserve">
     <value>Проверить сервер</value>
   </data>
@@ -1775,6 +1820,12 @@
   </data>
     <data name="HideOutput" xml:space="preserve">
     <value>Скрыть вывод</value>
+  </data>
+    <data name="CopyOutput" xml:space="preserve">
+    <value>Скопировать вывод</value>
+  </data>
+    <data name="CopyError" xml:space="preserve">
+    <value>Скопировать ошибку</value>
   </data>
     <data name="RunTakesMinutes" xml:space="preserve">
     <value>Это займёт несколько минут: пакеты и установщики агентов скачиваются из интернета.</value>
@@ -1998,14 +2049,11 @@
     <data name="ProgressBytes" xml:space="preserve">
     <value>{0} из {1}</value>
   </data>
-    <data name="HistoryExchanged" xml:space="preserve">
-    <value>история синхронизирована {0} назад</value>
-  </data>
     <data name="LineEndingsLf" xml:space="preserve">
-    <value>Окончания строк: переведены на LF.</value>
+    <value>переведены на LF</value>
   </data>
     <data name="LineEndingsCrlf" xml:space="preserve">
-    <value>Окончания строк: здесь CRLF, git на сервере преобразует.</value>
+    <value>здесь CRLF, git на сервере преобразует</value>
   </data>
     <data name="ConflictsField" xml:space="preserve">
     <value>Конфликты:</value>
@@ -2189,5 +2237,197 @@
   </data>
   <data name="ResumeNotMapped" xml:space="preserve">
     <value>Папка сессии {0} больше не синхронизируется с папкой на этом компьютере: свяжите её снова на странице «Машины», чтобы продолжить сессию отсюда.</value>
+  </data>
+  <data name="StepMachine" xml:space="preserve">
+    <value>Машина</value>
+  </data>
+  <data name="StepAgent" xml:space="preserve">
+    <value>Установка {0}</value>
+  </data>
+  <data name="StepSubscription" xml:space="preserve">
+    <value>Подписка</value>
+  </data>
+  <data name="MachineStepHelp" xml:space="preserve">
+    <value>На какой машине будет подписка {0}. У сервера свой список подписок, и его агенты работают на нём.</value>
+  </data>
+  <data name="NewServerOption" xml:space="preserve">
+    <value>Новый сервер…</value>
+  </data>
+  <data name="NewServerNote" xml:space="preserve">
+    <value>Сервер Debian или Ubuntu, настроенный по SSH, с {0}</value>
+  </data>
+  <data name="AgentThere" xml:space="preserve">
+    <value>{0} установлен</value>
+  </data>
+  <data name="AgentMissing" xml:space="preserve">
+    <value>{0} не установлен: его установит следующий шаг</value>
+  </data>
+  <data name="ReadingMachine" xml:space="preserve">
+    <value>Читаю, что установлено…</value>
+  </data>
+  <data name="OnThisComputer" xml:space="preserve">
+    <value>на этом компьютере</value>
+  </data>
+  <data name="OnMachine" xml:space="preserve">
+    <value>на {0}</value>
+  </data>
+  <data name="InstallAgentIntro" xml:space="preserve">
+    <value>{0} не установлен {1}. «Установить…» выполнит команду ниже {1} в терминале; окно продолжит, когда {0} найдётся.</value>
+  </data>
+  <data name="ReadingInstallMethods" xml:space="preserve">
+    <value>Читаю, как можно установить {0}…</value>
+  </data>
+  <data name="WaitingForInstall" xml:space="preserve">
+    <value>Жду, когда {0} появится {1}…</value>
+  </data>
+  <data name="InstallMethodsFailed" xml:space="preserve">
+    <value>Не удалось узнать, как установить {0}.</value>
+  </data>
+  <data name="InstallNoMethod" xml:space="preserve">
+    <value>Для {0} нет способа установки {1}: установите его вручную, затем вернитесь и выберите машину снова.</value>
+  </data>
+  <data name="TokenOnServerNote" xml:space="preserve">
+    <value>Подписка хранится {0}, в собственном списке сервера; «Получить токен…» запускает claude setup-token там.</value>
+  </data>
+  <data name="SignInIntro" xml:space="preserve">
+    <value>Вход в {0} {1} ещё не выполнен: добавляется основная подписка. «Войти» запустит вход {1} в терминале; завершите его в браузере.</value>
+  </data>
+  <data name="WaitingForSignIn" xml:space="preserve">
+    <value>Жду входа в терминале…</value>
+  </data>
+  <data name="SignedInDone" xml:space="preserve">
+    <value>Вход в {0} {1} выполнен.</value>
+  </data>
+  <data name="WaitingForMachine" xml:space="preserve">
+    <value>Жду подключения к {0}…</value>
+  </data>
+  <data name="AgentRequiredNote" xml:space="preserve">
+    <value>{0} отмечен всегда: он нужен новой подписке.</value>
+  </data>
+  <data name="SettingsFolderSync" xml:space="preserve">
+    <value>Синхронизация папок</value>
+  </data>
+  <data name="SettingsMutagen" xml:space="preserve">
+    <value>Mutagen</value>
+  </data>
+  <data name="SearchWordsFolderSync" xml:space="preserve">
+    <value>папка папки синхронизация синхронизировано сопоставление копия конфликт конфликты история git ветки игнорировать шаблоны окончания строк</value>
+  </data>
+  <data name="SearchWordsMutagen" xml:space="preserve">
+    <value>mutagen демон сессия сессии версия синхронизация</value>
+  </data>
+  <data name="MachineFoldersLink" xml:space="preserve">
+    <value>Папки на {0}</value>
+  </data>
+  <data name="FolderSyncNoServers" xml:space="preserve">
+    <value>Папки копируются на сервер, а серверов пока нет.</value>
+  </data>
+  <data name="FolderSyncOpenMachines" xml:space="preserve">
+    <value>Открыть «Машины»</value>
+  </data>
+  <data name="ColumnSynced" xml:space="preserve">
+    <value>Синхронизировано</value>
+  </data>
+  <data name="FolderCopyField" xml:space="preserve">
+    <value>Копия на сервере:</value>
+  </data>
+  <data name="FolderFilesField" xml:space="preserve">
+    <value>Файлы:</value>
+  </data>
+  <data name="FolderHistoryField" xml:space="preserve">
+    <value>История git:</value>
+  </data>
+  <data name="FolderLineEndingsField" xml:space="preserve">
+    <value>Окончания строк:</value>
+  </data>
+  <data name="SyncSourceLocal" xml:space="preserve">
+    <value>с этого компьютера</value>
+  </data>
+  <data name="SyncSourceServer" xml:space="preserve">
+    <value>с сервера</value>
+  </data>
+  <data name="SyncSourceBoth" xml:space="preserve">
+    <value>с обеих сторон</value>
+  </data>
+  <data name="WhenAgo" xml:space="preserve">
+    <value>{0} ({1} назад)</value>
+  </data>
+  <data name="FilesSynced" xml:space="preserve">
+    <value>{0}, изменения пришли {1}</value>
+  </data>
+  <data name="FilesNotSyncedYet" xml:space="preserve">
+    <value>пока ничего не синхронизировалось</value>
+  </data>
+  <data name="HistoryMoved" xml:space="preserve">
+    <value>{0}, ветки и теги пришли {1}</value>
+  </data>
+  <data name="HistoryNothingMoved" xml:space="preserve">
+    <value>ветки и теги пока не переносились</value>
+  </data>
+  <data name="HistoryChecked" xml:space="preserve">
+    <value>проверено {0} назад</value>
+  </data>
+  <data name="HistoryNotRepository" xml:space="preserve">
+    <value>не репозиторий git: синхронизируются только файлы</value>
+  </data>
+  <data name="MutagenHelp" xml:space="preserve">
+    <value>Mutagen синхронизирует файлы папок с их копиями на серверах. Трей скачивает свой Mutagen вместе с первой папкой и запускает его демон с отдельной папкой данных; Mutagen, который вы установили сами, он не трогает.</value>
+  </data>
+  <data name="MutagenVersionField" xml:space="preserve">
+    <value>Версия:</value>
+  </data>
+  <data name="MutagenNotDownloaded" xml:space="preserve">
+    <value>{0} (ещё не скачан)</value>
+  </data>
+  <data name="MutagenProgramField" xml:space="preserve">
+    <value>Программа:</value>
+  </data>
+  <data name="MutagenDataField" xml:space="preserve">
+    <value>Папка данных:</value>
+  </data>
+  <data name="MutagenDaemonField" xml:space="preserve">
+    <value>Демон:</value>
+  </data>
+  <data name="MutagenDaemonRunning" xml:space="preserve">
+    <value>работает</value>
+  </data>
+  <data name="MutagenDaemonStopped" xml:space="preserve">
+    <value>не запущен (работает, пока синхронизируется хотя бы одна папка)</value>
+  </data>
+  <data name="MutagenSessionsField" xml:space="preserve">
+    <value>Сессии:</value>
+  </data>
+  <data name="MutagenNoSessions" xml:space="preserve">
+    <value>Сессий нет.</value>
+  </data>
+  <data name="MutagenRefresh" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="ColumnServer" xml:space="preserve">
+    <value>Сервер</value>
+  </data>
+  <data name="ColumnCycles" xml:space="preserve">
+    <value>Циклы</value>
+  </data>
+  <data name="MutagenSessionPaused" xml:space="preserve">
+    <value>{0}, приостановлена</value>
+  </data>
+  <data name="MutagenServerOff" xml:space="preserve">
+    <value>{0}, сервер не подключён</value>
+  </data>
+  <data name="MutagenNoMapping" xml:space="preserve">
+    <value>нет папки в трее</value>
+  </data>
+  <data name="MutagenSideHere" xml:space="preserve">
+    <value>здесь: файлов {0}, {1}</value>
+  </data>
+  <data name="MutagenSideServer" xml:space="preserve">
+    <value>сервер: файлов {0}, {1}</value>
+  </data>
+  <data name="MutagenError" xml:space="preserve">
+    <value>Не удалось прочитать сессии Mutagen: {0}</value>
+  </data>
+  <data name="SignInNameHelp" xml:space="preserve">
+    <value>Название подписки в трее. Если оставить пустым, название не меняется.</value>
   </data>
 </root>

@@ -140,7 +140,7 @@ public class SetupStepsTests
         using (var gzip = new GZipStream(bytes, CompressionLevel.Fastest, true))
         using (var tar = new TarWriter(gzip))
         {
-            foreach (var name in new[] { "agents-tray-cli", "agents-tray-backend" })
+            foreach (var name in new[] { "agents-tray-cli", "agents-tray-server" })
                 tar.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, $"{folder}/{name}") { DataStream = new MemoryStream([1, 2, 3]) });
         }
 

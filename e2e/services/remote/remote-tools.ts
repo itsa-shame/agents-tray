@@ -52,7 +52,7 @@ export function installRemoteTools(folders: RemoteFolders): void {
     const name = `agents-tray-server-${productVersion()}-linux-${arch}`;
     fs.writeFileSync(path.join(packages, `${name}.tar.gz`), zlib.gzipSync(tar([
       { name: `${name}/agents-tray-cli`, text: '#!/bin/sh\n# made-up server part: the fake server runs this computer\'s build\n' },
-      { name: `${name}/agents-tray-backend`, text: '#!/bin/sh\n# made-up server part\n' },
+      { name: `${name}/agents-tray-server`, text: '#!/bin/sh\n# made-up server part\n' },
     ])));
   }
 }

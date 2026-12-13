@@ -35,13 +35,16 @@ SITE = "/home/user/projects/site"
 
 
 class FakeActions(FakeSettingsActions):
-    """CardActions that record what the card asked for; `add_error` is what adding a subscription answers. The
-    settings' part is the settings tests' fake (its calls carry their arguments as tuples)."""
+    """CardActions that record what the card asked for. The settings' part is the settings tests' fake (its calls carry
+    their arguments as tuples)."""
 
     def names(self) -> list[str]:
         return [name for name, _ in self.calls]
 
     # CardActions
+
+    def cancel_launches(self, ids: Sequence[str]) -> None:
+        self.calls.append(("cancel_launches", (tuple(ids),)))
 
     def new_agent_on(self, tile: AccountRow, folder: str | None) -> None:
         self.calls.append(("new_agent_on", (tile.id, folder)))
@@ -70,6 +73,9 @@ class FakeActions(FakeSettingsActions):
     def set_history_folders(self, folders: HistoryFolders) -> None:
         self.calls.append(("set_history_folders", (folders,)))
 
+    def set_hidden_folders(self, folders: tuple[str, ...]) -> None:
+        self.calls.append(("set_hidden_folders", (folders,)))
+
     def set_subscription_launch(
         self, agent: AgentKind, account_id: str, app_id: str | None, machine_id: str | None = None
     ) -> None:
@@ -91,6 +97,9 @@ class FakeSettings:
     def set_known_folders(self, folders: Sequence[str]) -> None:
         self.known_folders = list(folders)
 
+    def set_launch_folders(self, recent: Sequence[str], uses: Mapping[str, datetime]) -> None:
+        self.launch_folders = (list(recent), dict(uses))
+
     def apply(self, state: object, tiles: Sequence[AccountRow], scan: SessionsSnapshot) -> None:
         self.tiles = list(tiles)
         self.installed = list(scan.installed)
@@ -109,9 +118,6 @@ class FakeSettings:
 
     def show_page(self, page: SettingsPageId, machine_id: str | None = None) -> None:
         self.shown.append((page, machine_id))
-
-    def begin_add_folder(self, agent: AgentKind) -> None:
-        pass
 
     def cancel_editing(self) -> bool:
         return False

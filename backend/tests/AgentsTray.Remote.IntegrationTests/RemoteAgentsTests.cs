@@ -22,8 +22,7 @@ namespace AgentsTray.Remote.IntegrationTests;
 ///     update; this computer's answers never held back meanwhile; removing the machine dropping its data.
 /// </summary>
 [Trait("Needs", "Docker")]
-[Collection(ServerCollection.Name)]
-public sealed class RemoteAgentsTests(ServerPackage package, ITestOutputHelper output)
+public sealed class RemoteAgentsTests(ServerPackage package, ITestOutputHelper output) : IClassFixture<ServerPackage>
 {
     private const string Home = AgentStandIns.Home;
 
@@ -196,7 +195,7 @@ public sealed class RemoteAgentsTests(ServerPackage package, ITestOutputHelper o
         ServerMachine machine)
     {
         var killed = await BackendPidAsync(server);
-        await server.RunAsync("pkill -f '[a]gents-tray-backend' || true");
+        await server.RunAsync("pkill -f '[a]gents-tray-server' || true");
         var back = Stopwatch.StartNew();
         while (await BackendPidAsync(server) is var pid && (pid.Length == 0 || pid == killed))
         {
@@ -208,7 +207,7 @@ public sealed class RemoteAgentsTests(ServerPackage package, ITestOutputHelper o
         output.WriteLine($"the server's backend {killed} killed; {await BackendPidAsync(server)} serves again after {back.ElapsedMilliseconds} ms");
 
         await server.RunAsync($"mv {Home}/.local/lib/agents-tray/current {Home}/.local/lib/agents-tray/current.off && " +
-                              "pkill -f '[a]gents-tray-backend' || true");
+                              "pkill -f '[a]gents-tray-server' || true");
         var gone = await StatesWhileQuickAsync(backend, machine.Id, MachineConnectionState.Unreachable);
         Assert.Equal(ServerProblem.NotInstalled, gone.Problem);
         var stale = await backend.Client.Sessions.ScanAsync(Detailed);
@@ -250,7 +249,7 @@ public sealed class RemoteAgentsTests(ServerPackage package, ITestOutputHelper o
             $"cd {Home}/.local/lib/agents-tray && b=$(readlink current) && cp -a \"$b\" {OlderBuild.Build} && " +
             $"install -o agents-tray -g agents-tray -m 0644 /tmp/AgentsTray.Protocol.dll {OlderBuild.Build}/ && " +
             $"chown -R agents-tray:agents-tray {OlderBuild.Build} && ln -sfn {OlderBuild.Build} current && " +
-            "pkill -f '[a]gents-tray-backend' || true");
+            "pkill -f '[a]gents-tray-server' || true");
 
         var stale = await StatesWhileQuickAsync(backend, machine.Id, MachineConnectionState.NeedsUpdate);
         Assert.Equal(ServerProblem.OtherBuild, stale.Problem);
@@ -295,7 +294,7 @@ public sealed class RemoteAgentsTests(ServerPackage package, ITestOutputHelper o
     /// <summary>The server-mode backend's pid on the server; empty while none runs.</summary>
     private static async Task<string> BackendPidAsync(SetupServer server)
     {
-        return (await server.RunAsync("pgrep -f '[a]gents-tray-backend --server' || true")).Trim();
+        return (await server.RunAsync("pgrep -f '[a]gents-tray-server' || true")).Trim();
     }
 
     private static async Task<AgentInstall> ClaudeAsync(TestBackend backend, string machineId)

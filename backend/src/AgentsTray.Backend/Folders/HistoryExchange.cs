@@ -31,7 +31,7 @@ internal sealed class HistoryExchange(GitRunner git, MachineRouter router, TimeP
     {
         var context = Context(mapping);
         var here = await Task.Run(context.Local.Refs, cancel).ConfigureAwait(false);
-        var there = await OnServer(mapping, (backend, c) => backend.Folders.CopyRefsAsync(context.Name, c)).ConfigureAwait(false);
+        var there = await Copies(mapping).RefsAsync(context.Name).ConfigureAwait(false);
         if ((here.Busy ?? there.Busy) is { } busy)
             return ExchangeResult.Waiting(mapping.ExchangedRefs,
                 $"{busy} is open {(here.Busy is not null ? "here" : "on the server")}");
@@ -39,8 +39,7 @@ internal sealed class HistoryExchange(GitRunner git, MachineRouter router, TimeP
         var plan = RefExchange.Plan(mapping.ExchangedRefs, here.Refs, Valid(there.Refs));
         await Task.Run(() => Transfer(context, plan), cancel).ConfigureAwait(false);
         var serverMoves = plan.ToServer.Count > 0 || settleCopy
-            ? await OnServer(mapping, (backend, c) => backend.Folders.MoveCopyRefsAsync(context.Name, plan.ToServer, c))
-                .ConfigureAwait(false)
+            ? await Copies(mapping).MoveRefsAsync(context.Name, plan.ToServer).ConfigureAwait(false)
             : new RefMovesOutcome([], []);
         var localMoves = await Task.Run(() => context.Local.Move(plan.ToLocal), cancel).ConfigureAwait(false);
         await Task.Run(() => KeepDiverged(context, plan), cancel).ConfigureAwait(false);
@@ -48,7 +47,15 @@ internal sealed class HistoryExchange(GitRunner git, MachineRouter router, TimeP
         var problems = plan.Diverged.Select(diverged =>
             new FolderProblem(FolderProblemKind.Diverged, $"{diverged.Ref} moved on both sides")
                 { Ref = diverged.Ref, Local = diverged.Local, Server = diverged.Server }).ToList();
-        return new ExchangeResult(exchanged, problems, serverMoves.Moved.Count + localMoves.Moved.Count > 0);
+        // A ref moved on the server came from here, and the other way round.
+        FolderSource? source = (serverMoves.Moved.Count > 0, localMoves.Moved.Count > 0) switch
+        {
+            (true, true) => FolderSource.Both,
+            (true, false) => FolderSource.Local,
+            (false, true) => FolderSource.Server,
+            _ => null
+        };
+        return new ExchangeResult(exchanged, problems, source);
     }
 
     /// <summary>
@@ -61,8 +68,7 @@ internal sealed class HistoryExchange(GitRunner git, MachineRouter router, TimeP
     {
         var context = Context(mapping);
         var here = (await Task.Run(context.Local.Refs, cancel).ConfigureAwait(false)).Refs.GetValueOrDefault(name);
-        var there = (await OnServer(mapping, (backend, c) => backend.Folders.CopyRefsAsync(context.Name, c))
-            .ConfigureAwait(false)).Refs.GetValueOrDefault(name);
+        var there = (await Copies(mapping).RefsAsync(context.Name).ConfigureAwait(false)).Refs.GetValueOrDefault(name);
         if (here == there)
             throw new BackendException(BackendErrorCode.InvalidArgument, $"{name} is the same on both sides.");
 
@@ -74,8 +80,7 @@ internal sealed class HistoryExchange(GitRunner git, MachineRouter router, TimeP
                 .ConfigureAwait(false);
             List<RefMove> moves = [new RefMove(name) { From = there, To = here }];
             if (IsObject(there)) moves.Insert(0, new RefMove(stamp + name) { To = there });
-            var outcome = await OnServer(mapping, (backend, c) => backend.Folders.MoveCopyRefsAsync(context.Name, moves, c))
-                .ConfigureAwait(false);
+            var outcome = await Copies(mapping).MoveRefsAsync(context.Name, moves).ConfigureAwait(false);
             if (outcome.Refused.Contains(name))
                 throw new BackendException(BackendErrorCode.Failed, $"{name} changed on the server meanwhile; try again.");
         }
@@ -160,9 +165,10 @@ internal sealed class HistoryExchange(GitRunner git, MachineRouter router, TimeP
             $"refs/agents-tray/{mapping.MachineId}/");
     }
 
-    private Task<T> OnServer<T>(FolderMapping mapping, Func<IBackend, CancellationToken, Task<T>> call)
+    /// <summary>The mapping's server, asked about its copies with the exchange's time limit.</summary>
+    private ServerMachineCopies Copies(FolderMapping mapping)
     {
-        return MachineRouter.OnServerAsync(router.Connected(mapping.MachineId), call, ServerLimit);
+        return router.Server(mapping.MachineId).CopiesWithin(ServerLimit);
     }
 
     private sealed record ExchangeContext(GitRepository Local, string Name, string Url, string Tray);

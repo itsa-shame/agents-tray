@@ -60,7 +60,11 @@
       ],
       "lineEndings": "crlf",
       "repository": true,
-      "exchangedAt": "2026-11-17T12:03:20+00:00"
+      "exchangedAt": "2026-11-17T12:03:20+00:00",
+      "syncedAt": "2026-11-17T12:00:20+00:00",
+      "syncedFrom": "server",
+      "historyMovedAt": "2026-11-17T10:03:20+00:00",
+      "historyMovedFrom": "local"
     },
     {
       "machineId": "build-server",

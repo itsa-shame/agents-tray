@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import dataclasses
 
-from agents_tray.domain import config, draft, history, hotkeys, launch, launch_presets, tile_looks
+from agents_tray.domain import config, draft, hidden_folders, history, hotkeys, launch, launch_presets, tile_looks
 from agents_tray.protocol.models import (
     AgentKind,
     DefaultChoice,
@@ -208,3 +208,24 @@ def test_folders_compare_without_case() -> None:
     assert draft.same_folder("/home/user/Projects/Site", "/home/user/projects/site")
     assert not draft.same_folder(SITE, SHOP)
     assert not draft.same_folder(SITE, None)
+
+
+def test_hidden_folders_leave_the_menus_but_never_the_default_one() -> None:
+    saved = dataclasses.replace(
+        DEFAULTS, pinned_folder=SITE, last_folder=SHOP, hidden_folders=hidden_folders.create([SITE, f"{SHOP}/"])
+    )
+
+    assert draft.start_in(saved, [IMPORTER, "/HOME/USER/PROJECTS/SHOP"]) == (SITE, IMPORTER)
+    assert draft.to_pin(saved, [IMPORTER]) == (SITE, IMPORTER)
+    assert draft.known(saved, [IMPORTER]) == (SITE, SHOP, IMPORTER)
+
+
+def test_hidden_folders_and_telemetry_equal_to_the_saved_ones_are_no_change() -> None:
+    saved = dataclasses.replace(SAVED, hidden_folders=("/tmp",), telemetry=("codex-analytics",))
+    same = SettingsDraft(hidden=("/TMP/",), telemetry=("codex-analytics",))
+    changed = SettingsDraft(hidden=(), telemetry=())
+
+    assert draft.is_empty(draft.against(same, saved, None))
+    assert draft.against(changed, saved, None) == changed
+    assert draft.apply_to(changed, saved).hidden_folders == ()
+    assert draft.apply_to(changed, saved).telemetry == ()

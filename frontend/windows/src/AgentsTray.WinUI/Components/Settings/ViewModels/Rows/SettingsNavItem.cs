@@ -5,13 +5,15 @@ namespace AgentsTray.WinUI.Components.Settings.ViewModels.Rows;
 
 /// <summary>
 ///     A node of the settings' tree, a tab (card) or a link on a section's page: its title and place in the tree.
-///     A tap on the title selects it; a tap on the chevron cell opens or closes a section (selects a page).
+///     A tap on the title selects it; a tap on the chevron cell opens or closes what has pages under it (a section,
+///     or a page like Machines), and selects any other page.
 /// </summary>
 public sealed record SettingsNavItem(
     SettingsPageId Page,
     string Title,
     int Depth,
     bool IsGroup,
+    bool HasPages,
     bool IsExpanded,
     bool IsSelected,
     ICommand Select,

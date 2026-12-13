@@ -102,12 +102,6 @@ class Panels:
         if self._settings_model is not None:
             self._settings_model.show_methods_of(agent, account_id)
 
-    def show_add_folder(self, agent: AgentKind) -> None:
-        """A Codex or Antigravity subscription's form lives in the settings (agents page)."""
-        self.show_settings()
-        if self._settings_model is not None:
-            self._settings_model.begin_add_folder(agent)
-
     def _on_settings_open_changed(self) -> None:
         model = self._controller.model
         if model is None:

@@ -4,7 +4,8 @@ import SwiftUI
 
 /// The Add machine window (`add-machine`; U4, U5): the steps across the top (Server, Host key, Access, Check, Install),
 /// the step's content, a call's busy line or its error, and Back / the step's action / Cancel (Close once it is set up)
-/// at the bottom.
+/// at the bottom. Inside the Add subscription window (an embedded model) it has no header and no window of its own:
+/// that window's header names the steps and its controls are that window's.
 struct AddMachineView: View {
     static let size = NSSize(width: 680, height: 600)
 
@@ -13,9 +14,19 @@ struct AddMachineView: View {
     let password: PasswordHolder
 
     var body: some View {
+        if model.isEmbedded {
+            steps
+        } else {
+            steps.controlWindow("add-machine", instance: instance)
+        }
+    }
+
+    private var steps: some View {
         VStack(spacing: 0) {
-            StepHeader(model: model).padding(16)
-            Divider()
+            if model.showsStepHeader {
+                StepHeader(model: model).padding(16)
+                Divider()
+            }
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     content
@@ -27,8 +38,7 @@ struct AddMachineView: View {
             Divider()
             AddMachineButtons(model: model).padding(12)
         }
-        .frame(minWidth: Self.size.width, minHeight: Self.size.height)
-        .controlWindow("add-machine", instance: instance)
+        .frame(minWidth: Self.size.width, minHeight: model.isEmbedded ? 0 : Self.size.height)
     }
 
     @ViewBuilder private var content: some View {
@@ -112,7 +122,7 @@ private struct AddMachineButtons: View {
     var body: some View {
         let texts = model.texts
         HStack {
-            if model.step != .server && model.step != .install {
+            if model.step != .install && (model.step != .server || model.isEmbedded) {
                 Button(texts.back) { model.goBack() }.disabled(!model.canGoBack)
                     .control("add-machine-back", text: texts.back, enabled: model.canGoBack,
                              actions: ControlActions(click: { model.goBack() }))
@@ -122,6 +132,9 @@ private struct AddMachineButtons: View {
             closeButton
             if model.step == .install { runButtons }
             action
+            if model.canContinue {
+                primary("add-machine-continue", texts.next, enabled: true) { model.goOn() }
+            }
         }
     }
 

@@ -1,18 +1,19 @@
-# Relay and the server mode
+# Relay and the server part
 
-How the tray reaches the backend of a server (`docs/remote-agents/PLAN.md`): the local backend runs the system's
-OpenSSH client with the tray's own SSH configuration; on the server, the CLI's `relay` carries the backend protocol
-([README](README.md)) unchanged between ssh's stdin and stdout and that user's backend, which runs in server mode. The
-clients never speak any of it: they talk to their local backend only.
+How the tray reaches a server (`docs/remote-agents/PLAN.md`): the local backend runs the system's OpenSSH client with
+the tray's own SSH configuration; on the server, the CLI's `relay` carries the machine protocol
+([below](#the-machine-protocol)) unchanged between ssh's stdin and stdout and that user's server part, a process of
+its own (`agents-tray-server`). The clients never speak any of it: they talk to their local backend only.
 
 C#: the SSH layer in `backend/src/AgentsTray.Core/Services/Remote` (`RemoteService`), the local side in
 `backend/src/AgentsTray.Backend/Machines` (`ServerConnector`, `SshRelayConnector`), the commands in
-`backend/src/AgentsTray.Cli/Commands` (`RelayCommand`, `AskpassCommand`), the server mode in
-`backend/src/AgentsTray.BackendHost` (`--server`) and `BackendFactory` (`BackendMode.Server`).
+`backend/src/AgentsTray.Cli/Commands` (`RelayCommand`, `AskpassCommand`), the server part in
+`backend/src/AgentsTray.ServerHost` over `backend/src/AgentsTray.MachineHost` (the machine contract, its local side,
+its wire), the protocol's names in `common/AgentsTray.Protocol/MachineProtocol.cs`.
 
 ```
 local backend ── ssh -F <data>/ssh/config … agents-tray-<id> ──▶ sshd ──▶ agents-tray-cli relay ──▶ backend.sock
-   (JSON-RPC over ssh's stdin and stdout)                                  (starts agents-tray-backend --server)
+   (the machine protocol over ssh's stdin and stdout)                      (starts agents-tray-server)
 ```
 
 ## The tray's SSH configuration
@@ -20,8 +21,7 @@ local backend ── ssh -F <data>/ssh/config … agents-tray-<id> ──▶ ssh
 `<data>/ssh/config`, 0600 in a 0700 folder, is the one description of every server for each `ssh` the tray starts
 (`-F`): the relay now, the terminals and Mutagen later. The local backend writes it at its start and again whenever a
 saved change alters the stored servers (it writes only when the text would change; a tray that has no servers and no
-file yet gets none); a relay writes it first too, with its server in it. A server-mode backend, and a screenshot run,
-write none.
+file yet gets none); a relay writes it first too, with its server in it. A screenshot run writes none.
 
 - One `Host` entry per stored server, named `agents-tray-<machine id>`: `HostName`, `Port`, `User`, `IdentityFile` with
   `IdentitiesOnly yes` when a key file is stored (none: the SSH agent and the user's configuration choose),
@@ -86,14 +86,14 @@ ssh -F <data>/ssh/config -T -o BatchMode=yes agents-tray-<id> -- "exec '.local/l
 - ssh never asks anything (`BatchMode`): a host key that is not trusted, or a key the server refuses, fails at once.
   The remote command is one argument, each word quoted for the server's POSIX shell; it runs in the service user's
   home, so the path is relative to it.
-- Then the hello ([README](README.md#hello)), client `agents-tray-backend over ssh`, within 30 s (the first start makes
-  the server's database). The server's backend must speak this protocol and be of this build (`<Version>+<commit>`, the
-  server part is updated with the tray); anything else fails.
+- Then `machine.hello`, within 30 s (the first start makes the server's database). The server part must speak this
+  machine protocol and be of this build (`<Version>+<commit>`, the server part is updated with the tray); anything
+  else fails. A server part from before the machine protocol answers the hello with an error (it knows no such
+  method): that is "another protocol" too, and the tray asks for an update.
 - A failure is `machineUnavailable` with a `ServerConnectException` inside that names the problem, from ssh's exit code
   (255 for its own failures, 127 when the server's shell finds no command) and its messages: no ssh here, host key
   unknown, host key changed, authentication refused, unreachable, not installed, another protocol, another build, other.
-- The channel is the C# client (`RemoteBackend`) over the ssh process instead of a pipe or a socket, without reconnecting
-  by itself: the machine's `ServerConnection` watches it and makes a new one (at once after a loss, then after 1 s up to
+- The channel is the machine's proxy (`RemoteMachineHost`) over the ssh process, without reconnecting by itself: the machine's `ServerConnection` watches it and makes a new one (at once after a loss, then after 1 s up to
   60 s while the server cannot be reached, every 5 min while it needs an update, at once after `machines.update`). To end
   it, the local side closes ssh's stdin: relay ends and ssh exits; an ssh that has not exited 3 s later is killed (the
   Windows client has been seen hanging there).
@@ -104,8 +104,7 @@ ssh -F <data>/ssh/config -T -o BatchMode=yes agents-tray-<id> -- "exec '.local/l
   ([`attach`](#agents-tray-cli-attach), [runner.md](runner.md#a-servers-session)).
 - A terminal for a server (a sign-in, `claude setup-token`, a CLI's install, switch or uninstall) is a second ssh of the
   same configuration: `ssh -F <config> -t agents-tray-<id> -- "cd <home> && exec env <variables> <program> <args>"`, the
-  command being what the server's backend answered to `launch.*Command`
-  ([methods.md](methods.md#terminals-on-a-server)).
+  command being what the server answered to `machine.commands.*`.
 
 ## `agents-tray-cli relay`
 
@@ -113,13 +112,14 @@ ssh -F <data>/ssh/config -T -o BatchMode=yes agents-tray-<id> -- "exec '.local/l
 agents-tray-cli relay
 ```
 
-- Run on the server by ssh. Connects to the user's backend channel (`<data>/backend/backend.sock`); when nothing
-  listens, starts `agents-tray-backend --server` from beside the CLI, with none of relay's stdin, stdout and stderr (they
-  are the SSH channel, which the backend would otherwise hold open), and tries the channel every 100 ms for up to 20 s.
+- Run on the server by ssh. Connects to the server part's channel (`<data>/backend/backend.sock`); when nothing
+  listens, starts `agents-tray-server` from beside the CLI, with none of relay's stdin, stdout and stderr (they are
+  the SSH channel, which the server part would otherwise hold open), and tries the channel every 100 ms for up to
+  20 s.
 - Copies bytes both ways, each chunk flushed at once, until either side closes: the local side's end of ssh's input, or
-  the backend closing the channel (it exited, or was stopped). Nothing is read or changed on the way.
-- Its stdout carries the protocol and nothing else; its own lines go to `cli-*.log`. A failure (no backend could be
-  started) is also one line on stderr, which ssh hands to the local side, and the exit code 1; else 0.
+  the server part closing the channel (it exited, or was stopped). Nothing is read or changed on the way.
+- Its stdout carries the protocol and nothing else; its own lines go to `cli-*.log`. A failure (no server part could
+  be started) is also one line on stderr, which ssh hands to the local side, and the exit code 1; else 0.
 - The data folder is made 0700 before anything is written there, the log included.
 
 ## `agents-tray-cli attach`
@@ -152,31 +152,109 @@ agents-tray-cli attach <launch id> [--new --cwd <folder>] [--agent claude|codex|
   printed (stderr); its log is `cli-*.log`. A session ends when its `run` ends; the tmux server ends with its last
   session.
 
-## The server mode
+## The server part
 
 ```
-agents-tray-backend --server [--cli <path>] [--instance <folder>]
+agents-tray-server [--cli <path>] [--instance <folder>]
 ```
 
-Started by `relay`, never by a tray client. What differs from a desktop's backend:
+Started by `relay`, never by a tray client. It is not the backend: it serves no client, opens no terminal and reaches no
+other machine. It answers the machine protocol over this machine's side of the machine contract
+(`AgentsTray.MachineHost`: the same code the desktop's backend runs in its own process for its own computer) and keeps
+the runners of the sessions in the tray's tmux.
 
-| | Desktop | Server (`--server`) |
+| | |
+|---|---|
+| Ends | 3 s after its last company went, 30 s after the start when none came; company is a backend that said hello, or a runner (the agents' sessions outlive the backends' connections) |
+| SIGTERM, SIGINT | a clean stop: connections let go, the socket removed, `server: exiting (stopped)`, exit 0 |
+| Start | the database, then the channel: a backend never meets a server part that cannot answer yet |
+| Data folder | 0700 before the log is opened (made, or narrowed) |
+| Token key | `<data>/token.key`, 64 hex digits, 0600 from its creation; a key file others may read is refused |
+| OpenSSL missing (no `libssl.so.3`) | an error in the log at the start; token protection and downloads refuse as `unsupported` instead of aborting the process |
+| PATH | `~/.local/bin` first (the agents the tray installed win over a machine's own copies); the CLI named by its path through `current` |
+| The agents' status lines | written at its start (Claude Code always, the Antigravity CLI when it is there), naming the CLI through `current`, where the block is free or the tray's already |
+| Refused calls | each answered `BackendException` leaves a warning in `server-*.log` (method, kind, message; never a secret) |
+| Lock and channel | `<data>/backend/backend.lock` and `<data>/backend/backend.sock`, as a desktop's backend: the server's runners attach there |
+
+## The machine protocol
+
+What a backend asks of a machine it reaches (`MachineProtocol`, version 1). The wire is the clients' protocol's: JSON-RPC
+2.0, one message per line, named parameters, the same JSON for Domain's models ([README](README.md), [types.md](types.md)).
+No call names a machine: the other end is one, and what it answers carries no `machineId`; the local backend stamps the
+server's id on what it merges and takes it off what it sends.
+
+- `machine.hello` `{"protocol": 1, "build": string}` → `{"protocol": 1, "build": string, "state": MachineState}`. Said
+  first; a call before it is refused as `invalidArgument`. A machine welcomes a backend of another protocol too, so the
+  backend reads the machine's version and build and decides.
+- `machine.state.changed` (notification, to every backend that said hello): `MachineState`, after a change was saved.
+  `MachineState` is `{"accounts": Account[], "launchConfigs": LaunchConfigs, "versions": AgentVersionPrefs}`: the
+  machine's subscriptions without their tokens, its launch configurations and its version choices. The rest of a
+  machine's settings stays with it.
+
+| Method | Parameters | Result |
 |---|---|---|
-| Ends | 3 s after its last client, 30 s after the start when none came; runners do not count | the same, but a runner counts as company: it stays while a client or a runner is attached |
-| SIGTERM, SIGINT | the process ends | a clean stop: connections let go, the socket removed, `backend: exiting (stopped)`, exit 0 |
-| Start | channel, then the database | the database, then the channel: a client never meets a backend that cannot answer yet |
-| Data folder | as the system makes it | 0700 before the log is opened (made, or narrowed) |
-| Token key | the key ring (DPAPI, Keychain, Secret Service) | `<data>/token.key`, 64 hex digits, 0600 from its creation; a key file others may read is refused |
-| OpenSSL missing (no `libssl.so.3`) | — | an error in the log at the start; token protection and downloads refuse as `unsupported` instead of aborting the process |
-| Launch methods (`launch.*`: terminals, sign-ins, installs, switches, uninstalls, folders, launch apps, IDE helpers) | served | refused as `unsupported` before anything runs (a server has no desktop); what its terminals would run is answered (`launch.*Command`: absolute paths, its PATH, the Antigravity freeze) |
-| PATH | as inherited | `~/.local/bin` first (the agents the tray installed win over a machine's own copies); the CLI named by its path through `current` |
-| The agents' status lines | written by the installer | written by the backend at its start (Claude Code always, the Antigravity CLI when it is there), naming the CLI through `current`, where the block is free or the tray's already |
-| Refused calls | not logged | each answered `BackendException` leaves a warning in `backend-*.log` (method, kind, message; never a secret) |
-| The tray's SSH configuration | written | not written |
+| `machine.scans.scan` | `query` | `SessionsSnapshot`; a session a runner of the tray's tmux serves carries its `launch` |
+| `machine.scans.history` | `excludeIds`, `max` | `RecentSession[]` |
+| `machine.sessions.stop` | `stop` | `SessionStopOutcome` |
+| `machine.subscriptions.rename` | `id`, `name` | `AccountsChange` |
+| `machine.subscriptions.remove` | `id` | `AccountsChange` |
+| `machine.subscriptions.deleteFolder` | `agent`, `id` | — |
+| `machine.subscriptions.seedChoices` | `agent` | `SeedItem[]` |
+| `machine.subscriptions.addWithFolder` | `agent`, `name`, `items` | `AccountsChange` |
+| `machine.subscriptions.addWithToken` | `name`, `token` | `AccountsChange`; the token is protected with the machine's own key |
+| `machine.installations.snapshot` | | `VersionsSnapshot` |
+| `machine.installations.scan` | `agent` | `AgentInstalls` |
+| `machine.installations.cachedFeed` | `agent` | `AgentFeed` or null |
+| `machine.installations.feed` | `agent`, `refresh` | `AgentFeed` |
+| `machine.installations.installMethods` | `agent` | `InstallMethod[]` |
+| `machine.installations.planInstall` | `agent`, `method` | `SwitchPlan` |
+| `machine.installations.planSwitch` | `install`, `version` | `SwitchPlan` |
+| `machine.installations.planUninstall` | `install` | `SwitchPlan` |
+| `machine.installations.setFreeze` | `agent`, `frozen` | `AgentInstalls` as they stand with the freeze |
+| `machine.settings.setSubscriptionConfig` | `agent`, `accountId`, `choice` | — |
+| `machine.settings.setVersionPref` | `agent`, `pref` | — |
+| `machine.commands.setupToken` | | `LaunchCommand`: what the machine's terminal would run, or why not |
+| `machine.commands.signIn` | `agent`, `accountId` | `LaunchCommand` |
+| `machine.commands.install` | `agent`, `method` | `LaunchCommand` |
+| `machine.commands.switch` | `install`, `version` | `LaunchCommand` |
+| `machine.commands.uninstall` | `install` | `LaunchCommand` |
+| `machine.copies.prepare` | `name`, `setup` | the copy's folder, made when missing |
+| `machine.copies.refs` | `name` | `CopyRefs` |
+| `machine.copies.moveRefs` | `name`, `moves` | `RefMovesOutcome` |
+| `machine.copies.setAside` | `name`, `path` | where the path went |
+| `machine.copies.remove` | `name` | — |
 
-Sessions, history, subscriptions, settings, installs (scans, feeds, plans, freeze) and the runners' requests work as on a
-desktop. A server-mode backend answers with no `machineId` for its own data, as any backend does for its own computer;
-the local backend stamps the server's id on what it merges.
+Errors are the clients' protocol's (`BackendException` with its kind). A runner attaches on the same channel
+(`runner.attach`, [runner.md](runner.md)); it says no hello and is no backend.
+
+### What a machine's terminals would run
+
+`machine.commands.*` answer a [LaunchCommand](types.md#launchcommand): `spec` (the program by its absolute path, its
+arguments, its variables, its folder) or `refusal` (a [LaunchOutcome](types.md#launchoutcome) other than `started`).
+Nothing is opened: the local backend runs the command in a terminal of its own through `ssh -t`
+([methods.md](methods.md#terminals-on-a-server)). A server's commands carry its PATH with the tray's `~/.local/bin`
+first, the Antigravity CLI's carry its freeze, and Codex signs in through its remote flow.
+
+| Method | The command |
+|---|---|
+| `machine.commands.setupToken` | `<claude> setup-token` (the chosen install, else the agent's search; `claudeNotFound` without one) |
+| `machine.commands.signIn` | `<cli> run --agent <agent> [--account <id>] --sign-in [--device-auth]` (Codex and Antigravity; `agentNotFound` without the agent) |
+| `machine.commands.install` | `<cli> install --agent <agent> --method <method>` |
+| `machine.commands.switch` | `<cli> switch --agent <agent> --install <path> --to <version>` |
+| `machine.commands.uninstall` | `<cli> uninstall --agent <agent> --install <path>` |
+
+### A machine's copies
+
+`machine.copies.*` are about the copies a server keeps of the local computer's folders. `name` is a copy's name,
+`<the folder's own name as a slug>-<8 hex digits>`; another name is `invalidArgument`.
+
+| Method | What it does |
+|---|---|
+| `machine.copies.prepare` | the copy's full path, `~/projects/<name>` of the service user, made (0700) when missing; with `setup.repository` git there (`git init`, `receive.shallowUpdate=true`, the identity, `core.autocrlf=true` for `crlf`) |
+| `machine.copies.refs` | [CopyRefs](types.md#copyrefs): the copy's refs, and what is open there |
+| `machine.copies.moveRefs` | [RefMovesOutcome](types.md#refmovesoutcome): each ref moved with its old value as a guard (`HEAD` with `symbolic-ref`), `reset --mixed` when the checked-out branch or `HEAD` moved, then the executable bit set on the files git records as executable (Mutagen copies Windows' files without it); every git there without hooks |
+| `machine.copies.setAside` | where the path went, `~/.local/share/AgentsTray/folders/aside/<name>/<time>/<path>` |
+| `machine.copies.remove` | the copy deleted |
 
 ## The CLI's askpass question
 
@@ -213,9 +291,9 @@ tray's CLI for it:
 
 ## Where the server part lives
 
-On the server, everything belongs to the service user (`agents-tray`), relative to its home: the backend and the CLI in
+On the server, everything belongs to the service user (`agents-tray`), relative to its home: the server part and the CLI in
 `.local/lib/agents-tray/<build>/`, `current` linked to the one in use (what the relay's command runs); the data folder
 `.local/share/AgentsTray/` (or under `XDG_DATA_HOME`). The package is `agents-tray-server-<version>-linux-<x64|arm64>.tar.gz`
 (`scripts/package-linux-server.sh`: owner 0, the executables 0755, the rest 0644, whatever OS builds it): the
-self-contained backend and CLI, no client, no IDE plugins. Setup sends it through ssh's stdin with its SHA-256, unpacks
+self-contained `agents-tray-server` and CLI, no client, no IDE plugins. Setup sends it through ssh's stdin with its SHA-256, unpacks
 it into `.local/lib/agents-tray/<build>/` (the tray's own build) and switches `current` (`upload.sh`).

@@ -3,14 +3,17 @@ import AgentsTrayProtocol
 import AppKit
 import SwiftUI
 
-/// Remote agents' windows of their own (U4): Add machine (`add-machine`), Clean (`clean-machine`) and a folder's review
-/// (`folder-review`), each a panel window like the history and the settings, made when asked and let go when closed.
+/// Remote agents' windows of their own (U4): Add machine (`add-machine`), Clean (`clean-machine`), a folder's review
+/// (`folder-review`) and Add subscription (`add-subscription`, U22), each a panel window like the history and the
+/// settings, made when asked and let go when closed.
 @MainActor
 final class MachineWindows {
     /// The agents installed on this computer: Add machine offers them ticked.
     var agentsHere: () -> [AgentKind] = { [] }
     /// A server was set up: the settings show it (the window it was set up in stays in front with its result).
     var onMachineAdded: ((Machine) -> Void)?
+    /// The last scan: the Add subscription window reads the agents installed and signed in from it.
+    var lastSnapshot: () -> SessionsSnapshot? = { nil }
 
     private let backend: RemoteBackend
     private let actions: AppActions
@@ -20,6 +23,8 @@ final class MachineWindows {
     private var cleanModel: CleanMachineModel?
     private var reviewWindow: PanelWindow?
     private var reviewAnswer: CheckedContinuation<FolderAnswers?, Never>?
+    private var subscriptionWindow: PanelWindow?
+    private var subscriptionModel: AddSubscriptionModel?
 
     init(backend: RemoteBackend, actions: AppActions) {
         self.backend = backend
@@ -34,7 +39,58 @@ final class MachineWindows {
         if let addWindow, addWindow.isVisible { windows["add-machine"] = addWindow }
         if let cleanWindow, cleanWindow.isVisible { windows["clean-machine"] = cleanWindow }
         if let reviewWindow, reviewWindow.isVisible { windows["folder-review"] = reviewWindow }
+        if let subscriptionWindow, subscriptionWindow.isVisible { windows["add-subscription"] = subscriptionWindow }
         return windows
+    }
+
+    /// The Add subscription window is open: the scans come as often as for an open card (its waits end on a scan).
+    var isAddingSubscription: Bool { subscriptionWindow != nil }
+
+    /// Add subscription for `agent`, opened or brought forward. The same agent's request brings it forward; another's
+    /// replaces it unless a new server's setup runs there. Closing it ends a new server's unused setup session.
+    func showAddSubscription(_ agent: AgentKind) {
+        if let subscriptionWindow, let subscriptionModel {
+            if subscriptionModel.agent == agent || subscriptionModel.isRunning { return subscriptionWindow.present() }
+            subscriptionWindow.close()
+        }
+        let password = PasswordHolder()
+        let (actions, backend, agentsHere) = (self.actions, self.backend, self.agentsHere)
+        let model = AddSubscriptionModel(
+            agent: agent, actions: actions, api: backend.api, texts: texts,
+            newServer: { embedding in
+                let server = AddMachineModel(actions: actions, texts: Texts.for(backend.state.config.language),
+                                             agentsHere: agentsHere(), embedding: embedding)
+                server.attachPassword(read: { password.value }, clear: { password.clear() })
+                return server
+            },
+            defaultFolder: { backend.state.config.defaultFolder })
+        model.show(facts)
+        let instance = UUID().uuidString
+        let window = PanelWindow(name: "add-subscription", instance: instance, title: model.title,
+                                 size: AddSubscriptionView.size,
+                                 content: AddSubscriptionView(instance: instance, model: model, password: password))
+        window.keysMayClose = { [weak model] in model?.isRunning != true }
+        model.onClose = { [weak window] in window?.close() }
+        window.onClose = { [weak self, weak window, weak model] in
+            model?.closed()
+            if self?.subscriptionWindow === window {
+                self?.subscriptionWindow = nil
+                self?.subscriptionModel = nil
+            }
+        }
+        subscriptionWindow = window
+        subscriptionModel = model
+        window.present()
+    }
+
+    /// A scan, the machines or the subscriptions changed: the open Add subscription window sees it.
+    func factsChanged() {
+        subscriptionModel?.show(facts)
+    }
+
+    /// The machines and the last scan, for the Add subscription window.
+    private var facts: MachineFacts {
+        MachineFacts(machines: actions.machines?() ?? [], scan: lastSnapshot())
     }
 
     /// Add machine, opened or brought forward. Closing it (Cancel, Close, its close button) ends an unused setup
@@ -120,6 +176,8 @@ final class MachineWindows {
         addWindow?.title = texts.addMachineTitle
         cleanModel?.showTexts(texts)
         if let cleanModel { cleanWindow?.title = cleanModel.title }
+        subscriptionModel?.showTexts(texts)
+        if let subscriptionModel { subscriptionWindow?.title = subscriptionModel.title }
     }
 
     /// The review's answer, given once: the confirmation's, or nil from its close.

@@ -10,8 +10,9 @@ namespace AgentsTray.Cli.Commands;
 
 /// <summary>
 ///     <c>run</c>'s question to the running backend: what the launch reads from the settings in use. Null when no
-///     backend runs (the CLI never starts one), when it does not answer within <see cref="AnswerTimeout" />, or when its
-///     answer is not usable; the CLI reads the database then.
+///     backend runs (the CLI never starts one), when what listens on the channel is no backend (a server's part answers
+///     the machine protocol only), when it does not answer within <see cref="AnswerTimeout" />, or when its answer is
+///     not usable; the CLI reads the database then.
 /// </summary>
 public static class BackendLaunchSettings
 {
@@ -29,9 +30,10 @@ public static class BackendLaunchSettings
         {
             (connection, _) = await connector.ConnectAsync(new RpcHandlers(), timeout.Token);
         }
-        catch (BackendException error) when (error.Code == BackendErrorCode.Unavailable)
+        catch (BackendException error)
         {
-            logger.LogDebug("settings: no backend runs ({Message}); reading the database", error.Message);
+            // Unavailable: nothing listens. Anything else: what listens refused the hello (a server's part).
+            logger.LogDebug("settings: no backend to ask ({Message}); reading the database", error.Message);
             return null;
         }
         catch (OperationCanceledException)

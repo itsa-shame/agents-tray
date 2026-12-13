@@ -46,12 +46,13 @@ function buildMacClient() {
   if (swift.status !== 0) process.exit(swift.status ?? 1);
 }
 
-/** The Python client with its engine, and the test builds of the CLI and the backend beside its launcher. */
+/** The Python client with its engine, and the test builds of the CLI, the backend and the server part beside its launcher. */
 function buildLinuxClient() {
   fs.rmSync(path.join(repoRoot, linuxApp), { recursive: true, force: true });
   run('bash', 'scripts/stage-linux-client.sh', '--test-engine', linuxApp);
   for (const project of ['backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj',
-    'backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj']) {
+    'backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj',
+    'backend/src/AgentsTray.ServerHost/AgentsTray.ServerHost.csproj']) {
     dotnet('publish', project, '-c', 'Debug', '-r', rid, '-p:TestEngine=true', '--self-contained', 'false', '-nologo',
       '-v', 'minimal', '-o', linuxApp);
   }
@@ -67,8 +68,9 @@ if (process.platform === 'win32') {
 dotnet('publish', 'e2e/sandbox/AgentsTray.Sandbox/AgentsTray.Sandbox.csproj', '-c', 'Release', '-r', rid,
   '--self-contained', 'false', '-p:PublishSingleFile=true', '-nologo', '-v', 'minimal',
   '-o', 'e2e/.build/sandbox');
-// macOS: the test bundle carries no helpers, so the test build's CLI and backend are published on their own (the harness
-// installs them into each sandbox's data folder, where the app's helper setup puts them).
+// macOS: the test bundle carries no helpers, so the test build's CLI, backend and server part (the fake server's relay
+// runs it) are published on their own (the harness installs them into each sandbox's data folder, where the app's
+// helper setup puts them).
 if (process.platform === 'darwin') {
   dotnet('publish', 'backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj', '-c', 'Debug', '-r', rid, '-p:TestEngine=true',
     '--self-contained', 'false', '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true', '-nologo',
@@ -76,4 +78,7 @@ if (process.platform === 'darwin') {
   dotnet('publish', 'backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj', '-c', 'Debug', '-r', rid,
     '-p:TestEngine=true', '--self-contained', 'false', '-p:PublishSingleFile=true',
     '-p:IncludeNativeLibrariesForSelfExtract=true', '-nologo', '-v', 'minimal', '-o', 'e2e/.build/backend');
+  dotnet('publish', 'backend/src/AgentsTray.ServerHost/AgentsTray.ServerHost.csproj', '-c', 'Debug', '-r', rid,
+    '-p:TestEngine=true', '--self-contained', 'false', '-p:PublishSingleFile=true',
+    '-p:IncludeNativeLibrariesForSelfExtract=true', '-nologo', '-v', 'minimal', '-o', 'e2e/.build/server');
 }

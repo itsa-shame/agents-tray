@@ -6,6 +6,7 @@ using AgentsTray.Domain.Config.Draft;
 using AgentsTray.WinUI.Common;
 using AgentsTray.WinUI.Common.Controls;
 using AgentsTray.WinUI.Components.Card.Models;
+using AgentsTray.WinUI.Components.Folders.ViewModels;
 using AgentsTray.WinUI.Components.Machines.ViewModels;
 using AgentsTray.WinUI.Components.Settings.Helpers;
 using AgentsTray.WinUI.Components.Settings.Models;
@@ -144,7 +145,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         _nodes = SettingsTree.For(terminal, showHotkeys);
         _hasTerminalApp = terminal == TerminalSetting.Emulator;
         _selectedPage = SettingsTree.FirstPage(_nodes);
-        Machines = new MachinesViewModel(actions, actions, texts, ShowPage);
+        Machines = new MachinesViewModel(actions, texts, ShowPage);
+        FolderSync = new FolderSyncViewModel(actions, texts, () => SelectPage(SettingsPageId.Machines));
+        Mutagen = new MutagenViewModel(actions, texts);
         _choose = new RelayCommand<string>(Choose);
         _rename = new RelayCommand<string>(StartRename);
         _selectRow = new RelayCommand<string>(SelectRow);
@@ -205,7 +208,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         _scan = scan;
         _installed = scan.Installed;
         _signedIn = scan.SignedIn;
-        if (!ReferenceEquals(T, state.Texts)) Machines.ShowTexts(state.Texts);
+        if (!ReferenceEquals(T, state.Texts))
+        {
+            Machines.ShowTexts(state.Texts);
+            FolderSync.ShowTexts(state.Texts);
+            Mutagen.ShowTexts(state.Texts);
+        }
+
         T = state.Texts;
         DataFolder = state.Info.DataDir;
         _draft = _draft.Against(state.Config, SavedDefaultId);

@@ -4,6 +4,7 @@ no tests of TrayMenus; these cover the menus' shapes and what their commands do.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 from collections.abc import Sequence
 from types import MappingProxyType
 
@@ -42,8 +43,21 @@ def _command(
     return MenuCommand(text, _noop, is_default=default, is_checked=checked, is_enabled=enabled, id=id)
 
 
+def _noop_agent(_: AgentKind) -> None:
+    pass
+
+
+def _add_entries() -> tuple[MenuEntry, ...]:
+    """The expected "Add subscription ▸" entries: every agent, installed or not."""
+    return (
+        _command("Claude…", id="claude"),
+        _command("Codex…", id="codex"),
+        _command("Antigravity…", id="antigravity"),
+    )
+
+
 def _menu(shell: Shell, agents: Sequence[AgentKind], folders: Sequence[str] = ()) -> tuple[MenuEntry, ...]:
-    return tray_menus.build(shell.backend.state, folders, agents, shell.actions, _noop, _noop, _noop)
+    return tray_menus.build(shell.backend.state, folders, agents, shell.actions, _noop_agent, _noop, _noop)
 
 
 def _entry(entries: Sequence[MenuEntry], text: str) -> MenuEntry:
@@ -86,7 +100,7 @@ def test_the_tray_menu_with_one_agent_starts_it_from_a_bold_command() -> None:
         _command(T.new_agent, default=True),
         _folder_menu_of_home(),
         MenuSeparator(),
-        _command(T.add_subscription + "…"),
+        SubMenu(T.add_subscription, _add_entries()),
         _command(T.settings_menu),
         SubMenu(T.language_menu, (_command(T.language_name, checked=True), _command(RU.language_name))),
         _command(T.open_data_folder),
@@ -114,7 +128,14 @@ def test_a_tray_that_opens_its_menu_on_click_gets_open_card_first() -> None:
     shell = make_shell()
     opened: list[bool] = []
     menu = tray_menus.build(
-        shell.backend.state, (), (AgentKind.CLAUDE,), shell.actions, _noop, _noop, _noop, lambda: opened.append(True)
+        shell.backend.state,
+        (),
+        (AgentKind.CLAUDE,),
+        shell.actions,
+        _noop_agent,
+        _noop,
+        _noop,
+        lambda: opened.append(True),
     )
 
     assert menu[:3] == (_command(T.open_card, default=True), MenuSeparator(), _command(T.new_agent, default=True))
@@ -140,7 +161,7 @@ def test_the_tray_menu_commands_reach_the_actions_and_the_callbacks() -> None:
             (HOME + "/site",),
             (AgentKind.CODEX,),
             shell.actions,
-            lambda: shown.append("add"),
+            lambda agent: shown.append("add " + agent.value),
             lambda: shown.append("settings"),
             lambda: shown.append("exit"),
         )
@@ -156,7 +177,8 @@ def test_the_tray_menu_commands_reach_the_actions_and_the_callbacks() -> None:
         _choose(menu, T.language_menu, RU.language_name)
         _choose(menu, T.open_data_folder)
         await settle()
-        for text in (T.add_subscription + "…", T.settings_menu, T.exit):
+        _choose(menu, T.add_subscription, "Codex…")
+        for text in (T.settings_menu, T.exit):
             _choose(menu, text)
 
         assert shell.backend.launched() == [
@@ -171,7 +193,7 @@ def test_the_tray_menu_commands_reach_the_actions_and_the_callbacks() -> None:
         ]
         assert shell.backend.params_of(api.SETTINGS_SET_LANGUAGE) == [{"language": "ru"}]
         assert api.LAUNCH_OPEN_DATA_FOLDER in shell.backend.methods()
-        assert shown == ["add", "settings", "exit"]
+        assert shown == ["add codex", "settings", "exit"]
 
     asyncio.run(scenario())
 
@@ -276,31 +298,14 @@ def test_a_tile_without_configurations_follows_the_default_or_none() -> None:
 # The card's other menus
 
 
-def test_add_subscription_offers_the_installed_agents_in_their_order() -> None:
-    done: list[str] = []
-    menu = tray_menus.add_subscription(
-        (AgentKind.ANTIGRAVITY, AgentKind.CLAUDE, AgentKind.CODEX),
-        (AgentKind.CODEX,),
-        lambda: done.append("claude"),
-        lambda agent: done.append("folder " + agent.value),
-        lambda agent: done.append("sign in " + agent.value),
-    )
+def test_add_subscription_offers_every_agent_each_opening_the_window_for_it() -> None:
+    opened: list[AgentKind] = []
+    menu = tray_menus.add_subscription(opened.append)
 
-    assert [(entry.text, entry.id) for entry in menu if isinstance(entry, MenuCommand)] == [
-        ("Claude", "claude"),
-        ("Codex", "codex"),
-        ("Antigravity", "antigravity"),
-    ]
-    for text in ("Claude", "Codex", "Antigravity"):
+    assert menu == _add_entries()
+    for text in ("Claude…", "Codex…", "Antigravity…"):
         _choose(menu, text)
-    assert done == ["claude", "folder codex", "sign in antigravity"]
-    assert tray_menus.add_subscription((AgentKind.CODEX,), (), _noop, _noop_agent, _noop_agent) == (
-        MenuCommand("Codex", _noop, id="codex"),
-    )
-
-
-def _noop_agent(_: AgentKind) -> None:
-    pass
+    assert opened == [AgentKind.CLAUDE, AgentKind.CODEX, AgentKind.ANTIGRAVITY]
 
 
 def test_the_view_menu_checks_the_current_view_and_shows_hidden_tiles_only_when_some_are() -> None:
@@ -351,3 +356,30 @@ def test_a_tile_menu_checks_its_background() -> None:
     )
     _choose(menu, T.tile_background_menu, T.tile_color_name(TileColor.GREEN))
     assert picked == [TileColor.GREEN]
+
+
+def test_the_card_s_folder_menu_hides_every_folder_but_the_default_one() -> None:
+    config = dataclasses.replace(
+        make_config(pinned_folder=HOME + "/pinned", last_folder=HOME + "/last"), hidden_folders=(HOME + "/old",)
+    )
+    started: list[str] = []
+    hidden: list[str] = []
+    actions = FolderMenuActions(started.append, _noop, _noop_pin, _noop)
+    menu = tray_menus.folder_menu(config, (HOME + "/a", HOME + "/old"), T, actions, hidden.append)
+
+    assert [(row.folder, row.is_default, row.hide is not None) for row in menu.folders] == [
+        (HOME + "/pinned", True, False),
+        (HOME + "/last", False, True),
+        (HOME + "/a", False, True),
+    ]
+    assert menu.rest[0] == _command(T.choose_folder, id="choose-folder")
+    assert (menu.search_placeholder, menu.hide_tip, menu.no_match) == (
+        T.search_folders,
+        T.hide_folder,
+        T.no_folder_matches,
+    )
+    menu.folders[2].start()
+    hide = menu.folders[1].hide
+    assert hide is not None
+    hide()
+    assert (started, hidden) == ([HOME + "/a"], [HOME + "/last"])

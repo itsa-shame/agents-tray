@@ -1,9 +1,9 @@
 # Remote agents' integration tests (backend/tests/AgentsTray.Remote.IntegrationTests, docs/remote-agents/PLAN.md) on
 # GitHub-hosted Linux runners: a backend of this build in the test process sets up and drives Debian and Ubuntu
 # containers running sshd (Testcontainers; Windows runners cannot run Linux containers). Slow (tens of minutes: apt runs
-# inside every server) and leaning on the distributions' mirrors, so they stay out of ci.yml: run by hand (GitHub offers
-# a manual run once this file is on the default branch) and on linux/X.Y.Z tags, beside ci.yml's Linux chain (a failure
-# here does not stop the release).
+# inside every server) and leaning on the distributions' mirrors, so they stay out of ci.yml: run by hand only (GitHub
+# offers a manual run once this file is on the default branch). A tag does not start them: they are run on the
+# developer's machine before one.
 # - prepare: picks the test classes (the input classes, or all), builds the server part once with
 #   package-linux-server.sh (x64: what the tests set their servers up with, as setup sends it) into the run artifact
 #   remote-server-part, and makes sure Mutagen's pinned archive (version, file and SHA-256 read from MutagenRelease.cs)
@@ -23,8 +23,6 @@
 name: remote
 
 on:
-  push:
-    tags: ['linux/*']
   workflow_dispatch:
     inputs:
       classes:

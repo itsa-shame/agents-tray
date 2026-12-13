@@ -87,7 +87,6 @@ struct RemoteDataTests {
         #expect(handled.window == 2_753_736)
         #expect(!String(decoding: try WireJSON.encoder().encode(handled), as: UTF8.self).contains("localPid"))
         #expect(BackendMethod.sessionsAttach == "sessions.attach")
-        #expect(BackendMethod.launchPrepareFolder == "launch.prepareFolder")
     }
 
     @Test func aLaunchCommandIsACommandOrARefusal() throws {

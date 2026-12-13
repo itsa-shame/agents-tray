@@ -51,6 +51,10 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbC
 
     public DbSet<FolderMappingEntity> FolderMappings => Set<FolderMappingEntity>();
 
+    public DbSet<HiddenFolderEntity> HiddenFolders => Set<HiddenFolderEntity>();
+
+    public DbSet<TelemetryAllowanceEntity> TelemetryAllowed => Set<TelemetryAllowanceEntity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -67,7 +71,9 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbC
             .ApplyConfiguration(new AccountEntityConfiguration())
             .ApplyConfiguration(new DefaultAccountEntityConfiguration())
             .ApplyConfiguration(new MachineEntityConfiguration())
-            .ApplyConfiguration(new FolderMappingEntityConfiguration());
+            .ApplyConfiguration(new FolderMappingEntityConfiguration())
+            .ApplyConfiguration(new HiddenFolderEntityConfiguration())
+            .ApplyConfiguration(new TelemetryAllowanceEntityConfiguration());
         SnakeCaseNames.Apply(modelBuilder.Model);
     }
 }

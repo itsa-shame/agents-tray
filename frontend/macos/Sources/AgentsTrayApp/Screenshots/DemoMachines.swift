@@ -74,14 +74,39 @@ enum DemoMachines {
                         problems: [FolderProblem(kind: .diverged, detail: "", ref: "refs/heads/main", local: "4b825dc6",
                                                  server: "9a2f61e0")],
                         gitIgnores: ["/node_modules/", "/dist/", "*.log", "!/dist/keep.txt"], ignores: [".env.local"],
-                        lineEndings: .lf, repository: true, exchangedAt: now.addingTimeInterval(-120)),
+                        lineEndings: .lf, repository: true, exchangedAt: now.addingTimeInterval(-120),
+                        syncedAt: now.addingTimeInterval(-240), syncedFrom: .server,
+                        historyMovedAt: now.addingTimeInterval(-2220), historyMovedFrom: .local),
             FolderState(machineId: buildId, localFolder: docs, serverFolder: projects + "docs-0c1d2e3f",
                         activity: .firstPass,
                         progress: FolderProgress(files: 120, bytes: 3_400_000, totalFiles: 300, totalBytes: 12_000_000)),
             FolderState(machineId: buildId, localFolder: site, serverFolder: projects + "site-1a2b3c4d", activity: .inStep,
                         gitIgnores: ["/node_modules/", "/.next/", "*.log"], repository: true,
-                        exchangedAt: now.addingTimeInterval(-60))
+                        exchangedAt: now.addingTimeInterval(-60), syncedAt: now.addingTimeInterval(-93_600),
+                        syncedFrom: .local)
         ]
+    }
+
+    /// Mutagen with the demo folders' sessions and one no mapping owns.
+    static func mutagen() -> MutagenInfo {
+        let home = "/Users/user/Library/Application Support/AgentsTray/mutagen"
+        return MutagenInfo(version: "0.18.1", installed: true, executable: home + "/0.18.1/mutagen",
+                           dataFolder: home + "/data", daemonRunning: true, sessions: [
+            MutagenSessionInfo(name: "at-5e6f7a8b0c1d2e3f", identifier: "sync_8Kq2mVd1Zx7Lr4Tn9Yb3Hc6Wf0Ps5Ug1Ej",
+                               status: "watching", machineId: buildId, localFolder: api, serverConnected: true,
+                               successfulCycles: 128, conflicts: 1, localFiles: 1204, localBytes: 18_402_117,
+                               serverFiles: 1204, serverBytes: 18_402_117),
+            MutagenSessionInfo(name: "at-0c1d2e3f4a5b6c7d", identifier: "sync_Tz4Wn8Rb2Ky6Vd0Jm3Qx7Lc1Hs5Pf9Ug2Ea",
+                               status: "staging-beta", machineId: buildId, localFolder: docs, serverConnected: true,
+                               localFiles: 300, localBytes: 12_000_000, serverFiles: 120, serverBytes: 3_400_000),
+            MutagenSessionInfo(name: "at-1a2b3c4d5e6f7a8b", identifier: "sync_Lc5Hs9Pf3Ug7Ea1Tz4Wn8Rb2Ky6Vd0Jm3Qx",
+                               status: "watching", machineId: buildId, localFolder: site, serverConnected: true,
+                               successfulCycles: 46, localFiles: 2310, localBytes: 64_800_000, serverFiles: 2310,
+                               serverBytes: 64_800_000),
+            MutagenSessionInfo(name: "at-9e8d7c6b5a4f3e2d", identifier: "sync_Vd0Jm3Qx7Lc1Hs5Pf9Ug2EaTz4Wn8Rb2Ky6",
+                               status: "connecting-beta", paused: true, successfulCycles: 7, localFiles: 52,
+                               localBytes: 410_000)
+        ])
     }
 
     /// What the review asks before the first copy of a repository with a CRLF tree.

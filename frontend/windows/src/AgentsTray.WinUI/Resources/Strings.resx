@@ -33,6 +33,9 @@
     <data name="NewAgentOpening" xml:space="preserve">
     <value>Opening the agent…</value>
   </data>
+    <data name="CancelLaunch" xml:space="preserve">
+    <value>Cancel the launch</value>
+  </data>
     <data name="ChooseFolder" xml:space="preserve">
     <value>Choose folder…</value>
   </data>
@@ -705,6 +708,21 @@
     <data name="HideFolder" xml:space="preserve">
     <value>Hide folder</value>
   </data>
+    <data name="SearchFolders" xml:space="preserve">
+    <value>Search folders</value>
+  </data>
+    <data name="NoFolderMatches" xml:space="preserve">
+    <value>No folder matches</value>
+  </data>
+    <data name="LaunchFoldersTitle" xml:space="preserve">
+    <value>Folders in New agent in</value>
+  </data>
+    <data name="LaunchFoldersHelp" xml:space="preserve">
+    <value>The folders "New agent in" offers: the default one, the last and the recent ones. Untick a folder to leave it out (the arrow's menu hides one too); the default folder always stays.</value>
+  </data>
+    <data name="ColumnLastUsed" xml:space="preserve">
+    <value>Last used</value>
+  </data>
     <data name="HistorySettingsMenu" xml:space="preserve">
     <value>History settings…</value>
   </data>
@@ -1042,7 +1060,7 @@
     <value>Edit configurations…</value>
   </data>
     <data name="SearchWordsConfigurations" xml:space="preserve">
-    <value>configuration configurations run flag flags argument arguments option options environment variable variables env profile</value>
+    <value>configuration configurations run flag flags argument arguments option options environment variable variables env profile telemetry analytics privacy error reports</value>
   </data>
     <data name="FlagClaudeModel" xml:space="preserve">
     <value>Model for the session: an alias (fable, opus, sonnet) or a model's full name.</value>
@@ -1272,6 +1290,24 @@
     <data name="TrayVariableAgyCliDisableAutoUpdate" xml:space="preserve">
     <value>Keeps the Antigravity CLI from updating itself.</value>
   </data>
+    <data name="TelemetryField" xml:space="preserve">
+      <value>Telemetry:</value>
+  </data>
+    <data name="TelemetryHelp" xml:space="preserve">
+      <value>Ticked: the tray turns this off in every launch of the agent on this computer. All of it is ticked until you untick it; agents on a server always start with it off. The agent's own settings and your environment are not changed.</value>
+  </data>
+    <data name="TelemetryClaudeTelemetry" xml:space="preserve">
+      <value>Usage telemetry, with feature-flag fetching and the "How is Claude doing?" survey</value>
+  </data>
+    <data name="TelemetryClaudeErrorReports" xml:space="preserve">
+      <value>Error reports</value>
+  </data>
+    <data name="TelemetryCodexAnalytics" xml:space="preserve">
+      <value>Analytics (metrics exporters you set up under otel stay)</value>
+  </data>
+    <data name="TelemetryAntigravityNote" xml:space="preserve">
+      <value>The Antigravity CLI keeps this choice with your account, and the tray cannot pass it at launch: open /config in the CLI and turn off Enable Telemetry.</value>
+  </data>
     <data name="ConfigurationTip" xml:space="preserve">
     <value>Configuration: {0}</value>
   </data>
@@ -1492,7 +1528,7 @@
     <value>{0} is not connected: {1}</value>
   </data>
     <data name="SearchWordsMachines" xml:space="preserve">
-    <value>machine machines server servers ssh remote host vps debian ubuntu add clean update folder folders sync mapping copy conflicts</value>
+    <value>machine machines server servers ssh remote host vps debian ubuntu add clean update</value>
   </data>
     <data name="ProblemSshMissing" xml:space="preserve">
     <value>This computer has no ssh client. Install OpenSSH Client (Settings › System › Optional features).</value>
@@ -1656,6 +1692,15 @@
     <data name="AgentsNote" xml:space="preserve">
     <value>The server is for your own agents. The providers' terms — who may use the account and from where — apply there as they do on this computer.</value>
   </data>
+    <data name="AgentsRightsField" xml:space="preserve">
+    <value>Agents' rights</value>
+  </data>
+    <data name="AgentsSudo" xml:space="preserve">
+    <value>Agents may use sudo without a password</value>
+  </data>
+    <data name="AgentsSudoHelp" xml:space="preserve">
+    <value>Packages from the server's repositories the agents install either way, through the tray's helper, once you allow it in their terminal. Ticked, they can run anything as root the same way: for a server that serves agents only.</value>
+  </data>
     <data name="CheckServer" xml:space="preserve">
     <value>Check the server</value>
   </data>
@@ -1775,6 +1820,12 @@
   </data>
     <data name="HideOutput" xml:space="preserve">
     <value>Hide output</value>
+  </data>
+    <data name="CopyOutput" xml:space="preserve">
+    <value>Copy the output</value>
+  </data>
+    <data name="CopyError" xml:space="preserve">
+    <value>Copy the error</value>
   </data>
     <data name="RunTakesMinutes" xml:space="preserve">
     <value>This takes a few minutes: packages and the agents' installers download from the internet.</value>
@@ -1998,14 +2049,11 @@
     <data name="ProgressBytes" xml:space="preserve">
     <value>{0} of {1}</value>
   </data>
-    <data name="HistoryExchanged" xml:space="preserve">
-    <value>history synced {0} ago</value>
-  </data>
     <data name="LineEndingsLf" xml:space="preserve">
-    <value>Line endings: switched to LF.</value>
+    <value>switched to LF</value>
   </data>
     <data name="LineEndingsCrlf" xml:space="preserve">
-    <value>Line endings: CRLF here; the server's git converts.</value>
+    <value>CRLF here; the server's git converts</value>
   </data>
     <data name="ConflictsField" xml:space="preserve">
     <value>Conflicts:</value>
@@ -2189,5 +2237,197 @@
   </data>
   <data name="ResumeNotMapped" xml:space="preserve">
     <value>The session's folder {0} is not kept in step with a folder on this computer any more: map it again on the Machines page to resume the session from here.</value>
+  </data>
+  <data name="StepMachine" xml:space="preserve">
+    <value>Machine</value>
+  </data>
+  <data name="StepAgent" xml:space="preserve">
+    <value>Install {0}</value>
+  </data>
+  <data name="StepSubscription" xml:space="preserve">
+    <value>Subscription</value>
+  </data>
+  <data name="MachineStepHelp" xml:space="preserve">
+    <value>Which machine the {0} subscription is for. A server keeps its own subscriptions, and its agents run there.</value>
+  </data>
+  <data name="NewServerOption" xml:space="preserve">
+    <value>A new server…</value>
+  </data>
+  <data name="NewServerNote" xml:space="preserve">
+    <value>A Debian or Ubuntu server set up over SSH, with {0} on it</value>
+  </data>
+  <data name="AgentThere" xml:space="preserve">
+    <value>{0} is installed</value>
+  </data>
+  <data name="AgentMissing" xml:space="preserve">
+    <value>{0} is not installed: the next step installs it</value>
+  </data>
+  <data name="ReadingMachine" xml:space="preserve">
+    <value>Reading what is installed…</value>
+  </data>
+  <data name="OnThisComputer" xml:space="preserve">
+    <value>on this computer</value>
+  </data>
+  <data name="OnMachine" xml:space="preserve">
+    <value>on {0}</value>
+  </data>
+  <data name="InstallAgentIntro" xml:space="preserve">
+    <value>{0} is not installed {1}. Install runs the command below {1} in a terminal; the window goes on once {0} is found.</value>
+  </data>
+  <data name="ReadingInstallMethods" xml:space="preserve">
+    <value>Reading how {0} can be installed…</value>
+  </data>
+  <data name="WaitingForInstall" xml:space="preserve">
+    <value>Waiting for {0} to appear {1}…</value>
+  </data>
+  <data name="InstallMethodsFailed" xml:space="preserve">
+    <value>Could not read how {0} can be installed.</value>
+  </data>
+  <data name="InstallNoMethod" xml:space="preserve">
+    <value>{0} has no install method {1}: install it by hand, then go back and choose the machine again.</value>
+  </data>
+  <data name="TokenOnServerNote" xml:space="preserve">
+    <value>The subscription is kept {0}, in the server's own list; Get a token… runs claude setup-token there.</value>
+  </data>
+  <data name="SignInIntro" xml:space="preserve">
+    <value>{0} is not signed in {1} yet: this adds its main subscription. Sign in runs the sign-in {1} in a terminal; finish it in the browser.</value>
+  </data>
+  <data name="WaitingForSignIn" xml:space="preserve">
+    <value>Waiting for the sign-in in the terminal…</value>
+  </data>
+  <data name="SignedInDone" xml:space="preserve">
+    <value>{0} is signed in {1}.</value>
+  </data>
+  <data name="WaitingForMachine" xml:space="preserve">
+    <value>Waiting for {0} to connect…</value>
+  </data>
+  <data name="AgentRequiredNote" xml:space="preserve">
+    <value>{0} stays ticked: the new subscription needs it.</value>
+  </data>
+  <data name="SettingsFolderSync" xml:space="preserve">
+    <value>Folder sync</value>
+  </data>
+  <data name="SettingsMutagen" xml:space="preserve">
+    <value>Mutagen</value>
+  </data>
+  <data name="SearchWordsFolderSync" xml:space="preserve">
+    <value>folder folders sync synchronization synchronized mapping copy conflict conflicts history git branches ignore patterns line endings</value>
+  </data>
+  <data name="SearchWordsMutagen" xml:space="preserve">
+    <value>mutagen daemon session sessions version synchronization</value>
+  </data>
+  <data name="MachineFoldersLink" xml:space="preserve">
+    <value>Folders on {0}</value>
+  </data>
+  <data name="FolderSyncNoServers" xml:space="preserve">
+    <value>Folders are copied to a server, and no server is added yet.</value>
+  </data>
+  <data name="FolderSyncOpenMachines" xml:space="preserve">
+    <value>Open Machines</value>
+  </data>
+  <data name="ColumnSynced" xml:space="preserve">
+    <value>Synchronized</value>
+  </data>
+  <data name="FolderCopyField" xml:space="preserve">
+    <value>Copy on the server:</value>
+  </data>
+  <data name="FolderFilesField" xml:space="preserve">
+    <value>Files:</value>
+  </data>
+  <data name="FolderHistoryField" xml:space="preserve">
+    <value>Git history:</value>
+  </data>
+  <data name="FolderLineEndingsField" xml:space="preserve">
+    <value>Line endings:</value>
+  </data>
+  <data name="SyncSourceLocal" xml:space="preserve">
+    <value>from this computer</value>
+  </data>
+  <data name="SyncSourceServer" xml:space="preserve">
+    <value>from the server</value>
+  </data>
+  <data name="SyncSourceBoth" xml:space="preserve">
+    <value>from both sides</value>
+  </data>
+  <data name="WhenAgo" xml:space="preserve">
+    <value>{0} ({1} ago)</value>
+  </data>
+  <data name="FilesSynced" xml:space="preserve">
+    <value>{0}, changes came {1}</value>
+  </data>
+  <data name="FilesNotSyncedYet" xml:space="preserve">
+    <value>nothing has been synchronized yet</value>
+  </data>
+  <data name="HistoryMoved" xml:space="preserve">
+    <value>{0}, branches and tags came {1}</value>
+  </data>
+  <data name="HistoryNothingMoved" xml:space="preserve">
+    <value>no branch or tag has moved yet</value>
+  </data>
+  <data name="HistoryChecked" xml:space="preserve">
+    <value>checked {0} ago</value>
+  </data>
+  <data name="HistoryNotRepository" xml:space="preserve">
+    <value>not a git repository: only the files are kept in step</value>
+  </data>
+  <data name="MutagenHelp" xml:space="preserve">
+    <value>Mutagen keeps the files of the synchronized folders in step with their copies on the servers. The tray downloads its own Mutagen with the first folder and runs its daemon with a data folder of its own; a Mutagen you installed yourself is left alone.</value>
+  </data>
+  <data name="MutagenVersionField" xml:space="preserve">
+    <value>Version:</value>
+  </data>
+  <data name="MutagenNotDownloaded" xml:space="preserve">
+    <value>{0} (not downloaded yet)</value>
+  </data>
+  <data name="MutagenProgramField" xml:space="preserve">
+    <value>Program:</value>
+  </data>
+  <data name="MutagenDataField" xml:space="preserve">
+    <value>Data folder:</value>
+  </data>
+  <data name="MutagenDaemonField" xml:space="preserve">
+    <value>Daemon:</value>
+  </data>
+  <data name="MutagenDaemonRunning" xml:space="preserve">
+    <value>running</value>
+  </data>
+  <data name="MutagenDaemonStopped" xml:space="preserve">
+    <value>not running (it runs while a folder is synchronized)</value>
+  </data>
+  <data name="MutagenSessionsField" xml:space="preserve">
+    <value>Sessions:</value>
+  </data>
+  <data name="MutagenNoSessions" xml:space="preserve">
+    <value>No sessions.</value>
+  </data>
+  <data name="MutagenRefresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="ColumnServer" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="ColumnCycles" xml:space="preserve">
+    <value>Cycles</value>
+  </data>
+  <data name="MutagenSessionPaused" xml:space="preserve">
+    <value>{0}, paused</value>
+  </data>
+  <data name="MutagenServerOff" xml:space="preserve">
+    <value>{0}, server not connected</value>
+  </data>
+  <data name="MutagenNoMapping" xml:space="preserve">
+    <value>no folder in the tray</value>
+  </data>
+  <data name="MutagenSideHere" xml:space="preserve">
+    <value>here: {0} files, {1}</value>
+  </data>
+  <data name="MutagenSideServer" xml:space="preserve">
+    <value>server: {0} files, {1}</value>
+  </data>
+  <data name="MutagenError" xml:space="preserve">
+    <value>Mutagen's sessions could not be read: {0}</value>
+  </data>
+  <data name="SignInNameHelp" xml:space="preserve">
+    <value>The subscription's name in the tray. Left empty, it keeps the name it has.</value>
   </data>
 </root>

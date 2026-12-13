@@ -95,7 +95,8 @@ class FolderActions(MachineActions):
         """A launch on a server whose folder has no copy there yet (folderNotMapped): the review, then the mapping with
         its answers, then the launch again; None when the review was cancelled (nothing starts, nothing to tell)."""
         answers = await self.review_folder(review, True)
-        if answers is None:
+        # Cancelled while the review was open: no mapping, no launch.
+        if answers is None or self._is_cancelled(request):
             return None
         texts = self._texts
         mapped = await self._backend.folders.map(review.machine_id, review.local_folder, answers)
@@ -103,6 +104,11 @@ class FolderActions(MachineActions):
             _log.warning("launch: %s was not mapped: %s %s", review.local_folder, mapped.reason.value, mapped.detail)
             refusal = texts.refusal_text(mapped.reason, mapped.detail)
             return LaunchOutcomeFailed(error=texts.format_with(texts.folder_map_refused, refusal))
+        if self._is_cancelled(request):
+            # Cancelled while the mapping was made: its first copy has just begun and goes with it (what was copied
+            # stays on the server).
+            await self._backend.folders.unmap(review.machine_id, review.local_folder, False)
+            return None
         again = await self._backend.launch.launch(request)
         if isinstance(again, LaunchOutcomeFolderNotMapped):
             _log.warning("launch: %s was answered with a review again", review.local_folder)

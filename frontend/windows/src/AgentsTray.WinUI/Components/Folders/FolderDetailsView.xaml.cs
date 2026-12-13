@@ -12,7 +12,7 @@ public sealed partial class FolderDetailsView : UserControl
         InitializeComponent();
     }
 
-    /// <summary>The mapping's details; set once by the machines page.</summary>
+    /// <summary>The mapping's details; set once by the folder sync page.</summary>
     public FolderDetailsViewModel ViewModel
     {
         get => _viewModel ?? throw new InvalidOperationException("The folder details have no view model yet.");

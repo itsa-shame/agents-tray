@@ -6,14 +6,14 @@ the settings are ported apart. presentation.settings.view_model.SettingsViewMode
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from datetime import datetime
 from typing import Protocol
 
 from agents_tray.presentation.card.models import AccountRow
 from agents_tray.presentation.settings.page_ids import SettingsPageId
 from agents_tray.protocol.models import (
     AccountsState,
-    AgentKind,
     AppConfig,
     BackendInfo,
     FolderState,
@@ -45,6 +45,11 @@ class CardSettings(Protocol):
         """The folders the history and the card know, offered by the history folders page."""
         ...
 
+    def set_launch_folders(self, recent: Sequence[str], uses: Mapping[str, datetime]) -> None:
+        """The recent folders "New agent in" offers and when an agent last started in each on this computer, by
+        folder key (Settings › Launch › Folders)."""
+        ...
+
     def apply(self, state: PublishedState, tiles: Sequence[AccountRow], scan: SessionsSnapshot) -> None:
         """The saved settings and every subscription of every machine as the card shows them (hidden tiles too: this
         computer's, then each server's; each page takes the ones it lists); `scan`: the card's last scan, the agents
@@ -71,10 +76,6 @@ class CardSettings(Protocol):
     def show_page(self, page: SettingsPageId, machine_id: str | None = None) -> None:
         """The settings on `page`; with a machine, the Subscriptions or Installations page shows it, the Machines page
         selects it."""
-        ...
-
-    def begin_add_folder(self, agent: AgentKind) -> None:
-        """Opens the form for a Codex or Antigravity subscription in a folder of its own."""
         ...
 
     def cancel_editing(self) -> bool:

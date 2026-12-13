@@ -3,6 +3,7 @@ using System.Windows.Input;
 using AgentsTray.Protocol;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
+using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.WinUI.Common;
@@ -284,60 +285,14 @@ public sealed partial class CardViewModel : ObservableObject
 
     public SettingsViewModel Settings { get; }
 
-    /// <summary>The add-subscription panel replaces the card's content while it is open.</summary>
-    public bool Adding
-    {
-        get => _adding;
-        private set
-        {
-            if (Set(ref _adding, value))
-            {
-                Raise(nameof(ShowMain));
-                AddingChanged?.Invoke(this, EventArgs.Empty);
-            }
-        }
-    }
-
-    public bool ShowMain => !Adding && !ShowSearchPanel && !ShowSettingsPanel;
-
-    public string AccountName
-    {
-        get => _accountName;
-        set => Set(ref _accountName, value);
-    }
-
-    /// <summary>The token being typed; cleared whenever the panel closes or the subscription was added.</summary>
-    public string AccountToken
-    {
-        get => _accountToken;
-        set => Set(ref _accountToken, value);
-    }
-
-    public string? AddError
-    {
-        get => _addError;
-        private set
-        {
-            if (Set(ref _addError, value)) Raise(nameof(HasAddError));
-        }
-    }
-
-    public bool HasAddError => AddError is not null;
-
-    public bool Busy
-    {
-        get => _busy;
-        private set
-        {
-            if (Set(ref _busy, value)) ((RelayCommand)ConfirmAddCommand).RaiseCanExecuteChanged();
-        }
-    }
+    public bool ShowMain => !ShowSearchPanel && !ShowSettingsPanel;
 
     public ICommand NewAgentCommand { get; }
 
     public ICommand FoldersMenuCommand { get; }
 
-    public ICommand StartAddCommand { get; }
+    /// <summary>The cancel button beside "New agent" while an agent is on its way.</summary>
+    public ICommand CancelLaunchCommand { get; }
 
     /// <summary>"+" next to the tiles: a menu of agents first (<see cref="AddMenuRequested" />).</summary>
     public ICommand AddMenuCommand { get; }
@@ -346,12 +301,6 @@ public sealed partial class CardViewModel : ObservableObject
     public ICommand ViewMenuCommand { get; }
 
     public string ViewIcon => Icons.ForView(TileMode);
-
-    public ICommand CancelAddCommand { get; }
-
-    public ICommand ConfirmAddCommand { get; }
-
-    public ICommand GetTokenCommand { get; }
 
     public ICommand OpenSearchCommand { get; }
 
@@ -375,8 +324,6 @@ public sealed partial class CardViewModel : ObservableObject
     }
 
     public bool NoAgents => !HasAgents;
-
-    public event EventHandler? AddingChanged;
 
     /// <summary>The search opened (the shell reads the sessions for it) or closed.</summary>
     public event EventHandler? SearchingChanged;
@@ -420,12 +367,7 @@ public sealed partial class CardViewModel : ObservableObject
     private readonly ICardActions? _actions;
     private readonly ICommand _goToPage;
     private readonly RowCommands _rows;
-    private string _accountName = "";
-    private string _accountToken = "";
     private IReadOnlyList<AccountItem> _accounts = [];
-    private string? _addError;
-    private bool _adding;
-    private bool _busy;
     private string _defaultFolder = "";
     private CardDirection _direction;
     private string? _error;
@@ -486,19 +428,16 @@ public sealed partial class CardViewModel : ObservableObject
             if (SelectedTile is { IsAvailable: true } tile) actions.NewAgent(tile, null);
         });
         FoldersMenuCommand = new RelayCommand(() => FoldersMenuRequested?.Invoke(this, EventArgs.Empty));
+        CancelLaunchCommand = new RelayCommand(CancelLaunches);
         OpenSearchCommand = new RelayCommand(OpenSearch);
         OpenSettingsCommand = new RelayCommand(() => SettingsRequested?.Invoke(this, EventArgs.Empty));
         OpenInstallationsCommand = new RelayCommand(() => InstallationsRequested?.Invoke(this, EventArgs.Empty));
-        StartAddCommand = new RelayCommand(() => Adding = true);
         AddMenuCommand = new RelayCommand(() => AddMenuRequested?.Invoke(this, EventArgs.Empty));
         ViewMenuCommand = new RelayCommand(() => ViewMenuRequested?.Invoke(this, EventArgs.Empty));
         _goToPage = new RelayCommand<int>(GoToPage);
         PreviousPageCommand = new RelayCommand(() => GoToPage(_tilePage - 1));
         NextPageCommand = new RelayCommand(() => GoToPage(_tilePage + 1));
         _actions = actions;
-        CancelAddCommand = new RelayCommand(CloseAdd);
-        GetTokenCommand = new RelayCommand(() => actions.OpenSetupToken(null));
-        ConfirmAddCommand = new RelayCommand(async () => await ConfirmAddAsync(actions), () => !Busy);
     }
 
     /// <summary>A tile's look as saved, for its menu; <paramref name="key" /> is the tile's subscription key.</summary>
@@ -546,6 +485,7 @@ public sealed partial class CardViewModel : ObservableObject
         {
             _recentSessions = snapshot.Recent;
             RecentFolders = snapshot.RecentFolders;
+            Settings.SetLaunchFolders(RecentFolders, FolderUses(snapshot.Recent));
         }
 
         // Pinned sessions first, in the places of the newest others (a running one shows under Active sessions instead).
@@ -607,14 +547,6 @@ public sealed partial class CardViewModel : ObservableObject
             SettingsOpen = false;
             Settings.Closed();
         }
-    }
-
-    public void CloseAdd()
-    {
-        AccountToken = "";
-        AccountName = "";
-        AddError = null;
-        Adding = false;
     }
 
     /// <summary>
@@ -728,6 +660,15 @@ public sealed partial class CardViewModel : ObservableObject
         return tiles.Where(tile => TileLayout.Matches(tile.Row, TileQuery)).ToList();
     }
 
+    /// <summary>When an agent last started in each folder of this computer, as the recent sessions tell.</summary>
+    private static Dictionary<string, DateTimeOffset> FolderUses(IReadOnlyList<RecentSession> recent)
+    {
+        return recent.Where(session => MachineIds.IsLocal(session.MachineId))
+            .GroupBy(session => HistoryFolders.Key(session.Cwd), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.Max(session => session.LastActivity),
+                StringComparer.OrdinalIgnoreCase);
+    }
+
     /// <summary>The project folders the settings' history page offers: the recent ones and every folder the history read.</summary>
     private IReadOnlyList<string> KnownFolders()
     {
@@ -772,18 +713,4 @@ public sealed partial class CardViewModel : ObservableObject
         Searching = true;
     }
 
-    private async Task ConfirmAddAsync(ICardActions actions)
-    {
-        Busy = true;
-        try
-        {
-            AddError = await actions.AddAccountAsync(null, AccountName, AccountToken);
-            if (AddError is null) CloseAdd();
-        }
-        finally
-        {
-            AccountToken = AddError is null ? "" : AccountToken;
-            Busy = false;
-        }
-    }
 }

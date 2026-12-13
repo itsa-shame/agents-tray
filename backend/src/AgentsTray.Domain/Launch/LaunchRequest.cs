@@ -24,4 +24,10 @@ public sealed record LaunchRequest(
 {
     /// <summary>The machine the agent runs on (the subscription's); null = this computer.</summary>
     public string? MachineId { get; init; }
+
+    /// <summary>
+    ///     The client's id of this call, which <c>launch.cancel</c> names while the call waits (a server's launch, for its
+    ///     folder's first copy); null = a call that cannot be cancelled.
+    /// </summary>
+    public string? CallId { get; init; }
 }

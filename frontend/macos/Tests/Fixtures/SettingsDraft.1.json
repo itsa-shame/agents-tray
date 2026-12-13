@@ -48,5 +48,11 @@
       }
     ]
   },
-  "stop": "closeWindow"
+  "stop": "closeWindow",
+  "hidden": [
+    "/tmp"
+  ],
+  "telemetry": [
+    "claude-error-reports"
+  ]
 }

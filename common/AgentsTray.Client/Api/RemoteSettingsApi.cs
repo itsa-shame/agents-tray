@@ -61,6 +61,11 @@ internal sealed class RemoteSettingsApi(RemoteBackend backend) : ISettingsApi
         return backend.CallAsync(BackendProtocol.SettingsSetHistoryFolders, RpcArgs.Of("folders", folders));
     }
 
+    public Task SetHiddenFoldersAsync(HiddenFolders folders)
+    {
+        return backend.CallAsync(BackendProtocol.SettingsSetHiddenFolders, RpcArgs.Of("folders", folders));
+    }
+
     public Task TogglePinnedSessionAsync(RecentSession session)
     {
         return backend.CallAsync(BackendProtocol.SettingsTogglePinnedSession, RpcArgs.Of("session", session));

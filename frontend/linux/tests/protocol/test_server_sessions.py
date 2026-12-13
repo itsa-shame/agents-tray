@@ -30,7 +30,6 @@ LAUNCH = "0123456789abcdef0123456789abcdef"
 
 def test_the_new_methods_have_the_backend_s_names() -> None:
     assert api.SESSIONS_ATTACH == "sessions.attach"
-    assert api.LAUNCH_PREPARE_FOLDER == "launch.prepareFolder"
 
 
 def test_a_server_s_session_in_the_tray_s_tmux_names_its_launch_and_may_be_detached() -> None:

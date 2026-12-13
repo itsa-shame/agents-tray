@@ -12,7 +12,7 @@ from __future__ import annotations
 import enum
 import math
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from agents_tray.design import icons
 from agents_tray.domain.text import utf16_length
@@ -52,6 +52,7 @@ class MenuRow:
     mark: the icon in the mark column (a check, the back chevron), None for none.
     chevron: the icon in the chevron column (a submenu's), None for none.
     automation_id: `menu-item:<id>` for a command with an id (the test engine finds the row by it).
+    hide: a folder row's hide button (the folder menu, menus.folder_menu); None for none. hide_id: that button's id.
     """
 
     kind: MenuRowKind
@@ -63,6 +64,8 @@ class MenuRow:
     automation_id: str | None = None
     command: MenuCommand | None = None
     submenu: SubMenu | None = None
+    hide: Callable[[], None] | None = field(default=None, compare=False)
+    hide_id: str | None = None
 
     @property
     def height(self) -> float:

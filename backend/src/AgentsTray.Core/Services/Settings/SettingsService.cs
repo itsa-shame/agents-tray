@@ -77,6 +77,11 @@ public sealed class SettingsService(AppState state, ILogger<SettingsService> log
         Update(config => config with { History = folders }, "history folders changed");
     }
 
+    public void SetHiddenFolders(HiddenFolders folders)
+    {
+        Update(config => config with { HiddenFolders = folders }, "hidden folders changed");
+    }
+
     public void TogglePinnedSession(RecentSession session)
     {
         var pins = state.Config.PinnedSessions;

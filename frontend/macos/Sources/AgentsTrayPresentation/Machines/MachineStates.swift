@@ -64,6 +64,14 @@ public enum MachineStates {
         return "\(text) (\(Texts.format(texts.retryAt, clock(retry, zone: zone))))"
     }
 
+    /// What a page about a server says while it is not connected: "build box is not connected: unreachable" and why;
+    /// "" while it is available.
+    public static func note(_ server: Machine, _ texts: Texts, zone: TimeZone = .current) -> String {
+        guard !isAvailable(server) else { return "" }
+        let note = unavailableText(server, texts)
+        return problemText(server, texts, zone: zone).map { "\(note). \($0)" } ?? note
+    }
+
     /// The short reason a server's tile is unavailable, for "New agent"'s tooltip: "build box is not connected:
     /// unreachable".
     public static func unavailableText(_ machine: Machine, _ texts: Texts) -> String {

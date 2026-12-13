@@ -269,6 +269,11 @@ class AddFolderEditor(NotifyingModel):
     def cancel(self) -> None:
         self._cancel()
 
+    def show_texts(self, texts: Texts) -> None:
+        """The language changed: the agent's texts in it, the name and the choices kept."""
+        self._texts = texts.folder_form(self._agent)
+        self.changed("title", "help", "warning", "has_warning", "copy_field", "nothing_text")
+
     def reset(self, agent: AgentKind, texts: Texts, choices: tuple[SeedChoice, ...]) -> None:
         """An empty form for `agent` offering `choices`."""
         self._agent = agent

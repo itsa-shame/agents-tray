@@ -18,13 +18,26 @@ export interface MachineRowModel {
   readonly IsEditing: boolean;
 }
 
-/** A row of the selected server's folders (FolderRow). */
+/** A session of the Mutagen page's table (MutagenSessionRow). */
+export interface MutagenSessionModel {
+  readonly id: string;
+  readonly Folder: string;
+  readonly Server: string;
+  readonly Status: string;
+  readonly Level: string;
+  readonly Cycles: string;
+  readonly Detail: string;
+}
+
+/** A row of the shown server's folders (FolderRow). */
 export interface FolderRowModel {
   readonly id: string;
   readonly LocalFolder: string;
   readonly ServerFolder: string;
   readonly State: string;
   readonly Level: string;
+  /** When the files were last synchronized and from which side ("14:03, from the server"); only where the client shows it. */
+  readonly Synced?: string;
   readonly IsSelected: boolean;
 }
 
@@ -34,6 +47,8 @@ const ROW_TIMEOUT_MS = 30_000;
  * Settings › Machines (MachinesPage; docs/remote-agents/ui.md): the machines table (`machine:<id>` rows, "+ − ✎", the
  * rename editor), the selected server's details (connection, problem, address, key, build, Update with its run, Clean…,
  * the links to its pages) and its folders (`folder:<local folder>` rows, "+ −") with the selected mapping's details.
+ * The folders are on a page of their own, Machines › Folder sync, where the client has it (Windows, macOS): `openFolders` gets
+ * there through the server's "Folders on …" link, and stays on Machines where the folders are under the details.
  */
 export class MachinesPage {
   readonly settings: SettingsWindow;
@@ -55,10 +70,15 @@ export class MachinesPage {
   readonly clean: Locator;
   readonly subscriptionsLink: Locator;
   readonly installsLink: Locator;
+  readonly foldersLink: Locator;
   readonly addFolder: Locator;
   readonly unmapFolder: Locator;
   readonly noFolders: Locator;
   readonly folder: FolderDetails;
+  /** Machines › Mutagen, where the client has the page: the tool's facts and Refresh. */
+  readonly mutagenVersion: Locator;
+  readonly mutagenDaemon: Locator;
+  readonly mutagenRefresh: Locator;
   /** An update's steps under the details. */
   readonly updateRun: RunSteps;
   private readonly window: AppWindow;
@@ -85,10 +105,14 @@ export class MachinesPage {
     this.clean = id('machine-clean');
     this.subscriptionsLink = id('machine-subscriptions');
     this.installsLink = id('machine-installs');
+    this.foldersLink = id('machine-folders');
     this.addFolder = id('folders-add');
     this.unmapFolder = id('folders-unmap');
     this.noFolders = id('folders-empty');
     this.folder = new FolderDetails(this.window);
+    this.mutagenVersion = id('mutagen-version');
+    this.mutagenDaemon = id('mutagen-daemon');
+    this.mutagenRefresh = id('mutagen-refresh');
     this.updateRun = new RunSteps(this.details);
   }
 
@@ -97,6 +121,38 @@ export class MachinesPage {
     await this.settings.open('Machines');
     await this.add.waitFor({ state: 'visible' });
     return this;
+  }
+
+  /** Back on Machines (from the Folder sync page): the machines table and the selected server's details. */
+  async show(): Promise<void> {
+    await this.settings.goTo('Machines');
+    await this.add.waitFor({ state: 'visible' });
+  }
+
+  /**
+   * The server's folders with their "+ −": its row selected on Machines, then, where the client keeps the folders on
+   * the Folder sync page, its "Folders on …" link.
+   */
+  async openFolders(machineId: string): Promise<void> {
+    await this.selectRow(machineId);
+    if ((await this.foldersLink.query())?.visible) await this.foldersLink.click();
+    await this.addFolder.waitFor({ state: 'visible' });
+  }
+
+  /** Whether this client has the pages under Machines (Folder sync, Mutagen): their rows are in the tree. */
+  async hasFolderPages(): Promise<boolean> {
+    return (await this.settings.treeRows()).some((row) => row.page === 'Mutagen');
+  }
+
+  /** Machines › Mutagen, with its facts read. */
+  async openMutagen(): Promise<void> {
+    await this.settings.goTo('Mutagen');
+    await this.mutagenVersion.waitFor({ state: 'visible', timeoutMs: ROW_TIMEOUT_MS });
+  }
+
+  /** The Mutagen page's sessions as shown, top to bottom. */
+  mutagenSessions(): Promise<MutagenSessionModel[]> {
+    return this.settings.rows<MutagenSessionModel>('mutagen-sessions', 'mutagen-session');
   }
 
   row(machineId: string): Locator {
@@ -134,7 +190,7 @@ export class MachinesPage {
     await this.folderRow(localFolder).waitFor({ match: { 'model.IsSelected': true } });
   }
 
-  /** The selected server's folders as shown, top to bottom. */
+  /** The shown server's folders, top to bottom. */
   folderRows(): Promise<FolderRowModel[]> {
     return this.settings.rows<FolderRowModel>('folders-rows', 'folder');
   }

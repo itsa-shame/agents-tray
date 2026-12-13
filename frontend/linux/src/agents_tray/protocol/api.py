@@ -50,6 +50,7 @@ from .models import (
     TileLook,
     TileMode,
     VersionsSnapshot,
+    MutagenInfo,
 )
 
 # The protocol's constants (BackendProtocol).
@@ -78,14 +79,15 @@ MACHINES_REMOVE = "machines.remove"
 MACHINES_RENAME = "machines.rename"
 MACHINES_CANCEL = "machines.cancel"
 MACHINES_END_SESSION = "machines.endSession"
-# Folder mappings; the copies' methods (folders.prepareCopy, copyRefs, moveCopyRefs, setAsideInCopy, removeCopy) are
-# asked of a server's backend by the local one, never by clients.
+# Folder mappings. What the local backend asks of a server (what its terminals would run, its copies of folders) is
+# the machine protocol's (docs/protocol/relay.md), which no client speaks.
 FOLDERS_LIST = "folders.list"
 FOLDERS_MAP = "folders.map"
 FOLDERS_UNMAP = "folders.unmap"
 FOLDERS_SET_IGNORES = "folders.setIgnores"
 FOLDERS_RESOLVE = "folders.resolve"
 FOLDERS_EXCHANGE = "folders.exchange"
+FOLDERS_MUTAGEN = "folders.mutagen"
 SESSIONS_SCAN = "sessions.scan"
 SESSIONS_HISTORY = "sessions.history"
 SESSIONS_RECENT_FOLDERS = "sessions.recentFolders"
@@ -109,6 +111,7 @@ SETTINGS_SET_SUBSCRIPTION_VIEW = "settings.setSubscriptionView"
 SETTINGS_PIN_FOLDER = "settings.pinFolder"
 SETTINGS_SET_DEFAULT_AGENT = "settings.setDefaultAgent"
 SETTINGS_SET_HISTORY_FOLDERS = "settings.setHistoryFolders"
+SETTINGS_SET_HIDDEN_FOLDERS = "settings.setHiddenFolders"
 SETTINGS_TOGGLE_PINNED_SESSION = "settings.togglePinnedSession"
 SETTINGS_SET_SUBSCRIPTION_CONFIG = "settings.setSubscriptionConfig"
 SETTINGS_SET_VERSION_PREF = "settings.setVersionPref"
@@ -123,6 +126,7 @@ INSTALLATIONS_PLAN_SWITCH = "installations.planSwitch"
 INSTALLATIONS_PLAN_UNINSTALL = "installations.planUninstall"
 INSTALLATIONS_SET_FREEZE = "installations.setFreeze"
 LAUNCH_LAUNCH = "launch.launch"
+LAUNCH_CANCEL = "launch.cancel"
 LAUNCH_SETUP_TOKEN = "launch.setupToken"
 LAUNCH_INSTALL = "launch.install"
 LAUNCH_SWITCH = "launch.switch"
@@ -133,14 +137,6 @@ LAUNCH_AUTOMATIC_TERMINAL = "launch.automaticTerminal"
 LAUNCH_APPS = "launch.apps"
 LAUNCH_INSTALL_HELPER = "launch.installHelper"
 LAUNCH_SETTINGS = "launch.settings"
-# What a server's backend would run in a terminal (launch.*Command) and its place for a local folder's copy
-# (launch.prepareFolder): the local backend asks, clients do not.
-LAUNCH_SETUP_TOKEN_COMMAND = "launch.setupTokenCommand"
-LAUNCH_SIGN_IN_COMMAND = "launch.signInCommand"
-LAUNCH_INSTALL_COMMAND = "launch.installCommand"
-LAUNCH_SWITCH_COMMAND = "launch.switchCommand"
-LAUNCH_UNINSTALL_COMMAND = "launch.uninstallCommand"
-LAUNCH_PREPARE_FOLDER = "launch.prepareFolder"
 
 
 class Caller(Protocol):
@@ -225,6 +221,7 @@ _SETTINGS_SET_SUBSCRIPTION_VIEW_PARAMS: Params = (("view", enum_of(TileMode)),)
 _SETTINGS_PIN_FOLDER_PARAMS: Params = (("folder", opt(STR)),)
 _SETTINGS_SET_DEFAULT_AGENT_PARAMS: Params = (("agent", enum_of(AgentKind)),)
 _SETTINGS_SET_HISTORY_FOLDERS_PARAMS: Params = (("folders", obj(HistoryFolders)),)
+_SETTINGS_SET_HIDDEN_FOLDERS_PARAMS: Params = (("folders", list_of(STR)),)
 _SETTINGS_TOGGLE_PINNED_SESSION_PARAMS: Params = (("session", obj(RecentSession)),)
 _SETTINGS_SET_SUBSCRIPTION_CONFIG_PARAMS: Params = (
     ("machineId", opt(STR)),
@@ -287,6 +284,8 @@ _INSTALLATIONS_SET_FREEZE_PARAMS: Params = (
 _INSTALLATIONS_SET_FREEZE_RESULT: Codec[AgentInstalls] = obj(AgentInstalls)
 _LAUNCH_LAUNCH_PARAMS: Params = (("request", obj(LaunchRequest)),)
 _LAUNCH_LAUNCH_RESULT: Codec[LaunchOutcome] = LAUNCH_OUTCOME_CODEC
+_LAUNCH_CANCEL_PARAMS: Params = (("id", STR),)
+_LAUNCH_CANCEL_RESULT: Codec[bool] = BOOL
 _LAUNCH_SETUP_TOKEN_PARAMS: Params = (("machineId", opt(STR)),)
 _LAUNCH_SETUP_TOKEN_RESULT: Codec[LaunchOutcome] = LAUNCH_OUTCOME_CODEC
 _LAUNCH_INSTALL_PARAMS: Params = (
@@ -356,6 +355,7 @@ _MACHINES_CANCEL_RESULT: Codec[bool] = BOOL
 _MACHINES_END_SESSION_PARAMS: Params = (("session", STR),)
 
 _FOLDERS_LIST_RESULT: Codec[tuple[FolderState, ...]] = list_of(obj(FolderState))
+_MUTAGEN_RESULT: Codec[MutagenInfo] = obj(MutagenInfo)
 _FOLDERS_MAP_PARAMS: Params = (
     ("machineId", STR),
     ("folder", STR),
@@ -393,6 +393,11 @@ class FoldersApi:
     async def list(self) -> tuple[FolderState, ...]:
         """Every mapping, by machine, then local folder."""
         return await self._call(FOLDERS_LIST, None, _FOLDERS_LIST_RESULT)
+
+    async def mutagen(self) -> MutagenInfo:
+        """Mutagen as this computer has it: its version, whether it is downloaded, its daemon and the daemon's
+        sessions. Nothing is started for the answer."""
+        return await self._call(FOLDERS_MUTAGEN, None, _MUTAGEN_RESULT)
 
     async def map(self, machine_id: str, folder: str, answers: FolderAnswers | None = None) -> FolderMapOutcome:
         """Without `answers`: the review of a new mapping (or the mapping, when there is one). With them: the mapping
@@ -638,6 +643,12 @@ class SettingsApi:
             SETTINGS_SET_HISTORY_FOLDERS, encode_params(_SETTINGS_SET_HISTORY_FOLDERS_PARAMS, folders), NONE
         )
 
+    async def set_hidden_folders(self, folders: tuple[str, ...]) -> None:
+        """The folders left out of "New agent in" as a whole, saved at once (the card's folder menu hides one)."""
+        return await self._call(
+            SETTINGS_SET_HIDDEN_FOLDERS, encode_params(_SETTINGS_SET_HIDDEN_FOLDERS_PARAMS, folders), NONE
+        )
+
     async def toggle_pinned_session(self, session: RecentSession) -> None:
         return await self._call(
             SETTINGS_TOGGLE_PINNED_SESSION, encode_params(_SETTINGS_TOGGLE_PINNED_SESSION_PARAMS, session), NONE
@@ -741,6 +752,12 @@ class LaunchApi:
 
     async def launch(self, request: LaunchRequest) -> LaunchOutcome:
         return await self._call(LAUNCH_LAUNCH, encode_params(_LAUNCH_LAUNCH_PARAMS, request), _LAUNCH_LAUNCH_RESULT)
+
+    async def cancel(self, launch_or_call: str) -> bool:
+        """Gives a launch up: a waiting call by its request's call_id, or a launch whose agent has not opened by its id."""
+        return await self._call(
+            LAUNCH_CANCEL, encode_params(_LAUNCH_CANCEL_PARAMS, launch_or_call), _LAUNCH_CANCEL_RESULT
+        )
 
     async def setup_token(self, machine_id: str | None) -> LaunchOutcome:
         return await self._call(

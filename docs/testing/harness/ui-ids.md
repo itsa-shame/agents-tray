@@ -18,8 +18,9 @@ needs carries one.
 - Composite controls (`CardButton`, `SelectBox`, `RadioRow`) take the id on the control itself; the engine finds the
   tap inside it. Parts with no id of their own are never targets.
 - Renaming an id changes the specs that use it in the same commit.
-- Windows are named after their page: `card`, `history`, `settings`, and remote agents' `add-machine`, `clean-machine`,
-  `folder-review` (`VisualTree.WindowName`; the Windows client registers them in `OpenWindows`).
+- Windows are named after their page: `card`, `history`, `settings`, `add-subscription`, and remote agents'
+  `add-machine`, `clean-machine`, `folder-review` (`VisualTree.WindowName`; the Windows client registers them in
+  `OpenWindows`).
 
 ## Ids
 
@@ -27,18 +28,26 @@ needs carries one.
 |---|---|---|
 | card | `card-new-agent` | New agent |
 | card | `card-new-agent-folders` | the arrow beside it (New agent in…) |
+| card | `card-cancel-launch` | beside them while an agent is on its way: cancels its launch (Windows) |
 | card | `session:<session id>` | a running session's row (`model`: `Row.Title`, `Row.Working`, `Row.PercentText`, `Row.Details`…); a Codex process without a rollout yet is `session:codex-<pid>`; its buttons `focus`, `open-folder`, `stop` show while the row is hovered (`hover`) |
 | card | `card-session-count`, `card-no-sessions` | the number in the Active sessions header; "No active sessions" |
 | card | `card-history`, `card-settings` | History in the Recent header; the gear in the footer |
 | card | `tile:<subscription id>` | a subscription's tile, icon or list row (`tile:main`, `tile:codex`, `tile:antigravity`…; `model`: `Row.Id`, `Row.Name`, `Row.Plan`, `Row.PlanName`, `Row.IsDefault`, `Row.LaunchName`, `Row.Tooltip`, `IsSelected`, `RingsText`); a click picks its agent for New agent |
 | card | `details:<subscription id>` | the selected tile's details (name, plan, configuration, the windows with their resets; `texts`) |
 | card | `card-launch-name` | the launch line's name (`Claude · Main · Plan`) |
-| card | `card-add-subscription`, `card-view-menu` | "+" and the view button over the tiles |
-| card | `card-add-name`, `card-add-token`, `card-add-get-token`, `card-add-error`, `card-add-confirm`, `card-add-cancel` | Claude's form in the card ("+" → Claude) |
+| card | `card-add-subscription`, `card-view-menu` | "+" (a menu of the three agents, each opening the Add subscription window) and the view button over the tiles |
 | card, history | `recent:<session id>` | a finished session's row in Recent (card) and the session history, with its buttons `resume` (card) and `pin` (shown while hovered), and in the history `open`, the row's text, whose click resumes (`model`: `Row.Title`, `Row.IsPinned`…) |
 | history | `history-search`, `history-loading`, `history-results` | the query box; "Reading sessions…"; the rows' container |
 | history | `history-tab:<folder>` | a folder's tab; `history-tab:all` is All |
 | card, history | `menu-item:<id>` | a row of a menu the app draws, by its entry's `MenuCommand.Id` (the "+" menu: `claude`, `codex`, `antigravity`) |
+| add-subscription | `add-subscription-steps`, `add-subscription-step:<AddSubscriptionStep>` | the header and a step of the path (`Machine`, `Agent`, `Server`, `HostKey`, `Access`, `Check`, `Install`, `Subscription`; `model`: `IsCurrent`, `IsDone`) |
+| add-subscription | `add-subscription-machine:<machine id>` (`local` for this computer), `add-subscription-new-server`, `add-subscription-next` | Machine: the rows (`model`: `Value`, `Text`, `Detail`, `IsChecked`, `IsEnabled`; the new server's `Value` is `+new`) and Next |
+| add-subscription | `add-subscription-install-intro`, `add-subscription-method:<InstallMethod>`, `add-subscription-install-help`, `add-subscription-install` | Agent: the agent's install where it is missing |
+| add-subscription | `add-subscription-name`, `add-subscription-token`, `add-subscription-get-token`, `add-subscription-token-note`, `add-subscription-token-error` | Subscription: Claude's token |
+| add-subscription | `add-subscription-folder-name`, `add-subscription-folder-warning`, `add-subscription-folder-error`, `seed:<item>` | Subscription: another Codex or Antigravity folder |
+| add-subscription | `add-subscription-sign-in-intro`, `add-subscription-sign-in-name`, `add-subscription-sign-in-name-error`, `add-subscription-sign-in`, `add-subscription-signed-in` | Subscription: the main subscription's sign-in with the name it gets (and why a name was refused), and its result |
+| add-subscription | `add-subscription-add`, `add-subscription-back`, `add-subscription-close`, `add-subscription-busy`, `add-subscription-error` | Add (or Add and sign in), Back, Cancel / Close, the wait or call on its way, the step's problem |
+| add-subscription | the `add-machine-*` ids below, `add-machine-required-agent`, `add-machine-continue` | a new server's steps inside the window: Add machine's own controls, the agent ticked for good, Next after the setup |
 | settings | `settings-close` | close (×) in the header |
 | settings | `settings-search` | search field |
 | settings | `settings-nav:<SettingsPageId>` | a page in the tree (window) or tabs (card) |
@@ -46,6 +55,7 @@ needs carries one.
 | settings | `settings-language` | Language › language select |
 | settings | `tiles-view:<TileMode>` | Tiles › how the card shows the subscriptions: `tiles-view:auto` (by their number), `tiles-view:Row`, `tiles-view:TwoRows` (icons), `tiles-view:List` |
 | settings | `folders-last`, `folders-pinned`, `folders-choose` | Folders › the last used folder, Always this folder (its `detail` is the folder), Choose… |
+| settings | `folders-search`, `folders-sort-folder`, `folders-sort-used`, `launch-folder:<folder>` with `shown` | Folders › the table of New agent in's folders: its search, the sorting headers, a row and its Shown cell (Windows) |
 | settings | `history-folder:<folder>` | Session history › a folder's row (`model`: `Folder`, `IsPinned`, `IsShown`) with its cells `pinned` and `shown` |
 | settings | `shortcut:<HotkeyAction>` | Keyboard shortcuts › an action's row (`shortcut:ToggleCard`; `model`: `Title`, `Keys`, `IsSet`, `IsRecording`); a double click records; `shortcuts-filter` filters |
 | settings | `settings-ok`, `settings-cancel`, `settings-apply` | OK / Cancel / Apply |
@@ -58,6 +68,7 @@ needs carries one.
 | settings | `configurations-agent`, `configurations-new`, `configurations-remove`, `configurations-copy` | Configurations › Agent: select; New configuration… (options: `empty` and the presets' ids), −, copy |
 | settings | `configurations-rows` | the table's rows; each row `config:<id>` (`config:none` for No configuration; `model`: `Key`, `Name`, `Arguments`, `IsDefault`, `IsSelected`) with its cells `default`, `name`, `arguments` |
 | settings | `configurations-help`, `configurations-subscriptions`, `configurations-tray-variables` | the help; the subscriptions' rows `subscription-config:<id>` with their select `choice`; what the tray sets itself |
+| settings | `configurations-telemetry`, `configurations-telemetry-help`, `configurations-telemetry-note` | the agent's telemetry switches, rows `telemetry:<id>` (`claude-telemetry`, `claude-error-reports`, `codex-analytics`) with the check `off`; their help; the note shown instead for the Antigravity CLI |
 | settings | `config-name`, `config-add-variable`, `config-remove-variable`, `config-preview`, `config-problems` | the selected configuration's editor |
 | settings | `env:<name>` | a variable's row in the editor, with its `value` box (a typed name's row follows the name) |
 | settings | `versions-agent` | Installations › Agent: select (options `Claude`, `Codex`, `Antigravity`) |
@@ -73,14 +84,18 @@ needs carries one.
 | settings | `versions-drift`, `versions-drift-text`, `versions-switch-back`, `versions-keep` | a frozen agent that moved on: the warning, **Switch back to …**, **Keep …** |
 | card | `tile:<machine>/<id>` | a server's subscription's tile (its key); its mark `tile-machine`, a launch's first-copy bar `tile-progress`; the details' `details-unavailable` (why its machine cannot be reached) |
 | card | `card-launch-note` | under the launch line: a first copy's progress, or why the selected server cannot be reached |
+| card | `card-launch-progress` | under the note: the first copy's bar, without a value until a total is known (Windows) |
 | card | `session:<id>` of a server | also `session-machine` (the server mark), `session-detached`, `session-attaching` (the ring), and the hover buttons `attach` (detached) and `resolve` (conflicts or a diverged branch) |
-| settings | `settings-nav:Machines` | Settings › Machines |
+| settings | `settings-nav:Machines`, `settings-nav:FolderSync`, `settings-nav:Mutagen` | Settings › Machines and the pages under it (Folder sync and Mutagen: Windows and macOS) |
 | settings | `machines-add`, `machines-remove`, `machines-rename` | the machines table's "+ − ✎" |
 | settings | `machines-rows` | the rows; each `machine:<id>` (`machine:local` first; `model`: `Name`, `Address`, `State`, `IsSelected`, `IsEditing`) with its cells `name`, `address`, `state`; while renamed `machine-name`, `machine-name-save` |
 | settings | `machine-details`, `machine-connection`, `machine-problem`, `machine-address`, `machine-key`, `machine-build` | the selected server's details |
-| settings | `machine-update`, `machine-update-help`, `machine-update-done`, `machine-clean`, `machine-subscriptions`, `machine-installs` | Update (its steps `run-step:*` under it), Clean…, the links to its pages |
-| settings | `folders-add`, `folders-unmap`, `folders-rows`, `folders-empty` | the server's folders table; rows `folder:<local folder>` |
-| settings | `folder-details`, `folder-state`, `folder-facts`, `folder-exchange`, `folder-open` | the selected mapping |
+| settings | `machine-update`, `machine-update-help`, `machine-update-done`, `machine-clean`, `machine-subscriptions`, `machine-installs`, `machine-folders` | Update (its steps `run-step:*` under it), Clean…, the links to its pages (`machine-folders`: to its folders on Folder sync, Windows and macOS) |
+| settings | `folder-sync-machine`, `folder-sync-machine-note`, `folder-sync-no-servers`, `folder-sync-machines` | Folder sync (Windows and macOS): the server select (options: the servers' ids) and its not-connected note; without a server, the text and the link to Machines |
+| settings | `folders-add`, `folders-unmap`, `folders-rows`, `folders-empty` | the server's folders table (on Folder sync where the client has the page, else under the server's details on Machines); rows `folder:<local folder>` (`model`: `LocalFolder`, `ServerFolder`, `State`, `Level`, `IsSelected`, on Windows and macOS `Synced`; Windows has its cell `synced`) |
+| settings | `folder-details`, `folder-state`, `folder-facts`, `folder-exchange`, `folder-open` | the selected mapping; on Windows and macOS `folder-facts` holds `folder-copy`, `folder-files`, `folder-history`, `folder-line-endings` |
+| settings | `mutagen-facts`, `mutagen-version`, `mutagen-daemon`, `mutagen-program`, `mutagen-data`, `mutagen-error` | Mutagen (Windows and macOS): the tool's facts and why they could not be read |
+| settings | `mutagen-refresh`, `mutagen-sessions`, `mutagen-session:<name>` with `detail`, `mutagen-empty` | its sessions table (`model`: `Folder`, `Server`, `Status`, `Level`, `Cycles`, `Detail`) |
 | settings | `folder-conflicts`, `conflict:<path>`, `diverged:<ref>` with `keep-local`, `keep-server` | its conflicts and diverged refs |
 | settings | `folder-problems`, `folder-problem:<FolderProblemKind>` | its problems |
 | settings | `folder-patterns`, `folder-save-patterns`, `folder-patterns-error`, `folder-git-rules` | its own patterns and git's rules |
@@ -91,12 +106,13 @@ needs carries one.
 | settings | `machine-name-error` | the rename editor's refusal |
 | settings | `versions-installs-field` | Installations › the installs table's label ("Found on build box:") |
 | card | `menu-item:choose-folder` | "Choose folder…" in the folders menu (the arrow beside New agent) |
+| card | `folder-search`, `folder:<n>`, `folder-hide:<n>` | the folders menu's search, a folder's row and its hide button, by its place in the whole list (Windows) |
 | add-machine | `add-machine-address`, `add-machine-port`, `add-machine-login`, `add-machine-auth:<SetupAuth>`, `add-machine-key-file`, `add-machine-browse`, `add-machine-password`, `add-machine-password-again`, `add-machine-next` | Server |
 | add-machine | `add-machine-key-type`, `add-machine-fingerprint`, `add-machine-key-trusted`, `add-machine-key-moved`, `add-machine-trust` | Host key |
-| add-machine | `add-machine-name`, `add-machine-key`, `add-machine-new-key`, `add-machine-no-keys`, `add-machine-agent:<AgentKind>`, `add-machine-note`, `add-machine-check` | Access |
+| add-machine | `add-machine-name`, `add-machine-key`, `add-machine-new-key`, `add-machine-no-keys`, `add-machine-agent:<AgentKind>`, `add-machine-note`, `add-machine-agents-sudo` (Windows), `add-machine-check` | Access |
 | add-machine | `add-machine-findings`, `add-machine-refusal`, `add-machine-existing`, `add-machine-setup`, `add-machine-clean-first` | Check |
 | add-machine | `add-machine-cancel-run`, `add-machine-retry`, `add-machine-done`, `add-machine-close` | Install |
-| add-machine, clean-machine, settings | `run-steps`, `run-step:<step>[:<agent>]` (`model`: `Name`, `State`, `IsCurrent`), `run-output`, `run-output-toggle`, `run-failure` | a run's steps (`run-step:agent:Codex`), its output and its failure |
+| add-machine, clean-machine, settings | `run-steps`, `run-step:<step>[:<agent>]` (`model`: `Name`, `State`, `IsCurrent`), `run-output`, `run-output-toggle`, `run-failure`, `run-output-copy`, `run-failure-copy` | a run's steps (`run-step:agent:Codex`), its output and its failure, the copy buttons of the output and of the failure's detail (Windows) |
 | clean-machine, add-machine | `clean-intro`, `clean-sign-ins`, `clean-transcripts`, `clean-projects`, `clean-all-note`, `clean-keep-note`, `clean-confirm`, `clean-cancel-run`, `clean-result`, `clean-kept`, `clean-close` | the clean's choices, run and result |
 | folder-review | `review-intro`, `review-git-rules`, `review-ignored-now`, `review-patterns`, `review-crlf`, `review-crlf:Lf`, `review-crlf:Crlf`, `review-crlf-uncommitted`, `review-error`, `review-confirm`, `review-cancel` | a folder's review before its first copy |
 | any | `select-option:<value>` | an option's row in an open select's list (`SelectOption.IdOf`) |

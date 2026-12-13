@@ -1,3 +1,4 @@
+using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Machines;
 using AgentsTray.Backend;
 using AgentsTray.Backend.Machines;
@@ -10,6 +11,7 @@ using AgentsTray.Core.Services.Remote;
 using AgentsTray.Core.Services.Remote.Models;
 using AgentsTray.Core.Services.Remote.Ssh;
 using AgentsTray.Domain.Config.Machines;
+using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol;
 using AgentsTray.Transport;
@@ -26,10 +28,14 @@ namespace AgentsTray.Remote.IntegrationTests;
 ///     lifetime, SIGTERM), and a password login through the CLI as ssh's askpass helper.
 /// </summary>
 [Trait("Needs", "Docker")]
-[Collection(ServerCollection.Name)]
-public sealed class RelayTests(ServerPackage package, ITestOutputHelper output)
+public sealed class RelayTests(ServerPackage package, ITestOutputHelper output) : IClassFixture<ServerPackage>
 {
     private static readonly TimeSpan Ending = TimeSpan.FromSeconds(15);
+
+    /// <summary>What a server part that did not end says: every process with its command line, and its log's end.</summary>
+    private const string StillRunning =
+        "for p in /proc/[0-9]*; do echo \"${p#/proc/} $(tr '\\0' ' ' < $p/cmdline 2>/dev/null)\"; done; " +
+        $"tail -n 30 {SshServer.DataDir}/logs/server-*.log {SshServer.DataDir}/logs/cli-*.log 2>&1; true";
 
     private static string Cli =>
         Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "agents-tray-cli.exe" : "agents-tray-cli");
@@ -64,33 +70,36 @@ public sealed class RelayTests(ServerPackage package, ITestOutputHelper output)
 
         await using (var link = await connector.ConnectAsync(machine))
         {
-            Assert.Equal(SshServer.DataDir, link.Backend.State.Info.DataDir);
-            var snapshot = await link.Backend.Sessions.ScanAsync(new SessionsQuery(false));
+            var snapshot = await link.Host.Scans.ScanAsync(new SessionsQuery(false), CancellationToken.None);
             Assert.Null(snapshot.Error);
             Assert.Empty(snapshot.Sessions);
-            Assert.True((await link.Backend.Machines.ListAsync())[0].IsLocal, "the server lists itself first");
+            Assert.Contains(link.Host.State.Current.Accounts, account => account.Id == AccountsState.MainId);
 
-            var refused = await Assert.ThrowsAsync<BackendException>(() => link.Backend.Launch.AppsAsync(true));
-            Assert.Equal(BackendErrorCode.Unsupported, refused.Code);
+            // Not a copy's name: the server's own refusal comes back typed, and is logged there.
+            var refused = await Assert.ThrowsAsync<BackendException>(() => link.Host.Copies.PrepareAsync("../outside",
+                new CopySetup(false, LineEndingChoice.None), CancellationToken.None));
+            Assert.Equal(BackendErrorCode.InvalidArgument, refused.Code);
             Assert.Equal("700\n", await server.RunAsync($"stat -c %a {SshServer.DataDir}"));
             Assert.Single(await server.BackendPidsAsync());
         }
 
-        // Without a client or a runner, the server's backend ends by itself; the refusal left a line in its log.
-        Assert.True(await SshServer.WaitUntilAsync(async () => (await server.BackendPidsAsync()).Count == 0, Ending),
-            $"the server's backend still runs {Ending.TotalSeconds:0} s after the last connection went");
-        Assert.Contains("launch.apps refused (Unsupported)", await server.RunAsync($"cat {SshServer.DataDir}/logs/backend-*.log"));
+        // Without a backend or a runner, the server part ends by itself; the refusal left a line in its log.
+        if (!await SshServer.WaitUntilAsync(async () => (await server.BackendPidsAsync()).Count == 0, Ending))
+            Assert.Fail($"the server part still runs {Ending.TotalSeconds:0} s after the last connection went\n" +
+                        await server.RunAsync(StillRunning));
+        Assert.Contains("machine.copies.prepare refused (InvalidArgument)",
+            await server.RunAsync($"cat {SshServer.DataDir}/logs/server-*.log"));
 
         // SIGTERM stops it cleanly: its log says so and its socket is gone.
         await using (var link = await connector.ConnectAsync(machine))
         {
-            await link.Backend.Sessions.ScanAsync(new SessionsQuery(false));
+            await link.Host.Scans.ScanAsync(new SessionsQuery(false), CancellationToken.None);
             foreach (var pid in await server.BackendPidsAsync()) await server.RunAsync($"kill -TERM {pid}");
 
             Assert.True(await SshServer.WaitUntilAsync(async () => (await server.BackendPidsAsync()).Count == 0, Ending),
-                $"the server's backend still runs {Ending.TotalSeconds:0} s after SIGTERM");
-            Assert.Contains("backend: exiting (stopped)",
-                await server.RunAsync($"cat {SshServer.DataDir}/logs/backend-*.log"));
+                $"the server part still runs {Ending.TotalSeconds:0} s after SIGTERM");
+            Assert.Contains("server: exiting (stopped)",
+                await server.RunAsync($"cat {SshServer.DataDir}/logs/server-*.log"));
             Assert.False(await server.HoldsAsync($"test -e {SshServer.DataDir}/backend/backend.sock"));
         }
 

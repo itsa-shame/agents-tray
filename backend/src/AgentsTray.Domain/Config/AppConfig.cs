@@ -48,6 +48,12 @@ public sealed record AppConfig(
     /// <summary>The session history's pinned and hidden project folders (history_folders).</summary>
     public HistoryFolders History { get; init; } = HistoryFolders.None;
 
+    /// <summary>Folders left out of "New agent in" (<see cref="Config.HiddenFolders" />; hidden_folders).</summary>
+    public HiddenFolders HiddenFolders { get; init; } = HiddenFolders.None;
+
+    /// <summary>The agents' telemetry left on; all of it is off by default (<see cref="TelemetryChoices" />; telemetry_allowed).</summary>
+    public TelemetryChoices Telemetry { get; init; } = TelemetryChoices.None;
+
     /// <summary>The sessions pinned to the top of Recent, the latest pin first (pinned_sessions).</summary>
     public PinnedSessions PinnedSessions { get; init; } = PinnedSessions.None;
 

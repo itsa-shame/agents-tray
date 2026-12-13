@@ -20,9 +20,8 @@ namespace AgentsTray.Remote.IntegrationTests;
 ///     here; a launch while the server is unreachable starts nothing; a server terminal's command ends with its ssh.
 /// </summary>
 [Trait("Needs", "Docker")]
-[Collection(ServerCollection.Name)]
 [SupportedOSPlatform("windows")]
-public sealed class RemoteSessionsTests(ServerPackage package, ITestOutputHelper output)
+public sealed class RemoteSessionsTests(ServerPackage package, ITestOutputHelper output) : IClassFixture<ServerPackage>
 {
     private const string Home = AgentStandIns.Home;
     private const string Socket = Home + "/.local/share/AgentsTray/tmux/sessions";
@@ -76,7 +75,7 @@ public sealed class RemoteSessionsTests(ServerPackage package, ITestOutputHelper
     private async Task UnreachableStartsNothingAsync(TestBackend backend, SetupServer server, SessionDriver sessions)
     {
         await server.RunAsync($"mv {Home}/.local/lib/agents-tray/current {Home}/.local/lib/agents-tray/current.off && " +
-                              "pkill -f '[a]gents-tray-backend' || true");
+                              "pkill -f '[a]gents-tray-server' || true");
         await UntilAsync(async () => (await backend.Client.Machines.ListAsync())
             .Any(m => m.Id == sessions.Machine.Id && m.Connection?.State == MachineConnectionState.Unreachable));
         var terminals = backend.Terminals.Count;
@@ -120,7 +119,7 @@ public sealed class RemoteSessionsTests(ServerPackage package, ITestOutputHelper
         params LocalTerminal[] terminals)
     {
         var watch = Stopwatch.StartNew();
-        await server.RunAsync("pkill -f '[a]gents-tray-backend' || true");
+        await server.RunAsync("pkill -f '[a]gents-tray-server' || true");
         await Task.Delay(TimeSpan.FromSeconds(1));
         foreach (var terminal in terminals)
             await sessions.UntilAsync(terminal.Launch, session => !session.IsDetached, Wait);

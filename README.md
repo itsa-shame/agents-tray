@@ -27,6 +27,8 @@ Linux: start agents, watch every subscription's limits and every running session
   plugin the tray installs) — one default, and per subscription if you like; each tile shows its method's icon.
 - **Subscriptions**: a tile per Claude, Codex and Antigravity account, whose rings fill with its 5-hour and weekly
   limits. Several accounts of one agent work side by side, each chosen per process: no credential files are swapped.
+  "+" on the card asks for the agent and the machine (this computer, a server, or a new server set up on the way),
+  installs the agent there if it is missing, then takes the token or runs the sign-in.
 - **Active sessions**: every running session of every agent, also the ones started by hand, with its title, state
   (working, idle, waiting for approval) and context fill. A click brings its terminal tab forward; Stop ends it with
   everything it started.
@@ -48,7 +50,7 @@ Linux: start agents, watch every subscription's limits and every running session
 <img src="docs/screenshots/macos-card-light.png" alt="The card on macOS in light mode" width="260">
 <img src="docs/screenshots/linux-card-light.png" alt="The card on Linux in light mode" width="260">
 <img src="docs/screenshots/card-ru.png" alt="The card in Russian" width="300">
-<img src="docs/screenshots/add-subscription-dark.png" alt="Adding a subscription" width="300">
+<img src="docs/screenshots/add-subscription-dark.png" alt="Adding a subscription: the machine it is for" width="480">
 <img src="docs/screenshots/settings-dark.png" alt="Settings: subscriptions" width="720">
 <img src="docs/screenshots/settings-tiles-dark.png" alt="Settings: tiles" width="720">
 <img src="docs/screenshots/settings-versions-dark.png" alt="Settings: an agent's installations" width="720">
@@ -68,7 +70,7 @@ The agent's CLI, its sign-in and every request it makes stay on the server; this
 it in and the tray. Its session lives in tmux there, so closing the terminal, a lost connection or a sleeping laptop
 only detaches it.
 
-<img src="docs/screenshots/remote-machines-dark.png" alt="Settings › Machines with a server and its folders" width="480">
+<img src="docs/screenshots/remote-machines-dark.png" alt="Settings › Machines with a server selected" width="480">
 <img src="docs/screenshots/remote-card-dark.png" alt="A server's subscription and session on the card" width="260">
 
 **The server** runs Debian 12+ or Ubuntu 22.04+ on x64 or arm64, with 2 GiB free under `/home`, and you can log in to
@@ -87,8 +89,9 @@ check boxes for the sign-ins, transcripts and project copies; Remove only makes 
 
 <img src="docs/screenshots/remote-add-check-dark.png" alt="Add machine: what the check found on the server" width="480">
 
-**Signing in** happens on the server, with each agent's own sign-in, in a terminal here through `ssh -t`: **+** on
-Settings › Subscriptions with the server picked in **Machine**, or **New agent** on the server's tile of an agent not
+**Signing in** happens on the server, with each agent's own sign-in, in a terminal here through `ssh -t`: "+" on the
+card with the server chosen as the machine, **+** on Settings › Subscriptions with the server picked in **Machine**, or
+**New agent** on the server's tile of an agent not
 signed in there yet (`claude setup-token`, `codex login --device-auth`; Antigravity asks on its first start). A server has its own subscriptions; the tray copies no token or sign-in folder between
 machines. The server is for your own agents: the providers' terms, including who may use an account and from where,
 apply there as they do on this computer.
@@ -98,7 +101,10 @@ this computer (what git ignores, and your own patterns) and how line endings are
 `~/projects/` of the server account. From then on files go both ways, well under a second on a local network
 (Mutagen, downloaded on the first copy, 102 MB, checked against its pinned SHA-256), and branches and tags go by git;
 the index, stashes and worktrees stay on each side. A file or branch changed on both sides is shown on the card and
-in Settings › Machines with "keep this computer's" and "keep the server's"; the tray never merges.
+in Settings › Machines › Folder sync (on Linux, under the server in Settings › Machines) with "keep this computer's"
+and "keep the server's"; the tray never merges. On Windows and macOS that page also says when a folder's files and its
+git history last moved and from which side, and Settings › Machines › Mutagen shows the tool's version, daemon and
+sessions.
 
 **Limits**: the agent on the server cannot reach this computer's MCP servers, browser, clipboard images or the ports of
 a dev server it starts. A `Host` alias of your `~/.ssh/config` is not resolved as the address: type the server's host

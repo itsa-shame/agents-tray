@@ -18,17 +18,20 @@ namespace AgentsTray.Core.Services.Launch.Run;
 /// <summary>
 ///     From a run request and what the tray app's settings say about it to the agent's process: the chosen install (else
 ///     the agent's own search), a Claude subscription's token in claude's environment (never on a command line), a Codex or
-///     Antigravity subscription's own folder, the launch configuration checked again, and the Antigravity CLI's updater
-///     off while its updates are frozen.
+///     Antigravity subscription's own folder, the launch configuration checked again, the agent's telemetry off as the
+///     settings say (<see cref="TelemetryOptOut" />), and the Antigravity CLI's updater off while its updates are frozen. On a server the agent's notes are written first and Codex without a configuration
+///     gets its sandbox with requests (<see cref="ServerAgentNotes" />).
 /// </summary>
 /// <param name="protector">Made when a token is read: on macOS and Linux it opens the key store.</param>
 /// <param name="logger">The run's own lines: a configuration left out is reported there.</param>
+/// <param name="server">The server's account the agent runs as; null on this computer.</param>
 public sealed class RunPlanner(
     IAgentsService agents,
     AppPaths paths,
     Func<ITokenProtector> protector,
     IUserEnvironment userEnvironment,
-    ILogger logger)
+    ILogger logger,
+    ServerAgentNotes? server = null)
 {
     /// <summary>The agent's process; throws <see cref="RunRefusedException" /> when it cannot start.</summary>
     public ProcessStartSpec Plan(RunRequest request, LaunchSettings settings)
@@ -53,9 +56,16 @@ public sealed class RunPlanner(
             throw new RunRefusedException(error.Message, error);
         }
 
+        var config = LaunchConfigFor(request, settings.Configs);
+        if (server is not null && !request.SignIn)
+        {
+            server.Write(request.Agent, accountFolder, logger);
+            config ??= ServerAgentNotes.DefaultConfig(request.Agent);
+        }
+
         var spec = AgentCommand.For(request.Agent, executable, request.Folder, request.AccountId, token,
-            request.ResumeId, request.SignIn, accountFolder, LaunchConfigFor(request, settings.Configs),
-            request.DeviceAuth);
+            request.ResumeId, request.SignIn, accountFolder, config, request.DeviceAuth);
+        spec = TelemetryOptOut.Apply(spec, request.Agent, settings.Telemetry);
         return LaunchChoice.WithFreeze(spec, request.Agent, userEnvironment);
     }
 

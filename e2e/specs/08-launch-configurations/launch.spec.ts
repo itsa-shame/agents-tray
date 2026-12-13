@@ -115,12 +115,13 @@ test.describe('Launch configurations: a subscription\'s own choice', () => {
   test.use({ agents: ['claude'] });
 
   test('CFG-29 · the subscription\'s choice wins over the agent\'s default', cases('CFG-29'), async ({
-    card, configurations: page, hub, sandbox,
+    addSubscription, card, configurations: page, hub, sandbox,
   }) => {
     await test.step('a second subscription, "Work", from a setup token', async () => {
       await card.open();
       await card.addSubscriptionFor('claude');
-      await card.addForm.add('Work', setupToken());
+      await addSubscription.addTokenHere('Work', setupToken());
+      await card.open();
       await card.tile('work').waitFor({ state: 'visible', timeoutMs: 15_000 });
     });
 

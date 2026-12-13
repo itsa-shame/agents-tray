@@ -297,6 +297,14 @@ public struct FolderResolution: WireModel {
     }
 }
 
+/// AgentsTray.Domain.Folders.FolderSource: which side of a folder mapping a synchronized change came from: this
+/// computer's folder, the copy on the server, or both in the same pass.
+public enum FolderSource: String, WireEnum {
+    case local
+    case server
+    case both
+}
+
 /// AgentsTray.Domain.Folders.FolderKeep: which side's version a resolution keeps (`local`: this computer's).
 public enum FolderKeep: String, WireEnum {
     case local

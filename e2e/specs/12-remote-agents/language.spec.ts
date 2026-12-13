@@ -66,7 +66,7 @@ test.describe('Remote agents: Russian', () => {
       await test.step('a folder\'s review: title, intro, the line-ending choice, Copy; Cancel maps nothing', async () => {
         const repo = workFolder(sandbox, 'remote-repo');
         makeRepository(repo, { 'README.md': '# remote repo\n' }, { crlf: true });
-        await machines.selectRow(machineId);
+        await machines.openFolders(machineId);
         await app.picker.answer(repo);
         await machines.addFolder.click();
         expect(await folderReview.waitOpen()).toBe(`Копирование папки на ${NAME}`);
@@ -79,6 +79,7 @@ test.describe('Remote agents: Russian', () => {
       });
 
       await test.step('Clean: the window, the boxes, the danger button, the result', async () => {
+        await machines.show();
         await machines.clean.click();
         await cleanMachine.waitOpen();
         expect((await app.windowInfo('clean-machine'))?.title).toBe(`Очистка ${NAME}`);

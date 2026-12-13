@@ -102,4 +102,19 @@ public class RunViewModelTests
         Assert.Equal("nothing to do", run.Rows.Single(row => row.Key == "packages").Note);
         Assert.True(run.Rows.Single(row => row.Key == "linger").IsPassed);
     }
+
+    [Fact]
+    public void The_copy_buttons_tooltips_follow_the_language()
+    {
+        var run = new RunViewModel(En);
+        var raised = new List<string?>();
+        run.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        run.ShowTexts(Texts.For(Language.Ru));
+
+        Assert.Equal("Скопировать вывод", run.CopyOutputTip);
+        Assert.Equal("Скопировать ошибку", run.CopyErrorTip);
+        Assert.Contains(nameof(RunViewModel.CopyOutputTip), raised);
+        Assert.Contains(nameof(RunViewModel.CopyErrorTip), raised);
+    }
 }

@@ -15,7 +15,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Sequence
 
-from agents_tray.domain import history, launch_methods, tile_looks, version_choices
+from agents_tray.domain import hidden_folders, history, launch_methods, telemetry, tile_looks, version_choices
 from agents_tray.domain.config import default_folder
 from agents_tray.domain.text import cut, distinct_ignore_case, equals_ignore_case, trim
 from agents_tray.protocol.models import AppConfig, SettingsDraft, TerminalAppChoice, TileLook
@@ -58,6 +58,12 @@ def against(draft: SettingsDraft, config: AppConfig, saved_default: str | None) 
         if draft.methods is not None and launch_methods.equals(draft.methods, config.launch_methods)
         else draft.methods,
         stop=None if draft.stop == config.stop_action else draft.stop,
+        hidden=None
+        if draft.hidden is not None and hidden_folders.equals(draft.hidden, config.hidden_folders)
+        else draft.hidden,
+        telemetry=None
+        if draft.telemetry is not None and telemetry.equals(draft.telemetry, config.telemetry)
+        else draft.telemetry,
     )
 
 
@@ -81,6 +87,8 @@ def apply_to(draft: SettingsDraft, config: AppConfig) -> AppConfig:
         terminal_app=draft.terminal_app.app if draft.terminal_app is not None else config.terminal_app,
         launch_methods=draft.methods if draft.methods is not None else config.launch_methods,
         stop_action=draft.stop if draft.stop is not None else config.stop_action,
+        hidden_folders=draft.hidden if draft.hidden is not None else config.hidden_folders,
+        telemetry=draft.telemetry if draft.telemetry is not None else config.telemetry,
     )
 
 
@@ -105,13 +113,32 @@ def terminal_app_choice(text: str | None) -> TerminalAppChoice:
 
 
 def start_in(config: AppConfig, recent_folders: Sequence[str]) -> tuple[str, ...]:
-    """Start here: the default folder (pinned, last or home) first, then the last folder and the recent ones."""
-    return _distinct([default_folder(config), config.last_folder, *recent_folders])
+    """Start here: the default folder (pinned, last or home) first, then the last folder and the recent ones, the
+    hidden ones left out (the default folder never is)."""
+    shown = _distinct([default_folder(config), config.last_folder, *recent_folders])
+    return _visible(shown, config, default_folder(config))
 
 
 def to_pin(config: AppConfig, recent_folders: Sequence[str]) -> tuple[str, ...]:
-    """Pin one of these: the pinned folder, the last folder and the recent ones (home only when it was used)."""
-    return _distinct([config.pinned_folder, config.last_folder, *recent_folders])
+    """Pin one of these: the pinned folder, the last folder and the recent ones (home only when it was used), the
+    hidden ones left out (the pinned folder never is)."""
+    return _visible(
+        _distinct([config.pinned_folder, config.last_folder, *recent_folders]), config, config.pinned_folder
+    )
+
+
+def known(config: AppConfig, recent_folders: Sequence[str]) -> tuple[str, ...]:
+    """Every folder "New agent in" knows, the hidden ones too (Settings › Launch › Folders): the default folder first,
+    the last and the recent ones, then the hidden ones not among them."""
+    return _distinct([default_folder(config), config.last_folder, *recent_folders, *config.hidden_folders])
+
+
+def _visible(folders: tuple[str, ...], config: AppConfig, kept: str | None) -> tuple[str, ...]:
+    return tuple(
+        folder
+        for folder in folders
+        if same_folder(folder, kept) or not hidden_folders.contains(config.hidden_folders, folder)
+    )
 
 
 def same_folder(first: str | None, second: str | None) -> bool:

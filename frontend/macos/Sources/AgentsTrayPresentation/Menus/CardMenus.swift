@@ -6,9 +6,9 @@ import Foundation
 @MainActor
 public enum CardMenus {
     /// The tray icon's menu: new agent (one entry per installed agent when there are several), new agent in a folder,
-    /// add subscription, settings, language, data folder, exit.
+    /// add subscription (an agent each), settings, language, data folder, exit.
     public static func tray(_ config: AppConfig, texts: Texts, installed: [AgentKind], recentFolders: [String],
-                            actions: any CardActions, addSubscription: @escaping @MainActor () -> Void) -> [MenuEntry]
+                            actions: any CardActions) -> [MenuEntry]
     {
         [
             newAgent(config, texts: texts, installed: installed, actions: actions),
@@ -16,7 +16,7 @@ public enum CardMenus {
                                                start: { actions.newAgent(folder: $0, agent: launchAgent(config, installed)) },
                                                choose: { actions.chooseFolderAndStart(nil) }, actions: actions)),
             .separator,
-            .command(texts.addSubscription + "…", run: addSubscription),
+            .submenu(texts.addSubscription, addSubscription(actions: actions)),
             .command(texts.settingsMenu, id: "settings") { actions.openSettings(nil) },
             .submenu(texts.languageMenu, [Language.en, .ru].map { language in
                 .command(Texts.for(language).languageName, isChecked: texts.language == language) {
@@ -104,19 +104,12 @@ public enum CardMenus {
         return entries
     }
 
-    /// "+": which installed agent to add a subscription for. Claude adds a setup-token subscription; Codex and
-    /// Antigravity sign their main subscription in first, then add more (their form in the settings).
-    public static func addSubscription(installed: [AgentKind], signedIn: [AgentKind], actions: any CardActions,
-                                       addClaude: @escaping @MainActor () -> Void) -> [MenuEntry]
-    {
-        AgentKind.ordered.filter(installed.contains).map { agent in
-            .command(agent.displayName, id: agent.rawValue) {
-                switch agent {
-                case .claude: addClaude()
-                case _ where signedIn.contains(agent): actions.openFolderForm(agent)
-                default: actions.signIn(agent, machineId: nil)
-                }
-            }
+    /// The card's "+" and the tray menu's "Add subscription": which agent the subscription is for, every agent whether
+    /// installed or not. Each opens the Add subscription window for it, which asks for the machine and installs the agent
+    /// where it is missing.
+    public static func addSubscription(actions: any CardActions) -> [MenuEntry] {
+        AgentKind.ordered.map { agent in
+            .command(agent.displayName + "…", id: agent.rawValue) { actions.openAddSubscription(agent) }
         }
     }
 
@@ -211,14 +204,26 @@ public enum CardMenus {
 
 /// The folders the menus offer (C#'s FolderChoices).
 public enum FolderChoices {
-    /// Start in one of these: the default folder, the last one, the recent ones.
+    /// Start in one of these: the default folder, the last one, the recent ones, the hidden ones left out (the default
+    /// folder never is).
     public static func startIn(_ config: AppConfig, recentFolders: [String]) -> [String] {
-        distinct([config.defaultFolder, config.lastFolder] + recentFolders)
+        visible(distinct([config.defaultFolder, config.lastFolder] + recentFolders), config, kept: config.defaultFolder)
     }
 
-    /// Pin one of these: the pinned folder, the last folder and the recent ones.
+    /// Pin one of these: the pinned folder, the last folder and the recent ones, the hidden ones left out (the pinned
+    /// folder never is).
     public static func toPin(_ config: AppConfig, recentFolders: [String]) -> [String] {
-        distinct([config.pinnedFolder, config.lastFolder] + recentFolders)
+        visible(distinct([config.pinnedFolder, config.lastFolder] + recentFolders), config, kept: config.pinnedFolder)
+    }
+
+    /// Every folder "New agent in" knows, the hidden ones too (Settings › Launch › Folders): the default folder first,
+    /// the last and the recent ones, then the hidden ones not among them.
+    public static func known(_ config: AppConfig, recentFolders: [String]) -> [String] {
+        distinct([config.defaultFolder, config.lastFolder] + recentFolders + config.hiddenFolders)
+    }
+
+    private static func visible(_ folders: [String], _ config: AppConfig, kept: String?) -> [String] {
+        folders.filter { same($0, kept) || !HiddenFolders.contains(config.hiddenFolders, $0) }
     }
 
     public static func same(_ first: String?, _ second: String?) -> Bool {

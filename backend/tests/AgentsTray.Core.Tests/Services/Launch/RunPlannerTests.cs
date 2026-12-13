@@ -23,14 +23,16 @@ public class RunPlannerTests
     private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_794_917_000);
 
     /// <summary>Agents that find nothing on their own: Windows places under an empty home, no PATH.</summary>
-    private static (RunPlanner Planner, AppPaths Paths, ListLogger<RunPlannerTests> Log) Make(TempDir dir)
+    private static (RunPlanner Planner, AppPaths Paths, ListLogger<RunPlannerTests> Log) Make(TempDir dir,
+        ServerAgentNotes? server = null)
     {
         var agents = AgentsService.For(new AgentMachine(HostOs.Windows, new LocatorFolders(dir.Path, null, null), null),
             new ClaudePaths(dir.Combine(".claude")), new CodexPaths(dir.Combine(".codex")),
             AntigravityPaths.For(dir.Path));
         var paths = new AppPaths(dir.Combine("data"));
         var log = new ListLogger<RunPlannerTests>();
-        return (new RunPlanner(agents, paths, () => new ReversingProtector(), new NoEnvironment(), log), paths, log);
+        return (new RunPlanner(agents, paths, () => new ReversingProtector(), new NoEnvironment(), log, server), paths,
+            log);
     }
 
     private static RunRequest Request(AgentKind agent, string account, string folder, string? config = null)
@@ -65,6 +67,8 @@ public class RunPlannerTests
 
         Assert.Equal(claude, spec.FileName);
         Assert.Equal("token", spec.Environment[ClaudeCommand.TokenVariable]);
+        Assert.Equal("1", spec.Environment["DISABLE_TELEMETRY"]);
+        Assert.Equal("1", spec.Environment["DISABLE_ERROR_REPORTING"]);
         Assert.Contains("'other' is not set up", refused.Message);
     }
 
@@ -82,6 +86,42 @@ public class RunPlannerTests
         var folder = paths.FolderFor(AgentKind.Codex, "work");
         Assert.Equal(folder, spec.Environment[CodexSessionScanner.HomeVariable]);
         Assert.True(Directory.Exists(folder));
+    }
+
+    [Fact]
+    public void On_a_server_codex_without_a_configuration_asks_in_its_sandbox_and_reads_the_notes()
+    {
+        using var dir = new TempDir();
+        var notes = new ServerAgentNotes(dir.Path, false);
+        var (planner, _, _) = Make(dir, notes);
+        var codex = dir.Write("codex.exe", "");
+        var plan = LaunchPresets.For(AgentKind.Codex).First(config => config.Id == "read-only");
+
+        var plain = planner.Plan(Request(AgentKind.Codex, AccountsState.MainId, dir.Path),
+            new LaunchSettings(new AgentVersionPref(codex, null), null, null));
+        var chosen = planner.Plan(Request(AgentKind.Codex, AccountsState.MainId, dir.Path, "read-only"),
+            new LaunchSettings(new AgentVersionPref(codex, null), null, [plan]));
+
+        Assert.Equal(["-c", "analytics.enabled=false", "--sandbox", "workspace-write", "--ask-for-approval", "on-request"],
+            plain.Arguments);
+        Assert.Equal(["-c", "analytics.enabled=false", "--sandbox", "read-only", "--ask-for-approval", "on-request"],
+            chosen.Arguments);
+        Assert.Equal(notes.Block, File.ReadAllText(notes.FileFor(AgentKind.Codex, null)));
+    }
+
+    [Fact]
+    public void A_sign_in_on_a_server_gets_no_configuration_and_writes_no_notes()
+    {
+        using var dir = new TempDir();
+        var notes = new ServerAgentNotes(dir.Path, true);
+        var (planner, _, _) = Make(dir, notes);
+        var codex = dir.Write("codex.exe", "");
+
+        var spec = planner.Plan(new RunRequest(AgentKind.Codex, AccountsState.MainId, null, dir.Path, true, null),
+            new LaunchSettings(new AgentVersionPref(codex, null), null, null));
+
+        Assert.Equal(["-c", "analytics.enabled=false", "login"], spec.Arguments);
+        Assert.False(File.Exists(notes.FileFor(AgentKind.Codex, null)));
     }
 
     [Fact]

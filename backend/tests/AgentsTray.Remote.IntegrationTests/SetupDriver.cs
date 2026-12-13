@@ -44,9 +44,17 @@ internal sealed class SetupDriver(TestBackend backend, ITestServer server, strin
 
     public async Task<MachineRunOutcome> SetUpAsync(string session, string name, params AgentKind[] agents)
     {
+        return await SetUpAsync(session, name, null, agents);
+    }
+
+    /// <param name="agentsSudo">Add machine's "Agents may use sudo without a password".</param>
+    public async Task<MachineRunOutcome> SetUpAsync(string session, string name, bool? agentsSudo,
+        params AgentKind[] agents)
+    {
         var keys = await backend.Client.Machines.PublicKeysAsync();
         var key = Assert.Single(keys, item => item.IdentityFile is not null && Path.GetFileName(item.Path) == "id_ed25519.pub");
-        return await SetUpWithKeyAsync(session, name, key.Path, agents);
+        return Logged(await backend.Client.Machines.SetUpAsync(NextRun(), session,
+            new SetupRequest(name, key.Path, agents, agentsSudo)));
     }
 
     /// <param name="publicKey">The <c>.pub</c> file to authorize for the service user.</param>

@@ -81,6 +81,10 @@ HISTORY: Final = "M1.5,6 A4.5,4.5 0 1 1 10.5,6 A4.5,4.5 0 1 1 1.5,6 Z M6,3.5 L6,
 SEARCH: Final = "M1.5,5 A3.5,3.5 0 1 1 8.5,5 A3.5,3.5 0 1 1 1.5,5 Z M7.6,7.6 L10.5,10.5"
 CLOSE: Final = "M2.5,2.5 L9.5,9.5 M9.5,2.5 L2.5,9.5"
 PIN: Final = "M4,1.5 L8,1.5 M5,1.5 L5,5 L3,7 L9,7 L7,5 L7,1.5 M6,7 L6,10.5"
+EYE_OFF: Final = (
+    "M1,6 A6,6 0 0 1 11,6 A6,6 0 0 1 1,6 Z M4.6,6 A1.4,1.4 0 1 1 7.4,6 A1.4,1.4 0 1 1 4.6,6 Z M2,10.5 L10,1.5"
+)
+"""An eye struck through: hide (a folder of "New agent in")."""
 
 REFRESH: Final = "M10.5,6 A4.5,4.5 0 1 1 9.18,2.82 M9.18,0.6 L9.18,2.82 L6.96,2.82"
 """A circular arrow (scan again). The arc ends exactly on its circle, so its curves close up."""

@@ -22,7 +22,14 @@ extension AddMachineModel {
     public var canCheck: Bool { !isBusy && selectedKey != nil }
 
     public var agentChoices: [AgentChoice] {
-        AgentKind.ordered.map { AgentChoice(agent: $0, isChecked: chosenAgents.contains($0)) }
+        AgentKind.ordered.map {
+            AgentChoice(agent: $0, isChecked: chosenAgents.contains($0), isLocked: $0 == embedding?.requiredAgent)
+        }
+    }
+
+    /// Inside another flow: why its agent stays ticked ("Codex is installed for the new subscription"); else empty.
+    public var requiredAgentNote: String {
+        embedding.map { Texts.format(texts.agentRequiredNote, $0.requiredAgent.displayName) } ?? ""
     }
 
     /// The agents chosen, in the order the tray lists agents.
@@ -35,7 +42,12 @@ extension AddMachineModel {
         selectedKey = path
     }
 
+    public func toggleAgentsSudo() {
+        agentsSudo.toggle()
+    }
+
     public func toggleAgent(_ agent: AgentKind) {
+        guard agent != embedding?.requiredAgent else { return }
         if chosenAgents.contains(agent) {
             chosenAgents.remove(agent)
         } else {

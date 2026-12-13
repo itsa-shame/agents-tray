@@ -2,12 +2,14 @@ import AgentsTrayPresentation
 import AgentsTrayProtocol
 import SwiftUI
 
-/// The selected mapping: its state (a bar during a download or the first pass) and facts, Sync now and Open folder, the
+/// The selected mapping: its state (a bar during a download or the first pass), its facts (the copy's path, when the
+/// files and the git history last moved and from which side, the line endings), Sync now and Open folder, the
 /// conflicts and diverged refs with Keep this computer's / Keep the server's, the problems worded with their raw
 /// detail, the own patterns (checked, saved) and git's rules.
 struct FolderDetailsView: View {
     private static let patternsHeight: CGFloat = 90
     private static let rulesHeight: CGFloat = 80
+    private static let labelWidth: CGFloat = 130
 
     @Bindable var model: FolderDetailsModel
 
@@ -17,9 +19,15 @@ struct FolderDetailsView: View {
             Text(model.status.text).fontWeight(.semibold).foregroundStyle(stateColor(model.status.level))
                 .control("folder-state", text: model.status.text)
             if let percent = model.percent { ProgressView(value: percent, total: 100).frame(maxWidth: 320) }
-            Text(model.facts).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-                .control("folder-facts", text: model.facts)
+            VStack(alignment: .leading, spacing: 4) {
+                fact(texts.folderCopyField, model.serverFolder, id: "folder-copy")
+                fact(texts.folderFilesField, model.filesText, id: "folder-files")
+                fact(texts.folderHistoryField, model.historyText, id: "folder-history")
+                if !model.lineEndingsText.isEmpty {
+                    fact(texts.folderLineEndingsField, model.lineEndingsText, id: "folder-line-endings")
+                }
+            }
+            .control("folder-facts")
             HStack {
                 Button(texts.exchangeNow, action: asyncAction { await model.exchange() })
                     .control("folder-exchange", text: texts.exchangeNow,
@@ -35,6 +43,14 @@ struct FolderDetailsView: View {
         .padding(10)
         .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
         .control("folder-details")
+    }
+
+    private func fact(_ label: String, _ value: String, id: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(label).font(.callout).foregroundStyle(.secondary).frame(width: Self.labelWidth, alignment: .leading)
+            Text(value).font(.callout).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                .control(id, text: value)
+        }
     }
 
     private var conflicts: some View {

@@ -1,3 +1,4 @@
+using AgentsTray.MachineHost.Runners;
 using System.Collections.Concurrent;
 using AgentsTray.Backend;
 using AgentsTray.Backend.Rpc;
@@ -42,7 +43,7 @@ internal sealed class TestBackend : IAsyncDisposable
     public string Home { get; }
 
     /// <summary>The local backend's runners (the local runners of servers' sessions among them).</summary>
-    internal AgentsTray.Backend.Runners.RunnerRegistry Runners => _backend.Runners;
+    internal AgentsTray.MachineHost.Runners.RunnerRegistry Runners => _backend.Runners;
 
     /// <summary>
     ///     What the tray's CLI needs to find this backend's data folder and channel: the scratch home as the user's

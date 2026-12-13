@@ -40,20 +40,28 @@ from agents_tray.presentation.machines.add_machine_access import AccessPart
 from agents_tray.presentation.machines.add_machine_check import CheckPart
 from agents_tray.presentation.machines.add_machine_install import InstallPart
 from agents_tray.presentation.machines.add_machine_server import ServerPart
-from agents_tray.presentation.machines.models import AddMachineStep
+from agents_tray.presentation.machines.models import AddMachineEmbedding, AddMachineStep
 from agents_tray.presentation.machines.run_view_model import RunViewModel
 from agents_tray.presentation.texts import Texts
 from agents_tray.protocol.models import AgentKind, Machine
 
 
 class AddMachineViewModel(InstallPart, CheckPart, AccessPart, ServerPart):
-    def __init__(self, actions: MachinesActions, texts: Texts, agents_here: Sequence[AgentKind]) -> None:
+    def __init__(
+        self,
+        actions: MachinesActions,
+        texts: Texts,
+        agents_here: Sequence[AgentKind],
+        embedding: AddMachineEmbedding | None = None,
+    ) -> None:
         """agents_here: the agents installed on this computer: the ones the form offers to install, ticked (Claude
-        when none is)."""
+        when none is). embedding: the flow the steps run inside; None for the Add machine window of its own."""
         super().__init__()
         self._actions = actions
         self._texts = texts
-        self._chosen = frozenset(agents_here) if agents_here else frozenset({AgentKind.CLAUDE})
+        self._embedding = embedding
+        chosen = frozenset(agents_here) if agents_here else frozenset({AgentKind.CLAUDE})
+        self._chosen = chosen | {embedding.required_agent} if embedding is not None else chosen
         self._read_password = lambda: ""
         self._clear_password = lambda: None
         self.run = RunViewModel(texts)
@@ -89,6 +97,10 @@ class AddMachineViewModel(InstallPart, CheckPart, AccessPart, ServerPart):
 
     def go_back(self) -> None:
         if not self.can_go_back:
+            return
+        if self._step == AddMachineStep.SERVER:
+            if self._embedding is not None:
+                self._embedding.leave()
             return
         match self._step:
             case AddMachineStep.CHECK:

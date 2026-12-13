@@ -88,7 +88,7 @@ Shortcuts: `shortcut_rows` (ShortcutRow: toggle_shortcut_group(group), select_sh
 `can_remove_shortcut`; expand_all_shortcuts(), collapse_all_shortcuts(), edit_shortcut(), remove_shortcut(),
 find_shortcut().
 
-The card and the controller call apply(), closed(), show_page(), begin_add_folder(), cancel_editing(), set_taken(),
+The card and the controller call apply(), closed(), show_page(), cancel_editing(), set_taken(),
 set_known_folders(), show_machines(), show_folders() and show_folder() (presentation.card.settings_port.CardSettings).
 """
 
@@ -108,6 +108,7 @@ from agents_tray.presentation.settings.vm_base import NO_SERVER_VERSIONS
 from agents_tray.presentation.settings.vm_config_commands import ConfigCommandsPart
 from agents_tray.presentation.settings.vm_history import HistoryPart
 from agents_tray.presentation.settings.vm_hotkeys import NO_PROBLEMS, HotkeysPart
+from agents_tray.presentation.settings.vm_launch_folders import LaunchFoldersPart
 from agents_tray.presentation.settings.vm_machines import MachinesPart
 from agents_tray.presentation.settings.vm_methods import MethodsPart
 from agents_tray.presentation.settings.vm_navigation import NavigationPart
@@ -127,6 +128,7 @@ class SettingsViewModel(
     SubscriptionsPart,
     TilesPart,
     HistoryPart,
+    LaunchFoldersPart,
     HotkeysPart,
     VersionsPart,
     ConfigCommandsPart,
@@ -160,6 +162,7 @@ class SettingsViewModel(
         self._init_subscriptions()
         self._init_tiles()
         self._init_history()
+        self._init_launch_folders()
         self._init_hotkeys()
         self._init_versions()
         self._init_configurations()

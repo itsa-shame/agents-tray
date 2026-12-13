@@ -187,13 +187,6 @@ extension SettingsModel {
 
     public func getToken() { actions?.openSetupToken(machineId: shownSubscriptionsMachine) }
 
-    /// The settings opened from the card's "+" on Codex or Antigravity: this computer's form.
-    public func beginAddFolder(_ agent: AgentKind) {
-        select(.subscriptions)
-        subsMachine = nil
-        startAddFolder(agent)
-    }
-
     public func toggleSeed(_ key: String) {
         seeds = seeds.map { $0.item.key == key ? ($0.item, $0.text, !$0.chosen) : $0 }
     }

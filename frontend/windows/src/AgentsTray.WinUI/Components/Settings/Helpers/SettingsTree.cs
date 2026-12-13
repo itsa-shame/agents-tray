@@ -4,7 +4,8 @@ namespace AgentsTray.WinUI.Components.Settings.Helpers;
 
 /// <summary>
 ///     The settings tree, like an IDE's: sections with pages under them, in navigation order (a section
-///     before its pages). Pages the platform lacks are left out, and so is a section left without pages.
+///     before its pages). A page with settings of its own can have pages under it too (Machines). Pages the
+///     platform lacks are left out, and so is a section left without pages.
 /// </summary>
 public static class SettingsTree
 {
@@ -19,6 +20,8 @@ public static class SettingsTree
         new(SettingsPageId.Versions, SettingsPageId.Agents, false),
         new(SettingsPageId.Configurations, SettingsPageId.Agents, false),
         new(SettingsPageId.Machines, null, false),
+        new(SettingsPageId.FolderSync, SettingsPageId.Machines, false),
+        new(SettingsPageId.Mutagen, SettingsPageId.Machines, false),
         new(SettingsPageId.Launch, null, true),
         new(SettingsPageId.Method, SettingsPageId.Launch, false),
         new(SettingsPageId.Folders, SettingsPageId.Launch, false),
@@ -65,6 +68,12 @@ public static class SettingsTree
             ancestors.Add(id);
 
         return ancestors;
+    }
+
+    /// <summary>Whether pages are listed under <paramref name="page" />: its row opens and closes them.</summary>
+    public static bool HasPages(IReadOnlyList<SettingsNode> nodes, SettingsPageId page)
+    {
+        return nodes.Any(node => node.Parent == page);
     }
 
     /// <summary>The pages right under a section, in navigation order.</summary>

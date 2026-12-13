@@ -6,13 +6,13 @@ namespace AgentsTray.Sandbox.Services.ServerSetup;
 ///     The server part as a fake server keeps it: <c>~/.local/lib/agents-tray/&lt;build&gt;/</c> with the CLI and the
 ///     backend, <c>current</c> naming the build. The archive the tray sends is Linux's; a fake server runs this computer's
 ///     test build instead: on macOS and Linux the build's two files are links to the build the scenario names
-///     (<see cref="ServerScenario.ServerPart" />), so a relay runs the real server-mode backend; on Windows (a played
+///     (<see cref="ServerScenario.ServerPart" />), so a relay runs the real server part; on Windows (a played
 ///     backend) they are placeholders that only show the build is there.
 /// </summary>
 public static class ServerPart
 {
     public const string Cli = "agents-tray-cli";
-    public const string Backend = "agents-tray-backend";
+    public const string Server = "agents-tray-server";
 
     private static readonly string[] Kept = ["current", "incoming", "jobs", "dotfiles"];
 
@@ -35,7 +35,7 @@ public static class ServerPart
         var folder = Path.Combine(root, build);
         if (Directory.Exists(folder)) Directory.Delete(folder, true);
         Directory.CreateDirectory(folder);
-        foreach (var name in new[] { Cli, Backend })
+        foreach (var name in new[] { Cli, Server })
         {
             var file = Path.Combine(folder, name);
             if (!OperatingSystem.IsWindows() && scenario.ServerPart is { } part)

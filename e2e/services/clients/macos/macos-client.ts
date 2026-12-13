@@ -21,7 +21,7 @@ export const macosClient: ClientTarget = {
   globalHotkeys: false,
   settingsPages: [
     'Appearance', 'Language', 'Tiles', 'System',
-    'Agents', 'Subscriptions', 'Versions', 'Configurations', 'Machines',
+    'Agents', 'Subscriptions', 'Versions', 'Configurations', 'Machines', 'FolderSync', 'Mutagen',
     'Launch', 'Method', 'Folders',
     'History',
   ],
@@ -41,6 +41,8 @@ export const macosClient: ClientTarget = {
     copyExecutable(harnessBuild('cli', 'agents-tray-cli'), macosClient.cli(sandbox.dataDir));
     copyExecutable(harnessBuild('backend', 'agents-tray-backend'),
       path.join(path.dirname(macosClient.cli(sandbox.dataDir)), 'agents-tray-backend'));
+    copyExecutable(harnessBuild('server', 'agents-tray-server'),
+      path.join(path.dirname(macosClient.cli(sandbox.dataDir)), 'agents-tray-server'));
   },
   launch: (sandbox: Sandbox, options: LaunchOptions) => TrayClient.launch(macosClient, sandbox, options),
   runArguments: (_folder: string, ...rest: string[]) => ['run', ...rest],

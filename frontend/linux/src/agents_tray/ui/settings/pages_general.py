@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from gi.repository import Gtk, Pango
 
-from agents_tray.presentation.settings.rows import HistoryFolderRow, SettingsNavItem
+from agents_tray.presentation.settings.rows import HistoryFolderRow, LaunchFolderRow, SettingsNavItem
 from agents_tray.presentation.settings.view_model import SettingsViewModel
 from agents_tray.ui.automation import tag_model
 from agents_tray.ui.controls import ButtonKind, CardButton
@@ -38,6 +38,7 @@ from agents_tray.ui.settings.layout import (
 from agents_tray.ui.widgets import fill, hbox, label
 
 _TERMINAL_APP_MAX_LENGTH = 260
+_LAST_USED_COLUMN = 140
 _FOLDER_BUTTON_SPACING = 8
 
 
@@ -106,7 +107,8 @@ class SystemPage(Gtk.Box):
 
 class FoldersPage(Gtk.Box):
     """Folders: where agents start, the last used folder or always one folder (with "Choose…" beside it, not in the
-    row: a tap on it must not also pin the current folder)."""
+    row: a tap on it must not also pin the current folder); under it the folders "New agent in" knows, in a table that
+    shows or hides each (the default one always shown), searched and sorted by a header's click."""
 
     def __init__(self, model: SettingsViewModel, binder: Binder) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
@@ -123,9 +125,89 @@ class FoldersPage(Gtk.Box):
         self.append(self._title)
         self.append(self._last.button)
         self.append(hbox(_FOLDER_BUTTON_SPACING, self._pinned.button, self._choose))
+        self._build_launch_folders(binder)
         binder.watch(model, ("t", "last_folder_text", "pinned_folder_text"), self._texts)
         binder.watch(model, ("folder_pinned", "folder_last_used"), group.refresh)
-        binder.watch(model, "highlight", lambda: set_match(self._title, model.highlight.default_folder))
+        binder.watch(model, "highlight", self._marks)
+
+    def _build_launch_folders(self, binder: Binder) -> None:
+        model = self._model
+        self._folders_title = section_title()
+        self._search = new_text_box("folders-search")
+        search = TextField(self._search, lambda: model.launch_folder_filter, model.set_launch_folder_filter)
+        binder.watch(model, "launch_folder_filter", search.refresh)
+        self._folder_header = cell_label("at-caption")
+        self._use_header = cell_label("at-caption")
+        for caption_label in (self._folder_header, self._use_header):
+            caption_label.remove_css_class("at-body")
+        self._header = hbox(
+            0,
+            cell(Gtk.Box(), SHOWN_COLUMN),
+            cell(self._folder_header, name="folders-sort-folder", on_tap=model.sort_launch_folders_by_folder),
+            cell(
+                self._use_header, _LAST_USED_COLUMN, name="folders-sort-used", on_tap=model.sort_launch_folders_by_use
+            ),
+        )
+        self._header_line = table_line()
+        self._folder_rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self._no_match = empty_note()
+        self._folders_help = match_caption(TABLE_HELP_MARGIN)
+        self.append(self._folders_title)
+        self.append(
+            table(
+                toolbar(self._search),
+                table_line(),
+                self._header,
+                self._header_line,
+                self._folder_rows,
+                self._no_match,
+            )
+        )
+        self.append(self._folders_help)
+        binder.watch(model, "launch_folder_rows", self._rebuild_launch_folders)
+        binder.watch(model, ("has_launch_folder_rows", "has_no_launch_folder_match"), self._show_launch_folders)
+        binder.watch(model, ("folder_column_text", "use_column_text"), self._headers)
+
+    def _marks(self) -> None:
+        on = self._model.highlight.default_folder
+        set_match(self._title, on)
+        set_match(self._folders_title, on)
+        set_match(self._folders_help, on)
+
+    def _headers(self) -> None:
+        self._folder_header.set_label(self._model.folder_column_text)
+        self._use_header.set_label(self._model.use_column_text)
+
+    def _show_launch_folders(self) -> None:
+        model = self._model
+        self._header.set_visible(model.has_launch_folder_rows)
+        self._header_line.set_visible(model.has_launch_folder_rows)
+        self._no_match.set_visible(model.has_no_launch_folder_match)
+
+    def _rebuild_launch_folders(self) -> None:
+        fill(self._folder_rows, [self._launch_folder_row(item) for item in self._model.launch_folder_rows])
+
+    def _launch_folder_row(self, item: LaunchFolderRow) -> Gtk.Widget:
+        model = self._model
+        folder = item.folder
+        shown = check_button("shown")
+        Check(shown, lambda: item.is_shown, lambda: model.toggle_launch_folder(folder))
+        shown.set_sensitive(item.can_hide)
+        text = cell_label(ellipsize=Pango.EllipsizeMode.MIDDLE)
+        text.set_label(folder)
+        if item.is_default:
+            text.add_css_class("at-strong")
+        if not item.is_shown:
+            text.add_css_class("at-tertiary")
+        used = cell_label("at-caption")
+        used.remove_css_class("at-body")
+        used.set_label(item.last_used_text)
+        widget = row(
+            [cell(shown, SHOWN_COLUMN), cell(text), cell(used, _LAST_USED_COLUMN)],
+            name=f"launch-folder:{folder}",
+            tooltip=folder,
+        )
+        return tag_model(widget, item)
 
     def _texts(self) -> None:
         model = self._model
@@ -134,6 +216,11 @@ class FoldersPage(Gtk.Box):
         self._last.show(t.last_used_folder, model.last_folder_text)
         self._pinned.show(t.always_folder, model.pinned_folder_text)
         self._choose.set_text(t.choose_folder)
+        self._folders_title.set_label(t.launch_folders_title)
+        self._search.set_placeholder_text(t.search_folders)
+        self._no_match.set_label(t.no_folder_matches)
+        self._folders_help.set_label(t.launch_folders_help)
+        self._headers()
 
 
 class TerminalPage(Gtk.Box):

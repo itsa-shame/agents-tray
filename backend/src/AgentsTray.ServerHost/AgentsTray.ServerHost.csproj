@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <!--
+          agents-tray-server: the server part's process (docs/protocol/relay.md). On a server, the CLI's relay starts
+          it when its channel is not there; it answers the machine protocol (common/AgentsTray.Protocol,
+          MachineProtocol) over this machine's side of the contract (AgentsTray.MachineHost) and keeps the runners of
+          the sessions in the tray's tmux. It ends when no backend and no runner is left, and cleanly on SIGTERM.
+        -->
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>AgentsTray.ServerHost</RootNamespace>
+        <AssemblyName>agents-tray-server</AssemblyName>
+        <InvariantGlobalization>true</InvariantGlobalization>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\AgentsTray.MachineHost\AgentsTray.MachineHost.csproj"/>
+    </ItemGroup>
+
+</Project>

@@ -69,9 +69,18 @@ extension Screenshots {
         settings.showMachines(machines)
         settings.apply(state, info: backend.info, snapshot: scan)
         settings.showFolders(folders)
-        settings.showFolder(machineId: DemoMachines.buildId, localFolder: DemoMachines.api)
+        settings.showPage(.machines, machineId: DemoMachines.buildId)
         try await Task.sleep(for: .seconds(0.5))
-        try render(SettingsView(model: settings), appearance: appearance, size: tallSettings, to: file("machines"))
+        try render(SettingsView(model: settings), appearance: appearance, size: AppWindows.settingsSize,
+                   to: file("machines"))
+        settings.showFolder(machineId: DemoMachines.buildId, localFolder: DemoMachines.api)
+        try render(SettingsView(model: settings), appearance: appearance, size: tallSettings, to: file("folders"))
+        settings.showPage(.mutagen, machineId: nil)
+        // After the page's own read, which has nothing to tell here.
+        await settings.mutagen.read()
+        settings.mutagen.show(DemoMachines.mutagen())
+        try render(SettingsView(model: settings), appearance: appearance, size: AppWindows.settingsSize,
+                   to: file("mutagen"))
         guard full else { return }
         settings.showPage(.machines, machineId: DemoMachines.labId)
         try render(SettingsView(model: settings), appearance: appearance, size: AppWindows.settingsSize,

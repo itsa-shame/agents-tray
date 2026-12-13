@@ -67,7 +67,18 @@ public sealed class StepScriptsTests
         var step = StepScripts.InstallHelperStep(Owner);
         var marker = "# ==== the helper follows ====\n";
 
-        Assert.StartsWith("#!/bin/sh\nowner='" + Owner + "'\n", step);
+        Assert.StartsWith("#!/bin/sh\nowner='" + Owner + "'\nagents_sudo='no'\n", step);
         Assert.EndsWith(marker + StepScripts.InstalledHelper(), step);
+        Assert.StartsWith("#!/bin/sh\nowner='" + Owner + "'\nagents_sudo='yes'\n",
+            StepScripts.InstallHelperStep(Owner, true));
+    }
+
+    [Fact]
+    public void The_installed_helper_takes_the_agents_packages_by_name_without_a_token()
+    {
+        var helper = StepScripts.InstalledHelper();
+
+        Assert.Contains("agents-tray-remote packages <name>...", helper);
+        Assert.Contains("grep -Eq '^[a-z0-9][a-z0-9+.-]{0,99}$'", helper);
     }
 }

@@ -71,6 +71,8 @@ internal static class AgentStandIns
         """
         #!/bin/sh
         # Codex, played: its sign-in through the device code, as on a machine without a browser.
+        # The options before the command (-c analytics.enabled=false, as the tray starts it) are skipped.
+        while [ "$1" = -c ]; do shift 2; done
         case "$1" in
           --version) echo "codex-cli 0.172.0" ;;
           login)

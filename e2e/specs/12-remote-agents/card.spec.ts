@@ -163,7 +163,7 @@ test.describe('Remote agents: the card', () => {
         await app.dialogs.answer('Stop');
         await expect.poll(() => server.sessions().length, { timeout: 30_000 }).toBe(0);
         await row.waitFor({ state: 'detached', timeoutMs: ROW_TIMEOUT_MS });
-        if (PLAYED_BACKEND) expect(server.calls('backend', 'sessions.stop').length).toBeGreaterThan(0);
+        if (PLAYED_BACKEND) expect(server.calls('backend', 'machine.sessions.stop').length).toBeGreaterThan(0);
       });
     });
 

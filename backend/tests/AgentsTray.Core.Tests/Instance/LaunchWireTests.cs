@@ -3,6 +3,7 @@ using AgentsTray.Domain.Accounts;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config;
 using AgentsTray.Domain.Launch;
+using AgentsTray.Domain.Launch.Telemetry;
 
 namespace AgentsTray.Core.Tests.Instance;
 
@@ -19,6 +20,21 @@ public class LaunchWireTests
             LaunchWire.DecodeAnswer(LaunchWire.Encode(SampleLaunch.CodexSettings), SampleLaunch.CodexQuery));
         Assert.Equal(new LaunchAnswer(withoutAccount, null),
             LaunchWire.DecodeAnswer(LaunchWire.Encode(withoutAccount), ClaudeQuery));
+    }
+
+    [Fact]
+    public void The_telemetry_left_on_travels_and_an_answer_without_it_turns_all_off()
+    {
+        var settings = SampleLaunch.CodexSettings with
+        {
+            Telemetry = TelemetryChoices.None.With(TelemetrySwitches.CodexAnalytics, false)
+        };
+        var json = LaunchWire.Encode(settings);
+        var older = json.Replace(",\"telemetry\":[\"codex-analytics\"]", "", StringComparison.Ordinal);
+
+        Assert.Equal(settings.Telemetry, LaunchWire.DecodeAnswer(json, SampleLaunch.CodexQuery).Settings?.Telemetry);
+        Assert.NotEqual(json, older);
+        Assert.Equal(TelemetryChoices.None, LaunchWire.DecodeAnswer(older, SampleLaunch.CodexQuery).Settings?.Telemetry);
     }
 
     [Fact]

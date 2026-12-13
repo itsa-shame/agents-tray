@@ -67,9 +67,16 @@ test.describe('Remote agents: folders', () => {
         }, server);
         await waitForFolder(api, repo, (state) => state.conflicts.length === 6, 60_000);
         await machines.open();
-        await machines.selectRow(machine.id);
+        await machines.openFolders(machine.id);
         await machines.selectFolder(repo);
         await machines.waitForFolderState(repo, (state) => state === '6 conflicts');
+        if (await machines.hasFolderPages()) {
+          // The edits above went both ways: the row and the details say when the last ones came and from where.
+          const side = /from (this computer|the server|both sides)/;
+          expect((await machines.folderRows())[0].Synced).toMatch(new RegExp(`^\\d{2}:\\d{2}, ${side.source}$`));
+          await machines.folder.files.waitFor({ state: 'visible', contains: 'changes came from' });
+          expect((await machines.folder.history.query())?.text).toMatch(/moved yet|branches and tags came from/);
+        }
         expect((await machines.folderRows())[0].Level).toBe('Critical');
         const listed = await machines.folder.conflicts();
         expect(Object.fromEntries(listed.map((row) => [row.id, row.Text]))).toEqual({
@@ -137,6 +144,26 @@ test.describe('Remote agents: folders', () => {
         await expect.poll(() => git(repo, 'rev-parse', 'refs/heads/main'), { timeout: 60_000 }).toBe(remote);
         expect(git(copy, 'rev-parse', 'refs/heads/main')).toBe(remote);
         expect(git(repo, 'for-each-ref', '--format=%(objectname)', 'refs/agents-tray/kept/')).toContain(local);
+        if (await machines.hasFolderPages()) {
+          // The branch came from the server's side just now.
+          await machines.folder.history.waitFor({
+            state: 'visible', contains: 'branches and tags came from the server', timeoutMs: 60_000,
+          });
+        }
+      });
+
+      await test.step('the Mutagen page: the tool, its daemon and the folder\'s session', async () => {
+        if (!(await machines.hasFolderPages())) return;
+
+        await machines.openMutagen();
+        expect((await machines.mutagenVersion.query())?.text).toMatch(/^\d+\.\d+\.\d+$/);
+        await machines.mutagenDaemon.waitFor({ state: 'visible', text: 'running' });
+        const sessions = await machines.mutagenSessions();
+        expect(sessions).toHaveLength(1);
+        expect(path.resolve(sessions[0].Folder)).toBe(path.resolve(repo));
+        expect(sessions[0].Server).toBe(NAME);
+        expect(sessions[0].Status).toMatch(/^watching/);
+        expect(sessions[0].Detail).toContain('sync_');
       });
     });
 
@@ -150,7 +177,7 @@ test.describe('Remote agents: folders', () => {
       const mapping = await waitForFolder(api, repo, (state: FolderInfo) => state.activity === 'inStep');
       const copy = server.onDisk(mapping.serverFolder);
       await machines.open();
-      await machines.selectRow(machine.id);
+      await machines.openFolders(machine.id);
       await machines.selectFolder(repo);
 
       await test.step('*.log saved: a new .log file stays here while another file goes', async () => {

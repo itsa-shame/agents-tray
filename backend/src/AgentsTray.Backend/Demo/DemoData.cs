@@ -1,4 +1,4 @@
-using AgentsTray.Backend.Sessions;
+using AgentsTray.MachineHost.Sessions;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Settings.State;

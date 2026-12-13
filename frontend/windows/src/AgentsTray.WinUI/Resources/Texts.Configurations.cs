@@ -1,6 +1,7 @@
 using System.Globalization;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Launch.Configurations;
+using AgentsTray.Domain.Launch.Telemetry;
 
 namespace AgentsTray.WinUI.Resources;
 
@@ -55,6 +56,15 @@ public sealed partial class Texts
     public string TrayVariableWhenAlways => Get();
     public string TrayVariableWhenFrozen => Get();
     public string ConfigurationTip => Get();
+    public string TelemetryField => Get();
+    public string TelemetryHelp => Get();
+    public string TelemetryAntigravityNote => Get();
+
+    /// <summary>What a telemetry switch turns off (<see cref="TelemetrySwitch.LabelKey" />).</summary>
+    public string TelemetryLabel(TelemetrySwitch item)
+    {
+        return Get(item.LabelKey);
+    }
 
     /// <summary>"Agent default (Plan)", or "Agent default (none)" while the agent has no default.</summary>
     public string AgentDefault(string? configName)

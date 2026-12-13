@@ -21,6 +21,12 @@ public static class DomainWire
         new WireConverter<PinnedSessions, List<PinnedSession>>(
             pins => pins.Items.ToList(),
             wire => new PinnedSessions(wire)),
+        new WireConverter<HiddenFolders, List<string>>(
+            hidden => hidden.Folders.ToList(),
+            wire => new HiddenFolders(wire)),
+        new WireConverter<TelemetryChoices, List<string>>(
+            telemetry => telemetry.Allowed.ToList(),
+            wire => new TelemetryChoices(wire)),
         new WireConverter<AgentVersionPrefs, Dictionary<AgentKind, AgentVersionPref>>(
             prefs => prefs.Entries.ToDictionary(),
             wire => wire.Aggregate(AgentVersionPrefs.None, (prefs, entry) => prefs.With(entry.Key, entry.Value))),

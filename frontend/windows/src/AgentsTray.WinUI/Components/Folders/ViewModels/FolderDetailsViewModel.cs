@@ -10,10 +10,12 @@ using AgentsTray.WinUI.Resources;
 namespace AgentsTray.WinUI.Components.Folders.ViewModels;
 
 /// <summary>
-///     The selected mapping under Settings › Machines' folders: its state and progress, the line endings and the last
-///     history sync; its conflicts and diverged branches with "keep this computer's" / "keep the server's"; its problems
-///     worded with their raw detail; its own patterns, editable and saved with <c>folders.setIgnores</c>, and git's rules
-///     shown; Sync now. Rebuilt from each <c>folders.changed</c>; what is being typed is kept until it is saved.
+///     The selected mapping on Settings › Machines › Folder sync: its state and progress; its facts (the copy's path,
+///     when the files were last synchronized and from which side, when the git history last moved and from which side,
+///     the line endings); its conflicts and diverged branches with "keep this computer's" / "keep the server's"; its
+///     problems worded with their raw detail; its own patterns, editable and saved with <c>folders.setIgnores</c>, and
+///     git's rules shown; Sync now. Rebuilt from each <c>folders.changed</c>; what is being typed is kept until it is
+///     saved.
 /// </summary>
 public sealed class FolderDetailsViewModel : ObservableObject
 {
@@ -56,11 +58,38 @@ public sealed class FolderDetailsViewModel : ObservableObject
 
     public bool HasPercent => Percent is not null;
 
-    public string Facts
+    /// <summary>The copy's folder on the server.</summary>
+    public string ServerFolder
     {
-        get => _facts;
-        private set => Set(ref _facts, value);
+        get => _serverFolder;
+        private set => Set(ref _serverFolder, value);
     }
+
+    /// <summary>When the files were last synchronized, and from which side the changes came.</summary>
+    public string FilesText
+    {
+        get => _filesText;
+        private set => Set(ref _filesText, value);
+    }
+
+    /// <summary>When branches and tags last moved and from which side, and when the history was last checked.</summary>
+    public string HistoryText
+    {
+        get => _historyText;
+        private set => Set(ref _historyText, value);
+    }
+
+    /// <summary>What the review did about the line endings; empty when it did nothing.</summary>
+    public string LineEndingsText
+    {
+        get => _lineEndingsText;
+        private set
+        {
+            if (Set(ref _lineEndingsText, value)) Raise(nameof(HasLineEndings));
+        }
+    }
+
+    public bool HasLineEndings => LineEndingsText.Length > 0;
 
     public IReadOnlyList<ConflictRow> Conflicts
     {
@@ -127,12 +156,15 @@ public sealed class FolderDetailsViewModel : ObservableObject
     private readonly ICommand _keepLocal;
     private readonly ICommand _keepServer;
     private IReadOnlyList<ConflictRow> _conflicts = [];
-    private string _facts = "";
+    private string _filesText = "";
     private FolderState? _folder;
+    private string _historyText = "";
     private string _ignores = "";
     private string? _ignoresError;
+    private string _lineEndingsText = "";
     private double? _percent;
     private IReadOnlyList<ProblemRow> _problems = [];
+    private string _serverFolder = "";
     private FolderStatus _status = new("", StateLevel.Normal);
     private Texts _texts;
 
@@ -158,7 +190,7 @@ public sealed class FolderDetailsViewModel : ObservableObject
     }
 
     /// <summary>The mapping as last told (null: none selected); typed patterns stay while they differ from the saved ones.</summary>
-    public void Show(FolderState? folder, Texts texts, DateTimeOffset now)
+    public void Show(FolderState? folder, Texts texts, DateTimeOffset now, TimeZoneInfo zone)
     {
         var typed = Folder is { } shown && folder is not null && shown.IsOf(folder.MachineId, folder.LocalFolder) &&
                     IgnoresChanged;
@@ -168,14 +200,25 @@ public sealed class FolderDetailsViewModel : ObservableObject
         {
             Conflicts = [];
             Problems = [];
-            Facts = "";
+            ServerFolder = "";
+            FilesText = "";
+            HistoryText = "";
+            LineEndingsText = "";
             Percent = null;
             return;
         }
 
         Status = FolderStates.Status(folder, texts);
         Percent = FolderStates.IsBeforeFirstPassEnd(folder) ? FolderStates.Percent(folder.Progress) : null;
-        Facts = FactsOf(folder, texts, now);
+        ServerFolder = folder.ServerFolder;
+        FilesText = FolderTimes.Files(folder, texts, now, zone);
+        HistoryText = FolderTimes.History(folder, texts, now, zone);
+        LineEndingsText = folder.LineEndings switch
+        {
+            LineEndingChoice.Lf => texts.LineEndingsLf,
+            LineEndingChoice.Crlf => texts.LineEndingsCrlf,
+            _ => ""
+        };
         Conflicts = [.. folder.Conflicts.Select(ConflictOf), .. folder.Problems.Where(IsDiverged).Select(DivergedOf)];
         Problems = folder.Problems.Where(problem => !IsDiverged(problem))
             .Select(problem => new ProblemRow(problem.Kind.ToString(), texts.FolderProblemText(problem),
@@ -190,16 +233,6 @@ public sealed class FolderDetailsViewModel : ObservableObject
     private static bool IsDiverged(FolderProblem problem)
     {
         return problem.Kind == FolderProblemKind.Diverged && problem.Ref is not null;
-    }
-
-    /// <summary>"Line endings: …" and "history synced 2m ago", one a line.</summary>
-    private static string FactsOf(FolderState folder, Texts texts, DateTimeOffset now)
-    {
-        var facts = new List<string> { folder.ServerFolder };
-        if (folder.LineEndings == LineEndingChoice.Lf) facts.Add(texts.LineEndingsLf);
-        if (folder.LineEndings == LineEndingChoice.Crlf) facts.Add(texts.LineEndingsCrlf);
-        if (FolderStates.ExchangedText(folder, texts, now) is { } exchanged) facts.Add(exchanged);
-        return string.Join("\n", facts);
     }
 
     private ConflictRow ConflictOf(FolderConflict conflict)

@@ -37,6 +37,8 @@ public static class AppConfigMapper
             StopAction = general.StopAction,
             Tiles = ReadTiles(work.TileLooks.FindAll()),
             History = ReadHistory(work.HistoryFolders.FindAll()),
+            HiddenFolders = new HiddenFolders(work.HiddenFolders.FindAll().Select(hidden => hidden.Folder)),
+            Telemetry = ReadTelemetry(work),
             PinnedSessions = new PinnedSessions(work.PinnedSessions.FindAll()),
             Versions = work.AgentVersions.FindAll()
                 .Aggregate(AgentVersionPrefs.None, (prefs, setting) => prefs.With(setting.Agent, setting.Pref)),
@@ -45,6 +47,12 @@ public static class AppConfigMapper
             Machines = new StoredMachines(work.Machines.FindAll()),
             FolderMappings = new FolderMappings(work.FolderMappings.FindAll())
         };
+    }
+
+    /// <summary>The telemetry left on (telemetry_allowed); a launch reads it too (LaunchSettingsMapper).</summary>
+    public static TelemetryChoices ReadTelemetry(IUnitOfWork work)
+    {
+        return new TelemetryChoices(work.TelemetryAllowed.FindAll().Select(allowance => allowance.SwitchId));
     }
 
     /// <summary>Brings the store to <paramref name="config" />; <see cref="IUnitOfWork.Commit" /> saves it.</summary>
@@ -61,6 +69,10 @@ public static class AppConfigMapper
                 .OfType<AccountTileLook>(),
             look => look.Key);
         ItemSync.Apply(work.HistoryFolders, HistoryOf(config.History), folder => folder.Folder);
+        ItemSync.Apply(work.HiddenFolders, config.HiddenFolders.Folders.Select(folder => new HiddenFolder(folder)),
+            hidden => hidden.Folder);
+        ItemSync.Apply(work.TelemetryAllowed, config.Telemetry.Allowed.Select(id => new TelemetryAllowance(id)),
+            allowance => allowance.SwitchId);
         ItemSync.Apply(work.PinnedSessions, config.PinnedSessions.Items, pin => pin.Key);
         ItemSync.Apply(work.AgentVersions,
             config.Versions.Entries.OrderBy(entry => entry.Key)

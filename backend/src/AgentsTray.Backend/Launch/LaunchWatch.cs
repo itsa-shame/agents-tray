@@ -101,19 +101,26 @@ internal sealed class LaunchWatch(
         if (launchId is not null) Settle(launchId, LaunchSettlement.Dropped);
     }
 
-    private void Settle(string id, LaunchSettlement settlement)
+    /// <summary>A launch the client gave up before its agent opened: it settles as dropped; false when it is not watched.</summary>
+    public bool Cancel(string launchId)
+    {
+        return Settle(launchId, LaunchSettlement.Dropped);
+    }
+
+    private bool Settle(string id, LaunchSettlement settlement)
     {
         Pending? done;
         lock (_gate)
         {
             done = _pending.FirstOrDefault(pending => pending.Id == id);
-            if (done is null) return;
+            if (done is null) return false;
             _pending = _pending.Remove(done);
         }
 
         done.Timer.Dispose();
         logger.LogInformation("launch: {Id} {Settlement}", id, settlement);
         Settled?.Invoke(new LaunchSettled(id, settlement));
+        return true;
     }
 
     /// <summary>An early attach of this launch, taken out (call under the gate).</summary>

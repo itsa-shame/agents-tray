@@ -142,6 +142,14 @@ final class FakeFolderActions: FoldersActions {
 
     func exchange(_ folder: FolderState) async {}
 
+    /// What `mutagen` answers; nil: the backend refuses.
+    var mutagenInfo: MutagenInfo? = MutagenInfo(version: "0.18.1")
+
+    func mutagen() async throws -> MutagenInfo {
+        guard let mutagenInfo else { throw BackendError(.unavailable, "no backend") }
+        return mutagenInfo
+    }
+
     func openFolder(_ folder: String) {}
 }
 

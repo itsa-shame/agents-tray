@@ -228,6 +228,8 @@ class SetupRequest:
     name: str
     public_key: str
     agents: tuple[AgentKind, ...]
+    agents_sudo: bool | None = None
+    """True: the service user may use sudo without a password (decision 24); None leaves the rule as it is."""
 
 
 register(
@@ -379,6 +381,7 @@ register(
         Field("name", "name", STR),
         Field("public_key", "publicKey", STR),
         Field("agents", "agents", list_of(enum_of(AgentKind))),
+        Field("agents_sudo", "agentsSudo", opt(BOOL)),
     ),
 )
 

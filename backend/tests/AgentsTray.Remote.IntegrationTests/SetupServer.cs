@@ -125,7 +125,8 @@ internal sealed class SetupServer : ITestServer, IAsyncDisposable
     /// <summary>A shell script run as root in the container; its stdout, or a failure with what it said.</summary>
     public async Task<string> RunAsync(string script)
     {
-        var result = await _container.ExecAsync(["sh", "-c", script]);
+        // A script written in a source file checked out with CRLF must still reach sh with LF.
+        var result = await _container.ExecAsync(["sh", "-c", script.ReplaceLineEndings("\n")]);
         return result.ExitCode == 0
             ? result.Stdout
             : throw new InvalidOperationException($"`{script}` ended with {result.ExitCode}: {result.Stdout}{result.Stderr}");

@@ -1,5 +1,6 @@
 import type { TrayClient } from '../../services/clients';
 import type { AppWindow, Locator } from '../../services/engine/locator';
+import type { WindowName } from '../../services/engine/protocol';
 import { eventually } from '../../helpers/wait';
 import { CleanForm } from './clean-form';
 import { RunSteps } from './run-steps';
@@ -22,6 +23,16 @@ export interface ServerFields {
   readonly password?: string;
   readonly keyFile?: string;
 }
+
+/** Where the steps run: the Add machine window, or the Add subscription window's new server (its header names them). */
+export interface AddMachineHost {
+  readonly window: WindowName;
+  /** The header's id; its steps are `<stepPrefix><step>`. */
+  readonly steps: string;
+  readonly stepPrefix: string;
+}
+
+const OWN_WINDOW: AddMachineHost = { window: 'add-machine', steps: 'add-machine-steps', stepPrefix: 'add-machine-step:' };
 
 const CLOSE_TIMEOUT_MS = 10_000;
 const CALL_TIMEOUT_MS = 30_000;
@@ -71,13 +82,17 @@ export class AddMachineWindow {
   readonly cancelRun: Locator;
   readonly retry: Locator;
   readonly done: Locator;
+  /** Next after the setup, inside the Add subscription window. */
+  readonly continue: Locator;
   readonly close: Locator;
+  /** Inside the Add subscription window: why its agent stays ticked. */
+  readonly requiredAgent: Locator;
   readonly run: RunSteps;
   /** Clean first: the clean's choices and run in the check step. */
   readonly clean: CleanForm;
 
-  constructor(private readonly app: TrayClient) {
-    this.window = app.window('add-machine');
+  constructor(private readonly app: TrayClient, private readonly host: AddMachineHost = OWN_WINDOW) {
+    this.window = app.window(host.window);
     const id = (name: string): Locator => this.window.byId(`add-machine-${name}`);
     this.back = id('back');
     this.busy = id('busy');
@@ -110,18 +125,20 @@ export class AddMachineWindow {
     this.cancelRun = id('cancel-run');
     this.retry = id('retry');
     this.done = id('done');
+    this.continue = id('continue');
     this.close = id('close');
+    this.requiredAgent = id('required-agent');
     this.run = new RunSteps(this.window);
     this.clean = new CleanForm(this.window);
   }
 
   async waitOpen(): Promise<this> {
-    await this.app.waitForWindow('add-machine');
+    await this.app.waitForWindow(this.host.window);
     return this;
   }
 
   async isOpen(): Promise<boolean> {
-    return (await this.app.windowNames()).includes('add-machine');
+    return (await this.app.windowNames()).includes(this.host.window);
   }
 
   async waitClosed(timeoutMs = CLOSE_TIMEOUT_MS): Promise<void> {
@@ -140,14 +157,14 @@ export class AddMachineWindow {
   }
 
   stepHeader(step: AddMachineStep): Locator {
-    return this.window.byId(`add-machine-step:${step}`);
+    return this.window.byId(`${this.host.stepPrefix}${step}`);
   }
 
   /** The step the header marks as current. */
   async currentStep(): Promise<AddMachineStep | undefined> {
-    const items = await this.window.byId('add-machine-step:*').queryAll();
+    const items = await this.window.byId(`${this.host.stepPrefix}*`).queryAll();
     const current = items.find((item) => item.model?.IsCurrent === true);
-    return current?.id?.replace('add-machine-step:', '') as AddMachineStep | undefined;
+    return current?.id?.replace(this.host.stepPrefix, '') as AddMachineStep | undefined;
   }
 
   /** Waits until the header marks that step as current. */
@@ -157,7 +174,7 @@ export class AddMachineWindow {
 
   /** The header's texts as shown, left to right ("1", "Server", "2", "Host key"…). */
   async headerTexts(): Promise<readonly string[]> {
-    return (await this.window.byId('add-machine-steps').query())?.texts ?? [];
+    return (await this.window.byId(this.host.steps).query())?.texts ?? [];
   }
 
   /** The step's error and its detail as shown; empty while there is none. */

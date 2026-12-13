@@ -106,7 +106,7 @@ class InstallStep(Gtk.Box):
         self._minutes = wrapped("at-body")
         # Above the steps: the output under them can push the end of the page out of sight.
         self._done = wrapped("at-body", "at-strong", "at-success", name="add-machine-done")
-        for child in (self._minutes, self._done, RunStepsView(binder, model.run)):
+        for child in (self._minutes, self._done, RunStepsView(binder, model.run, fills_height=True)):
             self.append(child)
         binder.watch(model, "t", lambda: self._minutes.set_label(model.t.run_takes_minutes))
         binder.watch(model.run, "is_running", lambda: self._minutes.set_visible(model.run.is_running))

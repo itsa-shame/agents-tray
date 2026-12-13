@@ -40,7 +40,8 @@ public sealed class CodexEmulator(EmulatorContext context)
 
         var version = EmulatorVersion.Of(DefaultVersion);
         var codex = CodexHome.For(home);
-        if (args.Count > 0 && args[0] == "login")
+        // The tray puts its options before the command (`-c analytics.enabled=false login`), as codex takes them.
+        if (Command(args) == "login")
             return await new CodexLogin(context.Cloud, codex, context.Logs.CreateLogger<CodexLogin>()).RunAsync();
 
         var resumed = args.Count >= 2 && args[0] == "resume" ? args[1] : null;
@@ -63,6 +64,15 @@ public sealed class CodexEmulator(EmulatorContext context)
             ["executable"] = Environment.ProcessPath,
             ["env"] = EnvironmentReport.Current()
         });
+    }
+
+    /// <summary>The first word that is not a <c>-c key=value</c> option: the subcommand, or null without one.</summary>
+    private static string? Command(IReadOnlyList<string> args)
+    {
+        var at = 0;
+        while (at + 1 < args.Count && args[at] == "-c") at += 2;
+
+        return at < args.Count ? args[at] : null;
     }
 
     protected override async Task ExecuteAsync(AgentCommand command, JsonObject result)

@@ -36,6 +36,9 @@ public interface ISettingsApi
 
     Task SetHistoryFoldersAsync(HistoryFolders folders);
 
+    /// <summary>The folders left out of "New agent in", saved at once (the card's folder menu hides one).</summary>
+    Task SetHiddenFoldersAsync(HiddenFolders folders);
+
     Task TogglePinnedSessionAsync(RecentSession session);
 
     Task SetSubscriptionConfigAsync(string? machineId, AgentKind agent, string accountId, string? choice);

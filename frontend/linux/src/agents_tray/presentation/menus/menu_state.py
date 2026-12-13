@@ -21,7 +21,8 @@ from dataclasses import dataclass
 
 from agents_tray.presentation.card.bindable import Bindable
 from agents_tray.presentation.menu import MenuCommand, MenuEntry
-from agents_tray.presentation.menus import menu_rows, placement
+from agents_tray.presentation.menus import folder_menu, menu_rows, placement
+from agents_tray.presentation.menus.folder_menu import FolderMenu
 from agents_tray.presentation.menus.menu_rows import BuiltMenu, Measure, MenuRow, MenuRowKind
 from agents_tray.presentation.menus.models import MenuFrame
 
@@ -49,6 +50,9 @@ class MenuState(Bindable):
         self._pointer: tuple[float, float] | None = None
         self._anchor = (EDGE, EDGE)
         self._area = (0.0, 0.0)
+        self._folders: FolderMenu | None = None
+        self._query = ""
+        self._hidden: set[str] = set()
 
     @property
     def is_open(self) -> bool:
@@ -58,6 +62,15 @@ class MenuState(Bindable):
     def built(self) -> BuiltMenu | None:
         """The rows of the level shown; None while closed."""
         return self._built
+
+    @property
+    def folder_search(self) -> FolderMenu | None:
+        """The folder menu while its own level is shown (the layer shows the search box above the list)."""
+        return self._folders if len(self._levels) == 1 else None
+
+    @property
+    def query(self) -> str:
+        return self._query
 
     @property
     def depth(self) -> int:
@@ -92,6 +105,43 @@ class MenuState(Bindable):
         self.changed("is_open")
         return pending
 
+    def show_folders(
+        self, menu: FolderMenu, area_width: float, area_height: float
+    ) -> asyncio.Future[MenuCommand | None]:
+        """Opens the card's "New agent in" menu: a search box over its folders, then the rest of it (as `show`)."""
+        self._close(None)
+        self._folders = menu
+        self._query = ""
+        self._hidden = set()
+        pending = self.show(menu.rest, area_width, area_height)
+        self.changed("folder_search")
+        return pending
+
+    def search(self, text: str) -> None:
+        """The folder menu's search box changed: the folders it matches."""
+        if self._folders is None or text == self._query:
+            return
+        self._query = text
+        self._render()
+
+    def start_first(self) -> None:
+        """Enter in the search box: starts the first folder it leaves."""
+        menu = self._folders
+        if menu is None or not self.is_open:
+            return
+        found = folder_menu.matching(menu, self._query, self._hidden)
+        if found:
+            _index, row = found[0]
+            self._close(MenuCommand(row.folder, row.start, is_default=row.is_default))
+
+    def hide_folder(self, row: MenuRow) -> None:
+        """A folder's hide button: the folder leaves the list (saved at once by its action); the menu stays open."""
+        if not self.is_open or row.hide is None:
+            return
+        self._hidden.add(row.text)
+        row.hide()
+        self._render()
+
     def activate(self, row: MenuRow) -> None:
         """A row's click: a command closes the menu with it, a submenu opens, the title row goes back."""
         if not self.is_open or not row.tappable:
@@ -123,32 +173,46 @@ class MenuState(Bindable):
         self._close(None)
 
     def frame(self, measure: Measure | None = None) -> MenuFrame | None:
-        """Where the panel goes and how tall its list may be, from what the shown rows ask for; None while closed."""
+        """Where the panel goes and how tall its list may be, from what the shown rows ask for; None while closed. The
+        folder menu's list is folder_menu.WIDTH wide and its search box sits above the list, inside the frame."""
         if self._built is None:
             return None
-        return placement.place(
+        searching = self.folder_search is not None
+        frame = placement.place(
             self._area[0],
             self._area[1],
             self._anchor[0],
             self._anchor[1],
-            menu_rows.width(self._built, measure),
-            self._built.height,
+            folder_menu.WIDTH if searching else menu_rows.width(self._built, measure),
+            self._built.height + (folder_menu.SEARCH_HEIGHT if searching else 0.0),
             CHROME,
             EDGE,
+        )
+        if not searching:
+            return frame
+        return MenuFrame(
+            frame.left, frame.top, frame.width, frame.height, max(0.0, frame.list_height - folder_menu.SEARCH_HEIGHT)
         )
 
     def _render(self) -> None:
         level = self._levels[-1]
-        self._built = menu_rows.build(level.title, level.entries)
+        if self._folders is not None and len(self._levels) == 1:
+            self._built = folder_menu.build(self._folders, self._query, self._hidden)
+        else:
+            self._built = menu_rows.build(level.title, level.entries)
         self.changed("built")
 
     def _close(self, chosen: MenuCommand | None) -> None:
         pending = self._pending
         if pending is None:
             return
+        was_folders = self._folders is not None
         self._pending = None
         self._levels = ()
         self._built = None
-        self.changed("is_open", "built")
+        self._folders = None
+        self._query = ""
+        self._hidden = set()
+        self.changed("is_open", "built", *(("folder_search",) if was_folders else ()))
         if not pending.done():
             pending.set_result(chosen)

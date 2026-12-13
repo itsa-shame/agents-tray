@@ -19,12 +19,6 @@ public static class BackendProtocol
     /// <summary>The channel's socket file on macOS and Linux.</summary>
     public const string SocketName = "backend.sock";
 
-    /// <summary>
-    ///     The backend process's switch for a server (docs/protocol/relay.md): no desktop parts, a key file instead of the
-    ///     key ring, alive while a client or a runner is attached. The CLI's <c>relay</c> starts it so.
-    /// </summary>
-    public const string ServerSwitch = "--server";
-
     // The connection.
     public const string Hello = "hello";
     public const string Exit = "backend.exit";
@@ -81,6 +75,7 @@ public static class BackendProtocol
     public const string SettingsPinFolder = "settings.pinFolder";
     public const string SettingsSetDefaultAgent = "settings.setDefaultAgent";
     public const string SettingsSetHistoryFolders = "settings.setHistoryFolders";
+    public const string SettingsSetHiddenFolders = "settings.setHiddenFolders";
     public const string SettingsTogglePinnedSession = "settings.togglePinnedSession";
     public const string SettingsSetSubscriptionConfig = "settings.setSubscriptionConfig";
     public const string SettingsSetVersionPref = "settings.setVersionPref";
@@ -108,27 +103,16 @@ public static class BackendProtocol
     public const string LaunchAutomaticTerminal = "launch.automaticTerminal";
     public const string LaunchApps = "launch.apps";
     public const string LaunchInstallHelper = "launch.installHelper";
+    public const string LaunchCancel = "launch.cancel";
 
-    // ILaunchApi: what a server's backend would run in a terminal; the local backend asks, clients do not.
-    public const string LaunchSetupTokenCommand = "launch.setupTokenCommand";
-    public const string LaunchSignInCommand = "launch.signInCommand";
-    public const string LaunchInstallCommand = "launch.installCommand";
-    public const string LaunchSwitchCommand = "launch.switchCommand";
-    public const string LaunchUninstallCommand = "launch.uninstallCommand";
-    public const string LaunchPrepareFolder = "launch.prepareFolder";
-
-    // Folder mappings (docs/remote-agents/PLAN.md, Folders); the copy's methods are asked of a server's backend only.
+    // Folder mappings (docs/remote-agents/PLAN.md, Folders); a server's copies are the machine protocol's.
     public const string FoldersList = "folders.list";
     public const string FoldersMap = "folders.map";
     public const string FoldersUnmap = "folders.unmap";
     public const string FoldersSetIgnores = "folders.setIgnores";
     public const string FoldersResolve = "folders.resolve";
     public const string FoldersExchange = "folders.exchange";
-    public const string FoldersPrepareCopy = "folders.prepareCopy";
-    public const string FoldersCopyRefs = "folders.copyRefs";
-    public const string FoldersMoveCopyRefs = "folders.moveCopyRefs";
-    public const string FoldersSetAsideInCopy = "folders.setAsideInCopy";
-    public const string FoldersRemoveCopy = "folders.removeCopy";
+    public const string FoldersMutagen = "folders.mutagen";
 
     /// <summary>
     ///     The CLI's question before <c>run</c>: <c>{agent, account, config}</c>, answered with what that launch reads

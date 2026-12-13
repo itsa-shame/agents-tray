@@ -22,6 +22,12 @@ public interface IFoldersActions
     /// <summary>The files flushed and the history exchanged now.</summary>
     Task ExchangeAsync(FolderState folder);
 
+    /// <summary>
+    ///     Mutagen as this computer has it (<c>folders.mutagen</c>): its version, its daemon and the daemon's sessions.
+    ///     A <see cref="Protocol.BackendException" /> when the backend could not tell.
+    /// </summary>
+    Task<MutagenInfo> MutagenAsync();
+
     /// <summary>A local folder in the file manager.</summary>
     void OpenFolder(string? folder);
 }

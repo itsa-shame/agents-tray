@@ -46,6 +46,7 @@ final class AppWindows {
     /// scans again when its last scan is old).
     func scanned() {
         if settingsWindow != nil { settings.apply(backend.state, info: backend.info, snapshot: lastSnapshot()) }
+        machines.factsChanged()
     }
 
     func showHistory() {
@@ -66,9 +67,9 @@ final class AppWindows {
         Task { await loadHistory() }
     }
 
-    func showSettings(_ page: SettingsPage?, folderForm: AgentKind?) {
+    func showSettings(_ page: SettingsPage?) {
         settings.apply(backend.state, info: backend.info, snapshot: lastSnapshot())
-        settings.open(page: page, folderForm: folderForm)
+        settings.open(page: page)
         if let settingsWindow {
             settingsWindow.present()
             return
@@ -87,19 +88,19 @@ final class AppWindows {
 
     /// The settings on `page` with `machineId` chosen there (Subscriptions, Installations, Machines).
     func showSettings(_ page: SettingsPage, machineId: String?) {
-        showSettings(page, folderForm: nil)
+        showSettings(page)
         settings.showPage(page, machineId: machineId)
     }
 
     /// The settings on one of a server's folders (a session's Resolve).
     func showFolder(machineId: String, localFolder: String) {
-        showSettings(.machines, folderForm: nil)
+        showSettings(.machines)
         settings.showFolder(machineId: machineId, localFolder: localFolder)
     }
 
     /// The settings on the Method page of `agent`'s subscription `accountId`.
     func showMethods(of agent: AgentKind, accountId: String) {
-        showSettings(.method, folderForm: nil)
+        showSettings(.method)
         settings.showMethodsOf(agent, accountId)
     }
 

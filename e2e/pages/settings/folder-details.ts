@@ -18,6 +18,10 @@ export class FolderDetails {
   readonly details: Locator;
   readonly state: Locator;
   readonly facts: Locator;
+  /** When the files were last synchronized and from which side; where the client shows it (Windows, macOS). */
+  readonly files: Locator;
+  /** When branches and tags last moved and from which side, and the last check; where the client shows it. */
+  readonly history: Locator;
   readonly exchange: Locator;
   readonly open: Locator;
   readonly conflictsTable: Locator;
@@ -32,6 +36,8 @@ export class FolderDetails {
     this.details = id('folder-details');
     this.state = id('folder-state');
     this.facts = id('folder-facts');
+    this.files = id('folder-files');
+    this.history = id('folder-history');
     this.exchange = id('folder-exchange');
     this.open = id('folder-open');
     this.conflictsTable = id('folder-conflicts');

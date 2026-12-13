@@ -378,3 +378,20 @@ sessions of Claude and Codex.
 - Per agent one `launch_agents` row (`agent`, `default_config_id`); per configuration a `launch_configs` row (`agent`, `config_id`, `position`,
   `name`) with its `launch_arguments` rows (`flag`, `value`, `position`) and `launch_variables` rows (`name`, `value`, `position`); per
   subscription a `launch_choices` row (`account_id`, `config_id`, `''` = none); a switch flag has no `value`; nothing else (no tokens) is in them.
+
+### CFG-33 · Telemetry is off by default and each switch can be left on
+`P1` · `config` `agent`
+
+1. Open Settings › Agents › Configurations, pick each agent in turn and scroll to the bottom.
+2. With **Claude Code** picked, untick **Error reports**, press **OK**, then click **New agent** on a Claude tile and run
+   `set DISABLE` in the agent's shell tool (or read the process environment with Process Explorer).
+3. Tick it again and press **OK**.
+
+**Expect:**
+- Claude Code: two ticked rows, **Usage telemetry…** (`DISABLE_TELEMETRY=1`) and **Error reports**
+  (`DISABLE_ERROR_REPORTING=1`). Codex: one ticked row, **Analytics…** (`-c analytics.enabled=false`). Antigravity: no
+  table, a note that the CLI keeps the choice with the account and that `/config` › Enable Telemetry turns it off.
+- After step 2 the agent has `DISABLE_TELEMETRY=1` and no `DISABLE_ERROR_REPORTING`; `<data>\agents-tray.db` table
+  `telemetry_allowed` holds one row, `claude-error-reports`. After step 3 the table is empty.
+- A Codex agent started from a tile runs `codex -c analytics.enabled=false …` (the terminal's process command line).
+- Searching the settings for `telemetry` (`телеметрия` in Russian) finds the Configurations page.

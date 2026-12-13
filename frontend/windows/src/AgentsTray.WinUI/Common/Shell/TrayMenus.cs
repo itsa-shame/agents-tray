@@ -6,23 +6,26 @@ using AgentsTray.Domain.Launch;
 using AgentsTray.Domain.Launch.Methods;
 using AgentsTray.WinUI.Components.Settings.Helpers;
 using AgentsTray.WinUI.Common.Platform;
+using AgentsTray.WinUI.Components.Menus.Models;
 using AgentsTray.WinUI.Resources;
 
 namespace AgentsTray.WinUI.Common.Shell;
 
 /// <summary>
 ///     The tray icon's menu: new agent (one entry per installed agent when there are several), new
-///     agent in a folder, add subscription, settings, language, data folder, exit. Also the card's "+" menu.
+///     agent in a folder, add subscription (an agent each), settings, language, data folder, exit. Also the card's "+" menu.
 /// </summary>
 public static class TrayMenus
 {
     /// <summary>The id of "Choose folder…" in a folders menu (docs/testing/harness/ui-ids.md: <c>menu-item:choose-folder</c>).</summary>
     public const string ChooseFolderId = "choose-folder";
 
+    /// <param name="addSubscription">"Add subscription" › an agent: the Add subscription window for it.</param>
     /// <param name="openCard">The "Open card" entry at the top, for a tray whose click opens this menu (GNOME); null = none.</param>
     public static IReadOnlyList<MenuEntry> Build(IBackendState state, IReadOnlyList<string> recentFolders,
         IReadOnlyList<AgentKind> agents,
-        AgentActions actions, Action showAddAccount, Action showSettings, Action exit, Action? openCard = null)
+        AgentActions actions, Action<AgentKind> addSubscription, Action showSettings, Action exit,
+        Action? openCard = null)
     {
         var texts = state.Texts;
         var folders = Folders(state.Config, recentFolders, texts,
@@ -38,7 +41,7 @@ public static class TrayMenus
             NewAgent(state, agents, actions),
             new SubMenu(texts.NewAgentIn, folders),
             new MenuSeparator(),
-            new MenuCommand(texts.AddSubscription + "…", showAddAccount),
+            new SubMenu(texts.AddSubscription, AddSubscription(addSubscription)),
             new MenuCommand(texts.SettingsMenu, showSettings),
             new SubMenu(texts.LanguageMenu,
             [
@@ -65,6 +68,31 @@ public static class TrayMenus
             .. FolderChoices.StartIn(config, recentFolders)
                 .Select((folder, index) => new MenuCommand(folder, () => actions.StartIn(folder), index == 0)),
             new MenuSeparator(),
+            .. FoldersRest(config, recentFolders, texts, actions)
+        ];
+    }
+
+    /// <summary>
+    ///     The card's "New agent in" (FolderMenu): the folders as <see cref="Folders" /> lists them, each but the default one
+    ///     with <paramref name="hide" />, and the rest of that menu.
+    /// </summary>
+    public static FolderMenuModel FolderMenu(AppConfig config, IReadOnlyList<string> recentFolders, Texts texts,
+        FolderMenuActions actions, Action<string> hide)
+    {
+        var rows = FolderChoices.StartIn(config, recentFolders)
+            .Select((folder, index) => new FolderMenuRow(folder, index == 0, () => actions.StartIn(folder),
+                index == 0 ? null : () => hide(folder)))
+            .ToList();
+        return new FolderMenuModel(rows, [new MenuSeparator(), .. FoldersRest(config, recentFolders, texts, actions)],
+            texts.SearchFolders, texts.HideFolder, texts.NoFolderMatches);
+    }
+
+    /// <summary>"New agent in" after its folders: Choose folder…, the default folder, a tile's configuration and method.</summary>
+    private static IReadOnlyList<MenuEntry> FoldersRest(AppConfig config, IReadOnlyList<string> recentFolders,
+        Texts texts, FolderMenuActions actions)
+    {
+        return
+        [
             new MenuCommand(texts.ChooseFolder, actions.Choose) { Id = ChooseFolderId },
             new MenuSeparator(),
             new SubMenu(texts.DefaultFolderMenu, DefaultFolder(config, recentFolders, texts, actions)),
@@ -143,20 +171,15 @@ public static class TrayMenus
     }
 
     /// <summary>
-    ///     The card's "+": which installed agent to add a subscription for. Claude adds a setup-token subscription; Codex and
-    ///     Antigravity sign their main subscription in, then add more (their form in the settings).
+    ///     The card's "+" and the tray menu's "Add subscription": which agent the subscription is for, every agent whether
+    ///     installed or not. Each opens the Add subscription window for it, which asks for the machine and installs the
+    ///     agent where it is missing.
     /// </summary>
-    public static IReadOnlyList<MenuEntry> AddSubscription(IReadOnlyList<AgentKind> installed,
-        IReadOnlyList<AgentKind> signedIn, Action addClaude,
-        Action<AgentKind> addFolder, Action<AgentKind> signIn)
+    public static IReadOnlyList<MenuEntry> AddSubscription(Action<AgentKind> add)
     {
-        return AgentKinds.All.Where(installed.Contains)
-            .Select(agent => (MenuEntry)new MenuCommand(AgentKinds.DisplayName(agent), agent switch
-            {
-                AgentKind.Claude => addClaude,
-                _ when signedIn.Contains(agent) => () => addFolder(agent),
-                _ => () => signIn(agent)
-            }) { Id = AgentKinds.Code(agent) })
+        return AgentKinds.All
+            .Select(agent => (MenuEntry)new MenuCommand(AgentKinds.DisplayName(agent) + "…", () => add(agent))
+                { Id = AgentKinds.Code(agent) })
             .ToList();
     }
 

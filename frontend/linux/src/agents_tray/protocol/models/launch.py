@@ -148,6 +148,8 @@ class LaunchRequest:
     sign_in: bool
     config_id: str | None = None
     machine_id: str | None = None
+    call_id: str | None = None
+    """Names the call for launch.cancel while it waits (a server's first copy)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -371,6 +373,7 @@ register(
         Field("sign_in", "signIn", BOOL),
         Field("config_id", "configId", opt(STR)),
         Field("machine_id", "machineId", opt(STR)),
+        Field("call_id", "callId", opt(STR)),
     ),
 )
 

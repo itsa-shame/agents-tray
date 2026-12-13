@@ -458,8 +458,10 @@ public struct LaunchRequest: WireModel {
     public let signIn: Bool
     public let configId: String?
     public let machineId: String?
+    /// Names the call for launch.cancel while it waits (a server's first copy).
+    public let callId: String?
 
-    public init(folder: String, accountId: String, resumeSessionId: String? = nil, agent: AgentKind = .claude, signIn: Bool = false, configId: String? = nil, machineId: String? = nil) {
+    public init(folder: String, accountId: String, resumeSessionId: String? = nil, agent: AgentKind = .claude, signIn: Bool = false, configId: String? = nil, machineId: String? = nil, callId: String? = nil) {
         self.folder = folder
         self.accountId = accountId
         self.resumeSessionId = resumeSessionId
@@ -467,6 +469,13 @@ public struct LaunchRequest: WireModel {
         self.signIn = signIn
         self.configId = configId
         self.machineId = machineId
+        self.callId = callId
+    }
+
+    /// The same request named by `callId` (the client's mark of a server's call, for launch.cancel).
+    public func with(callId: String) -> LaunchRequest {
+        LaunchRequest(folder: folder, accountId: accountId, resumeSessionId: resumeSessionId, agent: agent,
+                      signIn: signIn, configId: configId, machineId: machineId, callId: callId)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -477,6 +486,7 @@ public struct LaunchRequest: WireModel {
         case signIn
         case configId
         case machineId
+        case callId
     }
 
     public init(from decoder: any Decoder) throws {
@@ -488,6 +498,7 @@ public struct LaunchRequest: WireModel {
         signIn = try container.decode(Bool.self, forKey: .signIn)
         configId = try container.decodeIfPresent(String.self, forKey: .configId)
         machineId = try container.decodeIfPresent(String.self, forKey: .machineId)
+        callId = try container.decodeIfPresent(String.self, forKey: .callId)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -499,6 +510,7 @@ public struct LaunchRequest: WireModel {
         try container.encode(signIn, forKey: .signIn)
         try container.encodeIfPresent(configId, forKey: .configId)
         try container.encodeIfPresent(machineId, forKey: .machineId)
+        try container.encodeIfPresent(callId, forKey: .callId)
     }
 }
 

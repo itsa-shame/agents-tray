@@ -1,5 +1,5 @@
-using AgentsTray.Backend.Api;
 using AgentsTray.Backend.Machines;
+using AgentsTray.MachineHost.Local;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Protocol;
 
@@ -12,40 +12,28 @@ public class MachineRouterTests
 
     private static readonly StoredMachines Stored = StoredMachines.None.With(Build);
 
+    /// <summary>This computer: its subscriptions part is handed out, never asked.</summary>
+    private static readonly LocalMachineHost Local =
+        TestMachines.Local(subscriptions: new LocalMachineSubscriptions(null!));
+
     [Theory]
     [InlineData(null)]
     [InlineData(MachineIds.Local)]
-    public async Task This_computer_s_calls_run_here(string? machineId)
+    public void This_computer_s_calls_go_to_its_own_parts(string? machineId)
     {
         var router = new MachineRouter(() => Stored, null);
-        var called = false;
 
         Assert.Null(router.Unknown(machineId));
-        Assert.Equal(7, await router.Route(machineId, () =>
-        {
-            called = true;
-            return Task.FromResult(7);
-        }, (_, _) => Task.FromResult(0)));
-        Assert.True(called);
+        Assert.Same(Local.Subscriptions, new MachineHosts(Local, router).Subscriptions(machineId));
     }
 
     [Fact]
-    public async Task A_stored_server_without_a_link_is_refused_as_not_connected_and_nothing_is_called()
+    public void A_stored_server_without_a_link_is_refused_as_not_connected_before_anything_is_asked()
     {
         var router = new MachineRouter(() => Stored, null);
-        var called = false;
 
-        var refused = await Assert.ThrowsAsync<BackendException>(() => router.Route("build-server", () =>
-        {
-            called = true;
-            return Task.CompletedTask;
-        }, (_, _) =>
-        {
-            called = true;
-            return Task.CompletedTask;
-        }));
+        var refused = Assert.Throws<BackendException>(() => new MachineHosts(Local, router).Subscriptions("build-server"));
 
-        Assert.False(called);
         Assert.Equal(BackendErrorCode.MachineUnavailable, refused.Code);
         Assert.Contains("Build server", refused.Message, StringComparison.Ordinal);
         Assert.Null(router.Unknown("build-server"));

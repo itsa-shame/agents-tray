@@ -125,6 +125,8 @@ enum Screenshots {
 @MainActor
 final class NoActions: CardActions, MachinesActions, FoldersActions {
     func newAgent(_ tile: AccountRow, folder: String?) {}
+    func cancelLaunches(_ ids: [String]) {}
+    func setHiddenFolders(_ folders: [String]) {}
     func newAgent(folder: String?, agent: AgentKind) {}
     func chooseFolderAndStart(_ tile: AccountRow?) {}
     func resume(_ recent: RecentRow) {}
@@ -151,12 +153,15 @@ final class NoActions: CardActions, MachinesActions, FoldersActions {
     func pickFolder(_ title: String) async -> String? { nil }
     func openSettings(_ page: SettingsPage?) {}
     func openMethods(agent: AgentKind, accountId: String) {}
-    func openFolderForm(_ agent: AgentKind) {}
+    func openAddSubscription(_ agent: AgentKind) {}
     func openHistory() {}
     func showMachine(_ machineId: String) {}
     func showFolder(machineId: String, localFolder: String) {}
     func showMenu(_ entries: [MenuEntry], window: String) {}
     func exit() {}
+
+    // The folders' screens: the Mutagen page reads nothing here (its screenshot shows made-up facts).
+    func mutagen() async throws -> MutagenInfo { MutagenInfo(version: "") }
 
     // The machines' screens.
     let progress = RunProgressFeed()

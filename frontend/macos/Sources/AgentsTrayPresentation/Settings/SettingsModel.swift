@@ -46,6 +46,12 @@ public final class SettingsModel {
     // Tiles and history.
     var selectedTileId: String?
     var knownFolders: [String] = []
+    /// Settings › Launch › Folders: the recent folders the card knows and when an agent last started in each.
+    var recentLaunchFolders: [String] = []
+    var folderUses: [String: Date] = [:]
+    /// The folders table's search: folders whose path holds it, case aside.
+    public var launchFolderFilter = ""
+    public internal(set) var launchFolderSort = LaunchFolderSort.recent
     var addedFolders: [String] = []
 
     // Subscriptions.
@@ -104,6 +110,10 @@ public final class SettingsModel {
     // Machines (SettingsModel+Machines).
     /// Settings › Machines.
     public let machinesPage: MachinesPageModel
+    /// Settings › Machines › Folder sync.
+    public let folderSync: FolderSyncModel
+    /// Settings › Machines › Mutagen.
+    public let mutagen: MutagenModel
     /// This computer, then each stored server, as `machines.list` / `machines.changed` gave them.
     public internal(set) var allMachines: [Machine] = []
     /// The server the Subscriptions page shows; nil for this computer.
@@ -126,8 +136,11 @@ public final class SettingsModel {
         self.api = api
         nodes = SettingsTree.nodes(shortcuts: shortcuts)
         selectedPage = SettingsTree.firstPage(nodes)
-        machinesPage = MachinesPageModel(actions: machines, folders: folders, texts: .english)
+        machinesPage = MachinesPageModel(actions: machines, texts: .english)
+        folderSync = FolderSyncModel(actions: folders, texts: .english)
+        mutagen = MutagenModel(actions: folders, texts: .english)
         machinesPage.showPage = { [weak self] page, machineId in self?.showPage(page, machineId: machineId) }
+        folderSync.openMachines = { [weak self] in self?.select(.machines) }
         updateSearch()
     }
 
@@ -138,6 +151,8 @@ public final class SettingsModel {
         let shownTexts = Texts.for(state.config.language)
         if shownTexts.language != texts.language || machinesPage.texts.language != shownTexts.language {
             machinesPage.showTexts(shownTexts)
+            folderSync.showTexts(shownTexts)
+            mutagen.showTexts(shownTexts)
         }
         texts = shownTexts
         dataFolder = info.dataDir
@@ -155,14 +170,13 @@ public final class SettingsModel {
         if selectedPage == .method { refreshLaunchApps(fresh: false) }
     }
 
-    /// The window opens (or comes forward) on a page; with a folder form for Codex or Antigravity.
-    public func open(page: SettingsPage?, folderForm agent: AgentKind?) {
+    /// The window opens (or comes forward) on a page.
+    public func open(page: SettingsPage?) {
         let shown = selectedPage
         if let page { select(page) }
         // The Method page shown again: the apps afresh (an IDE may have loaded its plugin since); a change of page
         // scans in `select`.
         if shown == .method, selectedPage == .method { refreshLaunchApps(fresh: true) }
-        if let agent { beginAddFolder(agent) }
     }
 
     /// The window closed: the draft and everything picked on the pages go.
@@ -197,6 +211,8 @@ public final class SettingsModel {
         updateNav()
         if page == .versions { refreshVersions(force: false) }
         if page == .method { refreshLaunchApps(fresh: true) }
+        if page == .folderSync { folderSync.refresh() }
+        if page == .mutagen { Task { await mutagen.read() } }
     }
 
     func updateNav() {
@@ -337,12 +353,13 @@ extension SettingsDraft {
     func with(language: Language? = nil, folder: FolderPin? = nil, view: ViewChoice? = nil, tiles: TileLooks? = nil,
               history: HistoryFolders? = nil, versions: VersionChoices?? = .none, launch: LaunchConfigs? = nil,
               defaultChoice: DefaultChoice? = nil, methods: LaunchMethods? = nil,
-              stop: StopAction? = nil) -> SettingsDraft
+              stop: StopAction? = nil, hidden: [String]? = nil, telemetry: [String]? = nil) -> SettingsDraft
     {
         SettingsDraft(language: language ?? self.language, default: defaultChoice ?? self.default,
                       folder: folder ?? self.folder, terminal: terminal, hotkeys: hotkeys, view: view ?? self.view,
                       tiles: tiles ?? self.tiles, history: history ?? self.history,
                       versions: versions ?? self.versions, launch: launch ?? self.launch, terminalApp: terminalApp,
-                      methods: methods ?? self.methods, stop: stop ?? self.stop)
+                      methods: methods ?? self.methods, stop: stop ?? self.stop, hidden: hidden ?? self.hidden,
+                      telemetry: telemetry ?? self.telemetry)
     }
 }

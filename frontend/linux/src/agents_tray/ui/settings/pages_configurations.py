@@ -19,7 +19,12 @@ from gi.repository import Gtk, Pango
 from agents_tray.design import icons
 from agents_tray.domain.text import trim
 from agents_tray.presentation.settings.row_editors import EnvRowEditor, FlagRowEditor
-from agents_tray.presentation.settings.rows import LaunchConfigRow, SubscriptionConfigRow, TrayVariableRow
+from agents_tray.presentation.settings.rows import (
+    LaunchConfigRow,
+    SubscriptionConfigRow,
+    TelemetryRow,
+    TrayVariableRow,
+)
 from agents_tray.presentation.settings.select_option import SelectOption
 from agents_tray.presentation.settings.view_model import SettingsViewModel
 from agents_tray.ui.automation import tag_model
@@ -110,6 +115,7 @@ class ConfigurationsPage(Gtk.Box):
             self._build_subscriptions(),
             self._build_editor(),
             self._build_tray_variables(),
+            self._build_telemetry(),
         ):
             self.append(child)
         binder.watch(model, "t", self._texts)
@@ -122,6 +128,8 @@ class ConfigurationsPage(Gtk.Box):
         binder.watch(model, "flag_rows", self._rebuild_flags)
         binder.watch(model, "env_rows", self._rebuild_variables)
         binder.watch(model, "tray_variable_rows", self._rebuild_tray_variables)
+        binder.watch(model, "telemetry_rows", self._rebuild_telemetry)
+        binder.watch(model, ("has_telemetry_rows", "has_telemetry_note", "telemetry_note"), self._show_telemetry)
         binder.watch(model, "config_name", self._name_field.refresh)
         binder.watch(
             model,
@@ -213,6 +221,16 @@ class ConfigurationsPage(Gtk.Box):
         self._tray_rows.set_name("configurations-tray-variables")
         self._tray_help = caption(TABLE_HELP_MARGIN)
         return vbox(0, self._tray_label, table(self._tray_rows), self._tray_help)
+
+    def _build_telemetry(self) -> Gtk.Widget:
+        """The agent's telemetry switches, ticked = off at launch; for the Antigravity CLI a note instead."""
+        self._telemetry_label = spaced(label("", "at-body"), SECTION_MARGIN)
+        self._telemetry_rows = vbox(0)
+        self._telemetry_rows.set_name("configurations-telemetry")
+        self._telemetry_help = caption(TABLE_HELP_MARGIN, name="configurations-telemetry-help")
+        self._telemetry_table = vbox(0, table(self._telemetry_rows), self._telemetry_help)
+        self._telemetry_note = caption(TABLE_HELP_MARGIN, name="configurations-telemetry-note")
+        return vbox(0, self._telemetry_label, self._telemetry_table, self._telemetry_note)
 
     def _texts(self) -> None:
         t = self._model.t
@@ -401,6 +419,18 @@ class ConfigurationsPage(Gtk.Box):
     def _rebuild_tray_variables(self) -> None:
         fill(self._tray_rows, [_tray_variable_row(item) for item in self._model.tray_variable_rows])
 
+    # The agent's telemetry.
+
+    def _rebuild_telemetry(self) -> None:
+        model = self._model
+        fill(self._telemetry_rows, [_telemetry_row(item, model.toggle_telemetry) for item in model.telemetry_rows])
+
+    def _show_telemetry(self) -> None:
+        model = self._model
+        self._telemetry_table.set_visible(model.has_telemetry_rows)
+        self._telemetry_note.set_visible(model.has_telemetry_note)
+        self._telemetry_note.set_label(model.telemetry_note)
+
 
 class _SubscriptionLine:
     """A subscription of the agent and the configuration it starts with (its select reads the current row)."""
@@ -434,6 +464,20 @@ class _SubscriptionLine:
         tag_model(self.widget, item)
         self._name.set_label(item.name)
         self._choice.refresh()
+
+
+def _telemetry_row(item: TelemetryRow, toggle: Callable[[str], None]) -> Gtk.Widget:
+    """A switch: the check (`off`), what it turns off, and what the tray passes for it under that."""
+    switch_id = item.id
+    off = check_button("off")
+    Check(off, lambda: item.is_off, lambda: toggle(switch_id))
+    text = label(item.label, "at-body", wrap=True)
+    setting = label(item.setting, "at-caption", "at-tertiary")
+    texts = vbox(0, text, setting)
+    texts.set_hexpand(True)
+    widget = spaced(hbox(_TRAY_VARIABLE_SPACING, off, texts), TABLE_CELL_PADDING)
+    widget.set_name(f"telemetry:{item.id}")
+    return tag_model(widget, item)
 
 
 def _tray_variable_row(item: TrayVariableRow) -> Gtk.Widget:

@@ -57,6 +57,10 @@ public final class CardModel {
     /// Under the launch line while a launch on a server waits for its folder's first copy ("Copying to build box: files:
     /// 120 of 300"); else why the selected server cannot be reached; "" otherwise.
     public internal(set) var launchNote = ""
+    /// A server's launch waits for its folder's first copy: the bar under the note shows it.
+    public internal(set) var isLaunchCopying = false
+    /// The first copy's progress, 0 to 1; nil while the copy cannot be measured (the bar pulses).
+    public internal(set) var launchCopyFraction: Double?
     /// Detached sessions a terminal is being attached to (machine and pid), since when.
     var attaching: [String: Date] = [:]
     /// A launch on a server on its way (its placeholder id until the call returns).
@@ -72,13 +76,6 @@ public final class CardModel {
     public var selectedTile: AccountRow? { tiles.first { $0.isSelected }?.row }
     public var allTilesHidden: Bool { hiddenTileCount > 0 && tiles.isEmpty }
 
-    /// The Claude form ("+" → Claude) in place of the card's content.
-    public private(set) var adding = false
-    public var addName = ""
-    public var addToken = ""
-    public private(set) var addError: String?
-    public private(set) var addBusy = false
-
     /// The installed agents and the signed-in ones, the state the menus are built from.
     public private(set) var installed: [AgentKind] = []
     public private(set) var signedIn: [AgentKind] = []
@@ -91,6 +88,15 @@ public final class CardModel {
     private var chosenView: TileMode?
     private var lastCount: Int?
     private var recentSessions: [RecentSession] = []
+
+    /// When an agent last started in each folder of this computer, as the recent sessions tell, by folder key
+    /// (Settings › Launch › Folders).
+    public var folderUses: [String: Date] {
+        recentSessions.filter { MachineIds.isLocal($0.machineId) }.reduce(into: [:]) { uses, session in
+            let key = HiddenFolders.key(session.cwd).lowercased()
+            if uses[key].map({ session.lastActivity > $0 }) ?? true { uses[key] = session.lastActivity }
+        }
+    }
     /// Drops the launches past their time when the oldest one's comes.
     private var launchExpiry: Task<Void, Never>?
 
@@ -207,6 +213,19 @@ public final class CardModel {
         watchLaunchExpiry()
     }
 
+    /// The ✕ beside "New agent": gives up every launch the card waits on. The card stops waiting now; the backend stops
+    /// the server's wait for a folder's first copy (and that unfinished copy's mapping) or a terminal that has not run
+    /// its agent yet.
+    public func cancelLaunches() {
+        let ids = Array(launches.ids)
+        guard !ids.isEmpty else { return }
+        launchWait = nil
+        launches = launches.cancelled()
+        show(rows)
+        watchLaunchExpiry()
+        actions?.cancelLaunches(ids)
+    }
+
     /// The backend's connection was made again: the launches it watched are not coming.
     public func forgetLaunches() {
         launches = .none
@@ -222,12 +241,10 @@ public final class CardModel {
 
     // The card's menus: their data (shown natively by the views) and, for the test engine, showing them.
 
-    /// "+": which agent to add a subscription for.
+    /// "+": which agent to add a subscription for (the Add subscription window opens for it).
     public func addMenu() -> [MenuEntry] {
         guard let actions else { return [] }
-        return CardMenus.addSubscription(installed: installed, signedIn: signedIn, actions: actions) {
-            [weak self] in self?.startAdd()
-        }
+        return CardMenus.addSubscription(actions: actions)
     }
 
     public func viewMenu() -> [MenuEntry] {
@@ -268,45 +285,28 @@ public final class CardModel {
                                  configurations: configMenu(tile.key), launchMethods: launchMenu(tile.key))
     }
 
+    /// The arrow beside New agent as its own menu: the folders with a search and a hide button, then the rest.
+    public func folderMenuModel() -> FolderMenuModel? {
+        guard let actions, let state, let tile = selectedTile else { return nil }
+        let config = state.config
+        return CardMenus.folderMenu(config, texts: texts, recentFolders: recentFolders,
+                                    start: { actions.newAgent(tile, folder: $0) },
+                                    choose: { actions.chooseFolderAndStart(tile) },
+                                    hide: { actions.setHiddenFolders(HiddenFolders.hide(config.hiddenFolders, $0)) },
+                                    actions: actions, configurations: configMenu(tile.key),
+                                    launchMethods: launchMenu(tile.key))
+    }
+
     /// The menu-bar icon's menu.
     public func trayMenu() -> [MenuEntry] {
         guard let actions, let state else { return [] }
         return CardMenus.tray(state.config, texts: texts, installed: installed, recentFolders: recentFolders,
-                              actions: actions) { actions.openSettings(.subscriptions) }
+                              actions: actions)
     }
 
     /// Hands a menu to the app (the engine takes it while it drives).
     public func present(_ menu: [MenuEntry]) {
         actions?.showMenu(menu, window: "card")
-    }
-
-    // The Claude form.
-
-    public func startAdd() {
-        addName = ""
-        addToken = ""
-        addError = nil
-        adding = true
-    }
-
-    public func cancelAdd() {
-        addName = ""
-        addToken = ""
-        addError = nil
-        adding = false
-    }
-
-    public func getToken() { actions?.openSetupToken(machineId: nil) }
-
-    public func confirmAdd() {
-        guard let actions, !addBusy else { return }
-        addBusy = true
-        Task {
-            let error = await actions.addClaude(name: addName, token: addToken, machineId: nil)
-            addBusy = false
-            addError = error
-            if error == nil { cancelAdd() }
-        }
     }
 
     /// Keeps the selected tile across refreshes; without one (or when it is gone) the default tile, else the first. The

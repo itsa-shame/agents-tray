@@ -13,12 +13,9 @@ internal sealed partial class TrayController
     /// <summary>Hooks the card's menu requests; called once the card exists.</summary>
     private void WireCard()
     {
-        _viewModel.AddingChanged += (_, _) => ResizeLater();
         _viewModel.SettingsRequested += (_, _) => ShowSettings();
         _viewModel.InstallationsRequested += (_, _) => ShowSettingsPage(SettingsPageId.Versions);
-        _viewModel.AddMenuRequested += (_, _) => ShowCardMenu(
-            TrayMenus.AddSubscription(_last?.Installed ?? AgentKinds.All, _last?.SignedIn ?? [AgentKind.Claude],
-                () => _viewModel.StartAddCommand.Execute(null), ShowAddFolder, agent => _actions.SignIn(null, agent)));
+        _viewModel.AddMenuRequested += (_, _) => ShowCardMenu(TrayMenus.AddSubscription(OpenAddSubscriptionWindow));
         _viewModel.ViewMenuRequested += (_, _) => ShowCardMenu(
             TrayMenus.SubscriptionViews(_state.Texts, _viewModel.TileMode, _viewModel.ChooseView,
                 _viewModel.HiddenTileCount, _viewModel.ShowAllTiles, ShowTileSettings));
@@ -42,25 +39,23 @@ internal sealed partial class TrayController
         ShowSettingsPage(SettingsPageId.Tiles);
     }
 
-    /// <summary>A Codex or Antigravity subscription's form lives in the settings (agents page).</summary>
-    private void ShowAddFolder(AgentKind agent)
-    {
-        ShowSettings();
-        _viewModel.Settings.BeginAddFolder(agent);
-    }
-
-    /// <summary>The arrow next to "New agent": the folders to start the selected tile's agent in.</summary>
+    /// <summary>
+    ///     The arrow next to "New agent": the folders to start the selected tile's agent in, searched and hidden in place
+    ///     (FolderMenu); a hidden folder is saved at once.
+    /// </summary>
     private void ShowFoldersMenu()
     {
-        if (_viewModel.SelectedTile is not { } tile) return;
+        if (_viewModel.SelectedTile is not { } tile || _view is null) return;
 
-        ShowCardMenu(TrayMenus.Folders(_state.Config, _viewModel.RecentFolders, _state.Texts,
+        var model = TrayMenus.FolderMenu(_state.Config, _viewModel.RecentFolders, _state.Texts,
             new FolderMenuActions(folder => _actions.NewAgent(tile, folder), () => _ = _actions.ChooseFolderAsync(tile),
                 _actions.PinFolder, () => _ = _actions.ChoosePinnedFolderAsync())
             {
                 Configurations = TileConfigMenu(tile.Key),
                 LaunchMethods = TileLaunchMenu(tile.Key)
-            }));
+            },
+            folder => _actions.SetHiddenFolders(_state.Config.HiddenFolders.Hide(folder)));
+        FolderMenu.Show(model, _view.MenuAnchor(), _view.LastPointer);
     }
 
     /// <summary>

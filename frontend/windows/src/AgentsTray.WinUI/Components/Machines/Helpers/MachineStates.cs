@@ -59,6 +59,18 @@ public static class MachineStates
         return Texts.Fill(texts.MachineNotConnected, machine.Name, texts.ConnectionState(machine.Connection?.State));
     }
 
+    /// <summary>
+    ///     What a page about a server says while it is not connected: "build box is not connected: unreachable" and why;
+    ///     empty while it is available.
+    /// </summary>
+    public static string Note(Machine server, Texts texts, TimeZoneInfo zone)
+    {
+        if (IsAvailable(server)) return "";
+
+        var note = UnavailableText(server, texts);
+        return ProblemText(server, texts, zone) is { } problem ? $"{note}. {problem}" : note;
+    }
+
     /// <summary>The address as ssh names it: <c>user@host</c>, with <c>:port</c> when it is not 22; empty for none.</summary>
     public static string Address(SshEndpoint? endpoint)
     {

@@ -15,11 +15,16 @@ from __future__ import annotations
 import dataclasses
 import posixpath
 
-from agents_tray.domain import agents, known_flags, launch, launch_presets, launch_rules, tray_variables
+from agents_tray.domain import agents, known_flags, launch, launch_presets, launch_rules, telemetry, tray_variables
 from agents_tray.domain.known_flags import FlagSpec
 from agents_tray.domain.text import fold
 from agents_tray.presentation.settings.row_editors import EnvRowEditor, FlagRowEditor
-from agents_tray.presentation.settings.rows import LaunchConfigRow, SubscriptionConfigRow, TrayVariableRow
+from agents_tray.presentation.settings.rows import (
+    LaunchConfigRow,
+    SubscriptionConfigRow,
+    TelemetryRow,
+    TrayVariableRow,
+)
 from agents_tray.presentation.settings.select_option import SelectOption
 from agents_tray.presentation.settings.vm_base import SettingsBase
 from agents_tray.protocol.models import AgentKind, AgentLaunchConfigs, LaunchConfig, SettingsDraft
@@ -48,6 +53,7 @@ class ConfigurationsPart(SettingsBase):
     _selected_config_id: str | None
     _subscription_config_rows: tuple[SubscriptionConfigRow, ...]
     _tray_variable_rows: tuple[TrayVariableRow, ...]
+    _telemetry_rows: tuple[TelemetryRow, ...]
 
     def _init_configurations(self) -> None:
         self._config_name = ""
@@ -69,6 +75,7 @@ class ConfigurationsPart(SettingsBase):
         self._selected_config_id = None
         self._subscription_config_rows = ()
         self._tray_variable_rows = ()
+        self._telemetry_rows = ()
 
     @property
     def new_config_options(self) -> tuple[SelectOption[str], ...]:
@@ -88,6 +95,42 @@ class ConfigurationsPart(SettingsBase):
     def tray_variable_rows(self) -> tuple[TrayVariableRow, ...]:
         """The variables the tray itself sets for the agent, read-only."""
         return self._tray_variable_rows
+
+    @property
+    def telemetry_rows(self) -> tuple[TelemetryRow, ...]:
+        """The shown agent's telemetry switches: ticked = off at launch, all ticked until one is unticked."""
+        return self._telemetry_rows
+
+    @property
+    def has_telemetry_rows(self) -> bool:
+        return len(self._telemetry_rows) > 0
+
+    @property
+    def has_telemetry_note(self) -> bool:
+        """The agent keeps its telemetry choice itself (the Antigravity CLI): a note shows instead of the table."""
+        return not self.has_telemetry_rows
+
+    @property
+    def telemetry_note(self) -> str:
+        return self._t.telemetry_antigravity_note if self._shown_launch_agent == AgentKind.ANTIGRAVITY else ""
+
+    def toggle_telemetry(self, switch_id: str) -> None:
+        """Ticks or unticks one of the agent's telemetry switches in the draft."""
+        item = telemetry.find(switch_id)
+        if item is None:
+            return
+        shown = self._shown_telemetry
+        self._change(
+            lambda draft: dataclasses.replace(
+                draft, telemetry=telemetry.with_switch(shown, item, not telemetry.is_off(shown, item))
+            )
+        )
+
+    @property
+    def _shown_telemetry(self) -> tuple[str, ...]:
+        if self._draft.telemetry is not None:
+            return self._draft.telemetry
+        return self._config.telemetry if self._config is not None else ()
 
     @property
     def launch_agent_options(self) -> tuple[SelectOption[AgentKind], ...]:
@@ -269,6 +312,19 @@ class ConfigurationsPart(SettingsBase):
                 for variable in tray_variables.tray_variables_for(agent, codex_home)
             ),
         )
+        shown_telemetry = self._shown_telemetry
+        self._set(
+            "telemetry_rows",
+            tuple(
+                TelemetryRow(
+                    id=item.id,
+                    label=t.telemetry_label(item),
+                    setting=item.setting,
+                    is_off=telemetry.is_off(shown_telemetry, item),
+                )
+                for item in telemetry.switches_for(agent)
+            ),
+        )
         used_flags = {row.flag for row in self._flag_rows}
         self._set(
             "flag_options",
@@ -393,4 +449,7 @@ class ConfigurationsPart(SettingsBase):
             "can_remove_variable",
             "has_config_problems",
             "has_subscription_config_rows",
+            "has_telemetry_rows",
+            "has_telemetry_note",
+            "telemetry_note",
         )

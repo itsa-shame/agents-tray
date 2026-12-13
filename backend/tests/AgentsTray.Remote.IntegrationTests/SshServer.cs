@@ -56,16 +56,16 @@ internal sealed class SshServer : IAsyncDisposable
         COPY server/ /home/agents-tray/.local/lib/agents-tray/build/
         RUN chmod 700 /home/agents-tray/.ssh && chmod 600 /home/agents-tray/.ssh/authorized_keys \
          && chmod 755 /home/agents-tray/.local/lib/agents-tray/build/agents-tray-cli \
-                      /home/agents-tray/.local/lib/agents-tray/build/agents-tray-backend \
+                      /home/agents-tray/.local/lib/agents-tray/build/agents-tray-server \
          && ln -s build /home/agents-tray/.local/lib/agents-tray/current \
          && chown -R agents-tray:agents-tray /home/agents-tray
         EXPOSE 22
         CMD ["/usr/sbin/sshd", "-D", "-e"]
         """;
 
-    /// <summary>The pids of the server's backends, read from /proc (there is no ps).</summary>
+    /// <summary>The pids of the server part's processes, read from /proc (there is no ps).</summary>
     private const string BackendPids =
-        "for p in /proc/[0-9]*; do tr '\\0' ' ' < $p/cmdline 2>/dev/null | grep -q '[a]gents-tray-backend' && echo ${p#/proc/}; done; true";
+        "for p in /proc/[0-9]*; do tr '\\0' ' ' < $p/cmdline 2>/dev/null | grep -q '[a]gents-tray-server' && echo ${p#/proc/}; done; true";
 
     private readonly IContainer _container;
     private readonly string _context;
@@ -119,7 +119,8 @@ internal sealed class SshServer : IAsyncDisposable
     /// <summary>A shell script run as root in the container; its stdout, or a failure with what it said.</summary>
     public async Task<string> RunAsync(string script)
     {
-        var result = await _container.ExecAsync(["sh", "-c", script]);
+        // A script written in a source file checked out with CRLF must still reach sh with LF.
+        var result = await _container.ExecAsync(["sh", "-c", script.ReplaceLineEndings("\n")]);
         return result.ExitCode == 0
             ? result.Stdout
             : throw new InvalidOperationException($"`{script}` ended with {result.ExitCode}: {result.Stdout}{result.Stderr}");

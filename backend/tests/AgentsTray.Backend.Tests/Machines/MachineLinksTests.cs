@@ -1,7 +1,10 @@
 using System.Diagnostics;
-using AgentsTray.Backend.Api;
-using AgentsTray.Backend.Demo;
 using AgentsTray.Backend.Machines;
+using AgentsTray.Backend.Sessions;
+using AgentsTray.Backend.Subscriptions;
+using AgentsTray.Backend.Demo;
+using AgentsTray.Backend.State;
+using AgentsTray.MachineHost.Runners;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Settings.State;
@@ -272,7 +275,7 @@ public sealed class MachineLinksTests : IAsyncLifetime
         Store(Build);
         _links.Start();
         await Until(() => _links.Find("build")?.State.IsConnected == true);
-        var subscriptions = new SubscriptionsApi(null!, _router, () => _published.Accounts);
+        var subscriptions = new SubscriptionsApi(Hosts(), null!, _router, () => _published.Accounts);
 
         var renamed = await subscriptions.RenameAsync("build", "work", "Office");
 
@@ -291,7 +294,7 @@ public sealed class MachineLinksTests : IAsyncLifetime
         await Until(() => _published.Servers.Count == 1);
         var service = new Core.Services.Subscriptions.SubscriptionsService(null!, _state, null!, null!,
             NullLogger<Core.Services.Subscriptions.SubscriptionsService>.Instance);
-        var subscriptions = new SubscriptionsApi(service, _router, () => _published.Accounts);
+        var subscriptions = new SubscriptionsApi(Hosts(), service, _router, () => _published.Accounts);
 
         var set = await subscriptions.SetDefaultAsync("build", "work");
         var missing = await subscriptions.SetDefaultAsync("build", "nobody");
@@ -303,7 +306,14 @@ public sealed class MachineLinksTests : IAsyncLifetime
 
     private SessionsApi Sessions(DemoData local)
     {
-        return new SessionsApi(local, new AgentsTray.Backend.Runners.RunnerRegistry(_ => null), null!, null!, _router, _links, TimeProvider.System);
+        return new SessionsApi(local, new AgentsTray.MachineHost.Runners.RunnerRegistry(_ => null), null!,
+            new MachineHosts(TestMachines.Scanning(local), _router), _router, _links, TimeProvider.System);
+    }
+
+    /// <summary>The machines of a call: the servers through the links; this computer's host is not asked here.</summary>
+    private MachineHosts Hosts()
+    {
+        return new MachineHosts(null!, _router);
     }
 
     private void Store(ServerMachine server)

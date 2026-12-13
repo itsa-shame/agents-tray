@@ -54,6 +54,7 @@ public enum BackendMethod {
     public static let settingsPinFolder = "settings.pinFolder"
     public static let settingsSetDefaultAgent = "settings.setDefaultAgent"
     public static let settingsSetHistoryFolders = "settings.setHistoryFolders"
+    public static let settingsSetHiddenFolders = "settings.setHiddenFolders"
     public static let settingsTogglePinnedSession = "settings.togglePinnedSession"
     public static let settingsSetSubscriptionConfig = "settings.setSubscriptionConfig"
     public static let settingsSetVersionPref = "settings.setVersionPref"
@@ -68,6 +69,7 @@ public enum BackendMethod {
     public static let installationsPlanUninstall = "installations.planUninstall"
     public static let installationsSetFreeze = "installations.setFreeze"
     public static let launchLaunch = "launch.launch"
+    public static let launchCancel = "launch.cancel"
     public static let launchSetupToken = "launch.setupToken"
     public static let launchInstall = "launch.install"
     public static let launchSwitch = "launch.switch"
@@ -77,14 +79,6 @@ public enum BackendMethod {
     public static let launchAutomaticTerminal = "launch.automaticTerminal"
     public static let launchApps = "launch.apps"
     public static let launchInstallHelper = "launch.installHelper"
-    // What a server's backend would run in a terminal, and a launch's folder there: the local backend asks, clients do
-    // not.
-    public static let launchSetupTokenCommand = "launch.setupTokenCommand"
-    public static let launchSignInCommand = "launch.signInCommand"
-    public static let launchInstallCommand = "launch.installCommand"
-    public static let launchSwitchCommand = "launch.switchCommand"
-    public static let launchUninstallCommand = "launch.uninstallCommand"
-    public static let launchPrepareFolder = "launch.prepareFolder"
     public static let launchSettings = "launch.settings"
     public static let foldersChanged = "folders.changed"
     public static let foldersList = "folders.list"
@@ -93,6 +87,7 @@ public enum BackendMethod {
     public static let foldersSetIgnores = "folders.setIgnores"
     public static let foldersResolve = "folders.resolve"
     public static let foldersExchange = "folders.exchange"
-    // What the local backend asks of a server's backend about its copies (folders.prepareCopy, copyRefs,
-    // moveCopyRefs, setAsideInCopy, removeCopy): clients never call them, so they are not named here.
+    public static let foldersMutagen = "folders.mutagen"
+    // What the local backend asks of a server (what its terminals would run, its copies of folders) is the machine
+    // protocol's (docs/protocol/relay.md), which no client speaks.
 }

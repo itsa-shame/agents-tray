@@ -13,9 +13,12 @@ namespace AgentsTray.Domain.Launch;
 /// <param name="Configs">The agent's launch configurations when one was asked for; else null.</param>
 public sealed record LaunchSettings(AgentVersionPref Pref, Account? Account, IReadOnlyList<LaunchConfig>? Configs)
 {
+    /// <summary>The telemetry left on (the launch turns the agent's other switches off).</summary>
+    public TelemetryChoices Telemetry { get; init; } = TelemetryChoices.None;
+
     public bool Equals(LaunchSettings? other)
     {
-        return other is not null && Pref == other.Pref && Account == other.Account &&
+        return other is not null && Pref == other.Pref && Account == other.Account && Telemetry == other.Telemetry &&
                (Configs is null ? other.Configs is null : other.Configs is not null && Configs.SequenceEqual(other.Configs));
     }
 
@@ -28,6 +31,6 @@ public sealed record LaunchSettings(AgentVersionPref Pref, Account? Account, IRe
     public static LaunchSettings From(LaunchQuery query, AppConfig config, AccountsState accounts)
     {
         return new LaunchSettings(config.Versions.For(query.Agent), accounts.Find(query.AccountId),
-            query.ConfigId is null ? null : config.LaunchConfigs.For(query.Agent).Items);
+            query.ConfigId is null ? null : config.LaunchConfigs.For(query.Agent).Items) { Telemetry = config.Telemetry };
     }
 }

@@ -18,12 +18,15 @@ from functools import cache
 
 from gi.repository import Gdk, GLib, Gtk, Pango
 
+from agents_tray.design import icons
 from agents_tray.presentation.menu import MenuCommand, MenuEntry
+from agents_tray.presentation.menus import folder_menu
+from agents_tray.presentation.menus.folder_menu import FolderMenu
 from agents_tray.presentation.menus.menu_rows import SEPARATOR_HEIGHT, MenuColumns, MenuRow, MenuRowKind
 from agents_tray.presentation.menus.menu_state import MenuState
 from agents_tray.presentation.menus.models import MenuFrame
 from agents_tray.ui.automation import tag_model
-from agents_tray.ui.controls import Glyph
+from agents_tray.ui.controls import ButtonKind, CardButton, Glyph
 from agents_tray.ui.theme import Theme
 from agents_tray.ui.widgets import clear, label, on_click
 
@@ -64,6 +67,10 @@ def _inside(frame: MenuFrame | None, x: float, y: float) -> bool:
     return frame.left <= x < frame.left + frame.width and frame.top <= y < frame.top + frame.height
 
 
+_SEARCH_GAP = 6
+"""Under the search box, above the list."""
+
+
 class MenuLayer:
     """The menu layer of a page (C#'s IMenuHost.Menus): `attach` it to the page's overlay, then `await show(menu)`."""
 
@@ -84,6 +91,17 @@ class MenuLayer:
         self._scroll.set_child(self._list)
         self._panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self._panel.add_css_class("at-menu")
+        # The folder menu's search box, over the list while that menu's own level is shown.
+        self._search = Gtk.SearchEntry()
+        self._search.set_name(folder_menu.SEARCH_ID)
+        self._search.add_css_class("at-body")
+        self._search.set_size_request(-1, round(folder_menu.SEARCH_HEIGHT) - _SEARCH_GAP)
+        self._search.set_margin_bottom(_SEARCH_GAP)
+        self._search.set_visible(False)
+        self._search.connect("search-changed", self._on_search_changed)
+        self._search.connect("activate", self._on_search_activate)
+        self._search.connect("stop-search", self._on_stop_search)
+        self._panel.append(self._search)
         self._panel.append(self._scroll)
         self.widget.put(self._panel, 0, 0)
 
@@ -98,6 +116,7 @@ class MenuLayer:
         self.widget.set_visible(False)
         self.state.watch("is_open", self._on_open_changed)
         self.state.watch("built", self._on_built)
+        self.state.watch("folder_search", self._on_folder_search)
 
     @property
     def is_open(self) -> bool:
@@ -119,6 +138,11 @@ class MenuLayer:
         (MenuState.show). Hidden, the layer has no size of its own, so the menu is placed in its parent's."""
         width, height = self._area()
         return await self.state.show(menu, width, height)
+
+    async def show_folders(self, menu: FolderMenu) -> MenuCommand | None:
+        """Opens the card's "New agent in" menu: its search box (focused) over the folders, then the rest."""
+        width, height = self._area()
+        return await self.state.show_folders(menu, width, height)
 
     def back(self) -> bool:
         """Esc: out of a submenu, else closes; False when no menu was open (the Esc is someone else's)."""
@@ -156,6 +180,28 @@ class MenuLayer:
 
     def _on_open_changed(self) -> None:
         self.widget.set_visible(self.state.is_open)
+
+    def _on_search_changed(self, entry: Gtk.SearchEntry) -> None:
+        self.state.search(entry.get_text())
+
+    def _on_search_activate(self, _entry: Gtk.SearchEntry) -> None:
+        """Enter: the first folder the search leaves."""
+        _later(self.state.start_first)
+
+    def _on_stop_search(self, _entry: Gtk.SearchEntry) -> None:
+        """Esc in the search box closes the menu, as Esc elsewhere does."""
+        _later(self.dismiss)
+
+    def _on_folder_search(self) -> None:
+        """The folder menu opened or closed: its search box shown, empty and focused, or hidden."""
+        menu = self.state.folder_search
+        self._search.set_visible(menu is not None)
+        if menu is None:
+            return
+        self._search.set_placeholder_text(menu.search_placeholder)
+        if self._search.get_text() != self.state.query:
+            self._search.set_text(self.state.query)
+        self._search.grab_focus()
 
     def _on_built(self) -> None:
         """Shows the current level: its rows, then size and place from what they ask for, the list at its top."""
@@ -201,10 +247,25 @@ class MenuLayer:
         widget.append(text)
         if columns.chevrons:
             widget.append(_column(columns.chevron_width, row.chevron, Gtk.Align.END))
+        if row.hide is not None:
+            widget.append(self._hide_button(row))
         if row.tappable:
             widget.add_css_class("at-hover")
             on_click(widget, lambda: _later(lambda: self.state.activate(row)))
         return widget
+
+    def _hide_button(self, row: MenuRow) -> Gtk.Widget:
+        """A folder's hide button: the folder leaves the list (saved at once), the menu stays open."""
+        menu = self.state.folder_search
+        button = CardButton(
+            ButtonKind.ICON,
+            icon=icons.EYE_OFF,
+            on_click=lambda: _later(lambda: self.state.hide_folder(row)),
+            name=row.hide_id,
+            tooltip=menu.hide_tip if menu is not None else None,
+        )
+        button.set_valign(Gtk.Align.CENTER)
+        return button
 
 
 def _column(width: float, icon: str | None, align: Gtk.Align) -> Gtk.Widget:

@@ -38,6 +38,16 @@ class InstallPart(AddMachineBase):
     def can_retry(self) -> bool:
         return not self.run.is_running and self.run.has_failure and not self._succeeded
 
+    @property
+    def can_continue(self) -> bool:
+        """Inside another flow, once the server is set up: Next goes on there with it."""
+        return self.is_embedded and self._succeeded and self._added is not None
+
+    def go_on(self) -> None:
+        """Next after the setup inside another flow."""
+        if self.can_continue and self._added is not None and self._embedding is not None:
+            self._embedding.go_on(self._added)
+
     def set_up(self) -> None:
         """Set up / Update in place / Set up again: the setup through the probe's session."""
         start(self._set_up_machine(), _log, "add machine: set up")
@@ -63,18 +73,22 @@ class InstallPart(AddMachineBase):
         self.run.start(run, run_steps.set_up(chosen))
         self.changed("can_retry")
         try:
-            outcome = await self._actions.set_up(run, session, SetupRequest(name=name, public_key=key, agents=chosen))
+            request = SetupRequest(
+                name=name, public_key=key, agents=chosen, agents_sudo=True if self._agents_sudo else None
+            )
+            outcome = await self._actions.set_up(run, session, request)
         except BackendError as error:
             outcome = failed_outcome(error)
         finally:
             # A setup ends its session whatever the result.
             self._session = None
         self.run.end(outcome.failure)
+        self._added = outcome.machine if outcome.succeeded else None
         if self._set("succeeded", outcome.succeeded):
             self.changed("can_retry")
         added = outcome.machine.name if outcome.machine is not None else name
         self._set("done_text", self._texts.format_with(self._texts.set_up_done, added) if outcome.succeeded else "")
-        self.changed("can_retry")
+        self.changed("can_retry", "can_continue")
         if outcome.machine is not None:
             self.machine_added.emit(outcome.machine)
 

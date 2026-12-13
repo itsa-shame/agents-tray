@@ -86,6 +86,8 @@ class AddMachineView(Gtk.Box):
             self._stack.add_named(page, step.name.lower())
         content = vbox(0, self._stack, self._build_error(), self._build_busy())
         scroll = page_scroll(content)
+        # Inside the Add subscription window that window's header names the steps.
+        self._header.set_visible(model.shows_step_header)
         self.append(self._header)
         self.append(scroll)
         self.append(self._build_footer())
@@ -128,6 +130,7 @@ class AddMachineView(Gtk.Box):
         self._set_up = footer_button(ButtonKind.ACCENT, model.set_up, "add-machine-setup")
         self._cancel_run = footer_button(ButtonKind.STANDARD, model.cancel_run, "add-machine-cancel-run")
         self._retry = footer_button(ButtonKind.ACCENT, model.retry, "add-machine-retry")
+        self._continue = footer_button(ButtonKind.ACCENT, model.go_on, "add-machine-continue")
         self._close = footer_button(ButtonKind.STANDARD, model.close, "add-machine-close")
         return footer(
             self._back,
@@ -138,6 +141,7 @@ class AddMachineView(Gtk.Box):
             self._set_up,
             self._cancel_run,
             self._retry,
+            self._continue,
             self._close,
         )
 
@@ -161,6 +165,7 @@ class AddMachineView(Gtk.Box):
                 "can_set_up",
                 "set_up_text",
                 "can_retry",
+                "can_continue",
                 "succeeded",
             ),
             self._show_buttons,
@@ -228,6 +233,9 @@ class AddMachineView(Gtk.Box):
         self._cancel_run.set_sensitive(run.can_cancel)
         self._retry.set_text(t.retry)
         self._retry.set_visible(model.can_retry)
+        # Inside the Add subscription window: Next after the setup goes on to the subscription.
+        self._continue.set_text(t.next)
+        self._continue.set_visible(model.can_continue)
         # Cancel before the server is set up, Close afterwards; not while the run goes on.
         self._close.set_text(t.close if model.succeeded else t.cancel)
         self._close.set_visible(not run.is_running)

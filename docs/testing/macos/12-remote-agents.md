@@ -76,6 +76,10 @@ server-mode backend serves the fake server, so the sign-in command, the server's
 | REM-23 | ✅ `clean` | the real server's snapshot (accounts, packages, sudoers.d) |
 | REM-24 | ✅ `machines-page` | — |
 | REM-25 | ✅ `language` (Russian on the main path) | the dark and light appearances, text cut or overlapping |
+| REM-26 | ✅ `add-subscription`: the server's row, the install path, Claude's form there and the token added there | a person's own token |
+| REM-27 | ✅ `add-subscription` | a real server's setup through the window |
+| REM-29 | ✅ `folders` (REM-18's test): the row's and the details' time and side after edits both ways, the history's side after a branch kept | each side told apart on a real server, the marks after a restart |
+| REM-30 | ✅ `folders` (REM-18's test): the version, the daemon, the folder's session | a real Mutagen; the page without a mapping |
 
 ## Settings › Machines
 
@@ -357,7 +361,8 @@ server-mode backend serves the fake server, so the sign-in command, the server's
    read it.
 2. Stop the server's sync agent (`pkill -STOP -f '[m]utagen-agent'`), change `conflict.txt` on both sides
    differently, resume it (`pkill -CONT …`).
-3. Settings › Machines › build box: select the folder. Click **Keep this computer's** on the conflict.
+3. Settings › Machines › Folder sync (or **Folders on build box** on Machines › build box): select the folder.
+   Click **Keep this computer's** on the conflict.
 4. Commit here and, differently, in the copy on the server on the same branch; click **Sync now**; resolve the branch
    with **Keep the server's**.
 
@@ -458,6 +463,81 @@ REM-09).
 - The alert **Remove build box?** says nothing on the server changes and points to Clean….
 - The machine, its tiles, its sessions and its folders leave the tray; on the server the `agents-tray` account and the
   copies stay (clean them with REM-23's Add machine route).
+
+## Add subscription with servers
+
+### REM-26 · A stored server in the Add subscription window
+`P2` · `account` `config`
+
+**Needs:** set-up server with Claude only (REM-07 with Codex unticked); a token from `claude setup-token` of a second
+account.
+
+1. Open the card; "+" → **Codex…**. Read build box's row; choose it.
+2. **Cancel**. "+" → **Claude…**; choose build box; **Next**. Read the step; click **Get a token…** and get a token
+   there; name it `Team`, paste it, **Add**.
+3. Make build box unreachable (stop its `sshd`, REM-20) and open "+" → **Claude…** again; then start `sshd`.
+
+**Expect:**
+- Step 1: build box's row reads "<login>@<server> · Codex is not installed: the next step installs it"; chosen, the
+  header shows "Machine, Install Codex, Subscription".
+- Step 2: "The subscription is kept on build box, in the server's own list; Get a token… runs claude setup-token there."
+  **Get a token…** opens a terminal running `ssh -t … claude setup-token` on the server. **Add** closes the window; a
+  "Team" tile with the server mark appears on the card; Settings › Subscriptions on build box lists it; this computer's
+  `accounts` has no `team` row.
+- Step 3: build box's row is greyed with "build box is not connected: unreachable" and cannot be chosen.
+
+### REM-27 · A new server set up from the Add subscription window
+`P2` · `system` `net` `config`
+
+**Needs:** **server** (not set up yet); Codex not signed in anywhere on it.
+
+1. Open the menu of the menu-bar icon, **Add subscription ▸ Codex…** (with no agent on this computer the card offers only
+   Installations); choose **A new server…**; **Next**.
+2. Go through Server, Host key and Access (REM-02…REM-04), reading the agents; **Check the server**; **Set up**.
+3. When "build box is set up." shows, click **Next**.
+
+**Expect:**
+- The window's header lists "Machine, Server, Host key, Access, Check, Install, Subscription" and marks each step as it
+  goes; Add machine's own header is not shown; **Back** on Server returns to the machine step.
+- Access: **Codex** is ticked and greyed, with "Codex stays ticked: the new subscription needs it."; the other agents as
+  Add machine ticks them.
+- The setup installs Codex (its step in the run); Settings › Machines does not open by itself.
+- **Next** shows the Subscription step: "Waiting for build box to connect…" briefly, then "Codex is not signed in on
+  build box yet: …" with **Sign in**, which runs the sign-in on the server through `ssh -t` (REM-12).
+
+### REM-29 · When a folder last moved and from which side
+`P2` · `config` `agent`
+
+**Needs:** REM-15's mapping in step, a repository.
+
+1. Settings › Machines › Folder sync. Read the folder's row and, under it, **Files** and **Git history**.
+2. Edit a file on the server (as REM-18's step 1 reaches it); read them again. Then edit a file here.
+3. Commit here, click **Sync now**. Then commit in the copy on the server, click **Sync now**.
+4. Quit the tray and start it again; open the page.
+
+**Expect:**
+- The row's **Synchronized** cell and the **Files** line carry the time of the last pass that moved something (the date
+  too when it was not today) and its side: **from the server** after step 2's first edit, **from this computer** after
+  its second.
+- **Git history** reads "… branches and tags came from this computer; checked … ago" after the first commit and
+  "… from the server" after the second; a folder without a repository says only its files are kept in step.
+- After the restart the times and sides are the same as before it.
+
+### REM-30 · The Mutagen page
+`P3` · `safe`
+
+**Needs:** REM-15's mapping.
+
+1. Settings › Machines › Mutagen.
+2. Stop keeping the folder in step (REM-19's −, keep the copy), click the refresh button; map it again, refresh.
+
+**Expect:**
+- **Version** is the tray's pinned Mutagen, **Daemon** reads running, **Program** and **Data folder** are under the
+  tray's data folder.
+- The sessions table has a row for the folder: its path, **build box**, `watching`, a growing number of cycles, and
+  under it the session's name and id with what each side counted.
+- Without a mapping the table says there are no sessions and the daemon is not running; with the mapping back the row
+  returns. Nothing on the page starts, stops or changes Mutagen.
 
 ## Look
 

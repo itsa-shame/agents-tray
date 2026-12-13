@@ -21,8 +21,9 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- The steps: "1 Server  2 Host key  3 Access  4 Check  5 Install". -->
+        <!-- The steps: "1 Server  2 Host key  3 Access  4 Check  5 Install"; inside another flow, that flow's header. -->
         <ItemsControl ItemsSource="{x:Bind controls:Ui.Items(ViewModel.Steps), Mode=OneWay}" Margin="{StaticResource WizardPadding}"
+                      Visibility="{x:Bind ViewModel.ShowStepHeader}"
                       AutomationProperties.AutomationId="add-machine-steps">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -151,7 +152,8 @@
                                AutomationProperties.AutomationId="add-machine-key-moved" />
                 </StackPanel>
 
-                <!-- 3. The name in the tray, the key the agents' account gets, the agents, decision 22's note. -->
+                <!-- 3. The name in the tray, the key the agents' account gets, the agents, decision 22's note, the agents'
+                     sudo (decision 24). -->
                 <Grid Visibility="{x:Bind ViewModel.IsAccessStep, Mode=OneWay}" RowSpacing="6"
                       ColumnSpacing="{StaticResource FormLabelSpacing}">
                     <Grid.ColumnDefinitions>
@@ -159,6 +161,7 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
@@ -198,14 +201,27 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="machinesvm:AgentChoice">
                                     <controls:RadioRow IsCheckBox="True" Text="{x:Bind Name}" IsChecked="{x:Bind IsChecked}"
+                                                       IsEnabled="{x:Bind IsEnabled}"
                                                        AutomationProperties.AutomationId="{x:Bind Id}"
                                                        Run="{x:Bind Toggle}" Parameter="{x:Bind machines:MachinesUi.AgentName(Agent)}" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <TextBlock Text="{x:Bind ViewModel.RequiredAgentNote, Mode=OneWay}" Style="{StaticResource TypeWrap}"
+                                   Visibility="{x:Bind ViewModel.HasRequiredAgentNote}"
+                                   AutomationProperties.AutomationId="add-machine-required-agent" />
                         <Border Style="{StaticResource TreeForm}" AutomationProperties.AutomationId="add-machine-note">
                             <TextBlock Text="{x:Bind ViewModel.T.AgentsNote, Mode=OneWay}" Style="{StaticResource TypeWrap}" />
                         </Border>
+                    </StackPanel>
+                    <TextBlock Grid.Row="5" Text="{x:Bind ViewModel.T.AgentsRightsField, Mode=OneWay}"
+                               Style="{StaticResource TypeBody}" VerticalAlignment="Top" Margin="0,6,0,0" />
+                    <StackPanel Grid.Row="5" Grid.Column="1">
+                        <controls:RadioRow IsCheckBox="True" Text="{x:Bind ViewModel.T.AgentsSudo, Mode=OneWay}"
+                                           IsChecked="{x:Bind ViewModel.AgentsSudo, Mode=OneWay}"
+                                           Run="{x:Bind ViewModel.ToggleAgentsSudoCommand}"
+                                           AutomationProperties.AutomationId="add-machine-agents-sudo" />
+                        <TextBlock Text="{x:Bind ViewModel.T.AgentsSudoHelp, Mode=OneWay}" Style="{StaticResource TypeWrap}" />
                     </StackPanel>
                 </Grid>
 
@@ -252,7 +268,7 @@
                     <TextBlock Text="{x:Bind ViewModel.DoneText, Mode=OneWay}" Style="{StaticResource TypeBodyStrong}"
                                Foreground="{StaticResource SuccessBrush}" Visibility="{x:Bind ViewModel.Succeeded, Mode=OneWay}"
                                AutomationProperties.AutomationId="add-machine-done" />
-                    <machines:RunStepsView x:Name="Steps" />
+                    <machines:RunStepsView x:Name="Steps" FillsHeight="True" />
                 </StackPanel>
 
                 <!-- The step's problem and its raw detail; a call on its way. -->
@@ -317,6 +333,10 @@
                     <controls:CardButton Kind="Accent" AutomationProperties.AutomationId="add-machine-retry"
                                          Visibility="{x:Bind ViewModel.CanRetry, Mode=OneWay}"
                                          Text="{x:Bind ViewModel.T.Retry, Mode=OneWay}" Command="{x:Bind ViewModel.RetryCommand}"
+                                         MinWidth="{StaticResource FooterButtonWidth}" />
+                    <controls:CardButton Kind="Accent" AutomationProperties.AutomationId="add-machine-continue"
+                                         Visibility="{x:Bind ViewModel.CanContinue, Mode=OneWay}"
+                                         Text="{x:Bind ViewModel.T.Next, Mode=OneWay}" Command="{x:Bind ViewModel.ContinueCommand}"
                                          MinWidth="{StaticResource FooterButtonWidth}" />
                     <controls:CardButton Kind="Standard" AutomationProperties.AutomationId="add-machine-close"
                                          Visibility="{x:Bind controls:Ui.Collapsed(ViewModel.Run.IsRunning), Mode=OneWay}"

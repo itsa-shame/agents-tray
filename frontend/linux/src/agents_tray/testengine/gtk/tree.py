@@ -121,7 +121,7 @@ def _text(node: Gtk.Widget) -> str | None:
         buffer = node.get_buffer()
         return buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False)
     if isinstance(node, Gtk.CheckButton):
-        return node.get_label()
+        return node.get_label() or _first_label(node)
     if isinstance(node, Gtk.Button):
         return node.get_label() or _first_label(node)
     if isinstance(node, Gtk.DropDown):

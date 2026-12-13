@@ -1,4 +1,7 @@
+using System.Collections.Concurrent;
 using AgentsTray.Core.Platform;
+using AgentsTray.Domain.Config.Machines;
+using AgentsTray.Domain.Folders;
 using AgentsTray.Core.Processes;
 using AgentsTray.Core.Services.FolderSync.Git;
 using AgentsTray.Core.Services.FolderSync.Models;
@@ -26,19 +29,31 @@ internal sealed class MutagenHost(
     /// <summary>The download's bytes so far and the total, while one goes on.</summary>
     public (long Bytes, long Total)? Download { get; private set; }
 
+    /// <summary>
+    ///     Mutagen is in place (an earlier run downloaded it): only then can a session of an earlier run be stored in the
+    ///     data folder, to resume with the next daemon.
+    /// </summary>
+    public bool IsInstalled =>
+        MutagenRelease.ForThisComputer() is { } archive && new MutagenFiles(mutagenDir, archive).IsInstalled();
+
     /// <summary>The CLI with the tray's environment; null before the first <see cref="EnsureReadyAsync" />.</summary>
     public MutagenCli? Cli { get; private set; }
 
     /// <summary>The shim's ssh (git's <c>GIT_SSH</c>) and the variables the exchange's git needs.</summary>
     public IReadOnlyDictionary<string, string?> GitEnvironment { get; private set; } = new Dictionary<string, string?>();
 
+    /// <summary>The names under Mutagen's staging folder here that got an entry since they were last asked for.</summary>
+    private readonly ConcurrentDictionary<string, bool> _received = new(StringComparer.Ordinal);
+
     private readonly SemaphoreSlim _ready = new(1, 1);
     private readonly ILogger _logger = loggers.CreateLogger<MutagenHost>();
     private volatile bool _answered;
     private MutagenDaemon? _daemon;
+    private FileSystemWatcher? _staging;
 
     public void Dispose()
     {
+        _staging?.Dispose();
         _daemon?.Dispose();
         _ready.Dispose();
     }
@@ -84,6 +99,68 @@ internal sealed class MutagenHost(
         return Running && Cli is { } cli ? cli.List() : [];
     }
 
+    /// <summary>
+    ///     Whether this computer received a file of the session since this was last asked: Mutagen stages what a side
+    ///     receives in a folder of its data folder named after the session, and that folder got an entry. A look at the
+    ///     session list every second or two misses a short receiving; the folder's watcher does not.
+    /// </summary>
+    public bool TakeReceived(string sessionId)
+    {
+        if (sessionId.Length == 0) return false;
+
+        var received = false;
+        foreach (var name in _received.Keys.Where(name => name.StartsWith(sessionId, StringComparison.Ordinal)))
+            received |= _received.TryRemove(name, out _);
+        return received;
+    }
+
+    /// <summary>What a settings page shows of Mutagen: read as it stands, nothing started.</summary>
+    /// <param name="owner">The mapping a session keeps in step; null for a session no mapping owns.</param>
+    public MutagenInfo Info(Func<MutagenSession, FolderMappingKey?> owner)
+    {
+        var archive = MutagenRelease.ForThisComputer();
+        var files = archive is null ? null : new MutagenFiles(mutagenDir, archive);
+        IReadOnlyList<MutagenSession> sessions = [];
+        string? error = archive is null
+            ? $"Mutagen {MutagenRelease.Version} has no build for {os} on this architecture."
+            : null;
+        try
+        {
+            sessions = Sessions();
+        }
+        catch (MutagenException failed)
+        {
+            error = failed.Message;
+        }
+
+        return new MutagenInfo(MutagenRelease.Version)
+        {
+            Installed = files?.IsInstalled() == true,
+            Executable = files?.Executable ?? "",
+            DataFolder = files?.DataDir ?? Path.Combine(mutagenDir, "data"),
+            DaemonRunning = Running,
+            Error = error,
+            Sessions = sessions.Select(session =>
+            {
+                var mapping = owner(session);
+                return new MutagenSessionInfo(session.Name, session.Identifier, session.Status)
+                {
+                    MachineId = mapping?.MachineId,
+                    LocalFolder = mapping?.LocalFolder,
+                    Paused = session.Paused,
+                    ServerConnected = session.Beta.Connected,
+                    SuccessfulCycles = session.SuccessfulCycles,
+                    Conflicts = session.Conflicts.Count,
+                    LocalFiles = session.Alpha.Files,
+                    LocalBytes = session.Alpha.TotalFileSize,
+                    ServerFiles = session.Beta.Files,
+                    ServerBytes = session.Beta.TotalFileSize,
+                    LastError = session.LastError
+                };
+            }).ToList()
+        };
+    }
+
     /// <summary>The daemon runs and answered once (a daemon starting answers no list yet).</summary>
     public bool Running => _answered && _daemon is { Running: true };
 
@@ -103,5 +180,43 @@ internal sealed class MutagenHost(
         _daemon ??= new MutagenDaemon(files, environment, cliRunner, loggers.CreateLogger<MutagenDaemon>());
         _daemon.Ensure();
         _answered = true;
+        WatchStaging(files);
+    }
+
+    /// <summary>
+    ///     Mutagen's staging folder on this computer watched (once): a new entry under <c>&lt;session&gt;_&lt;side&gt;</c> means
+    ///     that session receives files here. A watcher that cannot start only loses that hint.
+    /// </summary>
+    private void WatchStaging(MutagenFiles files)
+    {
+        if (_staging is not null) return;
+
+        var root = Path.Combine(files.DataDir, "staging");
+        try
+        {
+            Directory.CreateDirectory(root);
+            var watcher = new FileSystemWatcher(root)
+            {
+                IncludeSubdirectories = true,
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName
+            };
+            watcher.Created += (_, change) => Received(root, change.FullPath);
+            watcher.Renamed += (_, change) => Received(root, change.FullPath);
+            watcher.EnableRaisingEvents = true;
+            _staging = watcher;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException
+                                          or PlatformNotSupportedException)
+        {
+            _logger.LogWarning("folders: Mutagen's staging folder {Folder} is not watched: {Message}", root,
+                error.Message);
+        }
+    }
+
+    private void Received(string root, string path)
+    {
+        var first = Path.GetRelativePath(root, path)
+            .Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)[0];
+        if (first.Length > 0 && first != "." && first != "..") _received[first] = true;
     }
 }
