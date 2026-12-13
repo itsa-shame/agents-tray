@@ -7,9 +7,21 @@
   the java on PATH, else a JetBrains IDE's own runtime; it compiles with JDK 21, an installed one or one it downloads).
   A plugin whose toolchain is missing is left out with a warning: those IDEs then cannot get it from this build. Used by
   publish-windows.ps1 (scripts/build-ide-plugins.sh on Linux and macOS).
+  AGENTS_TRAY_PREBUILT_PLUGINS=1: nothing is built; both files must be there already (CI builds them once a run, on
+  Linux, and each OS's package job downloads them), and a missing one is an error, not a warning.
 #>
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
+
+if ($env:AGENTS_TRAY_PREBUILT_PLUGINS -eq '1') {
+    foreach ($plugin in 'plugins\vscode\build\agents-tray-launcher.vsix',
+            'plugins\jetbrains\build\distributions\agents-tray-launcher.zip') {
+        if (-not (Test-Path (Join-Path $repo $plugin))) {
+            throw "No prebuilt $plugin (AGENTS_TRAY_PREBUILT_PLUGINS=1)."
+        }
+    }
+    return
+}
 
 $npm = Get-Command npm.cmd, npm -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($npm) {

@@ -904,7 +904,10 @@ scripts\publish-release.ps1  CI only (PowerShell 7; runs in Windows PowerShell 5
                           (`-NotesFor X.Y.Z` prints it without GitHub)
 scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest artifact of each platform
 .github\workflows\ci.yml  tags win/X.Y.Z | linux/X.Y.Z | mac/X.Y.Z (and manual runs) only: select picks the OS, then its
-                          chain build -> package on a tag; the tests (and the IDE plugins' tests) only in a manual run,
+                          chain build -> package on a tag, with the IDE plugins built once a run on Linux (job
+                          ide-plugins: the same files for every OS, and only Linux has Gradle's cache; the package
+                          jobs download them, AGENTS_TRAY_PREBUILT_PLUGINS=1 makes build-ide-plugins take them as
+                          they are); the tests (and the IDE plugins' tests) only in a manual run,
                           build -> tests -> package, where a failed test stops the package: they are run on the
                           developer's machines before a tag (archive + smoke install; Linux's tests also run the client's
                           pytest, pyright and ruff, its smoke install the client's packages

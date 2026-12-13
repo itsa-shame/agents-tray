@@ -5,8 +5,18 @@
 #                     it compiles with JDK 21, an installed one or one it downloads)
 # A plugin whose toolchain is missing is left out with a warning: those IDEs then cannot get it from this build. Used by
 # package-linux.sh, install-linux.sh and the macOS bundle's build-app.sh (scripts/build-ide-plugins.ps1 on Windows).
+# AGENTS_TRAY_PREBUILT_PLUGINS=1: nothing is built; both files must be there already (CI builds them once a run, on
+# Linux, and each OS's package job downloads them), and a missing one is an error, not a warning.
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
+
+if [[ "${AGENTS_TRAY_PREBUILT_PLUGINS:-}" == 1 ]]; then
+  for plugin in "$repo/plugins/vscode/build/agents-tray-launcher.vsix" \
+                "$repo/plugins/jetbrains/build/distributions/agents-tray-launcher.zip"; do
+    [[ -f "$plugin" ]] || { echo "error: no prebuilt $plugin (AGENTS_TRAY_PREBUILT_PLUGINS=1)" >&2; exit 1; }
+  done
+  exit 0
+fi
 
 if command -v npm > /dev/null; then
   (cd "$repo/plugins/vscode" && npm ci --no-audit --no-fund --loglevel=error && npm run --silent package) > /dev/null \

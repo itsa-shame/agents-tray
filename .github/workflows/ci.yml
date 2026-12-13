@@ -12,6 +12,9 @@
 # - plugins (manual runs only; Linux, whatever the OS): the IDE plugins' tests: plugins/jetbrains (unit and platform tests through
 #   Gradle), plugins/nvim (headless Neovim) and plugins/vscode (unit tests, the integration tests in a real VS Code on
 #   Xvfb); in a manual run every package waits for it.
+# - ide-plugins (Linux, whatever the OS): the VS Code extension and the JetBrains plugin built once (the same files
+#   for every OS; Linux has Gradle's cache of the IDE platform, about 2 GB, and the cheapest minutes) into the run
+#   artifact ide-plugins, which the package job downloads instead of building them (AGENTS_TRAY_PREBUILT_PLUGINS).
 # - package: the release archive (package-<os> script: app + install script; on macOS only the app,
 #   its helper inside), a smoke install into a scratch home (macOS: a check of the bundle, its
 #   signature and its helper), and the archive as the run artifact release-<os>. Every package carries
@@ -134,6 +137,39 @@ jobs:
           npm run package
           xvfb-run -a npm run test:integration
 
+  # The plugins every package carries, built once on Linux: the files are the same for each OS, and a tag's run on
+  # Windows or macOS finds no Gradle cache (a run reads the caches of its own ref and of the default branch only), so
+  # building them there downloaded the IDE platform at every release.
+  ide-plugins:
+    needs: [select]
+    if: needs.select.outputs.win == 'true' || needs.select.outputs.linux == 'true' || needs.select.outputs.mac == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: JDK 21 (the JetBrains plugin, plugins/jetbrains)
+        uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - *gradle-cache
+      - name: Node 22 (the VS Code extension, plugins/vscode)
+        uses: actions/setup-node@v6
+        with: { node-version: '22' }
+      - name: Build   # the script only warns about a plugin it could not build: a release must have both
+        run: |
+          bash scripts/build-ide-plugins.sh
+          for plugin in plugins/vscode/build/agents-tray-launcher.vsix plugins/jetbrains/build/distributions/agents-tray-launcher.zip; do
+            test -f "$plugin" || { echo "::error::$plugin was not built"; exit 1; }
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ide-plugins
+          # Both paths start in plugins/, which the artifact's paths are relative to.
+          path: |
+            plugins/vscode/build/agents-tray-launcher.vsix
+            plugins/jetbrains/build/distributions/agents-tray-launcher.zip
+          if-no-files-found: error
+          retention-days: 1
+
   # ---------------------------------------------------------------- Windows
   windows-build:
     needs: [select]
@@ -204,16 +240,16 @@ jobs:
         run: dotnet test backend\tests\AgentsTray.Cli.Tests -c Release
 
   windows-package:
-    needs: [windows-build, windows-tests, plugins]
+    needs: [windows-build, windows-tests, plugins, ide-plugins]
     # After the build; the tests and the plugins' tests are skipped on a tag, and stop the package when
     # they ran and did not pass.
     if: >-
-      ${{ !cancelled() && needs.windows-build.result == 'success' &&
+      ${{ !cancelled() && needs.windows-build.result == 'success' && needs.ide-plugins.result == 'success' &&
       contains(fromJSON('["success", "skipped"]'), needs.windows-tests.result) &&
       contains(fromJSON('["success", "skipped"]'), needs.plugins.result) }}
     runs-on: windows-2025
     timeout-minutes: 40   # the server part: four self-contained publishes for Linux beside the client's
-    env: { MAUI_WORKLOAD: '' }   # NativeAOT links with the image's MSVC tools
+    env: { MAUI_WORKLOAD: '', AGENTS_TRAY_PREBUILT_PLUGINS: '1' }   # NativeAOT links with the image's MSVC tools
     permissions:
       contents: read
       actions: write   # prune-artifacts.ps1 deletes the artifacts of earlier runs
@@ -222,15 +258,10 @@ jobs:
       - uses: actions/checkout@v7
       - *restore-sdk
       - *setup-sdk
-      - &setup-java
-        name: JDK 21 (the JetBrains plugin, plugins/jetbrains)
-        uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: '21' }
-      - *gradle-cache
-      - &setup-node
-        name: Node 22 (the VS Code extension, plugins/vscode)
-        uses: actions/setup-node@v6
-        with: { node-version: '22' }
+      - &prebuilt-plugins
+        name: The IDE plugins this run built (ide-plugins)
+        uses: actions/download-artifact@v8
+        with: { name: ide-plugins, path: plugins }
       - name: Release archive   # publish-windows.ps1 builds the server part through Git for Windows' bash (the image's)
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -OutDir out
       - name: Smoke install
@@ -347,16 +378,16 @@ jobs:
         run: dotnet test backend/tests/AgentsTray.Cli.IntegrationTests -c Release
 
   linux-package:
-    needs: [linux-build, linux-tests, plugins]
+    needs: [linux-build, linux-tests, plugins, ide-plugins]
     # After the build; the tests and the plugins' tests are skipped on a tag, and stop the package when
     # they ran and did not pass.
     if: >-
-      ${{ !cancelled() && needs.linux-build.result == 'success' &&
+      ${{ !cancelled() && needs.linux-build.result == 'success' && needs.ide-plugins.result == 'success' &&
       contains(fromJSON('["success", "skipped"]'), needs.linux-tests.result) &&
       contains(fromJSON('["success", "skipped"]'), needs.plugins.result) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
-    env: { MAUI_WORKLOAD: '' }
+    env: { MAUI_WORKLOAD: '', AGENTS_TRAY_PREBUILT_PLUGINS: '1' }
     permissions:
       contents: read
       actions: write
@@ -364,9 +395,7 @@ jobs:
       - uses: actions/checkout@v7
       - *restore-sdk
       - *setup-sdk
-      - *setup-java
-      - *gradle-cache
-      - *setup-node
+      - *prebuilt-plugins
       - name: Release archive   # the server part too, x64 and arm64, in app/server
         run: bash scripts/package-linux.sh out x64
       - name: Smoke install   # into a scratch home, with the client's packages; no display, so the app is not started
@@ -458,17 +487,18 @@ jobs:
         run: dotnet test backend/tests/AgentsTray.Cli.Tests -c Release
 
   macos-package:
-    needs: [macos-build, macos-tests, plugins]
+    needs: [macos-build, macos-tests, plugins, ide-plugins]
     # After the build; the tests and the plugins' tests are skipped on a tag, and stop the package when
     # they ran and did not pass.
     if: >-
-      ${{ !cancelled() && needs.macos-build.result == 'success' &&
+      ${{ !cancelled() && needs.macos-build.result == 'success' && needs.ide-plugins.result == 'success' &&
       contains(fromJSON('["success", "skipped"]'), needs.macos-tests.result) &&
       contains(fromJSON('["success", "skipped"]'), needs.plugins.result) }}
     runs-on: xcode-27
     timeout-minutes: 45
     env:
       MAUI_WORKLOAD: ''
+      AGENTS_TRAY_PREBUILT_PLUGINS: '1'
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     permissions:
       contents: read
@@ -477,9 +507,7 @@ jobs:
       - uses: actions/checkout@v7
       - *restore-sdk
       - *setup-sdk
-      - *setup-java
-      - *gradle-cache
-      - *setup-node
+      - *prebuilt-plugins
       - name: Release archive
         run: bash scripts/package-macos.sh out arm64
       - name: Check the archive   # only the app, its helpers and server part inside, a sealed signature; the helper runs (in a scratch home)
