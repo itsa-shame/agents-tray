@@ -3,7 +3,7 @@
 A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and published as one GitHub release,
 `vX.Y.Z`, with the three archives; its notes here cover all three, and the release shows its version's section.
 
-## Next release — version and date are set when it is tagged
+## 0.11.0 — 2026-12-13
 
 ### Adding a subscription
 
@@ -62,7 +62,7 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
 - An agent can run on a Debian 12+ or Ubuntu 22.04+ server (x64, arm64) reached over SSH: its CLI, its sign-in and
   every request it makes stay on the server, and this computer shows its session in a terminal and on the card.
   Settings › **Machines** lists this computer and the servers, each with its connection (connecting, connected,
-  unreachable with the reason, needs an update) and its folders.
+  unreachable with the reason, needs an update).
 - **Add machine** sets a server up from its address and a login: root or a user with `sudo`, by password, key file or
   as in your SSH configuration. It shows the server's host key to confirm, lets you pick the key the tray uses from
   then on (or makes a new pair in `~/.ssh`) and the agents to install, checks the server (system, architecture,
@@ -82,7 +82,8 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   Files are kept in step both ways by Mutagen (downloaded on the first copy, 102 MB, its SHA-256 pinned; not shipped
   with the tray), branches and tags by git. Changes made on both sides are shown, file by file and branch by branch,
   with "keep this computer's" and "keep the server's"; the tray never merges or deletes them. **Sync now**, the
-  patterns and **Stop keeping in step** (keeping or deleting the copy) are on the Machines page.
+  patterns and **Stop keeping in step** (keeping or deleting the copy) are beside the folder in the settings (see
+  Folders on a server above).
 - The session runs in tmux on the server: closing its terminal or losing the connection detaches it (the row says
   so) and **Attach** opens a terminal on it again; **Stop**, Focus, every launch method, Recent and Resume work as for
   a local agent. In Windows Terminal and VTE's terminals (GNOME Terminal, Ptyxis) the session keeps curly and coloured
