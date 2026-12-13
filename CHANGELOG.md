@@ -3,6 +3,14 @@
 A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and published as one GitHub release,
 `vX.Y.Z`, with the three archives; its notes here cover all three, and the release shows its version's section.
 
+## Next release — version and date are set when it is tagged
+
+### Agents on a server
+
+- What an agent on a server finds in its instructions is shorter: how to install system packages and what `sudo`
+  does there, without the lines about the server's account and about the tray. A server gets it with **Update**; the
+  block an earlier version wrote is replaced at the agent's next launch.
+
 ## 0.11.0 — 2026-12-13
 
 ### Adding a subscription

@@ -5,17 +5,22 @@ using Microsoft.Extensions.Logging;
 namespace AgentsTray.Core.Services.Launch.Run;
 
 /// <summary>
-///     What an agent on a server is told and started with (docs/remote-agents/PLAN.md, decision 24): a few lines in its
+///     What an agent on a server is told and started with (docs/remote-agents/PLAN.md, decision 24): two lines in its
 ///     global instructions, between marker lines the rest of the file keeps around them, on how it installs system
-///     packages (the root helper's <c>packages</c>, run outside its sandbox) and, where the service user may, that sudo
-///     takes no password; and Codex, without a configuration of its subscription, in its sandbox asking before it leaves
+///     packages (the root helper's <c>packages</c>, run outside its sandbox) and what <c>sudo</c> does there (no
+///     password where the service user may, else nothing). Only what the agent can act on: who set the server up and
+///     under which account it runs is not its business. And Codex, without a configuration of its subscription, in its sandbox asking before it leaves
 ///     it, so its request for more rights reaches the person instead of being turned down.
 /// </summary>
 /// <param name="Home">The service user's home.</param>
 /// <param name="Sudo">The service user may run anything as root without a password (asked for in Add machine).</param>
 public sealed record ServerAgentNotes(string Home, bool Sudo)
 {
-    public const string Begin = "<!-- agents-tray: begin (written by Agents tray at each launch; edits here are replaced) -->";
+    /// <summary>The block's first line. Any line that starts like <see cref="BeginPrefix" /> opens a block to replace.</summary>
+    public const string Begin = BeginPrefix + " (rewritten at each launch) -->";
+
+    /// <summary>How a block's first line starts, whatever an earlier build wrote after it.</summary>
+    public const string BeginPrefix = "<!-- agents-tray: begin";
 
     public const string End = "<!-- agents-tray: end -->";
 
@@ -30,16 +35,13 @@ public sealed record ServerAgentNotes(string Home, bool Sudo)
         string.Join('\n',
         [
             Begin,
-            "## This server",
+            "## System packages and root",
             "",
-            "You run as the account `agents-tray` on a server that Agents tray set up.",
-            "",
-            $"- System packages (apt) from this server's repositories: `sudo {Helper} packages <name>...` installs them as " +
-            "root without a password (package names only, no apt options). It cannot run inside your sandbox: ask to run " +
-            "it outside the sandbox.",
+            $"- To install apt packages, run `sudo {Helper} packages <name>...`: package names only, no apt options, " +
+            "no password. It does not work inside the sandbox: ask to run it outside.",
             Sudo
-                ? "- `sudo` takes no password here: anything else that needs root works through it, also outside the sandbox."
-                : "- Other commands as root are not allowed: `sudo` asks for a password nobody can type here.",
+                ? "- For anything else that needs root, `sudo` takes no password here. It too runs outside the sandbox."
+                : "- Nothing else runs as root: `sudo` asks for a password nobody can type here.",
             End
         ]) + "\n";
 
@@ -66,7 +68,7 @@ public sealed record ServerAgentNotes(string Home, bool Sudo)
     {
         if (string.IsNullOrEmpty(existing)) return block;
 
-        var begin = existing.IndexOf(Begin, StringComparison.Ordinal);
+        var begin = existing.IndexOf(BeginPrefix, StringComparison.Ordinal);
         var end = begin < 0 ? -1 : existing.IndexOf(End, begin, StringComparison.Ordinal);
         if (begin >= 0 && end > begin)
         {

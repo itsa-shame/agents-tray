@@ -19,6 +19,32 @@ public class ServerAgentNotesTests
     }
 
     [Fact]
+    public void The_block_holds_two_rules_and_nothing_about_who_set_the_server_up()
+    {
+        var lines = Narrow.Block.TrimEnd('\n').Split('\n');
+
+        Assert.Equal(6, lines.Length);
+        Assert.Equal("## System packages and root", lines[1]);
+        Assert.Equal(2, lines.Count(line => line.StartsWith("- ", StringComparison.Ordinal)));
+        Assert.DoesNotContain("Agents tray", Narrow.Block, StringComparison.Ordinal);
+        Assert.DoesNotContain("account", Root.Block, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_block_an_earlier_build_wrote_is_replaced_not_joined()
+    {
+        var earlier = "# My rules\n\n" +
+                      "<!-- agents-tray: begin (written by Agents tray at each launch; edits here are replaced) -->\n" +
+                      "## This server\n\nYou run as the account `agents-tray`.\n" +
+                      ServerAgentNotes.End + "\n\nMore of mine.\n";
+
+        var written = ServerAgentNotes.With(earlier, Narrow.Block);
+
+        Assert.Equal("# My rules\n\n" + Narrow.Block + "\nMore of mine.\n", written);
+        Assert.Equal(written, ServerAgentNotes.With(written, Narrow.Block));
+    }
+
+    [Fact]
     public void The_block_goes_alone_into_no_file_after_the_rest_of_one_and_in_place_of_its_old_self()
     {
         var mine = "# My rules\n\nUse tabs.\n";
