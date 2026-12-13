@@ -16,13 +16,18 @@ namespace AgentsTray.Core.Services.Launch.Run;
 /// <param name="Sudo">The service user may run anything as root without a password (asked for in Add machine).</param>
 public sealed record ServerAgentNotes(string Home, bool Sudo)
 {
-    /// <summary>The block's first line. Any line that starts like <see cref="BeginPrefix" /> opens a block to replace.</summary>
-    public const string Begin = BeginPrefix + " (rewritten at each launch) -->";
+    /// <summary>The block's first and last lines: they say that the lines between are kept by a program, not by whom.</summary>
+    public const string Begin = "<!-- managed block: begin -->";
 
-    /// <summary>How a block's first line starts, whatever an earlier build wrote after it.</summary>
-    public const string BeginPrefix = "<!-- agents-tray: begin";
+    public const string End = "<!-- managed block: end -->";
 
-    public const string End = "<!-- agents-tray: end -->";
+    /// <summary>
+    ///     How the first line of an earlier build's block starts (it named the tray and went on with an explanation),
+    ///     and that block's last line: found only to put this build's block in its place.
+    /// </summary>
+    public const string EarlierBegin = "<!-- agents-tray: begin";
+
+    public const string EarlierEnd = "<!-- agents-tray: end -->";
 
     /// <summary>The root helper, which installs packages as root without a password (its one sudoers rule).</summary>
     public const string Helper = "/usr/local/lib/agents-tray-remote/agents-tray-remote";
@@ -63,16 +68,21 @@ public sealed record ServerAgentNotes(string Home, bool Sudo)
         };
     }
 
-    /// <summary>The file's text with the block in place of the one there, else after the rest, else alone.</summary>
+    /// <summary>
+    ///     The file's text with the block in place of the one there (this build's, or an earlier build's under its own
+    ///     markers), else after the rest, else alone.
+    /// </summary>
     public static string With(string? existing, string block)
     {
         if (string.IsNullOrEmpty(existing)) return block;
 
-        var begin = existing.IndexOf(BeginPrefix, StringComparison.Ordinal);
-        var end = begin < 0 ? -1 : existing.IndexOf(End, begin, StringComparison.Ordinal);
-        if (begin >= 0 && end > begin)
+        foreach (var (first, last) in new[] { (Begin, End), (EarlierBegin, EarlierEnd) })
         {
-            var after = end + End.Length;
+            var begin = existing.IndexOf(first, StringComparison.Ordinal);
+            var end = begin < 0 ? -1 : existing.IndexOf(last, begin, StringComparison.Ordinal);
+            if (begin < 0 || end <= begin) continue;
+
+            var after = end + last.Length;
             if (after < existing.Length && existing[after] == '\n') after++;
             return existing[..begin] + block + existing[after..];
         }

@@ -26,7 +26,11 @@ public class ServerAgentNotesTests
         Assert.Equal(6, lines.Length);
         Assert.Equal("## System packages and root", lines[1]);
         Assert.Equal(2, lines.Count(line => line.StartsWith("- ", StringComparison.Ordinal)));
-        Assert.DoesNotContain("Agents tray", Narrow.Block, StringComparison.Ordinal);
+        Assert.Equal("<!-- managed block: begin -->", lines[0]);
+        Assert.Equal("<!-- managed block: end -->", lines[^1]);
+        // The tray is named only where the agent needs it: in the helper's path.
+        Assert.DoesNotContain("Agents tray", Narrow.Block, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(2, Narrow.Block.Split("agents-tray").Length - 1);
         Assert.DoesNotContain("account", Root.Block, StringComparison.Ordinal);
     }
 
@@ -36,7 +40,7 @@ public class ServerAgentNotesTests
         var earlier = "# My rules\n\n" +
                       "<!-- agents-tray: begin (written by Agents tray at each launch; edits here are replaced) -->\n" +
                       "## This server\n\nYou run as the account `agents-tray`.\n" +
-                      ServerAgentNotes.End + "\n\nMore of mine.\n";
+                      "<!-- agents-tray: end -->\n\nMore of mine.\n";
 
         var written = ServerAgentNotes.With(earlier, Narrow.Block);
 

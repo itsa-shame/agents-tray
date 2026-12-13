@@ -481,8 +481,8 @@ account.
    ticked; start Codex again and ask it to run `sudo true` (allow it outside the sandbox).
 
 **Expect:**
-- On the server, `~/.codex/AGENTS.md` of the account `agents-tray` holds the block between `<!-- agents-tray: begin`
-  and `<!-- agents-tray: end -->`, its other lines kept; Codex runs with `--sandbox workspace-write --ask-for-approval
+- On the server, `~/.codex/AGENTS.md` of the account `agents-tray` holds the block between `<!-- managed block: begin -->`
+  and `<!-- managed block: end -->` (two rules: packages and `sudo`), its other lines kept; Codex runs with `--sandbox workspace-write --ask-for-approval
   on-request` (its `/status`).
 - Step 2 installs poppler-utils without asking for a password; Codex reads the PDF afterwards.
 - Step 3 fails ("a password is required"); after step 4 it works, and the block says `sudo` takes no password.
