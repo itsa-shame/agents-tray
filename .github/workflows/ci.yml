@@ -1,14 +1,17 @@
 # Agents tray CI/CD on GitHub-hosted runners: only for tags (and manual runs), one OS per tag:
 #   win/X.Y.Z  Windows    linux/X.Y.Z  Linux    mac/X.Y.Z  macOS
 # (a manual run picks the OS from a list). select checks the tag (its version must equal <Version> in
-# common/Directory.Build.props) and turns that OS's chain on: build -> tests -> package; publish then puts
+# common/Directory.Build.props) and turns that OS's chain on: build -> package; publish then puts
 # the archive into the version's one release vX.Y.Z ("Agents tray X.Y.Z"), created by the first OS.
+# The tests run in a manual run only (build -> tests -> package, and the IDE plugins' tests): they are run on
+# the developer's machines before a tag, so a tag does not spend runner minutes on them again. In a manual
+# run a failed test stops that OS's package.
 # - build: compiles the platform's client (Windows: the WinUI client; macOS: the Swift client in frontend/macos;
 #   Linux: the Python client's checks) and the CLI in Release.
-# - tests: the Core unit tests on that OS (macOS: also the Swift client's tests).
-# - plugins (Linux, whatever the OS): the IDE plugins' tests: plugins/jetbrains (unit and platform tests through
+# - tests (manual runs only): the unit tests on that OS (macOS: also the Swift client's tests).
+# - plugins (manual runs only; Linux, whatever the OS): the IDE plugins' tests: plugins/jetbrains (unit and platform tests through
 #   Gradle), plugins/nvim (headless Neovim) and plugins/vscode (unit tests, the integration tests in a real VS Code on
-#   Xvfb); every package waits for it.
+#   Xvfb); in a manual run every package waits for it.
 # - package: the release archive (package-<os> script: app + install script; on macOS only the app,
 #   its helper inside), a smoke install into a scratch home (macOS: a check of the bundle, its
 #   signature and its helper), and the archive as the run artifact release-<os>. Every package carries
@@ -89,10 +92,12 @@ jobs:
           echo "Building: $target"
 
   # ---------------------------------------------------------------- IDE plugins
-  # Their tests on Linux for every OS's chain: the plugins are the same on each.
+  # Their tests on Linux for every OS's chain: the plugins are the same on each. Manual runs only.
   plugins:
     needs: [select]
-    if: needs.select.outputs.win == 'true' || needs.select.outputs.linux == 'true' || needs.select.outputs.mac == 'true'
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      (needs.select.outputs.win == 'true' || needs.select.outputs.linux == 'true' || needs.select.outputs.mac == 'true')
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -174,6 +179,7 @@ jobs:
 
   windows-tests:
     needs: [windows-build]
+    if: github.event_name == 'workflow_dispatch'   # a tag does not run the tests
     runs-on: windows-2025
     timeout-minutes: 30
     env: { MAUI_WORKLOAD: '' }
@@ -198,7 +204,13 @@ jobs:
         run: dotnet test backend\tests\AgentsTray.Cli.Tests -c Release
 
   windows-package:
-    needs: [windows-tests, plugins]
+    needs: [windows-build, windows-tests, plugins]
+    # After the build; the tests and the plugins' tests are skipped on a tag, and stop the package when
+    # they ran and did not pass.
+    if: >-
+      ${{ !cancelled() && needs.windows-build.result == 'success' &&
+      contains(fromJSON('["success", "skipped"]'), needs.windows-tests.result) &&
+      contains(fromJSON('["success", "skipped"]'), needs.plugins.result) }}
     runs-on: windows-2025
     timeout-minutes: 40   # the server part: four self-contained publishes for Linux beside the client's
     env: { MAUI_WORKLOAD: '' }   # NativeAOT links with the image's MSVC tools
@@ -253,7 +265,7 @@ jobs:
             archive="$dir/agents-tray-server-$version-linux-$arch.tar.gz"
             test -f "$archive" || { echo "::error::no agents-tray-server-$version-linux-$arch.tar.gz in the package"; exit 1; }
             listing="$(tar -tvzf "$archive")"
-            for exe in agents-tray-cli agents-tray-backend createdump; do
+            for exe in agents-tray-cli agents-tray-server createdump; do
               line="$(grep -E "/$exe\$" <<< "$listing" || true)"
               echo "$line"
               grep -Eq '^-rwxr-xr-x +(0/0 |[0-9]+ +0 +0 )' <<< "$line" ||
@@ -297,6 +309,7 @@ jobs:
 
   linux-tests:
     needs: [linux-build]
+    if: github.event_name == 'workflow_dispatch'   # a tag does not run the tests
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     env: { MAUI_WORKLOAD: '' }
@@ -334,7 +347,13 @@ jobs:
         run: dotnet test backend/tests/AgentsTray.Cli.IntegrationTests -c Release
 
   linux-package:
-    needs: [linux-tests, plugins]
+    needs: [linux-build, linux-tests, plugins]
+    # After the build; the tests and the plugins' tests are skipped on a tag, and stop the package when
+    # they ran and did not pass.
+    if: >-
+      ${{ !cancelled() && needs.linux-build.result == 'success' &&
+      contains(fromJSON('["success", "skipped"]'), needs.linux-tests.result) &&
+      contains(fromJSON('["success", "skipped"]'), needs.plugins.result) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     env: { MAUI_WORKLOAD: '' }
@@ -412,6 +431,7 @@ jobs:
 
   macos-tests:
     needs: [macos-build]
+    if: github.event_name == 'workflow_dispatch'   # a tag does not run the tests
     runs-on: xcode-27
     timeout-minutes: 30
     env:
@@ -437,7 +457,13 @@ jobs:
         run: dotnet test backend/tests/AgentsTray.Cli.Tests -c Release
 
   macos-package:
-    needs: [macos-tests, plugins]
+    needs: [macos-build, macos-tests, plugins]
+    # After the build; the tests and the plugins' tests are skipped on a tag, and stop the package when
+    # they ran and did not pass.
+    if: >-
+      ${{ !cancelled() && needs.macos-build.result == 'success' &&
+      contains(fromJSON('["success", "skipped"]'), needs.macos-tests.result) &&
+      contains(fromJSON('["success", "skipped"]'), needs.plugins.result) }}
     runs-on: xcode-27
     timeout-minutes: 45
     env:
