@@ -101,13 +101,32 @@ class SubscriptionPage(Gtk.Box):
         self._folder_form = self._build_folder_form(binder)
         self._sign_in_intro = wrapped("at-body", name="add-subscription-sign-in-intro", expand=True)
         self._signed_in = wrapped("at-body", "at-strong", "at-success", name="add-subscription-signed-in", expand=True)
-        self._sign_in = vbox(8, self._sign_in_intro, self._signed_in)
+        # The name the main subscription gets in the tray; empty keeps the one it has.
+        self._sign_in_name_label = spaced(label("", "at-body"), FIELD_LABEL_MARGIN)
+        self._sign_in_name = text_box("add-subscription-sign-in-name", _NAME_MAX_LENGTH)
+        self._sign_in_name.set_placeholder_text(model.sign_in_name_hint)
+        self._sign_in_name_help = wrapped("at-caption", expand=True)
+        self._sign_in_error = wrapped(
+            "at-body", "at-critical", name="add-subscription-sign-in-name-error", expand=True
+        )
+        sign_in_name = TextField(self._sign_in_name, lambda: model.sign_in_name, self._put_sign_in_name)
+        on_activate(self._sign_in_name, model.sign_in)
+        self._sign_in_form = vbox(
+            0,
+            self._sign_in_name_label,
+            self._sign_in_name,
+            spaced(self._sign_in_name_help, EDITOR_MARGIN),
+            spaced(self._sign_in_error, EDITOR_MARGIN),
+        )
+        self._sign_in = vbox(8, self._sign_in_intro, self._sign_in_form, self._signed_in)
         for widget in (self._token_form, self._folder_form, self._sign_in):
             self.append(widget)
         binder.watch(model, ("show_token_form", "show_folder_form", "show_sign_in"), self._show_form)
         binder.watch(model, ("token_note", "t"), self._show_token_texts)
         binder.watch(model, "sign_in_intro", lambda: self._sign_in_intro.set_label(model.sign_in_intro))
         binder.watch(model, ("signed_in", "done_text"), self._show_done)
+        binder.watch(model, "sign_in_name", sign_in_name.refresh)
+        binder.watch(model, ("can_sign_in", "sign_in_error", "has_sign_in_error", "t"), self._show_sign_in_name)
 
     def focus_first(self) -> None:
         """The caret in the form's name box (Claude's or another folder's)."""
@@ -196,6 +215,17 @@ class SubscriptionPage(Gtk.Box):
 
     def _put_token_name(self, text: str) -> None:
         self._model.token.name = text
+
+    def _put_sign_in_name(self, text: str) -> None:
+        self._model.sign_in_name = text
+
+    def _show_sign_in_name(self) -> None:
+        model = self._model
+        self._sign_in_form.set_visible(model.can_sign_in)
+        self._sign_in_name_label.set_label(model.t.add_name)
+        self._sign_in_name_help.set_label(model.t.sign_in_name_help)
+        self._sign_in_error.set_label(model.sign_in_error or "")
+        self._sign_in_error.set_visible(model.has_sign_in_error)
 
     def _put_token(self, text: str) -> None:
         self._model.token.token = text

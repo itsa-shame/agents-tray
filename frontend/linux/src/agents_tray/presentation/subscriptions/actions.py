@@ -19,6 +19,11 @@ class AddSubscriptionActions(Protocol):
         """A terminal running `claude setup-token` there (a server's through ssh)."""
         ...
 
+    async def rename_main(self, machine_id: str | None, agent: AgentKind, name: str) -> str | None:
+        """The agent's main subscription there under another name in the tray (before its sign-in); the error text,
+        or None when it was renamed."""
+        ...
+
     def sign_in(self, machine_id: str | None, agent: AgentKind) -> None:
         """The main Codex or Antigravity subscription's sign-in in a terminal there."""
         ...

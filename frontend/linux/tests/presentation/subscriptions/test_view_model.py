@@ -57,6 +57,8 @@ class FakeSubscriptionActions:
         self.folders: list[tuple[str | None, AgentKind, str, int]] = []
         self.setup_tokens: list[str | None] = []
         self.sign_ins: list[tuple[str | None, AgentKind]] = []
+        self.renames: list[tuple[str | None, AgentKind, str]] = []
+        self.rename_error: str | None = None
         self.installs: list[tuple[str | None, AgentKind, InstallMethod]] = []
 
     async def add_account(self, machine_id: str | None, name: str, token: str) -> str | None:
@@ -65,6 +67,10 @@ class FakeSubscriptionActions:
 
     def open_setup_token(self, machine_id: str | None) -> None:
         self.setup_tokens.append(machine_id)
+
+    async def rename_main(self, machine_id: str | None, agent: AgentKind, name: str) -> str | None:
+        self.renames.append((machine_id, agent, name))
+        return self.rename_error
 
     def sign_in(self, machine_id: str | None, agent: AgentKind) -> None:
         self.sign_ins.append((machine_id, agent))
@@ -308,6 +314,37 @@ def test_codex_not_signed_in_there_signs_its_main_subscription_in_and_waits_for_
         assert wizard.model.close_text == EN.close
         assert not wizard.model.is_busy
         assert not wizard.model.can_sign_in
+
+    asyncio.run(scenario())
+
+
+def test_a_name_typed_for_the_main_subscription_is_given_before_the_sign_in_and_a_refusal_stops_it() -> None:
+    async def scenario() -> None:
+        wizard = Wizard(AgentKind.CODEX, facts(server_signed_in=(AgentKind.CLAUDE,)))
+        wizard.choose(BUILD)
+        wizard.model.next()
+        assert wizard.model.sign_in_name_hint == "Main"
+
+        # Left empty: the name stays, the sign-in starts.
+        wizard.model.sign_in()
+        assert wizard.actions.renames == []
+        assert len(wizard.actions.sign_ins) == 1
+
+        wizard.actions.rename_error = EN.err_name_taken
+        wizard.model.sign_in_name = " Work "
+        wizard.model.sign_in()
+        await asyncio.sleep(0)
+        assert wizard.actions.renames == [(BUILD, AgentKind.CODEX, "Work")]
+        assert wizard.model.sign_in_error == EN.err_name_taken
+        assert len(wizard.actions.sign_ins) == 1
+
+        wizard.actions.rename_error = None
+        wizard.model.sign_in_name = "Work 2"
+        assert not wizard.model.has_sign_in_error
+        wizard.model.sign_in()
+        await asyncio.sleep(0)
+        assert wizard.actions.renames[-1][2] == "Work 2"
+        assert len(wizard.actions.sign_ins) == 2
 
     asyncio.run(scenario())
 

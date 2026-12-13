@@ -113,6 +113,8 @@ class WizardBase(NotifyingModel):
     _seeds_read: bool = False
     _signed_in: bool = False
     _sign_in_started: bool = False
+    _sign_in_name: str = ""
+    _sign_in_error: str | None = None
 
     @property
     def t(self) -> Texts:

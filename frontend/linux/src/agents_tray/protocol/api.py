@@ -50,6 +50,7 @@ from .models import (
     TileLook,
     TileMode,
     VersionsSnapshot,
+    MutagenInfo,
 )
 
 # The protocol's constants (BackendProtocol).
@@ -78,14 +79,15 @@ MACHINES_REMOVE = "machines.remove"
 MACHINES_RENAME = "machines.rename"
 MACHINES_CANCEL = "machines.cancel"
 MACHINES_END_SESSION = "machines.endSession"
-# Folder mappings; the copies' methods (folders.prepareCopy, copyRefs, moveCopyRefs, setAsideInCopy, removeCopy) are
-# asked of a server's backend by the local one, never by clients.
+# Folder mappings. What the local backend asks of a server (what its terminals would run, its copies of folders) is
+# the machine protocol's (docs/protocol/relay.md), which no client speaks.
 FOLDERS_LIST = "folders.list"
 FOLDERS_MAP = "folders.map"
 FOLDERS_UNMAP = "folders.unmap"
 FOLDERS_SET_IGNORES = "folders.setIgnores"
 FOLDERS_RESOLVE = "folders.resolve"
 FOLDERS_EXCHANGE = "folders.exchange"
+FOLDERS_MUTAGEN = "folders.mutagen"
 SESSIONS_SCAN = "sessions.scan"
 SESSIONS_HISTORY = "sessions.history"
 SESSIONS_RECENT_FOLDERS = "sessions.recentFolders"
@@ -135,14 +137,6 @@ LAUNCH_AUTOMATIC_TERMINAL = "launch.automaticTerminal"
 LAUNCH_APPS = "launch.apps"
 LAUNCH_INSTALL_HELPER = "launch.installHelper"
 LAUNCH_SETTINGS = "launch.settings"
-# What a server's backend would run in a terminal (launch.*Command) and its place for a local folder's copy
-# (launch.prepareFolder): the local backend asks, clients do not.
-LAUNCH_SETUP_TOKEN_COMMAND = "launch.setupTokenCommand"
-LAUNCH_SIGN_IN_COMMAND = "launch.signInCommand"
-LAUNCH_INSTALL_COMMAND = "launch.installCommand"
-LAUNCH_SWITCH_COMMAND = "launch.switchCommand"
-LAUNCH_UNINSTALL_COMMAND = "launch.uninstallCommand"
-LAUNCH_PREPARE_FOLDER = "launch.prepareFolder"
 
 
 class Caller(Protocol):
@@ -361,6 +355,7 @@ _MACHINES_CANCEL_RESULT: Codec[bool] = BOOL
 _MACHINES_END_SESSION_PARAMS: Params = (("session", STR),)
 
 _FOLDERS_LIST_RESULT: Codec[tuple[FolderState, ...]] = list_of(obj(FolderState))
+_MUTAGEN_RESULT: Codec[MutagenInfo] = obj(MutagenInfo)
 _FOLDERS_MAP_PARAMS: Params = (
     ("machineId", STR),
     ("folder", STR),
@@ -398,6 +393,11 @@ class FoldersApi:
     async def list(self) -> tuple[FolderState, ...]:
         """Every mapping, by machine, then local folder."""
         return await self._call(FOLDERS_LIST, None, _FOLDERS_LIST_RESULT)
+
+    async def mutagen(self) -> MutagenInfo:
+        """Mutagen as this computer has it: its version, whether it is downloaded, its daemon and the daemon's
+        sessions. Nothing is started for the answer."""
+        return await self._call(FOLDERS_MUTAGEN, None, _MUTAGEN_RESULT)
 
     async def map(self, machine_id: str, folder: str, answers: FolderAnswers | None = None) -> FolderMapOutcome:
         """Without `answers`: the review of a new mapping (or the mapping, when there is one). With them: the mapping

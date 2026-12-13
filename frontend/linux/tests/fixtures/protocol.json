@@ -1477,7 +1477,11 @@
         ],
         "lineEndings": "crlf",
         "repository": true,
-        "exchangedAt": "2026-11-17T12:03:20+00:00"
+        "exchangedAt": "2026-11-17T12:03:20+00:00",
+        "syncedAt": "2026-11-17T12:00:20+00:00",
+        "syncedFrom": "server",
+        "historyMovedAt": "2026-11-17T10:03:20+00:00",
+        "historyMovedFrom": "local"
       },
       {
         "machineId": "build-server",
@@ -1627,7 +1631,11 @@
           ],
           "lineEndings": "crlf",
           "repository": true,
-          "exchangedAt": "2026-11-17T12:03:20+00:00"
+          "exchangedAt": "2026-11-17T12:03:20+00:00",
+          "syncedAt": "2026-11-17T12:00:20+00:00",
+          "syncedFrom": "server",
+          "historyMovedAt": "2026-11-17T10:03:20+00:00",
+          "historyMovedFrom": "local"
         },
         {
           "machineId": "build-server",
@@ -1826,5 +1834,61 @@
         "ref": "refs/heads/main"
       }
     ]
+  },
+  "mutagen": {
+    "codec": "obj(MutagenInfo)",
+    "value": {
+      "version": "0.18.1",
+      "installed": true,
+      "executable": "/home/user/.local/share/AgentsTray/mutagen/0.18.1/mutagen",
+      "dataFolder": "/home/user/.local/share/AgentsTray/mutagen/data",
+      "daemonRunning": true,
+      "sessions": [
+        {
+          "name": "agents-tray-site",
+          "identifier": "sync_GrmJ9cPQ4Tn2xVb7Lk0aWz5uYe3dHf8sRi6oMq1C",
+          "status": "watching",
+          "machineId": "build-server",
+          "localFolder": "/home/user/Projects/site",
+          "paused": false,
+          "serverConnected": true,
+          "successfulCycles": 42,
+          "conflicts": 2,
+          "localFiles": 1204,
+          "localBytes": 18402117,
+          "serverFiles": 1204,
+          "serverBytes": 18402117
+        },
+        {
+          "name": "agents-tray-shop-api",
+          "identifier": "sync_Xp2Lw8Qe5Rt1Yu4Io7Pa0Sd3Fg6Hj9Kz2Xc5Vb8N",
+          "status": "staging-beta",
+          "machineId": "build-server",
+          "localFolder": "/home/user/Projects/shop-api",
+          "paused": false,
+          "serverConnected": true,
+          "successfulCycles": 0,
+          "conflicts": 0,
+          "localFiles": 30002,
+          "localBytes": 1101000000,
+          "serverFiles": 6000,
+          "serverBytes": 925575213
+        },
+        {
+          "name": "agents-tray-old",
+          "identifier": "sync_Aa1Bb2Cc3Dd4Ee5Ff6Gg7Hh8Ii9Jj0Kk1Ll2Mm3N",
+          "status": "halted-on-root-deletion",
+          "paused": true,
+          "serverConnected": false,
+          "successfulCycles": 7,
+          "conflicts": 0,
+          "localFiles": 0,
+          "localBytes": 0,
+          "serverFiles": 0,
+          "serverBytes": 0,
+          "lastError": "root deleted"
+        }
+      ]
+    }
   }
 }

@@ -32,7 +32,6 @@ SERVER = "build-server"
 
 def test_the_version_is_4() -> None:
     assert api.VERSION == 4
-    assert api.LAUNCH_SIGN_IN_COMMAND == "launch.signInCommand"
 
 
 def test_a_server_s_connection_reads_typed_and_this_computer_has_none() -> None:

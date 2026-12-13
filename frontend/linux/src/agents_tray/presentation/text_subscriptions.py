@@ -38,6 +38,7 @@ class SubscriptionTexts(TextsBase):
     # The subscription.
     token_on_server_note = Text("TokenOnServerNote")
     sign_in_intro = Text("SignInIntro")
+    sign_in_name_help = Text("SignInNameHelp")
     waiting_for_sign_in = Text("WaitingForSignIn")
     signed_in_done = Text("SignedInDone")
     waiting_for_machine = Text("WaitingForMachine")

@@ -617,6 +617,7 @@ STRINGS: Mapping[str, str] = MappingProxyType(
         "ShowOutput": "Show output",
         "SignIn": "Sign in",
         "SignInIntro": "{0} is not signed in {1} yet: this adds its main subscription. Sign in runs the sign-in {1} in a terminal; finish it in the browser.",
+        "SignInNameHelp": "The subscription's name in the tray. Left empty, it keeps the name it has.",
         "SignedIn": "Signed in",
         "SignedInDone": "{0} is signed in {1}.",
         "SizeBytes": "{0} B",

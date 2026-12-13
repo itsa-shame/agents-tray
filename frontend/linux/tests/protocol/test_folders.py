@@ -33,9 +33,11 @@ from agents_tray.protocol.models import (
     FolderResolution,
     FolderReview,
     FoldersChange,
+    FolderSource,
     FolderState,
     LaunchOutcomeFolderNotMapped,
     LineEndingChoice,
+    MutagenInfo,
 )
 from support.fake_backend import FakeBackend, Handler, hello_answer, welcome
 
@@ -45,6 +47,7 @@ FIXTURES: dict[str, dict[str, Any]] = json.loads(
 SAMPLE_CODECS: dict[str, _wire.Codec[Any]] = {
     "folders": list_of(obj(FolderState)),
     "folders_change": obj(FoldersChange),
+    "mutagen": obj(MutagenInfo),
     "folder_review": obj(FolderReview),
     "folder_map_outcomes": list_of(FOLDER_MAP_OUTCOME_CODEC),
     "folder_answers": obj(FolderAnswers),
@@ -58,6 +61,7 @@ ENUM_NAMES: dict[type[enum.StrEnum], tuple[str, ...]] = {
     FolderEntryKind: ("missing", "file", "directory", "symlink", "other"),
     FolderKeep: ("local", "server"),
     FolderPreparation: ("download", "connecting", "history"),
+    FolderSource: ("local", "server", "both"),
     FolderProblemKind: (
         "download",
         "unsupported",
@@ -104,6 +108,9 @@ def test_a_folder_enum_is_written_as_the_backend_names_it_in_its_order(kind: typ
 
 def test_the_states_read_into_typed_values_and_leave_out_what_they_lack() -> None:
     in_step, first_pass, paused, preparing = _sample(list_of(obj(FolderState)), "folders")
+
+    assert (in_step.synced_from, in_step.history_moved_from) == (FolderSource.SERVER, FolderSource.LOCAL)
+    assert in_step.synced_at is not None and first_pass.synced_at is None
 
     assert (in_step.activity, in_step.line_endings, in_step.repository) == (
         FolderActivity.IN_STEP,
@@ -234,3 +241,14 @@ def test_a_change_of_the_mappings_reaches_its_event() -> None:
         await remote.close()
 
     asyncio.run(run())
+
+
+def test_mutagen_s_facts_name_the_mapping_of_each_session_or_none() -> None:
+    info = _sample(obj(MutagenInfo), "mutagen")
+
+    assert (info.version, info.installed, info.daemon_running, info.error) == ("0.18.1", True, True, None)
+    in_step, receiving, stray = info.sessions
+    assert (in_step.status, in_step.machine_id, in_step.conflicts) == ("watching", "build-server", 2)
+    assert (receiving.status, receiving.server_files, receiving.local_files) == ("staging-beta", 6000, 30002)
+    assert (stray.machine_id, stray.local_folder, stray.paused, stray.last_error) == (None, None, True, "root deleted")
+    assert api.FOLDERS_MUTAGEN == "folders.mutagen"

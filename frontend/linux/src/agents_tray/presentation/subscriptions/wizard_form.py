@@ -1,13 +1,14 @@
 """The subscription on the chosen machine (the Windows client's AddSubscriptionViewModel.Form.cs): Claude's name and
 setup token (Get a token… runs `claude setup-token` there); for Codex or Antigravity signed in there, another
-subscription with a folder of its own (then its sign-in); not signed in, the main subscription's sign-in in a terminal,
-then a wait until the scan sees it. A server that is still connecting (right after its setup) is waited for first. A
+subscription with a folder of its own (then its sign-in); not signed in, the main subscription's sign-in in a terminal
+(with the name it gets in the tray, when one is typed: it is "Main" otherwise), then a wait until the scan sees it. A server that is still connecting (right after its setup) is waited for first. A
 subscription added closes the window; the card shows its tile."""
 
 from __future__ import annotations
 
 import logging
 
+from agents_tray.domain import accounts
 from agents_tray.presentation.settings.editors import SeedChoice
 from agents_tray.presentation.settings.vm_support import start
 from agents_tray.presentation.subscriptions import wizard_machines
@@ -90,18 +91,63 @@ class FormPart(WizardBase):
         else:
             self.folder.confirm()
 
+    @property
+    def sign_in_name(self) -> str:
+        """The name the main subscription gets in the tray before its sign-in starts; empty keeps the one it has."""
+        return self._sign_in_name
+
+    @sign_in_name.setter
+    def sign_in_name(self, value: str) -> None:
+        if self._set("sign_in_name", value or ""):
+            self._set_sign_in_error(None)
+
+    @property
+    def sign_in_name_hint(self) -> str:
+        """What the name field shows while it is empty: the name a main subscription starts with."""
+        return accounts.DEFAULT_MAIN_NAME
+
+    @property
+    def sign_in_error(self) -> str | None:
+        """Why the name was refused (taken, too long); None otherwise."""
+        return self._sign_in_error
+
+    @property
+    def has_sign_in_error(self) -> bool:
+        return self._sign_in_error is not None
+
     def sign_in(self) -> None:
+        """The name first, when one is typed (a refusal stops here, shown under the field), then the terminal."""
         if not self.can_sign_in:
             return
+        name = self._sign_in_name.strip()
+        if not name:
+            self._start_sign_in()
+            return
+        start(self._name_then_sign_in(name, self._target), _log, "add subscription: the main subscription's name")
+
+    async def _name_then_sign_in(self, name: str, machine: str | None) -> None:
+        self._set_sign_in_error(await self._actions.rename_main(machine, self.agent, name))
+        # Refused, or the step was left while the backend saved it.
+        if self._sign_in_error is not None or machine != self._target or not self.can_sign_in:
+            return
+        self._start_sign_in()
+
+    def _start_sign_in(self) -> None:
         self._actions.sign_in(self._target, self.agent)
         self._sign_in_started = True
         self._refresh()
+
+    def _set_sign_in_error(self, value: str | None) -> None:
+        if self._set("sign_in_error", value):
+            self.changed("has_sign_in_error")
 
     def _enter_subscription(self) -> None:
         self.token.reset()
         self._seeds_read = False
         self._sign_in_started = False
         self._set_signed_in(False)
+        self.sign_in_name = ""
+        self._set_sign_in_error(None)
         self._set_form(SubscriptionForm.WAITING)
         self._go_to(AddSubscriptionStep.SUBSCRIPTION)
         self.changed("token_note", "sign_in_intro")

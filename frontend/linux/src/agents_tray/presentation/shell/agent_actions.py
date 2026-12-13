@@ -214,6 +214,10 @@ class AgentActions(FolderActions):
             _log.exception("accounts: could not save")
             return f"{self._texts.action_error}: {error.message}"
 
+    async def rename_main(self, machine_id: str | None, agent: AgentKind, name: str) -> str | None:
+        """The agent's main subscription on the machine under another name; the error text, or None."""
+        return await self.rename_account(machine_id, accounts.main_id_of(agent), name)
+
     async def remove_account(self, row: AccountRow) -> None:
         """Removes a subscription after asking; for a Codex or Antigravity one the answer also says whether its folder
         goes too."""

@@ -23,6 +23,15 @@ class FolderActivity(enum.StrEnum):
     STOPPED = "stopped"
 
 
+class FolderSource(enum.StrEnum):
+    """Which side of a folder mapping a synchronized change came from: this computer's folder, the copy on the
+    server, or both in the same pass."""
+
+    LOCAL = "local"
+    SERVER = "server"
+    BOTH = "both"
+
+
 class FolderConflictKind(enum.StrEnum):
     BOTH_CHANGED = "bothChanged"
     BOTH_CREATED = "bothCreated"
@@ -183,6 +192,45 @@ class FolderState:
     line_endings: LineEndingChoice = LineEndingChoice.NONE
     repository: bool = False
     exchanged_at: datetime | None = None
+    synced_at: datetime | None = None
+    synced_from: FolderSource | None = None
+    history_moved_at: datetime | None = None
+    history_moved_from: FolderSource | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MutagenSessionInfo:
+    """One of the daemon's sessions in Mutagen's own words (folders.mutagen), with the mapping it keeps in step;
+    a session no mapping owns names none."""
+
+    name: str
+    identifier: str
+    status: str
+    machine_id: str | None = None
+    local_folder: str | None = None
+    paused: bool = False
+    server_connected: bool = False
+    successful_cycles: int = 0
+    conflicts: int = 0
+    local_files: int = 0
+    local_bytes: int = 0
+    server_files: int = 0
+    server_bytes: int = 0
+    last_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MutagenInfo:
+    """Mutagen as this computer has it (folders.mutagen): its version, whether it is downloaded, its daemon and the
+    daemon's sessions."""
+
+    version: str
+    installed: bool = False
+    executable: str = ""
+    data_folder: str = ""
+    daemon_running: bool = False
+    sessions: tuple[MutagenSessionInfo, ...] = ()
+    error: str | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -329,6 +377,45 @@ register(
         Field("line_endings", "lineEndings", enum_of(LineEndingChoice)),
         Field("repository", "repository", BOOL),
         Field("exchanged_at", "exchangedAt", opt(DATETIME)),
+        Field("synced_at", "syncedAt", opt(DATETIME)),
+        Field("synced_from", "syncedFrom", opt(enum_of(FolderSource))),
+        Field("history_moved_at", "historyMovedAt", opt(DATETIME)),
+        Field("history_moved_from", "historyMovedFrom", opt(enum_of(FolderSource))),
+    ),
+)
+
+
+register(
+    MutagenSessionInfo,
+    (
+        Field("name", "name", STR),
+        Field("identifier", "identifier", STR),
+        Field("status", "status", STR),
+        Field("machine_id", "machineId", opt(STR)),
+        Field("local_folder", "localFolder", opt(STR)),
+        Field("paused", "paused", BOOL),
+        Field("server_connected", "serverConnected", BOOL),
+        Field("successful_cycles", "successfulCycles", INT),
+        Field("conflicts", "conflicts", INT),
+        Field("local_files", "localFiles", INT),
+        Field("local_bytes", "localBytes", INT),
+        Field("server_files", "serverFiles", INT),
+        Field("server_bytes", "serverBytes", INT),
+        Field("last_error", "lastError", opt(STR)),
+    ),
+)
+
+
+register(
+    MutagenInfo,
+    (
+        Field("version", "version", STR),
+        Field("installed", "installed", BOOL),
+        Field("executable", "executable", STR),
+        Field("data_folder", "dataFolder", STR),
+        Field("daemon_running", "daemonRunning", BOOL),
+        Field("sessions", "sessions", list_of(obj(MutagenSessionInfo))),
+        Field("error", "error", opt(STR)),
     ),
 )
 
