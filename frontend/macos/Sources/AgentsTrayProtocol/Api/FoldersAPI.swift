@@ -16,6 +16,12 @@ public struct FoldersAPI: Sendable {
         try await rpc.call(BackendMethod.foldersList, params: nil)
     }
 
+    /// folders.mutagen: Mutagen as this computer has it (its version, whether it is downloaded, its daemon and the
+    /// daemon's sessions); nothing is started for the answer
+    public func mutagen() async throws -> MutagenInfo {
+        try await rpc.call(BackendMethod.foldersMutagen, params: nil)
+    }
+
     /// folders.map: without `answers` the review of a new mapping (nothing stored), or the mapping when there is one;
     /// with them the mapping stored, its copy made and its first pass started
     public func map(machineId: String, folder: String, answers: FolderAnswers? = nil) async throws -> FolderMapOutcome {

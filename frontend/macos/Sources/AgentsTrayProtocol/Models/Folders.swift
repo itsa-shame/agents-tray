@@ -26,14 +26,23 @@ public struct FolderState: WireModel {
     public let lineEndings: LineEndingChoice
     /// The folder is a git repository: its history is exchanged.
     public let repository: Bool
-    /// When the history was last exchanged.
+    /// When the history was last exchanged (checked both ways), whether or not a ref moved.
     public let exchangedAt: Date?
+    /// When the files were last brought in step by a pass that moved something.
+    public let syncedAt: Date?
+    /// Which side that pass's changes came from (a deletion alone is told as this computer's).
+    public let syncedFrom: FolderSource?
+    /// When an exchange last moved a ref (a commit, a branch, a tag).
+    public let historyMovedAt: Date?
+    /// Which side's history that exchange brought to the other.
+    public let historyMovedFrom: FolderSource?
 
     public init(machineId: String, localFolder: String, serverFolder: String, activity: FolderActivity,
                 preparing: FolderPreparation? = nil, progress: FolderProgress? = nil, conflicts: [FolderConflict] = [],
                 problems: [FolderProblem] = [], gitIgnores: [String] = [], ignores: [String] = [],
                 lineEndings: LineEndingChoice = LineEndingChoice.none, repository: Bool = false,
-                exchangedAt: Date? = nil) {
+                exchangedAt: Date? = nil, syncedAt: Date? = nil, syncedFrom: FolderSource? = nil,
+                historyMovedAt: Date? = nil, historyMovedFrom: FolderSource? = nil) {
         self.machineId = machineId
         self.localFolder = localFolder
         self.serverFolder = serverFolder
@@ -47,6 +56,10 @@ public struct FolderState: WireModel {
         self.lineEndings = lineEndings
         self.repository = repository
         self.exchangedAt = exchangedAt
+        self.syncedAt = syncedAt
+        self.syncedFrom = syncedFrom
+        self.historyMovedAt = historyMovedAt
+        self.historyMovedFrom = historyMovedFrom
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -63,6 +76,10 @@ public struct FolderState: WireModel {
         case lineEndings
         case repository
         case exchangedAt
+        case syncedAt
+        case syncedFrom
+        case historyMovedAt
+        case historyMovedFrom
     }
 
     public init(from decoder: any Decoder) throws {
@@ -80,6 +97,10 @@ public struct FolderState: WireModel {
         lineEndings = try container.decode(LineEndingChoice.self, forKey: .lineEndings)
         repository = try container.decode(Bool.self, forKey: .repository)
         exchangedAt = try container.decodeIfPresent(Date.self, forKey: .exchangedAt)
+        syncedAt = try container.decodeIfPresent(Date.self, forKey: .syncedAt)
+        syncedFrom = try container.decodeIfPresent(FolderSource.self, forKey: .syncedFrom)
+        historyMovedAt = try container.decodeIfPresent(Date.self, forKey: .historyMovedAt)
+        historyMovedFrom = try container.decodeIfPresent(FolderSource.self, forKey: .historyMovedFrom)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -97,6 +118,10 @@ public struct FolderState: WireModel {
         try container.encode(lineEndings, forKey: .lineEndings)
         try container.encode(repository, forKey: .repository)
         try container.encodeIfPresent(exchangedAt, forKey: .exchangedAt)
+        try container.encodeIfPresent(syncedAt, forKey: .syncedAt)
+        try container.encodeIfPresent(syncedFrom, forKey: .syncedFrom)
+        try container.encodeIfPresent(historyMovedAt, forKey: .historyMovedAt)
+        try container.encodeIfPresent(historyMovedFrom, forKey: .historyMovedFrom)
     }
 }
 

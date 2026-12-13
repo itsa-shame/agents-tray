@@ -26,6 +26,42 @@ struct FolderTests {
         #expect(folder.exchangedAt == WireDate.parse("2026-11-17T12:03:20+00:00"))
     }
 
+    @Test func aMappingSaysWhenItsFilesAndHistoryLastMovedAndFromWhichSide() throws {
+        let folder = try read(FolderState.self, "FolderState.1.json")
+        let fresh = try read(FolderState.self, "FolderState.2.json")
+
+        #expect(folder.syncedAt == WireDate.parse("2026-11-17T12:00:20+00:00"))
+        #expect(folder.syncedFrom == .server)
+        #expect(folder.historyMovedAt == WireDate.parse("2026-11-17T10:03:20+00:00"))
+        #expect(folder.historyMovedFrom == .local)
+        #expect(try text(of: folder).contains(#""syncedFrom":"server""#))
+        #expect(fresh.syncedAt == nil)
+        #expect(fresh.syncedFrom == nil)
+        #expect(fresh.historyMovedFrom == nil)
+        #expect(!(try text(of: fresh)).contains("synced"))
+        #expect(try WireJSON.decoder().decode(FolderSource.self, from: Data(#""both""#.utf8)) == .both)
+    }
+
+    @Test func mutagenSaysWhatRunsHereAndWhichMappingASessionKeeps() throws {
+        let mutagen = try read(MutagenInfo.self, "MutagenInfo.1.json")
+
+        #expect(mutagen.version == "0.18.1")
+        #expect(mutagen.installed)
+        #expect(mutagen.daemonRunning)
+        #expect(mutagen.error == nil)
+        #expect(mutagen.sessions.map(\.status) == ["watching", "staging-beta", "halted-on-root-deletion"])
+        #expect(mutagen.sessions[0].machineId == "build-server")
+        #expect(mutagen.sessions[0].localFolder == "/home/user/Projects/site")
+        #expect(mutagen.sessions[0].successfulCycles == 42)
+        #expect(mutagen.sessions[1].serverBytes == 925_575_213)
+        #expect(mutagen.sessions[2].machineId == nil)
+        #expect(mutagen.sessions[2].paused)
+        #expect(mutagen.sessions[2].lastError == "root deleted")
+        let bare = try WireJSON.decoder().decode(MutagenInfo.self, from: Data(#"{"version":"0.18.1"}"#.utf8))
+        #expect(bare == MutagenInfo(version: "0.18.1"))
+        #expect(!(try text(of: bare)).contains("error"))
+    }
+
     @Test func aPassAndADownloadSayHowFarTheyCame() throws {
         let pass = try read(FolderState.self, "FolderState.2.json")
         let paused = try read(FolderState.self, "FolderState.3.json")
@@ -136,7 +172,8 @@ struct FolderTests {
         (BackendMethod.foldersUnmap, "folders.unmap"),
         (BackendMethod.foldersSetIgnores, "folders.setIgnores"),
         (BackendMethod.foldersResolve, "folders.resolve"),
-        (BackendMethod.foldersExchange, "folders.exchange")
+        (BackendMethod.foldersExchange, "folders.exchange"),
+        (BackendMethod.foldersMutagen, "folders.mutagen")
     ])
     func aFoldersMethodHasItsCSharpName(name: String, csharp: String) {
         #expect(name == csharp)

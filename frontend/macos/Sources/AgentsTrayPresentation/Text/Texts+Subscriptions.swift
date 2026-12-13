@@ -31,6 +31,7 @@ extension Texts {
     // The subscription.
     public var tokenOnServerNote: String { text("TokenOnServerNote") }
     public var signInIntro: String { text("SignInIntro") }
+    public var signInNameHelp: String { text("SignInNameHelp") }
     public var waitingForSignIn: String { text("WaitingForSignIn") }
     public var signedInDone: String { text("SignedInDone") }
     public var waitingForMachine: String { text("WaitingForMachine") }

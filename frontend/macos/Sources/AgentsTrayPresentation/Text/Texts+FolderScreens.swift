@@ -1,10 +1,52 @@
 import AgentsTrayProtocol
 import Foundation
 
-/// The texts of the folder screens: the Machines page's folders, a mapping's state, conflicts and problems, its own
-/// patterns, the review before a folder's first copy, sizes (docs/remote-agents/ui.md; the Windows client's
+/// The texts of the folder screens: the Folder sync page, a mapping's state, when it last moved something and from
+/// which side, conflicts and problems, its own patterns, the review before a folder's first copy, the Mutagen page,
+/// sizes (docs/remote-agents/ui.md; the Windows client's
 /// Texts.Folders.cs). The backend gives kinds and raw details; these word them.
 extension Texts {
+    public var settingsFolderSync: String { text("SettingsFolderSync") }
+    public var settingsMutagen: String { text("SettingsMutagen") }
+    public var searchWordsFolderSync: String { text("SearchWordsFolderSync") }
+    public var searchWordsMutagen: String { text("SearchWordsMutagen") }
+    public var machineFoldersLink: String { text("MachineFoldersLink") }
+    public var folderSyncNoServers: String { text("FolderSyncNoServers") }
+    public var folderSyncOpenMachines: String { text("FolderSyncOpenMachines") }
+    public var columnSynced: String { text("ColumnSynced") }
+    public var folderCopyField: String { text("FolderCopyField") }
+    public var folderFilesField: String { text("FolderFilesField") }
+    public var folderHistoryField: String { text("FolderHistoryField") }
+    public var folderLineEndingsField: String { text("FolderLineEndingsField") }
+    public var syncSourceLocal: String { text("SyncSourceLocal") }
+    public var syncSourceServer: String { text("SyncSourceServer") }
+    public var syncSourceBoth: String { text("SyncSourceBoth") }
+    public var whenAgo: String { text("WhenAgo") }
+    public var filesSynced: String { text("FilesSynced") }
+    public var filesNotSyncedYet: String { text("FilesNotSyncedYet") }
+    public var historyMoved: String { text("HistoryMoved") }
+    public var historyNothingMoved: String { text("HistoryNothingMoved") }
+    public var historyChecked: String { text("HistoryChecked") }
+    public var historyNotRepository: String { text("HistoryNotRepository") }
+    public var mutagenHelp: String { text("MutagenHelp") }
+    public var mutagenVersionField: String { text("MutagenVersionField") }
+    public var mutagenNotDownloaded: String { text("MutagenNotDownloaded") }
+    public var mutagenProgramField: String { text("MutagenProgramField") }
+    public var mutagenDataField: String { text("MutagenDataField") }
+    public var mutagenDaemonField: String { text("MutagenDaemonField") }
+    public var mutagenDaemonRunning: String { text("MutagenDaemonRunning") }
+    public var mutagenDaemonStopped: String { text("MutagenDaemonStopped") }
+    public var mutagenSessionsField: String { text("MutagenSessionsField") }
+    public var mutagenNoSessions: String { text("MutagenNoSessions") }
+    public var mutagenRefresh: String { text("MutagenRefresh") }
+    public var columnServer: String { text("ColumnServer") }
+    public var columnCycles: String { text("ColumnCycles") }
+    public var mutagenSessionPaused: String { text("MutagenSessionPaused") }
+    public var mutagenServerOff: String { text("MutagenServerOff") }
+    public var mutagenNoMapping: String { text("MutagenNoMapping") }
+    public var mutagenSideHere: String { text("MutagenSideHere") }
+    public var mutagenSideServer: String { text("MutagenSideServer") }
+    public var mutagenError: String { text("MutagenError") }
     public var machineFoldersField: String { text("MachineFoldersField") }
     public var machineFoldersHelp: String { text("MachineFoldersHelp") }
     public var columnLocalFolder: String { text("ColumnLocalFolder") }
@@ -30,7 +72,6 @@ extension Texts {
     public var progressFiles: String { text("ProgressFiles") }
     public var progressFilesSoFar: String { text("ProgressFilesSoFar") }
     public var progressBytes: String { text("ProgressBytes") }
-    public var historyExchanged: String { text("HistoryExchanged") }
     public var lineEndingsLf: String { text("LineEndingsLf") }
     public var lineEndingsCrlf: String { text("LineEndingsCrlf") }
     public var conflictsField: String { text("ConflictsField") }
@@ -93,6 +134,15 @@ extension Texts {
     public var sizeMegabytes: String { text("SizeMegabytes") }
     public var sizeGigabytes: String { text("SizeGigabytes") }
     public var installsFieldOn: String { text("InstallsFieldOn") }
+
+    /// The side a synchronized change came from: "from this computer", "from the server", "from both sides".
+    public func syncSource(_ source: FolderSource) -> String {
+        switch source {
+        case .local: syncSourceLocal
+        case .server: syncSourceServer
+        case .both: syncSourceBoth
+        }
+    }
 
     /// "1 conflict", "3 конфликта".
     public func conflictCount(_ count: Int) -> String {

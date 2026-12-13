@@ -9,10 +9,9 @@ import Testing
 @MainActor
 struct MachinesPageModelTests {
     private let actions = FakeMachineActions()
-    private let folders = FakeFolderActions()
 
     private func page() -> (MachinesPageModel, Shown) {
-        let page = MachinesPageModel(actions: actions, folders: folders, texts: .english)
+        let page = MachinesPageModel(actions: actions, texts: .english)
         let shown = Shown()
         page.showPage = { shown.pages.append(($0, $1)) }
         page.showMachines([MachineSamples.local, MachineSamples.build, MachineSamples.lab])
@@ -42,8 +41,10 @@ struct MachinesPageModelTests {
         #expect(page.canUpdate)
         page.openSubscriptions()
         page.openInstalls()
-        #expect(shown.pages.map(\.page) == [.subscriptions, .versions])
-        #expect(shown.pages.map(\.machine) == ["build-box", "build-box"])
+        page.openFolders()
+        #expect(page.foldersLink == "Folders on build box")
+        #expect(shown.pages.map(\.page) == [.subscriptions, .versions, .folderSync])
+        #expect(shown.pages.map(\.machine) == ["build-box", "build-box", "build-box"])
 
         page.select("lab")
         #expect(page.problemText != nil)
@@ -101,28 +102,6 @@ struct MachinesPageModelTests {
         #expect(!page.showsUpdate)
     }
 
-    @Test func theFoldersOfTheSelectedServerListWithTheirStateAndResolveOpensOne() {
-        let (page, _) = page()
-        page.showFolders([
-            MachineSamples.folder(.inStep),
-            MachineSamples.folder(.paused, local: "/Users/user/Projects/api", server: "/home/agents-tray/projects/api-2"),
-            MachineSamples.folder(.inStep, machineId: "lab", local: "/Users/user/Projects/docs",
-                                  server: "/home/agents-tray/projects/docs-3")
-        ])
-
-        page.showFolder(machineId: "build-box", localFolder: "/Users/user/Projects/api")
-        #expect(page.canUpdate)
-        #expect(page.canMapFolder)
-
-        #expect(page.folderRows.map(\.localFolder) == ["/Users/user/Projects/site", "/Users/user/Projects/api"])
-        #expect(page.folderRows.map(\.state) == ["in step", "paused: the server is unreachable"])
-        #expect(page.folderRows[1].isSelected)
-        #expect(page.folderRows[1].id == "folder:/Users/user/Projects/api")
-        #expect(page.folderDetails.folder?.localFolder == "/Users/user/Projects/api")
-        page.select("lab")
-        #expect(page.folderRows.map(\.localFolder) == ["/Users/user/Projects/docs"])
-        #expect(!page.canMapFolder)
-    }
 
     @Test func anOlderServerPartAsksForAnUpdateNamingBothBuilds() {
         let (page, _) = page()

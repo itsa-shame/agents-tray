@@ -110,6 +110,10 @@ public final class SettingsModel {
     // Machines (SettingsModel+Machines).
     /// Settings › Machines.
     public let machinesPage: MachinesPageModel
+    /// Settings › Machines › Folder sync.
+    public let folderSync: FolderSyncModel
+    /// Settings › Machines › Mutagen.
+    public let mutagen: MutagenModel
     /// This computer, then each stored server, as `machines.list` / `machines.changed` gave them.
     public internal(set) var allMachines: [Machine] = []
     /// The server the Subscriptions page shows; nil for this computer.
@@ -132,8 +136,11 @@ public final class SettingsModel {
         self.api = api
         nodes = SettingsTree.nodes(shortcuts: shortcuts)
         selectedPage = SettingsTree.firstPage(nodes)
-        machinesPage = MachinesPageModel(actions: machines, folders: folders, texts: .english)
+        machinesPage = MachinesPageModel(actions: machines, texts: .english)
+        folderSync = FolderSyncModel(actions: folders, texts: .english)
+        mutagen = MutagenModel(actions: folders, texts: .english)
         machinesPage.showPage = { [weak self] page, machineId in self?.showPage(page, machineId: machineId) }
+        folderSync.openMachines = { [weak self] in self?.select(.machines) }
         updateSearch()
     }
 
@@ -144,6 +151,8 @@ public final class SettingsModel {
         let shownTexts = Texts.for(state.config.language)
         if shownTexts.language != texts.language || machinesPage.texts.language != shownTexts.language {
             machinesPage.showTexts(shownTexts)
+            folderSync.showTexts(shownTexts)
+            mutagen.showTexts(shownTexts)
         }
         texts = shownTexts
         dataFolder = info.dataDir
@@ -202,6 +211,8 @@ public final class SettingsModel {
         updateNav()
         if page == .versions { refreshVersions(force: false) }
         if page == .method { refreshLaunchApps(fresh: true) }
+        if page == .folderSync { folderSync.refresh() }
+        if page == .mutagen { Task { await mutagen.read() } }
     }
 
     func updateNav() {

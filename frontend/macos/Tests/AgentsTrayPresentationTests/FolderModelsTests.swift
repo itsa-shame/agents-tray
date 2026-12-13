@@ -150,16 +150,18 @@ struct FolderModelsTests {
         #expect(actions.saved == [[".env", "*.tmp"]])
     }
 
-    @Test func theFactsNameTheCopyTheLineEndingsAndTheLastExchange() {
+    @Test func theFactsNameTheCopyTheLineEndingsAndWhatMovedLast() {
         let details = FolderDetailsModel(actions: FakeFolderActions(), texts: .english)
         let folder = FolderState(machineId: "build-box", localFolder: "/Users/user/Projects/site",
                                  serverFolder: "/home/agents-tray/projects/site-1", activity: .inStep, lineEndings: .lf,
                                  repository: true, exchangedAt: MachineSamples.now.addingTimeInterval(-120))
 
-        details.show(folder, texts: .english, now: MachineSamples.now)
+        details.show(folder, texts: .english, now: MachineSamples.now, zone: .gmt)
 
-        #expect(details.facts == "/home/agents-tray/projects/site-1\n\(Texts.english.lineEndingsLf)\n"
-            + Texts.format(Texts.english.historyExchanged, Formatting.duration(120, .english)))
+        #expect(details.serverFolder == "/home/agents-tray/projects/site-1")
+        #expect(details.lineEndingsText == "switched to LF")
+        #expect(details.filesText == "nothing has been synchronized yet")
+        #expect(details.historyText == "no branch or tag has moved yet; checked 2m ago")
         #expect(details.hasGitRules)
     }
 }

@@ -160,6 +160,9 @@ final class NoActions: CardActions, MachinesActions, FoldersActions {
     func showMenu(_ entries: [MenuEntry], window: String) {}
     func exit() {}
 
+    // The folders' screens: the Mutagen page reads nothing here (its screenshot shows made-up facts).
+    func mutagen() async throws -> MutagenInfo { MutagenInfo(version: "") }
+
     // The machines' screens.
     let progress = RunProgressFeed()
     var thisBuild: String { "0.11.0+0000000" }

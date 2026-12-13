@@ -14,7 +14,8 @@ struct AddSubscriptionModelTests {
         "installations.installMethods": #"["native","npm"]"#,
         "installations.planInstall": plan,
         "subscriptions.seedChoices": #"[{"key":"config","relativePath":"config.toml","isFolder":false}]"#,
-        "launch.install": #"{"kind":"started"}"#
+        "launch.install": #"{"kind":"started"}"#,
+        "subscriptions.rename": "{}"
     ]
 
     private let actions = RecordingActions()
@@ -22,10 +23,12 @@ struct AddSubscriptionModelTests {
     private let rpc = RecordingRpc(answers: answers)
     private let box = PasswordField()
 
-    private func wizard(_ agent: AgentKind, _ facts: MachineFacts) -> AddSubscriptionModel {
+    private func wizard(_ agent: AgentKind, _ facts: MachineFacts, rpc other: RecordingRpc? = nil)
+        -> AddSubscriptionModel
+    {
         let (machines, box) = (machines, box)
         let wizard = AddSubscriptionModel(
-            agent: agent, actions: actions, api: BackendAPI(rpc: rpc), texts: .english,
+            agent: agent, actions: actions, api: BackendAPI(rpc: other ?? rpc), texts: .english,
             newServer: { embedding in
                 let form = AddMachineModel(actions: machines, texts: .english, agentsHere: [.claude], embedding: embedding)
                 form.address = "203.0.113.10"
@@ -143,6 +146,37 @@ struct AddSubscriptionModelTests {
         #expect(wizard.closeText == Texts.english.close)
         #expect(!wizard.isBusy)
         #expect(!wizard.canSignIn)
+    }
+
+    @Test func aNameTypedForTheMainSubscriptionIsGivenBeforeTheSignInAndARefusalStopsIt() async {
+        let wizard = wizard(.codex, Self.facts(serverSignedIn: [.claude]))
+        wizard.chooseMachine("build-box")
+        wizard.next()
+        #expect(wizard.signInNameHint == "Main")
+
+        wizard.signInName = " Work "
+        wizard.signIn()
+        await settle { !actions.signIns.isEmpty }
+
+        let call = rpc.calls.first { $0.method == "subscriptions.rename" }
+        #expect(call?.params.contains(#""machineId":"build-box""#) == true)
+        #expect(call?.params.contains(#""id":"codex""#) == true)
+        #expect(call?.params.contains(#""name":"Work""#) == true)
+        #expect(actions.signIns == ["build-box|codex"])
+        #expect(wizard.signInError == nil)
+
+        let refusing = RecordingRpc(answers: ["subscriptions.rename": #"{"error":"nameTaken"}"#])
+        let refused = self.wizard(.codex, Self.facts(serverSignedIn: [.claude]), rpc: refusing)
+        refused.chooseMachine("build-box")
+        refused.next()
+        refused.signInName = "Work"
+        refused.signIn()
+        await settle { refused.signInError != nil }
+
+        #expect(refused.signInError == Texts.english.errNameTaken)
+        #expect(actions.signIns.count == 1)
+        refused.signInName = "Work 2"
+        #expect(refused.signInError == nil)
     }
 
     @Test func codexSignedInThereAddsAnotherSubscriptionWithAFolderOfItsOwn() async {

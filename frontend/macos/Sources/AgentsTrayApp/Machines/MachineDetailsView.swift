@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The selected server's details: its connection with the problem and when it is tried again, address, key, server
 /// part; Update (U11: inline, its steps under it; the prominent button while the part needs it) and Clean…; the links
-/// to its subscriptions and agents' CLIs on their pages.
+/// to its subscriptions, agents' CLIs and folders on their pages.
 struct MachineDetailsView: View {
     private static let labelWidth: CGFloat = 130
 
@@ -68,6 +68,9 @@ struct MachineDetailsView: View {
             Button(model.installsLink) { model.openInstalls() }.buttonStyle(.link)
                 .control("machine-installs", text: model.installsLink,
                          actions: ControlActions(click: { model.openInstalls() }))
+            Button(model.foldersLink) { model.openFolders() }.buttonStyle(.link)
+                .control("machine-folders", text: model.foldersLink,
+                         actions: ControlActions(click: { model.openFolders() }))
         }
     }
 }

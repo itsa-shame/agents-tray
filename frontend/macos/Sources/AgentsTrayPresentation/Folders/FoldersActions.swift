@@ -14,6 +14,9 @@ public protocol FoldersActions: AnyObject {
     func resolve(_ folder: FolderState, _ resolution: FolderResolution) async
     /// The files flushed and the history exchanged now.
     func exchange(_ folder: FolderState) async
+    /// Mutagen as this computer has it (`folders.mutagen`): its version, its daemon and the daemon's sessions; throws
+    /// when the backend could not tell.
+    func mutagen() async throws -> MutagenInfo
     /// A local folder in the Finder.
     func openFolder(_ folder: String)
 }

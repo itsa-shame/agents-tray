@@ -60,6 +60,10 @@ extension AppActions: FoldersActions {
         }
     }
 
+    func mutagen() async throws -> MutagenInfo {
+        try await backend.api.folders.mutagen()
+    }
+
     func exchange(_ folder: FolderState) async {
         await folderCall(folder) {
             _ = try await self.backend.api.folders.exchange(machineId: folder.machineId, folder: folder.localFolder)

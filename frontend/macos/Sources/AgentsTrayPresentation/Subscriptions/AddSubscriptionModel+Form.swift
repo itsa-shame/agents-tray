@@ -56,8 +56,31 @@ extension AddSubscriptionModel {
         }
     }
 
+    /// What the name field shows while it is empty: the name a main subscription starts with.
+    public var signInNameHint: String { "Main" }
+
+    /// The name first, when one is typed (a refusal stops here, shown under the field), then the sign-in's terminal.
     public func signIn() {
         guard canSignIn else { return }
+        let name = signInName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return startMainSignIn() }
+        let machine = target
+        Task { await nameThenSignIn(name, machine) }
+    }
+
+    func nameThenSignIn(_ name: String, _ machine: String?) async {
+        do {
+            let change = try await api.subscriptions.rename(machineId: machine, id: AppIds.main(agent), name: name)
+            signInError = change.error.map(texts.errorText)
+        } catch {
+            signInError = "\(texts.actionError): \(error.localizedDescription)"
+        }
+        // Refused, or the step was left while the backend saved it.
+        guard signInError == nil, machine == target, canSignIn else { return }
+        startMainSignIn()
+    }
+
+    private func startMainSignIn() {
         actions.signIn(agent, machineId: target)
         signInStarted = true
     }
@@ -72,6 +95,8 @@ extension AddSubscriptionModel {
         seedsRead = false
         signInStarted = false
         signedIn = false
+        signInName = ""
+        signInError = nil
         page = .subscription
         form = .waiting
         followForm()

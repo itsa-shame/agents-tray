@@ -131,6 +131,18 @@ struct SubscriptionPage: View {
     private var signIn: some View {
         VStack(alignment: .leading, spacing: 8) {
             HelpText(id: "add-subscription-sign-in-intro", text: model.signInIntro, color: .primary)
+            if model.canSignIn {
+                // The name the main subscription gets in the tray; empty keeps the one it has.
+                TextField(model.signInNameHint, text: $model.signInName)
+                    .textFieldStyle(.roundedBorder).frame(maxWidth: 320)
+                    .onSubmit { model.signIn() }
+                    .control("add-subscription-sign-in-name", text: model.signInName,
+                             actions: ControlActions(fill: { model.signInName = $0 }, submit: { model.signIn() }))
+                HelpText(id: "add-subscription-sign-in-name-help", text: model.texts.signInNameHelp)
+                if let error = model.signInError {
+                    HelpText(id: "add-subscription-sign-in-name-error", text: error, color: .red)
+                }
+            }
             if model.signedIn {
                 Text(model.doneText).fontWeight(.semibold).foregroundStyle(.green)
                     .control("add-subscription-signed-in", text: model.doneText)

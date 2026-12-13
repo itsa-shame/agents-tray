@@ -31,8 +31,9 @@ public struct ProblemRow: Sendable, Hashable, Identifiable {
     public var hasDetail: Bool { !detail.isEmpty }
 }
 
-/// The selected mapping under Settings › Machines' folders: its state and progress, the line endings and the last
-/// history sync; its conflicts and diverged branches with "keep this computer's" / "keep the server's"; its problems
+/// The selected mapping on Settings › Machines › Folder sync: its state and progress; its facts (the copy's path, when
+/// the files were last synchronized and from which side, when the git history last moved and from which side, the line
+/// endings); its conflicts and diverged branches with "keep this computer's" / "keep the server's"; its problems
 /// worded with their raw detail; its own patterns, editable and saved with `folders.setIgnores`, and git's rules shown;
 /// Sync now. Rebuilt from each `folders.changed`; what is being typed is kept until it is saved (the Windows client's
 /// FolderDetailsViewModel).
@@ -44,7 +45,14 @@ public final class FolderDetailsModel {
     public private(set) var status = FolderStatus("", .normal)
     /// A pass's or a download's progress as a bar, 0 to 100; nil without a known total.
     public private(set) var percent: Double?
-    public private(set) var facts = ""
+    /// The copy's folder on the server.
+    public private(set) var serverFolder = ""
+    /// When the files were last synchronized, and from which side the changes came.
+    public private(set) var filesText = ""
+    /// When branches and tags last moved and from which side, and when the history was last checked.
+    public private(set) var historyText = ""
+    /// What the review did about the line endings; "" when it did nothing.
+    public private(set) var lineEndingsText = ""
     public private(set) var conflicts: [ConflictRow] = []
     public private(set) var problems: [ProblemRow] = []
     /// The own patterns as typed, one a line.
@@ -74,7 +82,7 @@ public final class FolderDetailsModel {
     public var hasGitRules: Bool { folder?.repository == true }
 
     /// The mapping as last told (nil: none selected); typed patterns stay while they differ from the saved ones.
-    public func show(_ next: FolderState?, texts: Texts, now: Date) {
+    public func show(_ next: FolderState?, texts: Texts, now: Date, zone: TimeZone = .current) {
         let typed = next.map { incoming in
             folder.map { $0.machineId == incoming.machineId && $0.localFolder == incoming.localFolder } == true
         } == true && ignoresChanged
@@ -83,13 +91,23 @@ public final class FolderDetailsModel {
         guard let next else {
             conflicts = []
             problems = []
-            facts = ""
+            serverFolder = ""
+            filesText = ""
+            historyText = ""
+            lineEndingsText = ""
             percent = nil
             return
         }
         status = FolderStates.status(next, texts)
         percent = FolderStates.isBeforeFirstPassEnd(next) ? FolderStates.percent(next.progress) : nil
-        facts = Self.facts(next, texts, now: now)
+        serverFolder = next.serverFolder
+        filesText = FolderTimes.files(next, texts, now: now, zone: zone)
+        historyText = FolderTimes.history(next, texts, now: now, zone: zone)
+        lineEndingsText = switch next.lineEndings {
+        case .lf: texts.lineEndingsLf
+        case .crlf: texts.lineEndingsCrlf
+        default: ""
+        }
         conflicts = next.conflicts.map(conflictRow) + next.problems.filter(Self.isDivergedRef).map(divergedRow)
         problems = next.problems.filter { !Self.isDivergedRef($0) }.map {
             ProblemRow(kind: $0.kind, text: texts.folderProblemText($0),
@@ -131,15 +149,6 @@ public final class FolderDetailsModel {
 
     private static func isDivergedRef(_ problem: FolderProblem) -> Bool {
         problem.kind == .diverged && problem.ref != nil
-    }
-
-    /// The copy's path, "Line endings: …" and "history synced 2m ago", one a line.
-    private static func facts(_ folder: FolderState, _ texts: Texts, now: Date) -> String {
-        var lines = [folder.serverFolder]
-        if folder.lineEndings == .lf { lines.append(texts.lineEndingsLf) }
-        if folder.lineEndings == .crlf { lines.append(texts.lineEndingsCrlf) }
-        if let exchanged = FolderStates.exchangedText(folder, texts, now: now) { lines.append(exchanged) }
-        return lines.joined(separator: "\n")
     }
 
     private func conflictRow(_ conflict: FolderConflict) -> ConflictRow {

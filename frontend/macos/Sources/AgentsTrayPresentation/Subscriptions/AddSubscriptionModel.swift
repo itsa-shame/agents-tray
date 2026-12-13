@@ -63,6 +63,11 @@ public final class AddSubscriptionModel {
     public internal(set) var addBusy = false
     /// The sign-in was seen.
     public internal(set) var signedIn = false
+    /// The name the main subscription gets in the tray before its sign-in starts; "" keeps the one it has ("Main" on a
+    /// machine where it was never renamed).
+    public var signInName = "" { didSet { if signInName != oldValue { signInError = nil } } }
+    /// Why the name was refused (taken, too long); nil otherwise.
+    public internal(set) var signInError: String?
     var signInStarted = false
 
     let actions: any CardActions

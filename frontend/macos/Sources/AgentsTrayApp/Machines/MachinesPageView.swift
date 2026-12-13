@@ -19,7 +19,7 @@ func asyncAction(_ work: @escaping @MainActor () async -> Void) -> @MainActor ()
 }
 
 /// Settings › Machines (docs/remote-agents/ui.md, U1): the help, the machines table with its "+ − ✎", then this
-/// computer's note or the selected server's details and its folders.
+/// computer's note or the selected server's details.
 struct MachinesPageView: View {
     @Bindable var model: MachinesPageModel
 
@@ -38,8 +38,6 @@ struct MachinesPageView: View {
             table
             if model.isServerSelected {
                 MachineDetailsView(model: model)
-                Divider().padding(.vertical, 4)
-                MachineFoldersView(model: model)
             } else {
                 HelpText(id: "machine-this-computer", text: texts.thisComputerHelp)
             }

@@ -19,9 +19,8 @@ public struct MachineRow: Sendable, Hashable, Identifiable {
 /// Settings › Machines (docs/remote-agents/ui.md), like an IDE's table settings: the machines table (this computer
 /// first, each server with its address and state; "+ − ✎" add, remove and rename a server), then the selected server's
 /// details — its connection with the problem worded and when it is tried again, address, key and build, Update (inline,
-/// its steps under it) and Clean…, links to its subscriptions and agents' CLIs on their pages — and its folders
-/// (MachinesPageModel+Folders). Machines and folders come from the backend's notifications through the app (the Windows
-/// client's MachinesViewModel).
+/// its steps under it) and Clean…, and links to its subscriptions, agents' CLIs and folders on their pages. Machines
+/// come from the backend's notifications through the app (the Windows client's MachinesViewModel).
 @MainActor
 @Observable
 public final class MachinesPageModel {
@@ -35,24 +34,18 @@ public final class MachinesPageModel {
     public internal(set) var renamingId: String?
     public var renameText = ""
     public internal(set) var renameError: String?
-    /// The selected mapping's details.
-    public let folderDetails: FolderDetailsModel
 
     var selectedId: String?
     var updateMachineId: String?
-    var mappings: [FolderState] = []
-    var selectedFolder: String?
     let actions: any MachinesActions
-    let folderActions: any FoldersActions
-    /// Opens another settings page with a machine chosen on it (Subscriptions, Installations; set by the settings).
+    /// Opens another settings page with a machine chosen on it (Subscriptions, Installations, Folder sync; set by the
+    /// settings).
     @ObservationIgnored public var showPage: (SettingsPage, String?) -> Void = { _, _ in }
 
-    public init(actions: any MachinesActions, folders: any FoldersActions, texts: Texts) {
+    public init(actions: any MachinesActions, texts: Texts) {
         self.actions = actions
-        folderActions = folders
         self.texts = texts
         updateRun = RunModel(texts: texts)
-        folderDetails = FolderDetailsModel(actions: folders, texts: texts)
         actions.progress.follow(updateRun)
     }
 
@@ -104,28 +97,25 @@ public final class MachinesPageModel {
     public var hasUpdateDone: Bool { !updateDoneText.isEmpty && showsUpdate }
     public var subscriptionsLink: String { Texts.format(texts.machineSubscriptionsLink, selected.name) }
     public var installsLink: String { Texts.format(texts.machineInstallsLink, selected.name) }
+    public var foldersLink: String { Texts.format(texts.machineFoldersLink, selected.name) }
 
     /// The machines as `machines.list` / `machines.changed` gave them, this computer first.
     public func showMachines(_ next: [Machine]) {
         machines = next
         if let renaming = renamingId, !next.contains(where: { $0.id == renaming }) { cancelRename() }
-        showFolderDetails()
     }
 
     /// The page shows `machineId` (a tile's or a session's machine, a new server).
     public func select(_ machineId: String) {
         guard selectedId != machineId else { return }
         selectedId = machineId
-        selectedFolder = nil
         cancelRename()
         updatedName = nil
-        showFolderDetails()
     }
 
     public func showTexts(_ next: Texts) {
         texts = next
         updateRun.showTexts(next)
-        showFolderDetails()
     }
 
     public func add() { actions.openAddMachine() }
@@ -141,6 +131,8 @@ public final class MachinesPageModel {
     public func openSubscriptions() { showPage(.subscriptions, selected.id) }
 
     public func openInstalls() { showPage(.versions, selected.id) }
+
+    public func openFolders() { showPage(.folderSync, selected.id) }
 
     /// Esc: a rename in progress stops. True when there was one.
     @discardableResult
