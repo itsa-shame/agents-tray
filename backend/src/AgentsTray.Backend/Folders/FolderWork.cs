@@ -1,4 +1,3 @@
-using AgentsTray.Backend.Machines;
 using AgentsTray.Core.IO;
 using AgentsTray.Core.Services.FolderSync.Git;
 using AgentsTray.Core.Services.FolderSync.Models;
@@ -30,7 +29,7 @@ internal sealed partial class FolderWorker
 
             SetPreparing(FolderPreparation.Connecting, null);
             await PrepareCopyAsync().ConfigureAwait(false);
-            await CreateSessionAsync().ConfigureAwait(false);
+            await CreateSessionAsync(true).ConfigureAwait(false);
         }
         catch (MutagenException error)
         {
@@ -63,9 +62,7 @@ internal sealed partial class FolderWorker
         var (name, email) = repository ? new GitRepository(current.LocalFolder, git!).Identity() : (null, null);
         var rules = repository ? new GitIgnores(current.LocalFolder, git!).Rules() : [];
         var setup = new CopySetup(repository, current.LineEndings) { UserName = name, UserEmail = email };
-        var link = context.Router.Connected(current.MachineId);
-        var folder = await MachineRouter.OnServerAsync(link,
-            (backend, cancel) => backend.Folders.PrepareCopyAsync(CopyName, setup, cancel), MachineRouter.CallTimeout)
+        var folder = await context.Router.Server(current.MachineId).Copies.PrepareAsync(CopyName, setup)
             .ConfigureAwait(false);
         if (folder != current.ServerFolder) context.Save(Key, stored => stored with { ServerFolder = folder });
 
@@ -99,13 +96,16 @@ internal sealed partial class FolderWorker
         }).ConfigureAwait(false);
     }
 
-    private async Task CreateSessionAsync()
+    /// <param name="isNew">A new mapping's session (its first pass is told as a pass), not one made again.</param>
+    private async Task CreateSessionAsync(bool isNew)
     {
         var current = Mapping;
         IReadOnlyList<string> rules;
         lock (_gate)
         {
             rules = _gitRules;
+            // Before the session exists: a look at the daemon's list may show it before Create returns.
+            _newSession = isNew;
         }
 
         // Mutagen gets the folder's real path: a root reached through a link is not one it watches as a folder.
@@ -143,6 +143,9 @@ internal sealed partial class FolderWorker
             var result = await new HistoryExchange(git, context.Router, context.Time)
                 .RunAsync(Mapping, first, CancellationToken.None).ConfigureAwait(false);
             context.Save(Key, stored => stored with { ExchangedRefs = result.Exchanged });
+            if (result.Source is { } side)
+                context.Marks.Set(Key,
+                    mark => mark with { HistoryMovedAt = context.Time.GetUtcNow(), HistoryMovedFrom = side });
             lock (_gate)
             {
                 _history = result.Problems;
@@ -205,6 +208,10 @@ internal sealed partial class FolderWorker
         var exchanged = await new HistoryExchange(git, context.Router, context.Time)
             .ResolveAsync(Mapping, name, keep, CancellationToken.None).ConfigureAwait(false);
         context.Save(Key, stored => stored with { ExchangedRefs = exchanged });
+        // The side kept is where the history now comes from: its ref went to the other side.
+        var source = keep == FolderKeep.Local ? FolderSource.Local : FolderSource.Server;
+        context.Marks.Set(Key,
+            mark => mark with { HistoryMovedAt = context.Time.GetUtcNow(), HistoryMovedFrom = source });
         lock (_gate)
         {
             _history = _history.Where(problem => problem.Ref != name).ToList();
@@ -231,7 +238,7 @@ internal sealed partial class FolderWorker
             _session = null;
         }
 
-        await CreateSessionAsync().ConfigureAwait(false);
+        await CreateSessionAsync(false).ConfigureAwait(false);
     }
 
     /// <summary>The own session by its id, as last observed; its name before one was.</summary>

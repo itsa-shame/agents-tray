@@ -22,9 +22,8 @@ namespace AgentsTray.Remote.IntegrationTests;
 ///     arriving after its turn, then the machine removed or cleaned with every mapping.
 /// </summary>
 [Trait("Needs", "Docker")]
-[Collection(ServerCollection.Name)]
 [SupportedOSPlatform("windows")]
-public sealed class FolderSyncTests(ServerPackage package, ITestOutputHelper output)
+public sealed class FolderSyncTests(ServerPackage package, ITestOutputHelper output) : IClassFixture<ServerPackage>
 {
     /// <summary>A change here or there reaches the other side within this (Mutagen's 10 s poll of a Linux side included).</summary>
     private static readonly TimeSpan EditBound = TimeSpan.FromSeconds(20);
@@ -89,6 +88,9 @@ public sealed class FolderSyncTests(ServerPackage package, ITestOutputHelper out
         output.WriteLine($"first pass and first exchange: {watch.Elapsed.TotalSeconds:0.0} s");
 
         Assert.True(state.Repository);
+        // The first pass only copies to the new copy: it is told as this computer's, with its time.
+        var first = await site.UntilAsync(s => s.SyncedAt is not null, FolderDriver.Wait);
+        Assert.Equal(FolderSource.Local, first.SyncedFrom);
         Assert.Equal("300", (await site.OnServerAsync("find src -type f | wc -l")).Trim());
         Assert.False(await site.ServerHasAsync("bin/app.dll"));
         Assert.False(await site.ServerHasAsync(".env"));
@@ -112,6 +114,9 @@ public sealed class FolderSyncTests(ServerPackage package, ITestOutputHelper out
         var here = await FolderDriver.EventuallyAsync(() => Task.FromResult(site.Repo.Has("src/new-there.txt")), EditBound,
             "a file made there reaching here");
         output.WriteLine($"edits: here → there {there.TotalMilliseconds:0} ms, there → here {here.TotalMilliseconds:0} ms");
+        // What this computer received names the server as the source (Mutagen's staging folder here got the file).
+        var fromServer = await site.UntilAsync(s => s.SyncedFrom == FolderSource.Server, FolderDriver.Wait);
+        Assert.NotNull(fromServer.SyncedAt);
 
         await site.ExchangeAsync();
         Assert.False(site.Repo.Has("bin/linux.out"));
@@ -125,6 +130,8 @@ public sealed class FolderSyncTests(ServerPackage package, ITestOutputHelper out
         site.Repo.Write("dist/bundle.js", "built here\n");
         site.Repo.Write("src/after-rule.txt", "synchronized\n");
         await FolderDriver.EventuallyAsync(() => site.ServerHasAsync("src/after-rule.txt"), EditBound, "a file after the rule");
+        var fromHere = await site.UntilAsync(s => s.SyncedFrom == FolderSource.Local, FolderDriver.Wait);
+        Assert.True(fromHere.SyncedAt >= fromServer.SyncedAt);
         await site.ExchangeAsync();
         Assert.False(await site.ServerHasAsync("dist/bundle.js"));
     }
@@ -136,11 +143,14 @@ public sealed class FolderSyncTests(ServerPackage package, ITestOutputHelper out
         await site.ExchangeAsync();
         Assert.Equal(here, (await site.ServerGitAsync("rev-parse HEAD")).Trim());
         Assert.Empty(await site.ServerStatusAsync());
+        Assert.Equal(FolderSource.Local, (await site.UntilAsync(s => s.HistoryMovedAt is not null, FolderDriver.Wait))
+            .HistoryMovedFrom);
 
         await site.OnServerAsync("echo agent > src/agent.txt && git -c core.hooksPath=/dev/null add -A && " +
                                  "git -c core.hooksPath=/dev/null commit -q -m \"made there\"");
         await site.ExchangeAsync();
         Assert.Equal("made there", site.Repo.Git("log", "-1", "--format=%s").Trim());
+        await site.UntilAsync(s => s.HistoryMovedFrom == FolderSource.Server, FolderDriver.Wait);
         await FolderDriver.EventuallyAsync(() => Task.FromResult(site.Repo.Status().Count == 0), EditBound,
             "a clean status here after the server's commit");
         Assert.Empty(await site.ServerStatusAsync());
@@ -179,6 +189,8 @@ public sealed class FolderSyncTests(ServerPackage package, ITestOutputHelper out
 
         state = await site.ResolveAsync(new FolderResolution(FolderKeep.Local) { Ref = "refs/heads/main" });
         Assert.DoesNotContain(state.Problems, problem => problem.Kind == FolderProblemKind.Diverged);
+        // The side kept is where the history came from last: this computer's main went to the server.
+        Assert.Equal(FolderSource.Local, state.HistoryMovedFrom);
         Assert.Equal(here, (await site.ServerGitAsync("rev-parse main")).Trim());
         Assert.Contains(there, await site.ServerGitAsync("for-each-ref --format=\"%(objectname)\" refs/agents-tray/kept/"));
         // The server's commit is no longer on main; its file stays, untracked, on both sides (nothing is lost).

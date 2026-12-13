@@ -47,7 +47,11 @@ internal static class FolderSamples
             Ignores = ["!/.env.example"],
             LineEndings = LineEndingChoice.Crlf,
             Repository = true,
-            ExchangedAt = Now
+            ExchangedAt = Now,
+            SyncedAt = Now.AddMinutes(-3),
+            SyncedFrom = FolderSource.Server,
+            HistoryMovedAt = Now.AddHours(-2),
+            HistoryMovedFrom = FolderSource.Local
         },
         new(Samples.Server, "/home/user/Projects/shop-api", "/home/agents-tray/projects/shop-api-9f8e7d6c",
             FolderActivity.FirstPass)
@@ -74,6 +78,32 @@ internal static class FolderSamples
     ];
 
     public static FoldersChange Change { get; } = new(Folders);
+
+    /// <summary>Mutagen in place with its daemon: a session in step, one receiving on the server, one no mapping owns.</summary>
+    public static MutagenInfo Mutagen { get; } = new("0.18.1")
+    {
+        Installed = true,
+        Executable = "/home/user/.local/share/AgentsTray/mutagen/0.18.1/mutagen",
+        DataFolder = "/home/user/.local/share/AgentsTray/mutagen/data",
+        DaemonRunning = true,
+        Sessions =
+        [
+            new MutagenSessionInfo("agents-tray-site", "sync_GrmJ9cPQ4Tn2xVb7Lk0aWz5uYe3dHf8sRi6oMq1C", "watching")
+            {
+                MachineId = Samples.Server, LocalFolder = Site, ServerConnected = true, SuccessfulCycles = 42,
+                Conflicts = 2, LocalFiles = 1204, LocalBytes = 18_402_117, ServerFiles = 1204, ServerBytes = 18_402_117
+            },
+            new MutagenSessionInfo("agents-tray-shop-api", "sync_Xp2Lw8Qe5Rt1Yu4Io7Pa0Sd3Fg6Hj9Kz2Xc5Vb8N", "staging-beta")
+            {
+                MachineId = Samples.Server, LocalFolder = "/home/user/Projects/shop-api", ServerConnected = true,
+                LocalFiles = 30_002, LocalBytes = 1_101_000_000, ServerFiles = 6000, ServerBytes = 925_575_213
+            },
+            new MutagenSessionInfo("agents-tray-old", "sync_Aa1Bb2Cc3Dd4Ee5Ff6Gg7Hh8Ii9Jj0Kk1Ll2Mm3N", "halted-on-root-deletion")
+            {
+                Paused = true, SuccessfulCycles = 7, LastError = "root deleted"
+            }
+        ]
+    };
 
     /// <summary>A repository with git's rules, the paths git ignores now and a CRLF working tree.</summary>
     public static FolderReview Review { get; } = new(Samples.Server, Site, true)

@@ -11,8 +11,7 @@ namespace AgentsTray.Remote.IntegrationTests;
 ///     backend's API reports it.
 /// </summary>
 [Trait("Needs", "Docker")]
-[Collection(ServerCollection.Name)]
-public sealed class SetupLoginTests(ServerPackage package, ITestOutputHelper output)
+public sealed class SetupLoginTests(ServerPackage package, ITestOutputHelper output) : IClassFixture<ServerPackage>
 {
     [Fact]
     public async Task Each_login_is_told_apart_by_how_it_reaches_root_or_why_it_does_not()

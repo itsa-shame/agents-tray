@@ -1,8 +1,9 @@
-using AgentsTray.Backend.Api;
-using AgentsTray.Backend.Demo;
+using AgentsTray.Backend.Folders;
 using AgentsTray.Backend.Launch;
 using AgentsTray.Backend.Machines;
-using AgentsTray.Backend.Runners;
+using AgentsTray.Backend.Sessions;
+using AgentsTray.Backend.Demo;
+using AgentsTray.MachineHost.Runners;
 using AgentsTray.Core.Paths;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Launch.Ide;
@@ -59,8 +60,10 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
         var runners = new RunnerActions(_registry, _launches, () => StopAction.CloseTab, NullLogger<RunnerActions>.Instance);
         _serverLaunches = new ServerLaunches(router, _links, _state, _launches, new IdeLaunchPasses(_paths), _watch,
             new NoFolderSync(_state), NullLogger<ServerLaunches>.Instance);
-        _sessions = new SessionsApi(new DemoData(Host.Current, DateTimeOffset.UtcNow), _registry, runners, null!, router,
-            _links, TimeProvider.System) { Servers = _serverLaunches };
+        var local = new DemoData(Host.Current, DateTimeOffset.UtcNow);
+        _sessions = new SessionsApi(local, _registry, runners,
+            new MachineHosts(TestMachines.Scanning(local, _registry), router), router,
+            _links, TimeProvider.System, _serverLaunches);
     }
 
     public async Task InitializeAsync()
@@ -215,16 +218,15 @@ public sealed class ServerSessionsTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
-    public async Task A_server_s_backend_names_a_session_s_launch_from_the_runner_above_it()
+    public async Task A_machine_names_a_session_s_launch_from_the_runner_above_it()
     {
         var registry = new RunnerRegistry(pid => pid == 41_001 ? 500 : null);
         registry.Attach(new RpcConnection(new MemoryStream()),
             new RunnerAttach(RunnerProtocol.Version, 500, 41_001, AgentKind.Claude, "main", "/home/agents-tray/projects/x",
                 [RunnerProtocol.CanStop], DateTimeOffset.UnixEpoch, ServerLaunch: Launch));
-        var onServer = new SessionsApi(new DemoData(Host.Current, DateTimeOffset.UtcNow), registry, null!, null!,
-            new MachineRouter(() => StoredMachines.None, null), null, TimeProvider.System);
+        var onServer = TestMachines.Scanning(new DemoData(Host.Current, DateTimeOffset.UtcNow), registry);
 
-        var scan = await onServer.ScanAsync(Query);
+        var scan = await onServer.Scans.ScanAsync(Query, CancellationToken.None);
 
         Assert.Equal(Launch, scan.Sessions.Single(s => s.Pid == 41_001).Launch);
         Assert.All(scan.Sessions.Where(s => s.Pid != 41_001), session => Assert.Null(session.Launch));

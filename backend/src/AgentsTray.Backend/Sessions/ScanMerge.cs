@@ -1,4 +1,3 @@
-using AgentsTray.Backend.Machines;
 using AgentsTray.Domain.Sessions;
 
 namespace AgentsTray.Backend.Sessions;

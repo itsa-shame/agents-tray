@@ -9,18 +9,19 @@ namespace AgentsTray.Remote.IntegrationTests;
 
 /// <summary>
 ///     The Linux server part (the backend and the CLI, self-contained linux-x64, no IDE plugins: what
-///     scripts/package-linux-server.sh packs), published once for the run from this checkout, so its build is the one
+///     scripts/package-linux-server.sh packs), published once for the process from this checkout (every fixture of
+///     every class shares that publication: two at once would collide in the projects' obj folders), so its build is the one
 ///     the local side checks the hello against; and its archive, as setup sends it (executables 0755, owner 0).
 ///     <see cref="ServerArchives.Variable" /> names a folder of archives to use instead (the product reads the same
 ///     variable); the x64 one is unpacked for the tests that install it by hand.
 /// </summary>
 public sealed class ServerPackage : IAsyncLifetime
 {
-    /// <summary>The published server part, unpacked: agents-tray-cli, agents-tray-backend.</summary>
-    public string Folder { get; private set; } = "";
+    /// <summary>The published server part, unpacked: agents-tray-cli, agents-tray-server.</summary>
+    public string Folder => _published?.Folder ?? "";
 
     /// <summary>The folder of the archives (the backend's <c>server/</c>).</summary>
-    public string Archives { get; private set; } = "";
+    public string Archives => _published?.Archives ?? "";
 
     /// <summary>A folder's and an executable's mode: 0755.</summary>
     private const UnixFileMode Dir = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
@@ -29,37 +30,62 @@ public sealed class ServerPackage : IAsyncLifetime
 
     private static readonly TimeSpan PublishTimeout = TimeSpan.FromMinutes(10);
 
-    private static readonly string[] Executables = ["agents-tray-cli", "agents-tray-backend", "createdump"];
+    private static readonly string[] Executables = ["agents-tray-cli", "agents-tray-server", "createdump"];
 
-    private string? _scratch;
+    private static readonly Lock Gate = new();
+
+    /// <summary>The one publication of the process; its scratch folder goes when the process ends.</summary>
+    private static Task<Published>? _shared;
+
+    private Published? _published;
 
     public async Task InitializeAsync()
     {
-        _scratch = Path.Combine(Path.GetTempPath(), "att-server-" + Guid.NewGuid().ToString("N")[..12]);
-        var name = ServerArchives.NameOf(BackendBuild.Current.Split('+')[0], ServerArchitecture.X64);
-        if (Environment.GetEnvironmentVariable(ServerArchives.Variable) is { Length: > 0 } given)
+        Task<Published> shared;
+        lock (Gate)
         {
-            Archives = given;
-            Folder = Path.Combine(_scratch, name);
-            Directory.CreateDirectory(_scratch);
-            await using var gzip = new GZipStream(File.OpenRead(Path.Combine(given, name + ".tar.gz")),
-                CompressionMode.Decompress);
-            await TarFile.ExtractToDirectoryAsync(gzip, _scratch, false);
-            return;
+            shared = _shared ??= PublishOnceAsync();
         }
 
-        Folder = Path.Combine(_scratch, "stage", name);
-        foreach (var project in new[] { "AgentsTray.Cli", "AgentsTray.BackendHost" })
-            await PublishAsync(Path.Combine(Repository(), "backend", "src", project, project + ".csproj"), Folder);
-        Archives = Path.Combine(_scratch, "server");
-        Directory.CreateDirectory(Archives);
-        await PackAsync(Folder, name, Path.Combine(Archives, name + ".tar.gz"));
+        _published = await shared;
     }
 
     public Task DisposeAsync()
     {
-        if (_scratch is not null && Directory.Exists(_scratch)) Directory.Delete(_scratch, true);
         return Task.CompletedTask;
+    }
+
+    private static async Task<Published> PublishOnceAsync()
+    {
+        var scratch = Path.Combine(Path.GetTempPath(), "att-server-" + Guid.NewGuid().ToString("N")[..12]);
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            try
+            {
+                if (Directory.Exists(scratch)) Directory.Delete(scratch, true);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // A file still in use at the exit: the system's temp cleanup takes the folder.
+            }
+        };
+        var name = ServerArchives.NameOf(BackendBuild.Current.Split('+')[0], ServerArchitecture.X64);
+        if (Environment.GetEnvironmentVariable(ServerArchives.Variable) is { Length: > 0 } given)
+        {
+            Directory.CreateDirectory(scratch);
+            await using var gzip = new GZipStream(File.OpenRead(Path.Combine(given, name + ".tar.gz")),
+                CompressionMode.Decompress);
+            await TarFile.ExtractToDirectoryAsync(gzip, scratch, false);
+            return new Published(Path.Combine(scratch, name), given);
+        }
+
+        var folder = Path.Combine(scratch, "stage", name);
+        foreach (var project in new[] { "AgentsTray.Cli", "AgentsTray.ServerHost" })
+            await PublishAsync(Path.Combine(Repository(), "backend", "src", project, project + ".csproj"), folder);
+        var archives = Path.Combine(scratch, "server");
+        Directory.CreateDirectory(archives);
+        await PackAsync(folder, name, Path.Combine(archives, name + ".tar.gz"));
+        return new Published(folder, archives);
     }
 
     /// <summary>The folder as <c>&lt;name&gt;/…</c> in a gzipped tar: directories 0755, executables 0755, the rest 0644, owner 0.</summary>
@@ -114,6 +140,9 @@ public sealed class ServerPackage : IAsyncLifetime
         if (process.ExitCode != 0)
             throw new InvalidOperationException($"dotnet publish {project} failed ({process.ExitCode}): {await said}{await errors}");
     }
+
+    /// <summary>What one publication made: the unpacked server part and the folder of its archives.</summary>
+    private sealed record Published(string Folder, string Archives);
 
     /// <summary>The checkout this test was built from: the folder above it that holds common/Directory.Build.props.</summary>
     internal static string Repository()

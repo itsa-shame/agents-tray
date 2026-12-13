@@ -222,7 +222,7 @@ public sealed class ServerConnection : IAsyncDisposable
             _link = link;
         }
 
-        link.Backend.State.Changed += OnPublished;
+        link.Host.State.Changed += OnPublished;
         Publish(link);
         SetState(new MachineConnection(MachineConnectionState.Connected, _time.GetUtcNow()));
         _logger.LogInformation("server {Id}: connected", _server.Id);
@@ -232,7 +232,7 @@ public sealed class ServerConnection : IAsyncDisposable
         }
         finally
         {
-            link.Backend.State.Changed -= OnPublished;
+            link.Host.State.Changed -= OnPublished;
             lock (_gate)
             {
                 _link = null;
@@ -250,10 +250,10 @@ public sealed class ServerConnection : IAsyncDisposable
 
     private void Publish(ServerLink link)
     {
-        var state = link.Backend.State;
+        var state = link.Host.State.Current;
         lock (_gate)
         {
-            _data = _data.Published(state.Accounts, state.Config);
+            _data = _data.Published(state);
         }
 
         DataChanged?.Invoke(this);
@@ -265,7 +265,7 @@ public sealed class ServerConnection : IAsyncDisposable
         limit.CancelAfter(ScanTimeout);
         try
         {
-            var snapshot = await link.Backend.Sessions.ScanAsync(query, limit.Token).ConfigureAwait(false);
+            var snapshot = await link.Host.Scans.ScanAsync(query, limit.Token).ConfigureAwait(false);
             bool news;
             lock (_gate)
             {
@@ -300,7 +300,7 @@ public sealed class ServerConnection : IAsyncDisposable
         limit.CancelAfter(HistoryTimeout);
         try
         {
-            var history = await link.Backend.Sessions.HistoryAsync(excludeIds, max, limit.Token).ConfigureAwait(false);
+            var history = await link.Host.Scans.HistoryAsync(excludeIds, max, limit.Token).ConfigureAwait(false);
             lock (_gate)
             {
                 _data = _data.WithHistory(history);

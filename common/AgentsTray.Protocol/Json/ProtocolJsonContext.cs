@@ -28,6 +28,10 @@ namespace AgentsTray.Protocol.Json;
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 // The handshake, the notifications, an answer read as it is (the CLI's launch.settings).
 [JsonSerializable(typeof(BackendHello))]
+// The machine protocol (MachineProtocol): its handshake and a machine's published state.
+[JsonSerializable(typeof(MachineHello))]
+[JsonSerializable(typeof(MachineWelcome))]
+[JsonSerializable(typeof(MachineState))]
 [JsonSerializable(typeof(BackendWelcome))]
 [JsonSerializable(typeof(PublishedState))]
 [JsonSerializable(typeof(ScriptFailure))]
@@ -59,6 +63,8 @@ namespace AgentsTray.Protocol.Json;
 [JsonSerializable(typeof(MachineRunOutcome))]
 [JsonSerializable(typeof(IReadOnlyList<FolderState>))]
 [JsonSerializable(typeof(FolderState))]
+[JsonSerializable(typeof(MutagenInfo))]
+[JsonSerializable(typeof(MutagenSessionInfo))]
 [JsonSerializable(typeof(FolderMapOutcome))]
 [JsonSerializable(typeof(CopyRefs))]
 [JsonSerializable(typeof(RefMovesOutcome))]

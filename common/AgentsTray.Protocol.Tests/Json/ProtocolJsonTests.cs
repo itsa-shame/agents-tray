@@ -367,7 +367,7 @@ public class ProtocolJsonTests
         Assert.Equal("machines.progress", BackendProtocol.MachinesProgress);
         Assert.Equal("machines.changed", BackendProtocol.MachinesChanged);
         Assert.Equal("folders.changed", BackendProtocol.FoldersChanged);
-        Assert.Equal("folders.moveCopyRefs", BackendProtocol.FoldersMoveCopyRefs);
+        Assert.Equal("machine.copies.moveRefs", MachineProtocol.CopiesMoveRefs);
     }
 
     [Fact]
@@ -375,6 +375,7 @@ public class ProtocolJsonTests
     {
         Assert.All(FolderSamples.Folders, folder => Assert.Equal(folder, RoundTrip(folder)));
         Assert.Equal(FolderSamples.Folders, RoundTrip(FolderSamples.Change).Folders);
+        Assert.Equal(FolderSource.Server, RoundTrip(FolderSamples.Folders[0]).SyncedFrom);
         Assert.Equal(FolderSamples.Review, RoundTrip(FolderSamples.Review));
         Assert.Equal(FolderSamples.Answers, RoundTrip(FolderSamples.Answers));
         Assert.All(FolderSamples.Resolutions, resolution => Assert.Equal(resolution, RoundTrip(resolution)));
@@ -394,6 +395,30 @@ public class ProtocolJsonTests
         Assert.StartsWith("{\"kind\":\"folderNotMapped\"",
             JsonSerializer.Serialize<LaunchOutcome>(new LaunchOutcome.FolderNotMapped(FolderSamples.Review),
                 ProtocolJson.Options), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Mutagen_s_facts_come_back_equal_and_a_stray_session_names_no_mapping()
+    {
+        var json = JsonSerializer.Serialize(FolderSamples.Mutagen, ProtocolJson.Options);
+
+        Assert.Equal(FolderSamples.Mutagen, RoundTrip(FolderSamples.Mutagen));
+        Assert.Equal(new MutagenInfo("0.18.1"), RoundTrip(new MutagenInfo("0.18.1")));
+        Assert.Contains("\"daemonRunning\":true", json, StringComparison.Ordinal);
+        Assert.Contains("\"lastError\":\"root deleted\"", json, StringComparison.Ordinal);
+        Assert.Equal(2, json.Split("\"machineId\"").Length - 1);
+        Assert.Equal("folders.mutagen", BackendProtocol.FoldersMutagen);
+    }
+
+    [Fact]
+    public void A_folder_state_s_marks_write_the_side_in_camel_case()
+    {
+        var json = JsonSerializer.Serialize(FolderSamples.Folders[0], ProtocolJson.Options);
+
+        Assert.Contains("\"syncedFrom\":\"server\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"historyMovedFrom\":\"local\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("syncedAt", JsonSerializer.Serialize(FolderSamples.Folders[1], ProtocolJson.Options),
+            StringComparison.Ordinal);
     }
 
     [Fact]

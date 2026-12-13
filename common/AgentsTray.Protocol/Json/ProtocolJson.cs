@@ -60,7 +60,7 @@ public static class ProtocolJson
             Camel<AccountError>(), Camel<AgentKind>(), Camel<AutomationPermission>(), Camel<BackendErrorCode>(),
             Camel<ExistingInstallKind>(), Camel<FlagKind>(), Camel<FolderActivity>(), Camel<FolderConflictKind>(),
             Camel<FolderEntryKind>(), Camel<FolderKeep>(), Camel<FolderPreparation>(), Camel<FolderProblemKind>(),
-            Camel<FolderRefusal>(), Camel<LineEndingChoice>(), Camel<HistoryFolderKind>(), Camel<HotkeyAction>(),
+            Camel<FolderRefusal>(), Camel<FolderSource>(), Camel<LineEndingChoice>(), Camel<HistoryFolderKind>(), Camel<HotkeyAction>(),
             Camel<HotkeyModifiers>(), Camel<HotkeyProblem>(), Camel<InstallMethod>(), Camel<Language>(),
             Camel<LaunchAppKind>(), Camel<LaunchHelperState>(), Camel<LaunchProblemKind>(), Camel<LaunchSettlement>(),
             Camel<LimitWindow>(), Camel<MachineConnectionState>(), Camel<RootAccess>(), Camel<ServerArchitecture>(), Camel<ServerProblem>(), Camel<SessionStatus>(),

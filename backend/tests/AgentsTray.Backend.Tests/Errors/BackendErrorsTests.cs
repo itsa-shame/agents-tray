@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using AgentsTray.Backend.Errors;
+using AgentsTray.MachineHost.Errors;
 using AgentsTray.Core.Platform;
 using AgentsTray.Core.Services.Subscriptions.Models;
 using AgentsTray.Persistence;

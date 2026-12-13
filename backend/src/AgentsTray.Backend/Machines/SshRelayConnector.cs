@@ -1,32 +1,27 @@
-using AgentsTray.Client;
 using AgentsTray.Core.Services.Remote;
 using AgentsTray.Core.Services.Remote.Models;
 using AgentsTray.Core.Services.Remote.Ssh;
 using AgentsTray.Domain.Machines;
+using AgentsTray.MachineHost.Remote;
 using AgentsTray.Protocol;
-using AgentsTray.Protocol.Models;
-using AgentsTray.Protocol.Rpc;
 using Microsoft.Extensions.Logging;
 using ServerMachine = AgentsTray.Domain.Config.Machines.Machine;
 
 namespace AgentsTray.Backend.Machines;
 
 /// <summary>
-///     The channel to a server's backend (docs/remote-agents/PLAN.md, decision 6): each connection is a new
-///     <c>ssh … agents-tray-cli relay</c>, whose stdin and stdout carry the protocol, then the hello. The server's
-///     backend must speak this protocol and be of this build (the server part is updated with the tray); anything else
-///     fails as <see cref="BackendErrorCode.MachineUnavailable" /> with a <see cref="ServerConnectException" /> inside.
+///     The channel to a server's part (docs/remote-agents/PLAN.md, decision 6): each connection is a new
+///     <c>ssh … agents-tray-cli relay</c>, whose stdin and stdout carry the machine protocol, then the hello. The
+///     server's part must speak this machine protocol and be of this build (the server part is updated with the tray);
+///     anything else fails as <see cref="BackendErrorCode.MachineUnavailable" /> with a
+///     <see cref="ServerConnectException" /> inside.
 /// </summary>
-public sealed class SshRelayConnector(IRemoteService remote, ServerMachine server, ILogger logger) : IBackendConnector
+internal sealed class SshRelayConnector(IRemoteService remote, ServerMachine server, ILogger logger)
 {
-    /// <summary>What the server's backend logs as its client.</summary>
-    public const string ClientName = "agents-tray-backend over ssh";
-
-    /// <summary>The ssh login, a backend started on the server (its database made on the first start) and the hello.</summary>
+    /// <summary>The ssh login, a server part started there (its database made on the first start) and the hello.</summary>
     public static readonly TimeSpan HelloTimeout = TimeSpan.FromSeconds(30);
 
-    public async Task<(RpcConnection Connection, BackendWelcome Welcome)> ConnectAsync(RpcHandlers handlers,
-        CancellationToken cancel = default)
+    public async Task<RemoteMachineHost> ConnectAsync(CancellationToken cancel = default)
     {
         SshProcess ssh;
         try
@@ -38,54 +33,58 @@ public sealed class SshRelayConnector(IRemoteService remote, ServerMachine serve
             throw Fail(error.Failure);
         }
 
-        var connection = new RpcConnection(ssh.AsStream(), handlers);
-        connection.Start();
-        var welcome = await HelloAsync(connection, ssh, cancel).ConfigureAwait(false);
-        if (Mismatch(welcome) is { } mismatch)
+        var machine = await HelloAsync(ssh, cancel).ConfigureAwait(false);
+        if (Mismatch(machine.Protocol, machine.Build) is { } mismatch)
         {
-            await connection.DisposeAsync().ConfigureAwait(false);
+            await machine.DisposeAsync().ConfigureAwait(false);
             logger.LogWarning("server {Id}: {Problem}", server.Id, mismatch.Message);
             throw mismatch.AsBackendException();
         }
 
-        logger.LogInformation("server {Id}: connected through ssh pid {Pid} (protocol {Protocol}, build {Build})",
-            server.Id, ssh.Id, welcome.Protocol, welcome.Build ?? "?");
-        return (connection, welcome);
+        logger.LogInformation("server {Id}: connected through ssh pid {Pid} (machine protocol {Protocol}, build {Build})",
+            server.Id, ssh.Id, machine.Protocol, machine.Build);
+        return machine;
     }
 
-    /// <summary>The welcome; when the hello fails (the connection is disposed then), why ssh ended.</summary>
-    private async Task<BackendWelcome> HelloAsync(RpcConnection connection, SshProcess ssh, CancellationToken cancel)
+    /// <summary>Why a server's part is not one to talk to (another protocol or build); null when it is.</summary>
+    internal static ServerConnectException? Mismatch(int protocol, string build)
+    {
+        if (protocol != MachineProtocol.Version)
+            return new ServerConnectException(ServerProblem.OtherProtocol,
+                $"The server part speaks machine protocol {protocol}, this tray {MachineProtocol.Version}: it needs an update.");
+
+        return build != BackendBuild.Current
+            ? new ServerConnectException(ServerProblem.OtherBuild,
+                $"The server part is build {build}, this tray {BackendBuild.Current}: it needs an update.", build)
+            : null;
+    }
+
+    /// <summary>The server after its welcome; when the hello fails (the channel is closed then), why.</summary>
+    private async Task<RemoteMachineHost> HelloAsync(SshProcess ssh, CancellationToken cancel)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(HelloTimeout);
         try
         {
-            return await BackendHandshake.HelloAsync(connection, ClientName, limit.Token).ConfigureAwait(false);
+            return await RemoteMachineHost.ConnectAsync(ssh.AsStream(), limit.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
             throw Fail(ServerProblem.Unreachable,
                 $"The server did not answer within {HelloTimeout.TotalSeconds:0} s.");
         }
+        catch (BackendException error) when (error.Code != BackendErrorCode.Unavailable)
+        {
+            // Something answered the hello with an error: a server part from before the machine protocol (it spoke the
+            // clients' protocol and knows no such method), or one that cannot answer it. A machine never refuses a hello.
+            throw Fail(ServerProblem.OtherProtocol,
+                $"The server part does not answer the machine protocol ({error.Message}): it needs an update.");
+        }
         catch (BackendException)
         {
-            // The connection ended before the welcome: ssh has exited (its disposal waited for that), and says why.
+            // The channel ended before the welcome: ssh has exited (the channel's disposal waited for that), and says why.
             throw Fail(ssh.Failure(await ssh.Exited.ConfigureAwait(false)));
         }
-    }
-
-    /// <summary>Why a server's backend is not one to talk to (another protocol or build); null when it is.</summary>
-    internal static ServerConnectException? Mismatch(BackendWelcome welcome)
-    {
-        if (welcome.Protocol != BackendProtocol.Version)
-            return new ServerConnectException(ServerProblem.OtherProtocol,
-                $"The server's backend speaks protocol {welcome.Protocol}, this tray {BackendProtocol.Version}.");
-
-        return welcome.Build != BackendBuild.Current
-            ? new ServerConnectException(ServerProblem.OtherBuild,
-                $"The server part is build {welcome.Build ?? "?"}, this tray {BackendBuild.Current}: it needs an update.",
-                welcome.Build)
-            : null;
     }
 
     private BackendException Fail(SshFailure failure)

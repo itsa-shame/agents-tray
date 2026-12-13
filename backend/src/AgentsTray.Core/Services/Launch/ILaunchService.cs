@@ -12,7 +12,7 @@ namespace AgentsTray.Core.Services.Launch;
 ///     Opens terminals: an agent through the tray's CLI (<c>agents-tray-cli run</c>: new, resumed, signing in), Claude's
 ///     <c>setup-token</c>, and the CLI's tool windows (install, switch, uninstall). Nothing is waited for.
 /// </summary>
-public interface ILaunchService
+public interface ILaunchService : IRunnerDesktop
 {
     /// <summary>
     ///     macOS: osascript, which asks Terminal to run the command, ended with an error (the Automation permission
@@ -61,29 +61,11 @@ public interface ILaunchService
     /// <summary>The folder in the system's file manager.</summary>
     LaunchOutcome OpenFolder(string folder);
 
-    /// <summary>
-    ///     macOS: closes the Terminal window of the tab on <paramref name="tty" /> once nothing runs in it (an agent's run
-    ///     ended with 0); Terminal's default profile would keep it. Elsewhere the terminal closes on its own: nothing.
-    /// </summary>
-    void CloseTerminalWhenDone(string tty);
-
     /// <summary>The Linux terminal agents start in while none is set: what an empty terminal field picks.</summary>
     string AutomaticTerminal();
 
     /// <summary>The launch methods this machine has; <paramref name="fresh" /> scans again whatever the last scan's age.</summary>
     LaunchAppsSnapshot Apps(bool fresh);
-
-    /// <summary>
-    ///     The terminal of an IDE launch shown by its helper, and the IDE's window of its folder brought forward by the
-    ///     IDE's launcher (when this backend made the launch); false when no attached helper runs it.
-    /// </summary>
-    Task<bool> FocusInIdeAsync(string launchId);
-
-    /// <summary>
-    ///     The helper of an IDE launch asked to close its tab and the window that holds it (a Stop with "close the
-    ///     window" chosen); false when no attached helper runs it.
-    /// </summary>
-    Task<bool> CloseInIdeAsync(string launchId);
 
     /// <summary>The tray's helper installed into the IDE <paramref name="appId" />.</summary>
     HelperInstallOutcome InstallHelper(string appId);

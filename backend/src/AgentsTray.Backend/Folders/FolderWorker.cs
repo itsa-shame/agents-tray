@@ -83,6 +83,9 @@ internal sealed partial class FolderWorker(FolderContext context, FolderMapping 
     private FolderPreparation _preparing = FolderPreparation.Connecting;
     private bool? _repository;
     private DateTimeOffset _retryAt = DateTimeOffset.MinValue;
+    private bool _newSession;
+    private SyncPasses _passes = new();
+    private string _passesOf = "";
     private MutagenSession? _session;
     private FolderProblem? _setup;
     private Task _work = Task.CompletedTask;
@@ -90,12 +93,29 @@ internal sealed partial class FolderWorker(FolderContext context, FolderMapping 
     /// <summary>The session as the daemon's last list showed it (null: there is none), and whether the server is connected.</summary>
     public void Observe(MutagenSession? session, bool connected)
     {
+        FolderSource? source = null;
         lock (_gate)
         {
             _session = session;
             _connected = connected;
             GuardFirstPass(session);
+            if (session is not null)
+            {
+                // A session made again counts its cycles from none: its passes are followed from the start. A new
+                // mapping's first pass counts even when it ended before this look.
+                if (_passesOf != session.Identifier)
+                {
+                    _passes = new SyncPasses(_newSession);
+                    _newSession = false;
+                    _passesOf = session.Identifier;
+                }
+
+                source = _passes.Observe(session, context.Host.TakeReceived(session.Identifier));
+            }
         }
+
+        if (source is { } side)
+            context.Marks.Set(Key, mark => mark with { SyncedAt = context.Time.GetUtcNow(), SyncedFrom = side });
     }
 
     /// <summary>
@@ -183,6 +203,7 @@ internal sealed partial class FolderWorker(FolderContext context, FolderMapping 
         lock (_gate)
         {
             var current = Mapping;
+            var mark = context.Marks.Of(Key);
             var problems = new List<FolderProblem>();
             if (_guard is not null) problems.Add(_guard);
             if (_setup is not null) problems.Add(_setup);
@@ -218,7 +239,11 @@ internal sealed partial class FolderWorker(FolderContext context, FolderMapping 
                 Ignores = current.Ignores,
                 LineEndings = current.LineEndings,
                 Repository = _repository == true,
-                ExchangedAt = _exchangedAt
+                ExchangedAt = _exchangedAt,
+                SyncedAt = mark.SyncedAt,
+                SyncedFrom = mark.SyncedFrom,
+                HistoryMovedAt = mark.HistoryMovedAt,
+                HistoryMovedFrom = mark.HistoryMovedFrom
             };
         }
     }

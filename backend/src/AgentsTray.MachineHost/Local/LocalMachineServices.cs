@@ -1,0 +1,130 @@
+using AgentsTray.Core.Paths;
+using AgentsTray.Core.Platform;
+using AgentsTray.Core.Processes;
+using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.FolderSync.Copies;
+using AgentsTray.Core.Services.FolderSync.Git;
+using AgentsTray.Core.Services.Installations;
+using AgentsTray.Core.Services.Installations.Feeds;
+using AgentsTray.Core.Services.Launch;
+using AgentsTray.Core.Services.Launch.Commands;
+using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Core.Services.ServerSessions;
+using AgentsTray.Core.Services.Sessions;
+using AgentsTray.Core.Services.Sessions.Models;
+using AgentsTray.Core.Services.Sessions.Processes;
+using AgentsTray.Core.Services.Settings;
+using AgentsTray.Core.Services.Settings.State;
+using AgentsTray.Core.Services.Subscriptions;
+using AgentsTray.Core.Services.Subscriptions.Protection;
+using AgentsTray.Domain.Accounts;
+using AgentsTray.MachineHost.Runners;
+using AgentsTray.MachineHost.Sessions;
+using AgentsTray.MachineHost.State;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+
+namespace AgentsTray.MachineHost.Local;
+
+/// <summary>
+///     One machine's side in a service collection: the state, Core's services over it, and the local side of the machine
+///     contract (<see cref="IMachineHost" />), each made once. The host registers its <see cref="ILoggerFactory" /> and,
+///     before this, what differs where it runs; what it left out gets the default here:
+///     <list type="bullet">
+///         <item><see cref="OpenedState" />: the saved state of the user's data folder;</item>
+///         <item><c>Func&lt;ITokenProtector&gt;</c>: this host's key ring (a server: its key file);</item>
+///         <item><see cref="IHttpText" />: the network (a server without OpenSSL: a refusal);</item>
+///         <item><see cref="IInstallationService" /> and <see cref="ISessionSource" />: the machine's own (a screenshot
+///         run: made-up ones);</item>
+///         <item><see cref="IRunnerDesktop" />: none (a desktop: its launch service).</item>
+///     </list>
+/// </summary>
+public static class LocalMachineServices
+{
+    public static IServiceCollection AddLocalMachine(this IServiceCollection services, LocalMachineOptions options)
+    {
+        services.AddSingleton(options);
+        services.TryAddSingleton(typeof(ILogger<>), typeof(Logger<>));
+        services.TryAddSingleton(sp => OpenedState.OpenSaved(sp.GetRequiredService<ILogger<OpenedState>>()));
+        services.TryAddSingleton(sp => sp.GetRequiredService<OpenedState>().State);
+        services.TryAddSingleton<IAgentsService>(_ => AgentsService.Default());
+        services.TryAddSingleton(_ => new TrayCli(options.Os, options.CliPath));
+
+        services.TryAddSingleton<SettingsService>();
+        services.TryAddSingleton<ISettingsService>(sp => sp.GetRequiredService<SettingsService>());
+        services.TryAddSingleton<Func<ITokenProtector>>(_ => TokenProtectors.ForCurrentHost);
+        services.TryAddSingleton<ISubscriptionsService>(sp => new SubscriptionsService(
+            sp.GetRequiredService<IAgentsService>(), sp.GetRequiredService<AppState>(),
+            sp.GetRequiredService<Func<ITokenProtector>>(), sp.GetRequiredService<TrayCli>(),
+            sp.GetRequiredService<ILogger<SubscriptionsService>>()));
+        services.TryAddSingleton<IHttpText, HttpText>();
+        services.TryAddSingleton<IInstallationService>(sp =>
+        {
+            var state = sp.GetRequiredService<AppState>();
+            return new InstallationService(sp.GetRequiredService<IAgentsService>(), state.Paths,
+                () => state.Accounts.Accounts, sp.GetRequiredService<IHttpText>());
+        });
+        services.TryAddSingleton<ISessionSource>(sp => LiveSessions(sp, options.Os));
+
+        services.TryAddSingleton(_ => new RunnerRegistry(ProcessInspectors.For(options.Os).ParentId));
+        services.TryAddSingleton<IRunnerDesktop, NoRunnerDesktop>();
+        services.TryAddSingleton(sp =>
+        {
+            var state = sp.GetRequiredService<AppState>();
+            return new RunnerActions(sp.GetRequiredService<RunnerRegistry>(), sp.GetRequiredService<IRunnerDesktop>(),
+                () => state.Config.StopAction, sp.GetRequiredService<ILogger<RunnerActions>>());
+        });
+        services.TryAddSingleton(sp => new SessionStopper(options.Os, sp.GetRequiredService<RunnerActions>(),
+            sp.GetRequiredService<ILogger<SessionStopper>>()));
+        services.TryAddSingleton(sp => Commands(sp, options));
+        services.TryAddSingleton(sp => new Lazy<ServerCopies>(() => Copies(sp.GetRequiredService<AppState>().Paths)));
+
+        services.TryAddSingleton<IMachineState, LocalMachineState>();
+        services.TryAddSingleton<IMachineScans, LocalMachineScans>();
+        services.TryAddSingleton<IMachineSessions, LocalMachineSessions>();
+        services.TryAddSingleton<IMachineSubscriptions, LocalMachineSubscriptions>();
+        services.TryAddSingleton<IMachineInstallations, LocalMachineInstallations>();
+        services.TryAddSingleton<IMachineSettings, LocalMachineSettings>();
+        services.TryAddSingleton<IMachineCommands, LocalMachineCommands>();
+        services.TryAddSingleton<IMachineCopies, LocalMachineCopies>();
+        services.TryAddSingleton<IMachineHost, LocalMachineHost>();
+        return services;
+    }
+
+    /// <summary>
+    ///     The live files: the subscription folders follow the subscriptions as they change, and an agent the newest
+    ///     install scan found counts as installed too.
+    /// </summary>
+    private static LiveSessionSource LiveSessions(IServiceProvider services, HostOs os)
+    {
+        var agents = services.GetRequiredService<IAgentsService>();
+        var installations = services.GetRequiredService<IInstallationService>();
+        var sources = SessionSources.For(services.GetRequiredService<AppState>().Paths, os,
+            services.GetRequiredService<ISubscriptionsService>().FoldersOf);
+        var sessions = new SessionsService(agents, sources,
+            agent => agents.Find(agent).FindExecutable() is not null || installations.Last?.For(agent).IsEmpty == false,
+            services.GetRequiredService<ILogger<SessionsService>>());
+        return new LiveSessionSource(sessions,
+            new HistoryService(sessions, services.GetRequiredService<ILogger<HistoryService>>()), agents.Claude.Paths);
+    }
+
+    /// <summary>What this machine's terminals would run, with the variables the options name.</summary>
+    private static MachineCommands Commands(IServiceProvider services, LocalMachineOptions options)
+    {
+        var state = services.GetRequiredService<AppState>();
+        var home = Host.HomeDirectory();
+        return new MachineCommands(services.GetRequiredService<IAgentsService>(), () => state.Config.Versions,
+            services.GetRequiredService<TrayCli>(), home, MachineCommands.UserEnvironmentOf(options.Os, home),
+            options.TerminalEnvironment);
+    }
+
+    /// <summary>The copies of another computer's folders: git here, no hooks, the copies' folder in the home folder.</summary>
+    private static ServerCopies Copies(AppPaths paths)
+    {
+        var git = new GitRunner(GitExecutable.Find() ?? "git", Path.Combine(paths.FoldersDir, "no-hooks"),
+            limit => new ProcessCommandRunner(limit), new Dictionary<string, string?>());
+        return new ServerCopies(new ServerProjects(Host.HomeDirectory()), git, Path.Combine(paths.FoldersDir, "aside"),
+            TimeProvider.System);
+    }
+}

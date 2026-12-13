@@ -23,6 +23,7 @@
     <Folder Name="/backend/">
         <Project Path="../backend/src/AgentsTray.Backend/AgentsTray.Backend.csproj" />
         <Project Path="../backend/src/AgentsTray.BackendHost/AgentsTray.BackendHost.csproj" />
+        <Project Path="../backend/src/AgentsTray.MachineHost/AgentsTray.MachineHost.csproj" />
         <Project Path="../backend/src/AgentsTray.Cli/AgentsTray.Cli.csproj" />
         <Project Path="../backend/src/AgentsTray.Core/AgentsTray.Core.csproj" />
         <Project Path="../backend/src/AgentsTray.Domain/AgentsTray.Domain.csproj" />

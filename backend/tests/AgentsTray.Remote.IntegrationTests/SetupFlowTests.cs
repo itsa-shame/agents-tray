@@ -13,8 +13,7 @@ namespace AgentsTray.Remote.IntegrationTests;
 ///     login afterwards.
 /// </summary>
 [Trait("Needs", "Docker")]
-[Collection(ServerCollection.Name)]
-public sealed class SetupFlowTests(ServerPackage package, ITestOutputHelper output)
+public sealed class SetupFlowTests(ServerPackage package, ITestOutputHelper output) : IClassFixture<ServerPackage>
 {
     private const string Home = "/home/agents-tray";
 

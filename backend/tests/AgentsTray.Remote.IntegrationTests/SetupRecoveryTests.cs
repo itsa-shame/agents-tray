@@ -15,8 +15,7 @@ namespace AgentsTray.Remote.IntegrationTests;
 ///     was before.
 /// </summary>
 [Trait("Needs", "Docker")]
-[Collection(ServerCollection.Name)]
-public sealed class SetupRecoveryTests(ServerPackage package, ITestOutputHelper output)
+public sealed class SetupRecoveryTests(ServerPackage package, ITestOutputHelper output) : IClassFixture<ServerPackage>
 {
     /// <summary>The variable that lets the vendors' installers run (about 1.1 GB of downloads): 1 to run them.</summary>
     public const string AgentsVariable = "AGENTS_TRAY_TEST_AGENTS";

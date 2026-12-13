@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Builds the server part of Agents tray for Linux (docs/remote-agents/PLAN.md, decision 5):
-# agents-tray-server-<version>-linux-<arch>.tar.gz with agents-tray-cli and agents-tray-backend, self-contained (the
+# agents-tray-server-<version>-linux-<arch>.tar.gz with agents-tray-cli and agents-tray-server, self-contained (the
 # server needs no .NET; Debian 12+ / Ubuntu 22.04+, glibc 2.34), in a folder of that name: no client, no desktop entry,
 # no IDE plugins. On a server it belongs to the service user, one folder per build under ~/.local/lib/agents-tray/
-# with `current` pointing at the one in use; the backend runs there in server mode, started by `agents-tray-cli relay`
+# with `current` pointing at the one in use; agents-tray-server runs there, started by `agents-tray-cli relay`
 # (docs/protocol/relay.md). The tray's setup sends it through ssh and installs it (docs/remote-agents/PLAN.md, R3).
 # Every package of the tray carries both architectures' archives (decision 23: server/ beside the backend; in the macOS
 # bundle Contents/Resources/server): the publish and package scripts of each OS call this script, from the same checkout
@@ -44,14 +44,14 @@ fi
 name="agents-tray-server-$version-linux-$arch"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
-for project in AgentsTray.Cli AgentsTray.BackendHost; do
+for project in AgentsTray.Cli AgentsTray.ServerHost; do
   dotnet publish "$repo/backend/src/$project/$project.csproj" -c Release -r "linux-$arch" --self-contained true \
     -p:IdePlugins=false ${build_args[@]+"${build_args[@]}"} -o "$stage/$name" --nologo -v quiet
 done
 
 mkdir -p "$out"
 archive="$out/$name.tar.gz"
-executables=(agents-tray-cli agents-tray-backend createdump)
+executables=(agents-tray-cli agents-tray-server createdump)
 present=()
 for file in "${executables[@]}"; do [[ -f "$stage/$name/$file" ]] && present+=("$name/$file"); done
 if tar --version 2>/dev/null | grep -q 'GNU tar'; then

@@ -4,18 +4,14 @@ using AgentsTray.Protocol;
 namespace AgentsTray.Backend.Machines;
 
 /// <summary>
-///     Where a call naming a machine goes (protocol 4, docs/protocol/README.md, Machines): this computer's calls run here;
-///     a stored server's go to that server's backend through its link, with a time limit, and come back with the server's
-///     typed error (a lost link or no answer in time is <see cref="BackendErrorCode.MachineUnavailable" />); a server that
+///     Which machine an id names (protocol 4, docs/protocol/README.md, Machines): this computer, a stored server with its
+///     link while it is connected (<see cref="Server" />: its calls go to the server's part), or nothing: a server that
 ///     is not connected, and an id that names no machine, are refused with
-///     <see cref="BackendErrorCode.MachineUnavailable" /> before anything runs. Nothing meant for a server is ever done here.
+///     <see cref="BackendErrorCode.MachineUnavailable" /> before anything runs.
 /// </summary>
 /// <param name="links">The servers' links; null where there are none (a server's own backend, a screenshot run).</param>
-public sealed class MachineRouter(Func<StoredMachines> machines, MachineLinks? links)
+internal sealed class MachineRouter(Func<StoredMachines> machines, MachineLinks? links)
 {
-    /// <summary>How long a call to a server's backend may take (a version list's download included).</summary>
-    public static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(60);
-
     public static bool IsLocal(string? machineId)
     {
         return MachineIds.IsLocal(machineId);
@@ -40,62 +36,10 @@ public sealed class MachineRouter(Func<StoredMachines> machines, MachineLinks? l
                    $"The server \"{machines().Find(machineId)?.Name ?? machineId}\" is not connected.");
     }
 
-    /// <summary>The call on this computer, or the same call on the server's backend.</summary>
-    public Task<T> Route<T>(string? machineId, Func<Task<T>> local, Func<IBackend, CancellationToken, Task<T>> server,
-        TimeSpan? timeout = null)
+    /// <summary>The server as a machine, on the link it has now.</summary>
+    /// <exception cref="BackendException"><see cref="BackendErrorCode.MachineUnavailable" />: not connected, or no such server.</exception>
+    public ServerMachineHost Server(string machineId)
     {
-        if (IsLocal(machineId)) return local();
-
-        ServerLink link;
-        try
-        {
-            link = Connected(machineId!);
-        }
-        catch (BackendException refused)
-        {
-            return Task.FromException<T>(refused);
-        }
-
-        return OnServerAsync(link, server, timeout ?? CallTimeout);
-    }
-
-    /// <inheritdoc cref="Route{T}" />
-    public Task Route(string? machineId, Func<Task> local, Func<IBackend, CancellationToken, Task> server,
-        TimeSpan? timeout = null)
-    {
-        return Route<bool>(machineId, async () =>
-        {
-            await local().ConfigureAwait(false);
-            return true;
-        }, async (backend, cancel) =>
-        {
-            await server(backend, cancel).ConfigureAwait(false);
-            return true;
-        }, timeout);
-    }
-
-    /// <summary>
-    ///     A call on a server's backend: its own failures as they are; no answer in time, or a link lost meanwhile, as
-    ///     <see cref="BackendErrorCode.MachineUnavailable" />.
-    /// </summary>
-    public static async Task<T> OnServerAsync<T>(ServerLink link, Func<IBackend, CancellationToken, Task<T>> call,
-        TimeSpan timeout)
-    {
-        using var limit = new CancellationTokenSource(timeout);
-        var name = link.Machine.Name;
-        try
-        {
-            return await call(link.Backend, limit.Token).WaitAsync(limit.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (limit.IsCancellationRequested)
-        {
-            throw new BackendException(BackendErrorCode.MachineUnavailable,
-                $"The server \"{name}\" did not answer within {timeout.TotalSeconds:0} s.");
-        }
-        catch (BackendException lost) when (lost.Code == BackendErrorCode.Unavailable)
-        {
-            throw new BackendException(BackendErrorCode.MachineUnavailable,
-                $"The connection to the server \"{name}\" was lost.", lost);
-        }
+        return new ServerMachineHost(Connected(machineId));
     }
 }

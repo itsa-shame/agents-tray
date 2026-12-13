@@ -1,3 +1,5 @@
+using AgentsTray.Backend.Launch;
+using AgentsTray.MachineHost.Runners;
 using System.Collections.Concurrent;
 using System.Text.Json;
 using AgentsTray.Protocol;
@@ -14,15 +16,14 @@ namespace AgentsTray.Backend.Rpc;
 ///     change of the state and osascript's late failures go to every client. It counts its clients, so the process can
 ///     end when none is left (<see cref="IdleSince" />), and ends at once when one asks (<see cref="ExitRequested" />).
 ///     A runner (the CLI's <c>run</c>, <see cref="RunnerProtocol" />) that attaches on a connection is no client: it is kept
-///     in <see cref="LocalBackend.Runners" /> while its connection is open and hears no notification; it keeps a desktop's
-///     backend from ending only in server mode (<see cref="BackendMode.Server" />, where the agents' sessions outlive the
-///     connections), which also logs every refused call.
+///     in <see cref="LocalBackend.Runners" /> while its connection is open, hears no notification and keeps no idle
+///     backend alive.
 /// </summary>
 public sealed class BackendServer : IAsyncDisposable
 {
     /// <summary>
-    ///     When the last client went (or the server started without one); null while any is connected. In server mode a
-    ///     runner counts as company too: null while a client or a runner is attached.
+    ///     When the last client went (or the server started without one) and no setup, update or clean goes on; null while
+    ///     a client is connected or such a run goes on.
     /// </summary>
     public DateTime? IdleSince
     {
@@ -30,12 +31,13 @@ public sealed class BackendServer : IAsyncDisposable
         {
             lock (_gate)
             {
-                if (_backend.Mode != BackendMode.Server) return DesktopIdleSince();
-
-                return _connections.IsEmpty && _backend.Runners.Count == 0 ? _companyIdleSince : null;
+                return DesktopIdle(!_connections.IsEmpty, _idleSince, _backend.WorkIdleSince);
             }
         }
     }
+
+    /// <summary>Whether a client ever connected (also one that is gone again).</summary>
+    public bool HadClient => Volatile.Read(ref _hadClient);
 
     /// <summary>Ends when a client asked the backend to exit.</summary>
     public Task ExitRequested => _exit.Task;
@@ -46,17 +48,17 @@ public sealed class BackendServer : IAsyncDisposable
     private readonly Lock _gate = new();
     private readonly ILocalListener _listener;
     private readonly ILogger<BackendServer> _logger;
-    private readonly BackendMethods _methods;
+    private readonly RpcEndpoints _methods;
     private readonly CancellationTokenSource _stop = new();
+    private bool _hadClient;
     private DateTime _idleSince = DateTime.UtcNow;
-    private DateTime _companyIdleSince = DateTime.UtcNow;
 
     public BackendServer(LocalBackend backend, ILocalListener listener, ILogger<BackendServer> logger)
     {
         _backend = backend;
         _listener = listener;
         _logger = logger;
-        _methods = new BackendMethods(backend);
+        _methods = backend.Endpoints;
         backend.State.Changed += (_, _) => Broadcast(BackendProtocol.StateChanged, Published());
         backend.Launch.ScriptFailed += (_, failure) => Broadcast(BackendProtocol.ScriptFailed, failure);
         backend.Launch.HelperSilent += (_, silence) => Broadcast(BackendProtocol.HelperSilent, silence);
@@ -64,15 +66,6 @@ public sealed class BackendServer : IAsyncDisposable
         backend.Machines.Progress += (_, progress) => Broadcast(BackendProtocol.MachinesProgress, progress);
         backend.Machines.Changed += (_, change) => Broadcast(BackendProtocol.MachinesChanged, change);
         backend.Folders.Changed += (_, change) => Broadcast(BackendProtocol.FoldersChanged, change);
-    }
-
-    /// <summary>
-    ///     A desktop's: no client, and no setup, update or clean going on (docs/remote-agents/PLAN.md, R3: a client that
-    ///     quits mid-run must not end the run); then since the later of the two ended. Call under the gate.
-    /// </summary>
-    private DateTime? DesktopIdleSince()
-    {
-        return DesktopIdle(!_connections.IsEmpty, _idleSince, _backend.WorkIdleSince);
     }
 
     /// <param name=connected>Whether a client is connected.</param>
@@ -124,12 +117,12 @@ public sealed class BackendServer : IAsyncDisposable
         {
             Request = (method, parameters, cancel) => Handle(connection!, method, parameters, cancel),
             Notification = (method, parameters) => Notified(connection!, method, parameters),
-            Error = (method, error) => _logger.LogError(error, "backend: {Method} failed", method),
-            Refused = _backend.Mode == BackendMode.Server ? LogRefusal : null
+            Error = (method, error) => _logger.LogError(error, "backend: {Method} failed", method)
         });
         lock (_gate)
         {
             _connections[connection] = "?";
+            _hadClient = true;
         }
 
         _ = connection.Completion.ContinueWith(_ => Forget(connection), TaskScheduler.Default);
@@ -187,11 +180,7 @@ public sealed class BackendServer : IAsyncDisposable
         var welcome = _backend.IdeHelpers.Attach(connection, attach);
         lock (_gate)
         {
-            if (_connections.TryRemove(connection, out _) && _connections.IsEmpty)
-            {
-                _idleSince = DateTime.UtcNow;
-                if (_backend.Runners.Count == 0) _companyIdleSince = _idleSince;
-            }
+            if (_connections.TryRemove(connection, out _) && _connections.IsEmpty) _idleSince = DateTime.UtcNow;
         }
 
         return JsonSerializer.SerializeToElement(welcome, ProtocolJson.Info<IdeWelcome>());
@@ -245,14 +234,7 @@ public sealed class BackendServer : IAsyncDisposable
                     runner.Agent, runner.AgentPid);
             }
 
-            if (_connections.IsEmpty && _backend.Runners.Count == 0) _companyIdleSince = DateTime.UtcNow;
         }
-    }
-
-    /// <summary>Server mode: a call answered with a refusal leaves a line in the log (its message holds no secret).</summary>
-    private void LogRefusal(string method, BackendException refusal)
-    {
-        _logger.LogWarning("backend: {Method} refused ({Kind}): {Message}", method, refusal.Code, refusal.Message);
     }
 
     private PublishedState Published()

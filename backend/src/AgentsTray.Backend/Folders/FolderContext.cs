@@ -9,12 +9,13 @@ using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Backend.Folders;
 
-/// <summary>What the folder mappings' workers share: the settings, the servers, Mutagen, git, the clock.</summary>
+/// <summary>What the folder mappings' workers share: the settings, the servers, Mutagen, the marks, git, the clock.</summary>
 internal sealed record FolderContext(
     AppState State,
     MachineRouter Router,
     MachineLinks Links,
     MutagenHost Host,
+    FolderMarks Marks,
     AppPaths Paths,
     HostOs Os,
     TimeProvider Time,

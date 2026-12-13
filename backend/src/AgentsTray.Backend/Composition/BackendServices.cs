@@ -1,0 +1,152 @@
+using AgentsTray.Backend.Demo;
+using AgentsTray.Backend.Folders;
+using AgentsTray.Backend.Ide;
+using AgentsTray.Backend.Installations;
+using AgentsTray.Backend.Launch;
+using AgentsTray.Backend.Machines;
+using AgentsTray.Backend.Sessions;
+using AgentsTray.Backend.Settings;
+using AgentsTray.Backend.State;
+using AgentsTray.Backend.Subscriptions;
+using AgentsTray.Core.Platform;
+using AgentsTray.Core.Processes;
+using AgentsTray.Core.Services.Agents;
+using AgentsTray.Core.Services.Launch;
+using AgentsTray.Core.Services.Launch.Apps;
+using AgentsTray.Core.Services.Launch.Helpers;
+using AgentsTray.Core.Services.Launch.Ide;
+using AgentsTray.Core.Services.Launch.Models;
+using AgentsTray.Core.Services.Launch.Terminals;
+using AgentsTray.Core.Services.Remote;
+using AgentsTray.Core.Services.ServerSetup;
+using AgentsTray.Core.Services.Settings;
+using AgentsTray.Core.Services.Settings.State;
+using AgentsTray.Core.Services.Subscriptions;
+using AgentsTray.MachineHost.Hosting;
+using AgentsTray.MachineHost.Local;
+using AgentsTray.MachineHost.Runners;
+using AgentsTray.MachineHost.Sessions;
+using AgentsTray.MachineHost.State;
+using AgentsTray.Protocol;
+using AgentsTray.Protocol.Api;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace AgentsTray.Backend.Composition;
+
+/// <summary>
+///     The backend in a service collection, each part made once: this computer's machine
+///     (<see cref="LocalMachineServices" />), the launch service and what it opens terminals with, the SSH layer, the
+///     published state and one API class per API of the protocol. The links to servers, setting one up and the folder
+///     mappings come with <see cref="ServerLinkServices" />; a screenshot run has <see cref="DemoServices" /> instead and
+///     none of those, so what an API takes of them is null there.
+/// </summary>
+internal static class BackendServices
+{
+    /// <summary>A VS Code build's --install-extension starts the build's Node first: give it time.</summary>
+    private static readonly TimeSpan HelperInstallTimeout = TimeSpan.FromSeconds(90);
+
+    /// <summary>How long a host-key read's ssh may take, its connect timeout included.</summary>
+    private static readonly TimeSpan KeyScanTimeout = TimeSpan.FromSeconds(15);
+
+    public static IServiceCollection AddBackend(this IServiceCollection services, BackendOptions options,
+        ILoggerFactory loggers)
+    {
+        services.AddSingleton(options);
+        services.AddSingleton(loggers);
+        if (options.Demo)
+        {
+            services.AddDemo(options);
+        }
+        else
+        {
+            services.AddSingleton(sp =>
+                OpenedState.OpenSaved(sp.GetRequiredService<ILogger<OpenedState>>(), options.DataDir));
+            services.AddServerLinks(options);
+        }
+
+        // A runner's window and IDE are the launch service's here.
+        services.AddSingleton<IRunnerDesktop>(sp => sp.GetRequiredService<ILaunchService>());
+        services.AddLocalMachine(new LocalMachineOptions(options.Os, options.CliPath));
+        services.AddLaunch(options);
+        services.AddSingleton<IRemoteService>(sp =>
+        {
+            var state = sp.GetRequiredService<AppState>();
+            return new RemoteService(state.Paths, options.Os, options.SshUserFiles, () => state.Config.Machines,
+                new ProcessCommandRunner(KeyScanTimeout), options.CliPath,
+                options.InstanceDir ?? Path.Combine(state.Paths.DataDir, BackendProtocol.InstanceFolder),
+                sp.GetRequiredService<ILoggerFactory>());
+        });
+        services.AddSingleton(sp =>
+        {
+            var state = sp.GetRequiredService<AppState>();
+            return new MachineRouter(() => state.Config.Machines, sp.GetService<MachineLinks>());
+        });
+        services.AddSingleton<MachineHosts>();
+        services.AddSingleton(sp => new MergedState(sp.GetRequiredService<AppState>(),
+            sp.GetRequiredService<OpenedState>().Saved, sp.GetService<MachineLinks>()));
+        services.AddSingleton<IBackendState>(sp => sp.GetRequiredService<MergedState>());
+        services.AddApis(options);
+        // The client protocol's methods: every endpoint class of this assembly (Subscriptions/Endpoints and the like).
+        services.AddRpcEndpoints(typeof(BackendServices).Assembly);
+        return services;
+    }
+
+    /// <summary>The launch service with the launch methods it finds, the IDE helpers and the watch of started launches.</summary>
+    private static void AddLaunch(this IServiceCollection services, BackendOptions options)
+    {
+        services.AddSingleton(sp => new IdeLaunchPasses(sp.GetRequiredService<AppState>().Paths));
+        services.AddSingleton(sp =>
+        {
+            var settings = sp.GetRequiredService<ISettingsService>();
+            var demo = sp.GetService<DemoData>();
+            return new LaunchApps(
+                new LaunchAppScanner(options.Os, Machine.Current,
+                    () => LinuxTerminals.Current(settings.Config.TerminalApp)),
+                sp.GetRequiredService<IdeLaunchPasses>(),
+                new IdeHelperInstaller(options.Os, new ProcessCommandRunner(HelperInstallTimeout), options.IdePlugins,
+                    sp.GetRequiredService<ILogger<IdeHelperInstaller>>()),
+                demo is null ? null : () => DemoLaunchApps.For(options.Os, demo.Home));
+        });
+        services.AddSingleton(sp => new IdeHelperHub(options.Os, IdeLaunchPasses.PickUpTime,
+            sp.GetRequiredService<ILogger<IdeHelperHub>>()));
+        services.AddSingleton<ILaunchService>(sp => new LaunchService(sp.GetRequiredService<IAgentsService>(),
+            sp.GetRequiredService<ISettingsService>(), sp.GetRequiredService<TrayCli>(),
+            new ProcessLauncher(options.Os, sp.GetRequiredService<ILogger<ProcessLauncher>>(), options.StartProcess),
+            sp.GetRequiredService<ILogger<LaunchService>>(), sp.GetRequiredService<LaunchApps>(),
+            sp.GetRequiredService<IdeHelperHub>()));
+        services.AddSingleton(sp => new LaunchWatch(options.Os, TimeProvider.System,
+            sp.GetRequiredService<ILogger<LaunchWatch>>()));
+        services.AddSingleton<ServerTerminals>();
+    }
+
+    /// <summary>One class per API of the protocol; what only a backend with servers has is null in a screenshot run.</summary>
+    private static void AddApis(this IServiceCollection services, BackendOptions options)
+    {
+        var localName = options.Demo ? DemoData.MachineName : Environment.MachineName;
+        services.AddSingleton<IMachinesApi>(sp =>
+        {
+            var state = sp.GetRequiredService<AppState>();
+            return new MachinesApi(localName, () => state.Config.Machines, sp.GetService<ServerSetupService>(),
+                sp.GetService<MachinesWatch>(), sp.GetService<MachineLinks>());
+        });
+        services.AddSingleton<ISessionsApi>(sp => new SessionsApi(sp.GetRequiredService<ISessionSource>(),
+            sp.GetRequiredService<RunnerRegistry>(), sp.GetRequiredService<RunnerActions>(),
+            sp.GetRequiredService<MachineHosts>(), sp.GetRequiredService<MachineRouter>(),
+            sp.GetService<MachineLinks>(), options.Time, sp.GetService<ServerLaunches>(), sp.GetService<FolderSync>()));
+        services.AddSingleton<ISubscriptionsApi>(sp =>
+        {
+            var published = sp.GetRequiredService<MergedState>();
+            return new SubscriptionsApi(sp.GetRequiredService<MachineHosts>(),
+                sp.GetRequiredService<ISubscriptionsService>(), sp.GetRequiredService<MachineRouter>(),
+                () => published.Accounts);
+        });
+        services.AddSingleton<ISettingsApi, SettingsApi>();
+        services.AddSingleton<IInstallationsApi, InstallationsApi>();
+        services.AddSingleton<ILaunchApi>(sp => new LaunchApi(sp.GetRequiredService<ILaunchService>(),
+            sp.GetRequiredService<AppState>().Paths.DataDir, sp.GetRequiredService<LaunchWatch>(),
+            sp.GetRequiredService<MachineRouter>(), sp.GetRequiredService<ServerTerminals>(),
+            sp.GetService<ServerLaunches>(), sp.GetRequiredService<IdeLaunchPasses>()));
+        services.AddSingleton<IFoldersApi>(sp => new FoldersApi(sp.GetService<FolderSync>()));
+    }
+}

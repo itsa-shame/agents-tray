@@ -1,4 +1,3 @@
-using AgentsTray.Backend.Machines;
 using AgentsTray.Core.Services.FolderSync.Models;
 using AgentsTray.Domain.Config.Machines;
 using AgentsTray.Domain.Folders;
@@ -115,7 +114,11 @@ internal sealed partial class FolderSync : IFolderSync, IAsyncDisposable
         }
 
         foreach (var worker in ended)
+        {
+            _context.Marks.Forget(worker.Key);
             _ = EndQuietlyAsync(worker);
+        }
+
         Wake();
     }
 

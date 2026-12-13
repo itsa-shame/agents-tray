@@ -2,16 +2,17 @@ using System.Text;
 using AgentsTray.Cli.Relay;
 using AgentsTray.Client;
 using AgentsTray.Core.Paths;
+using AgentsTray.Core.Services.Remote.Models;
 using AgentsTray.Protocol;
 using Microsoft.Extensions.Logging;
 
 namespace AgentsTray.Cli.Commands;
 
 /// <summary>
-///     Run on a server through ssh (docs/protocol/relay.md): connects to this user's backend, starting it in server mode
-///     when none runs, and copies bytes both ways between stdin/stdout and the backend's channel until either side
-///     closes. Its stdout carries the backend's protocol and nothing else; its own lines go to the log file, and a
-///     failure also to stderr, which ssh shows the local side.
+///     Run on a server through ssh (docs/protocol/relay.md): connects to this user's server part
+///     (<c>agents-tray-server</c>), starting it when none runs, and copies bytes both ways between stdin/stdout and its
+///     channel until either side closes. Its stdout carries the machine protocol and nothing else; its own lines go to
+///     the log file, and a failure also to stderr, which ssh shows the local side.
 /// </summary>
 internal sealed class RelayCommand(AppPaths paths) : Command
 {
@@ -20,8 +21,8 @@ internal sealed class RelayCommand(AppPaths paths) : Command
     public override string Usage =>
         """
         relay
-            On a server, run through ssh by the tray: carries the backend's protocol between stdin/stdout and this
-            user's backend, which it starts in server mode when none runs.
+            On a server, run through ssh by the tray: carries the machine protocol between stdin/stdout and this
+            user's server part (agents-tray-server), which it starts when none runs.
         """;
 
     public override CommandWindow Window => CommandWindow.None;
@@ -31,7 +32,7 @@ internal sealed class RelayCommand(AppPaths paths) : Command
     protected override async Task<int> RunAsync(Arguments arguments, ILogger logger)
     {
         var options = new BackendClientOptions(Path.Combine(paths.DataDir, BackendProtocol.InstanceFolder), Name,
-            BackendExecutable.In(AppContext.BaseDirectory), [BackendProtocol.ServerSwitch]) { DetachStdio = true };
+            ServerLayout.ServerIn(AppContext.BaseDirectory)) { DetachStdio = true };
         Stream backend;
         try
         {
@@ -43,7 +44,7 @@ internal sealed class RelayCommand(AppPaths paths) : Command
             throw new CommandFailure($"relay: {error.Message}", ExitCodes.Failed, error);
         }
 
-        logger.LogInformation("relay: connected to the backend on {Folder}", options.InstanceDir);
+        logger.LogInformation("relay: connected to the server part on {Folder}", options.InstanceDir);
         RelayEnd end;
         await using (backend)
         {
@@ -51,7 +52,7 @@ internal sealed class RelayCommand(AppPaths paths) : Command
                 CancellationToken.None);
         }
 
-        logger.LogInformation("relay: ended, {Side} closed first", end == RelayEnd.Input ? "its input" : "the backend");
+        logger.LogInformation("relay: ended, {Side} closed first", end == RelayEnd.Input ? "its input" : "the server part");
         return ExitCodes.Ok;
     }
 
