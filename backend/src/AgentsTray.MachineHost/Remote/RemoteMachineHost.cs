@@ -5,7 +5,7 @@ using AgentsTray.Protocol.Rpc;
 namespace AgentsTray.MachineHost.Remote;
 
 /// <summary>
-///     A machine at the other end of a channel (<see cref="MachineProtocol" />; <see cref="Rpc.MachineMethods" /> answers
+///     A machine at the other end of a channel (<see cref="MachineProtocol" />; <see cref="Rpc.MachineEndpoints" /> answers
 ///     there): hello said, its published state mirrored from the welcome and <c>machine.state.changed</c>, each part a
 ///     call. It does not connect again: when the channel ends (<see cref="Completion" />) its calls fail as
 ///     <see cref="BackendErrorCode.Unavailable" />, and whoever made it makes another. Which protocol and build the

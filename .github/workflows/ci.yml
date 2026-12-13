@@ -18,7 +18,7 @@
 #   the server part of remote agents (docs/remote-agents/PLAN.md, decision 23: package-linux-server.sh,
 #   backend + CLI, x64 and arm64, in server/ beside the backend; macOS: Contents/Resources/server); each
 #   package job checks both archives and their tar listing (the executables 0755, owner 0), and Linux's
-#   that the x64 one answers hello through relay. The repository keeps only the newest artifact of each
+#   that the x64 one answers machine.hello through relay. The repository keeps only the newest artifact of each
 #   name (prune-artifacts.ps1).
 # - publish (tags): every archive with a .sha256 goes to the release vX.Y.Z (publish-release.ps1: it
 #   creates the release on this run's commit when the version has none, else adds to it, replacing an
@@ -387,13 +387,14 @@ jobs:
           test -f "$home/.local/share/applications/agents-tray.desktop" || { echo "::error::no desktop entry"; exit 1; }
           grep -q agents-tray-cli "$home/.claude/settings.json" || { echo "::error::the status line was not registered"; exit 1; }
       - *check-server
-      - name: Server smoke test   # the package's x64 server part, unpacked in a scratch home, answers hello through relay
+      - name: Server smoke test   # the package's x64 server part, unpacked in a scratch home, answers the machine protocol's hello through relay
         run: |
           home="$(mktemp -d)"; mkdir -p "$home/.local/lib/agents-tray"
           tar -xzf "$SERVER_DIR"/agents-tray-server-*-linux-x64.tar.gz -C "$home/.local/lib/agents-tray"
           cli="$(echo "$home"/.local/lib/agents-tray/agents-tray-server-*-linux-x64/agents-tray-cli)"
-          hello='{"jsonrpc":"2.0","id":1,"method":"hello","params":{"protocol":0,"client":"ci"}}'
-          # relay ends when its input does: the input stays open long enough for the backend's first start.
+          # The server part speaks the machine protocol (docs/protocol/relay.md): a backend says machine.hello first.
+          hello='{"jsonrpc":"2.0","id":1,"method":"machine.hello","params":{"protocol":1,"build":"ci"}}'
+          # relay ends when its input does: the input stays open long enough for the server part's first start.
           answer="$( (printf '%s\n' "$hello"; sleep 10) | env -u XDG_DATA_HOME HOME="$home" "$cli" relay | head -n 1 )"
           echo "$answer"
           grep -q '"result":{"protocol":' <<< "$answer" || { echo "::error::the server part did not answer hello through relay"; exit 1; }

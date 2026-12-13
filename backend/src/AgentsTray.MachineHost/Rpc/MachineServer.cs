@@ -12,7 +12,7 @@ namespace AgentsTray.MachineHost.Rpc;
 
 /// <summary>
 ///     A machine on its channel (<see cref="MachineProtocol" />): every backend that reaches it a connection of its own,
-///     served by <see cref="MachineMethods" /> once it said hello, and told when the machine's published state changes. A
+///     served by <see cref="MachineEndpoints" /> once it said hello, and told when the machine's published state changes. A
 ///     runner (the CLI's <c>run</c>, <see cref="RunnerProtocol" />) that attaches on a connection is kept in the registry
 ///     while its connection is open. It counts its company (backends and runners: the agents' sessions outlive the
 ///     backends' connections), so the process can end when none is left (<see cref="IdleSince" />), and logs every

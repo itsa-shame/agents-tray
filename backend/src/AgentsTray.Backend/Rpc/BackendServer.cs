@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace AgentsTray.Backend.Rpc;
 
 /// <summary>
-///     The backend on its channel: every client a connection of its own, served by <see cref="BackendMethods" />; a
+///     The backend on its channel: every client a connection of its own, served by the backend's endpoints (<see cref="RpcEndpoints" />); a
 ///     change of the state and osascript's late failures go to every client. It counts its clients, so the process can
 ///     end when none is left (<see cref="IdleSince" />), and ends at once when one asks (<see cref="ExitRequested" />).
 ///     A runner (the CLI's <c>run</c>, <see cref="RunnerProtocol" />) that attaches on a connection is no client: it is kept

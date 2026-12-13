@@ -912,7 +912,7 @@ scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest artif
                           macOS: a check of the bundle, its signature and helper; every package job then checks
                           the server part in its package (one bash step, anchored: both archives, their tar listing:
                           three executables 0755, the rest 0644, owner 0; the folder from the smoke step as SERVER_DIR)
-                          and Linux's that the package's x64 one answers hello through relay) on GitHub-hosted runners;
+                          and Linux's that the package's x64 one answers machine.hello through relay) on GitHub-hosted runners;
                           publish puts the three archives into the version's release vX.Y.Z (no separate server
                           artifact: every package carries the server part); the remote integration tests: remote.yml
 .github\workflows\remote.yml  the remote integration tests on GitHub-hosted ubuntu-24.04 runners, by hand (inputs classes,
