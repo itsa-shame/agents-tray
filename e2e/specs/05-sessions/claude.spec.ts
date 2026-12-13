@@ -69,13 +69,15 @@ test.describe('Sessions: Claude Code', () => {
         expect(idle?.model?.['Row.PercentText']).toBe('40%');
       });
 
-      await test.step('the turn went to the Messages API; the telemetry where Claude Code sends it', async () => {
+      await test.step('the turn went to the Messages API; no telemetry leaves, as the tray starts agents by default', async () => {
         const [message] = netBodies<MessagesRequest>(hub, 'api.anthropic.com', '/v1/messages');
         expect(message).toMatchObject({ model: 'claude-sonnet-4-5', stream: true, messages: [{ content: 'Explain the build' }] });
         const events = netBodies<EventBatch>(hub, 'api.anthropic.com', '/api/event_logging/v2/batch')
           .flatMap((batch) => batch.events);
-        expect(events.map((event) => event.event_data.event_name)).toEqual(['tengu_init', 'tengu_api_success']);
-        expect(netCalls(hub, 'http-intake.logs.us5.datadoghq.com')).toHaveLength(2);
+        // Settings › Configurations turns Claude Code's usage telemetry and error reports off unless unticked.
+        expect(claude.info.env).toMatchObject({ DISABLE_TELEMETRY: '1', DISABLE_ERROR_REPORTING: '1' });
+        expect(events).toEqual([]);
+        expect(netCalls(hub, 'http-intake.logs.us5.datadoghq.com')).toHaveLength(0);
       });
 
       await test.step('CLI-02: the status line ran the real CLI, which saved the record with the backend\'s limits', async () => {

@@ -18,12 +18,12 @@ using Microsoft.Extensions.Logging;
 namespace AgentsTray.Sandbox.Services.ServerBackend;
 
 /// <summary>
-///     A server backend's answers played from the fake server (Windows, or a scenario that asks for it): the protocol over
-///     the relay's stdin and stdout with Protocol's own connection and JSON, so the wire is the real one. It answers what
-///     the local backend asks a server: hello (the build setup uploaded, or the scenario's), the scan (the tmux stand-in's
-///     sessions, the scenario's usage, the agents installed), history and recent folders (none), a stop, a copy's folder
-///     (<c>launch.prepareFolder</c>) and the copies' methods (<see cref="PlayedCopies" />); every other method is refused as
-///     <c>unsupported</c>, which the specs see as such. Nothing is stored: the published state is the defaults.
+///     A server part's answers played from the fake server (Windows, or a scenario that asks for it): the machine protocol
+///     over the relay's stdin and stdout with Protocol's own connection and JSON, so the wire is the real one. It answers
+///     what the local backend asks a server: hello (the build setup uploaded, or the scenario's), the scan (the tmux
+///     stand-in's sessions, the scenario's usage, the agents installed), history (none), a stop and the copies' methods
+///     (<see cref="PlayedCopies" />); every other method is refused as <c>unsupported</c>, which the specs see as such.
+///     Nothing is stored: the published state is the defaults.
 /// </summary>
 public sealed class PlayedServerBackend : IServerBackend
 {
@@ -58,30 +58,27 @@ public sealed class PlayedServerBackend : IServerBackend
         var copies = new PlayedCopies(server, scenario.Git ?? "git");
         object? result = method switch
         {
-            BackendProtocol.Hello => Welcome(session),
-            BackendProtocol.Exit => null,
-            BackendProtocol.SessionsScan => new PlayedSessions(server, scenario, state).Scan(parameters.Get<SessionsQuery>("query")),
-            BackendProtocol.SessionsHistory => new PlayedSessions(server, scenario, state)
+            MachineProtocol.Hello => Welcome(session),
+            MachineProtocol.ScansScan => new PlayedSessions(server, scenario, state).Scan(parameters.Get<SessionsQuery>("query")),
+            MachineProtocol.ScansHistory => new PlayedSessions(server, scenario, state)
                 .History(parameters.Optional<List<string>>("excludeIds") ?? [], parameters.Get<int>("max")),
-            BackendProtocol.SessionsRecentFolders => Array.Empty<string>(),
-            BackendProtocol.SessionsStop => new PlayedSessions(server, scenario, state).Stop(parameters.Get<SessionStop>("stop")),
-            BackendProtocol.LaunchPrepareFolder => copies.Prepare(parameters.Get<string>("name"), new CopySetup(false, LineEndingChoice.Lf)),
-            BackendProtocol.FoldersPrepareCopy => copies.Prepare(parameters.Get<string>("name"), parameters.Get<CopySetup>("setup")),
-            BackendProtocol.FoldersCopyRefs => copies.Refs(parameters.Get<string>("name")),
-            BackendProtocol.FoldersMoveCopyRefs => copies.Move(parameters.Get<string>("name"), parameters.Get<IReadOnlyList<RefMove>>("moves")),
-            BackendProtocol.FoldersSetAsideInCopy => copies.SetAside(parameters.Get<string>("name"), parameters.Get<string>("path")),
-            BackendProtocol.FoldersRemoveCopy => Removed(copies, parameters.Get<string>("name")),
-            _ => throw new BackendException(BackendErrorCode.Unsupported, $"{method}: not played by the fake server's backend")
+            MachineProtocol.SessionsStop => new PlayedSessions(server, scenario, state).Stop(parameters.Get<SessionStop>("stop")),
+            MachineProtocol.CopiesPrepare => copies.Prepare(parameters.Get<string>("name"), parameters.Get<CopySetup>("setup")),
+            MachineProtocol.CopiesRefs => copies.Refs(parameters.Get<string>("name")),
+            MachineProtocol.CopiesMoveRefs => copies.Move(parameters.Get<string>("name"), parameters.Get<IReadOnlyList<RefMove>>("moves")),
+            MachineProtocol.CopiesSetAside => copies.SetAside(parameters.Get<string>("name"), parameters.Get<string>("path")),
+            MachineProtocol.CopiesRemove => Removed(copies, parameters.Get<string>("name")),
+            _ => throw new BackendException(BackendErrorCode.Unsupported, $"{method}: not played by the fake server's part")
         };
         return Task.FromResult<JsonElement?>(result is null ? null : Serialize(result));
     }
 
-    private static BackendWelcome Welcome(ServerSession session)
+    private static MachineWelcome Welcome(ServerSession session)
     {
-        var home = ServerPaths.Home(session.Server);
-        var build = session.HelloBuild() ?? "";
-        return new BackendWelcome(BackendProtocol.Version, new BackendInfo(home + "/.local/share/AgentsTray", true),
-            PublishedState.Of(AppConfig.Defaults(home), AccountsState.Initial(DateTimeOffset.UtcNow)), build);
+        var defaults = AppConfig.Defaults(ServerPaths.Home(session.Server));
+        return new MachineWelcome(MachineProtocol.Version, session.HelloBuild() ?? "",
+            new MachineState(AccountsState.Initial(DateTimeOffset.UtcNow).Accounts, defaults.LaunchConfigs,
+                defaults.Versions));
     }
 
     private static object? Removed(PlayedCopies copies, string name)

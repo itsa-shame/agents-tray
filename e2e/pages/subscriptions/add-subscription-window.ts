@@ -49,6 +49,9 @@ export class AddSubscriptionWindow {
   readonly folderError: Locator;
   // The main subscription's sign-in
   readonly signInIntro: Locator;
+  /** The name the main subscription gets before its sign-in (empty: the one it has stays) and why one was refused. */
+  readonly signInName: Locator;
+  readonly signInNameError: Locator;
   readonly signIn: Locator;
   readonly signedIn: Locator;
   /** Add, or Add and sign in. */
@@ -77,6 +80,8 @@ export class AddSubscriptionWindow {
     this.folderWarning = id('folder-warning');
     this.folderError = id('folder-error');
     this.signInIntro = id('sign-in-intro');
+    this.signInName = id('sign-in-name');
+    this.signInNameError = id('sign-in-name-error');
     this.signIn = id('sign-in');
     this.signedIn = id('signed-in');
     this.add = id('add');

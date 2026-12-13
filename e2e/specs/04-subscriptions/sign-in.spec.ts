@@ -11,7 +11,7 @@ const TILE_TIMEOUT_MS = 20_000;
 test.describe('Subscriptions: signing the main subscriptions in', () => {
   test.use({ agents: ['claude', 'codex', 'agy'], signedOut: ['codex', 'agy'] });
 
-  test('SUB-28 · "+" signs the main Codex and Antigravity subscriptions in, without touching the last folder',
+  test('SUB-28 · "+" signs the main Codex and Antigravity subscriptions in, the first under a typed name, without touching the last folder',
     cases('SUB-28'), async ({ addSubscription: wizard, card, hub, sandbox }) => {
       const before = lastFolder(sandbox);
       await card.open();
@@ -22,6 +22,8 @@ test.describe('Subscriptions: signing the main subscriptions in', () => {
         await wizard.waitOpen();
         await wizard.next.click();
         await wizard.signInIntro.waitFor({ state: 'visible', contains: 'Codex is not signed in on this computer yet' });
+        // The name typed here is the main subscription's from now on; Antigravity's below keeps "Main".
+        await wizard.signInName.fill('Work');
         await wizard.signIn.click();
         await expect.poll(() => hub.terminalRequests().length).toBe(1);
         const [codexSignIn] = hub.terminalRequests();
@@ -38,6 +40,7 @@ test.describe('Subscriptions: signing the main subscriptions in', () => {
         await wizard.waitClosed();
         await card.open();
         await card.tile('codex').waitFor({ state: 'visible', timeoutMs: TILE_TIMEOUT_MS });
+        await card.tile('codex').waitFor({ match: { 'model.Row.Name': 'Work' }, timeoutMs: TILE_TIMEOUT_MS });
       });
 
       await test.step('Antigravity has no sign-in command: the terminal runs agy, which signs in on start', async () => {
@@ -59,6 +62,7 @@ test.describe('Subscriptions: signing the main subscriptions in', () => {
         await wizard.waitClosed();
         await card.open();
         await card.tile('antigravity').waitFor({ state: 'visible', timeoutMs: TILE_TIMEOUT_MS });
+        await card.tile('antigravity').waitFor({ match: { 'model.Row.Name': 'Main' }, timeoutMs: TILE_TIMEOUT_MS });
       });
 
       // Sign-ins do not count as work in a folder.

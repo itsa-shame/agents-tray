@@ -7,6 +7,7 @@ using AgentsTray.Core.Services.Remote.Ssh;
 using AgentsTray.Domain.Agents;
 using AgentsTray.Domain.Config.Machines;
 using ServerMachine = AgentsTray.Domain.Config.Machines.Machine;
+using AgentsTray.Domain.Folders;
 using AgentsTray.Domain.Sessions;
 using AgentsTray.Protocol;
 using AgentsTray.Protocol.Models;
@@ -50,15 +51,16 @@ public class PlayedServerBackendTests
         await using (var client = new RpcConnection(new DuplexStream(fromServer, toServer)))
         {
             client.Start();
-            var welcome = await client.CallAsync<BackendWelcome>(BackendProtocol.Hello, new BackendHello(BackendProtocol.Version, "test", Build));
-            var scan = await client.CallAsync<SessionsSnapshot>(BackendProtocol.SessionsScan,
+            var welcome = await client.CallAsync<MachineWelcome>(MachineProtocol.Hello, new MachineHello(MachineProtocol.Version, Build));
+            var scan = await client.CallAsync<SessionsSnapshot>(MachineProtocol.ScansScan,
                 RpcArgs.Of("query", new SessionsQuery(false)));
-            var folder = await client.CallAsync<string>(BackendProtocol.LaunchPrepareFolder, RpcArgs.Of("name", "site-0a1b2c3d"));
+            var folder = await client.CallAsync<string>(MachineProtocol.CopiesPrepare,
+                RpcArgs.Of("name", "site-0a1b2c3d", "setup", new CopySetup(false, LineEndingChoice.Lf)));
             var refused = await Assert.ThrowsAsync<BackendException>(() =>
-                client.CallAsync<object>(BackendProtocol.InstallationsSnapshot, RpcArgs.Of("machineId", (string?)null)));
+                client.CallAsync<object>(MachineProtocol.InstallationsSnapshot, RpcArgs.Empty));
 
             Assert.Equal(Build, welcome.Build);
-            Assert.Equal(BackendProtocol.Version, welcome.Protocol);
+            Assert.Equal(MachineProtocol.Version, welcome.Protocol);
             Assert.Equal(42, scan.Usage["main"].FiveHour?.Percent);
             Assert.EndsWith("/projects/site-0a1b2c3d", folder, StringComparison.Ordinal);
             Assert.Equal(BackendErrorCode.Unsupported, refused.Code);
@@ -91,7 +93,7 @@ public class PlayedServerBackendTests
         await using (var client = new RpcConnection(new DuplexStream(fromServer, toServer)))
         {
             client.Start();
-            var welcome = await client.CallAsync<BackendWelcome>(BackendProtocol.Hello, new BackendHello(BackendProtocol.Version, "test", Build));
+            var welcome = await client.CallAsync<MachineWelcome>(MachineProtocol.Hello, new MachineHello(MachineProtocol.Version, Build));
 
             Assert.Equal(expected, welcome.Build);
             toServer.Close();
@@ -136,7 +138,7 @@ public class PlayedServerBackendTests
     [Fact]
     public void A_scenarios_build_replaces_the_one_in_the_real_backends_welcome_only()
     {
-        const string welcome = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocol\":4,\"info\":{},\"state\":{},\"build\":\"0.10.0+abcdef0\"}}";
+        const string welcome = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocol\":1,\"build\":\"0.10.0+abcdef0\",\"state\":{}}}";
         const string scan = "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"sessions\":[]}}";
 
         var rewritten = RealServerBackend.Rewritten(welcome, "0.9.0+0000000", out var isWelcome);

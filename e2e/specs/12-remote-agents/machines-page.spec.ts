@@ -25,7 +25,10 @@ test.describe('Remote agents: Settings › Machines', () => {
         const at = rows.findIndex((row) => row.page === 'Machines');
         expect(rows[at]).toMatchObject({ depth: 0, selected: true });
         expect(rows[at - 1].page).toBe('Configurations');
-        expect(rows[at + 1].page).toBe('Launch');
+        // Where the client has them, the folders' pages are listed under Machines; the next section is Launch.
+        const under = rows.slice(at + 1, rows.findIndex((row, index) => index > at && row.depth === 0));
+        expect([[], ['FolderSync', 'Mutagen']]).toContainEqual(under.map((row) => row.page));
+        expect(rows[at + 1 + under.length].page).toBe('Launch');
       });
 
       await test.step('one row, this computer, selected, no address, state —; + on, − and ✎ off', async () => {
@@ -77,6 +80,7 @@ test.describe('Remote agents: Settings › Machines', () => {
           expect((await machines.rows()).find((row) => row.Id === machine.id)?.Level).toBe('Critical');
           await machines.problem.waitFor({ state: 'visible', contains: 'The server does not answer.' });
           expect((await machines.problem.query())?.text).toMatch(/tries again at \d{1,2}:\d{2}:\d{2}/);
+          await machines.openFolders(machine.id);
           await machines.addFolder.waitFor({ state: 'disabled' });
         });
 
