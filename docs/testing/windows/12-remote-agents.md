@@ -61,6 +61,8 @@ is played). What stays for a person is what only a real server, a real terminal 
 | REM-26 | ✅ `add-subscription`: the server's row, the install path, Claude's form there | adding the token there: macOS and Linux only (real server backend; skipped on Windows) |
 | REM-27 | ✅ `add-subscription` | a real server's setup through the window |
 | REM-28 | — | all of it: a real server, the agents' own requests |
+| REM-29 | ✅ `folders` (REM-18's test): the row's and the details' time and side after edits both ways, the history's side after a branch kept | each side told apart on a real server, the marks after a restart |
+| REM-30 | ✅ `folders` (REM-18's test): the version, the daemon, the folder's session | a real Mutagen; the page without a mapping |
 
 ## Settings › Machines
 
@@ -326,7 +328,8 @@ is played). What stays for a person is what only a real server, a real terminal 
 1. Edit `README.md` here; on the server (`ssh` as the tray does: `ssh -F <data>\ssh\config agents-tray-build-box`) read it.
 2. Stop the server's sync agent (`pkill -STOP -f '[m]utagen-agent'`), change `conflict.txt` on both sides
    differently, resume it (`pkill -CONT …`).
-3. Settings › Machines › build box: select the folder. Click **Keep this computer's** on the conflict.
+3. Settings › Machines › Folder sync (or **Folders on build box** on Machines › build box): select the folder.
+   Click **Keep this computer's** on the conflict.
 4. Commit here and, differently, in the copy on the server on the same branch; click **Sync now**; resolve the branch
    with **Keep the server's**.
 
@@ -461,7 +464,8 @@ account.
   Add machine ticks them.
 - The setup installs Codex (its step in the run); Settings › Machines does not open by itself.
 - **Next** shows the Subscription step: "Waiting for build box to connect…" briefly, then "Codex is not signed in on
-  build box yet: …" with **Sign in**, which runs the sign-in on the server through `ssh -t` (REM-12).
+  build box yet: …" with the **Name** box (SUB-28: a name typed is the server's main subscription's name, instead
+  of "Main") and **Sign in**, which runs the sign-in on the server through `ssh -t` (REM-12).
 
 ### REM-28 · Agents install packages; the agents' sudo
 `P2` · `system` `net`
@@ -483,6 +487,40 @@ account.
 - Step 2 installs poppler-utils without asking for a password; Codex reads the PDF afterwards.
 - Step 3 fails ("a password is required"); after step 4 it works, and the block says `sudo` takes no password.
 - A full clean (REM-23) removes the rule with its second line; packages the agents installed stay.
+
+### REM-29 · When a folder last moved and from which side
+`P2` · `config` `agent`
+
+**Needs:** REM-15's mapping in step, a repository.
+
+1. Settings › Machines › Folder sync. Read the folder's row and, under it, **Files** and **Git history**.
+2. Edit a file on the server (as REM-18's step 1 reaches it); read them again. Then edit a file here.
+3. Commit here, click **Sync now**. Then commit in the copy on the server, click **Sync now**.
+4. Quit the tray and start it again; open the page.
+
+**Expect:**
+- The row's **Synchronized** cell and the **Files** line carry the time of the last pass that moved something (the date
+  too when it was not today) and its side: **from the server** after step 2's first edit, **from this computer** after
+  its second.
+- **Git history** reads "… branches and tags came from this computer; checked … ago" after the first commit and
+  "… from the server" after the second; a folder without a repository says only its files are kept in step.
+- After the restart the times and sides are the same as before it.
+
+### REM-30 · The Mutagen page
+`P3` · `safe`
+
+**Needs:** REM-15's mapping.
+
+1. Settings › Machines › Mutagen.
+2. Stop keeping the folder in step (REM-19's −, keep the copy), click the refresh button; map it again, refresh.
+
+**Expect:**
+- **Version** is the tray's pinned Mutagen, **Daemon** reads running, **Program** and **Data folder** are under the
+  tray's data folder.
+- The sessions table has a row for the folder: its path, **build box**, `watching`, a growing number of cycles, and
+  under it the session's name and id with what each side counted.
+- Without a mapping the table says there are no sessions and the daemon is not running; with the mapping back the row
+  returns. Nothing on the page starts, stops or changes Mutagen.
 
 ## Look
 

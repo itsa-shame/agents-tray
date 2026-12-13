@@ -6,9 +6,9 @@ implements it by hand from this description; nothing is generated.
 - [methods.md](methods.md): the methods, by area, with their parameters and results.
 - [runner.md](runner.md): the CLI's `run` on the backend's channel while its agent runs (attach, focus, stop); clients
   do not speak it.
-- [relay.md](relay.md): how the local backend reaches a server's backend over ssh (the tray's SSH configuration, host
-  keys, the CLI's `relay`), the backend's server mode (`--server`) and the CLI's askpass question; clients do not speak
-  it.
+- [relay.md](relay.md): how the local backend reaches a server over ssh (the tray's SSH configuration, host keys, the
+  CLI's `relay`), the server part (`agents-tray-server`) with the machine protocol it answers, and the CLI's askpass
+  question; clients do not speak it.
 - [ide-helpers.md](ide-helpers.md): the files the backend and the IDE helpers (VS Code extension, JetBrains plugin)
   exchange to start an agent in an IDE's terminal; clients do not speak it.
 - [types.md](types.md): every type they carry: enums, closed hierarchies, objects with their fields.
@@ -25,7 +25,7 @@ methods in the API interfaces (`common/AgentsTray.Protocol/Api`), the connection
 | macOS (Swift) | `frontend/macos/Sources/AgentsTrayProtocol`: `Models/` (types; `WireTypes.swift` lists them by name), `Api/` (`BackendProtocol.swift`: version and method names; `BackendAPI.swift`: the calls), `Wire/`, `Rpc/`, `Transport/`, `Client/` |
 | Linux (Python) | `frontend/linux/src/agents_tray/protocol`: `models.py` (types), `api.py` (methods), `_wire.py` (JSON), `rpc.py`, `connector.py`, `backend.py` |
 | The CLI (C#) | `backend/src/AgentsTray.Cli/Commands/BackendLaunchSettings.cs` (`launch.settings` only), `backend/src/AgentsTray.Cli/Runner/RunnerSession.cs` (the [runner protocol](runner.md)), `AskpassCommand.cs` (`askpass.password`) and `RelayCommand.cs` (bytes only, [relay.md](relay.md)) |
-| A server's backend (C#) | `backend/src/AgentsTray.Backend/Machines/SshRelayConnector.cs`: the local backend as a client of a server's backend over `ssh … relay` ([relay.md](relay.md)) |
+| A server's part (C#) | not this protocol: the local backend reaches a server in the machine protocol over `ssh … relay` (`backend/src/AgentsTray.MachineHost`, `backend/src/AgentsTray.Backend/Machines/SshRelayConnector.cs`, [relay.md](relay.md#the-machine-protocol)) |
 
 ## Changing the protocol
 
@@ -34,6 +34,14 @@ parameters or result change in a way an older client cannot read; these document
 samples (`Samples.cs`) and the clients' copies of them (`frontend/linux/tests/fixtures/protocol.json`,
 `frontend/macos/Tests/Fixtures/`). A field added with a null default is read by older clients as left out; they keep
 working without a version change.
+
+In the backend a method is a class of its own: an endpoint (`IRpcEndpoint` in `AgentsTray.Protocol`, with the bases
+`RpcEndpoint<TResult>` and `RpcEndpoint`) that names the method, reads its parameters by name and makes one call of
+the API. It sits in its feature's `Endpoints` folder of `AgentsTray.Backend`, named after the method's constant
+(`SubscriptionsRenameEndpoint` for `subscriptions.rename`); the machine protocol's are in
+`AgentsTray.MachineHost/Rpc/Endpoints` with the `Machine` prefix. No list names them: the backend finds the classes
+of its assembly by reflection at its start, and two classes of one method stop it there. A test holds the constants
+of `BackendProtocol` against the methods served, so a constant without its class fails it.
 
 Version now: **4** (4: a server's data in the answers, [below](#machines): the subscription keys of tile looks,
 launch-method choices, default subscriptions and a scan's usage, `machineId` on pins, `servers` in
@@ -57,7 +65,12 @@ starts the agent there, and `sessions.focus` of a server's session goes to the t
 notification `folders.changed` ([methods.md](methods.md#folders)), the [LaunchOutcome](types.md#launchoutcome) case
 `folderNotMapped` (a launch on a server in a folder without a mapping), and the server-only `folders.prepareCopy`,
 `copyRefs`, `moveCopyRefs`, `setAsideInCopy`, `removeCopy`. Added to 4 without a version change (the clients' screens,
-stage R7): [`machines.rename`](methods.md#machinesrename).
+stage R7): [`machines.rename`](methods.md#machinesrename). Added to 4 without a version change (the folders' pages):
+[FolderState](types.md#folderstate) `syncedAt`, `syncedFrom`, `historyMovedAt`, `historyMovedFrom`, and
+[`folders.mutagen`](methods.md#foldersmutagen). Taken out of 4 without a version change: the calls only a
+server answered (`launch.*Command`, `launch.prepareFolder`, the copies' `folders.prepareCopy`, `copyRefs`,
+`moveCopyRefs`, `setAsideInCopy`, `removeCopy`) and the backend's server mode. No client ever called them; a server
+runs a part of its own now and answers the machine protocol ([relay.md](relay.md#the-machine-protocol)).
 
 ## Machines
 
@@ -142,11 +155,10 @@ agents-tray-backend [--cli <path>] [--instance <folder>] [--demo] [--server]
 
 - Started by a tray client when its channel is not there: from beside the CLI the client runs agents through (macOS:
   the bundle's `Contents/Helpers`). `--cli` names that CLI, `--instance` the lock and channel folder (default
-  `<data>/backend`), `--demo` made-up data (screenshots). On a server the CLI's `relay` starts it with `--server`, the
-  server mode ([relay.md](relay.md#the-server-mode)); the CLI starts no other backend.
-- Ends when a client asks (`backend.exit`), 3 s after its last client went, or 30 s after start when none came (in
-  server mode a runner counts as a client, and SIGTERM stops it cleanly). A second one started for a folder whose lock
-  is held ends at once.
+  `<data>/backend`), `--demo` made-up data (screenshots). A server runs no backend: the CLI's `relay` starts the
+  server part there ([relay.md](relay.md#the-server-part)).
+- Ends when a client asks (`backend.exit`), 3 s after its last client went, or 30 s after start when none came. A
+  second one started for a folder whose lock is held ends at once.
 - Logs to `backend-*.log` in the data folder's logs.
 
 ## The channel
@@ -218,7 +230,7 @@ JSON-RPC 2.0 over the channel:
 | `invalidArgument` | The call named something the backend does not know (an install it no longer finds) |
 | `failed` | Anything else; the message says what |
 | `machineUnavailable` | The call named a machine the backend cannot act on (an id it does not know, or a server it is not connected to or that did not answer in time); nothing was done ([Machines](#machines)) |
-| `unsupported` | The backend cannot do this where it runs: a server-mode backend has no desktop (terminals, launch apps, folders to open), or a library the call needs is missing (OpenSSL); nothing was done ([relay.md](relay.md#the-server-mode)) |
+| `unsupported` | The backend cannot do this where it runs: a screenshot run sets no server up and keeps no folder mappings, or a library the call needs is missing on a server (OpenSSL); nothing was done ([relay.md](relay.md#the-server-part)) |
 
 Clients add `unavailable` of their own: no backend could be reached, or the connection ended before the answer.
 

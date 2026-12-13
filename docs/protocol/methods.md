@@ -39,7 +39,7 @@ in the backend's memory only: it is forgotten when setUp ends (whatever the resu
 the run is cancelled, `machines.endSession` is called, or after 30 minutes. When the stored servers change, and when a
 server's connection changes, the backend sends `machines.changed` ([MachinesChange](types.md#machineschange)).
 
-A server's backend and a screenshot run (`--demo`) set no server up: these methods fail with `unsupported`. A call
+A screenshot run (`--demo`) sets no server up: these methods fail with `unsupported`. A call
 whose values do not read (an address ssh would misread, a run id in use, a public key that is not one) fails with
 `invalidArgument`.
 
@@ -743,8 +743,9 @@ Result: boolean: false when neither is known (the call answered, or the launch s
 ### Terminals on a server
 
 A sign-in, `claude setup-token` and a CLI's install, switch or uninstall on a server run in a terminal on this computer
-(`docs/remote-agents/PLAN.md`, Launching): the local backend asks the server's backend what it would run (one of the
-methods below, which clients do not call), then opens a terminal (a sign-in: the subscription's launch method, by its
+(`docs/remote-agents/PLAN.md`, Launching): the local backend asks the server what it would run (the machine
+protocol's `machine.commands.*`, [relay.md](relay.md#what-a-machines-terminals-would-run), which clients do not
+speak), then opens a terminal (a sign-in: the subscription's launch method, by its
 key; the others: the default method; an IDE or a method that is not here: the system's terminal) running
 `ssh -F <the tray's SSH configuration> -t agents-tray-<id> -- <the command>`, the command POSIX-quoted: `cd` into the
 service user's home, `env` with the command's variables, then the program by its absolute path (never the login shell's
@@ -756,26 +757,8 @@ that failed, and with `--keep` (setup-token, whose token is read from it) always
 result. A refusal of the server (no claude, no CLI, the agent not found, a bad request) is the launch's outcome; a server that is
 not connected or does not answer is `machineUnavailable`.
 
-Each answers a [LaunchCommand](types.md#launchcommand): `spec` (the program, its arguments, its variables, its folder) or
-`refusal` (a [LaunchOutcome](types.md#launchoutcome) other than `started`). A desktop's backend answers them too, for
-this computer.
-
-| Method | Parameters | The command |
-|---|---|---|
-| `launch.setupTokenCommand` | none | `<claude> setup-token` (the chosen install, else the agent's search; `claudeNotFound` without one) |
-| `launch.signInCommand` | `agent` [AgentKind](types.md#agentkind), `accountId` string | `<cli> run --agent <agent> [--account <id>] --sign-in [--device-auth]` (Codex and Antigravity; `agentNotFound` without the agent) |
-| `launch.installCommand` | `agent`, `method` [InstallMethod](types.md#installmethod) | `<cli> install --agent <agent> --method <method>` |
-| `launch.switchCommand` | `install` [AgentInstall](types.md#agentinstall), `version` string | `<cli> switch --agent <agent> --install <path> --to <version>` |
-| `launch.uninstallCommand` | `install` [AgentInstall](types.md#agentinstall) | `<cli> uninstall --agent <agent> --install <path>` |
-
 Closing such a terminal (or losing its connection) ends the command on the server too: sshd closes the command's pseudo
 terminal and the hang-up ends it and what it started.
-
-Also asked of a server's backend only, before an agent starts there:
-
-| Method | Parameters | Result |
-|---|---|---|
-| `launch.prepareFolder` | `name` string: a copy's name, `<the folder's own name as a slug>-<8 hex digits>` | string: the copy's full path, `~/projects/<name>` of the service user, made (0700) when missing; `invalidArgument` for another name. A desktop's backend refuses it as `unsupported` |
 
 ## Folders
 
@@ -792,6 +775,13 @@ merged or moved by the tray. A folder that is not a repository is synchronized a
 ### `folders.list`
 
 Every mapping, by machine, then local folder. Result: [FolderState](types.md#folderstate)[].
+
+### `folders.mutagen`
+
+Mutagen as this computer has it, for a settings page: its version, whether it is downloaded, its daemon and the daemon's
+sessions. Read when asked (the session list is one run of Mutagen's `sync list`); nothing is started, downloaded or
+changed, so before a first mapping it is neither installed nor running. No parameters. Result:
+[MutagenInfo](types.md#mutageninfo). A screenshot run answers the version alone.
 
 ### `folders.map`
 
@@ -864,16 +854,3 @@ The files flushed and the history exchanged now rather than at the next round. R
 |---|---|
 | `machineId` | string |
 | `folder` | string |
-
-### A server's copies
-
-Asked of a server's backend by the local one, never by clients; a desktop's backend refuses them as `unsupported`. `name`
-is a copy's name as `launch.prepareFolder` takes it.
-
-| Method | Parameters | Result |
-|---|---|---|
-| `folders.prepareCopy` | `name`, `setup` [CopySetup](types.md#copysetup) | string: the copy's full path, made (0700) when missing; with `repository` git there (`git init`, `receive.shallowUpdate=true`, the identity, `core.autocrlf=true` for `crlf`) |
-| `folders.copyRefs` | `name` | [CopyRefs](types.md#copyrefs) |
-| `folders.moveCopyRefs` | `name`, `moves` [RefMove](types.md#refmove)[] | [RefMovesOutcome](types.md#refmovesoutcome): each ref moved with its old value as a guard (`HEAD` with `symbolic-ref`), `reset --mixed` when the checked-out branch or `HEAD` moved, then the executable bit set on the files git records as executable (Mutagen copies Windows' files without it); every git there without hooks |
-| `folders.setAsideInCopy` | `name`, `path` string | string: where the path went, `~/.local/share/AgentsTray/folders/aside/<name>/<time>/<path>` |
-| `folders.removeCopy` | `name` | null: the copy deleted |

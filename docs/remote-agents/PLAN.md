@@ -6,6 +6,15 @@ and keeps the project's files in step with a copy on the server. A server is set
 (password or key), the way a self-hosted VPN client sets up its server: the tray installs everything the agents need
 and can remove it again.
 
+Since the stages below were written, the server part became a process of its own: `agents-tray-server`
+(`backend/src/AgentsTray.ServerHost`), which answers the machine protocol (`machine.*`,
+[docs/protocol/relay.md](../protocol/relay.md#the-machine-protocol)) over the same socket; the backend has one mode
+and no `--server` switch. Where the stages say "the server-mode backend", "`agents-tray-backend --server`" or name
+a server-only method of the clients' protocol (`launch.*Command`, `launch.prepareFolder`, the copies' `folders.*`),
+read the server part and its `machine.commands.*` and `machine.copies.*`: the stages are a record of what was built
+and measured then and are left as written. The folders' pages of the settings (Machines › Folder sync and
+Machines › Mutagen, the last synchronization and its side) came after R9 too: [ui.md](ui.md).
+
 State: R1 done (domain, schema 4, protocol 3), R2 done (the SSH layer, relay, the server mode, the server package;
 verified with Windows, macOS and Linux as the local side), R3 done (setup, update and clean from the backend's API, the
 server-side scripts, the clients' protocol layers; verified from Windows against Debian and Ubuntu containers and
@@ -58,7 +67,7 @@ sharing one server, other server OSes, a server that reaches the local machine.
 | 2 | Server OS: Debian and Ubuntu, x64 and arm64. Targets: Debian 12+, Ubuntu 22.04+ (the backend needs glibc 2.34: S7) | One package manager, one init system, the versions the three agents and .NET support |
 | 3 | The vendors' own CLIs, unmodified, signed in on the server through each CLI's own remote flow (a link opened in the local browser, a code pasted into the terminal) | The providers allow their own CLI with the user's own subscription; they do not allow another app to offer their sign-in or to route requests through subscription credentials |
 | 4 | A server has its own list of subscriptions. A subscription belongs to one machine; its tile names the machine. The tray copies no tokens or sign-in folders between machines | Nothing secret travels; a server subscription keeps working whatever happens to the local sign-ins |
-| 5 | The server part is the same backend and CLI, published self-contained for Linux, in a server mode: no terminals, no launch-app scans, no keyring, no exit while runners are attached | The scanners, subscriptions, installs and the runner already work on Linux. A second implementation would drift |
+| 5 | The server part is the backend's own code for one machine (Core and `AgentsTray.MachineHost`) and the CLI, published self-contained for Linux as `agents-tray-server`: no terminals, no launch-app scans, no keyring, no exit while runners are attached. At first it was the backend itself in a server mode | The scanners, subscriptions, installs and the runner already work on Linux. A second implementation would drift |
 | 6 | The channel is the system's OpenSSH: the local backend runs `ssh <target> agents-tray-cli relay` and speaks JSON-RPC over its stdin and stdout; `relay` bridges to the server backend's Unix socket and starts that backend when needed | No port is opened on either side and nothing listens on the network. Measured: 1.5 – 2.2 ms a round trip on a local network (S2) |
 | 7 | The clients talk to the local backend only. It adds the machines' data to its own answers; the protocol gets a machine id (version 3) | Three native clients stay free of SSH; one place owns connections, retries and versions |
 | 8 | Every `ssh` the tray starts (relay, terminals, Mutagen's) uses a configuration file the tray writes in its data folder (`-F`), with one `Host` entry per machine and an `Include` of the user's own `~/.ssh/config` | One description of a machine for all three uses; the user's SSH files are never edited |
@@ -89,7 +98,7 @@ local machine                                        server (Debian / Ubuntu)
 ┌────────────────────────────────────┐               ┌──────────────────────────────────────────────┐
 │ client (WinUI / AppKit / GTK)      │               │ user agents-tray                             │
 │   │ JSON-RPC, protocol 3           │               │                                              │
-│ backend ── machines, folders,      │               │ agents-tray-backend --server                 │
+│ backend ── machines, folders,      │               │ agents-tray-server                           │
 │   │        launch                  │   ssh (stdio) │   scans sessions, subscriptions, installs,   │
 │   ├─ ssh … agents-tray-cli relay ──┼───────────────┼─▶ relay ─▶ backend.sock      runs git there  │
 │   ├─ mutagen daemon ───────────────┼── ssh ────────┼─▶ mutagen agent ─▶ ~/projects/<folder>       │
@@ -236,7 +245,7 @@ Paths from a survey of the code on 2026-12-10; check each before relying on it.
 
 | Setup, update, clean (R3) | `backend/src/AgentsTray.Core/Services/ServerSetup/` (ServerSetupService; Scripts\ the server-side sh, embedded; Steps\, Flows\, Probe\, Records\, Archives\, Keys\, Sessions\, Failures\, Abstractions\); `backend/src/AgentsTray.Domain/Machines/` (the API's types); `common/AgentsTray.Protocol/Api/IMachinesApi.cs`, `common/AgentsTray.Client/Api/RemoteMachinesApi.cs`; `backend/src/AgentsTray.Backend/Api/MachinesApi.cs`, `Machines/` (MachineStore, MachinesWatch, ServerVerifier); `frontend/linux/src/agents_tray/protocol/` (models, api, backend); `frontend/macos/Sources/AgentsTrayProtocol/Models/MachineSetup.swift`, `MachineRuns.swift`; `docs/protocol/methods.md` (Adding, updating and cleaning a server); `backend/tests/AgentsTray.Remote.IntegrationTests/` (Setup*Tests, TestBackend, SetupServer, ServerSnapshot) |
 
-| Links, merging, routing (R4) | `backend/src/AgentsTray.Backend/Machines/` (MachineLinks, ServerConnection, ServerData, ServerStamps, ServerScanPart, MachineRouter, ServerTerminals, IServerConnector), `Api/MergedState.cs`, `Sessions/ScanMerge.cs`; `backend/src/AgentsTray.Domain/Accounts/SubscriptionKeys.cs`, `Machines/MachineConnection.cs`, `Sessions/ServerScan.cs`, `Launch/LaunchCommand.cs`; `common/AgentsTray.Protocol/Models/ServerSettings.cs`, `BackendStateViews.cs`; `backend/src/AgentsTray.Core/Services/Launch/Commands/MachineCommands.cs`, `Remote/Models/RemoteCommand.cs` (Of), `Remote/Ssh/SshCommandLine.cs` (Terminal); migration `AddMachineKeys`; `backend/tests/AgentsTray.Remote.IntegrationTests/RemoteAgentsTests.cs`, `RealRemoteAgentsTests.cs` |
+| Links, merging, routing (R4) | `backend/src/AgentsTray.Backend/Machines/` (MachineLinks, ServerConnection, ServerData, ServerStamps, ServerScanPart, MachineRouter, ServerTerminals, IServerConnector), `State/MergedState.cs`, `Sessions/ScanMerge.cs`; `backend/src/AgentsTray.Domain/Accounts/SubscriptionKeys.cs`, `Machines/MachineConnection.cs`, `Sessions/ServerScan.cs`, `Launch/LaunchCommand.cs`; `common/AgentsTray.Protocol/Models/ServerSettings.cs`, `BackendStateViews.cs`; `backend/src/AgentsTray.Core/Services/Launch/Commands/MachineCommands.cs`, `Remote/Models/RemoteCommand.cs` (Of), `Remote/Ssh/SshCommandLine.cs` (Terminal); migration `AddMachineKeys`; `backend/tests/AgentsTray.Remote.IntegrationTests/RemoteAgentsTests.cs`, `RealRemoteAgentsTests.cs` |
 
 | Launch on a server, tmux, detached sessions (R5) | `backend/src/AgentsTray.Core/Services/ServerSessions/` (Tmux\ TrayTmux, TmuxConfiguration + `tmux.conf`, UserScope, AttachEnvironment; AttachCommands, ServerProjects), `Services/Launch/Models/ServerRun.cs`, `LaunchService.LaunchOnServer`, `OpenCommand` with a launch method, `Terminals/*` (`RunArguments` with a server run), `Remote/Ssh/SshCommandLine.cs` (Attach); `backend/src/AgentsTray.Cli/Commands/AttachCommand.cs`, `RunCommand.cs` (`--machine`, `--server-launch`), `Runner/Remote/` (ServerSessionRun, RemoteRunnerPlatform); `backend/src/AgentsTray.Backend/Machines/ServerLaunches.cs`, `IFolderSync.cs` + `NoFolderSync.cs` (R6's seam), `Runners/RunnerRegistry.cs` (FindRemote, ServerLaunchOf), `RunnerActions.cs` (FocusRemoteAsync, StopRemoteAsync), `Api/SessionsApi.cs` (launch names, detached marks, attach), `Api/ServerLaunchApi.cs` (`launch.prepareFolder`), `Rpc/BackendServer.cs` (DesktopIdle); `backend/src/AgentsTray.Domain/Config/Machines/ServerFolders.cs`; `backend/tests/AgentsTray.Remote.IntegrationTests/RemoteSessionsTests.cs`, `RealRemoteSessionsTests.cs`, `PseudoConsole.cs`, `SessionDriver.cs`; `docs/remote-agents/measurements/s3-tmux.md` |
 
@@ -740,7 +749,7 @@ What is in place:
   `machineUnavailable`, an unknown id or a server not connected `machineUnavailable` before anything runs),
   `ServerTerminals` (asks the server's `launch.*Command`, wraps the answer as `ssh -F <config> -t agents-tray-<id> --
   "cd <home> && exec env <vars> <program> <args>"` and opens the system's terminal with it), `IServerConnector`
-  (`ServerConnector`; `RemoteBackend` connects without reconnecting by itself for a link). `Api/MergedState` (published
+  (`ServerConnector`; `RemoteBackend` connects without reconnecting by itself for a link). `State/MergedState` (published
   state: this computer's, then each server's subscriptions and settings as last published in this run),
   `Sessions/ScanMerge`. The APIs: subscriptions, installations, launch-configuration and version choices, stops routed;
   tile looks, launch methods, pins and the default saved here by key (`subscriptions.setDefault` of a server's needs it

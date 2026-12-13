@@ -70,7 +70,7 @@ The agent's CLI, its sign-in and every request it makes stay on the server; this
 it in and the tray. Its session lives in tmux there, so closing the terminal, a lost connection or a sleeping laptop
 only detaches it.
 
-<img src="docs/screenshots/remote-machines-dark.png" alt="Settings › Machines with a server and its folders" width="480">
+<img src="docs/screenshots/remote-machines-dark.png" alt="Settings › Machines with a server selected" width="480">
 <img src="docs/screenshots/remote-card-dark.png" alt="A server's subscription and session on the card" width="260">
 
 **The server** runs Debian 12+ or Ubuntu 22.04+ on x64 or arm64, with 2 GiB free under `/home`, and you can log in to
@@ -101,7 +101,10 @@ this computer (what git ignores, and your own patterns) and how line endings are
 `~/projects/` of the server account. From then on files go both ways, well under a second on a local network
 (Mutagen, downloaded on the first copy, 102 MB, checked against its pinned SHA-256), and branches and tags go by git;
 the index, stashes and worktrees stay on each side. A file or branch changed on both sides is shown on the card and
-in Settings › Machines with "keep this computer's" and "keep the server's"; the tray never merges.
+in Settings › Machines › Folder sync (on Linux, under the server in Settings › Machines) with "keep this computer's"
+and "keep the server's"; the tray never merges. On Windows and macOS that page also says when a folder's files and its
+git history last moved and from which side, and Settings › Machines › Mutagen shows the tool's version, daemon and
+sessions.
 
 **Limits**: the agent on the server cannot reach this computer's MCP servers, browser, clipboard images or the ports of
 a dev server it starts. A `Host` alias of your `~/.ssh/config` is not resolved as the address: type the server's host

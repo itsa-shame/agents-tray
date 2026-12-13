@@ -437,6 +437,9 @@ folder, so a change of `last_folder` would show.
 
 **Expect:**
 - The step says "Codex is not signed in on this computer yet: this adds its main subscription. …".
+- Under it a **Name** box, empty with the hint "Main". With `Work` typed, **Sign in** names the main subscription
+  `Work` first (its tile and the settings' table read `Work` afterwards); a name another Codex subscription has
+  is refused under the box and no terminal opens; left empty, the name it has stays.
 - **Sign in** opens Windows Terminal in the default folder running `codex login` (through
   `<cli> run --agent codex --sign-in`), for the main Codex folder; the window says "Waiting for the sign-in in the
   terminal…", and once the login is there "Codex is signed in on this computer." with **Close**.

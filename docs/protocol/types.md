@@ -308,7 +308,7 @@ The architectures the server part is built for (`uname -m` x86_64, aarch64).
 
 ### `ServerProblem`
 
-Why a server's backend could not be reached through `ssh … relay`.
+Why a server's part could not be reached through `ssh … relay`.
 
 | Value |
 |---|
@@ -717,7 +717,7 @@ The data a clean removes besides the server part: the clean dialog's checkboxes,
 
 ### CopyRefs
 
-A repository's refs as the history exchange compares them (`folders.copyRefs`, asked of a server's backend): `HEAD`,
+A repository's refs as the history exchange compares them (`machine.copies.refs`, the machine protocol: [relay.md](relay.md#a-machines-copies)): `HEAD`,
 `refs/heads/*` and `refs/tags/*` → an object id, or for a `HEAD` on a branch `ref:<branch>`. A `HEAD` on a branch with no
 commit yet is left out.
 
@@ -728,7 +728,7 @@ commit yet is left out.
 
 ### CopySetup
 
-How a server's copy is set up (`folders.prepareCopy`, asked of a server's backend).
+How a server's copy is set up (`machine.copies.prepare`, the machine protocol: [relay.md](relay.md#a-machines-copies)).
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
@@ -915,7 +915,16 @@ A folder mapping as the clients see it (`folders.list`, `folders.changed`).
 | `ignores` | string[] |  | The mapping's own patterns, after git's (additions; exceptions start with `!`). |
 | `lineEndings` | [LineEndingChoice](#lineendingchoice) |  |  |
 | `repository` | bool |  | The folder is a git repository: its history is exchanged. |
-| `exchangedAt` | date-time | yes | When the history was last exchanged. |
+| `exchangedAt` | date-time | yes | When the history was last exchanged (checked both ways), whether or not a ref moved. |
+| `syncedAt` | date-time | yes | When the files were last brought in step by a pass that moved something. Kept from run to run in the data folder (`folders/marks.json`), not in the settings. |
+| `syncedFrom` | [FolderSource](#foldersource) | yes | Which side that pass's changes came from. Mutagen keeps no record of it: the side is the one that was not receiving (this computer's receiving is seen in Mutagen's staging folder); a deletion alone moves no content and is told as `local`. |
+| `historyMovedAt` | date-time | yes | When an exchange last moved a ref (a commit, a branch, a tag). |
+| `historyMovedFrom` | [FolderSource](#foldersource) | yes | Which side's history that exchange brought to the other. |
+
+### FolderSource
+
+Which side of a folder mapping a synchronized change came from: `local` (this computer's folder), `server` (the copy),
+`both` (both sides changed in the same pass).
 
 ### FreezeState
 
@@ -1022,7 +1031,7 @@ A flag a configuration passes to the agent: `--model opus`, or a switch without 
 
 ### LaunchCommand
 
-What a backend would run in a terminal for a sign-in, `claude setup-token` or a CLI's install, switch or uninstall, without opening one (`launch.*Command`, [methods.md](methods.md#terminals-on-a-server)): the command, or why there is none. One of the two is there.
+What a backend would run in a terminal for a sign-in, `claude setup-token` or a CLI's install, switch or uninstall, without opening one (`machine.commands.*`, the machine protocol: [relay.md](relay.md#what-a-machines-terminals-would-run)): the command, or why there is none. One of the two is there.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|
@@ -1168,6 +1177,40 @@ A machine agents run on: this computer (`id` `local`, always there, never stored
 | `knownBuild` | string | yes | The build of the server part last found there (`<Version>+<commit>`); left out while none is known, and for this computer. |
 | `connection` | [MachineConnection](#machineconnection) | yes | How the local backend's link to the server stands now; left out for this computer, before the backend's first client, and never stored. |
 
+### MutagenInfo
+
+Mutagen as this computer has it (`folders.mutagen`): the tool the folder mappings' files are kept in step with. The tray
+downloads its pinned version on first use and runs its daemon in its own data folder.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `version` | string |  | The version the tray uses. |
+| `installed` | boolean |  | Whether that version is downloaded and unpacked here. |
+| `executable` | string |  | Where its program is (or will be). |
+| `dataFolder` | string |  | Its data folder: the daemon's lock and channel, the sessions, what a side receives. |
+| `daemonRunning` | boolean |  | Whether the tray's daemon runs now (it runs while a mapping exists). |
+| `sessions` | [MutagenSessionInfo](#mutagensessioninfo)[] |  | The daemon's sessions as Mutagen lists them; empty without a daemon. |
+| `error` | string | yes | Why the sessions could not be read. |
+
+### MutagenSessionInfo
+
+One of the daemon's sessions in Mutagen's own words, with the mapping it keeps in step.
+
+| Field | Type | Left out when null | Meaning |
+|---|---|---|---|
+| `name` | string |  | The session's name. |
+| `identifier` | string |  | Mutagen's id of it (`sync_…`). |
+| `status` | string |  | Its status as Mutagen names it (`watching`, `scanning`, `staging-beta`…); shown as it is. |
+| `machineId` | string | yes | The mapping's machine; left out for a session no mapping owns (it is ended at the next round). |
+| `localFolder` | string | yes | The mapping's folder on this computer. |
+| `paused` | boolean |  |  |
+| `serverConnected` | boolean |  | Whether Mutagen's side on the server is connected. |
+| `successfulCycles` | integer |  | The synchronization cycles that ended well since the session was made. |
+| `conflicts` | integer |  |  |
+| `localFiles`, `localBytes` | integer |  | What this computer's side counted at its last scan. |
+| `serverFiles`, `serverBytes` | integer |  | What the server's side counted at its last scan. |
+| `lastError` | string | yes | The last error Mutagen reports for the session. |
+
 ### MachineConnection
 
 How the local backend's link to a server stands now (`machines.list`, `machines.changed`; [README](README.md#a-servers-data)). While it is not `connected` the server's subscriptions and their last usage stay in the answers and its sessions do not.
@@ -1300,7 +1343,7 @@ A finished session that can be resumed.
 
 ### RefMove
 
-One ref moved by the exchange, guarded by its old value (`folders.moveCopyRefs`): `update-ref <ref> <to> <from>`.
+One ref moved by the exchange, guarded by its old value (`machine.copies.moveRefs`): `update-ref <ref> <to> <from>`.
 
 | Field | Type | Left out when null | Meaning |
 |---|---|---|---|

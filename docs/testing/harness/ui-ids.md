@@ -45,7 +45,7 @@ needs carries one.
 | add-subscription | `add-subscription-install-intro`, `add-subscription-method:<InstallMethod>`, `add-subscription-install-help`, `add-subscription-install` | Agent: the agent's install where it is missing |
 | add-subscription | `add-subscription-name`, `add-subscription-token`, `add-subscription-get-token`, `add-subscription-token-note`, `add-subscription-token-error` | Subscription: Claude's token |
 | add-subscription | `add-subscription-folder-name`, `add-subscription-folder-warning`, `add-subscription-folder-error`, `seed:<item>` | Subscription: another Codex or Antigravity folder |
-| add-subscription | `add-subscription-sign-in-intro`, `add-subscription-sign-in`, `add-subscription-signed-in` | Subscription: the main subscription's sign-in and its result |
+| add-subscription | `add-subscription-sign-in-intro`, `add-subscription-sign-in-name`, `add-subscription-sign-in-name-error`, `add-subscription-sign-in`, `add-subscription-signed-in` | Subscription: the main subscription's sign-in with the name it gets (and why a name was refused), and its result |
 | add-subscription | `add-subscription-add`, `add-subscription-back`, `add-subscription-close`, `add-subscription-busy`, `add-subscription-error` | Add (or Add and sign in), Back, Cancel / Close, the wait or call on its way, the step's problem |
 | add-subscription | the `add-machine-*` ids below, `add-machine-required-agent`, `add-machine-continue` | a new server's steps inside the window: Add machine's own controls, the agent ticked for good, Next after the setup |
 | settings | `settings-close` | close (×) in the header |
@@ -86,13 +86,16 @@ needs carries one.
 | card | `card-launch-note` | under the launch line: a first copy's progress, or why the selected server cannot be reached |
 | card | `card-launch-progress` | under the note: the first copy's bar, without a value until a total is known (Windows) |
 | card | `session:<id>` of a server | also `session-machine` (the server mark), `session-detached`, `session-attaching` (the ring), and the hover buttons `attach` (detached) and `resolve` (conflicts or a diverged branch) |
-| settings | `settings-nav:Machines` | Settings › Machines |
+| settings | `settings-nav:Machines`, `settings-nav:FolderSync`, `settings-nav:Mutagen` | Settings › Machines and the pages under it (Folder sync and Mutagen: Windows and macOS) |
 | settings | `machines-add`, `machines-remove`, `machines-rename` | the machines table's "+ − ✎" |
 | settings | `machines-rows` | the rows; each `machine:<id>` (`machine:local` first; `model`: `Name`, `Address`, `State`, `IsSelected`, `IsEditing`) with its cells `name`, `address`, `state`; while renamed `machine-name`, `machine-name-save` |
 | settings | `machine-details`, `machine-connection`, `machine-problem`, `machine-address`, `machine-key`, `machine-build` | the selected server's details |
-| settings | `machine-update`, `machine-update-help`, `machine-update-done`, `machine-clean`, `machine-subscriptions`, `machine-installs` | Update (its steps `run-step:*` under it), Clean…, the links to its pages |
-| settings | `folders-add`, `folders-unmap`, `folders-rows`, `folders-empty` | the server's folders table; rows `folder:<local folder>` |
-| settings | `folder-details`, `folder-state`, `folder-facts`, `folder-exchange`, `folder-open` | the selected mapping |
+| settings | `machine-update`, `machine-update-help`, `machine-update-done`, `machine-clean`, `machine-subscriptions`, `machine-installs`, `machine-folders` | Update (its steps `run-step:*` under it), Clean…, the links to its pages (`machine-folders`: to its folders on Folder sync, Windows and macOS) |
+| settings | `folder-sync-machine`, `folder-sync-machine-note`, `folder-sync-no-servers`, `folder-sync-machines` | Folder sync (Windows and macOS): the server select (options: the servers' ids) and its not-connected note; without a server, the text and the link to Machines |
+| settings | `folders-add`, `folders-unmap`, `folders-rows`, `folders-empty` | the server's folders table (on Folder sync where the client has the page, else under the server's details on Machines); rows `folder:<local folder>` (`model`: `LocalFolder`, `ServerFolder`, `State`, `Level`, `IsSelected`, on Windows and macOS `Synced`; Windows has its cell `synced`) |
+| settings | `folder-details`, `folder-state`, `folder-facts`, `folder-exchange`, `folder-open` | the selected mapping; on Windows and macOS `folder-facts` holds `folder-copy`, `folder-files`, `folder-history`, `folder-line-endings` |
+| settings | `mutagen-facts`, `mutagen-version`, `mutagen-daemon`, `mutagen-program`, `mutagen-data`, `mutagen-error` | Mutagen (Windows and macOS): the tool's facts and why they could not be read |
+| settings | `mutagen-refresh`, `mutagen-sessions`, `mutagen-session:<name>` with `detail`, `mutagen-empty` | its sessions table (`model`: `Folder`, `Server`, `Status`, `Level`, `Cycles`, `Detail`) |
 | settings | `folder-conflicts`, `conflict:<path>`, `diverged:<ref>` with `keep-local`, `keep-server` | its conflicts and diverged refs |
 | settings | `folder-problems`, `folder-problem:<FolderProblemKind>` | its problems |
 | settings | `folder-patterns`, `folder-save-patterns`, `folder-patterns-error`, `folder-git-rules` | its own patterns and git's rules |

@@ -12,6 +12,18 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   (Add machine's steps) runs in the same window with the agent ticked — then, where the agent is missing, its install
   in a terminal, then the subscription there: Claude's setup token, another Codex or Antigravity folder, or the main
   subscription's sign-in, which the window waits to see. The form that took the card's place is gone.
+- The main subscription's sign-in asks for its name in the tray: a Codex or Antigravity subscription signed in on a
+  server (or here) no longer has to be called "Main". Left empty, the name it has stays.
+
+### Folders on a server
+
+- Windows and macOS: a server's folders moved from Settings › Machines to a page of their own, **Machines › Folder
+  sync**, reached from the server's **Folders on …** link and from a session's conflict mark. Each folder says when
+  its files were last synchronized and from which side (this computer, the server, both), and when its branches and
+  tags last moved and from which side. On Linux the folders stay under the server on Machines.
+- Windows and macOS: **Machines › Mutagen** shows the tray's own Mutagen: its version, whether it is downloaded, its
+  program and data folder, whether its daemon runs, and its sessions with what each side counted. Nothing there
+  changes Mutagen.
 
 ### Agents on a server: packages and sudo
 

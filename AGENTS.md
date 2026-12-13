@@ -14,8 +14,9 @@ The repository is moving from one cross-platform MAUI app to a backend with a na
 (`docs/native-clients/PLAN.md`). Its top level:
 
 ```
-backend\      src\ (Domain, Core, Persistence, Backend + BackendHost: the backend process, Cli), tests\ (their unit and
-              integration tests); AgentsTray.Backend.slnx: these projects and common\
+backend\      src\ (Domain, Core, Persistence, MachineHost: one machine's side, Backend + BackendHost: the backend
+              process, ServerHost: a server's process, Cli), tests\ (their unit and integration tests);
+              AgentsTray.Backend.slnx: these projects and common\
 frontend\     the clients, one per OS: windows\ (WinUI 3 without MAUI, NativeAOT: src\ AgentsTray.WinUI, tests\
               AgentsTray.WinUI.Tests), macos\ (a Swift package), linux\ (Python on GTK 4 + libadwaita); maui\ (the
               MAUI UI library, its test engine and their tests: no head is left; the clients port its view models,
@@ -133,7 +134,10 @@ common\AgentsTray.Protocol  net10.0, references Domain: the backend as a client 
                           BackendException + BackendErrorCode (storage, token protection, network, invalid argument,
                           failed, machine unavailable, unavailable) in place of Core's exceptions. On the wire
                           (BackendProtocol: the method names, the version, the backend's folder and socket): JSON-RPC
-                          2.0, one message per line, named parameters; Json\: ProtocolJson (camelCase, enums as strings,
+                          2.0, one message per line, named parameters; Rpc\: RpcConnection, RpcParams, and a server's
+                          methods as classes (IRpcEndpoint: a method's name and what answers it; RpcEndpoint<TResult>
+                          and RpcEndpoint as their base; RpcEndpoints: the table by name, an unknown method otherwise);
+                          Json\: ProtocolJson (camelCase, enums as strings,
                           nulls and computed properties left out), DomainWire (Domain's immutable collections),
                           DomainPolymorphism (SwitchPlan, LaunchOutcome, SessionStopOutcome with a "kind"),
                           WireOmissions (AppConfig's stored servers and folder mappings never written, ignored when
@@ -142,7 +146,12 @@ common\AgentsTray.Protocol  net10.0, references Domain: the backend as a client 
                           the peer goes), LineReader, RpcParams, RpcErrorCodes; Models\: BackendHello / BackendWelcome
                           (protocol, build, the state), PublishedState (the subscriptions without their tokens, the servers'
                           own settings), ServerSettings, BackendInfo; BackendBuild (the build a client restarts a backend of
-                          another one by)
+                          another one by). MachineProtocol: what a backend asks of a machine it reaches (a server's
+                          part, through the relay), version 1: machine.hello (MachineHello / MachineWelcome: protocol,
+                          build, MachineState), machine.state.changed, and one method per call of the machine contract
+                          (machine.scans.*, sessions.stop, subscriptions.*, installations.*, settings.*, commands.*,
+                          copies.*); no call names a machine and no value carries a machine id; the same RpcConnection
+                          and JSON. RunnerProtocol and IdeProtocol: what a runner and an IDE helper say on a channel
 common\AgentsTray.Client    net10.0, Protocol + Transport: RemoteBackend (IBackend over a connector: the state mirrored from
                           the welcome and state.changed, a lost connection made again through the connector, or not, for a
                           server's link, which its ServerConnection makes again; Completion),
@@ -152,74 +161,125 @@ common\AgentsTray.Client    net10.0, Protocol + Transport: RemoteBackend (IBacke
                           channel as a stream, else the backend started and waited for; DetachStdio: the started backend
                           gets none of this process's standard streams, for relay), BackendHandshake (hello),
                           BackendClientOptions, BackendExecutable; Api\: one proxy per API (RemoteMachinesApi included).
-                          The tray app, the CLI and the backend (a server's backend over ssh) use it
-backend\src\AgentsTray.Backend    net10.0: the Protocol's API over Core and Persistence, served by the backend process
-                          (BackendHost); references Client too (a server's backend). BackendFactory.Open(BackendOptions:
-                          OS, CLI path, demo, Mode (BackendMode: Desktop | Server), HasOpenSsl, InstanceDir) opens the
-                          state (State\OpenedState: the database, else the defaults in memory, unsaved) and wires Core's
-                          services (server mode: the token key in a file, ServerLaunchApi, no SSH configuration; without
-                          OpenSSL token protection and downloads refuse); LocalBackend: the APIs, Remote (Core's SSH
-                          layer), Mode, Start (housekeeping, the installs logged, the SSH configuration written, off the
-                          caller's thread), AnswerLaunch (the CLI's `launch` question, from the saved state only); Api\:
-                          one class per API (reads and scans on the thread pool; a change on the caller's thread, saved
-                          before it is published; MachinesApi: this computer by its host name, then config's servers;
-                          ServerLaunchApi: a server's, every method refused as Unsupported; MachinesApi: the setup
-                          methods over Core's ServerSetupService, refused as Unsupported in server mode and in a
-                          screenshot run, a run not bound to the connection that asked); MergedState (the published
-                          state: this computer's, every server's subscriptions and own settings after it); Machines\ (R4,
-                          docs/protocol/README.md "A server's data"): MachineLinks (one ServerConnection per stored server
-                          from the first client's hello on, kept in step with the stored servers, closed at the exit),
-                          ServerConnection (connecting, connected, unreachable with its problem, needs update; made again at
-                          once after a loss, then 1 s – 60 s, 5 min while it needs an update, woken by an update; its
-                          ServerData: what the server published, its last scans and history, the sessions dropped when
-                          lost), ServerStamps (a server's answers stamped with its machine), ServerScanPart, MachineRouter
-                          (this computer's calls here, a stored server's to its backend with a time limit and its typed
-                          errors, a server not connected or an unknown id machineUnavailable), ServerTerminals (a sign-in,
-                          setup-token, a CLI's install, switch or uninstall on a server: its LaunchCommand through ssh -t in
-                          a local terminal, the subscription's or the default launch method's), ServerLaunches (R5, R6: an
-                          agent on a server: the folder's mapping (none: the launch answers folderNotMapped with its
-                          review), its first pass waited for through IFolderSync, the launch's pass, the launch method
-                          running run --machine; sessions.attach of a detached session), IServerConnector, SshConfigSync (the tray's SSH configuration written at
-                          the start and when the stored servers change), ServerConnector + SshRelayConnector + ServerLink
-                          (the local side of a server: `ssh … relay`, hello, protocol and build checked, RemoteBackend
-                          over the ssh process; failures MachineUnavailable with a ServerConnectException + ServerProblem
-                          inside; docs/protocol/relay.md); MachineStore (Core's IMachineStore over the settings: a
-                          setup saves a server, a clean or a remove forgets it with its folder mappings), MachinesWatch
+                          The tray app and the CLI use it (a server is reached through MachineHost's proxy instead)
+backend\src\AgentsTray.MachineHost  net10.0, Core + Persistence + Protocol + Transport: one machine's work as a backend
+                          asks it, for this computer (in the backend's process) and for a server (in agents-tray-server).
+                          The contract: IMachineHost and its parts, IMachineState (the published MachineState, Changed),
+                          IMachineScans (scan, history), IMachineSessions (stop), IMachineSubscriptions,
+                          IMachineInstallations, IMachineSettings (a subscription's launch configuration, a version
+                          choice), IMachineCommands (what the machine's terminals would run), IMachineCopies (the copies
+                          of another computer's folders); a call names no machine. Local\: this machine's side over
+                          Core's services (LocalMachineHost and one LocalMachine* per part: a change on the caller's
+                          thread, reads and scans off it, Core's failures as BackendException) and its registration,
+                          LocalMachineServices.AddLocalMachine(LocalMachineOptions): the state, Core's services and the
+                          parts, each TryAdd, so a host registers first what differs where it runs (the opened state,
+                          the token protector, IHttpText, the installation service, the session source, IRunnerDesktop).
+                          Rpc\: the contract on
+                          the wire: Endpoints\ (a class per method of the machine protocol, MachineXxxEndpoint, each made
+                          with the part it calls), MachineEndpoints.Of(machine) (the table of them over one machine) and
+                          MachineServer (a machine on its channel: hello, the methods, machine.state.changed to every
+                          backend that said hello, runner.attach; IdleSince: no backend and no runner; refused calls
+                          logged); Remote\: RemoteMachineHost (the other end: hello over a stream, the state mirrored,
+                          each part a call; tells the machine's protocol and build, the caller judges). What both
+                          sides run on: Errors\BackendErrors (Core's failures as BackendException), State\OpenedState
+                          (the database, else the defaults in memory), Sessions\ (ISessionSource, LiveSessionSource,
+                          SessionStopper: the session's runner, else the process tree), Runners\ (RunnerRegistry,
+                          AttachedRunner, RunnerActions over Core's IRunnerDesktop: a desktop's launch service, a
+                          server's NoRunnerDesktop), Hosting\ (InstanceLock: one process per folder; IdleLifetime: asked
+                          to exit, stopped, or no company for 3 s, 30 s when none came; RpcEndpointServices:
+                          AddRpcEndpoints(assembly) registers every endpoint class it finds by reflection, and the table
+                          over them)
+backend\src\AgentsTray.Backend    net10.0: the Protocol's API over Core, Persistence and MachineHost, served by the
+                          backend process (BackendHost); a desktop's only: a server runs agents-tray-server (ServerHost).
+                          BackendFactory.Open(BackendOptions: OS, CLI path, demo, InstanceDir) builds one service
+                          provider (Microsoft.Extensions.DependencyInjection, every part a singleton) and the
+                          LocalBackend that owns it; Composition\: the registrations, BackendServices (this computer's
+                          machine through MachineHost's AddLocalMachine, the launch service, the SSH layer, the published
+                          state, the API classes), ServerLinkServices (the links, the SSH configuration, setup, the folder
+                          mappings, launches on servers) and DemoServices (a screenshot run's made-up state, sessions and
+                          installs instead of the server links: what an API takes of those is null there). LocalBackend:
+                          the root of the provider: the APIs, LocalMachine, Remote
+                          (Core's SSH layer), Start (housekeeping, the installs logged, the SSH configuration written,
+                          off the caller's thread), AnswerLaunch (the CLI's `launch` question, from the saved state only);
+                          a folder per feature, each with its API class (one per API of the Protocol) and, where the
+                          feature is a machine's, the server's part of it (ServerMachine*): Subscriptions\, Installations\,
+                          Settings\ (SettingsApi: the local user's choices about a machine are saved here, a machine's
+                          own go to its part), Sessions\, Launch\, Folders\, Machines\; what belongs to a machine is asked
+                          of that machine's part (MachineHosts), a change is made on the caller's thread, saved before it
+                          is published; MachinesApi: this computer by its host name, then config's servers, the setup
+                          methods over Core's ServerSetupService, refused as Unsupported in a screenshot run, a run not
+                          bound to the connection that asked; State\MergedState (the
+                          published state: this computer's, every server's subscriptions and own settings after it);
+                          Machines\ (R4, docs/protocol/README.md "A server's data"): MachineLinks (one ServerConnection per
+                          stored server from the first client's hello on, kept in step with the stored servers, closed at
+                          the exit), ServerConnection (connecting, connected, unreachable with its problem, needs update;
+                          made again at once after a loss, then 1 s – 60 s, 5 min while it needs an update, woken by an
+                          update; its ServerData: what the server published, its last scans and history, the sessions
+                          dropped when lost; it reads the server's state and scans from the link's host itself),
+                          ServerStamps (a server's answers stamped with its machine), ServerScanPart, MachineRouter (which
+                          machine an id names: this computer, a stored server on its link, or machineUnavailable for a
+                          server not connected and an unknown id), MachineHosts (the named machine's part:
+                          Subscriptions(machineId), Installations, Settings, Sessions; Local), ServerMachineHost (a stored
+                          server on one link: each call to the link's IMachineHost with a time limit, the server's typed
+                          errors, no answer or a lost link as machineUnavailable, its answers stamped and what goes there
+                          unstamped; its parts, each in its feature's folder: ServerMachineSubscriptions, Installations,
+                          Settings, Sessions, Commands in Launch\, Copies in Folders\); Launch\: LaunchApi, LaunchWatch,
+                          ServerTerminals (a sign-in, setup-token, a CLI's install, switch or
+                          uninstall on a server: its LaunchCommand through ssh -t in a local terminal, the subscription's
+                          or the default launch method's), ServerLaunches (R5, R6: an agent on a server: the folder's
+                          mapping (none: the launch answers folderNotMapped with its review), its first pass waited for
+                          through IFolderSync, the launch's pass, the launch method running run --machine; sessions.attach
+                          of a detached session); Machines\ again: IServerConnector, SshConfigSync (the tray's SSH
+                          configuration written
+                          at the start and when the stored servers change), ServerConnector + SshRelayConnector +
+                          ServerLink (the local side of a server: `ssh … relay`, machine.hello, machine protocol and build
+                          checked, MachineHost's RemoteMachineHost over the ssh process; a server part from before the
+                          machine protocol answers the hello with an error: another protocol, it needs an update;
+                          failures MachineUnavailable with a ServerConnectException + ServerProblem inside;
+                          docs/protocol/relay.md); MachineStore (Core's IMachineStore over the settings: a setup saves a
+                          server, a clean or a remove forgets it with its folder mappings), MachinesWatch
                           (machines.changed when the stored servers change; MachinesApi also when a link's state does),
                           ServerVerifier (setup's check through ServerConnector: key login, relay, hello, build);
-                          Folders\ (R6, docs/protocol/methods.md Folders): FolderSync (one FolderWorker per stored mapping,
-                          made and ended with the settings; a loop reading the daemon's sessions every 1 – 2 s, ending
-                          sessions no mapping has, publishing folders.changed; the launch's wait; map, unmap, setIgnores,
-                          resolve, exchange), FolderWorker + FolderWork (a mapping: Mutagen ready, the copy prepared, the
-                          session made, the history exchanged after a flush every 30 s, at a turn's end and on demand,
-                          git's rules followed), HistoryExchange (one exchange: refs both sides, objects pushed and fetched,
-                          guarded moves, the base kept without publishing), MutagenHost (the download, the shim, the daemon),
-                          FolderReviews, FolderContext, TurnEnds (a server's agent ending its turn, from the scans);
-                          Api\FoldersApi (desktop) and ServerFoldersApi (a server's copies);
-                          Sessions\: ISessionSource (LiveSessionSource: the sessions and history services;
-                          the demo's), ScanMerge (this computer's scan and history with the servers' parts), SessionStopper (the session's runner, else the process tree, W4);
-                          SessionsApi also names a server's session's launch from its runner (server mode) and marks a
-                          server's session in tmux that no local runner shows as detached (desktop); Ide\: IdeHelperHub (the attached IDE
-                          helpers, the launches waiting for one, ide.open/focus/close); Runners\:
-                          RunnerRegistry (the CLI runners attached on the channel; a session's runner is the one whose
-                          process is above the session's), AttachedRunner (runner.focus / runner.stop with their
-                          timeouts), RunnerActions (focus and stop through the runner; not handled without one);
-                          Errors\BackendErrors (Core's failures as BackendException); Demo\: DemoData (made-up sessions,
-                          history, state), DemoVersions, DemoInstallationService (screenshots); Rpc\: BackendMethods
-                          (each protocol method one API call; askpass.password, the CLI's askpass question), BackendServer
-                          (a connection per client, hello and exit, runner.attach (a runner is no client: no
-                          notifications, counted as company in server mode only), state.changed and launch.scriptFailed to
-                          every client, machines.progress and machines.changed too, counts its clients; server mode:
-                          refused calls logged)
-backend\src\AgentsTray.BackendHost  agents-tray-backend [--cli <path>] [--instance <folder>] [--demo] [--server]: the
-                          backend process (server mode: `~/.local/bin` first on its PATH, the CLI by its path through
-                          `current`, which its status lines and terminal commands name; the links closed at its exit). BackendLock (<data>/backend/backend.lock: one per data folder), the channel
-                          (<data>/backend/backend.sock, a named pipe on Windows), BackendServer, BackendLifetime (ends
-                          when a client asks, when stopped, or 3 s after its last client went, 30 s when none came;
-                          IsIdle the rule); logs to backend-*.log. Started by the tray app (beside the CLI; on macOS from
-                          the bundle's Contents/Helpers); on a server by the CLI's relay with --server (server mode,
-                          docs/protocol/relay.md: the data folder 0700 before the log, OpenSSL checked, the database
-                          before the channel, a runner keeps it, StopSignals: SIGTERM / SIGINT stop it cleanly)
+                          Folders\ (R6, docs/protocol/methods.md Folders): FolderSync (one FolderWorker per stored
+                          mapping, made and ended with the settings; a loop reading the daemon's sessions every 1 – 2 s,
+                          ending sessions no mapping has, publishing folders.changed; FolderSync.Requests: the launch's
+                          wait, map, unmap, setIgnores, resolve, exchange, Mutagen's facts for folders.mutagen),
+                          FolderMarks (when a mapping's files and history last moved and from which side, kept in
+                          <data>/folders/marks.json: Mutagen keeps no record of a pass's direction, so the worker reads it
+                          with Core's SyncPasses from where files were being received), FolderWorker + FolderWork (a mapping: Mutagen
+                          ready, the copy prepared, the session made, the history exchanged after a flush every 30 s, at
+                          a turn's end and on demand, git's rules followed), HistoryExchange (one exchange: refs both
+                          sides, objects pushed and fetched, guarded moves, the base kept without publishing), MutagenHost
+                          (the download, the shim, the daemon), FolderReviews, FolderContext, TurnEnds (a server's agent
+                          ending its turn, from the scans), IFolderSync (what a launch on a server asks of the mappings;
+                          NoFolderSync for tests of the launch path); Sessions\: SessionsApi (marks a server's session in
+                          tmux that no local runner shows as detached), ScanMerge (this computer's scan and history with
+                          the servers' parts), ServerScanPart; Ide\: IdeHelperHub (the attached IDE helpers, the launches
+                          waiting for one, ide.open/focus/close); Demo\: DemoData (made-up sessions, history, state),
+                          DemoVersions, DemoInstallationService (screenshots); the client protocol's methods are
+                          endpoint classes, one a method, in each feature's Endpoints\ (SubscriptionsRenameEndpoint:
+                          the parameters read by name, one API call; askpass.password, the CLI's askpass question, in
+                          Machines\Endpoints), found by reflection (RpcEndpointServices.AddRpcEndpoints in
+                          Composition); Rpc\: MachineParameter (a call's machineId), BackendServer (a connection per
+                          client, hello and exit, runner.attach (a runner is no client: no notifications, no company),
+                          state.changed and launch.scriptFailed to every client, machines.progress and machines.changed
+                          too, counts its clients; a setup, update or clean that goes on keeps it)
+backend\src\AgentsTray.BackendHost  agents-tray-backend [--cli <path>] [--instance <folder>] [--demo]: the backend
+                          process. MachineHost's InstanceLock (<data>/backend/backend.lock: one per data folder), the
+                          channel (<data>/backend/backend.sock, a named pipe on Windows), BackendServer, BackendLifetime
+                          (MachineHost's IdleLifetime: ends when a client asks, or 3 s after its last client went, 30 s
+                          when none came); logs to backend-*.log. Started by the tray app (beside the CLI; on macOS from
+                          the bundle's Contents/Helpers), never on a server
+backend\src\AgentsTray.ServerHost  agents-tray-server [--cli <path>] [--instance <folder>]: the server part's process
+                          (docs/protocol/relay.md), started on a server by the CLI's relay; references MachineHost only
+                          (no Backend, no Client). ServerPart.Services: a service provider of AddLocalMachine wired for a
+                          server (the token key in a file, no runner desktop, the terminals' commands with its PATH;
+                          without OpenSSL token protection and downloads refuse); ServerPart.Start: housekeeping, the
+                          installs logged, the agents' status lines set. Program: the data folder 0700 before the log,
+                          InstanceLock, OpenSSL checked, `~/.local/bin` first on PATH, the database before the channel,
+                          MachineServer on <data>/backend/backend.sock (the server's runners attach there), IdleLifetime
+                          (a backend that said hello or a runner keeps it), StopSignals: SIGTERM / SIGINT stop it cleanly;
+                          logs to server-*.log
 backend\src\AgentsTray.Core       net10.0, the logic over the domain models + file access, fully unit-tested. A feature is a
                           service with its interface (I<Feature>Service), used by the backend (BackendFactory) and the
                           CLI (its Program builds what a command needs); what is particular to an agent is a part the
@@ -365,8 +425,8 @@ backend\src\AgentsTray.Core       net10.0, the logic over the domain models + fi
     Launch\               ILaunchService + LaunchService (the terminals the app opens: an agent through run, setup-token,
                           install / switch / uninstall, a folder, any command (OpenCommand: ssh -t to a server); ScriptFailed
                           for osascript); Commands\MachineCommands (what this machine's terminals would run for a sign-in,
-                          setup-token, an install, switch or uninstall, as a LaunchCommand: a server's backend answers the
-                          local one with it; Codex signs in with --device-auth); Run\:
+                          setup-token, an install, switch or uninstall, as a LaunchCommand: a server answers the local
+                          backend with it; Codex signs in with --device-auth); Run\:
                           RunPlanner (what `run` starts: the chosen install, a subscription's token or folder, the
                           configuration checked again; RunRequest in, refusals as RunRefusedException); Commands\: agent
                           commands (resume flags, a launch configuration's flags and variables), FolderCommand, shell
@@ -436,8 +496,8 @@ backend\src\AgentsTray.Cli        agents-tray-cli: statusline [--agent claude|an
   Commands\               Command (base: name, usage lines, CommandWindow, options, flags and positionals,
                           PrivateDataFolder; reads the Arguments, reports a CommandFailure with its ExitCodes, ignores
                           Ctrl+C and waits for Enter where the window asks; RunVisibly for an install method's command),
-                          one class per command; RelayCommand (on a server, through ssh: the backend's channel, starting
-                          agents-tray-backend --server when none listens, bytes both ways, nothing else on stdout;
+                          one class per command; RelayCommand (on a server, through ssh: the server part's channel, starting
+                          agents-tray-server when none listens, bytes both ways, nothing else on stdout;
                           docs/protocol/relay.md), AttachCommand (on a server, through ssh -t: joins or, with --new,
                           creates the launch's session in the tray's tmux, whose program is the server's run
                           --server-launch; the tmux server in a systemd-run --user --scope where it can; exit 4 for a
@@ -551,7 +611,7 @@ e2e\sandbox\AgentsTray.Sandbox    sandbox-emulator (net10.0 exe, never in a rele
                           service user's home h/); Services\Ssh (command line, -F configuration, known hosts, askpass,
                           logins), ServerSide (the server's shell: the commands the tray sends, played or run there),
                           ServerSetup (the setup scripts' protocol played from the scenario), ServerBackend (the relay's
-                          one seam: the real server-mode backend of this build on macOS and Linux, answers played with
+                          one seam: the real server part of this build on macOS and Linux, the machine protocol's answers played with
                           the protocol's own models on Windows; references Protocol for it), Tmux (sessions in host
                           processes out of the caller's job or group), Mutagen (a two-way-safe copy on this disk, its
                           daemon and list)
@@ -565,7 +625,9 @@ frontend\windows\src\AgentsTray.WinUI  the Windows client (agents-tray.exe; net1
                           AgentActions (+ .Machines, .Folders: remote agents' calls), TrayMenus, ContentDialogs,
                           OpenWindows; Demo\: made-up servers for --screenshots), Components\ (Card, History, Settings,
                           Tips, Menus, and remote agents' Machines: Settings › Machines, Add machine, a run's steps, Clean;
-                          Folders: the review before a first copy, a mapping's details — docs/remote-agents/ui.md: XAML views
+                          Folders: the pages under Machines (Folder sync: a server's folders, a mapping's details with
+                          its last synchronization and side; Mutagen: the tool's facts) and the review before a first
+                          copy — docs/remote-agents/ui.md: XAML views
                           over the view models), Design\, Resources\ (Theme.xaml, the texts; Texts.Machines/.Folders word
                           remote agents' kinds) — view models, texts and drawing math copied from the MAUI UI
                           (docs/native-clients/PLAN.md, stage W), remote agents' written here first (R7) for the macOS and
@@ -671,8 +733,9 @@ backend\tests\AgentsTray.Backend.Tests   the backend's own parts: the made-up ba
                           what the local side accepts of a server's welcome (Machines), the server's launch API (Api),
                           the protocol end to end (Rpc: the client and the server over a real channel, the made-up backend
                           behind it; every method served; a call without a machine id is this computer's, one naming
-                          an unknown machine is refused and changes nothing; server mode: refusals logged, a runner keeps
-                          it, the askpass question), the links to servers (Machines\MachineLinksTests over FakeServers,
+                          an unknown machine is refused and changes nothing; the askpass question), the machine protocol
+                          end to end (Machines\MachineProtocolTests: a made-up machine on a real local channel
+                          through MachineServer and RemoteMachineHost), the links to servers (Machines\MachineLinksTests over FakeServers,
                           made-up backends standing for the servers: connected from the first client, states, merged
                           state and scans, routing, a hanging server holding nothing back, two machines with `main`), the
                           host's lifetime rule and switches (Lifetime), folder mappings' turn ends and their API's
@@ -762,7 +825,7 @@ backend\tests\AgentsTray.Remote.IntegrationTests   remote agents against a real 
                           Debian 12 / Ubuntu 22.04 / 24.04 / 26.04 image with openssh-server, the service user with a
                           throwaway key and the part hand-installed, a password user; from this computer through the
                           system's ssh: an untrusted host key refused, the key read and trusted, hello and sessions.scan
-                          through relay, the server mode (data folder 0700, a refusal logged, the end without company,
+                          through relay, the server part (data folder 0700, a refusal logged, the end without company,
                           SIGTERM), a password login through the CLI as ssh's askpass helper. Needs Docker with Linux
                           containers and OpenSSH's client
 e2e\sandbox\AgentsTray.Sandbox.Tests   mirrors the Sandbox's folders: the roles, the key stores' output byte for byte,
@@ -841,7 +904,9 @@ scripts\publish-release.ps1  CI only (PowerShell 7; runs in Windows PowerShell 5
                           (`-NotesFor X.Y.Z` prints it without GitHub)
 scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest artifact of each platform
 .github\workflows\ci.yml  tags win/X.Y.Z | linux/X.Y.Z | mac/X.Y.Z (and manual runs) only: select picks the OS, then its
-                          chain build -> tests -> package (archive + smoke install; Linux's tests also run the client's
+                          chain build -> package on a tag; the tests (and the IDE plugins' tests) only in a manual run,
+                          build -> tests -> package, where a failed test stops the package: they are run on the
+                          developer's machines before a tag (archive + smoke install; Linux's tests also run the client's
                           pytest, pyright and ruff, its smoke install the client's packages
                           first; Windows' smoke install checks server\ and mutagen-ssh\ssh.exe + scp.exe;
                           macOS: a check of the bundle, its signature and helper; every package job then checks
@@ -851,7 +916,7 @@ scripts\prune-artifacts.ps1  CI only: the repository keeps only the newest artif
                           publish puts the three archives into the version's release vX.Y.Z (no separate server
                           artifact: every package carries the server part); the remote integration tests: remote.yml
 .github\workflows\remote.yml  the remote integration tests on GitHub-hosted ubuntu-24.04 runners, by hand (inputs classes,
-                          filter) and on linux/X.Y.Z tags (gates nothing): prepare builds the x64 server part once
+                          filter) only: prepare builds the x64 server part once
                           (package-linux-server.sh, artifact remote-server-part) and caches Mutagen's pinned archive
                           (version and SHA-256 from MutagenRelease.cs); one job per class (RelayTests, SetupFlowTests,
                           SetupLoginTests, SetupRecoveryTests, RemoteAgentsTests), Needs=Docker&Needs!=Server&Needs!=Internet,
@@ -985,7 +1050,7 @@ State outside the repository (never commit, never reset without asking). `<data>
 |---|---|
 | `<data>/agents-tray.db` (+ `-wal`, `-shm`) | the settings and subscriptions (SQLite; `user_version` = the schema version). `general_settings` (one row: language, terminal, terminal_app (Linux), default_agent, pinned_folder, last_folder, subscription_view, launch_app, stop_action), `hotkeys`, `tile_looks`, `history_folders`, `pinned_sessions`, `agent_versions`, `launch_methods` (a subscription's own launch method; the default is `general_settings.launch_app`; these three and `default_accounts` carry a `machine_id`, `local` for this computer's rows, a server's id for the local user's choices about that server's subscriptions and sessions), `launch_agents` (an agent listed; not listed = the presets) + `launch_configs` + `launch_arguments` + `launch_variables` + `launch_choices`, `accounts` (this computer's; Claude tokens DPAPI-encrypted on Windows, `v1:` AES-GCM on macOS/Linux), `default_accounts` (no foreign key: a default may be a server's), `machines` (the servers: name, address, port, user, identity file path, known build; never a key or a password; this computer has no row) + `folder_mappings` (machine, local folder, server folder, ignores, line endings, exchanged refs; removed with their machine); `__EFMigrationsHistory`. A file that is not a database is moved to `agents-tray.db.corrupt-<time>` |
 | `<data>/ssh/` | the tray's own SSH files (docs/protocol/relay.md; 0700): `config` (0600: one Host entry per stored server, `agents-tray-<id>`, then `Match all` and an Include of `~/.ssh/config` (the user's file for every host); written by the backend at its start and when the servers change, none while there never was a server; read by every ssh the tray starts with `-F`), `known_hosts` (0600: host keys confirmed for the servers, read before the user's `~/.ssh/known_hosts`); a host-key read's throwaway file lives here for a moment. The user's own `~/.ssh` files are never written |
-| `<data>/token.key` | a server-mode backend's subscription token key (64 hex digits, 0600), there instead of a key ring; a desktop has none |
+| `<data>/token.key` | a server part's subscription token key (64 hex digits, 0600), there instead of a key ring; a desktop has none |
 | `<data>/install-id` | this tray install's id (32 hex digits, written once): the owner every server's install record names; a server part of another id is another install's (clean only) |
 | `~/.ssh/id_ed25519_agents_tray` (`_2`, `_3`…) + `.pub` | a key pair `machines.createKey` made (ssh-keygen, no passphrase) under a name no file had; the tray writes nothing else in `~/.ssh` |
 | on a set-up server | the service user `agents-tray` (home: `.local/lib/agents-tray/<build>/` + `current`, `.local/share/AgentsTray/` (with `tmux/`: the tray's tmux socket `sessions` and `tmux.conf`, written by `attach`), `.local/bin/` the agents' CLIs, `projects/<name>-<id>/` the copies of local folders (each with its own `.git`; `~/.local/share/AgentsTray/folders/aside/` what a conflict's resolution moved aside there; `~/.mutagen/` Mutagen's agent, put there by Mutagen), `.local/lib/agents-tray/dotfiles` what the installers changed, `jobs/` its jobs), the agents' status lines (`~/.claude/settings.json`, Antigravity's settings when it is there) naming the server's CLI through `current`, written by the server's backend at its start, the root helper `/usr/local/lib/agents-tray-remote/agents-tray-remote`, its rule `/etc/sudoers.d/agents-tray-remote`, the install record `/var/lib/agents-tray-remote/install.json` (+ `packages-before`), root's jobs `/run/agents-tray-remote/jobs/` (until a clean or a reboot), linger for the service user. A full clean removes all of it and the packages the record names |
@@ -1162,10 +1227,10 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | The protocol is described in `docs/protocol` and each client implements it by hand; nothing is generated (the texts, marks and launch rules the Swift and Python clients carry are kept in step by hand too) | The contracts are settled (protocol 1), and the two generators (C# tools walking `ProtocolJson`'s metadata, one per client) cost more than the code they wrote: they needed the .NET SDK beside Python and Swift, bound each client's sources to C#'s reflection (the Linux one broke when the protocol's JSON moved to compile-time metadata), and a reader still had to learn the wire from generated code. The document names every method, type, field and JSON rule; a protocol change updates the C# side, the document and each client in one change (`docs/protocol/README.md`). Nothing compares a client with C# automatically any more: the samples' JSON (C#'s tests pin it, the clients' fixtures are copies of it) and the e2e suite, which drives each client against the real backend, show a mismatch. |
 | Protocol 3: what belongs to a machine (sessions, subscriptions, installs, launch configurations, usage) carries a `machineId`, absent for this computer (whose id is `local`); a call about it names the machine, and one the backend cannot act on is refused with `machineUnavailable` before anything runs | Remote agents (`docs/remote-agents/PLAN.md`, decision 7): the clients talk to the local backend only, which answers for every machine. Leaving this computer's id out keeps every local value as it was on the wire. Refusing instead of falling back means a call meant for a server is never done here. The settings draft stays this computer's (its launch configurations are refused for another machine). |
 | Protocol 4: the local backend merges every stored server's subscriptions, own settings, usage, installs and sessions into its answers (stamped with the machine) and routes a call naming a server to that server's backend (`MachineRouter`); a setting or a map names a subscription by its key, the id here and `<machineId>/<id>` on a server | A subscription's id is unique within its machine only (every server has a `main`), so tile looks, launch-method choices, defaults and usage keyed by id collided; the key keeps this computer's values as they were (stored rows and the wire), and the meaning changed for an older client, hence the version. What lives in a server's database (subscriptions, launch-configuration and version choices, installs, freezes) is changed there; the local user's choices about a server (its tiles' looks, launch methods, the default, pins) are saved here and go when the server is forgotten. An answer about this computer never waits for a server: each scan starts the next read of every server and takes the server's part as it stands (`readAt`, `stale`); while a server is unreachable its subscriptions and last usage stay, its sessions do not (nothing can act on them). |
-| On a server a sign-in, `claude setup-token` and a CLI's install, switch or uninstall run in a terminal here through `ssh -t`, the command being the server backend's own (`launch.*Command`: absolute paths, its PATH with `~/.local/bin` first, the Antigravity freeze, Codex's `--device-auth`) | The server has no desktop and its CLIs need a person at a terminal (links to open, codes to paste, sudo or installer questions); the server knows its own paths and choices, so the local side only wraps them. An SSH login's PATH lacks `~/.local/bin` and may hold a machine's own copy of a CLI first (an npm Codex in `/usr/local/bin`); a freeze in `~/.config/environment.d` reaches no SSH login, so the commands carry what they need. The server's backend also writes the agents' status lines to its own CLI (no installer runs there), so a server's limits come as on a desktop. |
-| A server's backend is reached by the system's `ssh` running `agents-tray-cli relay` there, with the tray's own SSH configuration (`<data>/ssh/config`, `-F`): a Host entry per server, then `Match all` and an `Include` of the user's `~/.ssh/config` (inside a `Host` block it would belong to that block only); the C# client talks to it over the ssh process (`ServerConnector`) | No port is opened anywhere, and the relay, the terminals and Mutagen share one description of a server (docs/remote-agents/PLAN.md, decisions 6 and 8). ssh takes the first value per keyword, so the tray's entries win for its hosts and the user's file adds a jump host or an agent; the user's files are never written. The relay's ssh never asks (`BatchMode`); the server's backend must be of this protocol and build, else the server part needs an update. Every ssh child gets a kill timeout, and a command whose result matters reports its exit code in its output (`RemoteCommand.Reporting`): the Windows client now and then crashes at exit and loses it (see Traps). |
+| On a server a sign-in, `claude setup-token` and a CLI's install, switch or uninstall run in a terminal here through `ssh -t`, the command being the server's own (`machine.commands.*`: absolute paths, its PATH with `~/.local/bin` first, the Antigravity freeze, Codex's `--device-auth`) | The server has no desktop and its CLIs need a person at a terminal (links to open, codes to paste, sudo or installer questions); the server knows its own paths and choices, so the local side only wraps them. An SSH login's PATH lacks `~/.local/bin` and may hold a machine's own copy of a CLI first (an npm Codex in `/usr/local/bin`); a freeze in `~/.config/environment.d` reaches no SSH login, so the commands carry what they need. The server's backend also writes the agents' status lines to its own CLI (no installer runs there), so a server's limits come as on a desktop. |
+| A server's part is reached by the system's `ssh` running `agents-tray-cli relay` there, with the tray's own SSH configuration (`<data>/ssh/config`, `-F`): a Host entry per server, then `Match all` and an `Include` of the user's `~/.ssh/config` (inside a `Host` block it would belong to that block only); the machine's proxy (`RemoteMachineHost`) talks to it over the ssh process (`ServerConnector`) | No port is opened anywhere, and the relay, the terminals and Mutagen share one description of a server (docs/remote-agents/PLAN.md, decisions 6 and 8). ssh takes the first value per keyword, so the tray's entries win for its hosts and the user's file adds a jump host or an agent; the user's files are never written. The relay's ssh never asks (`BatchMode`); the server's backend must be of this protocol and build, else the server part needs an update. Every ssh child gets a kill timeout, and a command whose result matters reports its exit code in its output (`RemoteCommand.Reporting`): the Windows client now and then crashes at exit and loses it (see Traps). |
 | Remote agents' screens (R7, Windows first; docs/remote-agents/ui.md): Settings › Machines as a top-level page (a table of machines, the selected server's details and folders), a server's subscriptions and CLIs on the existing Subscriptions and Installations pages through a Machine select, Add machine / Clean / a folder's review as windows of their own, the password only in the view's box | The settings are a fixed tree of pages with tables; one implementation of each table serves every machine. Flows with forms, long lists and minutes of output need a window, not a dialog over the card. The password is read at the probe's call and cleared after it and on close (decision 10), so no view model holds it. A server's version choices are drafted like this computer's and written by OK / Apply with calls naming the server (they live in its database). The only protocol change: `machines.rename`. |
-| The backend's server mode (`--server`, started by relay): no desktop parts (`launch.*` refused as `unsupported`), the token key in a 0600 file, alive while a client or a runner is attached, a clean stop on SIGTERM, the database opened before the channel, the data folder 0700, refused calls logged; OpenSSL checked at the start | One backend serves both machines (decision 5), and what a server lacks says so instead of failing with a stack trace or aborting (measured on Debian and Ubuntu, PLAN.md "For R2, from S7"). A runner keeps it because sessions on a server outlive every connection. The new error kind `unsupported` is read as `failed` by older clients, so protocol 3 stays. |
+| A server runs a process of its own, `agents-tray-server` (started by relay), not the backend in a server mode: it answers the machine protocol (`MachineProtocol`: one method per call of the machine contract, no machine ids) over the same machine code the backend runs in its own process for its own computer (`AgentsTray.MachineHost`); the token key in a 0600 file, alive while a backend or a runner is attached, a clean stop on SIGTERM, the database opened before the channel, the data folder 0700, refused calls logged; OpenSSL checked at the start | The backend had two modes in one program: half of the clients' protocol was refused on a server, a third of the classes took null for what the other mode lacked, and the server-only calls sat in the protocol the clients read. The machine contract names exactly what a backend asks of a machine, so the server part needs no desktop code and no client protocol, and the backend has one mode. The logic is not written twice: both sides run MachineHost's local side over Core (decision 5's reason holds). A runner keeps the server part because sessions on a server outlive every connection |
 | Setup passwords reach ssh through the CLI as `SSH_ASKPASS` (`SSH_ASKPASS_REQUIRE=force`), which asks the local backend by a random reference (`askpass.password`); the backend keeps the password in memory for the setup run only | The Windows client starts only an executable as its helper (S1), and ssh hands the helper nothing but the prompt; the reference in the environment keeps the password off command lines, disks and logs. The CLI answers only a login's password prompt, never a passphrase or a host key question. |
 | A server's host key is read through ssh itself (`-F none`, `accept-new` into a throwaway known-hosts file, every login method off), not ssh-keyscan; a confirmed key goes into the tray's `known_hosts` | The key shown is the one ssh negotiates and checks later; the Windows ssh-keyscan (9.5) offers a key exchange it does not support and got no key from current servers. |
 | The servers and folder mappings are stored with the settings (`AppConfig.Machines`, `FolderMappings`; tables `machines`, `folder_mappings`, schema 4) but kept off the wire (`WireOmissions`) | They save through the same unit of work and migrations as every other setting. `machines.list` gives the clients the machines with this computer first, which is never stored; the folder mappings, with the refs each exchange records, are the backend's business, so `state.changed` does not carry them. |
@@ -1254,7 +1319,7 @@ transparent ring; digits are drawn as rounded strokes (no font). Preview every s
 | Windows archive: the client NativeAOT, the CLI and the backend framework-dependent (they need the .NET 10 Runtime, checked by `deploy.ps1`); Linux and macOS archives self-contained (Linux: the backend and the CLI; the client runs on the distribution's Python and GTK) | The .NET runtime is a common, one-command install on Windows (winget) and the helpers share it; the client needs none, which keeps the always-running process small. Linux distributions and macOS have no such standard runtime package, so those archives carry their own. |
 | Builds only from tags, one OS per tag: `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`, the version equal to `<Version>`; all OSes of a version publish into one release, `vX.Y.Z` | A pushed commit never becomes a release by itself, and a fix for one OS ships without building (and paying for) the others. One release per version keeps the releases page at one entry per version instead of three with the same text. The first OS to publish creates it on its run's commit (GitHub tags that commit `vX.Y.Z`; an existing `vX.Y.Z` tag is kept), so another OS's archive may come from a later commit: its own tag says which. An archive of the same name is replaced, so moving one OS's tag to a new build refreshes just its archive; the text (CHANGELOG section + archives table) is written again at every publish. The `select` job checks the tag before any build starts. |
 | CI: the Linux build and the Windows chain (tests, package, publish) do not depend on each other | A Windows release does not wait for the Linux runner, and a broken Linux build does not hold it back. |
-| CI on GitHub-hosted runners, only for tags (and manual runs); per OS a chain of jobs build -> tests -> package, the OSes independent | No own machine has to be up for a release, and pushes cost no runner minutes. Separate jobs show which stage of which OS broke and can be re-run alone; one OS never waits for another. |
+| CI on GitHub-hosted runners, only for tags (and manual runs); per OS a chain of jobs build -> package, the OSes independent; the tests (`ci.yml`'s unit and plugin tests, `remote.yml`, `e2e.yml`) run by hand only | No own machine has to be up for a release, and pushes cost no runner minutes. Separate jobs show which stage of which OS broke and can be re-run alone; one OS never waits for another. The tests are run on the developer's machines before a tag (the unit suites, the container suite, the end-to-end suite on each OS), so a tag would only pay for them a second time; a manual run still has them for a check on a clean machine. |
 | The SDK + workload folder cached; a chain's build job saves it, its tests and package jobs restore it; NuGet packages not cached | A hosted runner starts empty, so the SDK goes into its own folder that is restored whole (keyed by the SDK and workload set versions): measured on Windows, 12 s instead of 65 s. A tag run reads only its own and the default branch's caches, so the build job fills it for the rest of the chain. Restoring the 1.2 GB NuGet set from the cache took as long as downloading it. |
 | macOS on the `xcode-27` image with Xcode 27.2 | Chosen for the maui-maccatalyst workload of SDK 10.0.404, which needed Xcode 27.2; the Swift client (tools 6.0) builds with any Xcode from 16 on, so a GA image will do. macOS minutes cost ten times Linux ones in a private repository, another reason to run CI only for tags. |
 | Every platform job installs its archive into a scratch home (`HOME` / `-Target`) as a smoke test; the macOS job, whose archive has no script, checks that it holds only the app, that the app has its executable and helper and a signature that verifies (`--deep --strict`), and that the helper writes a status line into a scratch home; the Linux job installs the client's packages first and checks that the installed client package imports | Catches a broken archive or install script before a release; the GUI is not started (no display on the runner), so the app's own helper setup is covered by Core tests (`HelperCopy`, `StatusLineFile`) and a run on a Mac. |
@@ -1689,8 +1754,8 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   seconds to start a process or report its exit; a test that needs a time window uses a fake TimeProvider.
 - Remote agents in the e2e harness (docs/testing/harness/remote.md): `test.use({ remote: true })` puts the ssh,
   ssh-keygen and Mutagen stand-ins and the server part's archives into the sandbox; the `server` fixture is a fake server
-  (a scenario the stand-ins follow), `backend` the sandbox's backend alone as a JSON-RPC client. The server's backend is
-  the real server-mode backend of the test build on macOS and Linux and played on Windows.
+  (a scenario the stand-ins follow), `backend` the sandbox's backend alone as a JSON-RPC client. The server's part is
+  the real agents-tray-server of the test build on macOS and Linux and played on Windows.
 - The remote screens' specs (docs/testing/harness/remote.md, The screens' specs): `specs/12-remote-agents/` (REM-01 …
   REM-25 of the plans), page objects `pages/machines/`, `pages/folders/`, `pages/settings/machines-page.ts`; the `api`
   fixture is the app's own backend as a second client (a server added, a folder mapped where the window is not the
@@ -1742,6 +1807,20 @@ tccutil reset AppleEvents app.agentstray.tray            # forget the grant, to 
   styles in `Resources\`. XAML refers to each namespace with one prefix everywhere (`card`, `cardvm`, `cardmodels`,
   `history`, `historyvm`, `settingsvm`, `rows`, `editors`, `tips`, `tipmodels`, `menus`, `controls`, `design`,
   `resources`). The UI's tests mirror its folders.
+- In the backend a feature lives in a folder of `AgentsTray.Backend` named after it (`Subscriptions\`, `Sessions\`,
+  `Launch\`, `Folders\`, `Machines\`…): its API class, the server's part of it (`ServerMachine<Feature>`) and what
+  only it uses. What a machine does for a backend, on this computer or on a server, is `AgentsTray.MachineHost`'s:
+  the contract at its top, this machine's side in `Local\`. A call of the contract names no machine; a new one is
+  added to the interface, to `Local\`, to `MachineProtocol` with its endpoint class in `Rpc\Endpoints\` and to
+  `Remote\`, and to `docs/protocol/relay.md`.
+- A JSON-RPC method of a server is a class, one a method (`IRpcEndpoint` in `AgentsTray.Protocol`: the method's
+  name and what answers it; `RpcEndpoint<TResult>` writes a result as its declared type, `RpcEndpoint` answers
+  null). It sits in its feature's `Endpoints\` folder, is named after the protocol's constant
+  (`BackendProtocol.SubscriptionsRename` → `SubscriptionsRenameEndpoint`; a machine's with the `Machine` prefix),
+  takes what it calls through its constructor, reads its parameters by name and makes one call. Nothing lists
+  the classes: `AddRpcEndpoints(assembly)` finds them by reflection, and `RpcEndpoints` refuses two of one name
+  at the start. A new client method: the constant, the API's method, its endpoint class, the client's call, and
+  `docs/protocol`.
 - One top-level type per file, named after it (a private nested type stays in its owner); the namespace follows the
   folder (`AgentsTray.Core.Services.Launch.Terminals` for `backend\src\AgentsTray.Core\Services\Launch\Terminals\`, the
   Windows client's root namespace being `AgentsTray.WinUI`).
