@@ -19,8 +19,9 @@ A version is built per OS (tags `win/X.Y.Z`, `linux/X.Y.Z`, `mac/X.Y.Z`) and pub
   opened.
 - The card's subscription details no longer have a remove button: a subscription is removed in Settings ›
   Subscriptions.
-- Windows: a question with a choice (remove a subscription, stop a session, unmap a folder, …) shows its choices one
-  under another across the dialog, their text wrapped; over the narrow card the buttons in one row cut their labels.
+- Windows: removing a subscription with a folder, and unmapping a folder, ask with options (keep the folder or the
+  copy, picked; delete it) above the dialog's row of **Remove** / **Stop** and **Cancel**, instead of a row of long
+  buttons the narrow card cut. The removal question no longer mentions a stored token.
 - Setup-token subscriptions are gone, with **Get a token…**, the token's encryption and its key in the Keychain or the
   Secret Service; `secret-tool` is no longer needed on Linux. One added earlier keeps its name, default, tile colour
   and launch method and becomes a folder subscription: its tile reads **Not signed in** until **New agent** on it signs

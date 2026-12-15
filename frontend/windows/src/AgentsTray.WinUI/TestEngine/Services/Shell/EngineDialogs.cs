@@ -29,14 +29,12 @@ public sealed class EngineDialogs(IDialogs inner, ActionJournal journal, bool na
         return answer == accept;
     }
 
-    public Task<string?> ChooseAsync(XamlRoot root, string title, string cancel, string? destruction,
-        IReadOnlyList<string> buttons, string message = "")
+    /// <summary>Answered with an option's text (it is picked and the action taken) or with cancel's.</summary>
+    public Task<string?> ChooseAsync(XamlRoot root, string title, string accept, string cancel,
+        IReadOnlyList<string> choices, string message = "")
     {
-        var choices = new List<string>(buttons);
-        if (destruction is not null) choices.Add(destruction);
-        choices.Add(cancel);
-        return AskAsync("choose", title, message, choices,
-            () => inner.ChooseAsync(root, title, cancel, destruction, buttons, message));
+        return AskAsync("choose", title, message, [.. choices, cancel],
+            () => inner.ChooseAsync(root, title, accept, cancel, choices, message));
     }
 
     private async Task<string?> AskAsync(string kind, string title, string message, IReadOnlyList<string> buttons,

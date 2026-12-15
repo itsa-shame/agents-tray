@@ -532,7 +532,7 @@ STRINGS: Mapping[str, str] = MappingProxyType(
         "RemoveMachineTitle": "Убрать {0}?",
         "RemoveRow": "Удалить",
         "RemoveShortcut": "Удалить сочетание",
-        "RemoveText": "Подписка «{0}» и её сохранённый токен будут удалены.",
+        "RemoveText": "Подписка «{0}» будет удалена из трея.",
         "RemoveTitle": "Удалить подписку?",
         "RenameAccount": "Переименовать",
         "RenameMachine": "Переименовать",

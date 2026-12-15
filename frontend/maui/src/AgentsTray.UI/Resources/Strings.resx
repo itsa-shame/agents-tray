@@ -373,7 +373,7 @@
     <value>Remove subscription?</value>
   </data>
     <data name="RemoveText" xml:space="preserve">
-    <value>“{0}” and its stored token will be removed.</value>
+    <value>“{0}” leaves the tray.</value>
   </data>
     <data name="ErrNameRequired" xml:space="preserve">
     <value>Enter a name</value>

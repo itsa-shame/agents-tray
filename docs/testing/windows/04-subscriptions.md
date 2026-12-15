@@ -729,13 +729,12 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 
 1. Settings: select "Work", click "−".
 2. In the question **Remove “Work”?** click **Cancel**.
-3. Click "−" again, then **Remove, keep its Claude folder**. Add "Work" again (SUB-43) and remove it once more with
-   **Remove and delete its folder (sign-in, history)**.
+3. Click "−" again, leave **Keep its Claude folder** picked, click **Remove**. Add "Work" again (SUB-43) and remove
+   it once more with **Delete its folder too (sign-in, history)** picked.
 
 **Expect:**
-- The question is the one of SUB-38: delete the folder, keep the folder, Cancel. The two removes stand one under
-  another across the dialog, their text whole (wrapped, never cut); **Cancel** is the dialog's own button below them.
-  After **Cancel** nothing changed.
+- The question is the one of SUB-38: the two options (keep the folder, picked; delete it), then **Remove** in the
+  accent colour and **Cancel** in one row, every text whole over the card too. After **Cancel** nothing changed.
 - After either remove the row, the tile and the `accounts` row are gone; `default_accounts` for `claude` is back to
   `main` (or has no row). Keep leaves `<data>\claude\work` as it was; delete removes it.
 - The alert appears over the settings window, not elsewhere.
@@ -746,13 +745,13 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 
 **Needs:** **second Codex subscription** "Work" and a second Antigravity subscription.
 
-1. Remove Codex's "Work" (settings "−" or the details' button). Look at the choices, pick Cancel.
-2. Remove it again, pick **Remove, keep its Codex folder**.
-3. Remove the Antigravity one, pick **Remove and delete its folder (sign-in, history)**.
+1. Remove Codex's "Work" (settings "−"). Look at the options, click **Cancel**.
+2. Remove it again with **Keep its Codex folder** picked: **Remove**.
+3. Remove the Antigravity one with **Delete its folder too (sign-in, history)** picked: **Remove**.
 
 **Expect:**
-- The question **Remove “Work”?** offers **Remove and delete its folder (sign-in, history)**,
-  **Remove, keep its Codex folder** (Antigravity: **…keep its Antigravity folder**) and Cancel; Cancel changes nothing.
+- The question **Remove “Work”?** offers **Keep its Codex folder** (Antigravity: **Keep its Antigravity folder**),
+  picked, and **Delete its folder too (sign-in, history)**, then **Remove** and **Cancel**; Cancel changes nothing.
 - Keep: the subscription is gone, `<data>/codex/work/` stays as it was; adding a Codex subscription named `Work` again
   picks up its sign-in and history (files already in the folder are not overwritten by copies).
 - Delete: the subscription is gone and `<data>/agy/<id>/` is deleted; nothing outside it is touched.
@@ -765,7 +764,7 @@ exist and are not empty (agy makes `mcp_config.json` with 0 bytes, and the form 
 1. Hold a file of `<data>/codex/work/` open so it cannot be deleted (for example a running `codex` started with
    `CODEX_HOME=<data>/codex/work`, or `$f = [IO.File]::Open("<data>\codex\work\auth.json", 'Open', 'Read', 'None')` in
    PowerShell).
-2. Remove "Work" choosing **Remove and delete its folder (sign-in, history)**.
+2. Remove "Work" with **Delete its folder too (sign-in, history)** picked.
 
 **Expect:**
 - The subscription is removed; an alert says "The subscription was removed, but its folder could not be deleted: …"

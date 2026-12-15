@@ -541,7 +541,7 @@ public sealed partial class AgentActions(
         using (host.HoldOpen())
         {
             choice = await dialogs.ChooseAsync(host.DialogRoot(), string.Format(T.FolderRemoveTitle, row.Name),
-                T.Cancel, T.FolderDelete, [keep]);
+                T.RemoveAccount, T.Cancel, [keep, T.FolderDelete]);
         }
 
         var deleteFolder = choice == T.FolderDelete;

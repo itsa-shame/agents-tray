@@ -373,7 +373,7 @@
     <value>Удалить подписку?</value>
   </data>
     <data name="RemoveText" xml:space="preserve">
-    <value>Подписка «{0}» и её сохранённый токен будут удалены.</value>
+    <value>Подписка «{0}» будет удалена из трея.</value>
   </data>
     <data name="ErrNameRequired" xml:space="preserve">
     <value>Введите название</value>

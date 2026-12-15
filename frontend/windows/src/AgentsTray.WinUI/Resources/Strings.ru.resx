@@ -394,7 +394,7 @@
     <value>Удалить подписку?</value>
   </data>
     <data name="RemoveText" xml:space="preserve">
-    <value>Подписка «{0}» и её сохранённый токен будут удалены.</value>
+    <value>Подписка «{0}» будет удалена из трея.</value>
   </data>
     <data name="ErrNameRequired" xml:space="preserve">
     <value>Введите название</value>
@@ -520,10 +520,10 @@
     <value>Удалить «{0}»?</value>
   </data>
     <data name="FolderKeep" xml:space="preserve">
-    <value>Удалить, папку {0} оставить</value>
+    <value>Оставить папку {0}</value>
   </data>
     <data name="FolderDelete" xml:space="preserve">
-    <value>Удалить вместе с папкой (вход, история)</value>
+    <value>Удалить и папку (вход, история)</value>
   </data>
     <data name="FolderNotDeleted" xml:space="preserve">
     <value>Подписка удалена, но её папку удалить не удалось: {0}</value>
@@ -2525,5 +2525,8 @@
     </data>
     <data name="BrowserStepDone" xml:space="preserve">
         <value>Готово</value>
+    </data>
+    <data name="UnmapConfirm" xml:space="preserve">
+        <value>Прекратить</value>
     </data>
 </root>

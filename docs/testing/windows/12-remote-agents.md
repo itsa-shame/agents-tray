@@ -349,7 +349,7 @@ is played). What stays for a person is what only a real server, a real terminal 
 **Needs:** REM-15's mapping.
 
 1. Add `*.log` to the folder's patterns, **Save patterns**. Type `[broken` on a new line, Save.
-2. Click **−** on the folders table: **Keep the copy**. Map the folder again from **+**, then **−** with **Delete the copy**.
+2. Click **−** on the folders table: **Keep the copy** (picked), **Stop**. Map the folder again from **+**, then **−** with **Delete the copy**.
 
 **Expect:**
 - Saving `*.log` makes a new `.log` file here stay here; `[broken` is refused with **Not a pattern: [broken**.

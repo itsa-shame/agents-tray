@@ -5,15 +5,14 @@ using Microsoft.UI.Xaml.Controls;
 namespace AgentsTray.WinUI.Common.Shell;
 
 /// <summary>
-///     The app's dialogs as WinUI content dialogs over the window that asks. A dialog with a choice draws the choices
-///     itself, one under another across the dialog's width with their text wrapped, above the dialog's own Cancel: over
-///     the card (380 px wide) the content dialog's row of buttons splits that width between them and cuts their labels.
-///     An alert keeps the dialog's own single button.
+///     The app's dialogs as WinUI content dialogs over the window that asks, in the dialog's own row of buttons: the
+///     action in the accent colour, then Cancel. Their labels are short, so two fit over the card (380 px wide). A choice
+///     (what to do with a folder) is not a row of long buttons but options above that row, the safe one picked.
 /// </summary>
 public sealed class ContentDialogs : IDialogs
 {
-    /// <summary>The space between the message and the buttons, and between the buttons.</summary>
-    private const double ButtonSpacing = 8;
+    /// <summary>The space between the message and the options, and between the options.</summary>
+    private const double OptionSpacing = 8;
 
     public async Task AlertAsync(XamlRoot root, string title, string message, string cancel)
     {
@@ -29,78 +28,53 @@ public sealed class ContentDialogs : IDialogs
 
     public async Task<bool> ConfirmAsync(XamlRoot root, string title, string message, string accept, string cancel)
     {
-        return await AskAsync(root, title, message, [accept], accept, cancel, accept) == accept;
+        return await Dialog(root, title, Message(message), accept, cancel).ShowAsync() == ContentDialogResult.Primary;
     }
 
-    /// <summary>The destructive choice (if any) first, then the others, then cancel; cancel has the focus.</summary>
-    public Task<string?> ChooseAsync(XamlRoot root, string title, string cancel, string? destruction,
-        IReadOnlyList<string> buttons, string message = "")
+    public async Task<string?> ChooseAsync(XamlRoot root, string title, string accept, string cancel,
+        IReadOnlyList<string> choices, string message = "")
     {
-        var choices = destruction is null ? buttons : [destruction, .. buttons];
-        return AskAsync(root, title, message, choices, null, cancel, cancel);
+        var panel = new StackPanel { Spacing = OptionSpacing };
+        if (Message(message) is { } text) panel.Children.Add(text);
+
+        var group = "choice-" + Guid.NewGuid().ToString("N");
+        var options = choices.Select((choice, index) => Option(choice, group, index == 0)).ToList();
+        foreach (var option in options) panel.Children.Add(option);
+
+        if (await Dialog(root, title, panel, accept, cancel).ShowAsync() != ContentDialogResult.Primary) return cancel;
+
+        var picked = options.FindIndex(option => option.IsChecked == true);
+        return picked >= 0 ? choices[picked] : cancel;
     }
 
-    /// <param name="accent">The choice drawn as the main action; null for none.</param>
-    /// <param name="focused">The button that has the focus when the dialog opens (Enter takes it): a choice, or cancel.</param>
-    /// <returns>The choice clicked; <paramref name="cancel" /> for Cancel, Esc or the dialog closed otherwise.</returns>
-    private static async Task<string?> AskAsync(XamlRoot root, string title, string message,
-        IReadOnlyList<string> choices, string? accent, string cancel, string focused)
+    private static ContentDialog Dialog(XamlRoot root, string title, object? content, string accept, string cancel)
     {
-        string? answer = null;
-        var dialog = new ContentDialog
+        return new ContentDialog
         {
             XamlRoot = root,
             Title = title,
+            Content = content,
+            PrimaryButtonText = accept,
             CloseButtonText = cancel,
-            DefaultButton = focused == cancel ? ContentDialogButton.Close : ContentDialogButton.None
+            DefaultButton = ContentDialogButton.Primary
         };
-        var panel = new StackPanel { Spacing = ButtonSpacing };
-        if (Message(message) is { } text) panel.Children.Add(text);
-
-        Button? focus = null;
-        foreach (var choice in choices)
-        {
-            var button = ChoiceButton(choice, choice == accent);
-            button.Click += (_, _) =>
-            {
-                answer = choice;
-                dialog.Hide();
-            };
-            panel.Children.Add(button);
-            if (choice == focused) focus ??= button;
-        }
-
-        dialog.Content = panel;
-        dialog.Opened += (_, _) => focus?.Focus(FocusState.Programmatic);
-        await dialog.ShowAsync();
-        return answer ?? cancel;
     }
 
-    /// <summary>A button across the dialog's width, its text wrapped and centred; the main action in the accent style.</summary>
-    private static Button ChoiceButton(string text, bool accent)
+    /// <summary>An option of a choice: its text wrapped, never cut.</summary>
+    private static RadioButton Option(string text, string group, bool picked)
     {
-        var button = new Button
+        var option = new RadioButton
         {
-            Content = new TextBlock
-            {
-                Text = text,
-                TextWrapping = TextWrapping.WrapWholeWords,
-                TextAlignment = TextAlignment.Center
-            },
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Center
+            Content = new TextBlock { Text = text, TextWrapping = TextWrapping.WrapWholeWords },
+            GroupName = group,
+            IsChecked = picked
         };
-        AutomationProperties.SetName(button, text);
-        if (accent && Application.Current.Resources.TryGetValue("AccentButtonStyle", out var style) &&
-            style is Style accentStyle)
-            button.Style = accentStyle;
-        return button;
+        AutomationProperties.SetName(option, text);
+        return option;
     }
 
     private static TextBlock? Message(string message)
     {
-        return message.Length == 0
-            ? null
-            : new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, ButtonSpacing) };
+        return message.Length == 0 ? null : new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap };
     }
 }

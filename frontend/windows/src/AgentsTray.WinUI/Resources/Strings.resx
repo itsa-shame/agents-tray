@@ -394,7 +394,7 @@
     <value>Remove subscription?</value>
   </data>
     <data name="RemoveText" xml:space="preserve">
-    <value>“{0}” and its stored token will be removed.</value>
+    <value>“{0}” leaves the tray.</value>
   </data>
     <data name="ErrNameRequired" xml:space="preserve">
     <value>Enter a name</value>
@@ -520,10 +520,10 @@
     <value>Remove “{0}”?</value>
   </data>
     <data name="FolderKeep" xml:space="preserve">
-    <value>Remove, keep its {0} folder</value>
+    <value>Keep its {0} folder</value>
   </data>
     <data name="FolderDelete" xml:space="preserve">
-    <value>Remove and delete its folder (sign-in, history)</value>
+    <value>Delete its folder too (sign-in, history)</value>
   </data>
     <data name="FolderNotDeleted" xml:space="preserve">
     <value>The subscription was removed, but its folder could not be deleted: {0}</value>
@@ -2525,5 +2525,8 @@
     </data>
     <data name="BrowserStepDone" xml:space="preserve">
         <value>Done</value>
+    </data>
+    <data name="UnmapConfirm" xml:space="preserve">
+        <value>Stop</value>
     </data>
 </root>

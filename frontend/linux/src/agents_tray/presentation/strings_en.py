@@ -532,7 +532,7 @@ STRINGS: Mapping[str, str] = MappingProxyType(
         "RemoveMachineTitle": "Remove {0}?",
         "RemoveRow": "Remove",
         "RemoveShortcut": "Remove the shortcut",
-        "RemoveText": "“{0}” and its stored token will be removed.",
+        "RemoveText": "“{0}” leaves the tray.",
         "RemoveTitle": "Remove subscription?",
         "RenameAccount": "Rename",
         "RenameMachine": "Rename",
